@@ -24,6 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             public Transform[] Bones;
             public ActionCurve Curve;
             public ActionCurve Elbow;
+            /// <summary>The keys' times and how each moves on to the next (<see cref="ActionClipEasing"/>).</summary>
+            public float[] Times;
+            public ActionClipEase[] Eases;
             public Quaternion[] Scratch;
             public Vector3 Pivot;
             public Vector3 Reach;
@@ -74,12 +77,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 int keys = source.Keys.Count;
                 float[] times = new float[keys];
+                ActionClipEase[] eases = new ActionClipEase[keys];
                 HumanoidKeyPose[] poses = new HumanoidKeyPose[keys];
                 HumanoidKeyPose[] elbows = new HumanoidKeyPose[keys];
                 for (int k = 0; k < keys; k++)
                 {
                     ActionClipKey key = source.Keys[k];
                     times[k] = key.Time;
+                    eases[k] = key.Ease;
                     Quaternion[] rotations = new Quaternion[count];
                     Vector3 hand = key.Hand;
                     Vector3 elbow = key.Elbow;
@@ -119,6 +124,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     Bones = bones,
                     Curve = new ActionCurve(times, poses),
                     Elbow = new ActionCurve(times, elbows),
+                    Times = times,
+                    Eases = eases,
                     Scratch = new Quaternion[count],
                     Pivot = pivot,
                     Reach = reach,
@@ -173,10 +180,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void Sample(Arm arm, float time, out Vector3 hand, out Vector3 elbow)
         {
+            time = Eased(arm, time);
             arm.Curve.Evaluate(time, arm.Scratch, out Vector3 handDistance, out Quaternion handTurn);
             arm.Elbow.Evaluate(time, NoRotations, out Vector3 elbowDistance, out Quaternion elbowTurn);
             hand = ActionClipArc.Decode(handTurn, handDistance.x, arm.Pivot, arm.Reach);
             elbow = ActionClipArc.Decode(elbowTurn, elbowDistance.x, arm.Pivot, arm.Reach);
+        }
+
+        /// <summary>The time on the smooth curve shown at <paramref name="time"/>: each stretch between keys run by its first key's ease.</summary>
+        private static float Eased(Arm arm, float time)
+        {
+            float[] times = arm.Times;
+            int last = times.Length - 1;
+            if (last < 1 || time <= times[0] || time >= times[last])
+            {
+                return time;
+            }
+
+            int i = 0;
+            while (i < last - 1 && time >= times[i + 1])
+            {
+                i++;
+            }
+
+            float span = times[i + 1] - times[i];
+            return span > 1e-6f ? times[i] + (ActionClipEasing.Apply(arm.Eases[i], (time - times[i]) / span) * span) : time;
         }
     }
 }

@@ -308,6 +308,57 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            // Ctrl+C and Ctrl+V a key; with Shift, the whole clip (onto another action).
+            bool shiftHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            if (ctrl && keyboard.cKey.wasPressedThisFrame)
+            {
+                if (shiftHeld)
+                {
+                    stage.Editor.CopyClip();
+                }
+                else
+                {
+                    stage.Editor.Tools.Copy();
+                }
+
+                return;
+            }
+
+            if (ctrl && keyboard.vKey.wasPressedThisFrame)
+            {
+                if (shiftHeld)
+                {
+                    stage.Editor.PasteClip();
+                }
+                else
+                {
+                    stage.Editor.Tools.Paste();
+                }
+
+                return;
+            }
+
+            if (ctrl && keyboard.sKey.wasPressedThisFrame)
+            {
+                if (stage.Editor.Clip != null)
+                {
+                    stage.Editor.Save();
+                }
+
+                return;
+            }
+
+            if (!ctrl)
+            {
+                HandleClipToolKeys(keyboard, holds, stage.Editor);
+            }
+
+            // Esc lets go of a drag (putting back what it moved), else drops the picked stretch.
+            if (keyboard.escapeKey.wasPressedThisFrame && !stage.Editor.CancelDrag())
+            {
+                stage.Editor.Timing.ClearRange();
+            }
+
             if (keyboard.insertKey.wasPressedThisFrame || keyboard.kKey.wasPressedThisFrame)
             {
                 stage.Editor.AddKey();
@@ -361,6 +412,50 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.gKey.wasPressedThisFrame && _viewer.ProceduralAnimator != null)
             {
                 _viewer.ProceduralAnimator.DebugDraw = !_viewer.ProceduralAnimator.DebugDraw;
+            }
+        }
+
+        /// <summary>The clip editor's tools, as the hold editor's: W move, E turn, X axes, Q gizmos, 1 2 the arm, [ ] the keys.</summary>
+        private static void HandleClipToolKeys(Keyboard keyboard, ViewerHoldSetup holds, ViewerClipEditor editor)
+        {
+            if (keyboard.wKey.wasPressedThisFrame)
+            {
+                holds.Gizmos.Tool = ViewerGizmo.Tool.Move;
+            }
+
+            if (keyboard.eKey.wasPressedThisFrame)
+            {
+                holds.Gizmos.Tool = ViewerGizmo.Tool.Rotate;
+            }
+
+            if (keyboard.xKey.wasPressedThisFrame)
+            {
+                holds.Gizmos.Local = !holds.Gizmos.Local;
+            }
+
+            if (keyboard.qKey.wasPressedThisFrame)
+            {
+                holds.Gizmos.Shown = !holds.Gizmos.Shown;
+            }
+
+            if (keyboard.digit1Key.wasPressedThisFrame)
+            {
+                editor.ArmIndex = 0;
+            }
+
+            if (keyboard.digit2Key.wasPressedThisFrame)
+            {
+                editor.ArmIndex = 1;
+            }
+
+            if (keyboard.leftBracketKey.wasPressedThisFrame)
+            {
+                editor.StepKey(-1);
+            }
+
+            if (keyboard.rightBracketKey.wasPressedThisFrame)
+            {
+                editor.StepKey(1);
             }
         }
 

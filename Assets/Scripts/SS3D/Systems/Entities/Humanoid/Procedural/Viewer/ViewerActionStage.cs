@@ -81,8 +81,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal ViewerBasicAction Selected => _actions[_selected];
 
-        /// <summary>The selected action as the body's library holds it, or null when the library has none by that name.</summary>
+        /// <summary>
+        /// The selected action as the body plays it: its take on its clip's timing (<see cref="ActionClip.Timed"/>), or the take; null
+        /// when the library has none by that name.
+        /// </summary>
         internal HumanoidAction Source
+        {
+            get
+            {
+                HumanoidAction take = Take;
+                ActionClip clip = Editor.Clip;
+                return clip != null ? clip.Timed(take) : take;
+            }
+        }
+
+        /// <summary>The selected action's take as captured, or null.</summary>
+        internal HumanoidAction Take
         {
             get
             {
@@ -265,6 +279,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>As <see cref="Reload"/>, held at <paramref name="time"/> when it is held (the clip's timing changed under it).</summary>
+        internal void ReloadAt(float time)
+        {
+            _time = Mathf.Max(0f, time);
+            Reload();
+        }
+
         /// <summary>Holds one take frame later (or earlier).</summary>
         internal void StepFrame(int direction) => Hold(Mathf.Round(_time / FrameSeconds + direction) * FrameSeconds);
 
@@ -403,6 +424,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ProceduralHumanoidAnimator body = _viewer.ProceduralAnimator;
             return body != null && body.ActionName == Selected.ActionName;
+        }
+
+        /// <summary>Where the action is aimed, world space: the pickup's table point, or the target's chosen zone.</summary>
+        internal bool TryGetAimPoint(out Vector3 point)
+        {
+            if (Selected.Kind == ViewerBasicActionKind.Pickup)
+            {
+                point = PickupPoint() + ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX);
+                return true;
+            }
+
+            return _viewer.Dummies.TryGetZonePoint(out point);
         }
 
         /// <summary>Where the pickup reaches: an item at table height, the target's distance ahead (the body's lane).</summary>

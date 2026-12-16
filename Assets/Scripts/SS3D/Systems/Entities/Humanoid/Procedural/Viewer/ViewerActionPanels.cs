@@ -15,10 +15,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerActionPanels
     {
         private static readonly string[] StanceLabels = { "IDLE", "GUARD" };
-        private static readonly string[] PartLabels = { "WRIST", "ELBOW", "HAND", "SHOULDER", "FINGER" };
-        private static readonly string[] PartHues = { "ih-hue-punch", "ih-hue-target", "ih-hue-shove", "ih-hue-stance", "ih-hue-keys" };
-        private static readonly string[] FingerLabels = { "THUMB", "INDEX", "MIDDLE", "RING" };
-        private static readonly string[] JointLabels = { "1", "2", "3" };
+        private static readonly string[] PresetLabels = { "OPEN", "FLAT", "FIST", "GRIP" };
+        private static readonly string[] EaseLabels = { "SMOOTH", "EASE", "EASE IN", "EASE OUT", "HOLD" };
 
         private static readonly (string Label, BodyZone Zone)[] Zones =
         {
@@ -29,6 +27,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldWidgets _ui;
         private readonly List<Action> _refreshers;
         private readonly ViewerActionTimeline _timeline;
+        private readonly ViewerActionBar _bar;
 
         internal ViewerActionPanels(ViewerHoldSetup setup, ViewerHoldWidgets ui)
         {
@@ -36,7 +35,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ui = ui;
             _refreshers = ui.Refreshers;
             _timeline = new ViewerActionTimeline(setup, ui);
+            _bar = new ViewerActionBar(setup, ui);
         }
+
+        internal void BuildBar(VisualElement top) => _bar.BuildBar(top);
 
         private ViewerActionStage Stage => _setup.Actions;
 
@@ -73,18 +75,65 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         // The inspector ----------------------------------------------------------------------------------------------------
 
+        /// <summary>The inspector's pages: the key under the playhead, the clip as a whole, and the action's own settings.</summary>
+        private enum InspectorTab
+        {
+            Key,
+            Clip,
+            Action,
+        }
+
+        private InspectorTab _tab = InspectorTab.Key;
+
+        /// <summary>
+        /// What the picked action is (its name, whether a clip or the baked take plays, keys, length, unsaved), one line on the key
+        /// under the playhead, and three tabs: KEY edits that key, CLIP the clip's arms and timing, ACTION the stance, the punch's
+        /// numbers and the target.
+        /// </summary>
         internal void BuildInspector(VisualElement parent)
         {
             VisualElement plate = El(parent, "ih-plate", "ih-editor");
             _refreshers.Add(() => SetShown(plate, _setup.ActionsMode));
+            BuildHeader(plate);
+            BuildState(plate);
+
+            VisualElement tabs = El(plate, "ih-tabs");
+            Tab(tabs, "KEY", InspectorTab.Key, "ih-hue-keys", () => false);
+            Tab(tabs, "CLIP", InspectorTab.Clip, "ih-hue-timing", () => Stage.Editor.Dirty);
+            Tab(tabs, "ACTION", InspectorTab.Action, "ih-hue-punch", () => false);
+
+            ScrollView scroll = new(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("ih-scroll");
+            plate.Add(scroll);
+            VisualElement body = El(scroll.contentContainer, "ih-body");
+            VisualElement keyPage = El(body);
+            BuildKeyPage(keyPage);
+            VisualElement clipPage = El(body);
+            BuildClipPage(clipPage);
+            BuildTiming(clipPage);
+            VisualElement actionPage = El(body);
+            BuildStance(actionPage);
+            BuildPunch(actionPage);
+            BuildTarget(actionPage);
+            _refreshers.Add(() =>
+            {
+                SetShown(keyPage, _tab == InspectorTab.Key);
+                SetShown(clipPage, _tab == InspectorTab.Clip);
+                SetShown(actionPage, _tab == InspectorTab.Action);
+            });
+        }
+
+        /// <summary>The action's name in its colour, and tags: clip or take, keys, length, unsaved.</summary>
+        private void BuildHeader(VisualElement plate)
+        {
             VisualElement head = El(plate, "ih-title-row");
             Label name = Txt(head, string.Empty, "ih-name", "ih-tint-text");
             string nameHue = null;
             VisualElement tags = El(plate, "ih-tags");
             Label source = Txt(tags, "BAKED TAKE", "ih-tag", "ih-tag--info");
-            string sourceHue = null;
             Label keys = Txt(tags, string.Empty, "ih-tag", "ih-hue-keys");
             Label length = Txt(tags, string.Empty, "ih-tag", "ih-hue-timing");
+            Label unsaved = Txt(tags, "UNSAVED", "ih-tag", "ih-hue-strike");
             _refreshers.Add(() =>
             {
                 HumanoidAction action = Stage.Source;
@@ -99,85 +148,124 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     nameHue = Stage.Selected.Hue;
                     head.AddToClassList(nameHue);
                 }
+
                 ActionClip clip = Stage.Editor.Clip;
-                SetText(source, clip != null ? "ACTION CLIP" : "BAKED TAKE");
-                string hue = clip != null ? "ih-hue-saved" : null;
-                if (hue != sourceHue)
-                {
-                    if (sourceHue != null)
-                    {
-                        source.RemoveFromClassList(sourceHue);
-                    }
-
-                    if (hue != null)
-                    {
-                        source.AddToClassList(hue);
-                    }
-
-                    sourceHue = hue;
-                }
-
-                SetText(keys, clip != null ? $"{clip.Arm.Keys.Count} KEYS" : action != null ? $"{action.Keys.Count} KEYS" : "NOT IN THE LIBRARY");
+                SetText(source, clip != null ? "CLIP" : "BAKED TAKE");
+                source.EnableInClassList("ih-hue-saved", clip != null);
+                SetText(keys, clip != null ? $"{Stage.Editor.EditArm.Keys.Count} KEYS" : action != null ? $"{action.Keys.Count} KEYS" : "NOT IN THE LIBRARY");
                 SetText(length, action != null ? $"{action.Length:0.00} S" : string.Empty);
                 SetShown(source, action != null);
+                SetShown(length, action != null);
+                SetShown(unsaved, Stage.Editor.Dirty);
             });
-
-            ScrollView scroll = new(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            scroll.AddToClassList("ih-scroll");
-            plate.Add(scroll);
-            VisualElement body = El(scroll.contentContainer, "ih-body");
-            BuildClip(body);
-            BuildStance(body);
-            BuildTiming(body);
-            BuildPunch(body);
-            BuildTarget(body);
-            Txt(body, "THE PUNCH NUMBERS PLAY LIVE AND SAVE WITH THE SETTINGS; THE CLIP SAVES WITH THE ACTION LIBRARY", "ih-note");
         }
 
-        /// <summary>
-        /// The action's clip: CONVERT makes it from the take; then the key under the playhead is edited with the gizmo on the part
-        /// picked here, keys are added and deleted, and SAVE writes the library.
-        /// </summary>
-        private void BuildClip(VisualElement body)
+        /// <summary>One line on the key under the playhead (or why there is none), and CONVERT while the take plays.</summary>
+        private void BuildState(VisualElement plate)
         {
             ViewerClipEditor editor = Stage.Editor;
-            Txt(body, "CLIP", "ih-cap", "ih-cap--field", "ih-hue-keys");
-            Label state = Txt(body, string.Empty, "ih-act-line", "ih-hue-keys");
-            VisualElement make = El(body, "ih-actions");
-            Label convert = Btn(make, "CONVERT TAKE", editor.Convert, "ih-btn--wide", "ih-btn--primary");
-            Label take = Btn(make, "USE TAKE", editor.UseTake, "ih-btn--wide", "ih-hue-revert");
-            Label save = Btn(make, "SAVE", editor.Save, "ih-btn--wide", "ih-btn--primary");
-
-            VisualElement edit = El(body);
-            VisualElement keyRow = El(edit, "ih-actions");
-            Label add = Btn(keyRow, "ADD KEY", editor.AddKey, "ih-btn--wide", "ih-hue-saved");
-            Label delete = Btn(keyRow, "DELETE KEY", editor.DeleteKey, "ih-btn--wide", "ih-hue-strike");
-            Label pull = Btn(keyRow, "TARGET PULL", () => Stage.TargetPull = !Stage.TargetPull, "ih-btn--wide", "ih-btn--toggle", "ih-hue-target");
-            Txt(edit, "GIZMO MOVES OR TURNS", "ih-cap", "ih-cap--field", "ih-hue-keys");
-            _ui.Segmented(edit, PartLabels, () => (int)editor.Part, index => editor.Part = (ViewerClipPart)index, PartHues, "ih-seg--small");
-            VisualElement finger = El(edit);
-            _ui.Segmented(finger, FingerLabels, () => editor.Finger, index => editor.Finger = index, FilledHues(FingerLabels.Length, "ih-hue-keys"));
-            _ui.Segmented(finger, JointLabels, () => editor.Joint - 1, index => editor.Joint = index + 1, FilledHues(JointLabels.Length, "ih-hue-keys"),
-                "ih-seg--small");
-            Txt(edit, "PRESS A KEY ON THE TIMELINE, THEN DRAG THE GIZMO  ·  K ADDS  ·  DEL DELETES  ·  CTRL+Z UNDOES", "ih-note");
+            Label line = Txt(plate, string.Empty, "ih-act-line", "ih-act-state", "ih-hue-keys");
+            // Without a clip: make one from the take, or from a clip copied off another action.
+            VisualElement start = El(plate, "ih-actions", "ih-act-convert");
+            Btn(start, "CONVERT THE TAKE", editor.Convert, "ih-btn--wide", "ih-btn--primary");
+            Label paste = Btn(start, string.Empty, editor.PasteClip, "ih-btn--wide", "ih-hue-saved");
             _refreshers.Add(() =>
             {
                 ActionClip clip = editor.Clip;
-                bool has = clip != null;
                 int key = editor.SelectedKey;
-                SetShown(convert, !has && Stage.Source != null);
-                SetShown(take, has);
-                SetShown(save, has || editor.Dirty);
-                save.EnableInClassList("is-off", !editor.Dirty);
+                SetShown(start, clip == null && Stage.Source != null);
+                SetShown(paste, editor.ClipCopyFrom != null);
+                SetText(paste, "PASTE " + editor.ClipCopyFrom);
+                SetText(line, clip == null ? "THE BAKED TAKE PLAYS"
+                    : Stage.Playing ? "PLAYING  ·  SPACE HOLDS"
+                    : key >= 0 ? $"KEY {key + 1} / {editor.EditArm.Keys.Count}  ·  {editor.EditArm.Keys[key].Time:0.000} S"
+                    : "NO KEY HERE  ·  K ADDS ONE");
+            });
+        }
+
+        private void Tab(VisualElement tabs, string label, InspectorTab tab, string hue, Func<bool> dirty)
+        {
+            VisualElement item = El(tabs, "ih-tab", hue);
+            Txt(item, label, "ih-tab__label");
+            VisualElement dot = El(item, "ih-tab__dirty");
+            item.AddManipulator(new Clickable(() => _tab = tab));
+            _refreshers.Add(() =>
+            {
+                item.EnableInClassList("is-on", _tab == tab);
+                dot.EnableInClassList("is-on", dirty());
+            });
+        }
+
+        /// <summary>
+        /// The KEY tab: the part the gizmo takes (<see cref="ViewerActionBar.BuildPicker"/>), and the key's hand preset, its ease on
+        /// to the next key, copy, paste, back to the take and onto the target.
+        /// </summary>
+        private void BuildKeyPage(VisualElement page)
+        {
+            ViewerClipEditor editor = Stage.Editor;
+            ViewerClipKeyTools tools = editor.Tools;
+            Label none = Txt(page, "CONVERT THE TAKE TO EDIT ITS KEYS", "ih-empty");
+            VisualElement edit = El(page);
+            _bar.BuildPicker(edit);
+
+            VisualElement key = El(edit, "ih-key-tools");
+            Txt(key, "HAND", "ih-cap", "ih-cap--field", "ih-hue-shove");
+            VisualElement presets = El(key, "ih-actions");
+            for (int i = 0; i < PresetLabels.Length; i++)
+            {
+                ViewerHandPreset preset = (ViewerHandPreset)i;
+                Btn(presets, PresetLabels[i], () => tools.ApplyPreset(preset), "ih-btn--wide", "ih-hue-shove");
+            }
+
+            ViewerOpenSlider open = new(tools);
+            open.Build(key);
+            _refreshers.Add(open.Refresh);
+            // The fingers' shape onto another key (mirrored onto the other arm's).
+            VisualElement hand = El(key, "ih-actions");
+            Btn(hand, "COPY HAND", tools.CopyHand, "ih-btn--wide", "ih-hue-shove");
+            Label pasteHand = Btn(hand, "PASTE HAND", tools.PasteHand, "ih-btn--wide", "ih-hue-shove");
+
+            Txt(key, "TO THE NEXT KEY", "ih-cap", "ih-cap--field", "ih-hue-speed");
+            _ui.Segmented(key, EaseLabels, () => (int)tools.Ease, index => tools.SetEase((ActionClipEase)index),
+                FilledHues(EaseLabels.Length, "ih-hue-speed"), "ih-seg--small");
+            Txt(key, "KEY", "ih-cap", "ih-cap--field", "ih-hue-keys");
+            VisualElement row = El(key, "ih-actions");
+            Btn(row, "COPY", tools.Copy, "ih-btn--wide", "ih-hue-keys");
+            Label paste = Btn(row, "PASTE", tools.Paste, "ih-btn--wide", "ih-hue-keys");
+            Btn(row, "RESET", tools.ResetToTake, "ih-btn--wide", "ih-hue-revert");
+            Btn(row, "SNAP", tools.SnapToTarget, "ih-btn--wide", "ih-hue-target");
+            _refreshers.Add(() =>
+            {
+                bool has = editor.Clip != null;
+                SetShown(none, !has);
                 SetShown(edit, has);
-                SetShown(finger, editor.Part == ViewerClipPart.Finger);
-                add.EnableInClassList("is-off", key >= 0 || Stage.Playing);
-                delete.EnableInClassList("is-off", key < 0);
-                pull.EnableInClassList("is-on", Stage.TargetPull);
-                string text = !has ? "THE BAKED TAKE PLAYS  ·  CONVERT TO EDIT"
-                    : key >= 0 ? $"KEY {key + 1} OF {clip.Arm.Keys.Count}  ·  {clip.Arm.Keys[key].Time:0.000} S"
-                    : Stage.Playing ? "HOLD TO PICK A KEY" : "NO KEY HERE  ·  ADD ONE OR PRESS A KEY";
-                SetText(state, editor.Dirty ? text + "  ·  UNSAVED" : text);
+                key.EnableInClassList("is-off", editor.SelectedKey < 0);
+                paste.EnableInClassList("is-off", !tools.HasCopy);
+                pasteHand.EnableInClassList("is-off", !tools.HasHandCopy);
+            });
+        }
+
+        /// <summary>The CLIP tab's head: back to the take, and the other hand's arm added or dropped.</summary>
+        private void BuildClipPage(VisualElement page)
+        {
+            ViewerClipEditor editor = Stage.Editor;
+            VisualElement row = El(page, "ih-actions");
+            Label take = Btn(row, "USE TAKE", editor.UseTake, "ih-btn--wide", "ih-hue-revert");
+            Label other = Btn(row, "ADD OTHER ARM", editor.ToggleOtherArm, "ih-btn--wide", "ih-hue-stance");
+            // The whole clip, onto another action (CTRL+SHIFT+C, CTRL+SHIFT+V).
+            VisualElement copyRow = El(page, "ih-actions");
+            Btn(copyRow, "COPY CLIP", editor.CopyClip, "ih-btn--wide", "ih-hue-keys");
+            Label paste = Btn(copyRow, "PASTE", editor.PasteClip, "ih-btn--wide", "ih-hue-saved");
+            _refreshers.Add(() =>
+            {
+                ActionClip clip = editor.Clip;
+                SetShown(row, clip != null);
+                SetText(other, clip != null && clip.Arms.Count > 1 ? "DROP OTHER ARM" : "ADD OTHER ARM");
+                take.EnableInClassList("is-off", clip == null);
+                // Without a clip the state line above offers the paste.
+                SetShown(copyRow, clip != null);
+                SetText(paste, editor.ClipCopyFrom != null ? "PASTE " + editor.ClipCopyFrom : "PASTE");
+                paste.EnableInClassList("is-off", editor.ClipCopyFrom == null);
             });
         }
 
@@ -196,11 +284,52 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 new[] { "ih-hue-stance", "ih-hue-guard" });
         }
 
-        /// <summary>The take's timing, each line in its colour on the timeline: read-only until the clip can be edited.</summary>
+        /// <summary>
+        /// The action's timing, each line in its colour on the timeline: the take's, read-only, or the clip's, its length and blends
+        /// typed here and its marks dragged on the timeline.
+        /// </summary>
         private void BuildTiming(VisualElement body)
         {
             Txt(body, "TIMING", "ih-cap", "ih-cap--field", "ih-hue-timing");
             VisualElement lines = El(body);
+            ViewerClipTiming timing = Stage.Editor.Timing;
+            VisualElement clipTiming = El(body);
+            Setting(clipTiming, "LENGTH (S)", () => timing.Length, timing.SetLength, "0.000");
+            Setting(clipTiming, "BLEND IN (S)", () => timing.BlendIn, timing.SetBlendIn, "0.00");
+            Setting(clipTiming, "BLEND OUT FROM (S)", () => timing.BlendOutStart, timing.SetBlendOutStart, "0.000");
+            Setting(clipTiming, "BLEND OUT OVER (S)", () => timing.BlendOut, timing.SetBlendOut, "0.00");
+            _refreshers.Add(() => SetShown(clipTiming, Stage.Editor.Clip != null && Stage.Editor.Clip.HasTiming));
+
+            // The speed curve: how long the clip takes through it, and back to its own speed.
+            VisualElement curve = El(body, "ih-row-head");
+            Label curveText = Txt(curve, string.Empty, "ih-act-line", "ih-hue-curve");
+            Spacer(curve);
+            Label flat = Btn(curve, "FLAT", () =>
+            {
+                ActionClip clip = Stage.Editor.Clip;
+                if (clip != null && clip.Speed.Count > 0)
+                {
+                    Stage.Editor.PushUndo();
+                    clip.ClearSpeed();
+                    Stage.Editor.Edited();
+                }
+            }, "ih-btn--small", "ih-hue-revert");
+            _refreshers.Add(() =>
+            {
+                ActionClip clip = Stage.Editor.Clip;
+                HumanoidAction action = Stage.Source;
+                SetShown(curve, clip != null && action != null);
+                if (clip == null || action == null)
+                {
+                    return;
+                }
+
+                int points = clip.Speed.Count;
+                SetText(curveText, points == 0
+                    ? "SPEED CURVE  FLAT  ·  PLAYS IN " + $"{action.Length:0.00} S"
+                    : $"SPEED CURVE  {points} POINT{(points == 1 ? string.Empty : "S")}  ·  PLAYS IN {clip.PlayedLength(action.Length):0.00} S");
+                flat.EnableInClassList("is-off", points == 0);
+            });
             HumanoidAction built = null;
             bool builtAny = false;
             _refreshers.Add(() =>
@@ -226,8 +355,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     Txt(lines, $"{mark.Name.ToUpperInvariant()}  {mark.Time:0.000} S  F {frame}", "ih-act-line", ViewerActionTimeline.MarkHue(mark.Name));
                 }
 
-                Txt(lines, $"BLEND IN  {action.BlendInSeconds:0.00} S", "ih-act-line", "ih-hue-blendin");
-                Txt(lines, $"BLEND OUT  FROM {action.BlendOutStart:0.000} S  OVER {action.BlendOutSeconds:0.00} S", "ih-act-line", "ih-hue-blendout");
+                if (Stage.Editor.Clip == null || !Stage.Editor.Clip.HasTiming)
+                {
+                    Txt(lines, $"BLEND IN  {action.BlendInSeconds:0.00} S", "ih-act-line", "ih-hue-blendin");
+                    Txt(lines, $"BLEND OUT  FROM {action.BlendOutStart:0.000} S  OVER {action.BlendOutSeconds:0.00} S", "ih-act-line", "ih-hue-blendout");
+                }
             });
         }
 
@@ -259,8 +391,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Array.Fill(hues, "ih-hue-target");
             VisualElement zones = _ui.Segmented(body, labels, () => Array.FindIndex(Zones, zone => zone.Zone == Stage.TargetZone),
                 index => Stage.TargetZone = Zones[index].Zone, hues);
+            // A clip's hand is pulled the last of the way onto the target, as in the game: off, the clip's own path shows.
+            VisualElement row = El(body, "ih-actions");
+            Label pull = Btn(row, "PULL ONTO THE TARGET", () => Stage.TargetPull = !Stage.TargetPull, "ih-btn--wide", "ih-btn--toggle", "ih-hue-target");
             // A pickup reaches for a table item: no body, no zone.
-            _refreshers.Add(() => SetShown(zones, Stage.Selected.Kind != ViewerBasicActionKind.Pickup));
+            _refreshers.Add(() =>
+            {
+                SetShown(zones, Stage.Selected.Kind != ViewerBasicActionKind.Pickup);
+                SetShown(row, Stage.Editor.Clip != null);
+                pull.EnableInClassList("is-on", Stage.TargetPull);
+            });
         }
 
         private void Setting(VisualElement parent, string label, Func<float> get, Action<float> set, string format)

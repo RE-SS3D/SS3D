@@ -103,8 +103,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Run(pointer);
             }
 
-            // A drag is one undo step, from the state when the button went down to the state when it came up.
-            if (_gizmo.Dragging)
+            // A drag is one undo step, from the state when the button went down to the state when it came up; a click that
+            // moved nothing is none.
+            if (_gizmo.Moving)
             {
                 _gestureOpen = true;
             }
@@ -129,6 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Down = mouse.leftButton.wasPressedThisFrame,
                 Held = mouse.leftButton.isPressed,
                 Blocked = InputInterface.IsPointerOverInterface(),
+                Cancel = mouse.rightButton.wasPressedThisFrame,
             };
         }
 

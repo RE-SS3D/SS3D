@@ -260,6 +260,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             BuildModes(top);
             Spacer(top);
             BuildBar(top);
+            _actionPanels.BuildBar(top);
             Spacer(top);
             BuildBrowser(middle);
             _actionPanels.BuildBrowser(middle);
@@ -413,7 +414,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>A caption over a control: its own small column, returned.</summary>
-        private static VisualElement Group(VisualElement bar, string caption, Func<VisualElement, VisualElement> build)
+        internal static VisualElement Group(VisualElement bar, string caption, Func<VisualElement, VisualElement> build)
         {
             VisualElement column = El(bar, "ih-group-col");
             Txt(column, caption, "ih-cap");
@@ -490,7 +491,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() =>
             {
                 string line = _setup.ActionsMode
-                    ? "DRAG THE TIMELINE TO HOLD A MOMENT  ·  SPACE PLAYS OR HOLDS  ·  LEFT RIGHT STEP A FRAME  ·  UP DOWN PICK  ·  H HIDES"
+                    ? _setup.Actions.Editor.Clip == null
+                        ? "DRAG THE TIMELINE TO HOLD A MOMENT  ·  SPACE PLAYS OR HOLDS  ·  LEFT RIGHT STEP A FRAME  ·  UP DOWN PICK  ·  H HIDES"
+                        : "DRAG A YELLOW CROSS TO MOVE A KEY  ·  CLICK A DOT TO PICK A BONE  ·  W MOVE  E TURN  X AXES  ·  [ ] KEYS  K ADD  ·  CTRL+Z  CTRL+S"
                     : !_setup.Gizmos.Shown
                     ? "GIZMOS HIDDEN: NOTHING CAN BE DRAGGED  ·  Q OR GIZMOS SHOWS THEM  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Objects

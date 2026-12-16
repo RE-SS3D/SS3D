@@ -1486,6 +1486,24 @@
     margin-left: 10px;
 }
 
+/* The picked stretch's new time: one row of choices under its caption */
+.ih-tl__stretch-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ih-tl__stretch-row > .ih-btn--bar {
+    margin-right: 3px;
+}
+
+.ih-tl__stretch-row > .ih-num {
+    flex-grow: 0;
+    flex-basis: 54px;
+    min-width: 54px;
+    height: 20px;
+    margin: 0 3px 0 0;
+}
+
 .ih-tl__time {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 11px;
@@ -1557,6 +1575,11 @@
     color: var(--ui-text-faint);
     margin: 0 0 0 2px;
     padding: 0;
+}
+
+/* After the base rule, so its margin wins. */
+.ih-tl__ruler-label--end {
+    margin: 0 2px 0 0;
 }
 
 .ih-tl__mark {
@@ -1722,6 +1745,14 @@
     --ih-tint: rgb(90, 200, 220);
 }
 
+.ih-hue-curve {
+    --ih-hue: rgb(115, 230, 204);
+    --ih-hue-soft: rgba(115, 230, 204, 0.26);
+    --ih-hue-faint: rgba(115, 230, 204, 0.1);
+    --ih-hue-edge: rgba(115, 230, 204, 0.55);
+    --ih-tint: rgb(115, 230, 204);
+}
+
 .ih-hue-speed {
     --ih-hue: rgb(150, 175, 255);
     --ih-hue-soft: rgba(150, 175, 255, 0.26);
@@ -1808,4 +1839,209 @@
     height: 11px;
     top: 3px;
     margin-left: -5px;
+}
+
+/* The SPEED row: a stretch of keys dragged out (outlined) or picked (filled), its keys ringed */
+.ih-tl__span--range {
+    top: 1px;
+    height: 16px;
+    border-radius: 3px;
+    background-color: rgba(115, 230, 255, 0.35);
+    border-width: 1px;
+    border-color: rgb(115, 230, 255);
+    justify-content: center;
+}
+
+.ih-tl__span--range.is-dragging {
+    background-color: rgba(115, 230, 255, 0.12);
+}
+
+.ih-tl__range-label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: rgb(225, 250, 255);
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.ih-tl__key.is-ranged {
+    border-width: 2px;
+    border-color: rgb(115, 230, 255);
+}
+
+/* A clip's marks drag: a wider grip */
+.ih-tl__mark.is-draggable {
+    width: 4px;
+    margin-left: -2px;
+}
+
+/* The timeline's SPEED row: the clip's speed curve, 1x across the middle, its points dragged in time and speed */
+.ih-tl__row--curve,
+.ih-tl__label--curve {
+    height: 42px;
+}
+
+.ih-tl__row--curve.is-off {
+    opacity: 0.4;
+}
+
+/* The clip editor's hand open-ness slider: FIST [track] OPEN 60%. */
+.ih-open {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin: 3px 0 4px 0;
+}
+
+.ih-open.is-off {
+    opacity: 0.35;
+}
+
+.ih-open__end {
+    font-size: 10px;
+    color: var(--ih-hue);
+    width: 32px;
+    -unity-text-align: middle-center;
+}
+
+.ih-open__track {
+    flex-grow: 1;
+    height: 8px;
+    margin: 0 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ih-open__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-open__knob {
+    position: absolute;
+    top: -4px;
+    width: 10px;
+    height: 16px;
+    margin-left: -5px;
+    border-radius: 3px;
+    background-color: var(--ih-hue);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-open__value {
+    width: 34px;
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-right;
+}
+
+.ih-tl__speed-pt {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 4px;
+    background-color: rgb(115, 230, 204);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-tl__speed-pt.is-selected {
+    background-color: rgb(255, 255, 255);
+}
+
+.ih-tl__curve-readout {
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: rgb(115, 230, 204);
+    margin: 0;
+    padding: 0;
+}
+
+/* The Actions mode's top bar: the key buttons in one row under their caption */
+.ih-bar__row {
+    flex-direction: row;
+}
+
+.ih-bar__row > .ih-btn--bar {
+    margin-right: 3px;
+}
+
+.ih-group-col.is-off {
+    opacity: 0.45;
+}
+
+/* The clip's part picker: a grid of the group's name, its parts sharing the row, and a finger's BEND buttons */
+.ih-parts--clip .ih-part-row {
+    height: 20px;
+    margin-bottom: 3px;
+}
+
+.ih-parts--clip .ih-part-cells {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.ih-parts--clip .ih-part-tail {
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 50px;
+    margin: 0 0 0 6px;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.ih-parts--clip .ih-part {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 18px;
+    margin: 0 2px 0 0;
+    padding: 0;
+    font-size: 10px;
+    -unity-text-align: middle-center;
+}
+
+.ih-parts--clip .ih-part-tail .ih-part:last-child,
+.ih-parts--clip .ih-part-cells .ih-part:last-child {
+    margin-right: 0;
+}
+
+.ih-parts--clip .ih-part-tail.is-off {
+    opacity: 0.3;
+}
+
+.ih-part-what {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    color: var(--ih-hue);
+}
+
+/* The Actions inspector: the key line under the tags, CONVERT while the take plays, the key's tools off with no key */
+.ih-act-state {
+    margin: 2px 0 4px 0;
+}
+
+.ih-act-convert {
+    margin: 0 0 6px 0;
+}
+
+.ih-key-tools.is-off {
+    opacity: 0.35;
 }

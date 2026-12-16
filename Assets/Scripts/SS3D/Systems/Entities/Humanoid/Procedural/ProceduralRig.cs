@@ -734,6 +734,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The bone named <paramref name="boneName"/>, or null.</summary>
         public Transform FindBone(string boneName) => Bone(boneName);
 
+        /// <summary><paramref name="bone"/>'s local rotation at rest, or its current one when it is not the rig's.</summary>
+        public Quaternion RestLocalRotation(Transform bone)
+        {
+            int index = System.Array.IndexOf(_bones, bone);
+            return index >= 0 ? _restLocalRotations[index] : bone.localRotation;
+        }
+
         /// <summary>
         /// The bones an upper-body action takes over, as the Animator's upper-body mask: the spine, chest, both shoulders,
         /// arms, hands and fingers. Not the neck and head (they stay on the stance) or the hands' item displays.

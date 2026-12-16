@@ -22,10 +22,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public const float FingerAngleTolerance = 25f;
         public const int MaxKeys = 24;
 
-        /// <summary>The take's <paramref name="left"/> or right arm as a clip.</summary>
+        /// <summary>
+        /// The take's <paramref name="left"/> or right arm as a clip, with the spine and chest on its keys, on the take's timing.
+        /// </summary>
         public static ActionClip Convert(ProceduralRig rig, HumanoidAction take, bool left = false, string name = null)
         {
-            List<ActionClipKey> samples = Sample(rig, take, left, out string[] boneNames, out Vector3 pivot);
+            ActionClip clip = new(name ?? take.Name, new[] { ConvertArm(rig, take, left, true) });
+            clip.TakeTiming(take);
+            return clip;
+        }
+
+        /// <summary>
+        /// The take's <paramref name="left"/> or right arm as a clip's arm (the torso's turns on its keys when <paramref name="withBody"/>),
+        /// on the take's timing.
+        /// </summary>
+        public static ActionClipArm ConvertArm(ProceduralRig rig, HumanoidAction take, bool left, bool withBody)
+        {
+            List<ActionClipKey> samples = Sample(rig, take, left, withBody, SampleTimes(take), out string[] boneNames, out Vector3 pivot);
             Vector3 reach = Vector3.zero;
             foreach (ActionClipKey sample in samples)
             {
@@ -40,11 +53,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 keys.Add(samples[index].Clone());
             }
 
-            return new ActionClip(name ?? take.Name, new[] { new ActionClipArm(left, boneNames, keys, pivot, reach) });
+            return new ActionClipArm(left, boneNames, keys, pivot, reach);
         }
 
-        /// <summary>Every frame of the take (and its marks and blend-out start) as a key; <paramref name="pivot"/> the shoulder joint's mean place.</summary>
-        internal static List<ActionClipKey> Sample(ProceduralRig rig, HumanoidAction take, bool left, out string[] boneNames, out Vector3 pivot)
+        /// <summary>
+        /// <paramref name="arm"/>'s pose in the take at <paramref name="takeTime"/> as a key (its bones, at <paramref name="clipTime"/>): a key
+        /// put back to the take. Null when the arm holds a bone the take does not.
+        /// </summary>
+        public static ActionClipKey KeyFromTake(ProceduralRig rig, HumanoidAction take, ActionClipArm arm, float takeTime, float clipTime)
+        {
+            bool withBody = arm.IndexOf(rig.Spine != null ? rig.Spine.name : string.Empty) >= 0;
+            List<ActionClipKey> one = Sample(rig, take, arm.Left, withBody, new List<float> { takeTime }, out string[] names, out _);
+            if (one.Count == 0 || names.Length != arm.BoneNames.Count)
+            {
+                return null;
+            }
+
+            ActionClipKey key = one[0];
+            key.Time = clipTime;
+            return key;
+        }
+
+        /// <summary>
+        /// The take at each of <paramref name="times"/> as a key; <paramref name="pivot"/> the shoulder joint's mean place. The bones are
+        /// the arm's but its upper arm and forearm, then the spine and chest when <paramref name="withBody"/>.
+        /// </summary>
+        internal static List<ActionClipKey> Sample(ProceduralRig rig, HumanoidAction take, bool left, bool withBody, List<float> times,
+            out string[] boneNames, out Vector3 pivot)
         {
             TwoBoneChain chain = left ? rig.ArmLeft : rig.ArmRight;
             Transform shoulder = left ? rig.ShoulderLeft : rig.ShoulderRight;
@@ -57,7 +92,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             foreach (string name in take.BoneNames)
             {
                 Transform bone = rig.FindBone(name);
-                if (bone != null && bone.IsChildOf(armRoot) && bone != chain.Upper && bone != chain.Lower)
+                bool armBone = bone != null && bone.IsChildOf(armRoot) && bone != chain.Upper && bone != chain.Lower;
+                bool torso = withBody && bone != null && (bone == rig.Spine || bone == rig.Chest);
+                if (armBone || torso)
                 {
                     names.Add(name);
                     bones.Add(bone);
@@ -70,7 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float scale = rig.BodyScale;
             List<ActionClipKey> samples = new();
             pivot = Vector3.zero;
-            foreach (float time in SampleTimes(take))
+            foreach (float time in times)
             {
                 rig.ApplyPose(curve.PoseAt(time));
                 Vector3 wrist = hand.position;

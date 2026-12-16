@@ -243,7 +243,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             else if (_action != null)
             {
                 HumanoidAction source = _action.Source;
-                _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt, _action.Mark, _actionWindupRate, _actionFollowRate), source.Length);
+                // The clip's speed curve runs the action's clock faster or slower: its keys and marks keep their clip times.
+                float speed = _clip != null ? _clip.SpeedAt(_actionTime) : 1f;
+                _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt * speed, _action.Mark, _actionWindupRate, _actionFollowRate), source.Length);
                 if (_action.HasMark && !_actionPassedMark && _actionTime >= _action.Mark)
                 {
                     _actionPassedMark = true;
@@ -320,6 +322,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             EnsureArrays(frame);
+            // A clip with its own timing plays the take on it (its length, marks, blends, the take's body through its time map).
+            string clipName = kind == ProceduralAction.Interact ? InteractionAnimation.ActionName(frame.Combat.ActionVariant) : source.Name;
+            _clip = frame.ActionLibrary != null && frame.ActionLibrary.TryGetClip(clipName ?? source.Name, out ActionClip clip) ? clip : null;
+            source = _clip != null ? _clip.Timed(source) : source;
             BodyBones bones = frame.Bones;
             float ownership = Ownership;
             Throw.Stop();
@@ -337,8 +343,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _action = prepared;
-            string clipName = kind == ProceduralAction.Interact ? InteractionAnimation.ActionName(frame.Combat.ActionVariant) : source.Name;
-            _clip = frame.ActionLibrary != null && frame.ActionLibrary.TryGetClip(clipName ?? source.Name, out ActionClip clip) ? clip : null;
             _actionKind = kind;
             _actionOwnershipAtStart = ownership;
             _actionSnapshotWeight = prepared.WholeBody && !bones.HasFinalPose ? 0f : 1f;
