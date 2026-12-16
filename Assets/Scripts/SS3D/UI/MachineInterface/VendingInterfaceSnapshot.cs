@@ -26,9 +26,11 @@ namespace SS3D.UI.MachineInterface
 
         public bool PowerOk;
 
-        public bool IdScanned;
+        /// <summary>What the player receiving this snapshot may do.</summary>
+        public VendingIdState IdState;
 
-        public bool Scanning;
+        /// <summary>AccessLevel bits the machine asks for; 0 takes any crew ID.</summary>
+        public ulong RequiredAccess;
 
         public byte VendingProductIndex;
 

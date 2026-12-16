@@ -6,9 +6,9 @@ namespace SS3D.UI.MachineInterface
 
         public string Name { get; set; } = string.Empty;
 
-        public int Stock { get; set; }
+        public string ItemId { get; set; } = string.Empty;
 
-        public bool RequiresId { get; set; }
+        public int Stock { get; set; }
 
         public bool Locked { get; set; }
 

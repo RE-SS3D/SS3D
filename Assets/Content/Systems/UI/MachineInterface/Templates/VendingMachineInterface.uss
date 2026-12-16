@@ -1,8 +1,322 @@
+/*
+ * The UI bible's vending machine (gameplay "Vending"), laid over the shared diegetic components. Everything here is
+ * scoped under .vending-interface, so the other machine panels keep their look. Colours are ui-tokens.uss.
+ * UI Toolkit has no gap, so spacing is margins. It blends in linear space, so a white or coloured wash is written
+ * here at a much lower alpha than the bible's, to land on the bible's shade over these near-black plates.
+ */
 
-.vending-interface .panel-section__content {
-    padding: 12px;
+/* ── Fonts: Kode Mono for text, Disket Mono for titles ── */
+.vending-interface Label,
+.vending-interface Button {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
+.vending-interface .diegetic-device-shell__model-label,
+.vending-interface .device-identity-block__title,
+.vending-interface .panel-section__header-title,
+.vending-interface .dispense-tray__title,
+.vending-interface .action-log__title {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* ── Chassis ── */
+.vending-interface.diegetic-device-shell {
+    width: 500px;
+    padding: 8px;
+    background-color: var(--ui-float);
+    border-color: var(--ui-panel-edge);
+    border-top-width: 3px;
+    border-top-color: var(--ui-cat-trade);
+    border-radius: var(--ui-panel-radius);
+}
+
+.vending-interface .diegetic-device-shell__chassis-header {
+    padding: 0 0 6px 4px;
+}
+
+.vending-interface .diegetic-device-shell__model-group {
+    height: 20px;
+    padding-left: 24px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/shopping-cart.svg");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-trade);
+}
+
+.vending-interface .diegetic-device-shell__model-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text-dim);
+}
+
+/* The connection line is a chip in the header. */
+.vending-interface .connection-status-row {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    margin: 0 8px 0 0;
+    border-bottom-width: 0;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.01);
+}
+
+.vending-interface .connection-status-row__status {
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-text-dim);
+    margin-left: 5px;
+}
+
+.vending-interface .connection-status-row__readout {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin-left: 6px;
+}
+
+/* Power is a lit symbol; words only when there is none. */
+.vending-interface .diegetic-device-shell__power-group {
+    min-width: 13px;
+    height: 13px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.vending-interface .diegetic-device-shell__power-group .status-dot,
+.vending-interface .diegetic-device-shell__power-label {
+    display: none;
+}
+
+.vending-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
+    background-image: none;
+}
+
+.vending-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+    display: flex;
+    margin-left: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-danger);
+}
+
+.vending-interface .diegetic-device-shell__close {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.vending-interface .diegetic-device-shell__bezel {
+    padding: 4px;
+    background-color: rgb(0, 0, 0);
+    border-radius: var(--ui-panel-radius);
+}
+
+.vending-interface .diegetic-device-shell__screen {
+    padding: 10px 12px;
+    background-color: var(--ui-float);
+}
+
+/* ── Identity ── */
 .vending-interface #identity {
-    margin-bottom: 14px;
+    margin-bottom: 8px;
+}
+
+.vending-interface .device-identity-block__title {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.vending-interface .device-identity-block__subtitle {
+    font-size: 13px;
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+/* ── Sections ── */
+.vending-interface .panel-section {
+    margin-bottom: 8px;
+    border-width: 0;
+    background-color: rgba(255, 255, 255, 0.015);
+    border-radius: var(--ui-cell-radius);
+}
+
+.vending-interface .panel-section__content {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* ── ID row ── */
+.vending-interface .vending-id {
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+}
+
+.vending-interface .vending-id .panel-section__content {
+    padding: 4px 4px 4px 10px;
+}
+
+.vending-interface .vending-id--unlocked {
+    background-color: var(--ui-ok-soft);
+    border-bottom-color: var(--ui-ok);
+}
+
+.vending-interface .vending-id--refused {
+    background-color: var(--ui-danger-soft);
+    border-bottom-color: var(--ui-danger);
+}
+
+.vending-interface .panel-section .atmos-id-reader-row__lock {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    opacity: 1;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+/* The atmos row draws its own padlock; this screen uses the icon. */
+.vending-interface .atmos-id-reader-row__lock-shackle,
+.vending-interface .atmos-id-reader-row__lock-body {
+    display: none;
+}
+
+.vending-interface .vending-id--unlocked .atmos-id-reader-row__lock {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockOpen.png");
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.vending-interface .vending-id--refused .atmos-id-reader-row__lock {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.vending-interface .panel-section .atmos-id-reader-row__status {
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+.vending-interface .vending-id--unlocked .panel-section__content .atmos-id-reader-row__status {
+    color: var(--ui-ok);
+}
+
+.vending-interface .vending-id--refused .panel-section__content .atmos-id-reader-row__status {
+    color: var(--ui-danger);
+}
+
+.vending-interface .panel-section .atmos-id-reader-row__sub {
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    margin-top: 1px;
+}
+
+.vending-interface .atmos-id-reader-row__button .steel-button__control {
+    min-height: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px 0 20px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.018);
+    border-width: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: rgba(0, 0, 0, 0.5);
+    border-radius: var(--ui-cell-radius);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Identification.png");
+    background-size: 13px 13px;
+    background-position-x: left 36px;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.vending-interface .vending-id .atmos-id-reader-row__button .steel-button__control:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.vending-interface .vending-id .atmos-id-reader-row__button .steel-button__control:active {
+    margin-top: 0;
+    padding-top: 0;
+    background-color: rgba(255, 255, 255, 0.065);
+}
+
+.vending-interface .vending-id .atmos-id-reader-row__button .steel-button__control:disabled {
+    color: var(--ui-text-faint);
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.vending-interface .vending-id--unlocked .atmos-id-reader-row__button .steel-button__control {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png");
+    background-position-x: left 46px;
+}
+
+/* Nothing to read while the machine isn't checking. */
+.vending-interface .vending-id--check-off .atmos-id-reader-row__button {
+    display: none;
+}
+
+/* ── Items ── */
+.vending-interface .vending-items__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: rgba(240, 158, 90, 0.035);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(240, 158, 90, 0.16);
+    border-top-left-radius: var(--ui-cell-radius);
+    border-top-right-radius: var(--ui-cell-radius);
+}
+
+.vending-interface .vending-items__icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ShoppingBag.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-cat-trade);
+}
+
+.vending-interface .panel-section__header-title {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text);
+    margin: 0;
+}
+
+.vending-interface .vending-items .panel-section__content {
+    padding: 8px 10px;
+}
+
+/* ── Action log ── */
+.vending-interface .action-log {
+    margin-bottom: 0;
+    padding: 6px 10px;
+    background-color: var(--ui-menu-field);
+    border-radius: var(--ui-cell-radius);
+}
+
+.vending-interface .action-log__title {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text-faint);
+    margin: 0 0 2px 0;
+    padding: 0 0 0 18px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardList.png");
+    background-size: 12px 12px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.vending-interface .action-log__entry {
+    font-size: 9px;
+    color: var(--ui-text-dim);
 }

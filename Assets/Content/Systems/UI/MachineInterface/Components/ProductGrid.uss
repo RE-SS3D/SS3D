@@ -1,9 +1,10 @@
-
 .product-grid {
     flex-direction: column;
 }
 
+/* Pulls the cards' outer margins back to the section's padding. */
 .product-grid__items {
     flex-direction: row;
     flex-wrap: wrap;
+    margin: 0 -0.85% -6px -0.85%;
 }

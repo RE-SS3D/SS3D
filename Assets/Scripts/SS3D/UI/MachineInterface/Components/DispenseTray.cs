@@ -5,27 +5,41 @@ using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
+    /// <summary>What a vending machine has dispensed and not yet handed out, each with a Take button.</summary>
     [UxmlElement]
     public partial class DispenseTray : VisualElement
     {
+        private const int IconSize = 28;
+
         public event Action<int> TakeRequested;
 
         private readonly VisualElement _items;
-        private readonly List<(int TrayIndex, string Name)> _lastSignature = new();
+        private readonly Label _empty;
+        private readonly List<(int TrayIndex, string Name, bool Locked)> _lastSignature = new();
         private bool _hasRendered;
 
         public DispenseTray()
         {
             AddToClassList("dispense-tray");
 
-            Label title = new("DISPENSE TRAY");
+            VisualElement header = new();
+            header.AddToClassList("dispense-tray__header");
+
+            VisualElement icon = new();
+            icon.AddToClassList("dispense-tray__icon");
+            Label title = new("Tray");
             title.AddToClassList("dispense-tray__title");
-            title.AddToClassList("font-arcade");
+            _empty = new Label("Empty");
+            _empty.AddToClassList("dispense-tray__empty");
+
+            header.Add(icon);
+            header.Add(title);
+            header.Add(_empty);
 
             _items = new VisualElement();
             _items.AddToClassList("dispense-tray__items");
 
-            Add(title);
+            Add(header);
             Add(_items);
         }
 
@@ -44,37 +58,28 @@ namespace SS3D.UI.MachineInterface.Components
 
             _items.Clear();
 
-            if (items == null || items.Count == 0)
-            {
-                Label empty = new("— empty —");
-                empty.AddToClassList("dispense-tray__empty");
-                empty.AddToClassList("font-terminal");
-                _items.Add(empty);
-                return;
-            }
+            int count = items?.Count ?? 0;
+            _empty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
-            for (int i = 0; i < items.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 VendingTrayItemViewData item = items[i];
                 VisualElement row = new();
                 row.AddToClassList("dispense-tray__row");
 
-                VisualElement left = new();
-                left.AddToClassList("dispense-tray__row-left");
-
-                InventorySlot slot = new() { Unknown = true, Size = 32 };
+                InventorySlot slot = new() { Unknown = true, Size = IconSize };
+                MachineItemIcons.Apply(slot, item.ItemId);
                 Label name = new(item.Name);
                 name.AddToClassList("dispense-tray__item-name");
-                name.AddToClassList("font-body");
-
-                left.Add(slot);
-                left.Add(name);
 
                 SteelButton takeButton = new() { Text = "Take" };
+                takeButton.AddToClassList("dispense-tray__take");
+                takeButton.Disabled = item.Locked;
                 int trayIndex = item.TrayIndex;
                 takeButton.Clicked += () => TakeRequested?.Invoke(trayIndex);
 
-                row.Add(left);
+                row.Add(slot);
+                row.Add(name);
                 row.Add(takeButton);
                 _items.Add(row);
             }
@@ -91,9 +96,9 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                (int TrayIndex, string Name) previous = _lastSignature[i];
+                (int TrayIndex, string Name, bool Locked) previous = _lastSignature[i];
 
-                if (previous.TrayIndex != item.TrayIndex || previous.Name != item.Name)
+                if (previous.TrayIndex != item.TrayIndex || previous.Name != item.Name || previous.Locked != item.Locked)
                 {
                     return true;
                 }
@@ -114,7 +119,7 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < items.Count; i++)
             {
                 VendingTrayItemViewData item = items[i];
-                _lastSignature.Add((item.TrayIndex, item.Name));
+                _lastSignature.Add((item.TrayIndex, item.Name, item.Locked));
             }
         }
     }

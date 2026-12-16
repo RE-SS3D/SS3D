@@ -11,6 +11,8 @@ namespace SS3D.UI.MachineInterface.Components
 
         public const float DefaultWidth = 664f;
 
+        private readonly VisualElement _chassisHeader;
+        private readonly VisualElement _powerGroup;
         private readonly Label _modelLabel;
         private readonly StatusDot _powerDot;
         private readonly Label _powerLabel;
@@ -20,12 +22,13 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly Button _closeButton;
         private bool _powerOk = true;
         private bool _screenOff;
+        private string _unpoweredText = "NO PWR";
 
         public DiegeticDeviceShell()
         {
             AddToClassList("diegetic-device-shell");
 
-            VisualElement chassisHeader = new();
+            VisualElement chassisHeader = _chassisHeader = new VisualElement();
             chassisHeader.AddToClassList("diegetic-device-shell__chassis-header");
 
             VisualElement modelGroup = new();
@@ -37,7 +40,7 @@ namespace SS3D.UI.MachineInterface.Components
 
             modelGroup.Add(_modelLabel);
 
-            VisualElement powerGroup = new();
+            VisualElement powerGroup = _powerGroup = new VisualElement();
             powerGroup.AddToClassList("diegetic-device-shell__power-group");
 
             _powerDot = new StatusDot { Tone = StatusTone.Success };
@@ -131,6 +134,23 @@ namespace SS3D.UI.MachineInterface.Components
             }
         }
 
+        /// <summary>The header's words for a device without power.</summary>
+        public string UnpoweredText
+        {
+            get => _unpoweredText;
+            set
+            {
+                _unpoweredText = value;
+                ShowPowerReadout();
+            }
+        }
+
+        /// <summary>Puts <paramref name="element"/> in the chassis header, before the power readout and close button.</summary>
+        public void AddToHeader(VisualElement element)
+        {
+            _chassisHeader.Insert(_chassisHeader.IndexOf(_powerGroup), element);
+        }
+
         /// <summary>The device has no power: the screen is dark and nothing on it can be used. The close button still works.</summary>
         public bool ScreenOff
         {
@@ -147,8 +167,9 @@ namespace SS3D.UI.MachineInterface.Components
         private void ShowPowerReadout()
         {
             bool ok = _powerOk && !_screenOff;
+            EnableInClassList("diegetic-device-shell--unpowered", !ok);
             _powerDot.Tone = ok ? StatusTone.Success : StatusTone.Danger;
-            _powerLabel.text = ok ? "PWR OK" : "NO PWR";
+            _powerLabel.text = ok ? "PWR OK" : _unpoweredText;
         }
 
         private static void DrawBolt(MeshGenerationContext context)
