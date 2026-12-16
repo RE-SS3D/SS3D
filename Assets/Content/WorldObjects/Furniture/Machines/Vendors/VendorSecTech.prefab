@@ -302,16 +302,11 @@ MonoBehaviour:
   _productsToDispense:
   - Product: {fileID: 11400000, guid: ecb1cb0479842954a925e9013baf95f6, type: 2}
     Stock: 5
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 3e3beac0c217b7c4492869d62e50a5b8, type: 2}
     Stock: 5
-    RequiresId: 0
-  - Product: {fileID: 11400000, guid: 2d3da1772e540e644a1b7cb548477c0c, type: 2}
+  - Product: {fileID: 11400000, guid: 4bcd6acfd41dbc6488bab0122875300d, type: 2}
     Stock: 5
-    RequiresId: 0
-  - Product: {fileID: 11400000, guid: 0628fd4af4e63fe4c884827fcb3ced1a, type: 2}
-    Stock: 5
-    RequiresId: 0
+  _requiredAccessBits: 2
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: SECTECH VENDOMAT
   _deviceKind: Security Equipment Dispenser

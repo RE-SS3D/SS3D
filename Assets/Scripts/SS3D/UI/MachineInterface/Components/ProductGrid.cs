@@ -49,13 +49,7 @@ namespace SS3D.UI.MachineInterface.Components
                 ProductCard card = new();
                 card.Clicked += index => ProductSelected?.Invoke(index);
                 _grid.Add(card);
-                card.SetProduct(
-                    product.Index,
-                    product.Name,
-                    product.Stock,
-                    product.Locked,
-                    vendingProductIndex == product.Index,
-                    product.CanSelect);
+                card.SetProduct(product, vendingProductIndex == product.Index);
             }
         }
 

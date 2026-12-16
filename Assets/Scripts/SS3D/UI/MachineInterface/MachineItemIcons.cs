@@ -6,11 +6,11 @@ using UnityEngine;
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// Client: the HUD sprite of a listing's item, as the inventory shows it (<see cref="Item.GetHudSprite"/>,
-    /// rendered from the prefab once and cached by asset id). Null when the item can't be found or icons can't
-    /// render (headless), so the row keeps its "?" slot.
+    /// Client: the HUD sprite of an item a machine sells or holds, as the inventory shows it
+    /// (<see cref="Item.GetHudSprite"/>, rendered from the prefab once and cached by asset id). Null when the item
+    /// can't be found or icons can't render (headless), so the row keeps its "?" slot.
     /// </summary>
-    public static class OperativeUplinkIcons
+    public static class MachineItemIcons
     {
         private static readonly Dictionary<string, Sprite> Cache = new();
 

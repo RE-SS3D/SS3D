@@ -224,7 +224,6 @@ namespace SS3D.Systems.Electricity.Editor
                     SerializedProperty entry = products.GetArrayElementAtIndex(products.arraySize - 1);
                     entry.FindPropertyRelative("Product").objectReferenceValue = product;
                     entry.FindPropertyRelative("Stock").intValue = VendorStock;
-                    entry.FindPropertyRelative("RequiresId").boolValue = false;
                 }
 
                 so.ApplyModifiedPropertiesWithoutUndo();

@@ -21,7 +21,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly ProductGrid _productGrid;
         private readonly DispenseTray _dispenseTray;
         private readonly ActionLog _actionLog;
-        private readonly DeviceFooter _footer;
+        private readonly VisualElement _idSection;
 
         public VendingMachineBinder(VisualElement root)
         {
@@ -34,11 +34,16 @@ namespace SS3D.UI.MachineInterface.Bindings
             _productGrid = contentRoot.Q<ProductGrid>("product-grid");
             _dispenseTray = contentRoot.Q<DispenseTray>("dispense-tray");
             _actionLog = contentRoot.Q<ActionLog>("action-log");
-            _footer = contentRoot.Q<DeviceFooter>("footer");
+            _idSection = contentRoot.Q<VisualElement>("id-reader-section");
 
             if (_shell != null)
             {
                 _shell.CloseClicked += HandleCloseRequested;
+                _shell.UnpoweredText = "No power";
+                if (_connectionRow != null)
+                {
+                    _shell.AddToHeader(_connectionRow);
+                }
             }
 
             if (_productGrid != null)
@@ -55,8 +60,6 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_idReader != null)
             {
-                _idReader.SetIdleSubline("Read a Medical-tier ID to unlock gated items");
-                _idReader.SetGrantedSubline("Gated items unlocked for this session");
                 _idReader.ReadRequested += () =>
                     ActionControlChanged?.Invoke(MachineInterfaceControlIds.Vending.ReadId, 0);
             }
@@ -71,13 +74,13 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_shell != null)
             {
-                _shell.ModelLabel = model.ModelLabel;
+                _shell.ModelLabel = ModelName(model.ModelLabel);
                 _shell.PowerOk = model.PowerOk;
             }
 
             if (_connectionRow != null)
             {
-                _connectionRow.StatusText = model.ConnectionStatus;
+                _connectionRow.StatusText = "Power net";
                 _connectionRow.ReadoutText = model.StockedReadout;
                 _connectionRow.DotTone = model.PowerOk ? StatusTone.Info : StatusTone.Danger;
             }
@@ -88,10 +91,7 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _identity.Subtitle = model.Subtitle;
             }
 
-            if (_idReader != null)
-            {
-                _idReader.SetAccessState(model.IdScanning, model.IdScanned, denied: false);
-            }
+            BindIdReader(model);
 
             if (_productGrid != null)
             {
@@ -108,10 +108,6 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _actionLog.SetEntries(model.ActionLog);
             }
 
-            if (_footer != null)
-            {
-                _footer.Text = "SS3D Vending Dispenser — Model VND-7";
-            }
         }
 
         public void Disconnect()
@@ -120,6 +116,44 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _shell.CloseClicked -= HandleCloseRequested;
             }
+        }
+
+        /// <summary>The model without its description: "VND-7 · tool dispenser" shows as "VND-7".</summary>
+        private static string ModelName(string modelLabel)
+        {
+            int end = modelLabel?.IndexOf('·') ?? -1;
+            return end > 0 ? modelLabel.Substring(0, end).TrimEnd() : modelLabel;
+        }
+
+        /// <summary>The ID row's words for this viewer's state; the server decides the state.</summary>
+        private void BindIdReader(VendingInterfaceViewModel model)
+        {
+            if (_idReader == null)
+            {
+                return;
+            }
+
+            bool granted = model.IdState == VendingIdState.Granted;
+            bool refused = model.IdState is VendingIdState.NoCard or VendingIdState.Denied;
+            _idReader.SetAccessState(model.IdState == VendingIdState.Scanning, granted, refused);
+
+            (string status, string sub, string button) = model.IdState switch
+            {
+                VendingIdState.Scanning => ("Reading ID…", model.AccessNeeded, "Reading…"),
+                VendingIdState.Granted => ("Unlocked", "ID accepted", "Lock"),
+                VendingIdState.NoCard => ("No ID card", "Wear it or hold it, then read again", "Read ID"),
+                VendingIdState.Denied => ("Access denied", model.AccessNeeded, "Read ID"),
+                VendingIdState.CheckOff => ("Unlocked", "The ID check is off", "Read ID"),
+                _ => ("Locked", model.AccessNeeded, "Read ID"),
+            };
+
+            _idReader.StatusText = status;
+            _idReader.SubText = sub;
+            _idReader.ButtonText = button;
+
+            _idSection?.EnableInClassList("vending-id--unlocked", model.Unlocked);
+            _idSection?.EnableInClassList("vending-id--refused", refused);
+            _idSection?.EnableInClassList("vending-id--check-off", model.IdState == VendingIdState.CheckOff);
         }
 
         private void HandleCloseRequested()
