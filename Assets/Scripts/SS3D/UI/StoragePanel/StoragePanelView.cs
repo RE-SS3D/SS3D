@@ -58,6 +58,7 @@ namespace SS3D.UI.StoragePanel
         public event Action<StoragePanelView, StorageSlot> SlotContextRequested;
 
         private const string CompactClass = "storage-panel--compact";
+        private const string UnanchoredClass = "storage-panel--unanchored";
 
         private readonly VisualElement _icon;
         private readonly Label _titleLabel;
@@ -68,6 +69,7 @@ namespace SS3D.UI.StoragePanel
         private readonly List<StorageSlot> _slots = new();
         private readonly Sprite _openStorageIcon;
 
+        private VisualElement _anchor;
         private bool _isDragging;
         private int _dragPointerId = PointerId.invalidPointerId;
         private Vector2 _dragStartPointer;
@@ -80,7 +82,15 @@ namespace SS3D.UI.StoragePanel
         /// The slot this panel was opened from (a HUD well or a cell of another panel), which the tether points at. Null
         /// when there is none on screen (a locker), and once that slot leaves the screen.
         /// </summary>
-        public VisualElement Anchor { get; set; }
+        public VisualElement Anchor
+        {
+            get => _anchor;
+            set
+            {
+                _anchor = value;
+                EnableInClassList(UnanchoredClass, _anchor == null);
+            }
+        }
 
         /// <summary>The player dragged the panel: it stays where it was put and is never placed again.</summary>
         public bool Moved { get; private set; }

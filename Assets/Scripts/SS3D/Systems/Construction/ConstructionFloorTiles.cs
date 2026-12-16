@@ -12,11 +12,19 @@ namespace SS3D.Systems.Construction
     public static class ConstructionFloorTiles
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void RegisterFloorTileMatcher() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+        private static void RegisterFloorTileMatcher()
+        {
+            AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+            AssemblyToolCheck.FloorTileItemForTurfResolver = ItemFor;
+        }
 
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
-        private static void RegisterFloorTileMatcherEditor() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+        private static void RegisterFloorTileMatcherEditor()
+        {
+            AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+            AssemblyToolCheck.FloorTileItemForTurfResolver = ItemFor;
+        }
 #endif
 
         /// <summary>True when <paramref name="itemName"/> is one of the floor tile items in <see cref="Kinds"/>.</summary>
@@ -49,6 +57,7 @@ namespace SS3D.Systems.Construction
             ("TileKitchen", "FloorTileKitchen", "Kitchen floor tile", false),
             ("TileBar", "FloorTileBar", "Bar floor tile", false),
             ("TileWood", "FloorTileWood", "Wooden floor tile", true),
+            ("FancyCarpetRed", "FloorTileCarpet", "Red carpet tile", true),
         };
 
         /// <summary>Floors a crowbar refuses, with why. They stay put instead of vanishing.</summary>
@@ -56,7 +65,6 @@ namespace SS3D.Systems.Construction
         {
             ("TileDirt1", "Natural ground, not a laid tile"),
             ("TileGrass", "Natural ground, not a laid tile"),
-            ("FancyCarpetRed", "Carpet needs its own item; out of scope for MVP1"),
             ("TileReinforced", "Reinforced floors need rods and a wrench (construction.md §14, out of scope)"),
             ("TilePlating", "Plating-look turf; the hull plating itself is the Plenum layer"),
         };

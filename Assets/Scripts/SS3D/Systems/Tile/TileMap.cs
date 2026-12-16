@@ -474,11 +474,7 @@ namespace SS3D.Systems.Tile
 
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
-                Tuple<int, int> vector = TileHelper.ToCardinalVector(direction);
-                Vector3 neighbourPosition = worldPosition + new Vector3(vector.Item1, 0, vector.Item2);
-                TryGetTileLocation(layer, neighbourPosition, out ITileLocation neighbourLocation);
-                neighbourLocation.TryGetPlacedObject(out PlacedTileObject neighbourObject, TileHelper.GetOpposite(direction));
-                adjacentObjects[(int)direction] = neighbourObject;
+                adjacentObjects[(int)direction] = TileNeighbours.Of(this, layer, worldPosition, direction);
             }
             return adjacentObjects;
         }
@@ -1138,9 +1134,8 @@ namespace SS3D.Systems.Tile
             {
                 if (tileSystem.GetSavedAsset(savedItem.id, savedItem.itemName) is not ItemObjectSo toBePlaced)
                 {
-                    Log.Warning(this, "Skipping unknown or removed item asset '{assetName}' while loading map",
-                        Logs.Generic, savedItem.itemName);
-                    CountSkipped(savedItem.itemName);
+                    // Furniture now (the supply crate), or an asset that is gone.
+                    placedTiles += ItemToFurnitureMigration.TryPlace(this, tileSystem, savedItem, CountSkipped) ? 1 : 0;
                     continue;
                 }
 

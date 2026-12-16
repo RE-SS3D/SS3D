@@ -100,8 +100,8 @@ namespace SS3D.Editor.Automation
             Require(found, "Station has a breathable cell for the reset regression");
             // Freeze diffusion so this cell remains depleted until the next restore.
             atmos.SimulationPaused = true;
-            PreviousAtmos.DebugAddMoles(DepletedAtmosCoord, AtmosConstants.Oxygen,
-                -PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen));
+            atmos.LedgerSite.TakeGasNow(DepletedAtmosCoord, AtmosConstants.Oxygen,
+                PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen), MatterAccount.Admin);
             Require(PreviousAtmos.GetMoles(DepletedAtmosCoord, AtmosConstants.Oxygen) == 0f,
                 "Oxygen is depleted before round reset");
 
@@ -112,7 +112,7 @@ namespace SS3D.Editor.Automation
                 .Except(before).Select(projector => projector.gameObject).ToArray();
             Require(RoundDecals.Length == 1, "A bullet-hole surface decal exists before reset");
             FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
-            liquids.ServerDrip(body.position + Vector3.up, ReagentIds.Blood, 0.02f);
+            liquids.Moves.Drip(body.position + Vector3.up, MatterSite.External(MatterAccount.Admin), CoreReagents.Blood, 0.02f);
             Require(liquids.ServerMarkCount > 0, "A blood drip lies on the floor before reset");
         }
 

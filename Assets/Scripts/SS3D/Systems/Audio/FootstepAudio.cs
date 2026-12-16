@@ -44,13 +44,14 @@ namespace SS3D.Systems.Audio
         private EvaGearController _evaGear;
         private ProceduralGameBody _gameBody;
         private ProceduralHumanoidAnimator _procedural;
-        private Voice _left;
-        private Voice _right;
+        /// <summary>One voice per foot, so a step never cuts off the other foot's.</summary>
+        private LocalVoice _left;
+        private LocalVoice _right;
         /// <summary>The squish of a step on a gib, over the footfall; made the first time this body takes one.</summary>
-        private Voice _squish;
+        private LocalVoice _squish;
         /// <summary>The splash of a step in liquid (<see cref="Underfoot"/>), over the footfall.</summary>
-        private Voice _splash;
-        private string _lastClip;
+        private LocalVoice _splash;
+        private readonly NoRepeatClipPick _pick = new();
         private bool _loggedMissingClip;
 
         private Vector3 _lastPosition;
@@ -81,13 +82,6 @@ namespace SS3D.Systems.Audio
             }
         }
 
-        /// <summary>One foot's source, so a step never cuts off the other foot's.</summary>
-        private sealed class Voice
-        {
-            public AudioSource Source;
-            public AudioSourceOcclusion Occlusion;
-        }
-
         private void Awake()
         {
 #if UNITY_SERVER
@@ -101,23 +95,16 @@ namespace SS3D.Systems.Audio
             _gameBody = GetComponent<ProceduralGameBody>();
             _left = CreateVoice("FootstepLeft");
             _right = CreateVoice("FootstepRight");
+            if (!TryGetComponent(out RagdollThudAudio _))
+            {
+                gameObject.AddComponent<RagdollThudAudio>();
+            }
 #endif
         }
 
-        private Voice CreateVoice(string voiceName)
+        private LocalVoice CreateVoice(string voiceName)
         {
-            GameObject host = new(voiceName);
-            host.transform.SetParent(transform, false);
-            AudioSource source = host.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.loop = false;
-            source.spatialBlend = 1f;
-            source.minDistance = MinDistance;
-            source.maxDistance = MaxDistance;
-            source.rolloffMode = AudioRolloffMode.Logarithmic;
-            source.dopplerLevel = 0f;
-            source.outputAudioMixerGroup = MainAudioMixer.FindGroup(MainAudioMixer.SfxGroup);
-            return new Voice { Source = source, Occlusion = host.AddComponent<AudioSourceOcclusion>() };
+            return LocalVoice.Create(voiceName, transform, MinDistance, MaxDistance);
         }
 
         private void OnDisable()
@@ -227,34 +214,18 @@ namespace SS3D.Systems.Audio
             }
         }
 
-        private static void Play(Voice voice, AudioClip clip, Vector3 point, float volume, float range)
+        private static void Play(LocalVoice voice, AudioClip clip, Vector3 point, float volume, float range)
         {
-            voice.Source.transform.position = point;
-            voice.Source.clip = clip;
             voice.Source.maxDistance = range;
-            voice.Occlusion.PrepareSettled(volume);
-            voice.Source.Play();
+            voice.Play(clip, point, volume);
         }
 
         /// <summary>A random clip from the set, never the one just played.</summary>
         private bool TryPickClip(string[] clips, out AudioClip clip)
         {
-            clip = null;
-            if (clips == null || clips.Length == 0)
+            if (!_pick.TryPick(clips, out clip, out string id))
             {
-                return false;
-            }
-
-            int pick = Random.Range(0, clips.Length);
-            if (clips.Length > 1 && clips[pick] == _lastClip)
-            {
-                pick = (pick + 1 + Random.Range(0, clips.Length - 1)) % clips.Length;
-            }
-
-            string id = clips[pick];
-            if (!Assets.TryGet(AssetDatabases.Sounds, id, out clip) || clip == null)
-            {
-                if (!_loggedMissingClip)
+                if (id != null && !_loggedMissingClip)
                 {
                     _loggedMissingClip = true;
                     Log.Warning(this, "Footstep clip '{id}' missing from the Sounds database: run SS3D → Entities → Run All Human Prefab Recipes.",
@@ -264,7 +235,6 @@ namespace SS3D.Systems.Audio
                 return false;
             }
 
-            _lastClip = id;
             return true;
         }
 

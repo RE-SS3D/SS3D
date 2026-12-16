@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -12,8 +10,6 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     internal static class FloorLiquidSurge
     {
-        private static readonly List<TileCoord> Coords = new();
-
         /// <summary>After the step: the extra spreads, as deep as the deepest tile stands.</summary>
         public static void Spread(FloorLiquidTiles tiles)
         {
@@ -23,16 +19,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            float deepest = 0f;
-            tiles.CopyCoords(Coords);
-            foreach (TileCoord coord in Coords)
-            {
-                if (tiles.TryGetPool(coord, out FloorLiquidPool pool))
-                {
-                    deepest = Mathf.Max(deepest, pool.Litres - pool.Thickness * catalog.FilmLitres);
-                }
-            }
-
+            float deepest = tiles.DeepestHead;
             int spreads = Mathf.Min(1 + Mathf.FloorToInt(deepest / catalog.FastSpreadLitres), catalog.MostSpreads);
             for (int spread = 1; spread < spreads; spread++)
             {

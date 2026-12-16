@@ -17,18 +17,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private bool _sawPresentation;
         private ProceduralPresentation _presentation;
-        private bool _startedThisFrame;
         private bool _fading;
 
         internal ProceduralFloorPhase Phase { get; private set; }
 
-        /// <summary>How much of the body the floor pose holds (1 from the fall until the get-up hands back).</summary>
+        /// <summary>How much of the body the floor pose holds (1 from going down until the get-up hands back).</summary>
         internal float Weight { get; private set; }
 
-        /// <summary>The playing fall or get-up, or null.</summary>
+        /// <summary>The playing get-up, or null.</summary>
         internal PreparedAction OneShot { get; private set; }
 
-        /// <summary>The playing fall or get-up's clock, seconds.</summary>
+        /// <summary>The playing get-up's clock, seconds.</summary>
         internal float Clock { get; private set; }
 
         /// <summary>The running bone blend, 0 to 1, by its clock.</summary>
@@ -36,12 +35,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The running bone blend as drawn: eased in and out, so the pose sets off and arrives without a jolt.</summary>
         internal float EasedBlend => ProceduralMath.SmoothStep(0f, 1f, Blend);
-
-        /// <summary>How much of the pose the fall started from still shows, by its clock.</summary>
-        internal float SnapshotWeight { get; private set; }
-
-        /// <summary>How much of the pose the fall started from still shows, as drawn (eased in and out).</summary>
-        internal float EasedSnapshotWeight => ProceduralMath.SmoothStep(0f, 1f, SnapshotWeight);
 
         /// <summary>The get-up has handed control back.</summary>
         internal bool ControlBack { get; private set; }
@@ -61,13 +54,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>
         /// The game would let the body move now (its controller is on): standing, lying or crawling, and from a get-up's control
-        /// return; not while it falls, blends or gets up.
+        /// return; not while it blends or gets up.
         /// </summary>
         internal bool BodyCanMove => Phase == ProceduralFloorPhase.None || Phase == ProceduralFloorPhase.Lying
             || (Phase == ProceduralFloorPhase.GettingUp && ControlBack);
-
-        /// <summary>The fall has reached its end.</summary>
-        internal bool FallEnded => Clock >= OneShot.Source.Length;
 
         /// <summary>
         /// Where the game's bone blend puts the root before blending a body into a frame (<c>RagdollPoseBlend.Begin</c>): turned
@@ -167,41 +157,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             ControlBack = false;
             _fading = false;
             Follow = 0f;
-        }
-
-        /// <summary>Starts <paramref name="fall"/>, fading in from the pose the body last showed when it <paramref name="hasPose"/>.</summary>
-        internal void StartFall(PreparedAction fall, bool hasPose)
-        {
-            OneShot = fall;
-            Phase = ProceduralFloorPhase.Falling;
-            Weight = 1f;
-            Clock = 0f;
-            SnapshotWeight = hasPose ? 1f : 0f;
-            ControlBack = false;
-            _fading = false;
-            // The controller's cross-fade does not advance the fall on the frame it starts (measured on the twin).
-            _startedThisFrame = true;
-        }
-
-        /// <summary>True once on the first frame after a fall started.</summary>
-        internal bool TakeStartedThisFrame()
-        {
-            bool started = _startedThisFrame;
-            _startedThisFrame = false;
-            return started;
-        }
-
-        /// <summary>
-        /// Moves the fall on, the pose it started from fading out over <paramref name="blendInSeconds"/> (the controller's
-        /// cross-fade is the clip's 0.15 s, too quick to read as anything but a snap); returns the clock before.
-        /// </summary>
-        internal float AdvanceFall(float dt, float blendInSeconds)
-        {
-            HumanoidAction source = OneShot.Source;
-            float before = Clock;
-            Clock = Mathf.Min(Clock + dt, source.Length);
-            SnapshotWeight = Mathf.MoveTowards(SnapshotWeight, 0f, dt / Mathf.Max(0.001f, blendInSeconds));
-            return before;
         }
 
         /// <summary>The coming blend goes into the lying pose: on the belly, still.</summary>

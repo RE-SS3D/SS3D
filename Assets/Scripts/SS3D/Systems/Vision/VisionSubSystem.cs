@@ -5,6 +5,7 @@ using Unity.Jobs;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Tile.Connections;
@@ -29,7 +30,8 @@ namespace SS3D.Systems.Vision
 
     /// <summary>
     /// Client-side field of view (fov.md; map: systems/fov.md). Each frame casts one batch of level rays
-    /// from <see cref="Entity.ViewPoint"/> against the <see cref="VisionOccluder.LayerName"/> layer, then
+    /// from the body's viewpoint projected onto the station's sight plane against the
+    /// <see cref="VisionOccluder.LayerName"/> layer, then
     /// writes the hit distances into the polar <c>_VisionMap</c> and the wall tiles they hit into
     /// <c>_VisionTiles</c>. <c>VisionRendererFeature</c> draws the mask from those; <see cref="IsVisible"/>
     /// answers the same question for gameplay. The only owner of the vision state.
@@ -46,7 +48,7 @@ namespace SS3D.Systems.Vision
         public const float NearBubble = 1f;
 
         /// <summary>
-        /// Above the body's feet by this much, a point inside a wall tile a ray hit shows whole (D1); below it,
+        /// Above the deck by this much, a point inside a wall tile a ray hit shows whole (D1); below it,
         /// the floor of that tile keeps the depth test so nothing leaks past a door's leaves.
         /// </summary>
         public const float WallMinHeight = 0.08f;
@@ -93,7 +95,6 @@ namespace SS3D.Systems.Vision
         private bool _castPending;
         private Vector3 _pendingCenter;
         private float _pendingYaw;
-        private float _pendingFloorY;
 
         // Written by VisionHitsJob; copied to the managed arrays IsVisible reads once the cast completes.
         private NativeArray<float> _jobDepths;
@@ -113,7 +114,6 @@ namespace SS3D.Systems.Vision
         private bool _hasCast;
         private Vector3 _castCenter;
         private float _castYaw;
-        private float _castFloorY;
         private Vector2Int _castTileOrigin;
 
         public VisionState State { get; private set; }
@@ -135,10 +135,15 @@ namespace SS3D.Systems.Vision
         {
             get
             {
-                if (_targetEntity != null && _targetEntity.ViewPoint != null)
-                    return _targetEntity.ViewPoint.transform.position;
+                if (Target == null)
+                    return Vector3.zero;
 
-                return Target != null ? Target.position + (Vector3.up * VisionOccluder.EyeHeight) : Vector3.zero;
+                Vector3 center = _targetEntity.ViewPoint != null
+                    ? _targetEntity.ViewPoint.transform.position
+                    : Target.position;
+                // Station sight is planar. Furniture can raise the body above the wall and door blockers.
+                center.y = StationBounds.DeckHeight + VisionOccluder.EyeHeight;
+                return center;
             }
         }
 
@@ -200,7 +205,7 @@ namespace SS3D.Systems.Vision
                 return true;
 
             return IsWithinDepths(_depths, StepCount, ViewRange, ViewConeWidth, _castCenter, _castYaw, worldPoint)
-                || IsPartOfSeenWall(_seenTiles, _tileSize, _castTileOrigin, _castFloorY, worldPoint);
+                || IsPartOfSeenWall(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
         }
 
         /// <summary>
@@ -369,7 +374,6 @@ namespace SS3D.Systems.Vision
             _castPending = true;
             _pendingCenter = center;
             _pendingYaw = yaw;
-            _pendingFloorY = Target.position.y;
             _pendingTileOrigin = tileOrigin;
 
             Shader.SetGlobalVector(PlayerPosId, center);
@@ -378,7 +382,7 @@ namespace SS3D.Systems.Vision
             Shader.SetGlobalFloat(ViewRangeId, ViewRange);
             Shader.SetGlobalFloat(DepthEpsilonId, DepthEpsilon);
             Shader.SetGlobalFloat(NearBubbleId, NearBubble);
-            Shader.SetGlobalFloat(WallMinYId, _pendingFloorY + WallMinHeight);
+            Shader.SetGlobalFloat(WallMinYId, StationBounds.DeckHeight + WallMinHeight);
             Shader.SetGlobalVector(VisionTileOriginId, new Vector4(tileOrigin.x, tileOrigin.y, _tileSize, 0f));
         }
 
@@ -405,7 +409,6 @@ namespace SS3D.Systems.Vision
 
                 _castCenter = _pendingCenter;
                 _castYaw = _pendingYaw;
-                _castFloorY = _pendingFloorY;
                 _castTileOrigin = _pendingTileOrigin;
                 _hasCast = true;
             }

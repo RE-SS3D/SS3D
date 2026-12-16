@@ -37,11 +37,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Changes for every injured wave (the game's Emote trigger while limping): each change plays it once.</summary>
         public int WaveSequence;
         /// <summary>
-        /// How fast the body is going in gait units, as the Animator's Speed (walk 0.3, run 1): it picks the fall into Downed,
-        /// as <see cref="DownedAnimation.FallFor"/> does in the game.
-        /// </summary>
-        public float GaitSpeed;
-        /// <summary>
         /// Where the body means to go, planar world m/s (the owner's input; <c>HumanoidController.IntendedVelocity</c>), when
         /// <see cref="HasIntent"/>: the feet plan their landings toward it. Other peers get it replicated; with none (a body
         /// no one drives) the feet follow the curve the body is on.
@@ -50,6 +45,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasIntent;
         /// <summary>Someone drags this body: lying, it does not crawl, however it is moved, and its loop holds.</summary>
         public bool Dragged;
+
+        /// <summary>The body has a seat: sitting, or getting in or out of it (<see cref="SeatLayer"/>).</summary>
+        public bool HasSeat;
+        /// <summary>The body sits, or is sitting down: the seated pose shows.</summary>
+        public bool Seated;
+        /// <summary>Where the hips go on the seat, world.</summary>
+        public Vector3 SeatHips;
+        /// <summary>The way the seat faces, about up.</summary>
+        public Quaternion SeatFacing;
+        /// <summary>The seat's spot (its surface under the hips), world: what an authored seat pose's hips are relative to.</summary>
+        public Vector3 SeatSpot;
+        /// <summary>The seat's authored whole-body pose (<see cref="SeatPoseLibrary"/>); null sits in the procedural pose.</summary>
+        public HumanoidKeyPose SeatPose;
 
         /// <summary>The worse arm's damage fraction.</summary>
         public readonly float InjuredArm => Mathf.Max(InjuredArmLeft, InjuredArmRight);

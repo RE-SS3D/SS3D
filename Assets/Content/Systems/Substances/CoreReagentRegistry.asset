@@ -38,6 +38,8 @@ MonoBehaviour:
   _recipes:
   - {fileID: 11400000, guid: 4c87f851692e4b1d895af4e855164690, type: 2}
   - {fileID: 11400000, guid: 25c08252d52442beafe3c922a0732301, type: 2}
+  - {fileID: 11400000, guid: e84a1538f4c798dd39603d78204cb00c, type: 2}
+  - {fileID: 11400000, guid: e42f59f3d79c16b42bebbbedc099eedc, type: 2}
   _incompatiblePairs:
   - ReagentIdA: volatile_x
     ReagentIdB: volatile_y

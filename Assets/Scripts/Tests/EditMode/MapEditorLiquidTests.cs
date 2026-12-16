@@ -447,8 +447,8 @@ namespace EditorTests
                 FloatingLiquids.Ball put = new() { Tile = TileOf(ball.Position), FloorY = ball.Position.y };
                 foreach (MapEditorLiquidPortion portion in ball.Liquids)
                 {
-                    put.Mix.Add(KindOf(portion.LiquidId), portion.Litres);
-                    put.Spilled.Add(KindOf(portion.LiquidId), portion.Spilled);
+                    put.Mix.TryAdd(KindOf(portion.LiquidId), portion.Litres);
+                    put.Spilled.TryAdd(KindOf(portion.LiquidId), portion.Spilled);
                 }
 
                 Balls.Put(put);

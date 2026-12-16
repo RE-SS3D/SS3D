@@ -137,7 +137,7 @@ namespace SS3D.Systems.Supermatter
             base.OnStopServer();
         }
 
-        public void ServerTick(AtmosSimulation turfSimulation, float deltaTime)
+        public void ServerTick(AtmosLedgerSite cells, float deltaTime)
         {
             if (_countdown.Expired)
                 return;
@@ -150,9 +150,9 @@ namespace SS3D.Systems.Supermatter
             while (!_countdown.Expired && _exchange.TryTakeStep())
             {
                 float damageBefore = model.Damage;
-                _exchange.Step(turfSimulation, coord, model);
+                _exchange.Step(cells, coord, model);
                 steps++;
-                FireArcs(turfSimulation, coord, model);
+                FireArcs(cells.Simulation, coord, model);
                 EmitRadiation(coord, model);
                 alarm = (SupermatterAlarm)Mathf.Max((int)alarm, (int)Warn(model, damageBefore));
             }

@@ -88,7 +88,7 @@ namespace EditorTests.Atmospherics
             using AtmosSimulation simulation = PlasmaRoom(out int mapId, out TileCoord center);
             var scorch = new AtmosScorch();
 
-            Assert.IsTrue(AtmosIgnition.TryExpose(simulation, center, Sparks.Temperature));
+            Assert.IsTrue(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center, Sparks.Temperature));
             for (int tick = 0; tick < 100; tick++)
             {
                 simulation.Tick(AtmosConstants.TickInterval);

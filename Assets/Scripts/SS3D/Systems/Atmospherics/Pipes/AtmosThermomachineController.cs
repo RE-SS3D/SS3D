@@ -2,6 +2,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Substances;
 using System;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private float _defaultTargetTemperature = AtmosThermomachine.MinTargetTemperature;
 
         private readonly SyncVar<float> _targetTemperature = new(AtmosThermomachine.MinTargetTemperature);
+
+        // Moving its line by less than this in a tick reads as holding the target.
+        private const float WorkingKelvin = 0.01f;
 
         // The model's emissive palette slot: on the heater, its coil.
         private const string CoilGlowMaterial = "PaletteEmission";
@@ -115,12 +119,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         protected override bool RunUnaryTick(AtmosPipeSimulation pipeSimulation, GasPipeNetworkRecord network, float deltaTime)
         {
-            float capacity = network.GetHeatCapacity(pipeSimulation.SpecificHeats, pipeSimulation.GasTypeCount);
+            float capacity = GasSlotMixHeat.Capacity(network.Moles, pipeSimulation.Cells);
             LastNetworkTemperature = network.Temperature;
-            float next = AtmosThermomachine.Step(network.Temperature, capacity, _targetTemperature.Value, deltaTime);
-            bool working = Mathf.Abs(next - network.Temperature) > 0.01f;
-            network.Temperature = next;
-            return working;
+            float heat = AtmosThermomachine.HeatFlow(network.Temperature, capacity, _targetTemperature.Value, deltaTime);
+            pipeSimulation.AddHeat(network, heat, MatterAccount.Structure);
+            return Mathf.Abs(heat) > WorkingKelvin * capacity;
         }
     }
 }

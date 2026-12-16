@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -20,8 +21,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// breaks the canister bursts and dumps the rest. Clients see the pressure, the flows and the holes, never the moles.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IToggleable, IAmbientLoopState,
-        IExamineContentProvider, IEditableSetup
+    public sealed class GasCanister : InteractionTargetNetworkBehaviour, IAtmosTurfDevice, IGasLeakVfxSource,
+        IToggleable, IAmbientLoopState, IExamineContentProvider, IEditableSetup
     {
         /// <summary>A flow this strong (moles per second) draws the jet at full size.</summary>
         public const float FullJetMolesPerSecond = 120f;
@@ -83,8 +84,6 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         private readonly SyncList<CanisterHole> _holes = new();
 
-        private readonly float[] _removed = new float[AtmosConstants.DefaultGasCount];
-
         private CanisterContents _contents;
         private PlacedTileObject _tileObject;
         private bool _registered;
@@ -111,6 +110,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public IReadOnlyList<CanisterHole> Holes => _holes;
 
         public Transform ValveNozzle => _valveNozzle != null ? _valveNozzle : transform;
+
+        public float JetScale => 1f;
+
+        public Vector3 BurstOffset => Vector3.up * 0.5f;
 
         public bool IsLoopRunning => !_burst.Value && (_valveFlow.Value > 0 || _leakFlow.Value > 0);
 
@@ -150,6 +153,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (_registered && SubSystems.TryGet(out AtmosSubSystem atmos))
                 atmos.UnregisterTurfDevice(this);
 
+            _contents?.Leave();
             _registered = false;
 
             base.OnStopServer();
@@ -214,8 +218,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _releaseKpa.Value = CanisterRelease.ClampReleaseKpa(kpa);
         }
 
-        public void ServerTick(AtmosSimulation turfSimulation, float deltaTime)
+        /// <summary>Server: vents through the valve, holes or a burst into the tile it stands on, through the ledger.</summary>
+        public void ServerTick(AtmosLedgerSite cells, float deltaTime)
         {
+            AtmosSimulation turfSimulation = cells?.Simulation;
             if (_contents == null || turfSimulation == null || deltaTime <= 0f)
                 return;
 
@@ -231,7 +237,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 if (_dumpPending)
                 {
                     _dumpPending = false;
-                    Release(turfSimulation, coord, _contents.TotalMoles);
+                    Release(cells, coord, _contents.TotalMoles);
                     turfSimulation.ActivateRegion(coord, 1);
                 }
 
@@ -243,7 +249,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 float moles = CanisterRelease.ReleaseMoles(_contents.PressureKpa, turfSimulation.GetCellPressure(coord),
                     _releaseKpa.Value, AtmosConstants.CellVolume, _contents.Temperature, 1f, deltaTime);
-                valveMoles = Release(turfSimulation, coord, moles);
+                valveMoles = Release(cells, coord, moles);
             }
 
             float leakMoles = 0f;
@@ -254,7 +260,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 float pressure = _contents.PressureKpa;
                 float moles = CanisterRelease.ReleaseMoles(pressure, turfSimulation.GetCellPressure(coord), pressure,
                     AtmosConstants.CellVolume, _contents.Temperature, rate, deltaTime);
-                leakMoles = Release(turfSimulation, coord, moles);
+                leakMoles = Release(cells, coord, moles);
             }
 
             SetFlows(valveMoles / deltaTime, leakMoles / deltaTime);
@@ -323,16 +329,20 @@ namespace SS3D.Systems.Atmospherics.Canisters
             ServerSetValveOpen(setup.valveOpen);
         }
 
-        private float Release(AtmosSimulation turfSimulation, TileCoord coord, float moles)
+        // Each gas by its share of the contents, from the canister's ledger site to the cell's.
+        private float Release(AtmosLedgerSite cells, TileCoord coord, float moles)
         {
-            float taken = _contents.Remove(moles, _removed);
-            if (taken <= 0f)
+            float total = _contents.TotalMoles;
+            float share = total > 0f ? Mathf.Min(Mathf.Max(0f, moles), total) / total : 0f;
+            if (share <= 0f || !cells.TryGetSite(coord, out MatterSite cell) || !_contents.TryJoin(cells, out MatterSite canister))
                 return 0f;
 
-            for (int gas = 0; gas < _removed.Length; gas++)
+            float taken = 0f;
+            for (int gas = 0; gas < _contents.Moles.Length; gas++)
             {
-                if (_removed[gas] > 0f)
-                    turfSimulation.TryAddMolesAtTemperature(coord, new GasId((ushort)gas), _removed[gas], _contents.Temperature);
+                ushort reagent = cells.ReagentOf(gas);
+                if (_contents.Moles[gas] > 0f && reagent != ReagentRegistry.None)
+                    taken += cells.Ledger.TransferNow(canister, cell, reagent, _contents.Moles[gas] * share);
             }
 
             return taken;

@@ -13,16 +13,26 @@ MonoBehaviour:
   m_Name: Recipe_ProductC
   m_EditorClassIdentifier: 
   _id: product_c
+  _mode: 0
+  _places: 1
   _ingredients:
   - ReagentId: precursor_a
-    RelativeAmount: 1
+    Amount: 50
+    Unit: 0
   - ReagentId: precursor_b
-    RelativeAmount: 1
+    Amount: 50
+    Unit: 0
   _results:
   - ReagentId: product_c
-    RelativeAmount: 1
+    Amount: 100
+    Unit: 0
   _catalystReagentId: 
   _minimumTemperatureKelvin: -Infinity
   _maximumTemperatureKelvin: Infinity
-  _energyPerMole: 375
+  _joulesPerBatch: 1875
   _nearMissHazard: 1
+  _needsFlame: 0
+  _sharePerSecond: 0
+  _flatBatchesPerSecond: 0
+  _scaleAtMinimum: 1
+  _rampKelvin: 0

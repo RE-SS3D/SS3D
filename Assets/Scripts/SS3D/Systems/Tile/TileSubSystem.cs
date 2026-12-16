@@ -185,6 +185,10 @@ namespace SS3D.Systems.Tile
         [ServerOrClient]
         public GenericObjectSo GetAsset(ObjectAssetReference asset) => Loader.GetAsset(asset);
 
+        /// <summary>The asset whose prefab has this id, or null without a warning: for what may well have none (a severed limb).</summary>
+        [ServerOrClient]
+        public GenericObjectSo GetAssetById(string id) => Loader?.GetAssetById(id);
+
         [Server]
         private bool PlaceObject(GenericObjectSo genericObjectSo, Vector3 placePosition, Direction dir, bool replaceExisting,
             bool skipBuildCheck = false)

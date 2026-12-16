@@ -2,12 +2,14 @@ using EditorTests.Atmospherics;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Supermatter;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using UnityEditor;
 using UnityEngine;
 
 namespace EditorTests.Supermatter
@@ -31,12 +33,18 @@ namespace EditorTests.Supermatter
         private readonly int _gasCount = AtmosConstants.DefaultGasCount;
         private readonly SupermatterTurfExchange _exchange = new();
         private readonly float[] _scratch = new float[AtmosConstants.DefaultGasCount];
+        private readonly GasReactionStage _reactions = new();
+        private readonly RecipeTable _recipes;
+        private readonly AtmosLedgerSite _cells;
         private float _pendingCrystalSeconds;
 
         internal SupermatterEngineRig(List<GameObject> instantiated, int heatExchangeSegments, float chamberNitrogen, float loopNitrogen)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
             Turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, ChamberSize, out int mapId);
+            _cells = AtmosTestFixtures.Ledgered(Turf);
+            ReagentRegistry reagents = AssetDatabase.LoadAssetAtPath<ReagentRegistry>("Assets/Content/Systems/Substances/CoreReagentRegistry.asset");
+            _recipes = new RecipeTable(reagents, reagents.Recipes);
             Crystal = AtmosTestFixtures.InteriorCoord(mapId, ChamberSize);
             Intake = new TileCoord(mapId, 1, 1);
             Outlet = new TileCoord(mapId, ChamberSize, ChamberSize);
@@ -61,7 +69,7 @@ namespace EditorTests.Supermatter
             Loop.Temperature = AtmosConstants.StandardTemperature;
             LoopCharge = loopNitrogen;
 
-            Pipes = new AtmosPipeSimulation(registry, Turf, SpecificHeats, _gasCount, new AtmosPipeObserver(context.Map, registry));
+            Pipes = new AtmosPipeSimulation(registry, _cells, _gasCount, new AtmosPipeObserver(context.Map, registry));
         }
 
         internal AtmosSimulation Turf { get; }
@@ -123,7 +131,7 @@ namespace EditorTests.Supermatter
                 if (EmitterHoldMeV > Model.InternalEnergy)
                     Model.AddExternalPower(EmitterHoldMeV - Model.InternalEnergy);
 
-                _exchange.Step(Turf, Crystal, Model);
+                _exchange.Step(_cells, Crystal, Model);
             }
 
             if (PumpOn)
@@ -135,7 +143,7 @@ namespace EditorTests.Supermatter
             if (FreezerOn)
             {
                 float capacity = Loop.GetHeatCapacity(SpecificHeats, _gasCount);
-                Loop.Temperature = AtmosThermomachine.Step(Loop.Temperature, capacity, FreezerTarget, dt);
+                Pipes.AddHeat(Loop, AtmosThermomachine.HeatFlow(Loop.Temperature, capacity, FreezerTarget, dt), MatterAccount.Structure);
             }
 
             Pipes.Tick(dt);
@@ -143,6 +151,8 @@ namespace EditorTests.Supermatter
             if (PumpOn)
                 VentFromLoop(dt);
 
+            // The matter tick's reactions stage: hot waste burns in the line too.
+            _reactions.Run(Pipes.Ledger, _recipes, dt);
             SecondsRun += dt;
         }
 
@@ -188,9 +198,9 @@ namespace EditorTests.Supermatter
 
         private void FilterLoop()
         {
-            WasteFiltered += Loop.Moles[AtmosConstants.Plasma.Value] + Loop.Moles[AtmosConstants.Oxygen.Value];
-            Loop.Moles[AtmosConstants.Plasma.Value] = 0f;
-            Loop.Moles[AtmosConstants.Oxygen.Value] = 0f;
+            MatterSite line = PipeReservoirs.Network(LoopId);
+            foreach (GasId gas in new[] { AtmosConstants.Plasma, AtmosConstants.Oxygen })
+                WasteFiltered += Pipes.Ledger.TransferNow(line, MatterSite.External(MatterAccount.Admin), _cells.ReagentOf(gas.Value), Loop.Moles[gas.Value]);
         }
 
         private void VentFromLoop(float dt)

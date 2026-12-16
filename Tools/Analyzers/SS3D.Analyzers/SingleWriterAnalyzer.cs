@@ -74,6 +74,7 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Inventory.Items.ItemPlacementApplier",
             "SS3D.Systems.Entities.Editor.HumanBodyPartsPrefabSetup",
             "SS3D.Systems.Construction.Editor.GirderStageRecipe",
+            "SS3D.Systems.Construction.Editor.FloorTileItemRecipe",
             "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
             "SS3D.Systems.Inventory.Containers.Editor.JanitorPrefabSetup");
 
@@ -167,22 +168,19 @@ namespace SS3D.Analyzers
         private static void AnalyzeWrite(OperationAnalysisContext context, INamedTypeSymbol attribute, IOperation target)
         {
             ISymbol member = MemberOf(target);
-            if (member == null)
-            {
-                return;
-            }
-
-            if (TryGetOwner(member, attribute, out ISymbol owned, out ImmutableArray<string> writers))
+            if (member != null && TryGetOwner(member, attribute, out ISymbol owned, out ImmutableArray<string> writers))
             {
                 Check(context, owned, writers);
                 return;
             }
 
-            // A SyncType's own members (`_holder.Value = …`) belong to the field that holds it.
+            // A SyncType's own members (`_holder.Value = …`) and an array's elements (`_moles[i] = …`) belong to the field
+            // that holds them.
             ISymbol holder = target switch
             {
                 IPropertyReferenceOperation property => MemberOf(property.Instance),
                 IFieldReferenceOperation field => MemberOf(field.Instance),
+                IArrayElementReferenceOperation element => MemberOf(element.ArrayReference),
                 _ => null,
             };
             if (holder != null && TryGetOwner(holder, attribute, out owned, out writers))
@@ -279,10 +277,25 @@ namespace SS3D.Analyzers
                 AttributeData data = owned.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute));
                 if (data != null)
                 {
-                    writers = data.ConstructorArguments.Length == 1 && data.ConstructorArguments[0].Kind == TypedConstantKind.Array
-                        ? data.ConstructorArguments[0].Values.Select(v => v.Value as string).Where(v => v != null).ToImmutableArray()
-                        : ImmutableArray<string>.Empty;
+                    writers = WritersOf(data);
                     return true;
+                }
+            }
+
+            // A marked interface member marks every implementation: a call on the concrete type is the same write.
+            if (attribute != null && owned is IMethodSymbol { IsStatic: false } method && method.ContainingType is { TypeKind: not TypeKind.Interface } implementor)
+            {
+                foreach (INamedTypeSymbol contract in implementor.AllInterfaces)
+                {
+                    foreach (ISymbol candidate in contract.GetMembers(method.Name))
+                    {
+                        AttributeData mark = candidate.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute));
+                        if (mark != null && SymbolEqualityComparer.Default.Equals(implementor.FindImplementationForInterfaceMember(candidate)?.OriginalDefinition, method))
+                        {
+                            writers = WritersOf(mark);
+                            return true;
+                        }
+                    }
                 }
             }
 
@@ -298,6 +311,11 @@ namespace SS3D.Analyzers
 
             return false;
         }
+
+        private static ImmutableArray<string> WritersOf(AttributeData data) =>
+            data.ConstructorArguments.Length == 1 && data.ConstructorArguments[0].Kind == TypedConstantKind.Array
+                ? data.ConstructorArguments[0].Values.Select(v => v.Value as string).Where(v => v != null).ToImmutableArray()
+                : ImmutableArray<string>.Empty;
 
         private static void Check(OperationAnalysisContext context, ISymbol owned, ImmutableArray<string> writers)
         {

@@ -205,6 +205,7 @@ GameObject:
   - component: {fileID: 2474942676097223757}
   - component: {fileID: 4460473661727958402}
   - component: {fileID: 5611891035130528892}
+  - component: {fileID: 1656139824024503158}
   m_Layer: 0
   m_Name: LockerSurgery
   m_TagString: Untagged
@@ -560,6 +561,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1734463896682128266}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &1656139824024503158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2320581804588117372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &2962163354334095104
 GameObject:
   m_ObjectHideFlags: 0

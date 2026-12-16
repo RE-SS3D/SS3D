@@ -28,6 +28,7 @@ namespace SS3D.Rendering.URP
         private static readonly int AtmosPressureId = Shader.PropertyToID("_AtmosPressure");
         private static readonly int AtmosTemperatureId = Shader.PropertyToID("_AtmosTemperature");
         private static readonly int AtmosCompositionId = Shader.PropertyToID("_AtmosComposition");
+        private static readonly int AtmosVapourId = Shader.PropertyToID("_AtmosVapour");
         private static readonly int AtmosFireId = Shader.PropertyToID("_AtmosFire");
         private static readonly int AtmosFlowId = Shader.PropertyToID("_AtmosFlow");
         private static readonly int AtmosMaskId = Shader.PropertyToID("_AtmosMask");
@@ -256,6 +257,7 @@ namespace SS3D.Rendering.URP
                     material.SetTexture(AtmosTemperatureId, snapshot.Temperature);
                 if (snapshot.Composition != null)
                     material.SetTexture(AtmosCompositionId, snapshot.Composition);
+                material.SetTexture(AtmosVapourId, snapshot.Vapour != null ? snapshot.Vapour : Texture2D.blackTexture);
                 if (snapshot.FireIntensity != null)
                     material.SetTexture(AtmosFireId, snapshot.FireIntensity);
                 if (snapshot.Flow != null)

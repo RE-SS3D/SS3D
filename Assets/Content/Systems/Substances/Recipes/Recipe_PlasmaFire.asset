@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 258fd2be52db41989bbd2891950925ba, type: 3}
+  m_Name: Recipe_PlasmaFire
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.RecipeDefinition
+  _id: plasma_fire
+  _mode: 1
+  _places: 4
+  _ingredients:
+  - ReagentId: plasma
+    Amount: 1
+    Unit: 1
+  - ReagentId: oxygen
+    Amount: 2
+    Unit: 1
+  _results:
+  - ReagentId: carbon_dioxide
+    Amount: 1
+    Unit: 1
+  _catalystReagentId: 
+  _minimumTemperatureKelvin: 373.15
+  _maximumTemperatureKelvin: Infinity
+  _joulesPerBatch: 633675.6
+  _nearMissHazard: 0
+  _needsFlame: 0
+  _sharePerSecond: 0.5
+  _flatBatchesPerSecond: 0
+  _scaleAtMinimum: 0.25
+  _rampKelvin: 373.15

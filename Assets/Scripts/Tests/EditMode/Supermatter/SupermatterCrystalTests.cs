@@ -1,6 +1,7 @@
 using EditorTests.Atmospherics;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Supermatter;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace EditorTests.Supermatter
     {
         private List<GameObject> _instantiated;
         private AtmosSimulation _turf;
+        private AtmosLedgerSite _cells;
 
         [SetUp]
         public void SetUp() => _instantiated = new List<GameObject>();
@@ -25,6 +27,8 @@ namespace EditorTests.Supermatter
         [TearDown]
         public void TearDown()
         {
+            MatterAudit.End();
+            MatterAudit.Due = false;
             _turf?.Dispose();
             _turf = null;
             foreach (GameObject go in _instantiated)
@@ -40,7 +44,7 @@ namespace EditorTests.Supermatter
 
             // 0.2 s atmos ticks: steps land at 0.6 s and 1.0 s.
             for (int i = 0; i < 5; i++)
-                crystal.ServerTick(_turf, AtmosConstants.TickInterval);
+                crystal.ServerTick(_cells, AtmosConstants.TickInterval);
 
             float afterOne = 1000f - SupermatterModel.PowerDecay(1000f);
             Assert.AreEqual(afterOne - SupermatterModel.PowerDecay(afterOne), crystal.Model.InternalEnergy, 0.01f);
@@ -57,13 +61,33 @@ namespace EditorTests.Supermatter
             float nitrogenBefore = _turf.GetMoles(crystal.Coord, AtmosConstants.Nitrogen);
             _turf.TryGetCellTemperature(crystal.Coord, out float temperatureBefore);
 
-            crystal.ServerTick(_turf, SupermatterConstants.StepSeconds);
+            crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
 
             Assert.AreEqual(nitrogenBefore, _turf.GetMoles(crystal.Coord, AtmosConstants.Nitrogen), 1e-3f);
             Assert.Greater(_turf.GetMoles(crystal.Coord, AtmosConstants.Plasma), 0f);
             _turf.TryGetCellTemperature(crystal.Coord, out float temperatureAfter);
             Assert.Greater(temperatureAfter, temperatureBefore);
             Assert.AreEqual(0.15f * nitrogenBefore, crystal.Model.Gas.MolesOf(AtmosConstants.Nitrogen.Value), 0.01f);
+        }
+
+        [Test]
+        public void Crystal_BooksItsWasteAndHeat_ToTheSupermatterAccount()
+        {
+            SupermatterCrystal crystal = Spawn();
+            crystal.Model.InternalEnergy = 1500f;
+            ushort plasma = _cells.ReagentOf(AtmosConstants.Plasma.Value);
+            float joulesBefore = _cells.HeatCapacity(crystal.Coord) * AtmosConstants.StandardTemperature;
+
+            MatterAudit.Due = true;
+            Assert.IsTrue(MatterAudit.Begin("test.supermatter", _cells.Ledger));
+            crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
+            Assert.Zero(MatterAudit.End(), "nothing appears beside the ledger");
+
+            float given = _turf.GetMoles(crystal.Coord, AtmosConstants.Plasma);
+            Assert.AreEqual(-given, (float)_cells.Ledger.AccountMoles(MatterAccount.Supermatter, plasma), 1e-5f);
+            _turf.TryGetCellTemperature(crystal.Coord, out float after);
+            float gained = _cells.HeatCapacity(crystal.Coord) * after - joulesBefore;
+            Assert.AreEqual(gained, (float)-_cells.Ledger.AccountJoules(MatterAccount.Supermatter), 1e-3f * joulesBefore);
         }
 
         [Test]
@@ -74,18 +98,18 @@ namespace EditorTests.Supermatter
             int delaminations = 0;
             crystal.Delaminated += _ => delaminations++;
 
-            crystal.ServerTick(_turf, SupermatterConstants.StepSeconds);
+            crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
             Assert.AreEqual(SupermatterStatus.Delaminating, crystal.Status);
             Assert.Greater(crystal.CountdownDeadline, 0d);
 
             for (int i = 0; i < 29; i++)
-                crystal.ServerTick(_turf, SupermatterConstants.StepSeconds);
+                crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
             Assert.AreEqual(0, delaminations, "not before 15 s");
 
-            crystal.ServerTick(_turf, SupermatterConstants.StepSeconds);
+            crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
             Assert.AreEqual(1, delaminations);
 
-            crystal.ServerTick(_turf, SupermatterConstants.StepSeconds);
+            crystal.ServerTick(_cells, SupermatterConstants.StepSeconds);
             Assert.AreEqual(1, delaminations, "it stops once delaminated");
         }
 
@@ -133,6 +157,7 @@ namespace EditorTests.Supermatter
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             _turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, 3, out int mapId);
+            _cells = AtmosTestFixtures.Ledgered(_turf);
             TileCoord centre = AtmosTestFixtures.InteriorCoord(mapId, 3);
             float[] nitrogen = new float[AtmosConstants.DefaultGasCount];
             nitrogen[AtmosConstants.Nitrogen.Value] = 200f;

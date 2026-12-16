@@ -22,6 +22,7 @@ namespace SS3D.Systems.Liquids
         private readonly List<ReagentDefinition> _reagents = new() { null };
         private readonly List<FloorLiquidTraits> _traits = new() { Untuned };
         private readonly List<FloorLiquidPoints> _points = new() { FloorLiquidPoints.Water };
+        private readonly List<float> _heatPerLitre = new() { FloorLiquidTileHeat.WaterHeatPerLitre };
         private readonly List<bool> _liquid = new() { false };
         private readonly Dictionary<string, byte> _byId = new(StringComparer.Ordinal);
 
@@ -38,8 +39,11 @@ namespace SS3D.Systems.Liquids
                 _reagents.Add(reagent);
                 _traits.Add(reagent != null ? reagent.Floor : Untuned);
                 _points.Add(reagent != null
-                    ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin)
+                    ? new FloorLiquidPoints(reagent.FreezingPointKelvin, reagent.BoilingPointKelvin, reagent.FlashPointKelvin,
+                        reagent.LatentHeatOfVaporisation * reagent.VolumeMlToMoles(1000f))
                     : FloorLiquidPoints.Water);
+                float heat = reagent != null ? reagent.VolumeMlToMoles(1000f) * reagent.LiquidHeatCapacity : 0f;
+                _heatPerLitre.Add(heat > 0f ? heat : FloorLiquidTileHeat.WaterHeatPerLitre);
                 bool liquid = reagent != null && reagent.IsLiquidAtRoomTemperature;
                 _liquid.Add(liquid);
                 if (liquid)
@@ -75,6 +79,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>Each kind's freezing, boiling and flash points, by its byte (<see cref="FloorLiquidHeat"/>).</summary>
         public IReadOnlyList<FloorLiquidPoints> Points => _points;
 
+        /// <summary>J/K a litre of each kind holds as liquid, by its byte (<see cref="FloorLiquidTileHeat"/>).</summary>
+        public IReadOnlyList<float> HeatPerLitre => _heatPerLitre;
+
         public IReadOnlyCollection<string> Ids => _byId.Keys;
 
         public ReagentDefinition Reagent(int kind) => kind > 0 && kind < _reagents.Count ? _reagents[kind] : null;
@@ -99,7 +106,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>The registry index of a kind, or <see cref="ReagentRegistry.None"/> for no kind.</summary>
         public static ushort ReagentOf(byte kind) => kind == 0 ? ReagentRegistry.None : (ushort)(kind - 1);
 
-        /// <summary>What a container's contents make on a floor: their litres, without the gases.</summary>
+        /// <summary>What a container's contents look like on a floor: their litres, without the gases. A picture, not matter.</summary>
         public FloorLiquidMix MixOf(IReadOnlyList<MixtureEntry> contents)
         {
             FloorLiquidMix mix = default;
@@ -107,7 +114,7 @@ namespace SS3D.Systems.Liquids
             {
                 if (TryGetKind(entry.Reagent, out byte kind))
                 {
-                    mix.Add(kind, entry.VolumeMl * 0.001f);
+                    mix.Blend(kind, entry.VolumeMl * 0.001f);
                 }
             }
 

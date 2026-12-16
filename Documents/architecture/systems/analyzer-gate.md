@@ -89,7 +89,7 @@ Owners so far, from Phase D: the item holder (`Item.SetHolder`, its writers the 
 disposal pipes), what `ItemPlacementApplier` applied (`AppliedPlacement`, `AttachedContainer.AppliedItems`),
 `Item.Deleting`, and the holds (`Item.ServerSetHold`: `TimedCharge`, `SyndicateBomb`, the `Nuke` and `ItemLifecycle`). The
 `Table` holds FishNet's `NetworkTransform.SetSynchronizePosition` and `SetSynchronizeRotation`, writer `ItemPlacementApplier`,
-and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. `forceRenderingOff` is written through `RendererHiding`,
+and Unity's `Renderer.forceRenderingOff` and `Renderer.enabled`. Matter ([matter model](../2026-12_matter-model.md) Decision 72): `IMatterReservoirs` and `IMatterHolder`'s `Take`, `Put` and `AddHeat` have the ledger (`MatterLedger`, `MatterHolderReservoirs`) as their only writers, which reaches every implementation through the interface mark, and each reservoir's own mutators (atmos's cell writes, the floor's tiles and store, canister and pipe-network stock, a container's ledger members) name only the ledger site or their own solver. `forceRenderingOff` is written through `RendererHiding`,
 plus a few components that own a renderer nothing else hides or reset a local copy. `enabled` is FishNet's on a host
 (`SetRenderersVisible`), so only components whose renderers no NetworkObject caches (outlines, wind, tracers, local copies,
 editor bakes) and the dedicated-server-only `ServerVisualsUtility` and `EmissiveMaterialController` write it. The same rule keeps Item despawns in `ItemLifecycle`: a FishNet `Despawn` of an Item, its `gameObject`,
@@ -101,6 +101,37 @@ system's own plumbing; placing a new item from an asset, as the map editor does,
 altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
 It allows no suppression.
 
+#### SS3D0010
+
+Reagents go by registry index at runtime ([matter model](../2026-12_matter-model.md) Decision 60 (3)): every reservoir and
+network message names a reagent by its `ushort` index, and string ids are for authoring and saves. In SS3D runtime code, a
+call that passes a `string` to a parameter named `reagentId` is an error, unless it passes on the enclosing method's own
+`reagentId` (its callers are checked) or sits in a member or type marked `[ReagentIdBoundary("why")]`
+(`Systems/Substances/ReagentIdBoundaryAttribute.cs`): saves, authored data read at load (a container's starting contents,
+`ReactionResolver`'s recipes), console commands, the map editor's liquids (its files name them by id) and test automation
+that reads ids from a script. Gameplay code takes the core reagents' indices from `CoreReagents` (resolved once a
+registry); others resolve once at a boundary and keep the `ushort`. It landed with the conversion, with no suppressions:
+the boundary attribute is its only exception, so `AllowedSuppressions` has no entry.
+
+#### SS3D0011
+
+Matter stays in reservoirs ([matter model](../2026-12_matter-model.md) Decision 81 (1)). A reservoir is a type marked
+`[MatterReservoir]` (cell air's `AtmosSimulation`, the floor's `FloorLiquidStore`, `FloorLiquidTiles` and `FloorReservoirs`,
+`SubstanceContainer`, `BodyReagents`, a pipe network's `GasPipeNetworkRecord`, `CanisterContents`, `GasTankItemExtension`);
+a value that is matter is a type marked `[MatterState]` (`MixtureEntry`, `FloorLiquidMix`, `FloorLiquidCell`,
+`FloorLiquidChange`, `GasTankMix`). In SS3D product code three things are errors. (1) A field of a matter-state type, or of
+an array or collection of one, outside a reservoir, another matter-state type, `MatterLedger` or a job struct, unless it
+carries `[MatterCopy("why")]`: a view's copy (a client's picture of a tile, a map ball's authored mix, a sole's print
+strength) or scratch the ledger moves. (2) A reservoir's non-private field or property that is a writable view of its matter
+(an array, list, other mutable collection, native container or span of a mix or of floats, or a `ref`), or a method that
+returns a `ref`, without `[SingleWriter]`. (3) A reservoir's non-private method or setter that changes its matter (its
+instance fields of those kinds, read-only wrappers aside), itself or through a helper of its own type, without
+`[SingleWriter]`; overrides, `Dispose` and the ledger interfaces' members (marked under SS3D0009) are left to their own
+checks, and a method marked `[MatterCopy]` refreshes a copy (a synced list's working mirror) and changes nothing. The
+attributes live in `Systems/Substances/Ledger/MatterReservoirAttribute.cs`, in the main assembly: Burst can't resolve an
+attribute on a job struct from `SS3D.Attributes`. It allows no suppression. Raw `float` arrays handed to a helper still
+escape it: the run-time `MatterAudit` is the net under both rules.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
@@ -111,6 +142,8 @@ It allows no suppression.
 - `Tools/Analyzers/build.sh` — deterministic build, copies the DLL to `Packages/com.ss3d.analyzers/SS3D.Analyzers.dll`
 - `Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs` — `AuthorityCheckAttribute`, `AuthorityKind`
 - `Assets/Scripts/SS3D/Attributes/SingleWriterAttribute.cs` — `SingleWriterAttribute` (SS3D0009)
+- `Assets/Scripts/SS3D/Systems/Substances/ReagentIdBoundaryAttribute.cs` — `ReagentIdBoundaryAttribute` (SS3D0010)
+- `Assets/Scripts/SS3D/Systems/Substances/Ledger/MatterReservoirAttribute.cs` — `MatterReservoir`, `MatterState`, `MatterCopy` (SS3D0011)
 - `Assets/Scripts/Tests/AssetAudit/AnalyzerSuppressionRatchetTests.cs` — per-rule suppression counts (any category); every
   suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
   `SS3D.Systems` passes the analyzer DLL

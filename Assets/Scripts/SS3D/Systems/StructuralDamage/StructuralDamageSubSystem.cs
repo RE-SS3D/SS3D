@@ -31,8 +31,31 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>/tg/ explosions expose each floor they reach to 1000 K.</summary>
         public const float BlastHeatTemperature = 1000f;
 
+        /// <summary>Upper bound on chained secondary blasts drained from a single detonation.</summary>
+        public const int MaxChainedBlasts = 16;
+
+        private readonly struct PendingBlast
+        {
+            public readonly TileCoord Epicenter;
+            public readonly float Yield;
+            public readonly float Falloff;
+            public readonly bool SmallSound;
+
+            public PendingBlast(TileCoord epicenter, float yield, float falloff, bool smallSound)
+            {
+                Epicenter = epicenter;
+                Yield = yield;
+                Falloff = falloff;
+                SmallSound = smallSound;
+            }
+        }
+
         /// <summary>Open while blast removals are queued, so electricity rebuilds its graph once they are all done.</summary>
         private TileMutationBatch.Scope _demolitionBatch;
+
+        private readonly Queue<PendingBlast> _pendingBlasts = new();
+        private bool _resolvingBlast;
+        private bool _drainingBlasts;
 
         private StructuralDamageService _service;
         private BlastResolutionService _blast;
@@ -126,34 +149,75 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>
+        /// Queues a blast safely: if another blast is currently resolving (e.g. a fuel tank or overpressurized
+        /// gas tank triggered inside an explosion), defers execution until the outer blast completes so shared
+        /// blast state cannot be clobbered or recurse unboundedly.
+        /// </summary>
+        public void QueueBlast(TileCoord epicenter, float yield, float falloff, bool smallSound = false)
+        {
+            if (yield <= 0f || falloff <= 0f)
+                return;
+
+            if (_resolvingBlast || _drainingBlasts)
+            {
+                if (_pendingBlasts.Count < MaxChainedBlasts)
+                    _pendingBlasts.Enqueue(new PendingBlast(epicenter, yield, falloff, smallSound));
+                return;
+            }
+
+            ResolveBlast(epicenter, yield, falloff, smallSound);
+        }
+
+        /// <summary>
         /// Server blast BFS from <paramref name="epicenter"/>. No-op if tile services are unbound.
         /// Announces the blast via <see cref="TileSubSystem"/> before resolution (debris direction) and broadcasts the
         /// detonation VFX, with the tiles it reached, after.
         /// </summary>
         public void ResolveBlast(TileCoord epicenter, float yield, float falloff, bool smallSound = false)
         {
+            if (_resolvingBlast)
+            {
+                if (_pendingBlasts.Count < MaxChainedBlasts)
+                    _pendingBlasts.Enqueue(new PendingBlast(epicenter, yield, falloff, smallSound));
+                return;
+            }
+
+            ResolveBlastCore(epicenter, yield, falloff, smallSound);
+            DrainPendingBlasts();
+        }
+
+        private void ResolveBlastCore(TileCoord epicenter, float yield, float falloff, bool smallSound)
+        {
             IBlastResolutionService blast = Blast;
             if (blast == null)
                 return;
 
-            long start = Stopwatch.GetTimestamp();
-            TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
-            _lastBlastForces = null;
-            IndexCrew(epicenter.MapId);
+            _resolvingBlast = true;
             try
             {
-                blast.Resolve(epicenter, yield, falloff);
+                long start = Stopwatch.GetTimestamp();
+                TileSubSystem tiles = Announce(epicenter, falloff > 0f ? yield / falloff : yield);
+                _lastBlastForces = null;
+                IndexCrew(epicenter.MapId);
+                try
+                {
+                    blast.Resolve(epicenter, yield, falloff);
+                }
+                finally
+                {
+                    ForgetCrew();
+                }
+
+                ExposeBlastHeat();
+                LogBlast(epicenter, yield);
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
+                    BlastFlameTiles.Pack(epicenter, _lastBlastForces));
+                DemolishWithin(start);
             }
             finally
             {
-                ForgetCrew();
+                _resolvingBlast = false;
             }
-
-            ExposeBlastHeat();
-            LogBlast(epicenter, yield);
-            tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
-                BlastFlameTiles.Pack(epicenter, _lastBlastForces));
-            DemolishWithin(start);
         }
 
         /// <summary>X4's stronger radial blast plus extra force beyond its attached target; one audiovisual event.</summary>
@@ -161,23 +225,57 @@ namespace SS3D.Systems.StructuralDamage
         {
             EnsureServiceBound();
             if (_blast == null) return;
-            long start = Stopwatch.GetTimestamp();
-            TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
-            _lastBlastForces = null;
-            IndexCrew(target.MapId);
+            _resolvingBlast = true;
             try
             {
-                _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
+                long start = Stopwatch.GetTimestamp();
+                TileSubSystem tiles = Announce(target, Mathf.Max(240f / 60f, 180f / 40f));
+                _lastBlastForces = null;
+                IndexCrew(target.MapId);
+                try
+                {
+                    _blast.ResolveShaped(target, 240f, 60f, 180f, 40f, direction);
+                }
+                finally
+                {
+                    ForgetCrew();
+                }
+
+                ExposeBlastHeat();
+                LogBlast(target, 240f);
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+                DemolishWithin(start);
             }
             finally
             {
-                ForgetCrew();
+                _resolvingBlast = false;
             }
 
-            ExposeBlastHeat();
-            LogBlast(target, 240f);
-            tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
-            DemolishWithin(start);
+            DrainPendingBlasts();
+        }
+
+        private void DrainPendingBlasts()
+        {
+            if (_drainingBlasts || _pendingBlasts.Count == 0)
+                return;
+
+            _drainingBlasts = true;
+            try
+            {
+                int drained = 0;
+                while (_pendingBlasts.Count > 0 && drained < MaxChainedBlasts)
+                {
+                    PendingBlast next = _pendingBlasts.Dequeue();
+                    drained++;
+                    ResolveBlastCore(next.Epicenter, next.Yield, next.Falloff, next.SmallSound);
+                }
+
+                _pendingBlasts.Clear();
+            }
+            finally
+            {
+                _drainingBlasts = false;
+            }
         }
 
         /// <summary>
@@ -224,6 +322,8 @@ namespace SS3D.Systems.StructuralDamage
         {
             SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
             base.OnDestroyed();
+
+            _pendingBlasts.Clear();
             _demolitionBatch?.Dispose();
             _demolitionBatch = null;
         }

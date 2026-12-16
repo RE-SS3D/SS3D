@@ -17,8 +17,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>Differences smaller than this (K) aren't exchanged (/tg/ <c>minimum_temperature_difference</c>).</summary>
         public const float MinimumTemperatureDifference = 20f;
 
-        /// <summary>Heat capacity space counts as (J/K), /tg/'s <c>HEAT_CAPACITY_VACUUM</c>.</summary>
-        public const float SpaceHeatCapacity = 7000f;
+        /// <summary>Heat capacity space counts as (J/K), /tg/'s <c>HEAT_CAPACITY_VACUUM</c> on our joule.</summary>
+        public const float SpaceHeatCapacity = 7000f * GasDefaults.JoulesPerTgJoule;
 
         /// <summary>
         /// Heat (J) flowing into the segment this tick: positive warms the pipe, negative cools it.

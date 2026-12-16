@@ -17,6 +17,10 @@ GameObject:
   - component: {fileID: 4481919335583053922}
   - component: {fileID: 1853387823934966083}
   - component: {fileID: 6195135409587079905}
+  - component: {fileID: 2910648741525494088}
+  - component: {fileID: 2517641828246630891}
+  - component: {fileID: 6691753970728041990}
+  - component: {fileID: 871595441006797515}
   m_Layer: 0
   m_Name: FuelTank
   m_TagString: Untagged
@@ -251,6 +255,69 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+--- !u!114 &2910648741525494088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76e082ade948b08beadb20e857b954d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.BreakableDevice
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: 0}
+  _maxIntegrity: 24
+  _emissiveRenderers: []
+  _sparksOnBreak: 0
+  _ownerDescribesDamage: 1
+  _debrisKind: 0
+--- !u!114 &2517641828246630891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0de9782b7b6eaeb43ae34ac1d0c874d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.LiquidContainerDamageLink
+--- !u!114 &6691753970728041990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db22c842f98ef6d4b902148e685df213, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.LeakableLiquidContainer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: 0}
+  _hasTap: 1
+  _tapLocalPoint: {x: 0.017639339, y: 0.2456784, z: 0.26598495}
+  _tapLocalDirection: {x: 0, y: -0.35, z: 1}
+  _ruptureSplashSpeed: 2.1
+--- !u!114 &871595441006797515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c875fd1e8af1848b485f80950da4dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.LiquidLeakVfx
 --- !u!1 &4379219507269237858
 GameObject:
   m_ObjectHideFlags: 0
@@ -265,6 +332,7 @@ GameObject:
   - component: {fileID: 6576855241110462844}
   - component: {fileID: 808270407970017625}
   - component: {fileID: 9000000000000000002}
+  - component: {fileID: 4212865115504553478}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -391,6 +459,8 @@ MonoBehaviour:
   - ReagentId: welding_fuel
     VolumeMl: 5000
   _defaultVolumeMl: 5000
+  _poursByHand: 1
+  _isOpen: 0
 --- !u!114 &808270407970017625
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -417,3 +487,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00534faac6488c47893490f2bf4c5a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &4212865115504553478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4379219507269237858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b866ec4e91a65cd4ca9384f4bdfb3ad5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.LiquidTapTargetForwarder

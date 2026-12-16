@@ -73,6 +73,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private void LaunchBones(Vector3 velocity)
         {
             if (!IsRagdollPhysicsAuthority()) return;
+            ServerWakeRagdoll();
             // Bones in space have no gravity, so any lift there would carry them off the station's plane for good.
             if (HasFloorSupport()) velocity.y = velocity.magnitude * LaunchLift;
 

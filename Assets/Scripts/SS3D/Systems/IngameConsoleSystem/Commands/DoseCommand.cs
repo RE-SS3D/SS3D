@@ -10,6 +10,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     /// Puts a reagent in a body: drunk into the stomach or injected into the blood (2026-12_matter-model.md phase 3). A
     /// testing tool until the chemistry plan brings syringes, pills and drinking.
     /// </summary>
+    [ReagentIdBoundary("reads a reagent's id typed at the console")]
     public class DoseCommand : Command
     {
         private const string Drink = "drink";

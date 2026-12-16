@@ -14,7 +14,7 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || _simulation == null)
                 return false;
 
-            return AtmosIgnition.TryExpose(_simulation, coord, temperature);
+            return AtmosIgnition.TryExpose(LedgerSite, coord, temperature);
         }
 
         /// <summary>Server: the same for the cell under a world position.</summary>

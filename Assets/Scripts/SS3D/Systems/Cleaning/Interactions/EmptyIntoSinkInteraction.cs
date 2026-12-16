@@ -27,7 +27,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (interactionEvent.Target is Sink sink && OpenVessel.TryGetHeld(interactionEvent, out SubstanceContainer container))
             {
-                container.Empty();
+                container.Empty(MatterAccount.Supply);
                 CleaningSounds.ServerPlay(CleaningSounds.Slosh, sink.transform.position, sink.NetworkObject, 0.5f, 0.85f);
             }
 

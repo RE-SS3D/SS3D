@@ -93,6 +93,9 @@ namespace SS3D.Systems.Entities.Humanoid
         public float LookTurnRate;
         public float MovedShare;
 
+        /// <summary>A fixed seat's spin (<see cref="BodyMoveState.SeatSpin"/>), so a replay coasts on as the server's step did.</summary>
+        public float SeatSpin;
+
         /// <summary>The float and the outside pushes at the tick (P4.4): the owner never decides floating itself.</summary>
         public bool Floating;
 
@@ -124,6 +127,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ThrowTurnRate = move.ThrowTurnRate,
             LookTurnRate = move.LookTurnRate,
             MovedShare = move.MovedShare,
+            SeatSpin = move.SeatSpin,
             Floating = move.Floating,
             CoastVelocity = move.CoastVelocity,
             Wind = move.Wind,
@@ -138,6 +142,7 @@ namespace SS3D.Systems.Entities.Humanoid
             move.ThrowTurnRate = ThrowTurnRate;
             move.LookTurnRate = LookTurnRate;
             move.MovedShare = MovedShare;
+            move.SeatSpin = SeatSpin;
             move.Floating = Floating;
             move.CoastVelocity = CoastVelocity;
             move.Wind = Wind;

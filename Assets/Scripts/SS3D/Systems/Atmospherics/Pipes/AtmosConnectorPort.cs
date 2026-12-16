@@ -38,7 +38,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
 
             float before = network.GetTotalMoles(pipeSimulation.GasTypeCount);
-            AtmosCanisterPooling.Pool(network, _attached, pipeSimulation.SpecificHeats);
+            AtmosCanisterPooling.Pool(pipeSimulation, network, _attached);
             return System.Math.Abs(network.GetTotalMoles(pipeSimulation.GasTypeCount) - before)
                 > AtmosPortConstants.FlowingMolesThreshold;
         }

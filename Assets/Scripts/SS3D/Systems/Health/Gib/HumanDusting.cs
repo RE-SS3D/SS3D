@@ -7,6 +7,7 @@ using SS3D.Logging;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -50,6 +51,11 @@ namespace SS3D.Systems.Health
             Vector3 position = health.transform.position;
             int destroyed = DestroyCarried(health.gameObject);
             LeaveAsh(position);
+
+            // What the body held is gone with it, on the books (2026-12_matter-model.md, Decision 63).
+            if (body.TryGetComponent(out BodyReagents reagents))
+                reagents.ServerRelease(MatterAccount.Supermatter);
+
             Log.Information(health, "Dusted {Body} at {Position}, {Destroyed} carried item(s) destroyed", Logs.ServerOnly,
                 health.name, position, destroyed);
             body.ServerManager.Despawn(body);

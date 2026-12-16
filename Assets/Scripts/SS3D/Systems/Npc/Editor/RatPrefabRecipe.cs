@@ -215,12 +215,12 @@ namespace SS3D.Systems.Npc.Editor
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 grip.localPosition = mesh.bounds.center;
                 grip.localRotation = Quaternion.identity;
-                ImportedItemPrefab.SetItem(root, reference, "dead rat", ItemSizeWeightTable.WeightOf($"Consumable/Food/General/Vermin/{name}"),
+                ImportedItemPrefab.SetItem(root, reference, "Dead Rat", ItemSizeWeightTable.WeightOf($"Consumable/Food/General/Vermin/{name}"),
                     grip, Vector3.zero, restsUpright: true, null); // It lies as the rat died: legs up, taller than wide.
                 SerializedObject item = new(root.GetComponent<Item>());
                 item.FindProperty("_sizeClass").enumValueIndex = (int)ItemSizeWeightTable.SizeOf($"Consumable/Food/General/Vermin/{name}");
                 item.ApplyModifiedPropertiesWithoutUndo();
-                ImportedItemPrefab.WireExamine(root, "items.food.dead_rat", ItemExamineFolder + "DeadRat.asset", "dead rat",
+                ImportedItemPrefab.WireExamine(root, "items.food.dead_rat", ItemExamineFolder + "DeadRat.asset", "Dead Rat",
                     DeadRatDescription);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }

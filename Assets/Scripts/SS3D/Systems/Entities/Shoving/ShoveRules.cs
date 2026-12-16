@@ -36,6 +36,12 @@ namespace SS3D.Systems.Entities.Shoving
         /// <summary>The starting speed that carries a body or a piece of furniture <see cref="Distance"/> as it slows.</summary>
         public const float Speed = Distance * DecayRate;
 
+        /// <summary>
+        /// A shove that leaves a standing body on its feet carries it this share of <see cref="Distance"/> (the owner,
+        /// 2026-12-15: half of three quarters of a full shove).
+        /// </summary>
+        public const float BodyPushShare = 0.375f;
+
         /// <summary>A slide below this speed has stopped (m/s).</summary>
         public const float RestSpeed = 0.1f;
 
@@ -99,9 +105,9 @@ namespace SS3D.Systems.Entities.Shoving
 
         /// <summary>
         /// One step of a furniture slide: how far it moves this step, and its speed after (slowing at
-        /// <see cref="DecayRate"/>, and stopped below <see cref="RestSpeed"/>).
+        /// <see cref="DecayRate"/>, or <paramref name="decayRate"/> when given, and stopped below <see cref="RestSpeed"/>).
         /// </summary>
-        public static Vector3 SlideStep(ref Vector3 velocity, float seconds)
+        public static Vector3 SlideStep(ref Vector3 velocity, float seconds, float decayRate = DecayRate)
         {
             if (seconds <= 0f || velocity.sqrMagnitude < RestSpeed * RestSpeed)
             {
@@ -110,7 +116,7 @@ namespace SS3D.Systems.Entities.Shoving
             }
 
             Vector3 step = velocity * seconds;
-            velocity *= Mathf.Exp(-DecayRate * seconds);
+            velocity *= Mathf.Exp(-decayRate * seconds);
             if (velocity.sqrMagnitude < RestSpeed * RestSpeed)
             {
                 velocity = Vector3.zero;

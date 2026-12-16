@@ -186,35 +186,35 @@ namespace EditorTests.Atmospherics
         {
             float temperature = 400f;
             for (int i = 0; i < 500; i++)
-                temperature = AtmosThermomachine.Step(temperature, 2000f, 100f, AtmosConstants.TickInterval);
+                temperature += AtmosThermomachine.HeatFlow(temperature, 2000f, 100f, AtmosConstants.TickInterval) / 2000f;
 
             Assert.AreEqual(100f, temperature, 0.5f);
 
             temperature = 300f;
             for (int i = 0; i < 500; i++)
-                temperature = AtmosThermomachine.Step(temperature, 2000f, 2f, AtmosConstants.TickInterval);
+                temperature += AtmosThermomachine.HeatFlow(temperature, 2000f, 2f, AtmosConstants.TickInterval) / 2000f;
 
             Assert.AreEqual(AtmosThermomachine.MinTargetTemperature, temperature, 0.5f);
-            Assert.AreEqual(300f, AtmosThermomachine.Step(300f, 0f, 100f, AtmosConstants.TickInterval));
+            Assert.AreEqual(0f, AtmosThermomachine.HeatFlow(300f, 0f, 100f, AtmosConstants.TickInterval), "an empty line");
         }
 
         [Test]
         public void CanisterOnAPort_PoolsWithTheLine_ByVolume_KeepingMolesAndHeat()
         {
-            var network = new GasPipeNetworkRecord(new GasPipeNetworkId(1), AtmosConstants.DefaultGasCount)
-            {
-                Volume = 2f,
-                Temperature = 200f,
-            };
+            Rig rig = BuildRoomWithPipe(heatExchange: false, roomGas: true);
+            GasPipeNetworkRecord network = rig.Network;
+            network.Temperature = 200f;
+            network.Moles[AtmosConstants.Nitrogen.Value] = 0f;
             network.Moles[AtmosConstants.Oxygen.Value] = 10f;
 
-            var canister = new CanisterContents(2f, 300f);
+            var canister = new CanisterContents(network.Volume, 300f);
             canister.Moles[AtmosConstants.Nitrogen.Value] = 100f;
 
             float energyBefore = network.GetHeatCapacity(SpecificHeats, 4) * network.Temperature
                 + AtmosPipeThermo.GetHeatCapacity(canister.Moles, SpecificHeats, 4) * canister.Temperature;
 
-            AtmosCanisterPooling.Pool(network, canister, SpecificHeats);
+            AtmosCanisterPooling.Pool(rig.Pipes, network, canister);
+            rig.Turf.Dispose();
 
             Assert.AreEqual(50f, network.Moles[AtmosConstants.Nitrogen.Value], 0.001f);
             Assert.AreEqual(50f, canister.Moles[AtmosConstants.Nitrogen.Value], 0.001f);
@@ -250,7 +250,7 @@ namespace EditorTests.Atmospherics
             network.Moles[AtmosConstants.Nitrogen.Value] = 20f;
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipes = new AtmosPipeSimulation(registry, turf, SpecificHeats, AtmosConstants.DefaultGasCount, observer);
+            var pipes = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
             return new Rig { Turf = turf, Pipes = pipes, Network = network, Cell = cell };
         }
 

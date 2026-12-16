@@ -632,6 +632,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CircuitBoardCargoPad
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardCellCharger
     Mode: 2
     Subcategory: 301
@@ -641,7 +650,25 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CircuitBoardJukebox
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardMicrowave
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardPacManGenerator
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -1066,6 +1093,15 @@ MonoBehaviour:
     - item
     - materials & parts
   - AssetName: FloorTileBar
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: FloorTileCarpet
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -2359,504 +2395,504 @@ MonoBehaviour:
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterAI
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterArf
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterBless
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterBuild
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterCC64K
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterChemicals
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterClean
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterCohiba
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterCola
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterColaNitro
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterColoroid1
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterColoroid2
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterColoroid3
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterComrade
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterCult
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterDiagram1
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterDonk
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterDunkChips
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterED
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterERPNo
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterERPYes
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterEat
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterFunPolice
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterGauss
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterGloves
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterGlovesVandalized
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterGreyTide
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterHonk
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterHonkMother
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterHorizontal
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterKC13DOESNOTEXIST
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterLove
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterMind
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterMind2
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterMissingGloves
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterNTPDA1000
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterNanotrasen
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterNanotrasen2
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterNanotrasen3
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterNanotrasen4
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterObey
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterPodLeft
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterPodRight
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterPuff
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterPunch
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterQuestion
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterRedRum
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterRevolution
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterRobots
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterRock
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSS13
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSS14
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSafe
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterScience
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSmoke
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSpaceLeft
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSpaceRight
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSpessman
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterSyndicateRecruitment
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterTakeMeHome
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterTheCaptainNeedsYou
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PosterVertical
     Mode: 0
     Subcategory: 103
     Heading: Posters
-    Family:
-    VariantLabel:
+    Family: 
+    VariantLabel: 
     SearchTags:
     - wall mounts
   - AssetName: PowerCell
@@ -3548,14 +3584,13 @@ MonoBehaviour:
     SearchTags:
     - doors
   - AssetName: SupplyCrate
-    Mode: 2
-    Subcategory: 307
-    Heading: 
+    Mode: 0
+    Subcategory: 104
+    Heading: Crates
     Family: 
     VariantLabel: 
     SearchTags:
-    - item
-    - misc
+    - furniture
   - AssetName: SurgeryAirlock
     Mode: 0
     Subcategory: 102

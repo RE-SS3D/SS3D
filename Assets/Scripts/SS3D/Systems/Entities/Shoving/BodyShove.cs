@@ -35,13 +35,23 @@ namespace SS3D.Systems.Entities.Shoving
 
         public Transform Root => _body != null ? _body.transform : null;
 
-        /// <summary>A body set up and on no one's rope, and not sitting down (a seated body is moved by its seat).</summary>
+        /// <summary>A body set up and on no one's rope; one in a seat falls out of it (<see cref="ServerKnockOutOfSeat"/>).</summary>
         public bool CanBeShovedBy(Transform shover) =>
-            _body != null && shover != null && _body.IsDraggableNow && !_body.Dragged && !IsSeated();
+            _body != null && shover != null && _body.IsDraggableNow && !_body.Dragged;
 
         public void ServerShove(Transform shover, Vector3 direction)
         {
-            if (_body == null || !_body.TryGetComponent(out Ragdoll ragdoll))
+            if (_body == null)
+            {
+                return;
+            }
+
+            if (ServerKnockOutOfSeat(_body.gameObject, shover))
+            {
+                return;
+            }
+
+            if (!_body.TryGetComponent(out Ragdoll ragdoll))
             {
                 return;
             }
@@ -50,15 +60,15 @@ namespace SS3D.Systems.Entities.Shoving
             switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction)))
             {
                 case ShoveOutcome.KnockDown:
-                    // Toppling away from the shover, into what blocked it (KnockdownPush).
-                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
+                    // Toppling away from the shover, into what blocked it, the arms bracing the fall (RagdollPush).
+                    ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position, brace: true);
                     break;
                 case ShoveOutcome.PushAndDisarm:
                     DropSelectedHandItem();
                     ragdoll.ServerApplyBlast(direction * (ragdoll.IsKnockedDown ? ShoveRules.RagdollSpeed : ShoveRules.Speed), false);
                     break;
                 default:
-                    ragdoll.ServerApplyBlast(direction * ShoveRules.Speed, false);
+                    ragdoll.ServerApplyBlast(direction * (ShoveRules.Speed * ShoveRules.BodyPushShare), false);
                     if (_body.TryGetComponent(out HumanoidBodyStateMachine state))
                     {
                         state.ApplyFlinch(PushFlinch, shover.position);
@@ -68,8 +78,22 @@ namespace SS3D.Systems.Entities.Shoving
             }
         }
 
-        private bool IsSeated() =>
-            _body.TryGetComponent(out HumanoidBodyStateMachine state) && state.Snapshot.State == BodyState.Seated;
+        /// <summary>
+        /// Server: F on someone in a seat, or on the seat from under them (owner, 2026-12-15): they always fall out of it,
+        /// knocked down away from the shover (the knockdown leaves the seat, <c>HumanoidBodyStateMachine</c>). False when
+        /// <paramref name="sitter"/> sits nowhere.
+        /// </summary>
+        public static bool ServerKnockOutOfSeat(GameObject sitter, Transform shover)
+        {
+            if (sitter == null || shover == null || !SeatRegistry.TryGetSeatOf(sitter, out ISeat _)
+                || !sitter.TryGetComponent(out Ragdoll ragdoll))
+            {
+                return false;
+            }
+
+            ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position);
+            return true;
+        }
 
         /// <summary>
         /// Whether a wall, a closed door, furniture or another body stands within <see cref="ShoveRules.Distance"/> along

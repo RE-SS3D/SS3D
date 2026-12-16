@@ -804,6 +804,8 @@ namespace FishNet.Managing.Server
             //Parse reader.
             while (reader.Remaining > 0)
             {
+                // SS3D patch: TrafficTap counts each client message by kind once it is parsed.
+                int packetStart = reader.Position;
                 packetId = reader.ReadPacketId();
                 #if DEVELOPMENT
                 NetworkManager.PacketIdHistory.ReceivedPacket(packetId, packetFromServer: false);
@@ -869,6 +871,8 @@ namespace FishNet.Managing.Server
                     #endif
                     return;
                 }
+
+                TrafficTap.CountInbound(packetId, reader.Position - packetStart);
             }
             #if !DEVELOPMENT
             }

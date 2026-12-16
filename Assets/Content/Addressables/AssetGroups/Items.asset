@@ -770,6 +770,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4aebb4e6068b33645befea729a781a82
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardPacManGenerator.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4aee3fb97a6a2d442804c8c0b8347a92
     m_Address: Assets/Content/WorldObjects/Items/Functional/Materials/WoodPlank.prefab
     m_ReadOnly: 0
@@ -1105,6 +1110,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6b38e6dd33503cd4996877e576a4c7e6
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileCarpet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6c2559c2017ada740b245951a23c2e1d
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirder.prefab
     m_ReadOnly: 0
@@ -1277,6 +1287,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7f5954f009d06b2439ca637b43920440
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanHandRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 803cb8d23ca1af949b23b2b6377f574d
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardJukebox.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1712,6 +1727,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ac3b1ff64d7e57d599bae44036844968
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterCult.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: acd8b2c8c38979f49a95c3ac917e9ec8
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCargoPad.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

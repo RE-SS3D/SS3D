@@ -8,8 +8,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public static class AtmosThermomachine
     {
-        /// <summary>The machine's own heat capacity (J/K): /tg/'s 5000 × (bin tiers − 1)² with two tier-1 bins.</summary>
-        public const float HeatCapacity = 5000f;
+        /// <summary>The machine's own heat capacity (J/K): /tg/'s 5000 × (bin tiers − 1)² with two tier-1 bins, on our joule.</summary>
+        public const float HeatCapacity = 5000f * GasDefaults.JoulesPerTgJoule;
 
         /// <summary>Coldest target (K): /tg/'s 273.15 − (170 + 15 × lasers) with two tier-1 lasers.</summary>
         public const float MinTargetTemperature = 73.15f;
@@ -20,17 +20,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public static float ClampTarget(float kelvin) => Mathf.Clamp(kelvin, MinTargetTemperature, MaxTargetTemperature);
 
         /// <summary>
-        /// The network's temperature after one tick of <paramref name="deltaTime"/> seconds.
+        /// Heat (J) the machine puts into its network in one tick of <paramref name="deltaTime"/> seconds; negative when it cools.
         /// </summary>
-        public static float Step(float networkTemperature, float networkCapacity, float targetTemperature, float deltaTime)
+        public static float HeatFlow(float networkTemperature, float networkCapacity, float targetTemperature, float deltaTime)
         {
             if (networkCapacity <= 0f)
-                return networkTemperature;
+                return 0f;
 
             float share = Mathf.Clamp01(deltaTime / AtmosPipeHeatExchange.ReferenceTickSeconds);
             float combined = networkCapacity * HeatCapacity / (networkCapacity + HeatCapacity);
-            float heat = (ClampTarget(targetTemperature) - networkTemperature) * combined * share;
-            return networkTemperature + heat / networkCapacity;
+            return (ClampTarget(targetTemperature) - networkTemperature) * combined * share;
         }
     }
 }

@@ -264,6 +264,12 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
+            // A seat that can't come along (a booth) lets go of them: they're dragged out of it (owner, 2026-12-15).
+            if (_bodyState != null && SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) && !seat.Turns.TryGetComponent(out IDragTarget _))
+            {
+                _bodyState.ServerGetOutOfSeat();
+            }
+
             _dragger = dragger;
             ServerSendDrag(dragger.GetComponent<NetworkObject>(), hand);
             _breakOverSeconds = 0f;
@@ -337,6 +343,8 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_ragdoll.IsKnockedDown)
             {
+                // A body at rest goes back under physics to be pulled (a dragged one never comes to rest).
+                _ragdoll.ServerWakeRagdoll();
                 _limbLift.Watch(_draggerObject.transform, Time.deltaTime);
             }
             else if (IsOnController() && !Owner.IsValid)

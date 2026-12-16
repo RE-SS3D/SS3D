@@ -24,6 +24,10 @@ namespace SS3D.Systems.StructuralDamage
 
     public static class StructuralImpactCues
     {
+        /// <summary>The cue for a break <paramref name="source"/> caused: a blast's is heard as its debris.</summary>
+        public static StructuralImpactCue Break(StructuralDamageSource source) =>
+            source == StructuralDamageSource.Blast ? StructuralImpactCue.BlastBreak : StructuralImpactCue.Break;
+
         /// <summary>Cue for a landed hit, given the stage before and after it.</summary>
         public static StructuralImpactCue Resolve(StructuralIntegrityStage before, StructuralIntegrityStage after,
             StructuralMaterial material, StructuralDamageSource source)

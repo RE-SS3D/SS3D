@@ -39,7 +39,7 @@ namespace SS3D.Systems.Supermatter
     }
 
     /// <summary>
-    /// The four gases SS3D has (atmospherics.md §3). Pluoxium is out, so CO₂ doesn't turn into it
+    /// The gases SS3D has (atmospherics.md §3). Pluoxium is out, so CO₂ doesn't turn into it
     /// (plan decision 20). Any other gas id counts toward the moles and has no effect.
     /// </summary>
     public static class SupermatterGasTable
@@ -48,6 +48,7 @@ namespace SS3D.Systems.Supermatter
         public static readonly SupermatterGasEffect Nitrogen = new(-2.5f, 0f, 0f, -1f, 0f);
         public static readonly SupermatterGasEffect CarbonDioxide = new(1f, 0f, 0f, 1f, 1f);
         public static readonly SupermatterGasEffect Plasma = new(14f, 0.4f, 0f, 1f, 0f);
+        public static readonly SupermatterGasEffect WaterVapour = new(11f, -0.25f, 0f, 1f, 0f);
 
         public static bool TryGet(int gasId, out SupermatterGasEffect effect)
         {
@@ -59,6 +60,8 @@ namespace SS3D.Systems.Supermatter
                 effect = CarbonDioxide;
             else if (gasId == AtmosConstants.Plasma.Value)
                 effect = Plasma;
+            else if (gasId == AtmosConstants.WaterVapour.Value)
+                effect = WaterVapour;
             else
             {
                 effect = default;

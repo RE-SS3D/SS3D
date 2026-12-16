@@ -11,7 +11,7 @@ namespace SS3D.Systems.Liquids
     /// Liquid thrown through the air, so a spill is seen to happen: a bucket knocked over, someone throwing up, a stream.
     /// Drops in the liquid's colour fly from where it left and die where they land, a moment before the pool shows there
     /// (cleaning.md §2). One shared particle emitter on each client, as the gib's blood drops are; the pool itself is the
-    /// server's (<see cref="FloorLiquidSubSystem.ServerPour(Vector3, IReadOnlyList{MixtureEntry})"/>), poured where
+    /// server's (<see cref="FloorLiquidSubSystem.ServerPour(Vector3, IReadOnlyList{MixtureEntry}, float)"/>), poured where
     /// <see cref="Land"/> says the liquid comes down.
     /// </summary>
     public static class LiquidDrops

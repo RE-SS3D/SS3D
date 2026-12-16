@@ -81,6 +81,24 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(away.CanBuild, string.Join(", ", away.Failures));
         }
 
+        // The supply crate takes the upper furniture slot so it can stand on a cargo pad; it never goes into a locker.
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        public void Preview_CrateOverFurniture_OnlyGoesOverSomethingFlat(bool solidUnder, bool allowed)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, CellA);
+            TileObjectSo under = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "Under");
+            under.blocksWalkers = solidUnder;
+            Assert.IsTrue(context.Construction.TryPlaceTile(under, CellA, Direction.North, replaceExisting: false).Success);
+            TileObjectSo crate = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureTop, "Crate");
+            crate.blocksWalkers = true;
+
+            PreviewResult preview = context.Construction.TryPreviewTile(crate, CellA, Direction.North, replaceExisting: false);
+
+            Assert.AreEqual(allowed, preview.CanBuild, string.Join(", ", preview.Failures));
+        }
+
         // Playtest bug "Noclipping doors": a door or wall built on the builder's own tile spawned its
         // colliders on the body, which got pushed into the next wall and could walk out anywhere.
         [TestCase(TileObjectGenericType.Wall)]

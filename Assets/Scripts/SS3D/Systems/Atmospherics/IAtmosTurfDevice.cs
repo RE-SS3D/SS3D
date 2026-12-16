@@ -6,6 +6,6 @@ namespace SS3D.Systems.Atmospherics
     /// </summary>
     public interface IAtmosTurfDevice
     {
-        void ServerTick(AtmosSimulation turfSimulation, float deltaTime);
+        void ServerTick(AtmosLedgerSite cells, float deltaTime);
     }
 }

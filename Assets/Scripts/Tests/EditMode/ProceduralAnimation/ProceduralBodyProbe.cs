@@ -324,23 +324,20 @@ namespace EditorTests
                 float yaw;
                 bool hasIntent = true;
                 Vector3 intent;
-                float gaitSpeed;
                 if (replay == null)
                 {
                     driver.Tick(script.Program, script.Input(time), script.Run, false, 0f, null, dt);
-                    (position, yaw, intent, gaitSpeed) = (driver.Position, driver.Yaw, driver.IntendedVelocity, driver.TargetMovement.magnitude);
+                    (position, yaw, intent) = (driver.Position, driver.Yaw, driver.IntendedVelocity);
                 }
                 else
                 {
                     (position, yaw, hasIntent, intent) = replay(time);
-                    gaitSpeed = intent.magnitude > 0.1f ? ViewerLocomotionDriver.WalkGait : 0f;
                 }
 
                 body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
                 body.BodyState = new ProceduralBodyState
                 {
                     Presentation = ProceduralPresentation.Standing,
-                    GaitSpeed = gaitSpeed,
                     HasIntent = hasIntent,
                     IntendedVelocity = intent,
                 };

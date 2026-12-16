@@ -115,11 +115,21 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly Direction _direction;
         private readonly SavedSetupEntry[] _setup;
         private readonly float _yaw;
+        private readonly bool _onSurface;
+
+        // What Apply placed: it may roll further than undo looks round the place it was put. Gone once picked up.
+        private PlacedItemObject _placed;
 
         /// <param name="setup">A Dropper copy's setup (a filled bag), or a cleared item's on undo; null for the default.</param>
         /// <param name="yaw">Degrees the item is turned off <paramref name="direction"/> (click and hold).</param>
-        public PlaceItemCommand(string assetName, Vector3 position, Direction direction, SavedSetupEntry[] setup = null, float yaw = 0f)
+        /// <param name="onSurface">
+        /// <paramref name="position"/> is the surface point under the cursor, so the item is lifted until its colliders rest on
+        /// it (a centre-pivot extinguisher otherwise sinks into the floor). False when it is an item's own pose, as in an undo.
+        /// </param>
+        public PlaceItemCommand(string assetName, Vector3 position, Direction direction, SavedSetupEntry[] setup = null, float yaw = 0f,
+            bool onSurface = false)
         {
+            _onSurface = onSurface;
             _assetName = assetName;
             _position = position;
             _direction = direction;
@@ -148,7 +158,13 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 Quaternion rotation = SS3D.Systems.Inventory.Items.ItemPlacement.WorldRotation(
                 item, TileHelper.GetRotationAngle(_direction) + _yaw);
-                Changed = ctx.Construction.TryPlaceItem(item, _position, rotation, setup: _setup).Success;
+                PlaceResult result = ctx.Construction.TryPlaceItem(item, _position, rotation, setup: _setup);
+                Changed = result.Success;
+                _placed = Changed && result.Instance != null ? result.Instance.GetComponent<PlacedItemObject>() : null;
+                if (Changed && _onSurface)
+                {
+                    RestOnSurface(result.Instance, rotation);
+                }
             }
         }
 
@@ -159,7 +175,20 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             GenericObjectSo asset = ctx.ResolveAsset(_assetName);
             if (asset is ItemObjectSo item)
-                ctx.Construction.TryClearItem(_position, item);
+                ctx.Construction.TryClearItem(_placed != null ? _placed.transform.position : _position, item);
+        }
+
+        /// <summary>Lifts the placed item onto the surface and records the lifted pose, so a save keeps it.</summary>
+        private void RestOnSurface(GameObject instance, Quaternion rotation)
+        {
+            if (instance == null || !instance.TryGetComponent(out SS3D.Systems.Inventory.Items.Item placedItem)
+                || !instance.TryGetComponent(out PlacedItemObject tracked))
+            {
+                return;
+            }
+
+            SS3D.Systems.Inventory.Items.ItemUtility.Place(placedItem, _position, rotation);
+            tracked.UpdatePosition(instance.transform.position, rotation);
         }
     }
 

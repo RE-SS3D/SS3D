@@ -11,6 +11,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Interactions;
@@ -37,6 +39,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     public HandSide DraggerHand => _draggerHand.Value;
 
     public NetworkObject DraggerObject => _draggerObject.Value;
+
+    /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
+    public event System.Action ServerCameToRest;
 
     public GameObject GetGameObject() => gameObject;
 
@@ -103,6 +108,14 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         if (!Dragged && IsLocked)
             return System.Array.Empty<IInteraction>();
 
+        // An occupied seat is dragged by its sitter (owner, 2026-12-15): the body goes on the rope and the seat follows it.
+        if (!Dragged && TryGetComponent(out SeatAnchor seat) && seat.Phase != SeatPhase.Empty && seat.Sitter != null
+            && seat.Sitter.TryGetComponent(out BodyDraggable sitter))
+        {
+            _shoveInteraction ??= new ShoveInteraction(Shove);
+            return new IInteraction[] { new MenuOnlyDragInteraction(sitter), _shoveInteraction };
+        }
+
         // On the menu and Ctrl + click, never a plain click's default (owner, 2026-12-14), to start or to let go.
         DragInteraction dragInteraction = new MenuOnlyDragInteraction(this);
         if (Dragged)
@@ -117,6 +130,23 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     /// <summary>The shove's slide (server), built at first use.</summary>
     private FurnitureShove Shove => _shove ??= new FurnitureShove(this);
+
+    /// <summary>Server: the furniture is sliding from a shove or a hit.</summary>
+    public bool ServerSliding => _shove != null && _shove.IsSliding;
+
+    /// <summary>
+    /// Server: slides the furniture with <paramref name="velocity"/> from a hit (a chair bumped by another,
+    /// <see cref="SeatAnchor"/>), slowing at <paramref name="decayRate"/> a second, held to <paramref name="cap"/> m/s; false
+    /// while it is dragged or bolted down.
+    /// </summary>
+    public bool ServerPushSlide(Vector3 velocity, float decayRate, float cap)
+    {
+        if (!IsServerInitialized || Dragged || IsLocked)
+            return false;
+
+        Shove.ServerPush(velocity, decayRate, cap);
+        return true;
+    }
 
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
@@ -147,7 +177,11 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         if (!Dragged)
         {
+            bool sliding = ServerSliding;
             _shove?.Tick(Time.deltaTime);
+            if (sliding && !ServerSliding)
+                ServerCameToRest?.Invoke();
+
             return;
         }
 
@@ -206,7 +240,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         _shove?.Stop();
 
         if (_dragger == null)
+        {
+            ServerCameToRest?.Invoke();
             return;
+        }
 
         _rope.Begin(transform, _dragger);
     }

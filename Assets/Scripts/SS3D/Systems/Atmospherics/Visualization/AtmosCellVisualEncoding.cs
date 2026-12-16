@@ -28,6 +28,17 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         public const int CompositionGasChannels = 4;
 
+        /// <summary>Moles of water vapour a step of the vapour byte holds: 0.1 mol, so a byte reads up to 25.5 mol.</summary>
+        public const float VapourMolesPerStep = 0.1f;
+
+        /// <summary>
+        /// Moles of vapour from which a cell shows haze (Decision 74), and the least byte that can: 0.25 mol rounds to 2 (0.2),
+        /// so the fullscreen passes run from there.
+        /// </summary>
+        public const float VapourHazeMoles = 0.25f;
+
+        public const byte VapourHazeByte = 2;
+
         public const byte MaskEmpty = 0;
         public const byte MaskSimulated = 1;
         public const byte MaskVacuum = 2;
@@ -167,9 +178,16 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// </summary>
         public static byte EncodeMask(AtmosSimulation simulation, int cellIndex)
         {
-            byte mask = EncodeMask(simulation.CellMeta[cellIndex].State);
             NativeArray<AtmosNeighbours>.ReadOnly links = simulation.Neighbours;
-            return mask == MaskSimulated && links.IsCreated && IsSealed(links[cellIndex]) ? MaskBlocked : mask;
+            AtmosCellState state = simulation.CellMeta[cellIndex].State;
+            return links.IsCreated ? EncodeMask(state, links[cellIndex]) : EncodeMask(state);
+        }
+
+        /// <summary>As <see cref="EncodeMask(AtmosSimulation, int)"/>, from the cell's own state and links, for a Burst job.</summary>
+        public static byte EncodeMask(AtmosCellState state, AtmosNeighbours links)
+        {
+            byte mask = EncodeMask(state);
+            return mask == MaskSimulated && IsSealed(links) ? MaskBlocked : mask;
         }
 
         /// <summary>
@@ -218,6 +236,21 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 ToByte(moles[2] / totalMoles),
                 ToByte(moles[3] / totalMoles));
         }
+
+        /// <summary>
+        /// The vapour texel: a cell's water vapour in steps of <see cref="VapourMolesPerStep"/>, none for a blocked cell (as
+        /// <see cref="EncodeComposition(AtmosSimulation, int, byte)"/>). Vapour is outside the composition, which keeps
+        /// the core four's shares.
+        /// </summary>
+        public static byte EncodeVapour(AtmosSimulation simulation, int cellIndex, byte mask)
+        {
+            return mask == MaskBlocked || simulation.GasTypeCount <= AtmosConstants.WaterVapour.Value
+                ? (byte)0
+                : EncodeVapour(simulation.MolesRead[GasMixture.GetMoleIndex(cellIndex, AtmosConstants.WaterVapour)]);
+        }
+
+        public static byte EncodeVapour(float moles) =>
+            (byte)Mathf.Clamp(Mathf.RoundToInt(moles / VapourMolesPerStep), 0, 255);
 
         public static byte ToByte(float normalized)
         {

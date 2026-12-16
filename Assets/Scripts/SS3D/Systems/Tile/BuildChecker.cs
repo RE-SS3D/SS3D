@@ -92,6 +92,8 @@ namespace SS3D.Systems.Tile
                     SingleTileLocation turf = (SingleTileLocation)tileLocations[(int)TileLayer.Turf];
                     if (IsWall(turf) && !IsGrilleUnderGlass(placedLayer, tileObjectSo.NameString, turf.PlacedObject.NameString))
                         failures.Add(BuildFailReason.NoFurnitureInWalls);
+                    if (!replaceExisting && SolidFurnitureInTheWay(tileLocations, tileObjectSo))
+                        failures.Add(BuildFailReason.LayerOccupied);
                     break;
                 }
                 case TileLayer.Firelock:
@@ -135,6 +137,20 @@ namespace SS3D.Systems.Tile
             && !single.IsEmpty()
             && single.PlacedObject.tileObjectSO != null
             && single.PlacedObject.tileObjectSO.blocksWalls;
+
+        /// <summary>
+        /// A tile holds one solid piece of furniture across both furniture layers: a supply crate (the upper one)
+        /// stands on a flat cargo pad, never inside a locker, and nothing solid is built into it.
+        /// </summary>
+        private static bool SolidFurnitureInTheWay(ITileLocation[] tileLocations, TileObjectSo placing)
+        {
+            TileLayer other = placing.layer == TileLayer.FurnitureBase ? TileLayer.FurnitureTop : TileLayer.FurnitureBase;
+            return placing.blocksWalkers
+                && tileLocations[(int)other] is SingleTileLocation { PlacedObject: { } there }
+                && there != null
+                && there.tileObjectSO != null
+                && there.tileObjectSO.blocksWalkers;
+        }
 
         /// <summary>
         /// Wreckage blocks construction on its cell and layer (D9 of 2026-11_construction-mvp1). Not part of

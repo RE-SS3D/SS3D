@@ -45,8 +45,11 @@ namespace SS3D.Tests.EditMode
         public void SetUp()
         {
             _terrain = new FakeFloorTerrain();
-            _tiles = new FloorLiquidTiles(_terrain, Kinds, Film, Flow);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain), Kinds, Film, Flow);
         }
+
+        [TearDown]
+        public void TearDown() => _tiles.Dispose();
 
         [Test]
         public void Pour_OnSpaceOrWall_IsRefused()
@@ -210,6 +213,26 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Recheck_ByShares_TakesEveryTileOnce_AndTheReportedOnesAtOnce()
+        {
+            _terrain.Floor(0, 0, 4, 0);
+            for (int x = 0; x <= 4; x++)
+            {
+                Pour(Tile(x, 0), 1f);
+            }
+
+            _terrain.Kinds.Clear();
+            _tiles.Recheck(0, 5, new List<TileCoord> { Tile(1, 0), Tile(2, 0), Tile(3, 0), Tile(90, 0) });
+            Assert.That(_tiles.LitresAt(Tile(1, 0)) + _tiles.LitresAt(Tile(2, 0)) + _tiles.LitresAt(Tile(3, 0)), Is.EqualTo(0f));
+            for (int share = 1; share < 5; share++)
+            {
+                _tiles.Recheck(share, 5);
+            }
+
+            Assert.That(_tiles.Count, Is.EqualTo(0), "each of the others within the five");
+        }
+
+        [Test]
         public void Pour_OnAShutDoor_LandsOnTheFloorOnTheSideItFellToward()
         {
             ADoor();
@@ -317,9 +340,9 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void Pace_IsTheSameBothWays()
         {
-            Assert.That(FloorLiquidTiles.Pace(Tile(3, 4), Tile(4, 4)),
-                Is.EqualTo(FloorLiquidTiles.Pace(Tile(4, 4), Tile(3, 4))));
-            Assert.That(FloorLiquidTiles.Pace(Tile(3, 4), Tile(4, 4)), Is.InRange(0.5f, 1.5f));
+            Assert.That(FloorLiquidEdges.Pace(Tile(3, 4), Tile(4, 4)),
+                Is.EqualTo(FloorLiquidEdges.Pace(Tile(4, 4), Tile(3, 4))));
+            Assert.That(FloorLiquidEdges.Pace(Tile(3, 4), Tile(4, 4)), Is.InRange(0.5f, 1.5f));
         }
 
         [Test]
@@ -374,30 +397,33 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void AFifthKind_CountsAsTheMain_AndNoLitresAreLost()
+        public void AFifthKind_HasNoPlace_AndOnlyAPictureBlendsIt()
         {
             FloorLiquidMix mix = new(Water, 2f);
-            mix.Add(Blood, 1f);
-            mix.Add(Sludge, 1f);
-            mix.Add(Dye, 1f);
-            mix.Add(OtherDye, 1f);
+            Assert.That(mix.TryAdd(Blood, 1f) && mix.TryAdd(Sludge, 1f) && mix.TryAdd(Dye, 1f), Is.True);
 
-            Assert.That(mix.Total, Is.EqualTo(6f).Within(1e-5f));
+            Assert.That(mix.TryAdd(OtherDye, 1f), Is.False);
+            Assert.That(mix.Total, Is.EqualTo(5f).Within(1e-5f));
+            Assert.That(mix.TryAdd(Dye, 1f), Is.True, "more of one it holds fits");
+
+            mix.Blend(OtherDye, 1f);
             Assert.That(mix.LitresOf(OtherDye), Is.EqualTo(0f));
             Assert.That(mix.LitresOf(Water), Is.EqualTo(3f).Within(1e-5f));
-            Assert.That(mix.Main, Is.EqualTo(Water));
         }
 
         [Test]
-        public void ATrace_GivesUpItsPlace()
+        public void ATrace_KeepsItsName_AndIsNotShown()
         {
             FloorLiquidMix mix = new(Water, 1f);
-            mix.Add(Blood, 0.0001f);
+            mix.TryAdd(Blood, 0.0001f);
 
-            mix.Tidy();
+            mix.DropEmpty();
+            Assert.That(mix.LitresOf(Blood), Is.EqualTo(0.0001f));
 
-            Assert.That(mix.LitresOf(Blood), Is.EqualTo(0f));
-            Assert.That(mix.Total, Is.EqualTo(1.0001f).Within(1e-6f));
+            FloorLiquidTileSnapshot shown = default;
+            shown.SetMix(mix);
+            Assert.That(shown.GetMix().LitresOf(Blood), Is.EqualTo(0f));
+            Assert.That(shown.Litres, Is.EqualTo(1.0001f).Within(1e-6f));
         }
 
         [Test]
@@ -588,7 +614,7 @@ namespace SS3D.Tests.EditMode
         public void ASnapshot_CarriesTheMix()
         {
             FloorLiquidMix mix = new(Water, 3f);
-            mix.Add(Blood, 1f);
+            mix.TryAdd(Blood, 1f);
             FloorLiquidTileSnapshot snapshot = default;
 
             snapshot.SetMix(mix);

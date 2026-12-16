@@ -24,6 +24,7 @@ namespace SS3D.Systems.Testing
     /// them. The pictures are of the screen, as a player sees it, with the host's own body hidden: its middle, clear of the
     /// HUD round its edges.
     /// </summary>
+    [ReagentIdBoundary("reads liquids' ids from the test script")]
     internal static class LiquidLookAutomation
     {
         // Pixels a picture, and pictures across: splash, pool, half dried and dried, each from two turns.
@@ -85,7 +86,7 @@ namespace SS3D.Systems.Testing
                 yield return Clear(liquids);
                 for (int i = 0; i < 9; i++)
                 {
-                    liquids.ServerPour(shots.Spot + new Vector3(i % 3 - 1, 0f, i / 3 - 1), ReagentIds.Water, litres / 9f);
+                    liquids.Moves.Pour(shots.Spot + new Vector3(i % 3 - 1, 0f, i / 3 - 1), MatterSite.External(MatterAccount.Admin), CoreReagents.Water, litres / 9f);
                 }
 
                 yield return new WaitForSeconds(RunningSeconds);
@@ -153,12 +154,12 @@ namespace SS3D.Systems.Testing
                     order.Add(reagent);
 
                     yield return Clear(liquids);
-                    liquids.ServerPour(shots.Spot, reagent, SplashLitres);
+                    liquids.Moves.Pour(shots.Spot, MatterSite.External(MatterAccount.Admin), FloorLiquidKinds.ReagentOf(kind), SplashLitres);
                     yield return new WaitForSeconds(SplashSeconds);
                     yield return shots.Shoot(SplashDistance, 0);
 
                     yield return Clear(liquids);
-                    liquids.ServerPour(shots.Spot, reagent, PoolLitres);
+                    liquids.Moves.Pour(shots.Spot, MatterSite.External(MatterAccount.Admin), FloorLiquidKinds.ReagentOf(kind), PoolLitres);
                     yield return new WaitForSeconds(PoolSeconds);
                     yield return shots.Shoot(PoolDistance, 2);
 

@@ -352,6 +352,8 @@ MonoBehaviour:
   - ReagentId: space_cola
     VolumeMl: 330
   _defaultVolumeMl: 330
+  _poursByHand: 1
+  _isOpen: 0
 --- !u!114 &26888054055148692
 MonoBehaviour:
   m_ObjectHideFlags: 0

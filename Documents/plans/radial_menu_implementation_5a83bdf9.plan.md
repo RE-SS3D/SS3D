@@ -20,6 +20,9 @@ todos:
   - id: phase5-polish
     content: "Phase 5: Audit interaction tier assignments, remove deprecated InteractionMenuView, document tier conventions, run full test checklist"
     status: pending
+  - id: phase6-nesting
+    content: "Phase 6 (done): Generic nested radial category menus (IRadialCategoryProvider, RadialMenuTreeBuilder, RadialMenuNavigator, hub back-navigation, 3D preview icons)"
+    status: completed
 isProject: false
 ---
 
@@ -360,6 +363,11 @@ Used by both armed-click (Phase 3) and drag-drop (Phase 4) so both routes produc
 - Phases 1b–3 complete: UI Toolkit radial view (`RadialInteractionMenuView`, `RadialInteractionPetal`), shared tokens at `Assets/Content/Systems/UI/Tokens/`, `InteractionTier` + `IInteractionTierProvider`, `ArmedInteractionSubSystem` + overlay, `ExamineInteraction`, `TransferSubstanceInteraction` as Tier 2 proof-of-concept.
 - Deprecated UGUI `RadialInteractionButton` and legacy `InteractionMenuView` removed; radial lives on scene `Game.unity` HUD overlay, not `PlayerCanvas`.
 - Post-merge with interaction hardening: radial and armed dispatch use `InteractionIdentifier` (`genericName` + `targetComponentIndex`), not display `GetName()`. Armed second-click resolves entries by `GetGenericName()` on the new target.
+
+**Shipped (Dec 2026 — Phase 6 nested category submenus):**
+
+- Added generic client-side category grouping (`IRadialCategoryProvider` + `RadialCategorySegment` in `SS3D.Interactions`), pure presentation tree builder (`RadialMenuTreeBuilder` — empty pruning, single-leaf flattening, single-subcategory hoisting, deterministic strict weak ordering) and navigation stack (`RadialMenuNavigator`).
+- `RadialInteractionMenuView` replaces wheel contents in place when opening a category (no overlapping wheels, no RPC on category click), displays the active category + `< BACK` in the central hub (hub click returns up one level or closes at root), and renders 3D preview sprites on leaf items whose provider sets `UsesPreviewIcon`. `RadialInteractionSubSystem` snapshots the acting hand and held item on open and closes safely if the target despawns or the held item changes/is destroyed.
 
 **Still pending:** Phase 4 drag-combine (`WorldCombineDropTarget`), Phase 5 tier audit and polish.
 

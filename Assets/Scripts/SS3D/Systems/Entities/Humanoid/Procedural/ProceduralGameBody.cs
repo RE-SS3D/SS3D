@@ -24,8 +24,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     /// <remarks>
     /// Coverage: the procedural body draws every state it has (locomotion, stances and aim, actions and reactions, injured
-    /// movement, dragging, Downed and the ragdoll). The few it has no clip for (floating, the jump and the quarter turns, the stab,
-    /// downward and kick swings nothing calls, sitting, and the emote while not limping) show the Animator's pose, fading over
+    /// movement, dragging, sitting (<see cref="SeatLayer"/>), Downed and the ragdoll). The few it has no clip for (floating, the jump and
+    /// the quarter turns, the stab, downward and kick swings nothing calls, and the emote while not limping) show the Animator's pose, fading over
     /// <see cref="CoverFadeSeconds"/> either way. Its floor states follow <c>Ragdoll</c>, which moves the root itself.
     /// </remarks>
     [DefaultExecutionOrder(5)]
@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Hashes("Floating", "Jump", "Turn Left 90", "Turn Right 90", "Injured Jump", "Injured Turn Left 90", "Injured Turn Right 90"),
             Hashes("Attack Stab", "Attack Downward", "Attack Kick"),
             Hashes(),
-            Hashes("Sit", "Stand Up", "Emote"),
+            Hashes("Emote"),
         };
 
         private ProceduralAnimationSettings _settings;
@@ -176,8 +176,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _procedural.BodyState = new ProceduralBodyState
             {
                 Presentation = presentation,
-                // The Animator's Speed, eased as the orchestrator sets it: what Ragdoll picks the Downed fall by.
-                GaitSpeed = _gameAnimator.GetFloat(Animations.Humanoid.MovementSpeed),
                 LimpSide = snapshot.LimpSide,
                 InjuredLeg = snapshot.InjuredLeg,
                 InjuredArmLeft = snapshot.InjuredArmLeft,
@@ -187,9 +185,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 IntendedVelocity = intended,
                 Dragged = snapshot.IsBeingDragged,
             };
+            ReadSeat();
             Covered = IsCovered(snapshot);
             _procedural.CoverWeight = Mathf.MoveTowards(_procedural.CoverWeight, Covered ? 1f : 0f, waited / CoverFadeSeconds);
             SetDetail();
+        }
+
+        /// <summary>The seat this body sits in, or is getting in or out of, as this peer sees it (<see cref="SeatRegistry"/>).</summary>
+        private void ReadSeat()
+        {
+            ProceduralBodyState state = _procedural.BodyState;
+            if (SeatRegistry.TryGetSeatOf(gameObject, out ISeat seat) && seat.Exists)
+            {
+                state.HasSeat = true;
+                state.Seated = seat.Phase is SeatPhase.SittingDown or SeatPhase.Seated;
+                state.SeatHips = seat.HipsPosition;
+                state.SeatFacing = seat.Facing;
+                state.SeatSpot = seat.SitTransform.position;
+                state.SeatPose = _settings.SeatPoses != null && _settings.SeatPoses.TryGet(seat.PoseId, out HumanoidKeyPose pose) ? pose : null;
+            }
+
+            _procedural.BodyState = state;
         }
 
         /// <summary>How often this body poses and whether its fingers do, from how large it shows on this screen.</summary>
@@ -290,13 +306,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Everything but floating and sitting, and the Animator states the procedural body has no clip for. A ragdoll is
+        /// Everything but floating, and the Animator states the procedural body has no clip for. A ragdoll is
         /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them. A dragging body is
         /// covered too: <see cref="HumanoidDragHold"/> poses its grip on top.
         /// </summary>
         private bool IsCovered(BodyAnimationSnapshot snapshot)
         {
-            if (snapshot.IsFloating || snapshot.IsSeated)
+            if (snapshot.IsFloating)
             {
                 return false;
             }

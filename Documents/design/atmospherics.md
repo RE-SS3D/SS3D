@@ -28,7 +28,7 @@ The rest of this doc builds on this layer.
 
 ## 3. The gas set
 
-The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), **plasma** (toxic and flammable), and **water vapour** (what a hot spill or a boiling pot gives off; it condenses back into water on a cold floor and leaves it wet, as /tg/'s `water_vapor` does). Each has a real molar mass and specific heat. A gas is the gas form of a chemistry reagent (`chemistry.md` §2), so the same substance can be a puddle on the floor or vapour in the air.
+The baseline gases: **oxygen** and **nitrogen** (breathable air), **carbon dioxide** (what you breathe out, and what makes a sealed room slowly go bad), **plasma** (toxic and flammable), and **water vapour** (what a hot spill or a boiling pot gives off; it condenses back into water on a cold floor and leaves it wet, as /tg/'s `water_vapor` does). Each has a real molar mass and a specific heat tuned for play, in joules, as /tg/'s are (`gas_types.dm`): fires are tuned on them. Below 30 °C the station's walls slowly take up water vapour, as /tg/'s condensation consumes it, so a drying spill doesn't fog a room; a boiling pot outpaces them and steams, and only dense steam or a cold room condenses back into water. A gas is the gas form of a chemistry reagent (`chemistry.md` §2), so the same substance can be a puddle on the floor or vapour in the air.
 
 New gases join the set only when they bring something a player can do or must survive. A gas linked to a reagent (§1) is how chemistry's gas release lands in the room (`chemistry.md` §6): a reaction that releases a linked substance as gas adds that gas to the tile's mixture.
 
@@ -54,9 +54,10 @@ The station keeps its own air breathable, room by room.
 
 - **A fire stops when it runs out of something.** Vent the room to space, scrub the plasma, or let it eat the oxygen, and it goes out.
 - **Fire burns people.** Standing in a burning tile is heat exposure (`health.md` §2), reduced by environmental protection (`armor.md` §1).
-- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites anything, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark.
+- **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites airborne plasma, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark, and shooting spilled welding fuel or oil starts a floor liquid fire (`cleaning.md` §2) whose flames can then light plasma over it.
 - **Burning liquid is a source too.** Welding fuel or oil burning on the floor lights plasma in the air over it, and the same sparks, blasts and flames that light plasma light fuel lying on the floor (`cleaning.md` §2).
 - **A tile that catches burns at its source's temperature**, as a /tg/ hotspot does, not just past the ignition point: a tile lifted only just past 373 K would lose the heat to its neighbours before it burned.
+- **Every flammable liquid burns alike.** Welding fuel, oil and liquid plasma on a floor burn by one fuel fire, with the same heat a litre, and a fire short of oxygen burns only the fuel it has oxygen for.
 
 The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
 
@@ -90,6 +91,7 @@ Two regimes: open rooms keep pressure and gas per tile, so a gradient, a front a
 - **Distribution and waste are separate networks** on a normal station: vents draw from one, scrubbers feed the other (§4).
 - **Gas pipes only, in this pass.** Liquid plumbing is a later pass (§12).
 - **Gas stays when the plumbing changes.** Joining two networks pools their gas, splitting one shares its gas between the pieces, and a removed segment lets its share out into the room.
+- **Gas burns in a pipe too.** A line holding plasma and oxygen past the ignition point burns by §5's rule, and so would a canister or tank, as in /tg/. A waste line that has drawn in a fire can carry one.
 
 ### Pipe lines
 
@@ -131,6 +133,8 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 Portable canisters hold gas at high pressure: air, oxygen, nitrogen, CO₂ and plasma, plus an empty one, and large 2 m tanks of air, oxygen and plasma. They follow /tg/ (`machinery/portable/canister.dm`): a canister spawns at 45 atm, half of its 90 atm rating, and anyone can open its valve to release gas into the room up to a release pressure set between 0.1 and 25 atm. The gas it gives out is the room's from then on, so an open plasma canister floods a room exactly as a plasma leak does. A canister isn't anchored, so anyone can drag it, and it vents wherever it stands; a large tank stays where it was built, as in /tg/. Until connector ports exist, the large tanks work like big canisters, with the same valve.
 
 **Damage makes a canister leak, then burst.** This is /tg/'s `gas_leaker`: below 90% integrity the casing leaks faster the more damaged it is, and at 40% (20% for a large tank) it bursts, which for a canister is the twelfth rifle round, as in /tg/, and dumps everything left into its tile with a spray. In 3D the leak has a place: a round, blade or shrapnel that gets through the casing leaves a hole where it struck, and gas jets out of each hole with a hiss, from the first hole on. This lets a player see and hear which canister was hit, and from where, before the alarm sounds. A blunt blow only dents the casing until /tg/'s 90% threshold. A burst canister stays where it stood, empty, and its valve no longer works. Unlike /tg/, where a burst canister stops blocking movement, it still blocks its tile: the 3D casing is still standing there.
+
+**Handheld gas tanks** (oxygen, emergency oxygen and plasma tanks) follow /tg/'s `tanks.dm`: they take structural damage from projectiles, melee strikes, blasts and heat, begin leaking below 50% integrity, and leak faster as integrity deteriorates. As a 3D extension matching canisters, piercing strikes leave directional puncture holes that jet gas immediately and continue leaking whether the tank is dropped, held in hand or equipped on a suit while still supplying internals until empty. Ambient heat conducts into the internal gas and raises its pressure; extreme heat or internal overpressure (past /tg/'s 30 / 35 / 40 atm thresholds) stresses the casing and causes an explosive rupture scaled by overpressure and gas quantity (`explosives-destruction.md` §2). Destroying a tank at normal pressure releases all remaining gas into the room non-explosively, and an empty tank produces neither gas nor blasts.
 
 ## 7. Pumps — flow as a function of differential
 
@@ -214,9 +218,9 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 ## 12. Out of scope for this pass
 
-- **Phase changes between liquid and gas** are designed now (§3, `chemistry.md` §2) and planned in the [matter model](../architecture/2026-12_matter-model.md)'s phase 5, with water vapour. Until it lands, liquid on the floor freezes, thaws and boils away (`cleaning.md` §2), but what boils off is gone rather than becoming gas, and nothing condenses. Solid deposits, liquid plumbing and pipe clogs stay a later pass.
+- **Solid deposits, liquid plumbing and pipe clogs** stay a later pass. Phase changes between liquid and gas are in (§3, `chemistry.md` §2): what dries or boils off a floor or an open container becomes water vapour, and cold rooms condense it.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
-- **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
+- **Reactions at pipe junctions** — two networks joined just mix; what they hold then burns as any line does (§6).
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.
 - **Fire damaging floors and clothes** — scorch and soot are cosmetic (§9); /tg/'s burnt floor tiles and clothing wear come later.
 - **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.

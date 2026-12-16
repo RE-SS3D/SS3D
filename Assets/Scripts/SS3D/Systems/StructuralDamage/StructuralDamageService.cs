@@ -15,14 +15,17 @@ namespace SS3D.Systems.StructuralDamage
         private readonly IConstructionService _construction;
         private readonly List<StructuralHitTarget> _pieces = new(3);
         private readonly List<PlacedTileObject> _visitors = new();
+        private readonly StructuralSalvageSpawner _salvage = new();
 
         // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
         // state changed, told to atmos once each at the end.
         private readonly Dictionary<TileCoord, List<PlacedTileObject>> _blastVisitors = new();
+        private readonly Dictionary<TileCoord, List<BreakableDevice>> _blastLooseDevices = new();
         private readonly HashSet<Vector3Int> _blastNotices = new();
         private readonly List<Vector3Int> _blastNoticeOrder = new();
         private bool _inBlast;
         private bool _blastVisitorsIndexed;
+        private bool _blastLooseIndexed;
 
         /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
@@ -48,13 +51,19 @@ namespace SS3D.Systems.StructuralDamage
         {
             _inBlast = true;
             _blastVisitorsIndexed = false;
+            _blastLooseIndexed = false;
             _blastVisitors.Clear();
+            _blastLooseDevices.Clear();
+            // Reset only when no demolition is pending so overlapping/chained blasts share one cap of 24.
+            if (_remaining == 0)
+                _salvage.ResetBlastBudget();
         }
 
         public void EndBlast()
         {
             _inBlast = false;
             _blastVisitors.Clear();
+            _blastLooseDevices.Clear();
             foreach (Vector3Int world in _blastNoticeOrder)
                 NotifyTileStateChanged(world);
 
@@ -202,14 +211,14 @@ namespace SS3D.Systems.StructuralDamage
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
 
-            if (source == StructuralDamageSource.Blast && TryDeferDemolition(placed, coord, force, DemolitionKind.Glass))
+            if (source == StructuralDamageSource.Blast && TryDeferDemolition(placed, coord, force, DemolitionKind.Glass, source))
             {
                 placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
                 CountDestroyed(coord, source, force, "glass");
                 return true;
             }
 
-            if (!BreakGlassNow(placed, coord, source == StructuralDamageSource.Blast))
+            if (!BreakGlassNow(placed, coord, source, force))
                 return false;
 
             CountDestroyed(coord, source, force, "glass");
@@ -217,17 +226,20 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Swaps the glazed window for its empty frame; false when the frame can't be placed.</summary>
-        /// <param name="fromBlast">A blast broke it: clients hear it as the blast's debris.</param>
-        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord, bool fromBlast)
+        /// <param name="source">What broke it; a blast's breaks are heard as the blast's debris.</param>
+        private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
                 return false;
 
+            TileObjectSo glassSo = placed.tileObjectSO;
             TileObjectSo next = frame.EmptyFrame;
             float frameMax = StructuralIntegrityRules.ResolveMaxIntegrity(next);
             float frameLeft = frame.Remaining < 0f ? frameMax : Mathf.Min(frame.Remaining, frameMax);
             SavedSetupEntry[] setup = ObjectSetup.Capture(placed.gameObject);
-            Vector3 breakPoint = placed.transform.position + Vector3.up;
+            Vector3 dropPosition = placed.transform.position;
+            float dropYaw = placed.transform.eulerAngles.y;
+            Vector3 breakPoint = dropPosition + Vector3.up;
             Vector3 world = _query.TileToWorld(coord);
             Direction direction = placed.Direction;
 
@@ -244,26 +256,27 @@ namespace SS3D.Systems.StructuralDamage
             if (result.Instance != null && result.Instance.TryGetComponent(out PlacedTileObject empty))
                 empty.ServerSetIntegrity(frameLeft, StructuralIntegrityRules.StageFromRemaining(frameLeft, frameMax));
 
+            _salvage.SpawnGlassBreak(glassSo, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
+
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass,
-                    fromBlast ? StructuralImpactCue.BlastBreak : StructuralImpactCue.Break);
+                    StructuralImpactCues.Break(source));
 
             // The frame lets air through: atmos and occupancy see the cell open.
             NotifyTileStateChanged(world);
             return true;
         }
 
-        /// <summary>Destroyed: the object comes off its layer, with its wreckage or break sound, now or queued.</summary>
+        /// <summary>Destroyed: the object comes off its layer (or strips a steel wall to its girder), now or queued.</summary>
         private void Destroy(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             CountDestroyed(coord, source, force, "structural tile");
-            if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure))
-                RemoveDestroyed(placed, coord, source == StructuralDamageSource.Blast);
+            if (source != StructuralDamageSource.Blast || !TryDeferDemolition(placed, coord, force, DemolitionKind.Structure, source))
+                RemoveDestroyed(placed, coord, source, force);
         }
 
-        /// <param name="fromBlast">A blast destroyed it: clients hear its break as the blast's debris.</param>
-        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, bool fromBlast)
+        private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             if (placed.Layer == TileLayer.FurnitureBase)
             {
@@ -274,11 +287,21 @@ namespace SS3D.Systems.StructuralDamage
                         container.ReleaseForDestruction();
                 }
             }
-            SteelWreckageRecord wreckage = SteelWreckageRecord.Capture(placed, coord);
-            StructuralMaterial material = StructuralMaterials.Resolve(placed.tileObjectSO);
-            Vector3 breakPoint = placed.transform.position + Vector3.up;
+
+            TileObjectSo so = placed.tileObjectSO;
+            Vector3 dropPosition = placed.transform.position;
+            float dropYaw = placed.transform.eulerAngles.y;
+            StructuralMaterial material = StructuralMaterials.Resolve(so);
+            Vector3 breakPoint = dropPosition + Vector3.up;
             placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
             Vector3 world = _query.TileToWorld(coord);
+
+            if (_salvage.TryDowngradeWallToGirder(_construction, placed, so, world, dropPosition, dropYaw,
+                    breakPoint, material, source, force, HasSurvivingPlenum(coord)))
+            {
+                return;
+            }
+
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
             if (!clear.Success)
             {
@@ -287,16 +310,18 @@ namespace SS3D.Systems.StructuralDamage
                     Logs.Generic, coord);
             }
 
+            if (clear.Success)
+                _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
+
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-            {
-                // Steel's breakup carries its break sound. Anything else has no message of its
-                // own, so it borrows the impact message with no surface and no particles.
-                if (wreckage.Kind != 0)
-                    tiles.ServerAddSteelWreckage(wreckage, fromBlast);
-                else
-                    tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material,
-                        fromBlast ? StructuralImpactCue.BlastBreak : StructuralImpactCue.Break);
-            }
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source));
+        }
+
+        private bool HasSurvivingPlenum(TileCoord coord)
+        {
+            return _query != null
+                && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out _)
+                && !PlenumAwaitsDemolition(coord);
         }
 
         private void CountDestroyed(TileCoord coord, StructuralDamageSource source, float force, string what)
@@ -374,6 +399,72 @@ namespace SS3D.Systems.StructuralDamage
                 if (visitor.TryGetComponent(out BreakableDevice visitingDevice))
                     visitingDevice.ServerApplyDamage(force, StructuralDamageSource.Blast);
             }
+
+            DamageLooseDevices(coord, force);
+        }
+
+        private void DamageLooseDevices(TileCoord coord, float force)
+        {
+            IReadOnlyList<BreakableDevice> loose = BreakableDevice.ServerLooseDevices;
+            if (loose.Count == 0)
+                return;
+
+            if (_inBlast)
+            {
+                if (!_blastLooseIndexed)
+                {
+                    IndexLooseDevices(coord.MapId);
+                    _blastLooseIndexed = true;
+                }
+
+                if (!_blastLooseDevices.TryGetValue(coord, out List<BreakableDevice> devices))
+                    return;
+
+                for (int i = 0; i < devices.Count; i++)
+                {
+                    BreakableDevice device = devices[i];
+                    if (device != null && !device.IsBroken)
+                        device.ServerApplyDamage(force, StructuralDamageSource.Blast);
+                }
+
+                return;
+            }
+
+            for (int i = loose.Count - 1; i >= 0; i--)
+            {
+                BreakableDevice device = loose[i];
+                if (device == null || device.IsBroken)
+                    continue;
+
+                if (_query.WorldToTile(ResolveDeviceWorldPosition(device), coord.MapId) == coord)
+                    device.ServerApplyDamage(force, StructuralDamageSource.Blast);
+            }
+        }
+
+        private void IndexLooseDevices(int mapId)
+        {
+            _blastLooseDevices.Clear();
+            IReadOnlyList<BreakableDevice> loose = BreakableDevice.ServerLooseDevices;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                BreakableDevice device = loose[i];
+                if (device == null || device.IsBroken)
+                    continue;
+
+                TileCoord tile = _query.WorldToTile(ResolveDeviceWorldPosition(device), mapId);
+                if (!_blastLooseDevices.TryGetValue(tile, out List<BreakableDevice> list))
+                    _blastLooseDevices[tile] = list = new List<BreakableDevice>(1);
+
+                list.Add(device);
+            }
+        }
+
+        private static Vector3 ResolveDeviceWorldPosition(BreakableDevice device)
+        {
+            if (device.TryGetComponent(out SS3D.Systems.Inventory.Items.Item item) && item.Container != null)
+                return item.Container.transform.position;
+
+            return device.transform.position;
         }
 
         /// <summary>Fills <see cref="_visitors"/> with the furniture dragged onto <paramref name="coord"/>.</summary>

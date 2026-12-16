@@ -11,6 +11,8 @@ namespace SS3D.Systems.Construction
         SteelSheet = 0,
         GlassSheet = 1,
         FloorTile = 2,
+        WoodPlank = 3,
+        SteelRod = 4,
     }
 
     /// <summary>
@@ -31,6 +33,8 @@ namespace SS3D.Systems.Construction
             {
                 ConstructionMaterialKind.GlassSheet => ConstructionInput.GlassSheet,
                 ConstructionMaterialKind.FloorTile => ConstructionInput.FloorTile,
+                ConstructionMaterialKind.WoodPlank => ConstructionInput.WoodPlank,
+                ConstructionMaterialKind.SteelRod => ConstructionInput.SteelRod,
                 _ => ConstructionInput.SteelSheet,
             };
 

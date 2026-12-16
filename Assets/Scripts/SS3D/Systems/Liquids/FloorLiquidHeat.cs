@@ -11,11 +11,15 @@ namespace SS3D.Systems.Liquids
         /// <summary>Water's, for a kind with no reagent.</summary>
         public static readonly FloorLiquidPoints Water = new(273.15f, 373.15f, float.PositiveInfinity);
 
-        public FloorLiquidPoints(float freezes, float boils, float catches)
+        /// <summary>Water's latent heat of vaporisation a litre: 40,650 J/mol × 55.6 mol.</summary>
+        public const float WaterLatentPerLitre = 40650f * 1000f / 18f;
+
+        public FloorLiquidPoints(float freezes, float boils, float catches, float latentPerLitre = WaterLatentPerLitre)
         {
             Freezes = freezes;
             Boils = boils;
             Catches = catches;
+            LatentPerLitre = latentPerLitre;
         }
 
         /// <summary>In air colder than this it freezes.</summary>
@@ -28,18 +32,18 @@ namespace SS3D.Systems.Liquids
         public float Catches { get; }
 
         public bool Burns => !float.IsPositiveInfinity(Catches);
+
+        /// <summary>Joules a litre takes to boil (Decision 69); 0 boils at the rate alone.</summary>
+        public float LatentPerLitre { get; }
     }
 
     /// <summary>What heat has made of the liquid on the tiles, as <see cref="FloorLiquidTiles"/> needs it.</summary>
     public interface IFloorLiquidHeat
     {
-        /// <summary>Litres of a tile's liquid that are frozen: they stay where they lie.</summary>
-        float FrozenLitres(TileCoord tile);
-
         /// <summary>How strongly a tile burns, in 255ths; 0 when it doesn't.</summary>
         byte FireAt(TileCoord tile);
 
-        /// <summary>Forgets every tile's frost and fire: the floor was cleared.</summary>
+        /// <summary>Forgets every tile's fire: the floor was cleared.</summary>
         void Clear();
     }
 
@@ -57,15 +61,12 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Metres per second the air blows over a tile, x along +X and y along +Z: liquid in a wind runs on, unfrozen.</summary>
         Vector2 WindAt(TileCoord tile);
-
-        /// <summary>A fire on the tile burnt this many litres: it takes their oxygen and gives back hot smoke.</summary>
-        void Burnt(TileCoord tile, float litres);
     }
 
     /// <summary>
-    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It freezes in air
-    /// colder than its freezing point, less in a wind and in thin air, and thaws again, boils away in air at its boiling point, and what dries up dries faster
-    /// in warm air. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
+    /// Heat and the liquid on the floor, on the server, after /tg/'s wet floors and fuel pools (liquids.md). It takes the
+    /// air's temperature over time (<see cref="FloorLiquidTileHeat"/>), freezes below its freezing point, less in a wind and
+    /// in thin air, and thaws again, boils away at its boiling point, and what dries up dries faster warm. What burns catches from a flame or spark at its flash point, or from air hot enough to be alight, burns
     /// while there is oxygen over it, and after half a second sets the burnable liquid beside it alight. Where water or
     /// anything else that doesn't burn is half the liquid or more, it goes out.
     /// </summary>
@@ -73,6 +74,16 @@ namespace SS3D.Systems.Liquids
     {
         /// <summary>Kelvin a burning tile sets the tiles beside it alight at: as hot as a spark (/tg/'s <c>hotspot_expose(1000)</c>).</summary>
         public const float FlameKelvin = 1000f;
+
+        /// <summary>
+        /// Kelvin a damaging projectile impact exposes a floor liquid pool to (/tg/ <c>fuel_pool/bullet_act</c>; cleaning.md §2).
+        /// Ignites both welding fuel (330 K) and oil (480 K) in the floor liquid simulation without calling
+        /// <c>AtmosSubSystem.ServerExposeHeat</c>, keeping airborne plasma ignition separate (plasma-ignition.plan.md).
+        /// </summary>
+        public const float ProjectileIgniteKelvin = FlameKelvin;
+
+        /// <summary>Maximum vertical distance (m) from a pool's floor for a surface bullet impact to ignite it.</summary>
+        public const float ProjectileFloorHeightMargin = 0.35f;
 
         // Share of a tile's liquid that freezes, or thaws, a second for each FreezeKelvin the air is past its freezing point,
         // from LeastFreeze to MostFreeze times that: a puddle freezes in about 10 s in still air 20 K under, and in 3 s in deep
@@ -89,11 +100,11 @@ namespace SS3D.Systems.Liquids
         private const float RunningWind = 2.5f;
         private const float ChillKpa = 50f;
 
-        // What boils loses this share of itself a second and these litres besides. What dries up loses up to WarmShare of
-        // itself a second more, the warmer the air from WarmFrom to its boiling point. /tg/: a wet floor dries faster from 0
-        // to 100 °C, and at once past it.
-        private const float BoilShare = 0.4f;
-        private const float BoilLitres = 0.1f;
+        // What boils loses this share of itself a second and these litres besides, at most what the heat above its boiling
+        // point turns to vapour (Decision 69). What dries up loses up to WarmShare of itself a second more, the warmer the air
+        // from WarmFrom to its boiling point. /tg/: a wet floor dries faster from 0 to 100 °C, and at once past it.
+        private const float BoilShare = MatterPhase.BoilShare;
+        private const float BoilLitres = MatterPhase.BoilLitres;
         private const float WarmFrom = 303.15f;
         private const float WarmShare = 0.1f;
 
@@ -102,11 +113,6 @@ namespace SS3D.Systems.Liquids
         private const float LeastOxygen = 0.5f;
         private const float LeastFuelShare = 0.5f;
         private const float CatchingAir = 573.15f;
-
-        // Litres a burning tile burns a second, and this share of its fuel besides: a film burns for some seconds, a deep
-        // pool for half a minute.
-        private const float BurnLitres = 0.04f;
-        private const float BurnShare = 0.06f;
 
         // Seconds alight before it sets the tiles beside it alight (/tg/'s ignite_others), and the litres of fuel it burns
         // at its strongest over.
@@ -117,7 +123,6 @@ namespace SS3D.Systems.Liquids
         private readonly IReadOnlyList<FloorLiquidTraits> _kinds;
         private readonly IReadOnlyList<FloorLiquidPoints> _points;
         private readonly IFloorLiquidAir _air;
-        private readonly Dictionary<TileCoord, float> _frozen = new();
         private readonly Dictionary<TileCoord, Fire> _fires = new();
         private readonly List<TileCoord> _order = new();
         private readonly List<TileCoord> _catching = new();
@@ -152,24 +157,24 @@ namespace SS3D.Systems.Liquids
             tiles.AddRange(_fires.Keys);
         }
 
-        public float FrozenLitres(TileCoord tile) => _frozen.TryGetValue(tile, out float litres) ? litres : 0f;
-
         public byte FireAt(TileCoord tile) => _fires.TryGetValue(tile, out Fire fire) ? fire.Strength : (byte)0;
 
         /// <summary>The share of a tile's liquid that is frozen, 0 to 1.</summary>
         public float FrozenShare(TileCoord tile)
         {
             float litres = _tiles.LitresAt(tile);
-            return litres > 0f ? Mathf.Min(FrozenLitres(tile) / litres, 1f) : 0f;
+            return litres > 0f ? Mathf.Min(_tiles.FrozenAt(tile) / litres, 1f) : 0f;
         }
 
         public void Clear()
         {
-            _frozen.Clear();
             _fires.Clear();
         }
 
-        /// <summary>Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: it freezes, thaws, boils or catches.</summary>
+        /// <summary>
+        /// Lets <paramref name="seconds"/> of the air's heat pass over every wet tile: its liquid warms or cools toward the air
+        /// (none passes over vacuum), then freezes, thaws or boils at its own temperature, and catches in air hot enough.
+        /// </summary>
         public void Feel(float seconds)
         {
             _tiles.CopyCoords(_order);
@@ -180,16 +185,21 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                float temperature = _air.TemperatureAt(coord);
+                float air = _air.TemperatureAt(coord);
+                // With a ledger the tile trades heat with its air on the exchange stage instead (FloorLiquidAirLink).
+                if (_tiles.Losses == null && _air.PressureAt(coord) > 0f)
+                {
+                    _tiles.FeelAir(coord, air, seconds);
+                }
+
+                float temperature = _tiles.KelvinAt(coord);
                 Freeze(coord, pool, temperature, seconds);
                 Boil(coord, pool, temperature, seconds);
-                if (temperature >= CatchingAir)
+                if (air >= CatchingAir)
                 {
-                    Expose(coord, temperature);
+                    Expose(coord, air);
                 }
             }
-
-            Forget();
         }
 
         /// <summary>
@@ -205,9 +215,25 @@ namespace SS3D.Systems.Liquids
             }
 
             _fires[coord] = new Fire { Strength = 1 };
-            _frozen.Remove(coord);
+            _tiles.Freeze(coord, 0f);
             _tiles.Touch(coord);
             return true;
+        }
+
+        /// <summary>
+        /// A damaging projectile striking a surface at <paramref name="impactY"/> over <paramref name="coord"/>:
+        /// ignites flammable floor liquid near floor height without touching atmospheric gas ignition.
+        /// </summary>
+        public bool ExposeProjectileImpact(TileCoord coord, float impactY,
+            float maxHeightAboveFloor = ProjectileFloorHeightMargin)
+        {
+            if (!_tiles.TryGetPool(coord, out FloorLiquidPool pool)
+                || Mathf.Abs(impactY - pool.FloorY) > maxHeightAboveFloor)
+            {
+                return false;
+            }
+
+            return Expose(coord, ProjectileIgniteKelvin);
         }
 
         /// <summary>
@@ -236,19 +262,13 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                float burnt = Mathf.Min(fuel, (BurnLitres + BurnShare * fuel) * seconds);
-                FloorLiquidMix left = pool.Mix;
-                for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+                if (BurnFuel(coord, pool, burnable, fuel, seconds) <= 0f)
                 {
-                    int kind = left.Kinds[slot];
-                    if (kind != 0 && _points[kind].Burns)
-                    {
-                        left.Litres[slot] = Mathf.Max(left.Litres[slot] - left.Litres[slot] * burnt / burnable, 0f);
-                    }
+                    _fires.Remove(coord);
+                    _tiles.Touch(coord);
+                    continue;
                 }
 
-                _tiles.Spend(coord, left);
-                _air.Burnt(coord, burnt);
                 fire.Alight += seconds;
                 byte strength = (byte)Mathf.Clamp(Mathf.CeilToInt(fuel / FullFire * 255f), 1, 255);
                 if (strength != fire.Strength)
@@ -276,6 +296,29 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        // Burns a tile's fuel by the recipe, with its air, through the ledger; without one, by the same rate, straight off the
+        // tile. Returns the litres burnt.
+        private float BurnFuel(TileCoord coord, in FloorLiquidPool pool, float burnable, float fuel, float seconds)
+        {
+            if (_tiles.Losses != null && _tiles.TryCellOf(coord, out int cell))
+            {
+                return _tiles.Losses.Burn(cell, pool.Mix, burnable, fuel, seconds);
+            }
+
+            float burnt = FuelFire.Rate.Batches(fuel, 0f, seconds);
+            FloorLiquidMix left = pool.Mix;
+            for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
+            {
+                if (left.Kinds[slot] != 0 && _points[left.Kinds[slot]].Burns)
+                {
+                    left.Litres[slot] = Mathf.Max(left.Litres[slot] * (1f - burnt / burnable), 0f);
+                }
+            }
+
+            _tiles.Spend(coord, left);
+            return burnt;
+        }
+
         // Moves what is frozen on a tile toward what is colder than its freezing point, the faster the further the air is
         // past it, and freezing slower in a wind or thin air. A stain that has dried doesn't freeze.
         private void Freeze(TileCoord coord, in FloorLiquidPool pool, float temperature, float seconds)
@@ -297,7 +340,7 @@ namespace SS3D.Systems.Liquids
             }
 
             float wet = 1f - pool.Dryness;
-            float stored = FrozenLitres(coord);
+            float stored = _tiles.FrozenAt(coord);
             float frozen = Mathf.Min(stored, pool.Litres * wet);
             float pace = Mathf.Clamp(Mathf.Abs(temperature - point / Mathf.Max(pool.Litres, 1e-6f)) / FreezeKelvin, LeastFreeze, MostFreeze);
             if (below * wet > frozen)
@@ -312,23 +355,23 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            if (now <= 0f || _fires.ContainsKey(coord))
-            {
-                _frozen.Remove(coord);
-            }
-            else
-            {
-                _frozen[coord] = now;
-            }
+            _tiles.Freeze(coord, now <= 0f || _fires.ContainsKey(coord) ? 0f : now);
 
             _tiles.Touch(coord);
         }
 
-        // Boils away what is at its boiling point, and dries what dries up faster in warm air. Ice doesn't boil.
+        // Boils away what is above its boiling point, as far as its heat there goes, and dries what dries up faster in warm air.
+        // Ice doesn't boil. With a ledger the vapour goes to the air (Decisions 68, 69); without one it is simply gone.
         private void Boil(TileCoord coord, in FloorLiquidPool pool, float temperature, float seconds)
         {
             FloorLiquidMix left = pool.Mix;
             float liquid = 1f - FrozenShare(coord);
+            if (liquid <= 0f || !_tiles.TryCellOf(coord, out int cell))
+            {
+                return;
+            }
+
+            bool booked = _tiles.Losses != null;
             bool isLost = false;
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
@@ -340,18 +383,41 @@ namespace SS3D.Systems.Liquids
                 }
 
                 FloorLiquidPoints points = _points[kind];
-                float share = temperature >= points.Boils ? BoilShare + BoilLitres / held
-                    : _kinds[kind].Drying == FloorLiquidDrying.DriesUp && temperature > WarmFrom
-                        ? WarmShare * Mathf.Clamp01((temperature - WarmFrom) / Mathf.Max(points.Boils - WarmFrom, 1f))
-                        : 0f;
-                if (share > 0f)
+                FloorLiquidLoss how = FloorLiquidLoss.Dries;
+                float lost = 0f;
+                if (temperature >= points.Boils)
                 {
-                    left.Litres[slot] = Mathf.Max(held - held * share * liquid * seconds, 0f);
-                    isLost = true;
+                    _tiles.TryGetHeat(cell, out float kelvin, out float capacity);
+                    lost = Mathf.Min(held, MatterPhase.BoilMoles((BoilShare * held + BoilLitres) * liquid * seconds, kelvin, points.Boils,
+                        capacity, points.LatentPerLitre));
+                    how = FloorLiquidLoss.Boils;
                 }
+                else if (_kinds[kind].Drying == FloorLiquidDrying.DriesUp && temperature > WarmFrom)
+                {
+                    lost = held * WarmShare * Mathf.Clamp01((temperature - WarmFrom) / Mathf.Max(points.Boils - WarmFrom, 1f)) * liquid * seconds;
+                }
+
+                if (lost <= 0f)
+                {
+                    continue;
+                }
+
+                if (booked)
+                {
+                    _tiles.Losses.Lose(cell, (byte)kind, lost, how);
+                    continue;
+                }
+
+                if (how == FloorLiquidLoss.Boils)
+                {
+                    _tiles.AddHeat(cell, -lost * points.LatentPerLitre);
+                }
+
+                left.Litres[slot] = Mathf.Max(held - lost, 0f);
+                isLost = true;
             }
 
-            if (isLost && liquid > 0f)
+            if (isLost)
             {
                 _tiles.Spend(coord, left);
             }
@@ -376,24 +442,6 @@ namespace SS3D.Systems.Liquids
 
             float fuel = burnable * (1f - pool.Dryness) * (1f - FrozenShare(coord));
             return catches && burnable >= pool.Litres * LeastFuelShare && fuel >= FloorLiquidTiles.DryLitres ? fuel : 0f;
-        }
-
-        // Drops what was kept of tiles that have dried or been mopped.
-        private void Forget()
-        {
-            _order.Clear();
-            foreach (TileCoord coord in _frozen.Keys)
-            {
-                if (_tiles.LitresAt(coord) <= 0f)
-                {
-                    _order.Add(coord);
-                }
-            }
-
-            foreach (TileCoord coord in _order)
-            {
-                _frozen.Remove(coord);
-            }
         }
     }
 }

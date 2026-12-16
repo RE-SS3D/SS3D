@@ -30,11 +30,12 @@ namespace SS3D.Systems.Testing
         private const float ClickSeconds = 6f;
 
         private static readonly Vector3 WorkCell = new(0f, 0f, -2f);
+        private static readonly Vector3 FurnitureCell = new(-1f, 0f, -1f);
         private static readonly Vector3 StandCell = new(0f, 0f, -1f);
 
         public bool Handles(string opcode) => opcode is "stage_assembly_client" or "supply_assembly_client"
             or "client_craft_spear" or "client_build_boarded_frame" or "client_assert_frame_late_join"
-            or "client_finish_frame";
+            or "client_finish_frame" or "client_furniture_and_crafting";
 
         public IEnumerator Run(string opcode, string[] args, float timeoutSeconds) => opcode switch
         {
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Testing
             "client_build_boarded_frame" => ClientBuildBoardedFrame(timeoutSeconds),
             "client_assert_frame_late_join" => ClientAssertLateJoin(timeoutSeconds),
             "client_finish_frame" => ClientFinishFrame(timeoutSeconds),
+            "client_furniture_and_crafting" => ClientFurnitureAndCrafting(timeoutSeconds),
             _ => throw new InvalidOperationException($"AssemblyAutomation has no step {opcode}"),
         };
 
@@ -188,6 +190,97 @@ namespace SS3D.Systems.Testing
             TestSignal.Emit(FindClientCharger(WorkCell), "ClientFinishedCharger");
         }
 
+        /// <summary>Client: tests remote-client in-hand nested radial stack conversion plus steel table build/top/remove/dismantle.</summary>
+        private static IEnumerator ClientFurnitureAndCrafting(float timeoutSeconds)
+        {
+            Entity own = OwnBody();
+            Hands hands = own.GetComponent<Hands>();
+            Hand hand = hands.SelectedHand;
+
+            yield return Wait(() => Holds(hand, AssemblyNames.SteelSheet), timeoutSeconds, () => "client_furniture_and_crafting: steel sheets in hand");
+            Item sheets = hand.ItemInHand;
+            int initialCount = sheets.StackCount;
+
+            // 1. In-hand nested radial conversion: Build -> Steel rods (1 sheet -> 2 rods).
+            own.GetComponent<InteractionController>().ShowInventoryItemInteractions(sheets);
+            yield return null;
+            RadialInteractionSubSystem radial = SubSystems.Get<RadialInteractionSubSystem>();
+            if (!radial.IsOpen)
+            {
+                throw new InvalidOperationException("client_furniture_and_crafting: radial menu did not open for held steel sheets");
+            }
+
+            int buildIdx = FindRadialNode(radial, AssemblyRadialCategories.Build.Id);
+            if (buildIdx < 0 || !radial.TrySelectPetalForTesting(buildIdx))
+            {
+                throw new InvalidOperationException("client_furniture_and_crafting: Build category missing in radial menu");
+            }
+
+            int rodsIdx = FindRadialNode(radial, "AssemblyCraftSteelRods");
+            if (rodsIdx < 0 || !radial.TrySelectPetalForTesting(rodsIdx))
+            {
+                throw new InvalidOperationException("client_furniture_and_crafting: AssemblyCraftSteelRods missing under Build");
+            }
+
+            yield return Wait(() => sheets != null && sheets.StackCount == initialCount - 1,
+                timeoutSeconds, () => "client_furniture_and_crafting: steel sheet spent on steel rods");
+
+            // 2. Build TableFrameSteel on FurnitureCell from the 2 SteelRods (after host supplies SteelRod or client swaps hand),
+            //    then install steel tabletop -> TableSteel.
+            yield return Wait(() => Holds(hand, AssemblyNames.SteelRod), timeoutSeconds, () => "client_furniture_and_crafting: steel rods in hand");
+            PlacedTileObject floor = FindClientFloor(FurnitureCell);
+            yield return Click(own, floor.gameObject, "AssemblyBuildSteelTableFrame");
+
+            PlacedTileObject tableFrame = null;
+            yield return Wait(() => TryFindClientTile(AssemblyNames.TableFrameSteel, FurnitureCell, out tableFrame),
+                timeoutSeconds, () => "client_furniture_and_crafting: TableFrameSteel appears");
+
+            yield return Wait(() => Holds(hand, AssemblyNames.SteelSheet), timeoutSeconds, () => "client_furniture_and_crafting: steel sheet in hand");
+            yield return Click(own, tableFrame.gameObject, "AssemblyTableAddSteelTop");
+
+            PlacedTileObject tableSteel = null;
+            yield return Wait(() => TryFindClientTile(AssemblyNames.TableSteel, FurnitureCell, out tableSteel),
+                timeoutSeconds, () => "client_furniture_and_crafting: TableSteel appears");
+
+            // 3. Remove tabletop with screwdriver -> TableFrameSteel, then dismantle frame with wrench.
+            yield return Wait(() => Holds(hand, "ScrewdriverBlue"), timeoutSeconds, () => "client_furniture_and_crafting: screwdriver in hand");
+            yield return Click(own, tableSteel.gameObject, "AssemblyTableRemoveSteelTop");
+            yield return Wait(() => TryFindClientTile(AssemblyNames.TableFrameSteel, FurnitureCell, out tableFrame),
+                timeoutSeconds, () => "client_furniture_and_crafting: TableFrameSteel returns after top removal");
+
+            yield return Wait(() => Holds(hand, "Wrench"), timeoutSeconds, () => "client_furniture_and_crafting: wrench in hand");
+            yield return Click(own, tableFrame.gameObject, "AssemblyDismantleSteelTableFrame");
+            yield return Wait(() => !TryFindClientTile(AssemblyNames.TableFrameSteel, FurnitureCell, out _),
+                timeoutSeconds, () => "client_furniture_and_crafting: TableFrameSteel dismantled");
+
+            TestSignal.Emit(own, "ClientCompletedFurnitureAndCrafting");
+        }
+
+        private static int FindRadialNode(RadialInteractionSubSystem radial, string id)
+        {
+            var nodes = radial.CurrentNodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i].Id == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool TryFindClientTile(string assetName, Vector3 near, out PlacedTileObject found)
+        {
+            found = InstanceFinder.ClientManager.Objects.Spawned.Values
+                .Where(n => n != null && n.TryGetComponent(out PlacedTileObject p)
+                    && p.NameString == assetName
+                    && Vector3.Distance(p.transform.position, near) < 1.2f)
+                .Select(n => n.GetComponent<PlacedTileObject>())
+                .FirstOrDefault();
+            return found != null;
+        }
+
         private static void AssertFrameStateAndHiddenParts(FrameAssembly frame, string phase)
         {
             Transform wires = frame.transform.Find("Wires");
@@ -236,13 +329,53 @@ namespace SS3D.Systems.Testing
                 "FrameBoarded" => FindServerFrame(WorkCell) is { Node: AssemblyNodes.FrameBoarded },
                 "FrameAllParts" => FindServerFrame(WorkCell) is { } f && AssemblyRecipes.HasAllParts(f),
                 "FrameBolted" => FindServerFrame(WorkCell) is { Anchored: true },
+                "ChargerDone" => FindServerTile(AssemblyNames.PowerCellCharger, WorkCell) != null,
+                "CraftedSteelRods" => RemoteHoldsOrHasItem(AssemblyNames.SteelRod, 2),
+                "TableFrameBuilt" => FindServerTile(AssemblyNames.TableFrameSteel, FurnitureCell) != null,
+                "TableSteelBuilt" => FindServerTile(AssemblyNames.TableSteel, FurnitureCell) != null,
+                "TableTopRemoved" => FindServerTile(AssemblyNames.TableFrameSteel, FurnitureCell) != null
+                    && FindServerTile(AssemblyNames.TableSteel, FurnitureCell) == null,
                 _ => false,
             };
         }
 
+        private static bool RemoteHoldsOrHasItem(string assetName, int minCount)
+        {
+            if (!TryGetRemoteBody(out Entity client))
+            {
+                return false;
+            }
+
+            Hands hands = client.GetComponent<Hands>();
+            if (hands == null)
+            {
+                return false;
+            }
+
+            int total = 0;
+            foreach (Hand h in hands.PlayerHands)
+            {
+                if (h.ItemInHand != null && string.Equals(AssemblyToolCheck.ResolveAssetName(h.ItemInHand), assetName, StringComparison.Ordinal))
+                {
+                    total += h.ItemInHand.IsStackable ? h.ItemInHand.StackCount : 1;
+                }
+            }
+
+            return total >= minCount;
+        }
+
+        private static PlacedTileObject FindServerTile(string assetName, Vector3 near) =>
+            InstanceFinder.ServerManager.Objects.Spawned.Values
+                .Where(n => n != null && n.TryGetComponent(out PlacedTileObject p)
+                    && p.NameString == assetName
+                    && Vector3.Distance(p.transform.position, near) < 1.2f)
+                .Select(n => n.GetComponent<PlacedTileObject>())
+                .FirstOrDefault();
+
         private static string ResolveItemId(string name) => name switch
         {
             "SteelSheet" => Items.SteelSheet,
+            "SteelRod" => Items.SteelRod,
             "ElectricalCable" => Items.ElectricalCable,
             "GlassShard" => Items.GlassShard,
             "CircuitBoardCellCharger" => Items.CircuitBoardCellCharger,
@@ -264,6 +397,11 @@ namespace SS3D.Systems.Testing
             if (spawned == null)
             {
                 throw new InvalidOperationException($"GiveHeld: failed to spawn {itemId} into selected hand");
+            }
+
+            if (itemId == Items.SteelRod && spawned.IsStackable && spawned.StackCount < 4)
+            {
+                spawned.SetStackCount(4);
             }
         }
 

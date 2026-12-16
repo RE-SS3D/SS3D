@@ -656,7 +656,7 @@ direct writers, and the last one to write wins:
 | Item physics (`isKinematic`, colliders) | **Fixed in Phase D step 3:** named holds (`ItemHolds`: `WallMount`, `Bolted`, `NukeSlot`) combined in `ItemPhysics`, not per-frame re-asserts | `ca91e01dc` (a C4 charge floated after its wall broke) | `ItemPhysics` (D4) |
 | Item release and despawn | **Fixed in Phase D step 2:** every release and delete goes through `ItemLifecycle`, which tracks loose items on the map; SS3D0009 flags an Item despawn or a live-item `TryPlaceItem` elsewhere, tests included | `614056cd6`, `ca91e01dc` | `ItemLifecycle` (D2) |
 | `Renderer.enabled` | **Fixed in Phase D step 4:** FishNet owns `enabled` on a NetworkObject's renderers; SS3D hides them only through `RendererHiding` (new `Severed`, `Gibbed`, `StyleOff` reasons, later `EffectIdle` and `Staged`), and SS3D0009 lists who may write either property. `PlacedTileObject` no longer re-enables tile renderers: FishNet's cache keeps the ones it switched off | `417fafc1e` | `RendererHiding` (D-16, D-18) |
-| Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, the Downed fall, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile | `16b9f5041`, `ce342326b` | the get-up as a step request; ghosts and silicons keep their own movers |
+| Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile | `16b9f5041`, `ce342326b` | the get-up as a step request; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |
 | Animator `enabled` and layer weights | `Ragdoll.ToggleAnimator` `:778`, `AnimationOrchestrator`, `RagdollPoseBlend` `:109-117` (zeroes layers, never restores), `ProceduralHumanoidAnimator` | inferred remote layer-3 race | F4 |
@@ -742,6 +742,14 @@ physics). None of the 224 lying bones ever sleeps: `Ragdoll.AlignToHips` writes 
 frame, which moves every bone and keeps the island awake. Turning off `RagdollSmoothing` saves about 6 ms/s, and
 the bones still don't sleep. Fix candidate: skip the align while the hips move under a millimetre, then measure again.
 Playtest `BodyNet` lines set any budget (body network Decision 14).
+
+**Floor liquid step at scale, measured 2026-12-15 ([matter model](2026-12_matter-model.md) `perf-big-room`).** Already on
+develop: a 30 L flood over 5,041 tiles costs 22.7 / 31.9 ms a liquid step (p50 / p95), over the 1.0 ms Decision 58 asks; Firststation's
+1,558-tile flood took 5.4 / 10.6 ms on develop and 4.95 / 10.3 ms after the matter model's Burst port. Most of it is
+`FloorLiquidHazards` (13.5 ms: `FloorLiquidFloating.Find` runs a `Physics.OverlapBoxNonAlloc` per deep tile every step,
+and it and `FloorLiquidHeat.Feel` walk every wet tile through `TileCoord` lookups) and `FloorLiquidSurge` (6.3 ms: a level
+flood never settles, so every tile stays awake and takes the extra passes). Benchmark: `Testing/performance/matter_perf.py`
+([runbook](../../Testing/performance/README.md#matter-budget)). Paydown is the matter model's phase 7 (Decision 59).
 
 **Body network follow-ups** ([body network](systems/body-network.md)): the motion sample is raw floats, not quantized
 (Decision 3 asks for quantized); `CmdMotion` takes every owner sample that arrives, with no rate guard (the server no longer relays them, so a flood costs only server CPU); a teleport bit in the

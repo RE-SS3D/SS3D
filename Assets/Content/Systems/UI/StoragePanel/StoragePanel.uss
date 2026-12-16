@@ -35,9 +35,14 @@
     padding: 0 1px 0 6px;
 }
 
-/* Compact mode (the player setting, on by default): the grid alone, × included, since the slot's open button closes the panel. */
+/* Compact mode (the player setting, on by default): the grid alone, × included, since the slot's open button closes the panel.
+   Unanchored world panels (toolboxes, medkits, lockers) have no slot button on the HUD, so keep the native header visible. */
 .storage-panel--compact .storage-panel__header {
     display: none;
+}
+
+.storage-panel--compact.storage-panel--unanchored .storage-panel__header {
+    display: flex;
 }
 
 .storage-panel__icon {
@@ -55,7 +60,7 @@
 .storage-panel__icon--box { background-image: url("project://database/Assets/Art/Icons/External/delapouite/cardboard-box.svg"); }
 
 .storage-panel__title {
-    flex-shrink: 1;
+    flex-shrink: 0;
     margin: 0 8px 0 0;
     padding: 0;
     font-size: 11px;
@@ -73,7 +78,7 @@
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-    min-width: 24px;
+    min-width: 76px;
     height: 16px;
     margin-right: 8px;
     justify-content: center;

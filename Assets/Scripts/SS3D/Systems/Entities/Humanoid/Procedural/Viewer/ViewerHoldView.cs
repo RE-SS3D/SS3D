@@ -312,13 +312,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildBar(VisualElement root)
         {
             VisualElement bar = El(root, "ih-plate", "ih-bar");
-            Group(bar, "HANDS", column =>
+            VisualElement hands = Group(bar, "HANDS", column =>
             {
                 string[] labels = { HandChoices[0].Label, HandChoices[1].Label, HandChoices[2].Label };
                 return _ui.Segmented(column, labels, () => Array.FindIndex(HandChoices, choice => choice.Hands == _setup.Hands),
                     index => _setup.Hands = HandChoices[index].Hands, new[] { "ih-seg__item--right", null, "ih-seg__item--left" });
             });
-            Group(bar, "EDIT", column =>
+            VisualElement editHand = Group(bar, "EDIT", column =>
             {
                 VisualElement seg = _ui.Segmented(column, new[] { "R", "L" }, () => _setup.Target.EditsWeapon ? -1 : _setup.EditLeft ? 1 : 0, index => _setup.EditLeft = index == 1,
                     new[] { "ih-seg__item--right", "ih-seg__item--left" });
@@ -329,7 +329,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 VisualElement seg = _ui.Segmented(column, new[] { "MOVE", "TURN" }, () => _setup.Gizmos.Tool == ViewerGizmo.Tool.Move ? 0 : 1,
                     index => _setup.Gizmos.Tool = index == 0 ? ViewerGizmo.Tool.Move : ViewerGizmo.Tool.Rotate, new[] { "ih-hue-move", "ih-hue-turn" });
-                _refreshers.Add(() => seg.EnableInClassList("is-locked", _setup.Tab == ViewerHoldTab.Pose));
+                _refreshers.Add(() => seg.EnableInClassList("is-locked", _setup.Tab == ViewerHoldTab.Pose || (_setup.Tab == ViewerHoldTab.Objects && _setup.Seats.SelectedBone != 0)));
                 return seg;
             });
 
@@ -354,6 +354,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
             Label pause = Btn(bar, "PAUSE", () => _setup.Stage.Paused = !_setup.Stage.Paused, "ih-btn--bar", "ih-btn--toggle", "ih-hue-pause");
             _refreshers.Add(() => pause.EnableInClassList("is-on", _setup.Stage.Paused));
+
+            // Objects mode has no item: the hands and which one is edited, and the item's pause, aren't its.
+            _refreshers.Add(() =>
+            {
+                bool items = !_setup.ObjectsMode;
+                SetShown(hands, items);
+                SetShown(editHand, items);
+                SetShown(pause, items);
+            });
 
             // What the mode does (fire, throw, swing): only there when it has something to do.
             Label action = Btn(bar, string.Empty, () => _setup.Stage.DoAction(), "ih-btn--bar", "ih-btn--primary");
@@ -389,6 +398,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildScene(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-scene");
+            _refreshers.Add(() => SetShown(plate, !_setup.ObjectsMode));
             VisualElement row = El(plate, "ih-scene__row");
             Group(row, "INTENT", column => _ui.Segmented(column, new[] { "HELP", "HARM" }, () => (int)_setup.Stage.Intent,
                 index => _setup.Stage.Intent = (ViewerHoldIntent)index, new[] { "ih-seg__item--help", "ih-seg__item--harm" }));
@@ -446,6 +456,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 string line = !_setup.Gizmos.Shown
                     ? "GIZMOS HIDDEN: NOTHING CAN BE DRAGGED  ·  Q OR GIZMOS SHOWS THEM  ·  H HIDES THE PANELS"
+                    : _setup.Tab == ViewerHoldTab.Objects
+                    ? "DRAG A RING TO TURN THE BONE, CLICK A DOT TO PICK ANOTHER  ·  ON THE HIPS W MOVES, E TURNS  ·  CTRL+Z UNDO  CTRL+S SAVE"
                     : !_setup.Target.Editing
                     ? "NOTHING TO DRAG IN THIS STATE: THE NOTE ON THE RIGHT SAYS WHY  ·  CTRL+Z UNDOES  ·  PAUSE FREEZES TIME  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Grip
@@ -471,18 +483,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildBrowser(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-browser");
+            _refreshers.Add(() => SetShown(plate, !_setup.ObjectsMode));
             BuildOutfits(plate);
             VisualElement head = El(plate, "ih-head");
             Txt(head, "ITEMS", "ih-title");
             Label count = Txt(head, string.Empty, "ih-count");
             Spacer(head);
-            _ui.Segmented(head, new[] { "TESTS", "HOLDS" }, () => 1, index =>
-            {
-                if (index == 0)
-                {
-                    _setup.Active = false;
-                }
-            });
+            ViewerHoldEditorPanel.ModeSwitch(_ui, _setup, head);
             _refreshers.Add(() =>
             {
                 string text = $"{_setup.Catalog.Shown.Count}/{_setup.Catalog.Total}";

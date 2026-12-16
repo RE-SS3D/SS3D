@@ -57,8 +57,10 @@ namespace SS3D.Systems.Liquids
         private const int LeastFire = 32;
         private const int LeastPlace = 3;
 
-        public void SetMix(in FloorLiquidMix mix)
+        /// <summary>The mix as it looks: traces don't show, so one coming or going isn't news.</summary>
+        public void SetMix(FloorLiquidMix mix)
         {
+            mix.BlendTraces();
             Litres = mix.Total;
             mix.Pack(out Kinds, out Shares);
         }

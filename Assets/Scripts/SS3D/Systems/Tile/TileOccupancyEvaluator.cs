@@ -123,11 +123,11 @@ namespace SS3D.Systems.Tile
 
         public static bool IsWindow(PlacedTileObject placed)
         {
-            return placed != null && IsWindowName(placed.NameString);
+            return placed != null && placed.tileObjectSO != null && placed.tileObjectSO.IsWindow;
         }
 
-        public static bool IsReinforced(PlacedTileObject placed) =>
-            placed != null && !string.IsNullOrEmpty(placed.NameString) && placed.NameString.Contains("Reinforced");
+        private static bool IsReinforced(PlacedTileObject placed) =>
+            placed != null && placed.tileObjectSO != null && placed.tileObjectSO.reinforced;
 
         public static bool IsWindowName(string nameString)
         {
@@ -139,27 +139,10 @@ namespace SS3D.Systems.Tile
             if (map == null || wall.Layer != TileLayer.Turf || wall.GenericType != TileObjectGenericType.Wall)
                 return AllCardinalEdges;
 
-            AdjacencyMap adjacencyMap = ResolveAdjacencyMap(wall, map);
-            byte blockedEdges = 0;
-            int edgeIndex = 0;
+            if (wall.Connector is not IEngineDrivenAdjacency engineDriven || engineDriven.ConnectionRule == null)
+                return AllCardinalEdges;
 
-            foreach (Direction direction in TileHelper.CardinalDirections())
-            {
-                if (!adjacencyMap.HasConnection(direction))
-                    blockedEdges |= (byte)(1 << edgeIndex);
-
-                edgeIndex++;
-            }
-
-            return blockedEdges;
-        }
-
-        private static AdjacencyMap ResolveAdjacencyMap(PlacedTileObject wall, TileMap map)
-        {
-            if (wall.Connector is IEngineDrivenAdjacency engineDriven && engineDriven.ConnectionRule != null)
-                return AdjacencyEngine.ComputeAdjacencyMap(wall, engineDriven.ConnectionRule, map);
-
-            return new AdjacencyMap();
+            return (byte)(AllCardinalEdges & ~AdjacencyEngine.CardinalConnections(wall, engineDriven.ConnectionRule, map));
         }
     }
 }

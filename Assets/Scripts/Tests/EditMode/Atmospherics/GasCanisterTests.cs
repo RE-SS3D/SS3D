@@ -78,17 +78,12 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
-        public void Contents_FillToPressure_AndRemoveEvenly()
+        public void Contents_FillToPressure()
         {
             var contents = new CanisterContents(2f);
             contents.Fill(4559.6f, new[] { 1f, 3f, 0f, 0f });
             Assert.AreEqual(4559.6f, contents.PressureKpa, 0.5f);
             Assert.AreEqual(0.25f, contents.Moles[0] / contents.TotalMoles, 0.001f);
-            float[] removed = new float[AtmosConstants.DefaultGasCount];
-            float total = contents.TotalMoles;
-            Assert.AreEqual(100f, contents.Remove(100f, removed), 0.001f);
-            Assert.AreEqual(25f, removed[0], 0.01f);
-            Assert.AreEqual(total - 100f, contents.TotalMoles, 0.01f);
             Assert.AreEqual(1, contents.DominantGas());
         }
 
@@ -109,14 +104,15 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterOxygen", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 float room = turf.GetCellPressure(cell);
                 canister.ServerSetReleasePressure(300f);
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.AreEqual(room, turf.GetCellPressure(cell), 0.001f, "a closed valve holds");
 
                 canister.ServerSetValveOpen(true);
                 for (int i = 0; i < 8; i++)
-                    canister.ServerTick(turf, AtmosConstants.TickInterval);
+                    canister.ServerTick(cells, AtmosConstants.TickInterval);
 
                 Assert.Greater(turf.GetCellPressure(cell), 280f);
                 Assert.LessOrEqual(turf.GetCellPressure(cell), 300f + 0.5f, "never past the release pressure");
@@ -131,11 +127,12 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterPlasma", out TileCoord placedOn, out AtmosSimulation turf, new Vector3(6, 0, 5));
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 TileCoord draggedTo = new(placedOn.MapId, 6, 5);
                 canister.transform.position = new Vector3(6.2f, 0f, 4.9f);
                 canister.ServerSetReleasePressure(300f);
                 canister.ServerSetValveOpen(true);
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
 
                 Assert.Greater(turf.GetMoles(draggedTo, AtmosConstants.Plasma), 0f, "it vents where it stands");
                 Assert.AreEqual(0f, turf.GetMoles(placedOn, AtmosConstants.Plasma), "not where it was placed");
@@ -148,6 +145,7 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterAir", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 BreakableDevice device = canister.GetComponent<BreakableDevice>();
                 Vector3 point = canister.transform.position + new Vector3(0.3f, 0.5f, 0f);
                 Assert.IsTrue(device.ServerApplyDamage(9f, StructuralDamageSource.Ranged, point, Vector3.right,
@@ -156,7 +154,7 @@ namespace EditorTests.Atmospherics
                 Assert.AreEqual(Vector3.right, canister.Holes[0].LocalNormal);
 
                 float before = canister.Contents.TotalMoles;
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.Less(canister.Contents.TotalMoles, before);
                 Assert.Greater(turf.GetCellPressure(cell), 0f);
                 Assert.Greater(canister.LeakFlow, 0f);
@@ -181,13 +179,14 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterPlasma", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 float moles = canister.Contents.TotalMoles;
                 BreakableDevice device = canister.GetComponent<BreakableDevice>();
                 device.ServerApplyDamage(device.MaxIntegrity * 2f, StructuralDamageSource.Blast);
                 Assert.IsTrue(canister.IsBurst);
                 Assert.IsFalse(canister.IsLoopRunning);
 
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.AreEqual(0f, canister.Contents.TotalMoles, 0.01f);
                 Assert.AreEqual(moles, turf.GetMoles(cell, AtmosConstants.Plasma), moles * 0.001f);
 

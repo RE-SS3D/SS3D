@@ -26,11 +26,11 @@ MonoBehaviour:
   _bodyEffects: []
   _solidHeatCapacity: 38
   _liquidHeatCapacity: 75.3
-  _gasHeatCapacity: 33.6
+  _gasHeatCapacity: 50.694054
   _latentHeatOfFusion: 6010
   _latentHeatOfVaporisation: 40650
   _gasForm:
-    _enabled: 0
+    _enabled: 1
     _visualProfile:
       ScatterColor: {r: 0, g: 0, b: 0, a: 0}
       ScatterStrength: 0
@@ -39,11 +39,12 @@ MonoBehaviour:
       DistortionScale: 0
       TurbulenceScale: 0
       GroundPool: 0
-    _symbol: 
+    _symbol: H2O
     _panelColor:
       serializedVersion: 2
-      rgba: 4287794570
+      rgba: 4292789424
     _toxic: 0
+    _condenses: 1
   _floor:
     _hasColours: 1
     _deep: {r: 0.13, g: 0.38, b: 0.66, a: 0.55}

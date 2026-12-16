@@ -25,7 +25,6 @@ namespace SS3D.Systems.Audio.Editor
             { "SyndicateMiniBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBombBeacon", ItemCollisionMaterial.Plastic },
-            { "SupplyCrate", ItemCollisionMaterial.HeavyMetal },
             { "OperativeUplink", ItemCollisionMaterial.Plastic },
             { "Paper", ItemCollisionMaterial.Plastic },
             { "PenBlack", ItemCollisionMaterial.Plastic },
@@ -55,6 +54,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FloorTileKitchen", ItemCollisionMaterial.Metal },
             { "FloorTileBar", ItemCollisionMaterial.Metal },
             { "FloorTileWood", ItemCollisionMaterial.Wood },
+            { "FloorTileCarpet", ItemCollisionMaterial.Wood },
             { "Hatchet", ItemCollisionMaterial.Metal },
             { "KitchenKnife", ItemCollisionMaterial.Metal },
             { "M4", ItemCollisionMaterial.Metal },
@@ -96,8 +96,11 @@ namespace SS3D.Systems.Audio.Editor
             { "WoodPlank", ItemCollisionMaterial.Wood },
             { "BikeHorn", ItemCollisionMaterial.Plastic },
             { "Boombox", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardCargoPad", ItemCollisionMaterial.Plastic },
             { "CircuitBoardCellCharger", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardJukebox", ItemCollisionMaterial.Plastic },
             { "CircuitBoardMicrowave", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardPacManGenerator", ItemCollisionMaterial.Plastic },
             { "ElectricalCable", ItemCollisionMaterial.Plastic },
             { "ElectricalWire", ItemCollisionMaterial.Plastic },
             { "FacewearGasMask", ItemCollisionMaterial.Plastic },
@@ -180,6 +183,9 @@ namespace SS3D.Systems.Audio.Editor
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankAir.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankOxygen.prefab", AmbientLoopKind.GasLeak },
             { "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/LargeTankPlasma.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/OxygenTank.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/EmergencyOxygenTank.prefab", AmbientLoopKind.GasLeak },
+            { "Assets/Content/WorldObjects/Items/Functional/Generic/Tanks/PlasmaTank.prefab", AmbientLoopKind.GasLeak },
         };
 
         [MenuItem("SS3D/Audio/Run Content Prefab Recipes")]

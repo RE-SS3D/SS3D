@@ -204,6 +204,7 @@ GameObject:
   - component: {fileID: 8740011323049973822}
   - component: {fileID: 4532469562472685653}
   - component: {fileID: 4403991360395110842}
+  - component: {fileID: 1617135093147377036}
   m_Layer: 0
   m_Name: LockerWardrobePurple
   m_TagString: Untagged
@@ -559,6 +560,20 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 182480470915535822}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 0
+--- !u!114 &1617135093147377036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3814209904402248926}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d673039f1ad344aa6f1b55f884931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.FurnitureAssembly
+  _nodeOverride: 
+  _checkSurfaceClutter: 0
 --- !u!1 &8953405493477460436
 GameObject:
   m_ObjectHideFlags: 0

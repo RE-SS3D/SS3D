@@ -83,7 +83,7 @@ namespace EditorTests.Atmospherics
         {
             float[] moles = MixMoles(new[] { 1f, 3f, 0f, 0f }, 8f);
             Assert.That(moles[1], Is.EqualTo(6f).Within(0.001f));
-            Assert.AreEqual(new float[4], MixMoles(AtmosGasMix.Vacuum(), 8f));
+            Assert.AreEqual(new float[AtmosConstants.DefaultGasCount], MixMoles(AtmosGasMix.Vacuum(), 8f));
         }
 
         [Test]
@@ -104,11 +104,12 @@ namespace EditorTests.Atmospherics
             var held = new TileCoord(map, 1, 1);
             Assert.IsTrue(markers.TryPlace(Marker(GasMarkerKind.Source, held, AtmosGasMix.Pure(AtmosConstants.Plasma), 500f)));
             float expected = AtmosPipeThermo.GetMolesForPressure(500f, AtmosConstants.StandardTemperature, AtmosConstants.CellVolume);
+            AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(sim);
 
             for (int tick = 0; tick < 5; tick++)
             {
                 sim.Tick(AtmosConstants.TickInterval);
-                runtime.HoldSources(sim);
+                runtime.HoldSources(cells);
             }
 
             Assert.That(sim.GetMoles(held, AtmosConstants.Plasma), Is.EqualTo(expected).Within(0.01f));
@@ -116,7 +117,7 @@ namespace EditorTests.Atmospherics
 
             Assert.IsTrue(markers.TryClearAt(new Vector3(1f, 0f, 1f), out _));
             sim.Tick(AtmosConstants.TickInterval);
-            runtime.HoldSources(sim);
+            runtime.HoldSources(cells);
             Assert.Less(sim.GetMoles(held, AtmosConstants.Plasma), expected, "A cleared marker stops holding its tile");
         }
 

@@ -54,7 +54,7 @@ Identical stackable items (metal sheets, ammunition, medication) collapse into a
 
 ## 6. Storage UI — the deferred panel
 
-This is what main HUD §13 left out.
+**Toolboxes and medkits.** As with /tg/station toolboxes and first-aid kits, one click opens the grid. A second click closes your panel. The lid stays open while anyone is looking inside and shuts when the last viewer leaves, so one player can finish without interrupting another.
 
 **One shared panel type, opened per-container.** Opening a container — clicking its gear-strip icon, or interacting with a world container like a locker or a crate — opens a lightweight panel anchored near where it was opened from: a grid of slots showing icons, and highlighting during a drag that shows where an item fits. A slot with an item in it is lit; an empty one is its outline alone. A world container with a door (a locker) only shows its panel while the door is open — close the door and the panel closes with it. Same flat-surface, hairline-border visual language as every other screen in this project — but it's a plain UI panel, not a diegetic device screen. Nothing physical justifies treating a bag like a terminal; it just follows the same restrained grammar so it doesn't read as a bolted-on app.
 
@@ -66,7 +66,7 @@ This is what main HUD §13 left out.
 
 **Click to take, click to put, hold to drag.** A plain click on an item in a panel takes it into the active hand, if that hand is empty. With something held, a click on an empty slot puts the held item there, if it fits. Anything else does nothing: a click with a full hand never swaps. This is what a click on a HUD slot already does. Pressing and moving the pointer is a drag, as above. A double-click on a container item opens it (§7); its single click waits a moment for that second click before taking it.
 
-**Compact by default** (owner, 2026-12-14). A panel is its grid alone: no name, weight readout or close button, since the open button on the slot it came from opens and closes it. A setting, Compact storage panels, is on by default; turned off, it brings back a header line with the container's icon, name, weight bar and ×. A tether runs from the slot to the panel; dragging the panel (by its header, or with none by its rim or an empty cell) leaves the tether's point on the slot and stretches it. The look is in the UI bible's `#gameplay/storage`.
+**Compact by default** (owner, 2026-12-14). A panel is its grid alone: no name, weight readout or close button, since the open button on the slot it came from opens and closes it. A setting, Compact storage panels, is on by default; turned off, it brings back a header line with the container's icon, name, weight bar and ×. For unanchored world containers (toolboxes, medkits, lockers) with no HUD slot toggle, the header stays visible in compact mode so its close button remains accessible without clipping the container title into the weight readout. A tether runs from the slot to the panel; dragging the panel (by its header, or with none by its rim or an empty cell) leaves the tether's point on the slot and stretches it. Unanchored world panels open near the target container in screen space (falling back to a cascade when off screen). The look is in the UI bible's `#gameplay/storage`.
 
 **Closes when not in use.** No panel is ever pinned open — walking away from a world container, or unequipping your own worn one, closes its panel, consistent with main HUD's minimal-permanent-chrome rule (§1 rule 3). Your own equipped containers reopen instantly from the gear strip at any time; closing never means losing access. Escape closes the panel opened last, one a press, before it opens the Escape menu (owner, 2026-12-14).
 
@@ -98,6 +98,8 @@ Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass
 - **It takes time** — a few seconds of visibly rummaging, interrupted if either of you moves away.
 - **A conscious victim is warned** the moment you start ("someone is reaching into your pocket") and can simply step away or fight back. Taking from a willing, sleeping, restrained or dead character is easy; taking from an alert one is a contest they can see coming.
 - **No hidden roll.** If you finish the take, you have the item.
+
+**Putting something on another character** works the same way, as /tg/'s strip menu equips as well as unequips: with an item in your active hand, pick one of their **empty** slots in the Search view. It takes as long as a take from that slot would, and a conscious target is warned ("Marcus Voss is trying to put the gas mask on you!"), or, for a pocket, the same blind-reach warning as a pickpocket. The slot's own rules still apply: a belt needs a uniform under it, a tank needs a suit (owner request, 2026-12-15).
 
 ## 10. Weight & encumbrance
 

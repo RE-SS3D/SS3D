@@ -23,7 +23,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            structural.ResolveBlast(tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId), Yield, Falloff, smallSound: true);
+            structural.QueueBlast(tiles.QueryService.WorldToTile(position, tiles.CurrentMap.MapId), Yield, Falloff, smallSound: true);
         }
     }
 }

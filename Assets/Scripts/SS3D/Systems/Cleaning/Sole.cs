@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -24,7 +25,9 @@ namespace SS3D.Systems.Cleaning
         private const float Dirtied = 0.5f;
         private const float Rinsed = 0.5f;
 
+        [MatterCopy("how strong its prints are, in shares of a print, not litres")]
         private FloorLiquidMix _wet;
+        [MatterCopy("how dirty it is, in shares, not litres")]
         private FloorLiquidMix _dirt;
 
         /// <summary>How strong its next print is, 0 to 1.</summary>
@@ -37,8 +40,8 @@ namespace SS3D.Systems.Cleaning
         public void TreadIn(in FloorLiquidMix pool, IReadOnlyList<FloorLiquidTraits> kinds)
         {
             FloorLiquidMix wet = _wet.Share(Wetness * (1f - Renewed));
-            wet.Add(pool.Share(1f - wet.Total));
-            wet.Tidy();
+            wet.Blend(pool.Share(1f - wet.Total));
+            wet.BlendTraces();
             _wet = wet;
 
             FloorLiquidMix part = pool.Share(1f);
@@ -56,7 +59,7 @@ namespace SS3D.Systems.Cleaning
             {
                 if (kinds[part.Kinds[slot]].Drying != FloorLiquidDrying.DriesUp)
                 {
-                    _dirt.Add(part.Kinds[slot], part.Litres[slot] * Dirtied);
+                    _dirt.Blend(part.Kinds[slot], part.Litres[slot] * Dirtied);
                 }
             }
 

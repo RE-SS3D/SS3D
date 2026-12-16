@@ -71,6 +71,7 @@ namespace SS3D.Systems.Liquids
             DropBalls();
             _stepsToLand = 1;
             Channel.Step();
+            _hazards?.Burn();
         }
 
         public bool TryGetBall(Vector3 point, out string liquidId, out float litres)
@@ -84,6 +85,7 @@ namespace SS3D.Systems.Liquids
 
         public string DescribeTile(Vector3 point) => FloorLiquidReadout.Describe(point);
 
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public float ServerAddToBall(Vector3 point, string liquidId, float litres)
         {
             if (!IsServerInitialized || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
@@ -102,6 +104,7 @@ namespace SS3D.Systems.Liquids
             return _balls.Add(tile.Grid, FloorLiquidGround.TryFloorUnder(middle, out float floor) ? floor : point.y, kind, litres);
         }
 
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerTakeFromBall(Vector3 point, string liquidId, float litres)
         {
             if (TryGetBallTile(point, out Vector2Int tile) && FloorLiquidKinds.Current?.TryGetKind(liquidId, out byte kind) == true)
@@ -172,6 +175,7 @@ namespace SS3D.Systems.Liquids
         }
 
         // Those made to lie on a floor come first (water, blood, oil), then the chemist's, each by name.
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         private static MapEditorLiquid[] Offer(FloorLiquidKinds kinds)
         {
             return kinds.Ids
@@ -191,6 +195,7 @@ namespace SS3D.Systems.Liquids
         private static MapEditorLiquidBall ToMap(FloatingLiquids.Ball ball) => FloatingLiquids.ToMap(ball.Under, ball.Mix, ball.Spilled);
 
         // A map file can hold anything: litres that aren't an amount and liquids this build lacks are left out.
+        [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         private void PutBall(in MapEditorLiquidBall ball, List<string> unknown)
         {
             if (!IsServerInitialized || ball.Liquids == null || FloorLiquidKinds.Current is not { } kinds)
@@ -207,8 +212,8 @@ namespace SS3D.Systems.Liquids
                 }
                 else if (portion.Litres > 0f)
                 {
-                    put.Mix.Add(kind, Mathf.Min(portion.Litres, MapEditorLiquids.MostLitres - put.Mix.Total));
-                    put.Spilled.Add(kind, portion.Spilled);
+                    put.Mix.TryAdd(kind, Mathf.Min(portion.Litres, MapEditorLiquids.MostLitres - put.Mix.Total));
+                    put.Spilled.TryAdd(kind, portion.Spilled);
                 }
             }
 
@@ -270,7 +275,7 @@ namespace SS3D.Systems.Liquids
 
             foreach (FloatingLiquids.Ball ball in _falling)
             {
-                ServerPour(ball.Under, ball.Mix);
+                ServerPourMix(ball.Under, ball.Mix);
             }
 
             _falling.Clear();

@@ -18,6 +18,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private readonly float[] _pressure = new float[AtmosChunkPatch.CellCount];
         private readonly float[] _temperature = new float[AtmosChunkPatch.CellCount];
         private readonly Color32[] _composition = new Color32[AtmosChunkPatch.CellCount];
+        private readonly byte[] _vapour = new byte[AtmosChunkPatch.CellCount];
         private readonly float[] _flow = new float[AtmosChunkPatch.CellCount * 2];
         private readonly float[] _fireIntensity = new float[AtmosChunkPatch.CellCount];
         private readonly byte[] _mask = new byte[AtmosChunkPatch.CellCount];
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,
+                Vapour = _vapour,
                 Flow = _flow,
                 FireIntensity = _fireIntensity,
                 Mask = _mask,
@@ -79,6 +81,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
             patch.Mask[local] = mask;
             patch.Composition[local] = AtmosCellVisualEncoding.EncodeComposition(simulation, cellIndex, mask);
+            patch.Vapour[local] = AtmosCellVisualEncoding.EncodeVapour(simulation, cellIndex, mask);
 
             AtmosCellVisualEncoding.PackFlow(
                 AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex)), patch.Flow, local);

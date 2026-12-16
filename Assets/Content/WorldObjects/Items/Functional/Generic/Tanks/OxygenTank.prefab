@@ -16,13 +16,15 @@ GameObject:
   - component: {fileID: 2717170585512287581}
   - component: {fileID: 8767567404870203102}
   - component: {fileID: 2885876316184551953}
-  - component: {fileID: -4941992892754288966}
-  - component: {fileID: 137723762221124747}
   - component: {fileID: 1034747657592807112}
   - component: {fileID: -11363172995805795}
   - component: {fileID: 9182736450123456792}
   - component: {fileID: 5525194735417104611}
   - component: {fileID: 4004439981662833907}
+  - component: {fileID: 3891222072052044478}
+  - component: {fileID: 5161780932267044582}
+  - component: {fileID: 7616402830492241455}
+  - component: {fileID: 905523054431965505}
   m_Layer: 10
   m_Name: OxygenTank
   m_TagString: Untagged
@@ -285,39 +287,6 @@ MonoBehaviour:
   _restsUpright: 1
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
---- !u!114 &-4941992892754288966
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _componentIndexCache: 2
-  _addedNetworkObject: {fileID: 8767567404870203102}
-  _networkObjectCache: {fileID: 8767567404870203102}
-  _initialMixture:
-  - ReagentId: oxygen
-    VolumeMl: 1000
-  _defaultVolumeMl: 1000
---- !u!114 &137723762221124747
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe0cfc84237a41ed880792eefddebdc1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 0}
-  _container: {fileID: -4941992892754288966}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -373,6 +342,8 @@ MonoBehaviour:
   _contents:
     OxygenMoles: 504
     PlasmaMoles: 0
+    Kelvin: 0
+  _volume: 2.02
 --- !u!114 &4004439981662833907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -386,6 +357,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
   _material: 1
+--- !u!114 &3891222072052044478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76e082ade948b08beadb20e857b954d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.BreakableDevice
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 8767567404870203102}
+  _networkObjectCache: {fileID: 0}
+  _maxIntegrity: 16
+  _emissiveRenderers: []
+  _sparksOnBreak: 0
+  _ownerDescribesDamage: 1
+  _debrisKind: 0
+--- !u!114 &5161780932267044582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22a74cf44cf0009428984e7ece1384d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.StructuralDamage.GasTankDamageLink
+--- !u!114 &7616402830492241455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174426bb95d854109b3396b27fdca943, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Canisters.CanisterLeakVfx
+--- !u!114 &905523054431965505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a888f0183bca1cda8899b6b48e89a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.AmbientLoopSource
+  _kind: 7
 --- !u!1 &8648817992091836969
 GameObject:
   m_ObjectHideFlags: 0
