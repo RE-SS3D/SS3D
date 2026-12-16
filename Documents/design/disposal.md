@@ -90,7 +90,7 @@ People fit in a unit and travel the pipes, as in /tg/ (owner, 2026-12-16). Nothi
 
 **Inside.** It works like a seat you can't be seen in: you get out the way you get up from a chair, or just by moving, any time but during a flush. You can't use your hands, and you breathe the air around the unit. The flush takes you with it, the periodic one included, so hiding in one buys about a minute.
 
-**In the pipes.** You move at the pipes' pace, unseen, with your view following. Nothing outside the pipe reaches you: /tg/ crosses a wall in a blink, and at this slower pace a wall or a breach on the way would choke a rider. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out.
+**In the pipes.** You move at the pipes' pace (/tg/'s), unseen, with your view following. Nothing outside the pipe reaches you. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out.
 
 **Coming out.** The outlet buzzes, hisses and throws the rider out with everything else (§6).
 
