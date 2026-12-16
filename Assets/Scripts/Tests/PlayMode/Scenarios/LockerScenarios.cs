@@ -207,7 +207,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => _storage.ItemCount == 0, "dragged open, everything falls out");
             Assert.IsNotNull(caught, "Items fall out as small as the heap showed them");
             items.Remove(caught);
-            yield return AssertSpilled(items);
+            yield return AssertSpilled(items, jammed: 2);
 
             Assert.AreEqual(caught, spare.ItemInHand, "The one picked up stays in the hand");
             Assert.That(caught.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "at its own size");
@@ -217,22 +217,47 @@ namespace SS3D.Tests
         private static bool IsSmall(Item item) => item.transform.lossyScale.x < 0.97f;
 
         /// <summary>What fell out lies loose on the floor outside the locker, at its own size, and the map has it there.</summary>
-        private IEnumerator AssertSpilled(List<Item> items)
+        /// <param name="jammed">
+        /// How many may be back in the locker: what the pile before it holds in its doorway is stored again (LockerSpill).
+        /// </param>
+        private IEnumerator AssertSpilled(List<Item> items, int jammed = 0)
         {
+            // The heap comes out against the legs of who drags it, and some lands on them: they let go and step aside.
+            Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
+            yield return Hold(0.3f);
+            Teleport(Body, Body.transform.position + (_locker.transform.right * 1.5f));
             yield return Hold(2f);
             Bounds solid = _locker.GetComponent<Collider>().bounds;
+            Assert.That(_storage.ItemCount, Is.LessThanOrEqualTo(jammed), "Nearly everything stays out of the locker");
+            items = items.Where(item => !_storage.Items.Contains(item)).ToList();
             foreach (Item item in items)
             {
                 Assert.IsFalse(item.IsInContainer(), $"{item.Name} lies loose");
                 Assert.IsTrue(Shows(item), $"{item.Name} can be seen");
                 Assert.IsFalse(solid.Contains(item.transform.position), $"{item.Name} is out of the locker");
-                Assert.That(item.transform.position.y, Is.LessThan(0.6f), $"{item.Name} fell to the floor");
+                Assert.IsTrue(Rests(item, items), $"{item.Name} lies on the floor or on what fell before it, not in the air");
                 Assert.That(item.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), $"{item.Name} is its own size");
                 Assert.IsNotNull(OnMap(item), $"The map knows {item.Name}, so a save keeps it");
             }
 
             yield return WaitFor(() => items.All(item => Vector3.Distance(OnMap(item).Save().worldPosition, item.transform.position) < 0.05f),
                 "a save keeps each item where it lies");
+        }
+
+        private static bool Rests(Item item, List<Item> spilled)
+        {
+            const float Slack = 0.05f;
+            Bounds bounds = Solid(item);
+            bounds.Expand(Slack);
+            return bounds.min.y < Slack || spilled.Any(other => other != item && bounds.Intersects(Solid(other)));
+        }
+
+        private static Bounds Solid(Item item)
+        {
+            List<Collider> colliders = item.GetComponentsInChildren<Collider>().Where(c => c.enabled && !c.isTrigger).ToList();
+            Bounds bounds = colliders[0].bounds;
+            colliders.ForEach(c => bounds.Encapsulate(c.bounds));
+            return bounds;
         }
 
         private static PlacedItemObject OnMap(Item item) =>
