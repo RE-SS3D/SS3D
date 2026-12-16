@@ -28,7 +28,7 @@ todos:
     status: completed
   - id: pipe-checks
     content: "PR 2: EditMode tests, PlayMode scenario, mppm late-join check, design and system-map sync, owner hand test"
-    status: pending
+    status: completed
 isProject: false
 ---
 
