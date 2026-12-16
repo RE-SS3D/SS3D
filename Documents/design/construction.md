@@ -102,10 +102,11 @@ A window blocks movement and air and lets light and sight through. Plain glass o
 
 ## 8. Wreckage and salvage
 
-A destroyed wall or window leaves wreckage (`explosives-destruction.md` §3).
+Destroyed structures drop real, pickupable salvage rather than procedural rubble (`explosives-destruction.md` §3):
 
-- **Wreckage blocks building.** A girder can't go on a tile with wreckage on it. This is a real physical dependency, not an imposed order.
-- **Crowbar the wreckage to clear it**, and you get back some of the steel sheets that went into it.
+- **Non-devastating hits strip steel walls to a standing girder** and drop their degraded plating (`1 SteelSheet`, or `1 SteelReinforcedSheet` for reinforced walls), matching `/tg/station`'s `dismantle_wall`. Engineers can plate and weld the standing girder straight back into a wall (§6), or cut it apart for steel sheets (§9).
+- **Devastating blasts** (`>= 1.5x` max integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
+- **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into `GlassShard`; violent machine destruction loses circuit boards and delicate stock parts).
 
 Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is the only other source, so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
 

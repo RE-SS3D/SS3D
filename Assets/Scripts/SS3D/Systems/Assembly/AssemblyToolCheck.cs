@@ -110,6 +110,20 @@ namespace SS3D.Systems.Assembly
         /// <summary>Optional hook registered by <c>ConstructionFloorTiles</c> to recognize every floor tile item.</summary>
         public static Func<string, bool> FloorTileAssetMatcher;
 
+        /// <summary>Optional hook registered by <c>ConstructionFloorTiles</c> to map a pryable floor turf name to its loose floor tile item.</summary>
+        public static Func<string, string> FloorTileItemForTurfResolver;
+
+        /// <summary>Returns the loose floor tile item name for a pryable floor turf, or null when non-pryable.</summary>
+        public static string ResolveFloorTileItemForTurf(string turfName)
+        {
+            if (string.IsNullOrEmpty(turfName) || FloorTileItemForTurfResolver == null)
+            {
+                return null;
+            }
+
+            return FloorTileItemForTurfResolver(turfName);
+        }
+
         /// <summary>True when <paramref name="assetName"/> is a floor tile stack item.</summary>
         public static bool IsFloorTileAsset(string assetName)
         {
