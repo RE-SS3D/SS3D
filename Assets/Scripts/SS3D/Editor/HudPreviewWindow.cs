@@ -5,6 +5,7 @@ using SS3D.Systems.Abilities;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Health;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.Settings;
 using SS3D.UI.MainHud;
 using SS3D.UI.MainHud.Abilities;
@@ -23,7 +24,8 @@ namespace SS3D.Editor
     /// <summary>
     /// The whole in-round HUD on sample data, for tuning <see cref="HudSettings"/>: hands and gear, worn gear, help/harm,
     /// vitals, alerts, the ability bar, the OOC column (its history open or closed), radio cards with an announcement,
-    /// and a storage panel opened from the back slot. It is drawn at a chosen screen size and scaled to fit the window;
+    /// speech bubbles over two people with the compose box mid-line over a third, and a storage panel opened from the
+    /// back slot. It is drawn at a chosen screen size and scaled to fit the window;
     /// scales, compact panels and the overlap push follow the settings live, as in Play. Nothing is wired to the game.
     /// </summary>
     public sealed class HudPreviewWindow : EditorWindow
@@ -32,6 +34,7 @@ namespace SS3D.Editor
 
         private const string OocStyle = "Assets/Content/Systems/UI/Comms/OocColumn/OocColumn.uss";
         private const string FeedStyle = "Assets/Content/Systems/UI/Comms/Feed/CommsFeed.uss";
+        private const string SpeechStyle = "Assets/Content/Systems/UI/Comms/LocalSpeechBubbles/LocalSpeechBubble.uss";
         private const string RadioIcon = "Assets/Art/Icons/External/delapouite/radio-tower.svg";
         private const string Tokens = "Assets/Content/Systems/UI/Tokens/ui-tokens.uss";
         private const string HudPanelSettings = "Assets/Content/Systems/UI/Interactions/RadialInteractionMenu/HudOverlayPanelSettings.asset";
@@ -51,6 +54,8 @@ namespace SS3D.Editor
         private AbilityBarView _abilities;
         private OocColumnView _ooc;
         private CommsFeedView _feed;
+        private LocalSpeechBubbleView _speech;
+        private bool _composeShown = true;
         private StoragePanelView _panel;
         private InventorySlot _backSlot;
         private Sprite _openIcon;
@@ -76,6 +81,9 @@ namespace SS3D.Editor
             ToolbarToggle ooc = new() { text = "OOC history", value = _oocOpen };
             ooc.RegisterValueChangedCallback(e => { _oocOpen = e.newValue; RenderOoc(); });
             toolbar.Add(ooc);
+            ToolbarToggle compose = new() { text = "Compose box", value = _composeShown };
+            compose.RegisterValueChangedCallback(e => { _composeShown = e.newValue; ShowSpeech(); });
+            toolbar.Add(compose);
             ToolbarToggle storage = new() { text = "Storage panel", value = _storageOpen };
             storage.RegisterValueChangedCallback(e => { _storageOpen = e.newValue; ShowPanel(); });
             toolbar.Add(storage);
@@ -140,6 +148,7 @@ namespace SS3D.Editor
             _frame.Add(_layer);
             HudLayout.SetScreen(_layer, true);
 
+            BuildSpeech();
             BuildMainHud();
             BuildAbilities();
             BuildFeed();
@@ -230,13 +239,50 @@ namespace SS3D.Editor
             _feed.ShowAnnouncement("ALL-STATION", "Welcome to the station crew, enjoy your stay.");
         }
 
+        // The Overlay layer's speech, under the HUD as in the round: subtitles over two people (bottom-left screen
+        // coordinates, where LocalSpeechAnchor would put them), and the compose box over the player.
+        private void BuildSpeech()
+        {
+            VisualElement host = new() { name = "local-speech-overlay", pickingMode = PickingMode.Ignore };
+            host.style.position = Position.Absolute;
+            host.style.left = 0;
+            host.style.top = 0;
+            host.style.right = 0;
+            host.style.bottom = 0;
+            _layer.Add(host);
+            _speech = new LocalSpeechBubbleView(AssetDatabase.LoadAssetAtPath<StyleSheet>(SpeechStyle));
+            _speech.Attach(host);
+            ShowSpeech();
+        }
+
+        private void ShowSpeech()
+        {
+            if (_speech == null) return;
+            _speech.ShowBubble(0, 700f, 640f, "Lena Grimaldi", "Has anyone seen my wrench? It was right here.", SpeechMode.Speak,
+                AudibilityTier.Clear, 1f, 0, Department.Engineering);
+            _speech.ShowBubble(1, 700f, 690f, "Lena Grimaldi", "Hello?", SpeechMode.Speak, AudibilityTier.Clear, 0.7f, 1,
+                Department.Engineering);
+            _speech.ShowBubble(2, 1250f, 600f, "Dr. Rory Lindqvist", "GET OUT OF MEDBAY", SpeechMode.Shout, AudibilityTier.Clear, 1f, 0,
+                Department.Medical);
+            _speech.HideBubblesFrom(3);
+            if (_composeShown)
+            {
+                _speech.ShowDraft(960f, 560f, "You", SpeechMode.Speak);
+                _speech.FillDraft("on my way, hold on");
+            }
+            else
+            {
+                _speech.HideDraft();
+            }
+        }
+
         private void BuildOoc()
         {
             _ooc = new OocColumnView(AssetDatabase.LoadAssetAtPath<StyleSheet>(OocStyle)) { CanReply = _ => false };
             _ooc.Attach(_layer);
             _ooc.SetShown(true);
             _ooc.SetTabPosition(PlayerDisplaySettings.DefaultOocColumnTabPosition);
-            _ooc.SetOptions(OocColumnFilter.None, false, true);
+            _ooc.SetOptions(OocColumnFilter.None, true);
             _ooc.SetWriteKey("F5");
             RenderOoc();
         }
@@ -325,6 +371,8 @@ namespace SS3D.Editor
             _abilities?.Detach();
             _ooc?.Detach();
             _feed?.Detach();
+            _speech?.Detach();
+            _speech = null;
             _hud = null;
             _abilities = null;
             _ooc = null;

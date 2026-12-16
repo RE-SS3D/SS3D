@@ -3,17 +3,20 @@
  * gameplay/new.css): change it there first, then here. Never in-character, so it must not look like the radio cards,
  * speech chips or action lines: each line carries the channel's colour on its outer side, where every in-world surface
  * puts its accent on the left or none at all.
- * Lines stack from a small OOC tab toward the middle of the screen: new lines and recalled history grow the same way,
- * so nothing under the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place
- * positions the panel); on the left half the column mirrors (--left), on the upper half it grows downward (--top).
- * The open panel reads top to bottom: the channel chips, the lines, then the key hints (F5 write in OOC, Tab switch
- * channel). That order is the same docked or dragged to the top; --top only turns the lines' own order, so the newest
- * stays next to the tab.
- * The bible's rules: the world shows through (HUD wells), every outline 2 px, open is a line (the tab's and the frame's)
- * not a fill, white icons tinted per use, an off chip at half strength. Channel colours are the lobby Chat tab's.
+ * Lines stack from a small OOC tab toward the middle of the screen, above it on the lower half and below it on the
+ * upper half (--top), lined up with its outer side: new lines and recalled history grow the same way, so nothing under
+ * the pointer jumps when the panel opens. The tab can be dragged anywhere (OocColumnView.Place positions the panel); on
+ * the left half the column mirrors (--left). Open, the frame sits 6 px off the tab, flush with the screen's edge where
+ * the tab is docked; OocColumnView.ApplyEdges sets those lines, corners and the gap, since they follow the tab, and this
+ * sheet keeps the colours. The open panel reads top to bottom: the write key and the channel chips, the lines, then the
+ * field to write in with its channel; --top only turns the lines' own order, so the newest stays next to the tab. Its
+ * far edge (the grip) resizes it.
+ * The bible's rules: the world shows through (HUD wells) until the panel opens on the container plate, every outline
+ * 2 px, white icons tinted per use, a channel chip washed in its colour when on and bare when off. Channel colours are the lobby Chat tab's.
  * Sizes raised 2026-12-04, then taken back down a step on 2026-12-16 so the open history fits more lines (owner):
- * words 13 px, name 12, tag 11, chips 12, a line up to 500 px. The bible's row-gap and column-gap become margins here,
- * USS having neither.
+ * words 13 px, name 12, tag 11, chips 12; the panel 472 px wide and a line up to 450 (10 % narrower, same day), the
+ * channel tag and the name on one line over the words. The bible's row-gap and column-gap become margins here, USS
+ * having neither.
  * Not ported: the bible's motion (slide in, the pinned line's ring), which waits for UiMotion.
  */
 
@@ -31,34 +34,41 @@
     position: absolute;
     right: 0;
     bottom: 40%;
-    flex-direction: row;
+    flex-direction: column;
     align-items: flex-end;
 }
 
+/* The same padding open or closed, so the lines stay put when the frame comes. Line widths and corners: ApplyEdges. */
 .ooc-column__body {
     flex-direction: column;
     align-items: flex-end;
-    max-width: 524px;
+    max-width: 472px;
     max-height: 100%;
-    margin-right: 6px;
-    padding: 0;
-    border-width: 2px;
+    padding: 8px;
     border-color: rgba(0, 0, 0, 0);
-    border-radius: 8px;
 }
 
-/* Open: a frame says "this is the history", and the chips and key hints show around the lines. */
+/* Open: a window on the container plate, a steady width, the write key and chips over the lines and the field under
+   them. The tab stays its own button, 6 px off (owner, 2026-12-16: a joined tab still showed a seam). */
 .ooc-column__panel--open .ooc-column__body {
-    padding: 8px;
+    width: 472px;
+    background-color: var(--ui-hud-panel);
     border-color: var(--ui-line-frame);
 }
 
-/* The negative top margin takes back the first line's own 5 px, so the lines gap is only between lines. */
+/* On the plate a line lifts a little instead of being a darker well. */
+.ooc-column__panel--open .ooc-line {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* The lines fill the panel and sit at the tab's end of it. The negative top margin takes back the first line's own
+   4 px, so the gap is only between lines. */
 .ooc-column__lines {
     flex-direction: column;
     align-items: flex-end;
+    flex-grow: 1;
     flex-shrink: 1;
-    margin-top: -5px;
+    margin-top: -4px;
     overflow: hidden;
     justify-content: flex-end;
 }
@@ -69,13 +79,44 @@
     align-items: flex-start;
 }
 
-.ooc-column--left .ooc-column__body {
-    margin-right: 0;
-    margin-left: 6px;
+.ooc-column--left .ooc-column__top {
+    flex-direction: row-reverse;
 }
 
 .ooc-column--left .ooc-column__options {
     justify-content: flex-start;
+}
+
+/* The far edge of the open panel (its top, or its bottom on the upper half): a short bar to drag. */
+.ooc-column__grip {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 8px;
+    justify-content: center;
+    align-items: center;
+}
+
+.ooc-column__panel--open .ooc-column__grip {
+    display: flex;
+}
+
+.ooc-column--top .ooc-column__grip {
+    top: auto;
+    bottom: 0;
+}
+
+.ooc-column__grip-bar {
+    width: 32px;
+    height: 3px;
+    border-radius: 2px;
+    background-color: var(--ui-line-frame);
+}
+
+.ooc-column__grip:hover .ooc-column__grip-bar {
+    background-color: var(--ui-line-active);
 }
 
 /* Upper half: the lines' own order turns, so the newest stays by the tab and the far end clips first. The chips, lines
@@ -92,8 +133,8 @@
     color: var(--ui-text-dim);
 }
 
-/* ── The tab: the one piece always on screen. Docked, its outer side is the screen's edge; floating, framed all round.
-   No key cap on it: the open panel's last line says the hotkeys once. */
+/* ── The tab: the one piece always on screen. Docked, its outer side is the screen's edge; floating, framed all round
+   (ApplyEdges). No key cap on it: the open panel's top line says the key once. */
 .ooc-column__tab {
     width: 40px;
     height: 56px;
@@ -101,23 +142,7 @@
     justify-content: center;
     align-items: center;
     background-color: var(--ui-hud-well);
-    border-width: 2px 0 2px 2px;
     border-color: var(--ui-line-frame);
-    border-top-left-radius: 6px;
-    border-bottom-left-radius: 6px;
-}
-
-.ooc-column--left .ooc-column__tab {
-    border-width: 2px 2px 2px 0;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
-}
-
-.ooc-column--floating .ooc-column__tab {
-    border-width: 2px;
-    border-radius: 6px;
 }
 
 .ooc-column__tab .ooc-icon {
@@ -165,30 +190,37 @@
 /* Heroicons' plane points up; the bible turns it to point along the line (dress.css). */
 .ooc-icon--send { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
 .ooc-icon--info { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/InformationCircle.png"); }
-.ooc-icon--pause { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Pause.png"); }
 .ooc-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
+.ooc-icon--caret { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronUp.png"); }
 
-/* ── The chips on top of the open panel: a 4 px gap between chips (each carries its own) and 8 px to the lines. */
+/* ── The open panel's top line: the write key on the inner side, the chips on the outer side, 8 px over the lines. */
+.ooc-column__top {
+    align-self: stretch;
+    flex-direction: row;
+    flex-shrink: 0;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
 .ooc-column__options {
     flex-direction: row;
     flex-wrap: wrap;
-    flex-shrink: 0;
+    flex-shrink: 1;
     justify-content: flex-end;
-    margin-bottom: 4px;
 }
 
-/* ── The key hints, last in the open panel: a key cap, what it does, a key cap, what it does. A 6 px gap between each,
-   carried as a left margin (a right one on the mirrored side), so the row's outer edge lines up with the lines'. */
+/* The write key: its cap, then OOC. The "Always show" chip went to Settings > Display only, and the Tab hint with the
+   words, to fit this on the chips' line (owner, 2026-12-16). */
 .ooc-column__hint {
     flex-direction: row;
     flex-wrap: nowrap;
     flex-shrink: 0;
     align-items: center;
-    margin-top: 10px;
 }
 
 .ooc-column__key {
-    margin: 0 0 0 6px;
+    margin: 0;
     padding: 1px 6px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 11px;
@@ -202,39 +234,38 @@
 .ooc-column__hint-text {
     margin: 0 0 0 6px;
     padding: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 12px;
     color: var(--ui-text-dim);
 }
 
-.ooc-column--left .ooc-column__key,
-.ooc-column--left .ooc-column__hint-text {
-    margin: 0 6px 0 0;
-}
-
-/* ── Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn); dead chat the ghost's access blue. */
+/* ── Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn); dead chat the ghost's access blue. A name
+   takes its channel's tone lightened, 45 % of the way to white (owner, 2026-12-16), so who spoke reads with the
+   channel without competing with the tag. */
 .ooc-line,
 .ooc-chip {
     --tone: var(--ui-text);
+    --name-tone: var(--ui-text);
 }
 
-.ooc-line--ooc, .ooc-chip--ooc { --tone: var(--ui-text); }
-.ooc-line--looc, .ooc-chip--looc { --tone: var(--ui-info); }
-.ooc-line--admin, .ooc-chip--admin { --tone: var(--ui-warn); }
-.ooc-line--dead, .ooc-chip--dead { --tone: var(--ui-cat-access); }
+.ooc-line--ooc, .ooc-chip--ooc { --tone: var(--ui-text); --name-tone: var(--ui-text); }
+.ooc-line--looc, .ooc-chip--looc { --tone: var(--ui-info); --name-tone: rgb(162, 218, 255); }
+.ooc-line--admin, .ooc-chip--admin { --tone: var(--ui-warn); --name-tone: rgb(255, 218, 150); }
+.ooc-line--dead, .ooc-chip--dead { --tone: var(--ui-cat-access); --name-tone: rgb(193, 203, 255); }
 /* Admin help: AHELP and PM, in the admin colour. */
-.ooc-line--ahelp { --tone: var(--ui-warn); }
+.ooc-line--ahelp, .ooc-chip--ahelp { --tone: var(--ui-warn); --name-tone: rgb(255, 218, 150); }
 /* Server notices sit in neutral grey (comms.md §7). */
 .ooc-line--system { --tone: var(--ui-text-dim); }
 
-/* ── A line: tag, then who and what, then the dismiss on a pinned one. 500 px at most, 5 px between lines. */
+/* ── A line: the tag and who on one line, the words under them, then the dismiss on a pinned one. 450 px at most, 4 px
+   between lines. */
 .ooc-line {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: flex-start;
     flex-shrink: 0;
-    max-width: 500px;
-    margin-top: 5px;
+    max-width: 450px;
+    margin-top: 4px;
     padding: 5px 10px;
     background-color: var(--ui-hud-well);
     border-right-width: 3px;
@@ -248,13 +279,17 @@
     border-left-color: var(--tone);
 }
 
+.ooc-line__header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 1px;
+}
+
 .ooc-line__tag {
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    width: 70px;
-    margin-right: 9px;
-    padding-top: 1px;
+    margin-right: 7px;
 }
 
 .ooc-line__tag-label {
@@ -277,11 +312,12 @@
 }
 
 .ooc-line__name {
-    margin: 0 0 1px 0;
+    flex-shrink: 1;
+    margin: 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 12px;
-    color: var(--ui-text);
+    color: var(--name-tone);
 }
 
 .ooc-line__text {
@@ -367,41 +403,156 @@
     --tone: var(--ui-text);
 }
 
-/* ── Option chips: on in the channel's colour, off at half strength with the resting outline. */
+/* ── Channel chips: no outline (owner, 2026-12-16: more compact); a channel that shows has a wash of its colour behind
+   it, one filtered out has none. Icon and label stay in the channel's colour either way. */
 .ooc-chip {
     flex-direction: row;
     align-items: center;
-    margin: 0 0 4px 4px;
-    padding: 3px 9px;
+    margin: 0 0 0 2px;
+    padding: 3px 7px;
     min-width: 0;
-    background-color: var(--ui-hud-well);
-    border-width: 2px;
-    border-color: var(--tone);
-    border-radius: 5px;
+    background-color: var(--chip-fill);
+    border-width: 0;
+    border-radius: 4px;
 }
 
-.ooc-chip:hover {
-    background-color: var(--ui-hud-panel);
-}
+.ooc-chip--ooc { --chip-fill: rgba(242, 242, 240, 0.16); }
+.ooc-chip--looc { --chip-fill: rgba(86, 178, 255, 0.24); }
+.ooc-chip--admin { --chip-fill: rgba(255, 188, 64, 0.24); }
+.ooc-chip--dead { --chip-fill: rgba(142, 160, 255, 0.24); }
+.ooc-chip--ahelp { --chip-fill: rgba(255, 188, 64, 0.24); }
 
 .ooc-chip .ooc-icon {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
 }
 
 .ooc-chip__label {
-    margin: 0 0 0 5px;
+    margin: 0 0 0 4px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 12px;
+    font-size: 11px;
     color: var(--tone);
 }
 
 .ooc-chip--off {
-    opacity: 0.45;
-    border-color: var(--ui-line-frame);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.ooc-chip--off:hover {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .ooc-column--left .ooc-chip {
-    margin: 0 4px 4px 0;
+    margin: 0 2px 0 0;
+}
+
+/* ── The field at the open panel's foot: its channel, then what to write. The channel button wears the channel's wash
+   like an on chip and opens a menu of the channels this player can write in, above it. */
+.ooc-compose {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-self: stretch;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.ooc-compose__channel {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin: 0 6px 0 0;
+    padding: 4px 6px 4px 7px;
+    background-color: var(--chip-fill);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.ooc-compose__channel .ooc-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.ooc-compose__channel .ooc-compose__caret {
+    width: 10px;
+    height: 10px;
+    margin-left: 4px;
+}
+
+.ooc-compose__channel:hover {
+    background-color: var(--ui-hud-well);
+}
+
+.ooc-compose__field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.ooc-compose__field > .unity-base-text-field__input {
+    margin: 0;
+    padding: 4px 8px;
+    min-height: 0;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 0;
+    border-radius: 4px;
+    --unity-cursor-color: rgb(255, 255, 255);
+    cursor-color: rgb(255, 255, 255);
+}
+
+.ooc-compose__field:focus > .unity-base-text-field__input {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ooc-compose__field .unity-base-text-field__input > TextElement,
+.ooc-compose__field Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.ooc-compose__field .unity-text-element--placeholder,
+.ooc-compose__field .unity-base-text-field__input--placeholder > TextElement {
+    color: var(--ui-text-dim);
+}
+
+.ooc-compose__menu {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    margin-bottom: 4px;
+    padding: 4px;
+    flex-direction: column;
+    align-items: stretch;
+    background-color: var(--ui-hud-panel);
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+    border-radius: 6px;
+}
+
+.ooc-compose__option {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 4px 8px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.ooc-compose__option .ooc-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.ooc-compose__option:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ooc-compose__option--current {
+    background-color: var(--chip-fill);
 }

@@ -154,6 +154,11 @@ namespace SS3D.Systems.Settings
         public OocColumnFilter OocColumnHidden;
         /// <summary>Where the OOC column's tab sits: its centre as a fraction of the screen. Dragging the tab moves it.</summary>
         public UnityEngine.Vector2 OocColumnTabPosition = DefaultOocColumnTabPosition;
+        /// <summary>
+        /// How tall the OOC column's open panel is, as a fraction of the screen: dragging its far edge sets it. 0, the
+        /// default, takes all the room from the tab to the screen's edge.
+        /// </summary>
+        public float OocColumnHeight;
 
         /// <summary>
         /// The tab's home: the middle of the right edge, over the vitals column (main-hud.md §4). Was (1, 0.6) until the
@@ -201,6 +206,7 @@ namespace SS3D.Systems.Settings
             // Settings store every field, so a tab never dragged was saved at the old home: it follows the dock. A tab
             // dragged anywhere else keeps its place.
             if (OocColumnTabPosition == FormerOocColumnTabPosition) OocColumnTabPosition = DefaultOocColumnTabPosition;
+            OocColumnHeight = float.IsNaN(OocColumnHeight) ? 0f : Mathf.Clamp01(OocColumnHeight);
         }
 
         private static T Defined<T>(T value, T fallback) where T : struct, Enum =>

@@ -87,7 +87,7 @@ Each channel can be **filtered** out of the column by a player who'd rather not 
 
 - **Admins can mute OOC mid-round** from the server settings (`round-config.md` §2) — a common guard against out-of-character coordination. LOOC, dead chat and admin messages are never muted by it.
 
-**Out-of-character messages use the same compose box** (§5): the channel tag and slash words route them, and the box takes the destination channel's **colour** as well as its tag, so "you are typing in OOC" is unmistakable before you send — typing in the wrong world is the mistake worth designing against. A dedicated "talk OOC" key, F5 by default (owner, 2026-12-04), opens the compose box already on OOC from anywhere in the round.
+**Out-of-character messages use the same compose box** (§5): the channel tag and slash words route them, and the box takes the destination channel's **colour** as well as its tag, so "you are typing in OOC" is unmistakable before you send — typing in the wrong world is the mistake worth designing against. A dedicated "talk OOC" key, F5 by default (owner, 2026-12-04), opens the compose box already on OOC from anywhere in the round. The open OOC column also has a field of its own at its foot, its channel picked from a menu of the same out-of-character channels and shown in that channel's colour (owner, 2026-12-16), like the chat input under SS13's chat panel, for answering while reading the history.
 
 ## 8. Communication modes
 

@@ -268,6 +268,14 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>How tall the OOC column's open panel is (a fraction of the screen, 0 for all the room); saved when a drag ends.</summary>
+        public void SetOocColumnHeight(float fraction)
+        {
+            Settings.Display.OocColumnHeight = float.IsNaN(fraction) ? 0f : Mathf.Clamp01(fraction);
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Display-only overlay toggle; LogIndicatorView applies it to the console.</summary>
         public void SetShowLogIndicator(bool on)
         {
