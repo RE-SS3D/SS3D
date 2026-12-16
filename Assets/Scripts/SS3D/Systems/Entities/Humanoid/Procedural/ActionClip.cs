@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
-    /// <summary>How a key's arm moves on to the next key.</summary>
+    /// <summary>How a key's track moves on to its next key: a preset timing curve, the key's own (<see cref="Custom"/>), or a hold.</summary>
     public enum ActionClipEase
     {
-        /// <summary>Along the smooth curve through the keys.</summary>
+        /// <summary>Along the smooth curve through the keys at an even pace.</summary>
         Smooth,
         /// <summary>Slow out of the key and slow into the next.</summary>
         Ease,
@@ -17,12 +17,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         SlowDown,
         /// <summary>Stays on the key until the next one.</summary>
         Hold,
+        /// <summary>The key's own timing curve (<see cref="ActionClipKey.Handles"/>).</summary>
+        Custom,
     }
 
-    /// <summary>The share of the way to the next key at a share of the time there, by a key's <see cref="ActionClipEase"/>.</summary>
+    /// <summary>
+    /// The share of the way to the next key at a share of the time there, by a key's <see cref="ActionClipEase"/>. Each is a cubic
+    /// Bezier of progress over time from (0, 0) to (1, 1), as CSS's cubic-bezier: its handles (x1, y1, x2, y2) are fixed for the
+    /// presets (<see cref="HandlesOf(ActionClipEase)"/>, each its closed form exactly) and the key's own for CUSTOM. HOLD is a step.
+    /// </summary>
     public static class ActionClipEasing
     {
-        public static float Apply(ActionClipEase ease, float u)
+        /// <summary>How far a handle may go above 1 or below 0 in progress: the motion runs a little past its key and back.</summary>
+        public const float Overshoot = 0.25f;
+
+        private const float Third = 1f / 3f;
+
+        public static float Apply(ActionClipEase ease, float u) => Apply(ease, HandlesOf(ease), u);
+
+        /// <summary>The share of the way at time share <paramref name="u"/>; <paramref name="handles"/> are used only by CUSTOM.</summary>
+        public static float Apply(ActionClipEase ease, Vector4 handles, float u)
         {
             u = Mathf.Clamp01(u);
             return ease switch
@@ -31,112 +45,75 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 ActionClipEase.SpeedUp => u * u,
                 ActionClipEase.SlowDown => 1f - ((1f - u) * (1f - u)),
                 ActionClipEase.Hold => u < 1f ? 0f : 1f,
+                ActionClipEase.Custom => Bezier(handles, u),
                 _ => u,
             };
         }
-    }
 
-    /// <summary>
-    /// One key of an arm in an <see cref="ActionClip"/>: where the wrist is and which way the elbow points, both in the frame of
-    /// the bone the arm hangs from (the chest), and the local turn of every other bone it holds (the shoulder, the hand, the
-    /// fingers and the arm's helper bones, and on the acting arm the spine and chest). The upper arm and forearm are solved onto
-    /// the wrist (<see cref="TwoBoneChain"/>).
-    /// </summary>
-    [Serializable]
-    public sealed class ActionClipKey
-    {
-        public float Time;
-
-        /// <summary>The wrist, in the anchor's frame at the body's rest size (metres).</summary>
-        public Vector3 Hand;
-
-        /// <summary>A point the elbow bends toward, in the anchor's frame at the body's rest size: the elbow where the key was made.</summary>
-        public Vector3 Elbow;
-
-        /// <summary>One local rotation per bone of <see cref="ActionClipArm.BoneNames"/>.</summary>
-        public Quaternion[] Rotations = Array.Empty<Quaternion>();
-
-        /// <summary>How the arm moves on from this key to the next.</summary>
-        public ActionClipEase Ease;
-
-        public ActionClipKey Clone()
+        /// <summary>A preset's handles (x1, y1, x2, y2), which draw its curve exactly; HOLD and CUSTOM get SMOOTH's.</summary>
+        public static Vector4 HandlesOf(ActionClipEase ease) => ease switch
         {
-            return new ActionClipKey { Time = Time, Hand = Hand, Elbow = Elbow, Rotations = (Quaternion[])Rotations.Clone(), Ease = Ease };
-        }
+            ActionClipEase.Ease => new Vector4(Third, 0f, 2f * Third, 1f),
+            ActionClipEase.SpeedUp => new Vector4(Third, 0f, 2f * Third, Third),
+            ActionClipEase.SlowDown => new Vector4(Third, 2f * Third, 2f * Third, 1f),
+            _ => new Vector4(Third, Third, 2f * Third, 2f * Third),
+        };
 
-        /// <summary>Takes <paramref name="other"/>'s pose and ease, keeping this key's time.</summary>
-        public void PoseFrom(ActionClipKey other)
+        /// <summary>The handles a curve is drawn and edited with: <paramref name="handles"/> when CUSTOM, else the preset's.</summary>
+        public static Vector4 HandlesOf(ActionClipEase ease, Vector4 handles) => ease == ActionClipEase.Custom ? Clamped(handles) : HandlesOf(ease);
+
+        public static Vector4 HandlesOf(ActionClipKey key) => HandlesOf(key.Ease, key.Handles);
+
+        /// <summary>The preset whose handles <paramref name="handles"/> is within <paramref name="tolerance"/> of, else CUSTOM.</summary>
+        public static ActionClipEase PresetOf(Vector4 handles, float tolerance)
         {
-            Hand = other.Hand;
-            Elbow = other.Elbow;
-            Rotations = (Quaternion[])other.Rotations.Clone();
-            Ease = other.Ease;
-        }
-    }
-
-    /// <summary>
-    /// One arm's keys in an <see cref="ActionClip"/>, right-handed unless <see cref="Left"/>; played mirrored for the other hand.
-    /// Between keys the wrist and the elbow swing about <see cref="Pivot"/> (the shoulder joint) rather than cutting straight
-    /// across, so an arm's arc needs few keys (<see cref="ActionClipArc"/>).
-    /// </summary>
-    [Serializable]
-    public sealed class ActionClipArm
-    {
-        [SerializeField] private bool _left;
-        [SerializeField] private string[] _boneNames = Array.Empty<string>();
-        [SerializeField] private List<ActionClipKey> _keys = new();
-        [SerializeField] private Vector3 _pivot;
-        [SerializeField] private Vector3 _reach = Vector3.forward;
-
-        public ActionClipArm(bool left, string[] boneNames, IEnumerable<ActionClipKey> keys, Vector3 pivot, Vector3 reach)
-        {
-            _left = left;
-            _boneNames = boneNames ?? Array.Empty<string>();
-            _keys = new List<ActionClipKey>(keys ?? Array.Empty<ActionClipKey>());
-            _pivot = pivot;
-            _reach = reach.sqrMagnitude > 1e-8f ? reach.normalized : Vector3.forward;
-        }
-
-        public bool Left => _left;
-
-        /// <summary>The shoulder joint, in the anchor's frame at rest size: the wrist and elbow swing about it between keys.</summary>
-        public Vector3 Pivot => _pivot;
-
-        /// <summary>The arm's usual way out from <see cref="Pivot"/> (a unit vector, the anchor's frame): the swing's reference.</summary>
-        public Vector3 Reach => _reach;
-
-        /// <summary>The bones each key turns: the arm's from the shoulder down but the upper arm and forearm, and the acting arm's spine and chest.</summary>
-        public IReadOnlyList<string> BoneNames => _boneNames;
-
-        /// <summary>The keys, in time order. Edit them through <see cref="ActionClip"/>, which keeps the order and the version.</summary>
-        public List<ActionClipKey> Keys => _keys;
-
-        /// <summary>The index of <paramref name="boneName"/> in <see cref="BoneNames"/>, or -1.</summary>
-        public int IndexOf(string boneName) => Array.IndexOf(_boneNames, boneName);
-
-        /// <summary>The key at <paramref name="time"/> (within <paramref name="tolerance"/>), or -1.</summary>
-        public int KeyAt(float time, float tolerance)
-        {
-            for (int i = 0; i < _keys.Count; i++)
+            foreach (ActionClipEase preset in new[] { ActionClipEase.Smooth, ActionClipEase.Ease, ActionClipEase.SpeedUp, ActionClipEase.SlowDown })
             {
-                if (Mathf.Abs(_keys[i].Time - time) < tolerance)
+                Vector4 h = HandlesOf(preset);
+                if (Mathf.Abs(h.x - handles.x) < tolerance && Mathf.Abs(h.y - handles.y) < tolerance
+                    && Mathf.Abs(h.z - handles.z) < tolerance && Mathf.Abs(h.w - handles.w) < tolerance)
                 {
-                    return i;
+                    return preset;
                 }
             }
 
-            return -1;
+            return ActionClipEase.Custom;
         }
 
-        public ActionClipArm Clone()
+        /// <summary>Handles inside the square in time (so the curve has one height at each time) and a little past it in progress.</summary>
+        public static Vector4 Clamped(Vector4 handles) => new(
+            Mathf.Clamp01(handles.x),
+            Mathf.Clamp(handles.y, -Overshoot, 1f + Overshoot),
+            Mathf.Clamp01(handles.z),
+            Mathf.Clamp(handles.w, -Overshoot, 1f + Overshoot));
+
+        /// <summary>The curve's height at time share <paramref name="u"/>: its parameter there found by halving (its time only rises), then its height.</summary>
+        public static float Bezier(Vector4 handles, float u)
         {
-            List<ActionClipKey> keys = new(_keys.Count);
-            foreach (ActionClipKey key in _keys)
+            Vector4 h = Clamped(handles);
+            float low = 0f;
+            float high = 1f;
+            for (int i = 0; i < 24; i++)
             {
-                keys.Add(key.Clone());
+                float mid = (low + high) * 0.5f;
+                if (Cubic(h.x, h.z, mid) < u)
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid;
+                }
             }
 
-            return new ActionClipArm(_left, (string[])_boneNames.Clone(), keys, _pivot, _reach);
+            return Cubic(h.y, h.w, (low + high) * 0.5f);
+        }
+
+        /// <summary>One coordinate of the curve at parameter <paramref name="s"/>: its ends at 0 and 1, its handles' at <paramref name="a"/> and <paramref name="b"/>.</summary>
+        public static float Cubic(float a, float b, float s)
+        {
+            float t = 1f - s;
+            return (3f * t * t * s * a) + (3f * t * s * s * b) + (s * s * s);
         }
     }
 
@@ -160,8 +137,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     }
 
     /// <summary>
-    /// An action's arms as editable keys: where each hand goes, the elbow's bend, the hand's and fingers' turns and the torso's,
-    /// over the take of the same name in the <see cref="HumanoidActionLibrary"/>, which gives the rest of the body. The clip has its
+    /// An action's arms as editable keys, on a track each for where the hand goes, the elbow's bend, the hand's, fingers',
+    /// shoulder's and torso's turns (<see cref="ActionClipArm"/>), over the take of the same name in the <see cref="HumanoidActionLibrary"/>, which gives the rest of the body. The clip has its
     /// own timing (length, marks, blends) once converted: the take is played through a time map (<see cref="TakeTime"/>), so
     /// speeding a stretch of the clip up speeds the take's body there too. Made from the take in the procedural viewer's ACTIONS
     /// mode and edited there; the body plays the clip's arms in place of the take's (<see cref="PreparedClip"/>).
@@ -172,6 +149,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         [SerializeField] private string _name;
         [SerializeField] private List<ActionClipArm> _arms = new();
+        // The next key id to give (ids are never given twice in a clip).
+        [SerializeField] private int _nextKeyId = 1;
 
         [NonSerialized] private int _version;
 
@@ -179,6 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             _name = name;
             _arms = new List<ActionClipArm>(arms ?? Array.Empty<ActionClipArm>());
+            EnsureKeyIds();
         }
 
         /// <summary>The clip's name in the action library: its take's, or the interaction's own (the shove's).</summary>
@@ -199,7 +179,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public void AddArm(ActionClipArm arm)
         {
             _arms.Add(arm);
+            EnsureKeyIds();
             Touch();
+        }
+
+        /// <summary>
+        /// Gives every key an id of its own, unique across the clip's arms: keys made before keys had ids, or copied in with an id
+        /// another key has, get new ones.
+        /// </summary>
+        public void EnsureKeyIds()
+        {
+            int highest = 0;
+            foreach (ActionClipKey key in AllKeys())
+            {
+                highest = Mathf.Max(highest, key.Id);
+            }
+
+            _nextKeyId = Mathf.Max(_nextKeyId, highest + 1);
+            HashSet<int> taken = new();
+            foreach (ActionClipKey key in AllKeys())
+            {
+                if (key.Id <= 0 || !taken.Add(key.Id))
+                {
+                    key.Id = _nextKeyId++;
+                    taken.Add(key.Id);
+                }
+            }
         }
 
         /// <summary>Drops arm <paramref name="index"/> while one stays.</summary>
@@ -215,42 +220,123 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return true;
         }
 
-        /// <summary>A key at <paramref name="key"/>'s time, kept in order; returns its index.</summary>
-        public int InsertKey(ActionClipArm arm, ActionClipKey key)
+        /// <summary>Every key of every arm's tracks.</summary>
+        public IEnumerable<ActionClipKey> AllKeys()
         {
+            foreach (ActionClipArm arm in _arms)
+            {
+                foreach (ActionClipTrack track in arm.Tracks)
+                {
+                    foreach (ActionClipKey key in track.Keys)
+                    {
+                        yield return key;
+                    }
+                }
+            }
+        }
+
+        /// <summary>A key on <paramref name="track"/> at <paramref name="key"/>'s time, kept in order, given a new id; returns its index.</summary>
+        public int InsertKey(ActionClipTrack track, ActionClipKey key)
+        {
+            key.Id = _nextKeyId++;
             int index = 0;
-            while (index < arm.Keys.Count && arm.Keys[index].Time < key.Time)
+            while (index < track.Keys.Count && track.Keys[index].Time < key.Time)
             {
                 index++;
             }
 
-            arm.Keys.Insert(index, key);
+            track.Keys.Insert(index, key);
             Touch();
             return index;
         }
 
-        /// <summary>Removes the key at <paramref name="index"/> while two stay.</summary>
-        public bool RemoveKey(ActionClipArm arm, int index)
+        /// <summary>Removes <paramref name="track"/>'s key at <paramref name="index"/> while one stays.</summary>
+        public bool RemoveKey(ActionClipTrack track, int index)
         {
-            if (arm.Keys.Count <= 2 || index < 0 || index >= arm.Keys.Count)
+            if (track.Keys.Count <= 1 || index < 0 || index >= track.Keys.Count)
             {
                 return false;
             }
 
-            arm.Keys.RemoveAt(index);
+            track.Keys.RemoveAt(index);
             Touch();
             return true;
         }
 
-        /// <summary>Moves the key at <paramref name="index"/> to <paramref name="time"/>, kept at least <paramref name="gap"/> from its neighbours.</summary>
-        public float MoveKey(ActionClipArm arm, int index, float time, float gap)
+        /// <summary>Moves <paramref name="track"/>'s key at <paramref name="index"/> to <paramref name="time"/>, kept at least <paramref name="gap"/> from its neighbours.</summary>
+        public float MoveKey(ActionClipTrack track, int index, float time, float gap)
         {
-            List<ActionClipKey> keys = arm.Keys;
-            float low = index > 0 ? keys[index - 1].Time + gap : 0f;
-            float high = index < keys.Count - 1 ? keys[index + 1].Time - gap : HasTiming ? _length : float.MaxValue;
-            keys[index].Time = Mathf.Clamp(time, low, Mathf.Max(low, high));
+            float moved = Clamped(track, index, time, gap);
+            track.Keys[index].Time = moved;
             Touch();
-            return keys[index].Time;
+            return moved;
+        }
+
+        /// <summary>
+        /// Moves every key of <paramref name="arm"/>'s tracks at <paramref name="time"/> (within <paramref name="tolerance"/>) to
+        /// <paramref name="to"/>, together: kept at least <paramref name="gap"/> from each one's neighbours (or where they are, when
+        /// nearer already). Returns where they went.
+        /// </summary>
+        public float MoveKeysAt(ActionClipArm arm, float time, float to, float gap, float tolerance)
+        {
+            float low = 0f;
+            float high = float.MaxValue;
+            foreach (ActionClipTrack track in arm.Tracks)
+            {
+                int index = track.KeyAt(time, tolerance);
+                if (index >= 0)
+                {
+                    Range(track, index, gap, out float trackLow, out float trackHigh);
+                    low = Mathf.Max(low, trackLow);
+                    high = Mathf.Min(high, trackHigh);
+                }
+            }
+
+            float moved = Mathf.Clamp(to, low, Mathf.Max(low, high));
+            foreach (ActionClipTrack track in arm.Tracks)
+            {
+                int index = track.KeyAt(time, tolerance);
+                if (index >= 0)
+                {
+                    track.Keys[index].Time = moved;
+                }
+            }
+
+            Touch();
+            return moved;
+        }
+
+        /// <summary>Removes every track's key at <paramref name="time"/> (within <paramref name="tolerance"/>) where the track keeps one; returns how many went.</summary>
+        public int RemoveKeysAt(ActionClipArm arm, float time, float tolerance)
+        {
+            int removed = 0;
+            foreach (ActionClipTrack track in arm.Tracks)
+            {
+                if (RemoveKey(track, track.KeyAt(time, tolerance)))
+                {
+                    removed++;
+                }
+            }
+
+            return removed;
+        }
+
+        private float Clamped(ActionClipTrack track, int index, float time, float gap)
+        {
+            Range(track, index, gap, out float low, out float high);
+            return Mathf.Clamp(time, low, high);
+        }
+
+        /// <summary>
+        /// Where key <paramref name="index"/> may go: <paramref name="gap"/> clear of its neighbours, inside the clip. A key nearer
+        /// a neighbour than that already may stay or move away, never jump past where it is.
+        /// </summary>
+        private void Range(ActionClipTrack track, int index, float gap, out float low, out float high)
+        {
+            List<ActionClipKey> keys = track.Keys;
+            float now = keys[index].Time;
+            low = Mathf.Min(now, index > 0 ? keys[index - 1].Time + gap : 0f);
+            high = Mathf.Max(now, index < keys.Count - 1 ? keys[index + 1].Time - gap : HasTiming ? _length : float.MaxValue);
         }
 
         public ActionClip Clone()
@@ -262,6 +348,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             ActionClip clone = new(_name, arms);
+            clone._nextKeyId = Mathf.Max(clone._nextKeyId, _nextKeyId);
             clone.CopyTimingFrom(this);
             return clone;
         }
@@ -275,6 +362,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _arms.Add(arm.Clone());
             }
 
+            _nextKeyId = Mathf.Max(_nextKeyId, other._nextKeyId);
             CopyTimingFrom(other);
             TouchTiming();
         }

@@ -6,11 +6,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The KEY tab's open-ness slider: drags the selected key's hand from a fist to open
-    /// (<see cref="ViewerClipKeyTools.SetOpenness"/>), the whole slide one undo step. Between slides it shows how open the key's
-    /// hand is; without a key it is off.
+    /// (<see cref="ViewerClipKeyTools.SetOpenness"/>), the whole slide one edit (<see cref="ViewerClipEdits.Begin"/>), one
+    /// undo step; Esc puts the hand back. Between slides it shows how open the key's hand is; without a key it is off.
     /// </summary>
     internal sealed class ViewerOpenSlider
     {
+        private readonly ViewerClipEditor _editor;
         private readonly ViewerClipKeyTools _tools;
         private VisualElement _row;
         private VisualElement _track;
@@ -18,10 +19,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private VisualElement _knob;
         private Label _value;
         private bool _sliding;
+        private int _edit;
 
-        internal ViewerOpenSlider(ViewerClipKeyTools tools)
+        internal ViewerOpenSlider(ViewerClipEditor editor)
         {
-            _tools = tools;
+            _editor = editor;
+            _tools = editor.Tools;
         }
 
         internal void Build(VisualElement parent)
@@ -36,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _track.RegisterCallback<PointerDownEvent>(OnDown);
             _track.RegisterCallback<PointerMoveEvent>(OnMove);
             _track.RegisterCallback<PointerUpEvent>(OnUp);
-            _track.RegisterCallback<PointerCaptureOutEvent>(_ => _sliding = false);
+            _track.RegisterCallback<PointerCaptureOutEvent>(_ => EndSlide());
         }
 
         internal void Refresh()
@@ -57,7 +60,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            _tools.BeginOpen();
+            _edit = _editor.Edits.Begin("the hand's open-ness");
             _sliding = true;
             _track.CapturePointer(evt.pointerId);
             Slide(evt.localPosition.x);
@@ -66,10 +69,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void OnMove(PointerMoveEvent evt)
         {
-            if (_sliding && _track.HasPointerCapture(evt.pointerId))
+            if (!_sliding || !_track.HasPointerCapture(evt.pointerId))
             {
-                Slide(evt.localPosition.x);
+                return;
             }
+
+            if (!_editor.Edits.Owns(_edit))
+            {
+                // Cancelled (Esc): the hand is back; the rest of the slide does nothing.
+                _sliding = false;
+                return;
+            }
+
+            Slide(evt.localPosition.x);
         }
 
         private void OnUp(PointerUpEvent evt)
@@ -79,6 +91,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _track.ReleasePointer(evt.pointerId);
             }
 
+            EndSlide();
+        }
+
+        private void EndSlide()
+        {
+            if (_editor.Edits.Owns(_edit))
+            {
+                _editor.Edits.End();
+            }
+
+            _edit = 0;
             _sliding = false;
         }
 

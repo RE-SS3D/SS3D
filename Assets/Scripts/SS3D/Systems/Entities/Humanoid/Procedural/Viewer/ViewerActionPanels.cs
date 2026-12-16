@@ -16,7 +16,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         private static readonly string[] StanceLabels = { "IDLE", "GUARD" };
         private static readonly string[] PresetLabels = { "OPEN", "FLAT", "FIST", "GRIP" };
-        private static readonly string[] EaseLabels = { "SMOOTH", "EASE", "EASE IN", "EASE OUT", "HOLD" };
 
         private static readonly (string Label, BodyZone Zone)[] Zones =
         {
@@ -70,7 +69,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             // Where the item actions go: tied to the item, in the Items list (soda, extinguisher).
             Txt(plate, "ITEM ACTIONS LIVE UNDER THEIR ITEM", "ih-empty");
             Spacer(plate);
-            Txt(plate, "UP DOWN PICK  ·  ENTER PLAYS AGAIN  ·  RIGHT DRAG ORBITS", "ih-foot");
+            // The mode's keys, here rather than under the timeline, which takes the window's bottom.
+            Label keys = Txt(plate, string.Empty, "ih-foot");
+            _refreshers.Add(() => SetText(keys, Stage.Editor.Clip == null
+                ? "DRAG THE TIMELINE TO HOLD A MOMENT\nSPACE PLAYS  ·  LEFT RIGHT A FRAME\nUP DOWN PICK  ·  ENTER PLAYS AGAIN\nRIGHT DRAG ORBITS  ·  H HIDES"
+                : "DRAG A CROSS OR THE PATH TO KEY IT\nCLICK A DOT PICKS A BONE  ·  SHIFT ADDS\nW MOVE  E TURN  X AXES  ·  M MERGE\n[ ] KEYS  K ADD  DEL  ·  SPACE PLAYS\nCTRL+Z  CTRL+S  ·  RIGHT DRAG ORBITS"));
         }
 
         // The inspector ----------------------------------------------------------------------------------------------------
@@ -99,7 +102,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             VisualElement tabs = El(plate, "ih-tabs");
             Tab(tabs, "KEY", InspectorTab.Key, "ih-hue-keys", () => false);
-            Tab(tabs, "CLIP", InspectorTab.Clip, "ih-hue-timing", () => Stage.Editor.Dirty);
+            Tab(tabs, "CLIP", InspectorTab.Clip, "ih-hue-timing", () => Stage.Editor.Edits.Dirty);
             Tab(tabs, "ACTION", InspectorTab.Action, "ih-hue-punch", () => false);
 
             ScrollView scroll = new(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -152,11 +155,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ActionClip clip = Stage.Editor.Clip;
                 SetText(source, clip != null ? "CLIP" : "BAKED TAKE");
                 source.EnableInClassList("ih-hue-saved", clip != null);
-                SetText(keys, clip != null ? $"{Stage.Editor.EditArm.Keys.Count} KEYS" : action != null ? $"{action.Keys.Count} KEYS" : "NOT IN THE LIBRARY");
+                SetText(keys, clip != null ? $"{Stage.Editor.EditArm.Tracks.Count} TRACKS" : action != null ? $"{action.Keys.Count} KEYS" : "NOT IN THE LIBRARY");
                 SetText(length, action != null ? $"{action.Length:0.00} S" : string.Empty);
                 SetShown(source, action != null);
                 SetShown(length, action != null);
-                SetShown(unsaved, Stage.Editor.Dirty);
+                SetShown(unsaved, Stage.Editor.Edits.Dirty);
             });
         }
 
@@ -176,10 +179,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 SetShown(start, clip == null && Stage.Source != null);
                 SetShown(paste, editor.ClipCopyFrom != null);
                 SetText(paste, "PASTE " + editor.ClipCopyFrom);
+                ActionClipTrack track = editor.EditTrack;
+                string channel = editor.Channel.ToString().ToUpperInvariant();
                 SetText(line, clip == null ? "THE BAKED TAKE PLAYS"
                     : Stage.Playing ? "PLAYING  ·  SPACE HOLDS"
-                    : key >= 0 ? $"KEY {key + 1} / {editor.EditArm.Keys.Count}  ·  {editor.EditArm.Keys[key].Time:0.000} S"
-                    : "NO KEY HERE  ·  K ADDS ONE");
+                    : track == null ? $"NO {channel} ON THIS ARM"
+                    : key >= 0 ? $"{channel} KEY {key + 1} / {track.Keys.Count}  ·  {track.Keys[key].Time:0.000} S"
+                    : $"NO {channel} KEY HERE  ·  K ADDS ONE");
             });
         }
 
@@ -197,8 +203,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// The KEY tab: the part the gizmo takes (<see cref="ViewerActionBar.BuildPicker"/>), and the key's hand preset, its ease on
-        /// to the next key, copy, paste, back to the take and onto the target.
+        /// The KEY tab: the part the gizmo takes (<see cref="ViewerActionBar.BuildPicker"/>), and at the held playhead the hand's
+        /// preset, the whole pose's copy and paste, back to the take and onto the target. Each keys the tracks it changes there
+        /// (<see cref="ViewerClipPose"/>). How keys ease on to their next is set on the timeline (<see cref="ViewerActionCurveLane"/>).
         /// </summary>
         private void BuildKeyPage(VisualElement page)
         {
@@ -217,7 +224,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Btn(presets, PresetLabels[i], () => tools.ApplyPreset(preset), "ih-btn--wide", "ih-hue-shove");
             }
 
-            ViewerOpenSlider open = new(tools);
+            ViewerOpenSlider open = new(editor);
             open.Build(key);
             _refreshers.Add(open.Refresh);
             // The fingers' shape onto another key (mirrored onto the other arm's).
@@ -225,10 +232,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Btn(hand, "COPY HAND", tools.CopyHand, "ih-btn--wide", "ih-hue-shove");
             Label pasteHand = Btn(hand, "PASTE HAND", tools.PasteHand, "ih-btn--wide", "ih-hue-shove");
 
-            Txt(key, "TO THE NEXT KEY", "ih-cap", "ih-cap--field", "ih-hue-speed");
-            _ui.Segmented(key, EaseLabels, () => (int)tools.Ease, index => tools.SetEase((ActionClipEase)index),
-                FilledHues(EaseLabels.Length, "ih-hue-speed"), "ih-seg--small");
-            Txt(key, "KEY", "ih-cap", "ih-cap--field", "ih-hue-keys");
+            Txt(key, "POSE", "ih-cap", "ih-cap--field", "ih-hue-keys");
             VisualElement row = El(key, "ih-actions");
             Btn(row, "COPY", tools.Copy, "ih-btn--wide", "ih-hue-keys");
             Label paste = Btn(row, "PASTE", tools.Paste, "ih-btn--wide", "ih-hue-keys");
@@ -239,7 +243,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 bool has = editor.Clip != null;
                 SetShown(none, !has);
                 SetShown(edit, has);
-                key.EnableInClassList("is-off", editor.SelectedKey < 0);
+                key.EnableInClassList("is-off", editor.Pose == null);
                 paste.EnableInClassList("is-off", !tools.HasCopy);
                 pasteHand.EnableInClassList("is-off", !tools.HasHandCopy);
             });
@@ -269,13 +273,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
         }
 
-        private static string[] FilledHues(int count, string hue)
-        {
-            string[] hues = new string[count];
-            Array.Fill(hues, hue);
-            return hues;
-        }
-
         /// <summary>What the body stands in: the game's idle, or the old fists guard.</summary>
         private void BuildStance(VisualElement body)
         {
@@ -294,10 +291,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement lines = El(body);
             ViewerClipTiming timing = Stage.Editor.Timing;
             VisualElement clipTiming = El(body);
-            Setting(clipTiming, "LENGTH (S)", () => timing.Length, timing.SetLength, "0.000");
-            Setting(clipTiming, "BLEND IN (S)", () => timing.BlendIn, timing.SetBlendIn, "0.00");
-            Setting(clipTiming, "BLEND OUT FROM (S)", () => timing.BlendOutStart, timing.SetBlendOutStart, "0.000");
-            Setting(clipTiming, "BLEND OUT OVER (S)", () => timing.BlendOut, timing.SetBlendOut, "0.00");
+            // Each scrubbed by its caption, a scrub one clip edit (Esc puts it back).
+            ViewerScrubEdit scrub = ViewerScrubEdit.Clip(Stage.Editor.Edits);
+            Setting(clipTiming, "LENGTH (S)", () => timing.Length, timing.SetLength, "0.000", scrub);
+            Setting(clipTiming, "BLEND IN (S)", () => timing.BlendIn, timing.SetBlendIn, "0.00", scrub);
+            Setting(clipTiming, "BLEND OUT FROM (S)", () => timing.BlendOutStart, timing.SetBlendOutStart, "0.000", scrub);
+            Setting(clipTiming, "BLEND OUT OVER (S)", () => timing.BlendOut, timing.SetBlendOut, "0.00", scrub);
             _refreshers.Add(() => SetShown(clipTiming, Stage.Editor.Clip != null && Stage.Editor.Clip.HasTiming));
 
             // The speed curve: how long the clip takes through it, and back to its own speed.
@@ -309,9 +308,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ActionClip clip = Stage.Editor.Clip;
                 if (clip != null && clip.Speed.Count > 0)
                 {
-                    Stage.Editor.PushUndo();
-                    clip.ClearSpeed();
-                    Stage.Editor.Edited();
+                    Stage.Editor.Edits.Change("a flat speed", clip.ClearSpeed);
                 }
             }, "ih-btn--small", "ih-hue-revert");
             _refreshers.Add(() =>
@@ -403,11 +400,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
         }
 
-        private void Setting(VisualElement parent, string label, Func<float> get, Action<float> set, string format)
+        /// <summary>A number with its caption, which scrubs it when dragged sideways; <paramref name="edit"/> is the scrub's undo (none: no step).</summary>
+        private void Setting(VisualElement parent, string label, Func<float> get, Action<float> set, string format, ViewerScrubEdit edit = null)
         {
             VisualElement row = El(parent, "ih-act-setting");
-            Txt(row, label, "ih-act-setting__label");
-            _ui.Number(row, string.Empty, "ih-act-num", get, set, format);
+            Label caption = Txt(row, label, "ih-act-setting__label");
+            _ui.Number(row, string.Empty, "ih-act-num", get, set, format, caption, edit);
         }
 
         /// <summary>The settings asset's body tunables: the same instance the body reads, so a change shows at once.</summary>

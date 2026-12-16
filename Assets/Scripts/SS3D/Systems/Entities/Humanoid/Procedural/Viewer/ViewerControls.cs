@@ -281,28 +281,41 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// The Actions mode's keys: Space plays or holds, Left and Right step a take frame, Home goes to the start, Up and Down pick
-        /// the action, Enter plays it again, H hides the panels, G the debug lines. None while a text field is typed in.
+        /// the action, Enter plays it again, H hides the panels, G the debug lines. None while a text field is typed in (but Ctrl+Z
+        /// in a number box), and only Esc while something is dragged: it lets go and puts back what the drag moved.
         /// </summary>
         private void HandleActionKeys(Keyboard keyboard, ViewerHoldSetup holds)
         {
-            if (holds.IsTyping)
+            ViewerActionStage stage = holds.Actions;
+            bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            bool undoKey = ctrl && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame);
+            if (holds.IsTyping && !(undoKey && holds.IsTypingNumber))
             {
                 return;
             }
 
-            ViewerActionStage stage = holds.Actions;
-            bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
-            if (ctrl && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame))
+            if (stage.Editor.Busy)
             {
-                // The clip's edits have their own steps: an undo here never reaches a hold.
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    stage.Editor.CancelDrag();
+                }
+
+                return;
+            }
+
+            if (undoKey)
+            {
+                // The clip's edits have their own steps: an undo here never reaches a hold. A number box hands the keyboard back first.
+                holds.Unfocus();
                 bool shift = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
                 if (keyboard.yKey.wasPressedThisFrame || shift)
                 {
-                    stage.Editor.Redo();
+                    stage.Editor.Edits.Redo();
                 }
                 else
                 {
-                    stage.Editor.Undo();
+                    stage.Editor.Edits.Undo();
                 }
 
                 return;
@@ -340,11 +353,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (ctrl && keyboard.sKey.wasPressedThisFrame)
             {
-                if (stage.Editor.Clip != null)
-                {
-                    stage.Editor.Save();
-                }
-
+                stage.Editor.Edits.Save();
                 return;
             }
 
@@ -353,10 +362,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 HandleClipToolKeys(keyboard, holds, stage.Editor);
             }
 
-            // Esc lets go of a drag (putting back what it moved), else drops the picked stretch.
+            // Esc lets go of a drag (putting back what it moved), else drops the picked keys.
             if (keyboard.escapeKey.wasPressedThisFrame && !stage.Editor.CancelDrag())
             {
-                stage.Editor.Timing.ClearRange();
+                stage.Editor.Selection.Clear();
             }
 
             if (keyboard.insertKey.wasPressedThisFrame || keyboard.kKey.wasPressedThisFrame)
@@ -367,6 +376,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.deleteKey.wasPressedThisFrame)
             {
                 stage.Editor.DeleteKey();
+            }
+
+            if (keyboard.mKey.wasPressedThisFrame)
+            {
+                stage.Editor.Selection.Merge();
             }
 
             if (keyboard.hKey.wasPressedThisFrame)

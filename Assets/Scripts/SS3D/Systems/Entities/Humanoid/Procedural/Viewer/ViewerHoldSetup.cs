@@ -613,6 +613,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         // Undo and redo -----------------------------------------------------------------------------------------------------
 
+        internal ViewerHoldHistory History => _history;
+
         /// <summary>There is an edit to undo.</summary>
         public bool CanUndo => Tab == ViewerHoldTab.Objects ? Seats.CanUndo : _history.CanUndo;
 
@@ -703,7 +705,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private void Restore(ViewerHoldSnapshot snapshot)
+        internal void Restore(ViewerHoldSnapshot snapshot)
         {
             if (_edit != snapshot.Edit)
             {

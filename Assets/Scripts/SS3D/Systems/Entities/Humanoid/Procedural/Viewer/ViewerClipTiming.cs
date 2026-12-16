@@ -3,15 +3,13 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// The clip's own timing, edited: a stretch of keys picked on the timeline's SPEED row and played in a share of its time (0.5 twice
-    /// as fast, 2 half as fast, everything after it moving with its end), the marks dragged, and the blends and length typed. Each
-    /// edit is one undo step and starts the action again on the body (<see cref="ViewerActionStage.Reload"/>), held where it was.
+    /// The clip's own timing, edited: the picked keys' stretch, when they are whole moments (<see cref="ViewerKeySelection.WholeMoments"/>),
+    /// played in a share of its time (0.5 twice as fast, 2 half as fast, everything after it moving with its end and the take's
+    /// body with it), the marks dragged, and the blends and length typed. Each edit is one undo step and starts the action again
+    /// on the body (<see cref="ViewerActionStage.Reload"/>), held where it was.
     /// </summary>
     internal sealed class ViewerClipTiming
     {
-        /// <summary>The picked stretch's colour, on the timeline and on the keys' crosses in the view.</summary>
-        internal static readonly Color RangeColor = new(0.45f, 0.9f, 1f);
-
         /// <summary>The quick choices of the stretch's new time, as a share of its time now.</summary>
         internal static readonly float[] Factors = { 0.4f, 0.5f, 0.75f, 1.5f, 2f };
 
@@ -22,72 +20,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _editor = editor;
         }
 
-        /// <summary>The picked stretch: from its first key to its last (NaN with none).</summary>
-        internal float RangeFrom { get; private set; } = float.NaN;
-
-        internal float RangeTo { get; private set; } = float.NaN;
-
-        internal bool HasRange => !float.IsNaN(RangeFrom) && RangeTo > RangeFrom;
+        /// <summary>The picked keys are whole moments over a stretch of time: STRETCH TIME plays it faster or slower.</summary>
+        internal bool HasRange => _editor.Selection.WholeMoments() && Range(out float from, out float to) && to > from;
 
         /// <summary>The share typed for the stretch's new time.</summary>
         internal float Factor { get; set; } = 0.5f;
 
-        internal bool InRange(float time) => HasRange && time >= RangeFrom - 1e-4f && time <= RangeTo + 1e-4f;
+        /// <summary>Picks every track's keys between <paramref name="a"/> and <paramref name="b"/> (either order): their stretch.</summary>
+        internal void SelectRange(float a, float b) => _editor.Selection.PickTime(a, b);
 
-        /// <summary>The edited arm's keys between <paramref name="a"/> and <paramref name="b"/> (either order) become the stretch: two at least.</summary>
-        internal void SelectRange(float a, float b)
-        {
-            ActionClipArm arm = _editor.EditArm;
-            ClearRange();
-            if (arm == null)
-            {
-                return;
-            }
+        internal void ClearRange() => _editor.Selection.Clear();
 
-            float low = Mathf.Min(a, b) - 1e-4f;
-            float high = Mathf.Max(a, b) + 1e-4f;
-            float first = float.NaN;
-            float last = float.NaN;
-            int count = 0;
-            foreach (ActionClipKey key in arm.Keys)
-            {
-                if (key.Time >= low && key.Time <= high)
-                {
-                    first = float.IsNaN(first) ? key.Time : first;
-                    last = key.Time;
-                    count++;
-                }
-            }
+        /// <summary>The picked keys' first and last times.</summary>
+        internal bool Range(out float from, out float to) => _editor.Selection.Span(out from, out to);
 
-            if (count >= 2 && last > first)
-            {
-                RangeFrom = first;
-                RangeTo = last;
-            }
-        }
-
-        internal void ClearRange()
-        {
-            RangeFrom = float.NaN;
-            RangeTo = float.NaN;
-        }
-
-        /// <summary>The stretch plays in <paramref name="factor"/> times its time; it stays picked at its new length.</summary>
+        /// <summary>The stretch plays in <paramref name="factor"/> times its time; its keys stay picked.</summary>
         internal void RetimeRange(float factor)
         {
             ActionClip clip = TimedClip();
-            if (clip == null || !HasRange || factor <= 0.01f || Mathf.Approximately(factor, 1f))
+            if (clip == null || !HasRange || factor <= 0.01f || Mathf.Approximately(factor, 1f) || !Range(out float from, out float to))
             {
                 return;
             }
 
-            _editor.PushUndo();
             float held = _editor.Stage.Time;
-            float from = RangeFrom;
-            float to = RangeTo;
-            clip.Retime(from, to, factor);
-            RangeTo = from + ((to - from) * factor);
-            _editor.Edited();
+            _editor.Edits.Change("a stretch", () => clip.Retime(from, to, factor));
             Restart(ActionClip.Stretch(held, from, to, factor));
             _editor.Setup.Say($"Keys {from:0.000}-{to:0.000} s now take {(to - from) * factor:0.000} s (x{factor:0.##}).", ViewerStatusKind.Ok);
         }
@@ -101,9 +58,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            _editor.PushUndo();
-            clip.SetMark(index, time);
-            _editor.Edited();
+            if (Mathf.Abs(clip.Marks[index].Time - time) < 1e-5f)
+            {
+                return;
+            }
+
+            _editor.Edits.Change("a mark", () => clip.SetMark(index, time));
             Restart(_editor.Stage.Time);
         }
 
@@ -117,7 +77,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// Plays the whole clip in <paramref name="length"/> seconds (<see cref="ActionClip.Rescale"/>): shorter is faster. The playhead
-        /// keeps its place in the motion; a picked stretch is dropped (its times no longer hold).
+        /// keeps its place in the motion.
         /// </summary>
         internal void SetLength(float length)
         {
@@ -128,7 +88,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             float share = _editor.Stage.Time / before;
-            ClearRange();
             Edit(clip => clip.Rescale(length), true, clip => share * clip.Length);
         }
 
@@ -149,9 +108,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            _editor.PushUndo();
-            change(clip);
-            _editor.Edited();
+            _editor.Edits.Change("timing", () => change(clip));
             Restart(holdAt != null ? holdAt(clip) : Mathf.Min(_editor.Stage.Time, clip.Length));
         }
 

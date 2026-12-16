@@ -44,6 +44,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly List<Step> _undo = new();
         private readonly List<Step> _redo = new();
         private readonly ViewerGizmo _gizmo = new();
+        // Steps held as one (a number's scrub): the undo list's length when the hold began; -1, none.
+        private int _held = -1;
         private readonly ViewerGizmo.Frame _frame = new();
 
         private bool _scanned;
@@ -574,7 +576,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             float now = Time.unscaledTime;
             Step last = _undo.Count > 0 ? _undo[^1] : null;
-            if (join && last != null && last.Label == label && last.PoseId == poseId && now - last.Time < JoinSeconds)
+            if ((_held >= 0 && _undo.Count > _held) || (join && _held < 0 && last != null && last.Label == label && last.PoseId == poseId && now - last.Time < JoinSeconds))
             {
                 last.After = after;
                 last.Time = now;
@@ -585,6 +587,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _redo.Clear();
+        }
+
+        /// <summary>Every step from now until <see cref="ReleaseSteps"/> is one (a number's scrub), whatever its kind or pace.</summary>
+        internal void HoldSteps() => _held = _undo.Count;
+
+        /// <summary>The held steps are done: one step, dropped when it ends where it began (a scrub put back with Esc).</summary>
+        internal void ReleaseSteps()
+        {
+            if (_held >= 0 && _undo.Count > _held && _undo[^1].Before.Same(_undo[^1].After))
+            {
+                _undo.RemoveAt(_undo.Count - 1);
+            }
+
+            _held = -1;
         }
 
         internal void Undo() => Travel(_undo, _redo, true);

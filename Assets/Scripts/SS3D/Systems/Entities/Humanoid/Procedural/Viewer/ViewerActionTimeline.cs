@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHoldWidgets;
 
@@ -8,12 +9,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The Actions mode's timeline, docked under the view: a ruler in seconds and take frames, a row for the marks (strike,
-    /// contact), the clip's speed curve (<see cref="ViewerActionSpeedCurve"/>), a STRETCH row, a row for the keys and one for the
-    /// blends in and out, and a playhead. Pressing or dragging anywhere
-    /// on the rows holds the body at that moment (<see cref="ViewerActionStage.Hold"/>); PLAY runs on from there. The keys are the
-    /// clip's edited arm's when the action has one (pressing a key holds there and selects it, dragging it moves it in time), else
-    /// the baked take's (every bone in each), shown only. With a clip, a mark's flag drags to a new time, and dragging across the
-    /// STRETCH row picks a stretch of keys whose time the head's STRETCH choices change (<see cref="ViewerClipTiming"/>).
+    /// contact), the clip's speed curve (<see cref="ViewerActionSpeedCurve"/>), the key rows (KEYS and a row per track, picked,
+    /// moved and scaled as Unity's dopesheet, <see cref="ViewerActionKeyRows"/>), the picked keys' timing curves
+    /// (<see cref="ViewerActionCurveLane"/>), a row for the blends in and out, and a playhead. Pressing or dragging on the ruler,
+    /// the marks, the curves off their handles or the blends holds the body at that moment (<see cref="ViewerActionStage.Hold"/>);
+    /// PLAY runs on from there. Without a clip the KEYS row shows the baked take's keys (every bone in each), shown only, and
+    /// scrubs too. With a clip, a mark's flag drags to a new time; a right click on a key opens its menu (<see cref="ViewerKeyMenu"/>);
+    /// the head's CURVE sets the picked keys' timing, and STRETCH TIME plays picked whole moments faster or slower
+    /// (<see cref="ViewerClipTiming"/>).
     /// </summary>
     internal sealed class ViewerActionTimeline
     {
@@ -23,31 +26,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldWidgets _ui;
         private readonly List<Action> _refreshers;
         private readonly ViewerActionSpeedCurve _curve;
+        private readonly ViewerActionKeyRows _keyRows;
+        private readonly ViewerActionCurveLane _curves;
+        private readonly ViewerKeyMenu _menu;
 
         private VisualElement _lanes;
         private VisualElement _ruler;
         private VisualElement _marks;
-        private VisualElement _range;
-        private VisualElement _rangeBand;
-        private Label _rangeLabel;
-        private VisualElement _keys;
         private VisualElement _blend;
         private VisualElement _playhead;
-        private readonly List<VisualElement> _keyMarks = new();
         private readonly List<VisualElement> _markFlags = new();
         private HumanoidAction _built;
         private ActionClip _builtClip;
         private int _builtVersion = -1;
-        private int _builtKeyCount = -1;
-        private ActionClipArm _builtArm;
         private bool _scrubbing;
-        // The clip key being dragged in time (-1: none), and whether it has moved yet (its undo step is taken then).
-        private int _draggedKey = -1;
-        private bool _keyMoved;
-        // A mark's flag being dragged (-1: none), and the stretch being dragged out on the SPEED row (NaN: none).
+        // A mark's flag being dragged (-1: none), whether it has moved yet and where the press was.
         private int _draggedMark = -1;
-        private float _rangeStart = float.NaN;
-        private float _rangeEnd = float.NaN;
+        private bool _markMoved;
+        private float _pressX;
 
         internal ViewerActionTimeline(ViewerHoldSetup setup, ViewerHoldWidgets ui)
         {
@@ -55,6 +51,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ui = ui;
             _refreshers = ui.Refreshers;
             _curve = new ViewerActionSpeedCurve(setup);
+            _keyRows = new ViewerActionKeyRows(setup);
+            _curves = new ViewerActionCurveLane(setup);
+            _menu = new ViewerKeyMenu(setup);
         }
 
         private ViewerActionStage Stage => _setup.Actions;
@@ -70,24 +69,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Txt(labels, string.Empty, "ih-tl__label", "ih-tl__label--ruler");
             Txt(labels, "MARKS", "ih-tl__label", "ih-hue-strike");
             Txt(labels, "SPEED", "ih-tl__label", "ih-tl__label--curve", "ih-hue-curve");
-            Txt(labels, "STRETCH", "ih-tl__label", "ih-hue-speed");
-            Txt(labels, "KEYS", "ih-tl__label", "ih-hue-keys");
+            _keyRows.BuildLabels(labels);
+            _curves.BuildLabel(labels);
             Txt(labels, "BLEND", "ih-tl__label", "ih-hue-blendin");
 
             _lanes = El(body, "ih-tl__lanes");
             _ruler = El(_lanes, "ih-tl__row", "ih-tl__row--ruler");
             _marks = El(_lanes, "ih-tl__row", "ih-hue-strike");
             _curve.Build(_lanes);
-            _range = El(_lanes, "ih-tl__row", "ih-tl__row--range", "ih-hue-speed");
-            _rangeBand = El(_range, "ih-tl__span", "ih-tl__span--range");
-            _rangeBand.pickingMode = PickingMode.Ignore;
-            _rangeLabel = Txt(_rangeBand, string.Empty, "ih-tl__range-label");
-            _rangeLabel.pickingMode = PickingMode.Ignore;
-            _keys = El(_lanes, "ih-tl__row", "ih-hue-keys");
+            _keyRows.BuildRows(_lanes);
+            _curves.BuildRow(_lanes);
             _blend = El(_lanes, "ih-tl__row", "ih-hue-blendin");
             _playhead = El(_lanes, "ih-tl__playhead");
             _playhead.pickingMode = PickingMode.Ignore;
-            foreach (VisualElement row in new[] { _ruler, _marks, _range, _keys, _blend })
+            foreach (VisualElement row in new[] { _ruler, _marks, _blend })
             {
                 row.pickingMode = PickingMode.Ignore;
             }
@@ -97,13 +92,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _lanes.RegisterCallback<PointerUpEvent>(OnPointerUp);
             _lanes.RegisterCallback<PointerCaptureOutEvent>(_ =>
             {
+                // The pointer went elsewhere (or was let go): only a key's drag closes here, the release itself does the rest.
                 _scrubbing = false;
                 if (_curve.Dragging)
                 {
                     _curve.Up();
                 }
+
+                _curves.Up();
+                _keyRows.Close();
             });
 
+            _menu.Build(plate);
             _refreshers.Add(Refresh);
         }
 
@@ -123,6 +123,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Array.Fill(speedHues, "ih-hue-speed");
             _ui.Segmented(speed, SpeedLabels, () => Stage.SpeedIndex, index => Stage.SetSpeed(index), speedHues, "ih-seg--small");
             BuildStretch(head);
+            BuildCurve(head);
             Spacer(head);
             Label readout = Txt(head, string.Empty, "ih-tl__time");
             _refreshers.Add(() =>
@@ -166,6 +167,32 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() => SetShown(group, timing.HasRange && Stage.Editor.Clip != null));
         }
 
+        /// <summary>The picked keys' timing curve: the presets, the one they share lit.</summary>
+        private void BuildCurve(VisualElement head)
+        {
+            ViewerKeySelection selection = Stage.Editor.Selection;
+            VisualElement group = El(head, "ih-tl__group", "ih-hue-pick");
+            Txt(group, "CURVE", "ih-cap", "ih-hue-pick");
+            VisualElement row = El(group, "ih-tl__stretch-row");
+            Label[] buttons = new Label[ViewerKeyMenu.Eases.Length];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                ActionClipEase ease = ViewerKeyMenu.Eases[i];
+                buttons[i] = Btn(row, ViewerKeyMenu.Labels[i], () => selection.SetEase(ease), "ih-btn--bar", "ih-btn--toggle", "ih-hue-pick");
+            }
+
+            _refreshers.Add(() =>
+            {
+                bool shown = selection.Any && Stage.Editor.Clip != null;
+                SetShown(group, shown);
+                ActionClipEase? shared = shown ? selection.SharedEase() : null;
+                for (int i = 0; i < buttons.Length; i++)
+                {
+                    buttons[i].EnableInClassList("is-on", shared == ViewerKeyMenu.Eases[i]);
+                }
+            });
+        }
+
         /// <summary>Every frame: the rows follow the action picked (rebuilt when it changes), the playhead the stage's time.</summary>
         private void Refresh()
         {
@@ -176,22 +203,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             HumanoidAction action = Stage.Source;
             ActionClip clip = Stage.Editor.Clip;
-            ActionClipArm arm = Stage.Editor.EditArm;
-            if (action != _built || clip != _builtClip || arm != _builtArm
-                || (clip != null && (clip.Version != _builtVersion || arm.Keys.Count != _builtKeyCount)))
+            if (action != _built || clip != _builtClip || (clip != null && clip.Version != _builtVersion))
             {
                 Rebuild(action);
             }
 
-            int selected = Stage.Editor.SelectedKey;
-            ViewerClipTiming timing = Stage.Editor.Timing;
-            for (int i = 0; i < _keyMarks.Count; i++)
-            {
-                _keyMarks[i].EnableInClassList("is-selected", i == selected);
-                _keyMarks[i].EnableInClassList("is-ranged", arm != null && i < arm.Keys.Count && timing.InRange(arm.Keys[i].Time));
-            }
-
-            RefreshRange(action, timing);
+            _keyRows.Refresh(action);
+            _curves.Refresh();
             _curve.Refresh();
 
             float share = action != null && action.Length > 0f ? Mathf.Clamp01(Stage.Time / action.Length) : 0f;
@@ -203,15 +221,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _built = action;
             _builtClip = Stage.Editor.Clip;
-            _builtArm = Stage.Editor.EditArm;
             _builtVersion = _builtClip != null ? _builtClip.Version : -1;
-            _builtKeyCount = _builtArm != null ? _builtArm.Keys.Count : -1;
-            _keyMarks.Clear();
             _markFlags.Clear();
-            _keys.EnableInClassList("is-clip", _builtClip != null);
             _ruler.Clear();
             _marks.Clear();
-            _keys.Clear();
             _blend.Clear();
             if (action == null || action.Length <= 0f)
             {
@@ -257,43 +270,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 flag.Add(text);
             }
 
-            if (_builtArm != null)
-            {
-                foreach (ActionClipKey key in _builtArm.Keys)
-                {
-                    _keyMarks.Add(Put(_keys, key.Time, length, "ih-tl__key"));
-                }
-            }
-            else
-            {
-                foreach (float time in action.KeyTimes())
-                {
-                    Put(_keys, time, length, "ih-tl__key", "ih-tl__key--take");
-                }
-            }
-
             // The blend in from the start, the blend out from its start to its end (or the action's).
             Span(_blend, 0f, Mathf.Min(action.BlendInSeconds, length), length, "ih-tl__span--in");
             Span(_blend, action.BlendOutStart, Mathf.Min(action.BlendOutStart + action.BlendOutSeconds, length), length, "ih-tl__span--out");
-        }
-
-        /// <summary>The SPEED row's band: the stretch being dragged out, else the picked one, with its length.</summary>
-        private void RefreshRange(HumanoidAction action, ViewerClipTiming timing)
-        {
-            bool dragging = !float.IsNaN(_rangeStart);
-            float from = dragging ? Mathf.Min(_rangeStart, _rangeEnd) : timing.RangeFrom;
-            float to = dragging ? Mathf.Max(_rangeStart, _rangeEnd) : timing.RangeTo;
-            bool shown = action != null && action.Length > 0f && (dragging || timing.HasRange) && to > from;
-            SetShown(_rangeBand, shown);
-            if (!shown)
-            {
-                return;
-            }
-
-            _rangeBand.style.left = Length.Percent(from / action.Length * 100f);
-            _rangeBand.style.width = Length.Percent((to - from) / action.Length * 100f);
-            _rangeBand.EnableInClassList("is-dragging", dragging);
-            ViewerActionPanels.SetText(_rangeLabel, $"{to - from:0.000} S");
         }
 
         /// <summary>A mark's colour, the same on the timeline and in the inspector: the strike red, a contact green, a release blue.</summary>
@@ -305,7 +284,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _ => "ih-hue-timing",
         };
 
-        private static VisualElement Put(VisualElement row, float time, float length, params string[] cls)
+        /// <summary>A mark at <paramref name="time"/> along a row <paramref name="length"/> seconds long.</summary>
+        internal static VisualElement Put(VisualElement row, float time, float length, params string[] cls)
         {
             VisualElement element = El(row, cls);
             element.pickingMode = PickingMode.Ignore;
@@ -330,8 +310,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void OnPointerDown(PointerDownEvent evt)
         {
+            _menu.Close();
+            float width = _lanes.resolvedStyle.width;
             if (_curve.Owns(evt.localPosition) && Stage.Editor.Clip != null)
             {
+                if (evt.button == 1 && _curve.PickForMenu(evt.localPosition))
+                {
+                    _menu.Show(_lanes.LocalToWorld(evt.localPosition), () => _curve.PickedEase, _curve.SetPickedEase, _curve.RemovePicked);
+                }
+
                 _curve.Down(evt.localPosition, evt.button);
                 if (_curve.Dragging)
                 {
@@ -343,6 +330,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (evt.button == 1)
+            {
+                // A right click on a key picks it and opens its menu.
+                ViewerKeySelection selection = Stage.Editor.Selection;
+                if (_keyRows.PickForMenu(evt.localPosition, width))
+                {
+                    _menu.Show(_lanes.LocalToWorld(evt.localPosition), selection.SharedEase, ease => selection.SetEase(ease), selection.Delete,
+                        selection.Count >= 2 ? selection.Merge : null);
+                    evt.StopPropagation();
+                }
+
+                return;
+            }
+
             if (evt.button != 0)
             {
                 return;
@@ -350,21 +351,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             _scrubbing = true;
             _lanes.CapturePointer(evt.pointerId);
-            _draggedKey = KeyUnder(evt.localPosition);
-            _draggedMark = _draggedKey < 0 ? MarkUnder(evt.localPosition) : -1;
-            _keyMoved = false;
-            if (_draggedKey < 0 && _draggedMark < 0 && OnRow(_range, evt.localPosition) && Stage.Editor.Clip != null)
+            _pressX = evt.localPosition.x;
+            _markMoved = false;
+            _draggedMark = -1;
+            // Shift as the viewer's keys read it too (a pointer event's modifiers can miss an Input System keyboard).
+            bool shift = evt.shiftKey || (Keyboard.current != null && Keyboard.current.shiftKey.isPressed);
+            if (_keyRows.Down(evt.localPosition, width, shift) || _curves.Down(evt.localPosition))
             {
-                // Dragging across the SPEED row picks a stretch of keys.
-                _rangeStart = _rangeEnd = TimeAt(evt.localPosition.x);
+                evt.StopPropagation();
+                return;
             }
-            else if (_draggedKey >= 0)
+
+            // A mark's flag follows the pointer and moves when let go; anywhere else scrubs.
+            _draggedMark = MarkUnder(evt.localPosition);
+            if (_draggedMark < 0)
             {
-                Stage.Hold(Stage.Editor.EditArm.Keys[_draggedKey].Time);
-            }
-            else if (_draggedMark < 0)
-            {
-                // A mark's flag follows the pointer and moves when let go; anywhere else scrubs.
                 Scrub(evt.localPosition.x);
             }
 
@@ -384,9 +385,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if (!float.IsNaN(_rangeStart))
+            if (_keyRows.Dragging)
             {
-                _rangeEnd = TimeAt(evt.localPosition.x);
+                _keyRows.Move(evt.localPosition, SnappedTime(evt.localPosition.x));
+                return;
+            }
+
+            if (_curves.Dragging)
+            {
+                _curves.Move(evt.localPosition);
                 return;
             }
 
@@ -394,34 +401,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 HumanoidAction action = Stage.Source;
                 float markTime = SnappedTime(evt.localPosition.x);
+                if (!_markMoved && Mathf.Abs(evt.localPosition.x - _pressX) < ViewerGizmo.DragPixels)
+                {
+                    return;
+                }
+
                 if (action != null && !float.IsNaN(markTime) && _draggedMark < _markFlags.Count)
                 {
                     _markFlags[_draggedMark].style.left = Length.Percent(markTime / action.Length * 100f);
-                    _keyMoved = true;
+                    _markMoved = true;
                 }
 
                 return;
             }
 
-            if (_draggedKey < 0)
-            {
-                Scrub(evt.localPosition.x);
-                return;
-            }
-
-            float time = SnappedTime(evt.localPosition.x);
-            if (float.IsNaN(time) || Mathf.Abs(time - Stage.Time) < 1e-4f)
-            {
-                return;
-            }
-
-            if (!_keyMoved)
-            {
-                Stage.Editor.BeginKeyDrag();
-                _keyMoved = true;
-            }
-
-            Stage.Editor.MoveKey(_draggedKey, time);
+            Scrub(evt.localPosition.x);
         }
 
         private void OnPointerUp(PointerUpEvent evt)
@@ -438,19 +432,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            if (!float.IsNaN(_rangeStart))
+            if (_keyRows.Dragging)
             {
-                ViewerClipTiming timing = Stage.Editor.Timing;
-                if (Mathf.Abs(_rangeEnd - _rangeStart) < ViewerActionStage.FrameSeconds)
-                {
-                    timing.ClearRange();
-                }
-                else
-                {
-                    timing.SelectRange(_rangeStart, _rangeEnd);
-                }
+                _keyRows.Up(evt.localPosition);
             }
-            else if (_draggedMark >= 0 && _keyMoved)
+            else if (_curves.Dragging)
+            {
+                _curves.Up();
+            }
+            else if (_draggedMark >= 0 && _markMoved)
             {
                 float time = SnappedTime(evt.localPosition.x);
                 if (!float.IsNaN(time))
@@ -459,10 +449,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
+            EndDrag();
+        }
+
+        /// <summary>The drag is over.</summary>
+        private void EndDrag()
+        {
+            _keyRows.Close();
+            _curves.Up();
             _scrubbing = false;
-            _draggedKey = -1;
             _draggedMark = -1;
-            _rangeStart = _rangeEnd = float.NaN;
         }
 
         private bool OnRow(VisualElement row, Vector2 point) => point.y >= row.layout.yMin - 1f && point.y <= row.layout.yMax + 1f;
@@ -499,34 +495,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HumanoidAction action = Stage.Source;
             float width = _lanes.resolvedStyle.width;
             return action != null && width > 0f ? Mathf.Clamp01(x / width) * action.Length : 0f;
-        }
-
-        /// <summary>The clip key drawn under <paramref name="point"/> (the lanes' pixels) on the keys row, or -1.</summary>
-        private int KeyUnder(Vector2 point)
-        {
-            ActionClipArm arm = Stage.Editor.EditArm;
-            HumanoidAction action = Stage.Source;
-            float width = _lanes.resolvedStyle.width;
-            Rect row = _keys.layout;
-            if (arm == null || action == null || action.Length <= 0f || width <= 0f || point.y < row.yMin - 2f || point.y > row.yMax + 2f)
-            {
-                return -1;
-            }
-
-            int best = -1;
-            float bestPixels = 8f;
-            List<ActionClipKey> keys = arm.Keys;
-            for (int i = 0; i < keys.Count; i++)
-            {
-                float pixels = Mathf.Abs((keys[i].Time / action.Length * width) - point.x);
-                if (pixels < bestPixels)
-                {
-                    best = i;
-                    bestPixels = pixels;
-                }
-            }
-
-            return best;
         }
 
         /// <summary>The moment under <paramref name="x"/>, snapped to a take frame; NaN without an action.</summary>

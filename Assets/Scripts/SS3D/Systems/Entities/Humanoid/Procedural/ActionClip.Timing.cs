@@ -139,12 +139,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _warp[i] = new Vector2(_warp[i].x * factor, _warp[i].y);
             }
 
-            foreach (ActionClipArm arm in _arms)
+            foreach (ActionClipKey key in AllKeys())
             {
-                foreach (ActionClipKey key in arm.Keys)
-                {
-                    key.Time *= factor;
-                }
+                key.Time *= factor;
             }
 
             for (int i = 0; i < _marks.Count; i++)
@@ -152,10 +149,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _marks[i] = new ActionMark(_marks[i].Name, _marks[i].Time * factor);
             }
 
-            for (int i = 0; i < _speed.Count; i++)
-            {
-                _speed[i] = new Vector2(_speed[i].x * factor, _speed[i].y);
-            }
+            ScaleSpeed(factor);
 
             _blendInSeconds *= factor;
             _blendOutStart *= factor;
@@ -243,12 +237,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _warp[i] = new Vector2(Stretch(_warp[i].x, from, to, factor), _warp[i].y);
             }
 
-            foreach (ActionClipArm arm in _arms)
+            foreach (ActionClipKey key in AllKeys())
             {
-                foreach (ActionClipKey key in arm.Keys)
-                {
-                    key.Time = Stretch(key.Time, from, to, factor);
-                }
+                key.Time = Stretch(key.Time, from, to, factor);
             }
 
             for (int i = 0; i < _marks.Count; i++)
@@ -298,7 +289,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _blendOutSeconds = other._blendOutSeconds;
             _marks = new List<ActionMark>(other._marks);
             _warp = new List<Vector2>(other._warp);
-            _speed = new List<Vector2>(other._speed);
+            _speed = new List<ActionClipSpeedPoint>(other._speed);
         }
 
         /// <summary>A point's other coordinate on the piecewise-straight map through <paramref name="points"/> (held flat past its ends).</summary>

@@ -65,9 +65,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
 
             Label gizmos = Btn(bar, "GIZMOS  Q", () => _setup.Gizmos.Shown = !_setup.Gizmos.Shown, "ih-btn--bar", "ih-btn--toggle", "ih-hue-gizmos");
-            Label undo = Btn(bar, "UNDO", editor.Undo, "ih-btn--bar", "ih-hue-undo");
-            Label redo = Btn(bar, "REDO", editor.Redo, "ih-btn--bar", "ih-hue-redo");
-            Label save = Btn(bar, "SAVE", editor.Save, "ih-btn--bar", "ih-btn--primary");
+            Label undo = Btn(bar, "UNDO", editor.Edits.Undo, "ih-btn--bar", "ih-hue-undo");
+            Label redo = Btn(bar, "REDO", editor.Edits.Redo, "ih-btn--bar", "ih-hue-redo");
+            Label revert = Btn(bar, "REVERT", editor.Edits.Revert, "ih-btn--bar", "ih-hue-revert");
+            Label save = Btn(bar, "SAVE", editor.Edits.Save, "ih-btn--bar", "ih-btn--primary");
             _refreshers.Add(() =>
             {
                 ActionClip clip = editor.Clip;
@@ -78,10 +79,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 tool.Q(className: "ih-seg")?.EnableInClassList("is-locked", editor.ToolLocked);
                 SetShown(keys, has);
                 gizmos.EnableInClassList("is-on", _setup.Gizmos.Shown);
-                undo.EnableInClassList("is-off", !editor.CanUndo);
-                redo.EnableInClassList("is-off", !editor.CanRedo);
-                SetShown(save, has || editor.Dirty);
-                save.EnableInClassList("is-off", !editor.Dirty);
+                undo.EnableInClassList("is-off", !editor.Edits.CanUndo);
+                redo.EnableInClassList("is-off", !editor.Edits.CanRedo);
+                // Back to the saved clip: only while this action's clip differs from it.
+                SetShown(revert, editor.Edits.Dirty);
+                // Saves every action's changed clip, so it stays on while any has changes.
+                SetShown(save, has || editor.Edits.AnyDirty);
+                save.EnableInClassList("is-off", !editor.Edits.AnyDirty);
             });
         }
 
@@ -145,16 +149,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() =>
             {
                 row.EnableInClassList("is-hidden", !editor.Parts.Available(ViewerClipPart.Finger, finger, 1));
-                bend.EnableInClassList("is-off", editor.SelectedKey < 0);
+                bend.EnableInClassList("is-off", editor.Pose == null);
             });
         }
 
         /// <summary>Curls finger <paramref name="finger"/> on the key by <paramref name="degrees"/> a joint (open when negative): one undo step.</summary>
-        private void Curl(int finger, float degrees)
-        {
-            Editor.Tools.BeginCurl();
-            Editor.Tools.CurlFinger(finger, degrees);
-        }
+        private void Curl(int finger, float degrees) => Editor.Edits.Change("a bend", () => Editor.Tools.CurlFinger(finger, degrees));
 
         private void Part(VisualElement row, string label, ViewerClipPart part, int finger, int joint, string group)
         {
@@ -175,7 +175,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ViewerClipPart.Finger => $"{ViewerHandPose.FingerLabels[Mathf.Clamp(editor.Finger, 0, ViewerClipParts.FingerCount - 1)].ToUpperInvariant()} {editor.Joint}",
                 _ => editor.Part.ToString().ToUpperInvariant(),
             };
-            return editor.Tool == ViewerGizmo.Tool.Move ? name + "  ·  MOVES" : name + "  ·  TURNS";
+            bool move = editor.Tool == ViewerGizmo.Tool.Move;
+            return editor.Part == ViewerClipPart.Elbow ? name + (move ? "  ·  SWINGS" : "  ·  BENDS") : name + (move ? "  ·  MOVES" : "  ·  TURNS");
         }
     }
 }

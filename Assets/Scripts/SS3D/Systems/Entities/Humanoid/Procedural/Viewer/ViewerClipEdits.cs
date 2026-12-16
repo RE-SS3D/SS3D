@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+
+namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
+{
+    /// <summary>
+    /// The clip editor's edits: each action's clip is a working copy (<see cref="ViewerClipDocument"/>) that the body plays, and
+    /// every change to one goes through <see cref="Change"/>, or <see cref="Begin"/> and <see cref="End"/> for a drag, and is one
+    /// undo step when it changed the clip, the editor's view (<see cref="ViewerClipEditor.View"/>) kept with it. SAVE writes the
+    /// changed clips into the action library, REVERT goes back to the saved one, and the viewer closing drops what was never saved.
+    /// </summary>
+    internal sealed class ViewerClipEdits
+    {
+        private readonly ViewerClipEditor _editor;
+        private readonly Dictionary<string, ViewerClipDocument> _documents = new();
+
+        private HumanoidActionLibrary _library;
+        // The document whose edit is open, and the open edit's token (0: none), so a drag can tell its edit was cancelled.
+        private ViewerClipDocument _openDocument;
+        private int _openToken;
+        private int _tokens;
+
+        internal ViewerClipEdits(ViewerClipEditor editor)
+        {
+            _editor = editor;
+        }
+
+        /// <summary>The selected action's working clip and its history, made the first time the action is shown; null without a library.</summary>
+        internal ViewerClipDocument Document
+        {
+            get
+            {
+                ProceduralHumanoidAnimator body = _editor.Body;
+                HumanoidActionLibrary library = body != null ? body.ActionLibrary : null;
+                if (library == null)
+                {
+                    return null;
+                }
+
+                if (library != _library)
+                {
+                    // Another library (or one left previewing by a viewer that did not close cleanly): start again from the saved clips.
+                    library.EndPreviews();
+                    _documents.Clear();
+                    _library = library;
+                    _openDocument = null;
+                    _openToken = 0;
+                }
+
+                string name = _editor.Stage.Selected.ClipName;
+                if (!_documents.TryGetValue(name, out ViewerClipDocument document))
+                {
+                    document = new ViewerClipDocument(library, name);
+                    _documents[name] = document;
+                }
+
+                return document;
+            }
+        }
+
+        /// <summary>The selected action's clip differs from the saved one.</summary>
+        internal bool Dirty => Document != null && Document.Dirty;
+
+        /// <summary>Some action's clip differs from its saved one (SAVE writes them all).</summary>
+        internal bool AnyDirty
+        {
+            get
+            {
+                foreach (ViewerClipDocument document in _documents.Values)
+                {
+                    if (document.Dirty)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        internal bool CanUndo => Document != null && Document.History.CanUndo;
+
+        internal bool CanRedo => Document != null && Document.History.CanRedo;
+
+        /// <summary>An edit is open (a drag held, a slider slid): undo, the clip's keys and its buttons wait until it closes.</summary>
+        internal bool Open => _openDocument != null && _openDocument.History.Open;
+
+        /// <summary>
+        /// An edit opens (a drag taken, a slider pressed): the clip and the view as they are now become its undo step if it changes
+        /// the clip by <see cref="End"/>. Returns the edit's token (0 with no clip to edit); one begun inside an open edit joins it
+        /// and gets that edit's token.
+        /// </summary>
+        internal int Begin(string label)
+        {
+            if (Open)
+            {
+                _openDocument.History.Begin(default, label);
+                return _openToken;
+            }
+
+            ViewerClipDocument document = Document;
+            if (document == null)
+            {
+                return 0;
+            }
+
+            document.History.Begin(Capture(document), label);
+            _openDocument = document;
+            _openToken = ++_tokens;
+            return _openToken;
+        }
+
+        /// <summary>The edit with <paramref name="token"/> is still open: a drag that sees false was cancelled and stops.</summary>
+        internal bool Owns(int token) => token != 0 && token == _openToken && Open;
+
+        /// <summary>The open edit is done: one undo step when the clip changed, none when it did not.</summary>
+        internal void End()
+        {
+            ViewerClipDocument document = _openDocument;
+            if (document == null || !document.History.Open)
+            {
+                return;
+            }
+
+            document.History.End(document.Json);
+            if (!document.History.Open)
+            {
+                _openDocument = null;
+                _openToken = 0;
+                document.Refresh();
+            }
+        }
+
+        /// <summary>The open edit is dropped: the clip and the view as it found them.</summary>
+        internal void Cancel()
+        {
+            ViewerClipDocument document = _openDocument;
+            if (document == null || !document.History.Open)
+            {
+                return;
+            }
+
+            ViewerClipState before = document.History.Cancel();
+            _openDocument = null;
+            _openToken = 0;
+            Restore(document, before);
+        }
+
+        /// <summary><paramref name="edit"/> as one edit: one undo step when it changed the clip.</summary>
+        internal void Change(string label, Action edit)
+        {
+            Begin(label);
+            try
+            {
+                edit();
+            }
+            finally
+            {
+                End();
+            }
+        }
+
+        internal void Undo() => Step(true);
+
+        internal void Redo() => Step(false);
+
+        /// <summary>Writes every action's changed clip into the action library and saves it.</summary>
+        internal void Save()
+        {
+            if (Open)
+            {
+                return;
+            }
+
+            List<string> saved = new();
+            foreach (ViewerClipDocument document in _documents.Values)
+            {
+                if (document.Dirty)
+                {
+                    document.Save();
+                    saved.Add(document.Name);
+                }
+            }
+
+            if (saved.Count == 0)
+            {
+                _editor.Setup.Say("Nothing to save.", ViewerStatusKind.Info);
+                return;
+            }
+
+            _editor.Setup.Viewer.ClipCapture.SaveActionLibrary();
+            _editor.Setup.Say($"Saved {string.Join(", ", saved)}.", ViewerStatusKind.Ok);
+        }
+
+        /// <summary>The selected action's clip back as last saved: one undo step.</summary>
+        internal void Revert()
+        {
+            ViewerClipDocument document = Document;
+            if (document == null || !document.Dirty || Open)
+            {
+                return;
+            }
+
+            Change("revert", () => document.Load(document.History.Saved));
+            _editor.Selection.Clear();
+            _editor.Stage.Reload();
+            _editor.Setup.Say("Back to the saved clip (Ctrl+Z brings the edits back).", ViewerStatusKind.Info);
+        }
+
+        /// <summary>The viewer closes: the body plays the saved clips again, and edits never saved are dropped, named in the console.</summary>
+        internal void Shutdown()
+        {
+            List<string> unsaved = new();
+            foreach (ViewerClipDocument document in _documents.Values)
+            {
+                if (document.Dirty)
+                {
+                    unsaved.Add(document.Name);
+                }
+            }
+
+            if (unsaved.Count > 0)
+            {
+                UnityEngine.Debug.LogWarning($"[ProceduralAnimationViewer] Action clip edits not saved, dropped: {string.Join(", ", unsaved)}.");
+            }
+
+            if (_library != null)
+            {
+                _library.EndPreviews();
+            }
+
+            _documents.Clear();
+            _library = null;
+            _openDocument = null;
+            _openToken = 0;
+        }
+
+        private void Step(bool undo)
+        {
+            ViewerClipDocument document = Document;
+            if (document == null || Open)
+            {
+                return;
+            }
+
+            ViewerClipState now = Capture(document);
+            bool stepped = undo ? document.History.TryUndo(now, out ViewerClipState restore) : document.History.TryRedo(now, out restore);
+            if (!stepped)
+            {
+                _editor.Setup.Say(undo ? "Nothing to undo." : "Nothing to redo.", ViewerStatusKind.Info);
+                return;
+            }
+
+            Restore(document, restore);
+            _editor.Setup.Say($"{(undo ? "Undid" : "Redid")} {restore.Label ?? "a clip edit"}.", ViewerStatusKind.Info);
+        }
+
+        private ViewerClipState Capture(ViewerClipDocument document) => new(document.Json(), _editor.View);
+
+        /// <summary>Puts <paramref name="state"/> back: the clip, and the view when the action is still the one shown.</summary>
+        private void Restore(ViewerClipDocument document, ViewerClipState state)
+        {
+            _editor.DropDrags();
+            document.Load(state.Clip);
+            document.Refresh();
+            if (document == Document)
+            {
+                _editor.Show(state.View);
+            }
+        }
+    }
+}

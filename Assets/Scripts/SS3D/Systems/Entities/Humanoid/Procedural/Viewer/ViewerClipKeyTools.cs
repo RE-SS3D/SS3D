@@ -17,9 +17,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     }
 
     /// <summary>
-    /// The clip editor's tools for the selected key: a hand preset or how open the hand is, the hand's shape copied onto another
-    /// key, how it eases on to the next key, copy and paste (a pasted key keeps its time), back to the take's pose there, and the
-    /// wrist put so the hand lands on the target. Each is one undo step.
+    /// The clip editor's tools at the held playhead: a hand preset or how open the hand is, the hand's shape copied onto another
+    /// moment, the whole pose copied and pasted, back to the take's pose there, and the wrist put so the hand lands on the target
+    /// (how keys ease on to their next is the timeline's, <see cref="ViewerKeySelection.SetEase"/>). Each writes through <see cref="ViewerClipEditor.Pose"/>, so it keys only the
+    /// tracks it changes where they have no key, and is one undo step.
     /// </summary>
     internal sealed class ViewerClipKeyTools
     {
@@ -36,7 +37,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // The fingers' turns copied off a key, by bone name, and the side of the arm they came from.
         private readonly Dictionary<string, Quaternion> _hand = new();
         private bool _handLeft;
-        private ActionClipKey _copied;
+        private ActionClipPose _copied;
         private int _copiedBones = -1;
 
         internal ViewerClipKeyTools(ViewerClipEditor editor)
@@ -44,24 +45,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _editor = editor;
         }
 
-        /// <summary>A key is on the clipboard.</summary>
+        /// <summary>A pose is on the clipboard.</summary>
         internal bool HasCopy => _copied != null;
 
         /// <summary>A hand's shape is on the clipboard.</summary>
         internal bool HasHandCopy => _hand.Count > 0;
 
         /// <summary>
-        /// How open the selected key's hand is, 0 a fist to 1 open (as the presets curl), read off its index, middle and ring
-        /// fingers; -1 without a key.
+        /// How open the hand is at the playhead, 0 a fist to 1 open (as the presets curl), read off its index, middle and ring
+        /// fingers; -1 while the action plays or without a clip.
         /// </summary>
         internal float Openness
         {
             get
             {
-                ActionClipKey key = _editor.SelectedKeyData;
+                ViewerClipPose pose = _editor.Pose;
                 Transform[][] fingers = Fingers(out _, out _, out _);
                 ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
-                if (key == null || fingers == null || rig == null)
+                if (pose == null || fingers == null || rig == null)
                 {
                     return -1f;
                 }
@@ -73,13 +74,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 {
                     for (int j = 0; j < fingers[f].Length && j < FistCurl[f].Length; j++)
                     {
-                        int b = _editor.EditArm.IndexOf(fingers[f][j].name);
-                        if (b < 0 || b >= key.Rotations.Length)
+                        if (!pose.TryGetRotation(fingers[f][j].name, out Quaternion rotation))
                         {
                             continue;
                         }
 
-                        curl += Quaternion.Angle(rig.RestLocalRotation(fingers[f][j]), key.Rotations[b]);
+                        curl += Quaternion.Angle(rig.RestLocalRotation(fingers[f][j]), rotation);
                         fist += FistCurl[f][j];
                         open += OpenCurl[f][j];
                     }
@@ -89,104 +89,71 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The selected key's ease, or Smooth without one.</summary>
-        internal ActionClipEase Ease => _editor.SelectedKeyData?.Ease ?? ActionClipEase.Smooth;
-
-        internal void SetEase(ActionClipEase ease)
-        {
-            ActionClipKey key = _editor.SelectedKeyData;
-            if (key == null || key.Ease == ease)
-            {
-                return;
-            }
-
-            _editor.PushUndo();
-            key.Ease = ease;
-            Changed();
-        }
-
+        /// <summary>Copies the whole pose at the playhead, every track's value.</summary>
         internal void Copy()
         {
-            ActionClipKey key = _editor.SelectedKeyData;
-            if (key == null)
+            ViewerClipPose pose = _editor.Pose;
+            if (pose == null)
             {
-                _editor.Setup.Say("Hold on a key to copy it.", ViewerStatusKind.Info);
+                _editor.Setup.Say("Hold the action to copy its pose.", ViewerStatusKind.Info);
                 return;
             }
 
-            _copied = key.Clone();
-            _copiedBones = _editor.EditArm.BoneNames.Count;
-            _editor.Setup.Say($"Copied the key at {key.Time:0.000} s.", ViewerStatusKind.Ok);
+            _copied = pose.ToPose();
+            _copiedBones = pose.Arm.BoneNames.Count;
+            _editor.Setup.Say($"Copied the pose at {pose.Time:0.000} s.", ViewerStatusKind.Ok);
         }
 
-        /// <summary>The copied pose onto the selected key, or a new key at the playhead.</summary>
+        /// <summary>The copied pose onto the tracks keyed at the playhead, or onto every track when none is.</summary>
         internal void Paste()
         {
-            ActionClip clip = _editor.Clip;
-            ActionClipArm arm = _editor.EditArm;
-            if (_copied == null || clip == null || _editor.Stage.Playing)
+            ViewerClipPose pose = _editor.Pose;
+            if (_copied == null || pose == null)
             {
                 return;
             }
 
-            if (_copiedBones != arm.BoneNames.Count)
+            if (_copiedBones != pose.Arm.BoneNames.Count)
             {
-                _editor.Setup.Say("That key is from an arm with other bones.", ViewerStatusKind.Error);
+                _editor.Setup.Say("That pose is from an arm with other bones.", ViewerStatusKind.Error);
                 return;
             }
 
-            _editor.PushUndo();
-            ActionClipKey key = _editor.SelectedKeyData;
-            if (key != null)
-            {
-                key.PoseFrom(_copied);
-            }
-            else
-            {
-                ActionClipKey pasted = _copied.Clone();
-                pasted.Time = _editor.Stage.Time;
-                clip.InsertKey(arm, pasted);
-            }
-
-            Changed();
+            _editor.Edits.Change("a paste", () => pose.Write(_copied));
         }
 
-        /// <summary>The selected key back to the take's pose at its moment (through the clip's time map), its ease kept.</summary>
+        /// <summary>The take's pose at the playhead (through the clip's time map) onto the tracks keyed there, or onto every track.</summary>
         internal void ResetToTake()
         {
             ActionClip clip = _editor.Clip;
-            ActionClipKey key = _editor.SelectedKeyData;
+            ViewerClipPose pose = _editor.Pose;
             HumanoidAction take = _editor.Stage.Take;
             ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
-            if (clip == null || key == null || take == null || rig == null)
+            if (clip == null || pose == null || take == null || rig == null)
             {
                 return;
             }
 
-            float takeTime = clip.HasTiming ? clip.TakeTime(key.Time) : key.Time;
-            ActionClipKey fresh = ActionClipConversion.KeyFromTake(rig, take, _editor.EditArm, takeTime, key.Time);
+            float takeTime = clip.HasTiming ? clip.TakeTime(pose.Time) : pose.Time;
+            ActionClipPose fresh = ActionClipConversion.PoseFromTake(rig, take, pose.Arm, takeTime, pose.Time);
             if (fresh == null)
             {
                 _editor.Setup.Say("The take does not hold this arm's bones.", ViewerStatusKind.Error);
                 return;
             }
 
-            _editor.PushUndo();
-            ActionClipEase ease = key.Ease;
-            key.PoseFrom(fresh);
-            key.Ease = ease;
-            Changed();
+            _editor.Edits.Change("a reset", () => pose.Write(fresh));
         }
 
-        /// <summary>Moves the selected key's wrist so the hand's hold point lands on the target's point (as shown now).</summary>
+        /// <summary>Moves the wrist at the playhead so the hand's hold point lands on the target's point (as shown now): keys PATH.</summary>
         internal void SnapToTarget()
         {
-            ActionClipKey key = _editor.SelectedKeyData;
+            ViewerClipPose pose = _editor.Pose;
             ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
-            if (key == null || rig == null || !_editor.Stage.TryGetAimPoint(out Vector3 target)
+            if (pose == null || rig == null || !_editor.Stage.TryGetAimPoint(out Vector3 target)
                 || !_editor.TryGetSide(out TwoBoneChain chain, out _, out Transform anchor))
             {
-                _editor.Setup.Say("Hold on a key with a target in front.", ViewerStatusKind.Info);
+                _editor.Setup.Say("Hold the action with a target in front.", ViewerStatusKind.Info);
                 return;
             }
 
@@ -198,18 +165,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 target += back.sqrMagnitude > 1e-6f ? back.normalized * standoff : Vector3.zero;
             }
 
-            Transform hold = _editor.EditArm.Left ? rig.HoldLeft : rig.HoldRight;
+            Transform hold = pose.Arm.Left ? rig.HoldLeft : rig.HoldRight;
             Vector3 offset = hold != null ? hold.position - chain.End.position : Vector3.zero;
             Vector3 wrist = target - offset;
-            _editor.PushUndo();
-            key.Hand = Quaternion.Inverse(anchor.rotation) * (wrist - anchor.position) / Mathf.Max(0.01f, rig.BodyScale);
-            Changed();
+            _editor.Edits.Change("a snap", () =>
+            {
+                pose.Hand = Quaternion.Inverse(anchor.rotation) * (wrist - anchor.position) / Mathf.Max(0.01f, rig.BodyScale);
+            });
         }
 
-        /// <summary>Sets the selected key's fingers to <paramref name="preset"/>: from rest, each curled toward the palm.</summary>
+        /// <summary>Sets the fingers at the playhead to <paramref name="preset"/>: from rest, each curled toward the palm.</summary>
         internal void ApplyPreset(ViewerHandPreset preset)
         {
-            if (_editor.SelectedKeyData == null)
+            if (_editor.Pose == null)
             {
                 return;
             }
@@ -222,20 +190,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _ => OpenCurl,
             };
 
-            _editor.PushUndo();
-            Shape(curl, preset == ViewerHandPreset.Open ? OpenSpread : 0f);
+            _editor.Edits.Change("a hand preset", () => Shape(curl, preset == ViewerHandPreset.Open ? OpenSpread : 0f));
         }
 
-        /// <summary>The open-ness slider was taken: the whole slide is one undo step.</summary>
-        internal void BeginOpen()
-        {
-            if (_editor.SelectedKeyData != null)
-            {
-                _editor.PushUndo();
-            }
-        }
-
-        /// <summary>The selected key's hand from a fist (0) to open (1), every finger between the two presets' curls.</summary>
+        /// <summary>
+        /// The hand at the playhead from a fist (0) to open (1), every finger between the two presets' curls. The slider calls it
+        /// inside its own edit, so a whole slide is one undo step.
+        /// </summary>
         internal void SetOpenness(float openness)
         {
             float t = Mathf.Clamp01(openness);
@@ -252,14 +213,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Shape(curl, OpenSpread * t);
         }
 
-        /// <summary>Copies the selected key's fingers (their shape, not the wrist's turn).</summary>
+        /// <summary>Copies the fingers at the playhead (their shape, not the wrist's turn).</summary>
         internal void CopyHand()
         {
-            ActionClipKey key = _editor.SelectedKeyData;
+            ViewerClipPose pose = _editor.Pose;
             Transform[][] fingers = Fingers(out bool left, out _, out _);
-            if (key == null || fingers == null)
+            if (pose == null || fingers == null)
             {
-                _editor.Setup.Say("Hold on a key to copy its hand.", ViewerStatusKind.Info);
+                _editor.Setup.Say("Hold the action to copy its hand.", ViewerStatusKind.Info);
                 return;
             }
 
@@ -268,52 +229,47 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 foreach (Transform joint in finger)
                 {
-                    int b = _editor.EditArm.IndexOf(joint.name);
-                    if (b >= 0 && b < key.Rotations.Length)
+                    if (pose.TryGetRotation(joint.name, out Quaternion rotation))
                     {
-                        _hand[joint.name] = key.Rotations[b];
+                        _hand[joint.name] = rotation;
                     }
                 }
             }
 
             _handLeft = left;
-            _editor.Setup.Say($"Copied the hand at {key.Time:0.000} s.", ViewerStatusKind.Ok);
+            _editor.Setup.Say($"Copied the hand at {pose.Time:0.000} s.", ViewerStatusKind.Ok);
         }
 
-        /// <summary>The copied hand's fingers onto the selected key, mirrored when it came off the other arm.</summary>
+        /// <summary>The copied hand's fingers onto the playhead, mirrored when it came off the other arm: keys FINGERS.</summary>
         internal void PasteHand()
         {
-            ActionClipKey key = _editor.SelectedKeyData;
+            ViewerClipPose pose = _editor.Pose;
             Transform[][] fingers = Fingers(out bool left, out _, out _);
             ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
-            if (key == null || fingers == null || rig == null || _hand.Count == 0)
+            if (pose == null || fingers == null || rig == null || _hand.Count == 0)
             {
                 return;
             }
 
-            _editor.PushUndo();
+            _editor.Edits.Change("a hand paste", () => PasteHandOnto(pose, fingers, left, rig));
+        }
+
+        private void PasteHandOnto(ViewerClipPose pose, Transform[][] fingers, bool left, ProceduralRig rig)
+        {
             foreach (Transform[] finger in fingers)
             {
                 foreach (Transform joint in finger)
                 {
-                    int b = _editor.EditArm.IndexOf(joint.name);
-                    if (b < 0 || b >= key.Rotations.Length)
-                    {
-                        continue;
-                    }
-
                     if (left == _handLeft && _hand.TryGetValue(joint.name, out Quaternion same))
                     {
-                        key.Rotations[b] = same;
+                        pose.SetRotation(joint.name, same);
                     }
                     else if (left != _handLeft && _hand.TryGetValue(ProceduralRig.MirrorName(joint.name), out Quaternion partner))
                     {
-                        key.Rotations[b] = rig.MirrorLocalRotation(joint, partner);
+                        pose.SetRotation(joint.name, rig.MirrorLocalRotation(joint, partner));
                     }
                 }
             }
-
-            Changed();
         }
 
         /// <summary>The edited arm's fingers (thumb to ring, each knuckle out), the side, the hand's axes and its bone; null fingers without.</summary>
@@ -335,14 +291,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return fingers != null && axes.IsValid ? fingers : null;
         }
 
-        /// <summary>The selected key's fingers from rest, each joint curled <paramref name="curl"/> degrees toward the palm and the knuckles spread.</summary>
+        /// <summary>The fingers at the playhead from rest, each joint curled <paramref name="curl"/> degrees toward the palm and the knuckles spread.</summary>
         private void Shape(float[][] curl, float spread)
         {
-            ActionClipKey key = _editor.SelectedKeyData;
-            ActionClipArm arm = _editor.EditArm;
+            ViewerClipPose pose = _editor.Pose;
             ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
             Transform[][] fingers = Fingers(out bool left, out HandAxes axes, out Transform hand);
-            if (key == null || rig == null || fingers == null)
+            if (pose == null || rig == null || fingers == null)
             {
                 return;
             }
@@ -377,38 +332,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                 foreach (Transform joint in joints)
                 {
-                    int b = arm.IndexOf(joint.name);
-                    if (b >= 0 && b < key.Rotations.Length)
-                    {
-                        key.Rotations[b] = joint.localRotation;
-                    }
+                    pose.SetRotation(joint.name, joint.localRotation);
                 }
             }
-
-            Changed();
         }
 
-        /// <summary>A finger's bend spring was grabbed: the whole bend is one undo step.</summary>
-        internal void BeginCurl()
-        {
-            if (_editor.SelectedKeyData != null)
-            {
-                _editor.PushUndo();
-            }
-        }
-
-        /// <summary>Bends finger <paramref name="finger"/> (thumb 0 to pinky 4) on the selected key, each joint by <paramref name="degrees"/>, toward the palm.</summary>
+        /// <summary>Bends finger <paramref name="finger"/> (thumb 0 to pinky 4) at the playhead, each joint by <paramref name="degrees"/>, toward the palm: keys FINGERS.</summary>
         internal void CurlFinger(int finger, float degrees)
         {
-            ActionClipKey key = _editor.SelectedKeyData;
-            ActionClipArm arm = _editor.EditArm;
+            ViewerClipPose pose = _editor.Pose;
             ProceduralRig rig = _editor.Body != null ? _editor.Body.Rig : null;
-            if (key == null || rig == null || Mathf.Abs(degrees) < 1e-4f)
+            if (pose == null || rig == null || Mathf.Abs(degrees) < 1e-4f)
             {
                 return;
             }
 
-            bool left = arm.Left;
+            bool left = pose.Arm.Left;
             HandAxes axes = left ? rig.HandAxesLeft : rig.HandAxesRight;
             Transform hand = left ? rig.ArmLeft.End : rig.ArmRight.End;
             Transform[] joints = new Transform[3];
@@ -421,13 +360,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             }
 
-            // The joints as the key has them, then each bent about the line across the finger.
+            // The joints as the clip has them here, then each bent about the line across the finger.
             foreach (Transform joint in joints)
             {
-                int b = arm.IndexOf(joint.name);
-                if (b >= 0 && b < key.Rotations.Length)
+                if (pose.TryGetRotation(joint.name, out Quaternion rotation))
                 {
-                    joint.localRotation = key.Rotations[b];
+                    joint.localRotation = rotation;
                 }
             }
 
@@ -441,20 +379,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             foreach (Transform joint in joints)
             {
                 joint.rotation = Quaternion.AngleAxis(degrees, axis) * joint.rotation;
-                int b = arm.IndexOf(joint.name);
-                if (b >= 0 && b < key.Rotations.Length)
-                {
-                    key.Rotations[b] = joint.localRotation;
-                }
+                pose.SetRotation(joint.name, joint.localRotation);
             }
-
-            Changed();
-        }
-
-        private void Changed()
-        {
-            _editor.Clip?.Touch();
-            _editor.Edited();
         }
     }
 }

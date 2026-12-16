@@ -5,9 +5,9 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// An <see cref="ActionClip"/> ready to play on one body (mirrored for the other hand): each arm's keys as smooth curves
-    /// (<see cref="ActionCurve"/>, its hips channels carrying the wrist as a swing about the shoulder, <see cref="ActionClipArc"/>,
-    /// a second curve the elbow) and the arm's bones on the rig.
+    /// An <see cref="ActionClip"/> ready to play on one body (mirrored for the other hand): each arm's tracks as smooth curves
+    /// (<see cref="ActionCurve"/>; PATH's and ELBOW's hips channels carry their point as a swing about the shoulder,
+    /// <see cref="ActionClipArc"/>), each eased by its own keys, and the arm's bones on the rig.
     /// <see cref="Pose"/> writes the arm: the shoulder's, hand's and fingers' turns, then the upper arm and forearm solved onto
     /// the wrist, bending toward the elbow point. Made again when the clip is edited (<see cref="ActionClip.Version"/>).
     /// </summary>
@@ -15,18 +15,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         private static readonly Quaternion[] NoRotations = Array.Empty<Quaternion>();
 
+        /// <summary>One track's curve: its keys' times, how each eases on to the next (and a custom ease's handles), and its bones (indices into the arm's).</summary>
+        internal sealed class Track
+        {
+            public ActionCurve Curve;
+            public float[] Times;
+            public ActionClipEase[] Eases;
+            public Vector4[] Handles;
+            public int[] Bones;
+            public Quaternion[] Rotations;
+        }
+
         internal sealed class Arm
         {
             public TwoBoneChain Chain;
             /// <summary>The bone the arm hangs from: the frame the wrist and elbow are kept in.</summary>
             public Transform Anchor;
-            /// <summary>The bones the keys turn (null where the rig has none), in the clip arm's order.</summary>
+            /// <summary>The bones the turn tracks turn (null where the rig has none), in the clip arm's order.</summary>
             public Transform[] Bones;
-            public ActionCurve Curve;
-            public ActionCurve Elbow;
-            /// <summary>The keys' times and how each moves on to the next (<see cref="ActionClipEasing"/>).</summary>
-            public float[] Times;
-            public ActionClipEase[] Eases;
+            public Track Path;
+            public Track Elbow;
+            public Track[] Turns;
+            /// <summary>Every bone's turn at the last sample, in <see cref="Bones"/> order.</summary>
             public Quaternion[] Scratch;
             public Vector3 Pivot;
             public Vector3 Reach;
@@ -42,13 +52,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool Mirrored;
         public Arm[] Arms;
 
-        /// <summary><paramref name="clip"/> on <paramref name="rig"/>, mirrored when <paramref name="mirrored"/>; null when an arm has fewer than two keys.</summary>
+        /// <summary><paramref name="clip"/> on <paramref name="rig"/>, mirrored when <paramref name="mirrored"/>; null when an arm cannot play (a track without keys).</summary>
         public static PreparedClip Prepare(ProceduralRig rig, Transform[] upper, ActionClip clip, bool mirrored)
         {
             List<Arm> arms = new();
             foreach (ActionClipArm source in clip.Arms)
             {
-                if (source.Keys.Count < 2)
+                if (!source.Playable)
                 {
                     return null;
                 }
@@ -75,36 +85,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     rig.MirrorInBone(anchor, ref reach, ref unused);
                 }
 
-                int keys = source.Keys.Count;
-                float[] times = new float[keys];
-                ActionClipEase[] eases = new ActionClipEase[keys];
-                HumanoidKeyPose[] poses = new HumanoidKeyPose[keys];
-                HumanoidKeyPose[] elbows = new HumanoidKeyPose[keys];
-                for (int k = 0; k < keys; k++)
+                Track path = null;
+                Track elbow = null;
+                List<Track> turns = new();
+                foreach (ActionClipTrack track in source.Tracks)
                 {
-                    ActionClipKey key = source.Keys[k];
-                    times[k] = key.Time;
-                    eases[k] = key.Ease;
-                    Quaternion[] rotations = new Quaternion[count];
-                    Vector3 hand = key.Hand;
-                    Vector3 elbow = key.Elbow;
-                    for (int b = 0; b < count; b++)
+                    Track prepared = track.HoldsPoint
+                        ? PointTrack(rig, anchor, track, pivot, reach, mirrored, clip.Name)
+                        : TurnTrack(rig, bones, names, track, mirrored, clip.Name);
+                    switch (track.Channel)
                     {
-                        Quaternion rotation = b < key.Rotations.Length ? key.Rotations[b] : Quaternion.identity;
-                        rotations[b] = mirrored && bones[b] != null ? rig.MirrorLocalRotation(bones[b], rotation) : rotation;
+                        case ActionClipChannel.Path:
+                            path = prepared;
+                            break;
+                        case ActionClipChannel.Elbow:
+                            elbow = prepared;
+                            break;
+                        default:
+                            turns.Add(prepared);
+                            break;
                     }
-
-                    if (mirrored)
-                    {
-                        Quaternion unused = Quaternion.identity;
-                        rig.MirrorInBone(anchor, ref hand, ref unused);
-                        rig.MirrorInBone(anchor, ref elbow, ref unused);
-                    }
-
-                    ActionClipArc.Encode(hand, pivot, reach, out Quaternion handTurn, out float handDistance);
-                    ActionClipArc.Encode(elbow, pivot, reach, out Quaternion elbowTurn, out float elbowDistance);
-                    poses[k] = new HumanoidKeyPose(clip.Name, new Vector3(handDistance, 0f, 0f), handTurn, names, rotations);
-                    elbows[k] = new HumanoidKeyPose(clip.Name, new Vector3(elbowDistance, 0f, 0f), elbowTurn, Array.Empty<string>(), NoRotations);
                 }
 
                 List<Transform> moved = new(bones);
@@ -117,16 +117,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     upperIndex[i] = Array.IndexOf(upper, moved[i]);
                 }
 
+                Quaternion[] scratch = new Quaternion[count];
+                for (int b = 0; b < count; b++)
+                {
+                    scratch[b] = bones[b] != null ? bones[b].localRotation : Quaternion.identity;
+                }
+
                 arms.Add(new Arm
                 {
                     Chain = chain,
                     Anchor = anchor,
                     Bones = bones,
-                    Curve = new ActionCurve(times, poses),
-                    Elbow = new ActionCurve(times, elbows),
-                    Times = times,
-                    Eases = eases,
-                    Scratch = new Quaternion[count],
+                    Path = path,
+                    Elbow = elbow,
+                    Turns = turns.ToArray(),
+                    Scratch = scratch,
                     Pivot = pivot,
                     Reach = reach,
                     Moved = moved.ToArray(),
@@ -136,6 +141,84 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return new PreparedClip { Source = clip, Version = clip.Version, Mirrored = mirrored, Arms = arms.ToArray() };
+        }
+
+        /// <summary>PATH or ELBOW: each key's point as a swing about the shoulder, in the hips channels.</summary>
+        private static Track PointTrack(ProceduralRig rig, Transform anchor, ActionClipTrack track, Vector3 pivot, Vector3 reach, bool mirrored, string name)
+        {
+            int keys = track.Keys.Count;
+            Track prepared = NewTrack(track, Array.Empty<int>());
+            HumanoidKeyPose[] poses = new HumanoidKeyPose[keys];
+            for (int k = 0; k < keys; k++)
+            {
+                Vector3 point = track.Keys[k].Point;
+                if (mirrored)
+                {
+                    Quaternion unused = Quaternion.identity;
+                    rig.MirrorInBone(anchor, ref point, ref unused);
+                }
+
+                ActionClipArc.Encode(point, pivot, reach, out Quaternion turn, out float distance);
+                poses[k] = new HumanoidKeyPose(name, new Vector3(distance, 0f, 0f), turn, Array.Empty<string>(), NoRotations);
+            }
+
+            prepared.Curve = new ActionCurve(prepared.Times, poses);
+            return prepared;
+        }
+
+        /// <summary>A turn track: each key's bones' turns (mirrored onto the other side's bones when <paramref name="mirrored"/>).</summary>
+        private static Track TurnTrack(ProceduralRig rig, Transform[] bones, string[] names, ActionClipTrack track, bool mirrored, string name)
+        {
+            int count = track.Bones.Count;
+            int[] armBones = new int[count];
+            string[] trackNames = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                armBones[i] = track.Bones[i];
+                trackNames[i] = names[armBones[i]];
+            }
+
+            int keys = track.Keys.Count;
+            Track prepared = NewTrack(track, armBones);
+            HumanoidKeyPose[] poses = new HumanoidKeyPose[keys];
+            for (int k = 0; k < keys; k++)
+            {
+                ActionClipKey key = track.Keys[k];
+                Quaternion[] rotations = new Quaternion[count];
+                for (int i = 0; i < count; i++)
+                {
+                    Quaternion rotation = i < key.Rotations.Length ? key.Rotations[i] : Quaternion.identity;
+                    Transform bone = bones[armBones[i]];
+                    rotations[i] = mirrored && bone != null ? rig.MirrorLocalRotation(bone, rotation) : rotation;
+                }
+
+                poses[k] = new HumanoidKeyPose(name, Vector3.zero, Quaternion.identity, trackNames, rotations);
+            }
+
+            prepared.Curve = new ActionCurve(prepared.Times, poses);
+            return prepared;
+        }
+
+        private static Track NewTrack(ActionClipTrack track, int[] bones)
+        {
+            int keys = track.Keys.Count;
+            Track prepared = new()
+            {
+                Times = new float[keys],
+                Eases = new ActionClipEase[keys],
+                Handles = new Vector4[keys],
+                Bones = bones,
+                Rotations = new Quaternion[bones.Length],
+            };
+
+            for (int k = 0; k < keys; k++)
+            {
+                prepared.Times[k] = track.Keys[k].Time;
+                prepared.Eases[k] = track.Keys[k].Ease;
+                prepared.Handles[k] = track.Keys[k].Handles;
+            }
+
+            return prepared;
         }
 
         /// <summary>Keeps the moved bones' turns as they are now (the stance), for blending against.</summary>
@@ -180,17 +263,28 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private static void Sample(Arm arm, float time, out Vector3 hand, out Vector3 elbow)
         {
-            time = Eased(arm, time);
-            arm.Curve.Evaluate(time, arm.Scratch, out Vector3 handDistance, out Quaternion handTurn);
-            arm.Elbow.Evaluate(time, NoRotations, out Vector3 elbowDistance, out Quaternion elbowTurn);
-            hand = ActionClipArc.Decode(handTurn, handDistance.x, arm.Pivot, arm.Reach);
-            elbow = ActionClipArc.Decode(elbowTurn, elbowDistance.x, arm.Pivot, arm.Reach);
+            hand = SamplePoint(arm.Path, time, arm);
+            elbow = SamplePoint(arm.Elbow, time, arm);
+            foreach (Track turn in arm.Turns)
+            {
+                turn.Curve.Evaluate(Eased(turn, time), turn.Rotations, out _, out _);
+                for (int i = 0; i < turn.Bones.Length; i++)
+                {
+                    arm.Scratch[turn.Bones[i]] = turn.Rotations[i];
+                }
+            }
         }
 
-        /// <summary>The time on the smooth curve shown at <paramref name="time"/>: each stretch between keys run by its first key's ease.</summary>
-        private static float Eased(Arm arm, float time)
+        private static Vector3 SamplePoint(Track track, float time, Arm arm)
         {
-            float[] times = arm.Times;
+            track.Curve.Evaluate(Eased(track, time), NoRotations, out Vector3 distance, out Quaternion turn);
+            return ActionClipArc.Decode(turn, distance.x, arm.Pivot, arm.Reach);
+        }
+
+        /// <summary>The time on the track's smooth curve shown at <paramref name="time"/>: each stretch between keys run by its first key's ease.</summary>
+        private static float Eased(Track track, float time)
+        {
+            float[] times = track.Times;
             int last = times.Length - 1;
             if (last < 1 || time <= times[0] || time >= times[last])
             {
@@ -204,7 +298,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             float span = times[i + 1] - times[i];
-            return span > 1e-6f ? times[i] + (ActionClipEasing.Apply(arm.Eases[i], (time - times[i]) / span) * span) : time;
+            return span > 1e-6f ? times[i] + (ActionClipEasing.Apply(track.Eases[i], track.Handles[i], (time - times[i]) / span) * span) : time;
         }
     }
 }

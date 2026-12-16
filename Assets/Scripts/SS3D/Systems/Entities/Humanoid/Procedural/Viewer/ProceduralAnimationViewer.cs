@@ -253,6 +253,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             Time.timeScale = 1f;
             _poseStore?.Dispose();
+            // The action clips being edited stop playing in place of the saved ones (the library asset outlives Play mode).
+            HoldSetup?.Actions.Editor.Edits.Shutdown();
         }
 
         private void Update()

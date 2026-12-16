@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,16 +16,34 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private List<HumanoidAction> _actions = new();
         [SerializeField] private List<ActionClip> _clips = new();
 
+        // Clips the procedural viewer is editing, played in place of the saved ones (null: the take's arms) and never saved.
+        [NonSerialized] private Dictionary<string, ActionClip> _previews;
+
         public IReadOnlyList<HumanoidAction> Actions => _actions;
 
         public IReadOnlyList<ActionClip> Clips => _clips;
 
-        /// <summary>The clip played over the take named <paramref name="actionName"/>, when it has one with keys.</summary>
+        /// <summary>
+        /// The clip played over the take named <paramref name="actionName"/>, when it has one with keys: the one being edited in the
+        /// viewer (<see cref="Preview"/>) while there is one, else the saved one.
+        /// </summary>
         public bool TryGetClip(string actionName, out ActionClip clip)
+        {
+            if (_previews != null && actionName != null && _previews.TryGetValue(actionName, out ActionClip preview))
+            {
+                clip = Playable(preview) ? preview : null;
+                return clip != null;
+            }
+
+            return TryGetSavedClip(actionName, out clip);
+        }
+
+        /// <summary>The saved clip of the take named <paramref name="actionName"/>, whatever is being edited.</summary>
+        public bool TryGetSavedClip(string actionName, out ActionClip clip)
         {
             foreach (ActionClip candidate in _clips)
             {
-                if (candidate != null && candidate.Name == actionName && candidate.Arm != null && candidate.Arm.Keys.Count >= 2)
+                if (candidate != null && candidate.Name == actionName && Playable(candidate))
                 {
                     clip = candidate;
                     return true;
@@ -34,6 +53,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             clip = null;
             return false;
         }
+
+        /// <summary>
+        /// Plays <paramref name="clip"/> for <paramref name="actionName"/> in place of the saved clip (null: the take's arms) until
+        /// <see cref="EndPreviews"/>. In memory only: saving the asset keeps the saved clips, so an edit reaches it only through
+        /// <see cref="SetClip"/>.
+        /// </summary>
+        public void Preview(string actionName, ActionClip clip)
+        {
+            _previews ??= new Dictionary<string, ActionClip>();
+            _previews[actionName] = clip;
+        }
+
+        /// <summary>Every clip plays as saved again.</summary>
+        public void EndPreviews() => _previews?.Clear();
+
+        private static bool Playable(ActionClip clip) => clip != null && clip.Arm != null && clip.Arm.Playable;
 
         /// <summary>Replaces the clip of the same name, or adds it.</summary>
         public void SetClip(ActionClip clip)

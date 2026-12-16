@@ -270,16 +270,16 @@
     border-color: var(--ih-tint);
 }
 
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
+/* ── Buttons: a 1 px edge, the panels' 2 px is too heavy at this size ──────── */
 .ih-btn {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11px;
+    font-size: 10px;
     color: var(--ui-text);
     -unity-text-align: middle-center;
-    padding: 3px 8px;
+    padding: 1px 6px;
     margin: 0;
     background-color: var(--ui-editor-button);
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: var(--ui-editor-cell-edge);
     border-radius: var(--ui-cell-radius);
     white-space: nowrap;
@@ -298,13 +298,13 @@
 
 .ih-btn--small {
     font-size: 10px;
-    padding: 2px 6px;
+    padding: 0 5px;
 }
 
 .ih-btn--bar {
     align-self: flex-end;
-    margin-left: 6px;
-    padding: 4px 10px;
+    margin-left: 5px;
+    padding: 2px 8px;
 }
 
 .ih-btn--wide {
@@ -448,7 +448,7 @@
     height: 15px;
     padding: 0 5px 0 4px;
     margin: 0 3px 3px 0;
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     background-color: rgba(255, 255, 255, 0.04);
@@ -628,7 +628,7 @@
     font-size: 8px;
     padding: 1px 6px;
     margin: 0 3px 2px 0;
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: rgba(255, 255, 255, 0.2);
     border-radius: 9px;
     color: var(--ui-text-dim);
@@ -830,6 +830,18 @@
 
 .ih-num--z > .unity-base-field__label {
     color: rgb(86, 178, 255);
+}
+
+/* A number's letter or caption drags sideways to scrub it (ViewerScrub): lit under the pointer and while scrubbing */
+.ih-scrub:hover,
+.ih-scrub.is-scrubbing {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+}
+
+.ih-act-setting__label.ih-scrub:hover,
+.ih-act-setting__label.is-scrubbing {
+    color: var(--ui-text);
 }
 
 /* ── Editor: hand pose ───────────────────────────────────────────────────── */
@@ -1455,10 +1467,13 @@
 }
 
 /* ── Timeline: docked under the view in the Actions mode ─────────────────── */
+/* The timeline: the window's whole width, flush to its bottom, no edge (the root's padding undone) */
 .ih-timeline {
     align-self: stretch;
-    margin-top: 4px;
-    padding: 4px 8px 6px 8px;
+    margin: 4px -10px -8px -10px;
+    padding: 4px 10px 6px 10px;
+    border-width: 0;
+    border-radius: 0;
 }
 
 .ih-tl__head {
@@ -1828,7 +1843,7 @@
     color: var(--ih-tint);
 }
 
-/* The take's keys are shown only; a clip's are pressed and dragged, the one under the playhead white */
+/* The take's keys are shown only; a clip's are picked (white) and dragged, the picked track's key under the playhead ringed */
 .ih-tl__key--take {
     opacity: 0.45;
 }
@@ -1841,34 +1856,207 @@
     margin-left: -5px;
 }
 
-/* The SPEED row: a stretch of keys dragged out (outlined) or picked (filled), its keys ringed */
-.ih-tl__span--range {
-    top: 1px;
-    height: 16px;
-    border-radius: 3px;
-    background-color: rgba(115, 230, 255, 0.35);
-    border-width: 1px;
-    border-color: rgb(115, 230, 255);
-    justify-content: center;
+.ih-tl__key.is-current {
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
 }
 
-.ih-tl__span--range.is-dragging {
+/* The picked keys' frame over the key rows, a grip at each end that scales them; cyan when they are whole moments (STRETCH TIME) */
+.ih-tl__sel {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.45);
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.ih-tl__sel.is-whole {
+    border-color: rgba(115, 230, 255, 0.85);
+    background-color: rgba(115, 230, 255, 0.07);
+}
+
+.ih-tl__sel-grip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: rgba(255, 255, 255, 0.6);
+}
+
+.ih-tl__sel.is-whole > .ih-tl__sel-grip {
+    background-color: rgb(115, 230, 255);
+}
+
+.ih-tl__sel-grip--from {
+    left: -2px;
+}
+
+.ih-tl__sel-grip--to {
+    right: -2px;
+}
+
+/* A box being dragged over the key rows, and a move's or scale's readout above them */
+.ih-tl__box {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(115, 230, 255, 0.9);
     background-color: rgba(115, 230, 255, 0.12);
 }
 
-.ih-tl__range-label {
+.ih-tl__sel-readout,
+.ih-tl__timing-readout {
+    position: absolute;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
     font-size: 9px;
     color: rgb(225, 250, 255);
+    background-color: rgba(8, 12, 18, 0.92);
+    border-radius: 2px;
     margin: 0;
-    padding: 0;
-    -unity-text-align: middle-center;
+    padding: 0 3px;
     white-space: nowrap;
 }
 
-.ih-tl__key.is-ranged {
-    border-width: 2px;
-    border-color: rgb(115, 230, 255);
+.ih-tl__timing-readout {
+    top: 2px;
+    right: 4px;
+}
+
+/* The CURVES lane: the picked keys' timing on to their next, each in its track's colour */
+.ih-tl__row--timing,
+.ih-tl__label--timing {
+    height: 56px;
+}
+
+.ih-tl__label--timing {
+    -unity-text-align: upper-left;
+    padding-top: 3px;
+}
+
+.ih-tl__timing-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 8px;
+    color: var(--ui-text-faint);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+/* A key's right-click menu: the picked keys' curve and DELETE */
+.ih-tl__menu {
+    position: absolute;
+    width: 96px;
+    padding: 3px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+    background-color: rgba(12, 16, 22, 0.97);
+}
+
+.ih-tl__menu > .ih-cap {
+    margin: 0 0 2px 2px;
+}
+
+.ih-tl__menu-item {
+    margin: 0 0 1px 0;
+    padding: 2px 6px;
+    font-size: 9px;
+    -unity-text-align: middle-left;
+}
+
+.ih-tl__menu-item.is-on {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--ui-text-dim);
+}
+
+.ih-hue-pick {
+    --ih-hue: rgb(115, 230, 255);
+    --ih-hue-soft: rgba(115, 230, 255, 0.26);
+    --ih-hue-faint: rgba(115, 230, 255, 0.1);
+    --ih-hue-edge: rgba(115, 230, 255, 0.55);
+    --ih-tint: rgb(115, 230, 255);
+}
+
+/* A track's row under KEYS: thinner, its keys smaller, the picked track's row lit */
+.ih-tl__row--track,
+.ih-tl__label--track {
+    height: 12px;
+    margin: 0 0 1px 0;
+}
+
+.ih-tl__label--track {
+    font-size: 8px;
+    padding-left: 6px;
+}
+
+.ih-tl__row--track.is-picked {
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-tl__label--track.is-picked {
+    border-left-width: 2px;
+    border-color: var(--ih-hue);
+    padding-left: 4px;
+}
+
+.ih-tl__key--track {
+    top: 3px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+}
+
+.ih-tl__key--track.is-selected {
+    top: 2px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+}
+
+.ih-hue-trk-path {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+}
+
+.ih-hue-trk-elbow {
+    --ih-hue: rgb(72, 210, 232);
+    --ih-hue-soft: rgba(72, 210, 232, 0.26);
+    --ih-hue-faint: rgba(72, 210, 232, 0.1);
+    --ih-hue-edge: rgba(72, 210, 232, 0.55);
+}
+
+.ih-hue-trk-hand {
+    --ih-hue: rgb(190, 130, 255);
+    --ih-hue-soft: rgba(190, 130, 255, 0.26);
+    --ih-hue-faint: rgba(190, 130, 255, 0.1);
+    --ih-hue-edge: rgba(190, 130, 255, 0.55);
+}
+
+.ih-hue-trk-fingers {
+    --ih-hue: rgb(255, 120, 190);
+    --ih-hue-soft: rgba(255, 120, 190, 0.26);
+    --ih-hue-faint: rgba(255, 120, 190, 0.1);
+    --ih-hue-edge: rgba(255, 120, 190, 0.55);
+}
+
+.ih-hue-trk-shoulder {
+    --ih-hue: rgb(120, 220, 140);
+    --ih-hue-soft: rgba(120, 220, 140, 0.26);
+    --ih-hue-faint: rgba(120, 220, 140, 0.1);
+    --ih-hue-edge: rgba(120, 220, 140, 0.55);
+}
+
+.ih-hue-trk-torso {
+    --ih-hue: rgb(255, 140, 90);
+    --ih-hue-soft: rgba(255, 140, 90, 0.26);
+    --ih-hue-faint: rgba(255, 140, 90, 0.1);
+    --ih-hue-edge: rgba(255, 140, 90, 0.55);
 }
 
 /* A clip's marks drag: a wider grip */

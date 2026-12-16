@@ -6,11 +6,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// Makes an <see cref="ActionClip"/> from a captured take: the take is played on the rig at every frame, and each frame's
-    /// wrist, elbow and arm turns are read into a key (the hand's turn worked out after the arm is solved, so the solved arm
+    /// wrist, elbow and arm turns are read into a pose (the hand's turn worked out after the arm is solved, so the solved arm
     /// holds the hand as the take does). The fewest keys are kept that hold the wrist within <see cref="PositionTolerance"/>, the
     /// elbow within twice that, the shoulder's and hand's turns within <see cref="AngleTolerance"/> and the fingers' within
     /// <see cref="FingerAngleTolerance"/> of the take (a fist closing in a frame needs no key for every joint): its marks and the
-    /// start of its blend-out are always keys. Writes the rig; the body poses itself again on its next frame.
+    /// start of its blend-out are always keys. Every track is keyed at the poses kept (<see cref="ActionClipArm.FromPoses"/>). Writes the rig; the body poses itself again on its next frame.
     /// </summary>
     internal static class ActionClipConversion
     {
@@ -38,47 +38,47 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public static ActionClipArm ConvertArm(ProceduralRig rig, HumanoidAction take, bool left, bool withBody)
         {
-            List<ActionClipKey> samples = Sample(rig, take, left, withBody, SampleTimes(take), out string[] boneNames, out Vector3 pivot);
+            List<ActionClipPose> samples = Sample(rig, take, left, withBody, SampleTimes(take), out string[] boneNames, out Vector3 pivot);
             Vector3 reach = Vector3.zero;
-            foreach (ActionClipKey sample in samples)
+            foreach (ActionClipPose sample in samples)
             {
                 reach += sample.Hand - pivot;
             }
 
             reach = reach.sqrMagnitude > 1e-8f ? reach.normalized : Vector3.forward;
             List<int> chosen = Reduce(take, samples, boneNames, pivot, reach);
-            List<ActionClipKey> keys = new(chosen.Count);
+            List<ActionClipPose> poses = new(chosen.Count);
             foreach (int index in chosen)
             {
-                keys.Add(samples[index].Clone());
+                poses.Add(samples[index].Clone());
             }
 
-            return new ActionClipArm(left, boneNames, keys, pivot, reach);
+            return ActionClipArm.FromPoses(left, boneNames, poses, pivot, reach);
         }
 
         /// <summary>
-        /// <paramref name="arm"/>'s pose in the take at <paramref name="takeTime"/> as a key (its bones, at <paramref name="clipTime"/>): a key
+        /// <paramref name="arm"/>'s pose in the take at <paramref name="takeTime"/> (its bones, at <paramref name="clipTime"/>): keys
         /// put back to the take. Null when the arm holds a bone the take does not.
         /// </summary>
-        public static ActionClipKey KeyFromTake(ProceduralRig rig, HumanoidAction take, ActionClipArm arm, float takeTime, float clipTime)
+        public static ActionClipPose PoseFromTake(ProceduralRig rig, HumanoidAction take, ActionClipArm arm, float takeTime, float clipTime)
         {
             bool withBody = arm.IndexOf(rig.Spine != null ? rig.Spine.name : string.Empty) >= 0;
-            List<ActionClipKey> one = Sample(rig, take, arm.Left, withBody, new List<float> { takeTime }, out string[] names, out _);
+            List<ActionClipPose> one = Sample(rig, take, arm.Left, withBody, new List<float> { takeTime }, out string[] names, out _);
             if (one.Count == 0 || names.Length != arm.BoneNames.Count)
             {
                 return null;
             }
 
-            ActionClipKey key = one[0];
-            key.Time = clipTime;
-            return key;
+            ActionClipPose pose = one[0];
+            pose.Time = clipTime;
+            return pose;
         }
 
         /// <summary>
-        /// The take at each of <paramref name="times"/> as a key; <paramref name="pivot"/> the shoulder joint's mean place. The bones are
+        /// The take at each of <paramref name="times"/> as a whole-arm pose; <paramref name="pivot"/> the shoulder joint's mean place. The bones are
         /// the arm's but its upper arm and forearm, then the spine and chest when <paramref name="withBody"/>.
         /// </summary>
-        internal static List<ActionClipKey> Sample(ProceduralRig rig, HumanoidAction take, bool left, bool withBody, List<float> times,
+        internal static List<ActionClipPose> Sample(ProceduralRig rig, HumanoidAction take, bool left, bool withBody, List<float> times,
             out string[] boneNames, out Vector3 pivot)
         {
             TwoBoneChain chain = left ? rig.ArmLeft : rig.ArmRight;
@@ -105,7 +105,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             int handIndex = bones.IndexOf(hand);
             ActionCurve curve = new(take.KeyTimes(), take.KeyPoses);
             float scale = rig.BodyScale;
-            List<ActionClipKey> samples = new();
+            List<ActionClipPose> samples = new();
             pivot = Vector3.zero;
             foreach (float time in times)
             {
@@ -128,7 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 Quaternion toAnchor = Quaternion.Inverse(anchor.rotation);
                 pivot += toAnchor * (chain.Upper.position - anchor.position) / scale;
-                samples.Add(new ActionClipKey
+                samples.Add(new ActionClipPose
                 {
                     Time = time,
                     Hand = toAnchor * (wrist - anchor.position) / scale,
@@ -170,7 +170,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The indices of the samples kept: the ends, the marks, the blend-out start, then the worst-held until all are held.</summary>
-        internal static List<int> Reduce(HumanoidAction take, List<ActionClipKey> samples, string[] boneNames, Vector3 pivot, Vector3 reach)
+        internal static List<int> Reduce(HumanoidAction take, List<ActionClipPose> samples, string[] boneNames, Vector3 pivot, Vector3 reach)
         {
             SortedSet<int> chosen = new() { 0, samples.Count - 1 };
             List<float> pinned = new() { take.BlendOutStart };
@@ -200,7 +200,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>The sample the chosen keys hold least well, and how badly (1 is at the tolerance).</summary>
-        internal static (int Index, float Error) WorstHeld(List<ActionClipKey> samples, List<int> keys, string[] boneNames, Vector3 pivot, Vector3 reach)
+        internal static (int Index, float Error) WorstHeld(List<ActionClipPose> samples, List<int> keys, string[] boneNames, Vector3 pivot, Vector3 reach)
         {
             ActionCurve curve = CurveOf(samples, keys, boneNames, pivot, reach, out ActionCurve elbows);
             Quaternion[] rotations = new Quaternion[boneNames.Length];
@@ -208,7 +208,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float worstError = 0f;
             for (int i = 0; i < samples.Count; i++)
             {
-                ActionClipKey sample = samples[i];
+                ActionClipPose sample = samples[i];
                 curve.Evaluate(sample.Time, rotations, out Vector3 handDistance, out Quaternion handTurn);
                 elbows.Evaluate(sample.Time, Array.Empty<Quaternion>(), out Vector3 elbowDistance, out Quaternion elbowTurn);
                 Vector3 hand = ActionClipArc.Decode(handTurn, handDistance.x, pivot, reach);
@@ -217,7 +217,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     Vector3.Distance(elbow, sample.Elbow) / (PositionTolerance * 2f));
                 for (int b = 0; b < rotations.Length; b++)
                 {
-                    float tolerance = boneNames[b].StartsWith("c_", StringComparison.Ordinal) ? FingerAngleTolerance : AngleTolerance;
+                    float tolerance = HumanoidBoneNames.IsFingerJoint(boneNames[b]) ? FingerAngleTolerance : AngleTolerance;
                     error = Mathf.Max(error, Quaternion.Angle(rotations[b], sample.Rotations[b]) / tolerance);
                 }
 
@@ -231,7 +231,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return (worst, worstError);
         }
 
-        private static ActionCurve CurveOf(List<ActionClipKey> samples, List<int> keys, string[] boneNames, Vector3 pivot, Vector3 reach,
+        private static ActionCurve CurveOf(List<ActionClipPose> samples, List<int> keys, string[] boneNames, Vector3 pivot, Vector3 reach,
             out ActionCurve elbows)
         {
             float[] times = new float[keys.Count];
@@ -239,7 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             HumanoidKeyPose[] elbowPoses = new HumanoidKeyPose[keys.Count];
             for (int k = 0; k < keys.Count; k++)
             {
-                ActionClipKey key = samples[keys[k]];
+                ActionClipPose key = samples[keys[k]];
                 times[k] = key.Time;
                 ActionClipArc.Encode(key.Hand, pivot, reach, out Quaternion handTurn, out float handDistance);
                 ActionClipArc.Encode(key.Elbow, pivot, reach, out Quaternion elbowTurn, out float elbowDistance);
@@ -252,7 +252,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return new ActionCurve(times, poses);
         }
 
-        private static int Nearest(List<ActionClipKey> samples, float time)
+        private static int Nearest(List<ActionClipPose> samples, float time)
         {
             int best = 0;
             for (int i = 1; i < samples.Count; i++)

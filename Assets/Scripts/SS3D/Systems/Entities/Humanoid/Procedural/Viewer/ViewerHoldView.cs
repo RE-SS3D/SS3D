@@ -52,6 +52,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup = setup;
             _viewer = viewer;
             _refreshers = _ui.Refreshers;
+            // A number's scrub is one undo step of what the mode edits (the Actions mode's clip numbers name their own edit).
+            ViewerScrubEdit holds = ViewerScrubEdit.Steps(() => setup.History.Hold(), () => setup.History.Release(), () =>
+            {
+                bool held = setup.History.TryCancelHold(out ViewerHoldSnapshot before);
+                if (before != null)
+                {
+                    setup.Restore(before);
+                }
+
+                return held;
+            });
+            ViewerScrubEdit seats = ViewerScrubEdit.Steps(() => setup.Seats.HoldSteps(), () => setup.Seats.ReleaseSteps());
+            _ui.ScrubEdits = () => setup.Tab == ViewerHoldTab.Objects ? seats : setup.Mode == ViewerMode.ItemHolds ? holds : null;
             _editor = new ViewerHoldEditorPanel(setup, _ui);
             _actionPanels = new ViewerActionPanels(setup, _ui);
         }
@@ -486,14 +499,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void BuildHint(VisualElement root)
         {
+            // Not in the Actions mode: its keys are listed under its actions, and the timeline takes the bottom.
             VisualElement hint = El(root, "ih-plate", "ih-hint");
             Label text = Txt(hint, string.Empty, "ih-hint__text");
             _refreshers.Add(() =>
             {
+                SetShown(hint, !_setup.ActionsMode);
                 string line = _setup.ActionsMode
-                    ? _setup.Actions.Editor.Clip == null
-                        ? "DRAG THE TIMELINE TO HOLD A MOMENT  ·  SPACE PLAYS OR HOLDS  ·  LEFT RIGHT STEP A FRAME  ·  UP DOWN PICK  ·  H HIDES"
-                        : "DRAG A YELLOW CROSS TO MOVE A KEY  ·  CLICK A DOT TO PICK A BONE  ·  W MOVE  E TURN  X AXES  ·  [ ] KEYS  K ADD  ·  CTRL+Z  CTRL+S"
+                    ? string.Empty
                     : !_setup.Gizmos.Shown
                     ? "GIZMOS HIDDEN: NOTHING CAN BE DRAGGED  ·  Q OR GIZMOS SHOWS THEM  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Objects
