@@ -24,7 +24,12 @@ A reagent record: name, category (medicinal, toxic, industrial/precursor, cataly
 
 ## 3. Containers and transfer
 
-Beakers, bottles, syringes, patches, and pill casings are the physical vessels reagents live in — each with a capacity, holding one mixed volume of reagents rather than segregated compartments. Moving reagent between two containers, or dosing a patch/pill from a beaker, is a plain interaction: drag one container onto another, or hold it and use it on a target.
+Beakers, bottles, syringes, patches, and pill casings are the physical vessels reagents live in — each with a capacity, holding one mixed volume of reagents rather than segregated compartments. Moving reagent between two containers, or dosing a patch/pill from a beaker, is a plain interaction: hold one container and use it on the other. Dragging an item moves the item (`inventory-storage.md` §6), so it never pours.
+
+- **Pour into and fill from.** Using a held container on another pours from the held one into the target; the same pair also offers the reverse, filling the held one from the target. Something that can only be drawn from, such as a fuel or water tank, only fills. This is /tg/'s cup (`code/modules/reagents/reagent_containers/cups/_cup.dm` `interact_with_atom`, and its secondary for drawing).
+- **A container pours a set amount.** Each kind of vessel has a few amounts it pours at a time (a beaker 5 to 50 mL, a bucket a quarter litre up to all of it), and the player steps through them on the held vessel. A pour moves that amount, or less when the source runs out or the target fills, and says how much went. /tg/'s `amount_per_transfer_from_this` and `possible_transfer_amounts` (`code/modules/reagents/reagent_containers.dm`); a sink fills by the same amount (`code/game/objects/structures/water_structures/sink.dm`).
+- **Open and sealed.** Only an open container pours in or out, or can be drunk from. A soda can starts sealed and is opened once; a tank's tap lets it be drawn from but not filled by hand. /tg/'s `REFILLABLE`, `DRAINABLE` and `OPENCONTAINER` flags (`code/__DEFINES/reagents.dm`) and its soda can's `open_soda`. A frozen reagent stays in its container (§2) while the rest pours.
+- **Drinking** from a held open container is a gulp into the stomach (§9), at the player's own risk when the contents are unknown (§7). /tg/'s cup `try_drink`.
 
 **A container is the reaction vessel.** When two incompatible or matching-recipe volumes end up sharing one container, resolution runs immediately per §4–§6. There's no separate "mix" button; pouring is the trigger.
 
@@ -98,7 +103,7 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 
 ## 10. Production
 
-- **Chem dispenser** — the wall-mounted source of base reagents. Reuses the diegetic device-screen pattern (`hacking-interface.md` §2): a tap list of unlocked base reagents with an amount selector, gated by the existing ID/access system (same doc, §3) rather than a bespoke chemistry-specific permission, and drawing power from its Area's APC exactly like every other powered device (`area.md` §5).
+- **Chem dispenser** — the wall-mounted source of base reagents. Reuses the diegetic device-screen pattern (`hacking-interface.md` §2): a tap list of unlocked base reagents with an amount selector, dispensing into the one container placed in it (taken back out by hand or from the screen), gated by the existing ID/access system (same doc, §3) rather than a bespoke chemistry-specific permission, and drawing power from its Area's APC exactly like every other powered device (`area.md` §5). The amounts on offer are the placed container's own (§3). The bar's soda and booze dispensers are the same machine with a drinks list, and serve drinks cold. /tg/'s `chem_dispenser` and its `/drinks` subtype (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm`).
 - **Reagent grinder** — same diegetic-screen family, a small machine that extracts reagent from an inserted item (a plant, a piece of food). Assumes those source items already exist as holdable objects; doesn't design botany or food itself.
 - **Pill press** — same family again, packages a measured reagent volume into a pill casing rather than a beaker. No new interaction beyond selecting a fill amount and confirming.
 
