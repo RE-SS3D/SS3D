@@ -235,6 +235,8 @@ namespace SS3D.Systems.Interactions
             _controls.RunPrimary.performed += HandleRunPrimary;
             _controls.ViewInteractions.performed += HandleView;
             _inputSystem.Metabolism.performed += HandleMetabolism;
+            _inputSystem.PourAmountUp.performed += HandlePourAmountUp;
+            _inputSystem.PourAmountDown.performed += HandlePourAmountDown;
             _cancelInteractionAction.performed += HandleCancelInteraction;
             _hotkeysControls.Use.performed += HandleUse;
             _gameplayHandle = _inputSystem.PushContext(InputContext.Gameplay);
@@ -255,6 +257,8 @@ namespace SS3D.Systems.Interactions
             _controls.RunPrimary.performed -= HandleRunPrimary;
             _controls.ViewInteractions.performed -= HandleView;
             _inputSystem.Metabolism.performed -= HandleMetabolism;
+            _inputSystem.PourAmountUp.performed -= HandlePourAmountUp;
+            _inputSystem.PourAmountDown.performed -= HandlePourAmountDown;
             _cancelInteractionAction.performed -= HandleCancelInteraction;
             _hotkeysControls.Use.performed -= HandleUse;
 
@@ -616,6 +620,32 @@ namespace SS3D.Systems.Interactions
 
         [Client]
         private void HandleUse(InputAction.CallbackContext callbackContext) => UseHeldItem();
+
+        [Client]
+        private void HandlePourAmountUp(InputAction.CallbackContext callbackContext) => TryStepHeldAmount(1);
+
+        [Client]
+        private void HandlePourAmountDown(InputAction.CallbackContext callbackContext) => TryStepHeldAmount(-1);
+
+        /// <summary>
+        /// The pour amount keys: steps the amount of the vessel in the selected hand one way (<see cref="IAmountStepInteraction"/>,
+        /// chemistry §11). False when the hand holds nothing with an amount to step.
+        /// </summary>
+        [Client]
+        public bool TryStepHeldAmount(int direction)
+        {
+            Hand hand = GetComponent<Hands>()?.SelectedHand;
+            Item item = hand != null ? hand.ItemInHand : null;
+            if (item == null || !hand.TryGetComponent(out IInteractionSource source))
+            {
+                return false;
+            }
+
+            InteractionEvent interactionEvent = new(source, null, source.GameObject.transform.position, Vector3.up);
+            InteractionEntry step = InteractionDiscovery.InHandEntries(interactionEvent, item.gameObject, null, false, CurrentIntent)
+                .FirstOrDefault(entry => entry.Interaction is IAmountStepInteraction amount && amount.Direction == direction);
+            return step.Interaction != null && RunInHandInteraction(step, interactionEvent, item.gameObject);
+        }
 
         /// <summary>
         /// The Use key (E): activates the item in the selected hand, running its highest-priority in-hand

@@ -38,7 +38,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void AnyOtherVerbOrNoneHasNoIcon()
         {
-            Assert.AreEqual(HeldClick.None, HoverClickProbe.Classify(new CursorTestInteraction("PourSubstance")));
+            Assert.AreEqual(HeldClick.None, HoverClickProbe.Classify(new CursorTestInteraction("PourInto")));
             Assert.AreEqual(HeldClick.None, HoverClickProbe.Classify(null));
         }
     }

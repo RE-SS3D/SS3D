@@ -4,7 +4,8 @@ namespace SS3D.Systems.Substances
 {
     /// <summary>
     /// The top of the liquid in an open container, where anyone can see it: a disc that rises as it fills and takes the colour
-    /// of what's in it. Presentation only, from what the container already sends.
+    /// of what's in it, again whenever that changes (a reaction keeps the volume and changes the colour). Presentation only, from
+    /// what the container already sends.
     /// </summary>
     public sealed class LiquidSurface : MonoBehaviour
     {
@@ -26,18 +27,39 @@ namespace SS3D.Systems.Substances
         private MaterialPropertyBlock _block;
         private float _shown = -1f;
         private float _volume = -1f;
+        private bool _changed = true;
 
         // Hidden until it knows what it holds: an item's icon is a photo of a fresh copy, and shows it empty.
         private void Awake() => _surface.gameObject.SetActive(false);
+
+        private void OnEnable()
+        {
+            _changed = true;
+            if (_container != null)
+            {
+                _container.ContentsChanged += HandleContentsChanged;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_container != null)
+            {
+                _container.ContentsChanged -= HandleContentsChanged;
+            }
+        }
+
+        private void HandleContentsChanged(SubstanceContainer container) => _changed = true;
 
         private void Update()
         {
             float capacity = _container.CapacityMl;
             float volume = _container.CurrentVolumeMl;
             float full = capacity > 0f ? Mathf.Clamp01(volume / capacity) : 0f;
-            if (volume != _volume)
+            if (volume != _volume || _changed)
             {
                 _volume = volume;
+                _changed = false;
                 _block ??= new MaterialPropertyBlock();
                 Color colour = _container.GetBlendColor();
                 colour.a = 1f;

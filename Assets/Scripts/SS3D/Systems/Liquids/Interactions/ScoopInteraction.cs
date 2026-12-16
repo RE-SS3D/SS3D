@@ -22,7 +22,7 @@ namespace SS3D.Systems.Liquids
         private const float LeastLitres = 0.02f;
 
         // Slosh.ogg in the Sounds database (/tg/ sound/effects/slosh.ogg; JanitorPrefabSetup registers it).
-        private const string Slosh = "16296956290847d08910e1853a81153e";
+        internal const string Slosh = "16296956290847d08910e1853a81153e";
 
         public int Priority => 6;
 
@@ -37,7 +37,7 @@ namespace SS3D.Systems.Liquids
             return interactionEvent.HasPoint
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetContainer(interactionEvent, out SubstanceContainer container)
-                   && !container.Locked && container.RemainingVolumeMl > 1f
+                   && container.CanTakeIn && container.RemainingVolumeMl > 1f
                    && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
                    && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal)
                    && SubSystems.TryGet(out FloorLiquidSubSystem liquids)
@@ -53,7 +53,13 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
-            FloorLiquidMix scooped = liquids.Moves.Scoop(interactionEvent.Point, container.Site, container.RemainingVolumeMl * 0.001f);
+            // One scoop of several liquids is one pour: the container reacts on the whole of it.
+            FloorLiquidMix scooped;
+            using (container.BatchPut())
+            {
+                scooped = liquids.Moves.Scoop(interactionEvent.Point, container.Site, container.RemainingVolumeMl * 0.001f);
+            }
+
             if (scooped.Total <= 0f)
             {
                 return false;

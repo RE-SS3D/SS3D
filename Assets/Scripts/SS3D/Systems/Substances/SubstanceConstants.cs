@@ -2,9 +2,6 @@ namespace SS3D.Systems.Substances
 {
     public static class SubstanceConstants
     {
-        /// <summary>Default pour / transfer chunk in milliliters.</summary>
-        public const float DefaultTransferVolumeMl = 25f;
-
         /// <summary>~20 °C room temperature when atmos is unavailable.</summary>
         public const float DefaultAmbientKelvin = 293.15f;
 

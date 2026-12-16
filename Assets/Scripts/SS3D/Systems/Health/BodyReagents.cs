@@ -20,7 +20,7 @@ namespace SS3D.Systems.Health
     /// </para>
     /// </summary>
     [MatterReservoir]
-    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier
+    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier, IIngestor
     {
         /// <summary>A body's kelvin, what comes in is brought to and what leaves carries.</summary>
         public const float BodyKelvin = 310.15f;
@@ -100,6 +100,21 @@ namespace SS3D.Systems.Health
         {
             float room = BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach);
             return Receive(StomachSite, reagent, Mathf.Min(volumeMl, room), from);
+        }
+
+        /// <inheritdoc/>
+        public float StomachRoomMl => Mathf.Max(0f, BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach));
+
+        /// <summary>
+        /// Server: drinks up to <paramref name="volumeMl"/> of what pours from <paramref name="vessel"/>, capped by the stomach's
+        /// room, through the ledger. It arrives at body heat; the heat it took to warm or cool it is metabolism's, as a dose's is.
+        /// </summary>
+        public float ServerIngestFrom(SubstanceContainer vessel, float volumeMl)
+        {
+            MatterSite stomach = StomachSite;
+            return vessel != null && !stomach.IsNone
+                ? vessel.TransferToSite(stomach, volumeMl, StomachRoomMl, BodyKelvin, MatterAccount.Metabolism)
+                : 0f;
         }
 
         /// <summary>

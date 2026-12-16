@@ -6,7 +6,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
 {
-    /// <summary>Fills the held container to the brim with water at a sink, on top of whatever is in it.</summary>
+    /// <summary>
+    /// Fills the held container with water at a sink by its pour amount, on top of whatever is in it (/tg/'s <c>sink.dm</c>,
+    /// owner i): the bucket's and the mug's amounts start at full, so they still fill to the brim.
+    /// </summary>
     public sealed class FillAtSinkInteraction : IInteraction
     {
         // Over Drop and a plain use of the sink; emptying comes after it.
@@ -21,7 +24,7 @@ namespace SS3D.Systems.Cleaning
         public bool CanInteract(InteractionEvent interactionEvent)
         {
             return OpenVessel.TryGetHeld(interactionEvent, out SubstanceContainer container)
-                   && container.RemainingVolumeMl > SubstanceConstants.VolumeEpsilonMl
+                   && container.Refillable && container.RemainingVolumeMl > SubstanceConstants.VolumeEpsilonMl
                    && InteractionExtensions.RangeCheck(interactionEvent);
         }
 
@@ -29,7 +32,7 @@ namespace SS3D.Systems.Cleaning
         {
             if (interactionEvent.Target is Sink sink && OpenVessel.TryGetHeld(interactionEvent, out SubstanceContainer container))
             {
-                container.Add(MatterAccount.Supply, CoreReagents.Water, container.RemainingVolumeMl);
+                container.Add(MatterAccount.Supply, CoreReagents.Water, Mathf.Min(container.TransferAmountMl, container.RemainingVolumeMl));
                 sink.ServerRun();
             }
 

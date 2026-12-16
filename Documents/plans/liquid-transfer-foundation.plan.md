@@ -4,37 +4,37 @@ overview: Make moving liquid between containers work properly on the matter mode
 todos:
   - id: batch-put
     content: "blind — PR1. SubstanceContainer: a server `BatchPut()` scope (try/finally) inside MoveShare. While it's open, LedgerPut adds the share and heat but defers ResolveReactionsAfterPour, OnContentsChanged and the SyncList push; disposing it runs each once. Scoop wraps its put the same way. EditMode: A→B and B→A give the same products and joules; pouring a two-reagent premix into an empty vessel raises no hazard."
-    status: pending
+    status: completed
   - id: phase-aware-pour
     content: "blind — PR1. MoveShare and every pour path move only reagents whose FreezingPointKelvin is below the source's temperature; frozen ones stay. EditMode: frozen water + loose ethanol-like reagent pours only the loose one; an all-frozen source offers no pour, fill, pour-out or drink."
-    status: pending
+    status: completed
   - id: container-flags
     content: "blind — PR1. SubstanceContainer authored `_refillable`, `_drainable`, `_startsOpen`, `_drinkFirst`, `_drinkGulpMl`, `int[] _transferStepsMl`, `_defaultStepIndex`. Runtime `SyncVar<bool> _isOpen` (was serialized only) and `SyncVar<byte> _stepIndex` (clamped on read). In needs refillable+open, out needs drainable+open. PoursByHand only means 'offers hand verbs' (the mop). Protocol-Bump: yes. Owner questions (e) and (f) touch this."
-    status: pending
+    status: completed
   - id: pour-verbs
     content: "blind — PR1. Delete PourSubstanceInteraction (only the .cs and HoverClickProbeTests reference it). Rename TransferSubstanceInteraction → PourIntoInteraction ('Pour into', plain-click default). Add FillFromInteraction ('Fill from', radial and item row only, target drainable+open). Both move min(step, loose source volume, target room) from the source's step, server-side. Not offered when the source is empty, the target is full or sealed, or everything is frozen. Server fallback lines, self-only through the action-message popup: 'You pour N mL into the X.', 'You fill the X with N mL from the Y.', 'The X is full.', 'The X is empty.', 'The X is sealed.', 'It's frozen solid.' Observers RPC plays Scoop's slosh clip at the target."
-    status: pending
+    status: completed
   - id: amount-and-open-verbs
     content: "blind — PR1. Pour amount controls (owner, 2026-12-16: think about game design and accessibility). (1) Always visible: the hand slot shows the held vessel's amount ('10 mL') through the stack-count label (HandsGearStrip.SetHandStackCount generalised to a short slot label), and the verbs name it ('Pour 10 mL into', 'Fill 10 mL from'). (2) Direct pick: the held vessel's item row (and radial) has an 'Amount' category (IRadialCategoryProvider) listing every step, the current one marked; one pick sets it. Check that the item row opens categories as the wheel does; if not, make it. (3) E: next step, wrapping, on vessels whose `_drinkFirst` is off (/tg/ attack_self); drink vessels keep Drink on E. (4) Two rebindable actions, 'Pour amount up' and 'Pour amount down', in the keybind settings, unbound by default (scroll is camera zoom). (5) Every change says 'Pouring N mL'; nothing needs a hold, a timing or a scroll, and nothing is shown by colour alone. In-hand 'Open' on a sealed container (one-way). The opened canned-air can vents through the existing BoilOff, with no new code; an EditMode test checks it. EditMode: the step model (pick, next, previous, wrap, clamp) and the label text."
-    status: pending
+    status: completed
   - id: drink
     content: "blind — PR1. `SubstanceContainer.TransferToSite(MatterSite, ml, room)` (the same phase-aware shares, TransferNow with the container's kelvin, inside BatchPut) and `BodyReagents.ServerIngestFrom(vessel, ml)` capped by the stomach's room. DrinkInteraction: held, open, self only. A full stomach gets 'You can't drink any more.' No burn from hot drinks, no feeding others (owner question g). EditMode DrinkLedgerTests: moles and joules conserved, census clean, a full stomach takes 0."
-    status: pending
+    status: completed
   - id: open-gates-elsewhere
     content: "blind — PR1. OpenVessel (sink fill and empty, waste aim), PourOut and Scoop also require IsOpen. FillAtSink fills by the vessel's step instead of to the brim (owner question i); EmptyIntoSink unchanged. FireExtinguisher.ServerRefill gains what tank.Remove actually returned."
-    status: pending
+    status: completed
   - id: examine-visuals
     content: "blind — PR1. SubstanceContainerExaminable gives the amount as a fraction of capacity (empty, a splash, about a quarter, half, three-quarters, nearly full, full) and adds 'Pours N mL at a time'; still no names (chemistry §7). LiquidSurface refreshes colour on any contents change, not only when the volume changes. EditMode for the band rules."
-    status: pending
+    status: completed
   - id: despawn-census
     content: "blind — PR1. EditMode census test first: a container despawned with contents (OnStopServer → UnregisterContainer) leaves the ledger balanced. If it's short, book the leftovers to an account in the unregister path. Low-confidence (j)."
-    status: pending
+    status: completed
   - id: retrofit-recipe
     content: "blind — PR1. SubstancesContentPrefabSetup (tier-B recipe, no YAML): Mug (open, refillable, drainable, drink-first, 10/25/50/100, default 100, LiquidSurface); Bucket (250/500/1000/5000, default 5000, not drinkable); soda cans (sealed, single step 25, drink-first); Fuel and water tanks (drainable only, open). Re-run in the rig visit; JanitorPrefabTests stays green."
-    status: pending
+    status: completed
   - id: core-tests-docs
     content: "blind — PR1. EditMode CanInteract gating per state (empty, full, sealed, frozen, out of range, other hand as target) and the transfer math (caps, steps, the clamp after a list shrinks). Update the substances, liquids and cleaning maps (Tests: networked pour now covered)."
-    status: pending
+    status: completed
   - id: core-rig
     content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. MPPM: extend container-host/client so a remote client runs a real Pour into, and host and second view agree on both containers. Visual: the hand slot shows the amount; the item row's Amount list picks it."
     status: pending
@@ -186,3 +186,12 @@ PR1 and PR2 unblock the content work for drinks and chemicals; PR3 closes CHM1 a
 - **E muscle memory.** Drink-first on glasses may surprise players who expect E to step the amount. Shows at the first playtest; it's one bool per prefab.
 - **Protocol bump** in PR1 and PR3 refuses old clients; the server update must ride the same release.
 - **Dispenser panel scope.** The machine-interface pattern is six files per panel. If PR3 grows, ship the dispenser logic with its verbs and the panel as a follow-up.
+
+## PR1 notes
+
+- **Item row categories.** The menu over the hand slot laid every verb out flat. It now opens categories as the wheel does, with a Back cell in the hub's place (`HeldItemMenuView`, `HeldItemMenuRules.NodeAt`), so the Amount list works in both.
+- **Drink heat (19).** What is drunk arrives at body temperature, and the difference is booked to Metabolism. The stomach site holds no heat of its own.
+- **Despawn census (36).** It holds without a fix: a container leaving the ledger declares what it held (`MatterAudit.Joined`), so nothing needs booking. `LiquidTransferTests` pins it.
+- **Fuel tank opened.** It was sealed against boil-off (Decision 71); Fill from needs it open. Welding fuel boils at 520 K, so nothing should go at room temperature. Check in the rig.
+- **Canned air** is sealed and has no gulp: opening it vents it, and nothing drinks it.
+- **`Init` sets the authored state.** A container set up in code, not spawned from a prefab, also gets its authored open state and pour step.

@@ -355,7 +355,7 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.SetHandContents(slot, itemIcon, itemName);
         }
 
-        public void SetHandStackCount(HandsGearStrip.HandSlot slot, int count) => _handsGearStrip.SetHandStackCount(slot, count);
+        public void SetHandSlotLabel(HandsGearStrip.HandSlot slot, string label) => _handsGearStrip.SetHandSlotLabel(slot, label);
 
         public void SetGearStackCount(HandsGearStrip.GearSlot slot, int count) => _handsGearStrip.SetGearStackCount(slot, count);
 

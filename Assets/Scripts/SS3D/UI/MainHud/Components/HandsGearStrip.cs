@@ -155,7 +155,8 @@ namespace SS3D.UI.MainHud.Components
             }
         }
 
-        public void SetHandStackCount(HandSlot slot, int count) => GetHandInventorySlot(slot).StackCount = count;
+        /// <summary>The short text in a hand well's corner (<see cref="InventorySlot.Label"/>): a stack's count, a vessel's pour amount.</summary>
+        public void SetHandSlotLabel(HandSlot slot, string label) => GetHandInventorySlot(slot).Label = label;
 
         public void SetHandPending(HandSlot slot, bool pending) => GetHandInventorySlot(slot).Pending = pending;
 

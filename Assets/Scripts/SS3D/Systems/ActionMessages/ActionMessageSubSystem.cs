@@ -10,6 +10,7 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Vision;
 using UnityEngine;
 
@@ -59,7 +60,7 @@ namespace SS3D.Systems.ActionMessages
         }
 
         private void HandleInteractionNarrated(SS3D.Interactions.Interfaces.InteractionNarration narration) =>
-            Narrate(narration.Key, narration.Actor, narration.Target, narration.Item, (ActionVisibility)narration.Level);
+            Narrate(narration.Key, narration.Actor, narration.Target, narration.Item, (ActionVisibility)narration.Level, narration.AmountMl);
 
         /// <summary>Server: a body pointed (<see cref="Hands.ServerPointed"/>); everyone who can see it is told at what.</summary>
         private void HandleServerPointed(NetworkObject actor, NetworkObject target) =>
@@ -77,10 +78,12 @@ namespace SS3D.Systems.ActionMessages
 
         /// <summary>
         /// Server: narrate an action. <paramref name="actor"/> and <paramref name="target"/> are the
-        /// characters (or objects) involved, <paramref name="item"/> what was used; any may be null.
+        /// characters (or objects) involved, <paramref name="item"/> what was used; any may be null. A line that says how much
+        /// moved takes it as <paramref name="amountMl"/> ({3}); NaN for none.
         /// </summary>
         [Server]
-        public void Narrate(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility level)
+        public void Narrate(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility level,
+            float amountMl = float.NaN)
         {
             if (string.IsNullOrEmpty(key))
             {
@@ -96,7 +99,7 @@ namespace SS3D.Systems.ActionMessages
             {
                 if (recipient != null && recipient.IsActive)
                 {
-                    TargetLine(recipient, key, actor, target, item, (byte)level);
+                    TargetLine(recipient, key, actor, target, item, (byte)level, amountMl);
                 }
             }
         }
@@ -152,15 +155,17 @@ namespace SS3D.Systems.ActionMessages
         {
             if (!string.IsNullOrEmpty(key) && actor != null)
             {
-                RaiseLine(key, actor, target, null, ActionVisibility.Public);
+                RaiseLine(key, actor, target, null, ActionVisibility.Public, float.NaN);
             }
         }
 
         [TargetRpc]
-        private void TargetLine(NetworkConnection connection, string key, NetworkObject actor, NetworkObject target, NetworkObject item, byte level) =>
-            RaiseLine(key, actor, target, item, (ActionVisibility)level);
+        private void TargetLine(NetworkConnection connection, string key, NetworkObject actor, NetworkObject target, NetworkObject item, byte level,
+            float amountMl) =>
+            RaiseLine(key, actor, target, item, (ActionVisibility)level, amountMl);
 
-        private void RaiseLine(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility visibility)
+        private void RaiseLine(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility visibility,
+            float amountMl)
         {
             Entity actorEntity = actor != null ? actor.GetComponent<Entity>() : null;
 
@@ -175,14 +180,17 @@ namespace SS3D.Systems.ActionMessages
             bool gesture = ActionMessageKeys.IsGesture(key);
             string text = gesture
                 ? FormatColoured(key, Name(actor), aimedAtViewer && ActionMessageKeys.NamesViewerAsYou(key) ? "you" : Name(target), ItemName(item))
-                : Format(key, Name(actor), Name(target), ItemName(item));
+                : Format(key, Name(actor), Name(target), ItemName(item), AmountText(amountMl));
             ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, visibility, aimedAtViewer, ActionMessageKeys.IsHostile(key), gesture));
         }
 
-        /// <summary>Fills the line's template with names already formatted for this viewer.</summary>
-        public static string Format(string key, string actorName, string targetName, string itemName) =>
+        /// <summary>Fills the line's template with names already formatted for this viewer, and the amount it says ({3}).</summary>
+        public static string Format(string key, string actorName, string targetName, string itemName, string amount = null) =>
             ExamineText.Get(key, ActionMessageKeys.EnglishFor(key) ?? key, actorName ?? string.Empty,
-                targetName ?? string.Empty, itemName ?? string.Empty);
+                targetName ?? string.Empty, itemName ?? string.Empty, amount ?? string.Empty);
+
+        /// <summary>An amount in mL in words ("25 mL", "1 L"), or nothing for NaN.</summary>
+        public static string AmountText(float amountMl) => float.IsNaN(amountMl) ? string.Empty : PourSteps.Label(amountMl);
 
         /// <summary>
         /// <see cref="Format"/> with the actor's and the target's names in <see cref="ActionNameColours"/> and the words

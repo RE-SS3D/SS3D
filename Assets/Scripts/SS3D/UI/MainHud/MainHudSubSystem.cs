@@ -1,3 +1,4 @@
+using SS3D.Systems.Substances;
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
@@ -1333,13 +1334,13 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Stack counts change without a container event (a construction step spends sheets in hand), so
-        /// read them each frame; the slot ignores unchanged values.
+        /// Stack counts and pour amounts change without a container event (a construction step spends sheets in hand, a pick
+        /// from the Amount list), so read them each frame; the slot ignores unchanged values.
         /// </summary>
         private void RefreshStackCounts()
         {
-            _view.SetHandStackCount(HandsGearStrip.HandSlot.Left, StackCountOf(HandItemAt(0)));
-            _view.SetHandStackCount(HandsGearStrip.HandSlot.Right, StackCountOf(HandItemAt(1)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Left, HandLabelOf(HandItemAt(0)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Right, HandLabelOf(HandItemAt(1)));
             _view.SetGearStackCount(HandsGearStrip.GearSlot.Belt, StackCountOf(ItemIn(ContainerType.Belt)));
             _view.SetGearStackCount(HandsGearStrip.GearSlot.Id, StackCountOf(ItemIn(ContainerType.Identification)));
             _view.SetGearStackCount(HandsGearStrip.GearSlot.Pocket, StackCountOf(ItemIn(ContainerType.Pocket)));
@@ -1347,6 +1348,17 @@ namespace SS3D.UI.MainHud
         }
 
         private static int StackCountOf(Item item) => item != null && item.IsStackable ? item.StackCount : 0;
+
+        /// <summary>A held item's corner text: a stack's count, or a vessel's pour amount, always shown (chemistry §11).</summary>
+        private static string HandLabelOf(Item item)
+        {
+            if (item != null && item.TryGetComponent(out SubstanceContainer vessel) && vessel.PoursByHand)
+            {
+                return SlotLabelRules.PourAmount(vessel.TransferAmountMl);
+            }
+
+            return SlotLabelRules.StackCount(StackCountOf(item));
+        }
 
         private Sprite HandIconAt(int position) => HandItemAt(position)?.ItemSprite;
 
