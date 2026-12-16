@@ -101,7 +101,7 @@ No new permanent chrome — same discipline as everything else in this project.
 - **On-demand detail** — examining a piece shows its integrity, and for sealed gear its seal status and remaining resource (`examine.md` §5: externally readable state).
 - **Two new alert-stack entries**, following the existing hidden-until-relevant pattern: a low-resource warning (tank running low) and a breach warning (seal just failed) — both acute and actionable, same job the "Bleeding" chip already does.
 - **An internals chip**, hidden until you wear a tank with a mask or sealed helmet. It shows whether internals are on, and clicking it toggles them; a rebindable key does the same.
-- **A helmet toggle chip** alongside the other EVA switches, hidden until you wear a suit with an integrated helmet. It shows whether the helmet is deployed or retracted; clicking toggles it, and refuses with a notice when headgear occupies the head slot.
+- **A helmet switch** on the ability bar beside the other EVA switches (`main-hud.md` §8a), there only while you wear a suit with an integrated helmet. It shows whether the helmet is deployed or retracted; clicking toggles it, and refuses with a notice when headgear occupies the head slot.
 - **Sound carries the rest.** You hear your own breathing while internals are on. Magboots clunk when toggled and change your footsteps while active.
 
 ## 7. Worked example

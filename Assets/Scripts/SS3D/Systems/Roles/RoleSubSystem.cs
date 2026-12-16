@@ -606,7 +606,7 @@ namespace SS3D.Systems.Roles
             Dictionary<ContainerType, AttachedContainer> outfit = new();
             foreach (KeyValuePair<ContainerType, AttachedContainer> slot in WornContainers(inventory))
             {
-                if (slot.Key is not (ContainerType.Pocket or ContainerType.Identification or ContainerType.Pda))
+                if (slot.Key is not (ContainerType.Identification or ContainerType.Pda))
                 {
                     slot.Value.Purge();
                     outfit.Add(slot.Key, slot.Value);
@@ -701,12 +701,16 @@ namespace SS3D.Systems.Roles
                 }
             }
 
-            if (containers.TryGetValue(ContainerType.Pocket, out AttachedContainer pocket))
+            // One item a pocket, the left first (inventory-storage.md §2).
+            int pocketIndex = 0;
+            foreach (ObjectAssetReference pocketAsset in loadout.PocketAssets)
             {
-                foreach (ObjectAssetReference pocketAsset in loadout.PocketAssets)
+                if (!inventory.TryGetTypeContainer(ContainerType.Pocket, pocketIndex++, out AttachedContainer pocket))
                 {
-                    SpawnItemInSlot(pocketAsset, true, pocket);
+                    break;
                 }
+
+                SpawnItemInSlot(pocketAsset, true, pocket);
             }
 
             // By side, not list order: a two-handed rifle may only sit in its required hand.
@@ -726,13 +730,13 @@ namespace SS3D.Systems.Roles
             inventory.TriggerInventorySetup();
         }
 
-        // Every slot of the inventory but the hands, by type.
+        // Every slot of the inventory by type, but the hands and the pockets: two of each type.
         private static Dictionary<ContainerType, AttachedContainer> WornContainers(HumanInventory inventory)
         {
             Dictionary<ContainerType, AttachedContainer> containers = new();
             foreach (AttachedContainer inventoryContainer in inventory.Containers)
             {
-                if (inventoryContainer.ContainerType != ContainerType.Hand)
+                if (inventoryContainer.ContainerType is not (ContainerType.Hand or ContainerType.Pocket))
                 {
                     containers.Add(inventoryContainer.ContainerType, inventoryContainer);
                 }

@@ -287,14 +287,13 @@ namespace SS3D.UI.Shell.Hud
         }
 
         /// <summary>
-        /// Names that show under the pointer (slot, switch, Expand toggle and vitals names) hang well outside their element
+        /// Names that show under the pointer (slot, Expand toggle and vitals names) hang well outside their element
         /// and come and go, so they never count.
         /// </summary>
         private static bool IsIgnored(VisualElement element)
         {
             return element.ClassListContains(HudFrame.FootprintIgnoreClass)
                 || element.ClassListContains("inventory-slot__label-host")
-                || element.ClassListContains("gear-chip__label-host")
                 || element.ClassListContains("equipment-grid__toggle-label-host")
                 || element.ClassListContains("vitals__name-host");
         }

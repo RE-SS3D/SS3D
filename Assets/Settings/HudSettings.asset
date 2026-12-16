@@ -27,3 +27,12 @@ MonoBehaviour:
   _compactStoragePanels: 0
   _pushApartOverlaps: 1
   _overlapGap: 8
+  _screenScales:
+  - Height: 720
+    Scale: 0.75
+  - Height: 1080
+    Scale: 1
+  - Height: 1440
+    Scale: 1.25
+  - Height: 2160
+    Scale: 1.75

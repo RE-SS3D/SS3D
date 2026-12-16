@@ -612,26 +612,32 @@
 .gp .gn.n-prompt__title { --gp-fs: 14px; }
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
-/* The ability bar (main-hud.md §8a): bottom-centre; a ghost's at the strip's height, the living's 8 px over the strip
-   (the hands' top is 100 px from the bottom of the frame). The slot is the strip's well, line and corner. */
-.gp .gn.n-abar-dock { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; row-gap: 10px; }
-.gp .gn.n-abar-dock--living { bottom: 108px; }
+/* The ability bar (main-hud.md §8a): the top-left corner, 20 px in like the HUD's other edges, for the living and a ghost
+   (owner, 2026-12-16; it was bottom-centre). The slot is the strip's 64 px and corner with no line (owner, 2026-12-16). */
+.gp .gn.n-abar-dock { position: absolute; left: 20px; top: 20px; align-items: flex-start; row-gap: 10px; }
 .gp .gn.n-abar { flex-direction: row; column-gap: 5px; }
 .gp .gn.n-ability { position: relative; width: var(--ui-slot); height: var(--ui-slot); flex: 0 0 auto; }
 .gp .gn.n-ability__well {
     flex: 1 1 0; align-items: center; justify-content: center;
-    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-well);
-    transition-property: background-color, border-color; transition-duration: var(--ui-fast);
+    border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well);
+    transition-property: background-color; transition-duration: var(--ui-fast);
 }
-.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
-.gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { border-color: var(--ui-line-active); }
+.gp .gn.n-ability:hover .n-ability__well, .gp .gn.n-ability.is-hover .n-ability__well { background-color: var(--ui-hud-well-hover); }
+/* A panel ability open: a light fill and a white key. */
+.gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { background-color: rgba(242, 242, 240, 0.18); }
 .gp .gn.n-ability__icon { width: 34px; height: 34px; color: var(--ui-cat-access); }
 .gp .gn.n-ability__key { position: absolute; left: 6px; top: 4px; }
 .gp .gn.n-ability__key .u-text { --gp-fs: 10px; color: var(--ui-text-dim); }
 .gp .gn.n-ability.is-on .n-ability__key .u-text { color: var(--ui-text); }
-/* The hover name, centred over the slot (a 200 px row so the chip can centre without a % translate). */
-.gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; bottom: 70px; flex-direction: row; justify-content: center; }
-.gp .gn.n-ability:hover .n-ability__tip { display: flex; }
+/* A switch: a dim glyph while off; green, the glyph and key dark on it, while on (owner, 2026-12-16: "make the
+   background green when on"); dimmed while the body can't work it. */
+.gp .gn.n-ability--switch .n-ability__icon { color: var(--ui-text-dim); }
+.gp .gn.n-ability--switch.is-on .n-ability__well, .gp .gn.n-ability--switch.is-on:hover .n-ability__well { background-color: var(--ui-ok); }
+.gp .gn.n-ability--switch.is-on .n-ability__icon, .gp .gn.n-ability--switch.is-on .n-ability__key .u-text { color: var(--ui-text-on-light); }
+.gp .gn.n-ability.is-locked { opacity: 0.45; }
+/* The hover name, centred under the slot (a 200 px row so the chip can centre without a % translate). */
+.gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; top: 70px; flex-direction: row; justify-content: center; }
+.gp .gn.n-ability:hover .n-ability__tip, .gp .gn.n-ability.is-hover .n-ability__tip { display: flex; }
 .gp .gn.n-ability__tipchip { padding: 3px 8px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
 .gp .gn.n-ability__tipchip .u-text { --gp-fs: 10px; color: var(--ui-text); }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SS3D.Systems.Abilities;
 using SS3D.UI.Shell.Hud;
 using UnityEngine.UIElements;
@@ -6,17 +7,19 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Abilities
 {
     /// <summary>
-    /// The ability bar (<c>main-hud.md</c> §8a; UI bible <c>ability-bar</c>): one row of slots bottom-centre, each the
-    /// hands strip's well with the ability's icon, its key in the corner and its name on hover. What an ability opens
-    /// sits in <see cref="Above"/>, directly over the bar.
+    /// The ability bar (<c>main-hud.md</c> §8a; UI bible <c>ability-bar</c>): one row of slots in the top-left corner,
+    /// where /tg/ keeps its action buttons (owner, 2026-12-16), each a well with no line, the ability's icon, its key in
+    /// the corner and its name on hover. A switch (<see cref="IAbilitySwitch"/>) is green while on. What an ability opens
+    /// sits in <see cref="Below"/>, under the bar.
     /// </summary>
     public sealed class AbilityBarView
     {
         public const string DockClass = "ability-dock";
 
+        private readonly List<IAbilitySource> _drawn = new();
         private HudFrame _frame;
         private VisualElement _root;
-        private VisualElement _above;
+        private VisualElement _below;
         private VisualElement _bar;
 
         /// <summary>A slot was clicked (0-based).</summary>
@@ -29,8 +32,8 @@ namespace SS3D.UI.MainHud.Abilities
         /// <summary>The dock's root, for automation.</summary>
         public VisualElement Root => _root;
 
-        /// <summary>Where an ability's panel goes, above the bar.</summary>
-        public VisualElement Above => _above;
+        /// <summary>Where an ability's panel goes, under the bar.</summary>
+        public VisualElement Below => _below;
 
         public int SlotCount => _bar?.childCount ?? 0;
 
@@ -47,16 +50,16 @@ namespace SS3D.UI.MainHud.Abilities
                 if (catalog.Style != null) _root.styleSheets.Add(catalog.Style);
             }
 
-            _above = new VisualElement { name = "ability-dock-above", pickingMode = PickingMode.Ignore };
-            _above.AddToClassList("ability-dock__above");
             _bar = new VisualElement { name = "ability-bar", pickingMode = PickingMode.Ignore };
             _bar.AddToClassList("ability-bar");
-            _root.Add(_above);
+            _below = new VisualElement { name = "ability-dock-below", pickingMode = PickingMode.Ignore };
+            _below.AddToClassList("ability-dock__below");
             _root.Add(_bar);
+            _root.Add(_below);
             _root.style.display = DisplayStyle.None;
 
-            // Grows from its bottom centre at its HudSettings scale, and moves up off the hands strip when they meet.
-            _frame = HudFrame.Zone(layer, _root, HudElement.AbilityBar, HudPush.Up, HudFrame.Origin(50f, 100f));
+            // Grows from its top-left corner at its HudSettings scale, and moves down off what it meets.
+            _frame = HudFrame.Zone(layer, _root, HudElement.AbilityBar, HudPush.Down, HudFrame.Origin(0f, 0f));
             _frame.Footprint = _bar;
         }
 
@@ -66,8 +69,9 @@ namespace SS3D.UI.MainHud.Abilities
             _frame = null;
             _root?.RemoveFromHierarchy();
             _root = null;
-            _above = null;
+            _below = null;
             _bar = null;
+            _drawn.Clear();
         }
 
         public void SetVisible(bool visible)
@@ -76,37 +80,63 @@ namespace SS3D.UI.MainHud.Abilities
                 _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>The living's bar sits above the hands strip; a ghost's where the strip would be.</summary>
-        public void SetLiving(bool living) => _root?.EnableInClassList("ability-dock--living", living);
-
-        /// <summary>Redraws the slots from <paramref name="slots"/>.</summary>
+        /// <summary>
+        /// Draws the slots from <paramref name="slots"/>: rebuilt when the abilities change, else only their state, so a
+        /// slot under the pointer keeps its hover (and its name) when a click flips it.
+        /// </summary>
         public void Render(AbilitySlotModel slots, Func<int, string> keyLabel)
         {
             if (_bar == null)
                 return;
 
-            _bar.Clear();
-            for (int i = 0; i < slots.Count; i++)
-                _bar.Add(BuildSlot(i, slots.SourceAt(i), keyLabel(i)));
+            if (!SameSources(slots))
+            {
+                _bar.Clear();
+                _drawn.Clear();
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    _drawn.Add(slots.SourceAt(i));
+                    _bar.Add(BuildSlot(i, slots.SourceAt(i)));
+                }
+            }
+
+            for (int i = 0; i < _drawn.Count; i++)
+                UpdateSlot(_bar[i], _drawn[i], keyLabel(i));
         }
 
-        private VisualElement BuildSlot(int index, IAbilitySource source, string key)
+        private bool SameSources(AbilitySlotModel slots)
+        {
+            if (slots.Count != _drawn.Count)
+                return false;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (!ReferenceEquals(slots.SourceAt(i), _drawn[i]))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private VisualElement BuildSlot(int index, IAbilitySource source)
         {
             VisualElement slot = new() { name = $"ability-slot-{index + 1}", pickingMode = PickingMode.Position };
             slot.AddToClassList("ability-slot");
             slot.EnableInClassList("ability-slot--next", index > 0);
-            slot.EnableInClassList("ability-slot--on", source.IsActive);
+            slot.EnableInClassList("ability-slot--switch", source is IAbilitySwitch);
 
             VisualElement well = new() { pickingMode = PickingMode.Ignore };
             well.AddToClassList("ability-slot__well");
             VisualElement icon = new() { pickingMode = PickingMode.Ignore };
             icon.AddToClassList("ability-slot__icon");
-            if (source.Definition != null && source.Definition.Icon != null)
-                icon.style.backgroundImage = new StyleBackground(source.Definition.Icon);
+            AbilityDefinition definition = source.Definition;
+            if (definition != null && definition.Icon != null)
+                icon.style.backgroundImage = new StyleBackground(definition.Icon);
+            else if (definition != null && definition.Sprite != null)
+                icon.style.backgroundImage = new StyleBackground(definition.Sprite);
             well.Add(icon);
             slot.Add(well);
 
-            Label keyLabel = new(key) { pickingMode = PickingMode.Ignore };
+            Label keyLabel = new() { pickingMode = PickingMode.Ignore };
             keyLabel.AddToClassList("ability-slot__key");
             slot.Add(keyLabel);
 
@@ -115,12 +145,32 @@ namespace SS3D.UI.MainHud.Abilities
             tip.AddToClassList(HudFrame.FootprintIgnoreClass);
             VisualElement chip = new() { pickingMode = PickingMode.Ignore };
             chip.AddToClassList("ability-slot__tipchip");
-            chip.Add(new Label(source.Definition != null ? source.Definition.DisplayName : string.Empty) { pickingMode = PickingMode.Ignore });
+            Label name = new() { pickingMode = PickingMode.Ignore };
+            name.AddToClassList("ability-slot__tipname");
+            chip.Add(name);
             tip.Add(chip);
             slot.Add(tip);
 
             slot.RegisterCallback<ClickEvent>(_ => SlotClicked?.Invoke(index));
             return slot;
+        }
+
+        private static void UpdateSlot(VisualElement slot, IAbilitySource source, string key)
+        {
+            slot.EnableInClassList("ability-slot--on", source.IsActive);
+            slot.EnableInClassList("ability-slot--locked", source is IAbilitySwitch { IsLocked: true });
+            slot.Q<Label>(className: "ability-slot__key").text = key;
+            slot.Q<Label>(className: "ability-slot__tipname").text = TipText(source);
+        }
+
+        /// <summary>The hover name; a switch's says whether it is on.</summary>
+        private static string TipText(IAbilitySource source)
+        {
+            string name = source.Definition != null ? source.Definition.DisplayName : string.Empty;
+            if (source is not IAbilitySwitch)
+                return name;
+
+            return name + (source.IsActive ? " On" : " Off");
         }
     }
 }

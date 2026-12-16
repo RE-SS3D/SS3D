@@ -42,7 +42,6 @@ namespace SS3D.Editor
         private const string Ss3dTypography = "Assets/Content/Systems/UI/Tokens/ss3d-typography.uss";
         private const string GhostJump = "Assets/Content/Systems/Abilities/GhostJump.asset";
         private const string SampleIcons = "Assets/Art/Graphics/UI/Interactions/InteractionIcons/";
-        private const string AbilityIcons = "Assets/Art/Icons/External/delapouite/";
 
         private PreviewResolution _resolution;
         private bool _oocOpen = true;
@@ -201,13 +200,12 @@ namespace SS3D.Editor
             _hud.SetGearContents(HandsGearStrip.GearSlot.Back, Icon("ContainerStore"), "Backpack");
             _hud.SetGearContents(HandsGearStrip.GearSlot.Belt, Icon("Construct"), "Toolbelt");
             _hud.SetGearContents(HandsGearStrip.GearSlot.Id, Icon("Lock"), "ID card");
+            // A pen in the left pocket, the right one empty: a pocket shows its one item like the belt (2026-12-16).
+            _hud.SetGearContents(HandsGearStrip.GearSlot.PocketLeft, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Icons/Rendered/Pen.png"), "Pen");
             _hud.SetEquipmentContents(EquipmentGrid.Slot.Head, Icon("Look"), "Hard hat");
             _hud.SetEquipmentContents(EquipmentGrid.Slot.Shirt, Icon("Reinforce"), "Jumpsuit");
             _hud.SetEquipmentContents(EquipmentGrid.Slot.Feet, Icon("Climb"), "Work boots");
             _hud.Equipment.SetExpanded(true);
-            // The EVA switches by the equipment toggle: internals on, magboots off.
-            _hud.SetInternals(true, true);
-            _hud.SetMagboots(true, false);
 
             Sprite open = catalog.Icons.OpenStorage;
             _openIcon = open;
@@ -240,13 +238,15 @@ namespace SS3D.Editor
             if (catalog == null) return;
             _abilities = new AbilityBarView();
             _abilities.Attach(_layer, catalog);
+            // The living's bar in the top-left corner: the EVA switches, internals on, magboots and the helmet off; then
+            // a panel ability, as a ghost's jump.
             AbilitySlotModel slots = new();
+            slots.Add(new SampleSwitch(Switch("internals", "Internals", "Assets/Art/Icons/Alerts/internals.png"), true));
+            slots.Add(new SampleSwitch(Switch("magboots", "Magboots", "Assets/Art/Icons/Alerts/magboots.png"), false));
+            slots.Add(new SampleSwitch(Switch("helmet", "Helmet", "Assets/Art/Icons/Inventory/BeepHead.png"), false));
             AbilityDefinition ghost = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(GhostJump);
             if (ghost != null) slots.Add(new SampleAbility(ghost, false));
-            slots.Add(new SampleAbility(Ability("crowbar", "Pry"), true));
-            slots.Add(new SampleAbility(Ability("fire-extinguisher", "Extinguish"), false));
             _abilities.Render(slots, AbilitySlotModel.DefaultKeyLabel);
-            _abilities.SetLiving(true);
             _abilities.SetVisible(true);
         }
 
@@ -419,11 +419,11 @@ namespace SS3D.Editor
 
         private static Sprite Icon(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(SampleIcons + name + ".png");
 
-        private AbilityDefinition Ability(string icon, string name)
+        private AbilityDefinition Switch(string id, string name, string spritePath)
         {
             AbilityDefinition definition = CreateInstance<AbilityDefinition>();
             definition.hideFlags = HideFlags.HideAndDontSave;
-            definition.Configure("preview-" + icon, name, string.Empty, AssetDatabase.LoadAssetAtPath<VectorImage>(AbilityIcons + icon + ".svg"));
+            definition.Configure("preview-" + id, name, string.Empty, null, AssetDatabase.LoadAssetAtPath<Sprite>(spritePath));
             _made.Add(definition);
             return definition;
         }
@@ -447,6 +447,31 @@ namespace SS3D.Editor
             public AbilityDefinition Definition { get; }
 
             public bool IsActive { get; }
+
+            public void Activate()
+            {
+            }
+        }
+
+        private sealed class SampleSwitch : IAbilitySwitch
+        {
+            public SampleSwitch(AbilityDefinition definition, bool on)
+            {
+                Definition = definition;
+                IsActive = on;
+            }
+
+            public event Action StateChanged
+            {
+                add { }
+                remove { }
+            }
+
+            public AbilityDefinition Definition { get; }
+
+            public bool IsActive { get; }
+
+            public bool IsLocked => false;
 
             public void Activate()
             {

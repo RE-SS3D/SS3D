@@ -26,17 +26,15 @@ namespace SS3D.UI.MainHud
 
         public event Action IntentToggleRequested;
 
-        /// <summary>The internals chip was clicked.</summary>
+        /// <summary>The vitals column's internals icon was clicked (the EVA switches are on the ability bar).</summary>
         public event Action InternalsToggleRequested;
-        public event Action MagbootsToggleRequested;
-        public event Action HelmetToggleRequested;
 
         /// <summary>
         /// Fired when a hand well is clicked. Argument is true for the left (first) hand slot.
         /// </summary>
         public event Action<bool> HandSelectedRequested;
 
-        /// <summary>Fired when a gear-strip slot (belt/ID/pocket/back) is clicked.</summary>
+        /// <summary>Fired when a gear-strip slot (belt, ID, a pocket, back) is clicked.</summary>
         public event Action<HandsGearStrip.GearSlot> GearSlotClicked;
 
         /// <summary>Fired when an equipment-doll slot is clicked (equip/unequip vs active hand).</summary>
@@ -62,9 +60,6 @@ namespace SS3D.UI.MainHud
         private Label _notice;
         private IVisualElementScheduledItem _noticeHide;
         private AlertIconStack _alertStack;
-        private GearToggleChip _internalsChip;
-        private GearToggleChip _magbootsChip;
-        private GearToggleChip _helmetChip;
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
         private PinpointerChip _pinpointerChip;
@@ -192,21 +187,6 @@ namespace SS3D.UI.MainHud
             _alertStack.SetState(state);
         }
 
-        public void SetInternals(bool available, bool on)
-        {
-            _internalsChip.SetState(available, on);
-        }
-
-        public void SetMagboots(bool available, bool on)
-        {
-            _magbootsChip.SetState(available, on);
-        }
-
-        public void SetHelmet(bool available, bool on)
-        {
-            _helmetChip.SetState(available, on);
-        }
-
         /// <summary>The disk pinpointer readout above the hands; null hides it (no pinpointer in hand).</summary>
         public void SetPinpointer(PinpointerReading? reading, float cameraYaw)
         {
@@ -223,14 +203,6 @@ namespace SS3D.UI.MainHud
             {
                 _pinpointerChip.Show(reading.Value, cameraYaw);
             }
-        }
-
-        /// <summary>Greys the EVA switches while the body cannot work them.</summary>
-        public void SetGearLocked(bool locked)
-        {
-            _internalsChip.SetLocked(locked);
-            _magbootsChip.SetLocked(locked);
-            _helmetChip.SetLocked(locked);
         }
 
         public void SetIntent(IntentType intent)
@@ -521,24 +493,6 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.HandDragMoved += (slot, pos) => HandDragMoved?.Invoke(slot, pos);
             _handsGearStrip.HandDragEnded += (slot, pos) => HandDragEnded?.Invoke(slot, pos);
             VisualElement handsGearZone = BuildZone("main-hud__zone--hands-gear", _handsGearStrip);
-
-            _internalsChip = new GearToggleChip(_alertIcons.Internals, "Internals");
-            _internalsChip.Clicked += () => InternalsToggleRequested?.Invoke();
-
-            _magbootsChip = new GearToggleChip(_alertIcons.Magboots, "Magboots");
-            _magbootsChip.Clicked += () => MagbootsToggleRequested?.Invoke();
-
-            _helmetChip = new GearToggleChip(_icons.Head, "Helmet");
-            _helmetChip.Clicked += () => HelmetToggleRequested?.Invoke();
-
-            // On the equipment toggle's row, off its right (owner, 2026-12-16; they were off the hands' right).
-            VisualElement gearToggles = new();
-            gearToggles.AddToClassList("gear-toggles");
-            gearToggles.pickingMode = PickingMode.Ignore;
-            gearToggles.Add(_internalsChip);
-            gearToggles.Add(_magbootsChip);
-            gearToggles.Add(_helmetChip);
-            _equipmentGrid.ToggleSide.Add(gearToggles);
 
             // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
             VisualElement pinpointerHost = new();

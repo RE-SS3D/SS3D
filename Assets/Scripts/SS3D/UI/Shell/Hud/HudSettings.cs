@@ -47,7 +47,7 @@ namespace SS3D.UI.Shell.Hud
         [SerializeField]
         private int _alerts = 100;
 
-        [Tooltip("The ability bar over the hands.")]
+        [Tooltip("The ability bar in the top-left corner, with the EVA switches.")]
         [Range(MinPercent, MaxPercent)]
         [SerializeField]
         private int _abilityBar = 100;
@@ -73,8 +73,8 @@ namespace SS3D.UI.Shell.Hud
         private bool _compactStoragePanels;
 
         [Header("Overlaps")]
-        [Tooltip("Moves the static elements apart when they would overlap: the equipment, vitals, ability bar and OOC tab " +
-            "up, the alerts left; an open storage panel moves up off any of them (not off another panel). The hands and the " +
+        [Tooltip("Moves the static elements apart when they would overlap: the equipment, vitals and OOC tab up, the " +
+            "ability bar down, the alerts left; an open storage panel moves up off any of them (not off another panel). The hands and the " +
             "help/harm toggle never move; radio cards are left alone.")]
         [SerializeField]
         private bool _pushApartOverlaps = true;

@@ -1,7 +1,7 @@
 /* The UI bible's hands strip (#gameplay/main-hud; layout.css and skin.css): the two hands make up the strip's layout,
-   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the pocket off
-   their right (owner, 2026-12-11, 2026-12-14 and 2026-12-15; the EVA switches moved by the equipment toggle on
-   2026-12-16). One 6 px gap all along, no divider. */
+   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the two pockets,
+   side by side, off their right (owner, 2026-12-11, 2026-12-14, 2026-12-15 and 2026-12-16; the EVA switches moved by
+   the equipment toggle on 2026-12-16). One 6 px gap all along, no divider. */
 .hands-gear-strip {
     flex-direction: row;
     align-items: flex-end;
@@ -54,20 +54,25 @@
     rotate: -45deg;
 }
 
-/* The pocket is only its glyph, a fifth smaller than the others' (owner, 2026-12-15): no line, no well, no shadow and
-   no corner button, and never an item (HandsGearStrip.SetGearContents); what is in it shows in its panel, which a click
-   with an empty hand opens (MainHudSubSystem). A drop still lights the well. */
-.hands-gear-strip__slot--pocket .inventory-slot__icon--placeholder {
-    width: 64%;
-    height: 64%;
-}
-
+/* The two pockets have no line, so no line shadow and no fill inside it either: the pocket glyph, and the item over it,
+   the glyph staying where the empty pocket draws it (owner, 2026-12-16: "remove the slot borders. keep the background
+   icon on when theres items"; HandsGearStrip sets InventorySlot.EmptyIconUnderItem). */
 .main-hud .hands-gear-strip .hands-gear-strip__slot--pocket .inventory-slot__well {
     border-width: 0;
 }
 
 .hands-gear-strip__slot--pocket .inventory-slot__line-shadow {
     display: none;
+}
+
+.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket.inventory-slot--filled .inventory-slot__fill,
+.main-hud .hands-gear-strip .hands-gear-strip__slot--pocket.inventory-slot--filled:hover .inventory-slot__fill {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hands-gear-strip .inventory-slot__icon-under {
+    left: 10%;
+    top: 10%;
 }
 
 /* L and R in the hands' inner top corners: L on the left hand's right, R on the right hand's left, 20 px in from the
@@ -129,8 +134,6 @@
     opacity: 1;
     scale: 1 1;
 }
-
-/* The EVA switches (gear-chip) live beside the equipment toggle since 2026-12-16: EquipmentGrid.uss. */
 
 /* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout.
    Host spans the hands group (its wells' margins are even, so its middle is theirs) and flex-centres the chip. */

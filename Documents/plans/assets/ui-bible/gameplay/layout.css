@@ -250,7 +250,7 @@
 .gp .hands-gear-strip.gp-root,
 .gp .main-hud__zone--hands-gear.gp-root { left: 960px !important; top: auto !important; bottom: 20px !important; translate: -50% 0 !important; width: auto !important; height: auto !important; }
 .gp .hands-gear-strip__gear { position: absolute !important; right: 100%; bottom: 0; padding: 0 !important; }
-/* The pocket and then the EVA switches off the hands' right (owner, 2026-12-15; dress.js moves them in). */
+/* The two pockets, side by side, off the hands' right (owner, 2026-12-15 and 2026-12-16; dress.js moves them in). */
 .gp .hands-gear-strip__side { position: absolute !important; left: 100%; bottom: 0; display: flex; flex-direction: row; align-items: flex-end; }
 .gp .hands-gear-strip__side .gear-toggles { position: relative !important; left: auto !important; top: auto !important; bottom: auto !important; }
 .gp .hands-gear-strip__divider { display: none !important; }

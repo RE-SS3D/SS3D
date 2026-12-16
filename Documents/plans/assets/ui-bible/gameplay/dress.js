@@ -24,6 +24,9 @@ window.GpDress = (() => {
         // atmos
         gauge: game('delapouite/speedometer'), thermo: game('lorc/thermometer-scale'), wind: game('lorc/whirlwind'), fan: game('delapouite/computer-fan'),
         valve: game('delapouite/valve'), pipe: game('delapouite/pipes'), gas: game('lorc/poison-gas'), mask: game('skoll/gas-mask'),
+        // the EVA switches' own sprites, as the game draws them on the ability bar
+        evaInternals: 'Assets/Art/Icons/Alerts/internals.png', evaMagboots: 'Assets/Art/Icons/Alerts/magboots.png',
+        evaHelmet: 'Assets/Art/Icons/Inventory/BeepHead.png',
         molecule: game('skoll/molecule'), cube: hero('Cube'), filter: hero('Filter'),
         // medical
         heartOrgan: game('delapouite/heart-beats'), heartSolid: SOLID + 'Heart.png', chevronSolid: SOLID + 'ChevronRight.png', brain: game('lorc/brain'), lungs: game('delapouite/lungs'),
@@ -560,36 +563,51 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
-        // The gear slots by name, in the capture's order. The pocket moves off the hands' right, the EVA switches after
-        // it, and is only its glyph with no corner button (owner, 2026-12-15): the capture shows what was in it, so that
-        // item goes and the pocket's glyph stands in, a placeholder.
+        // The gear slots by name, in the capture's order. The two pockets sit side by side off the hands' right, /tg/'s
+        // left and right pockets: each holds one item, shown in it like the belt's (owner, 2026-12-16: "the item sits in
+        // them as normal slots would do, no container panel"), with no line, and the pocket glyph stays under the item
+        // (owner, 2026-12-16: "remove the slot borders. keep the background icon on when theres items"). The capture
+        // has one pocket, holding an item; the right pocket is its copy, emptied to the pocket glyph.
         all(root, '.hands-gear-strip__gear').forEach(gear => {
             const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
             ['belt', 'id', 'pocket', 'back'].forEach((name, i) => slots[i]?.classList.add('hands-gear-strip__slot--' + name));
             const pocket = slots[2];
             if (!pocket) return;
+            const right = pocket.cloneNode(true);
+            pocket.classList.add('hands-gear-strip__slot--pocketleft');
+            right.classList.add('hands-gear-strip__slot--pocketright');
             const side = document.createElement('div');
             side.className = 'hands-gear-strip__side';
-            side.append(pocket);
-            const toggles = gear.closest('.main-hud__zone--hands-gear')?.querySelector('.gear-toggles');
-            if (toggles) side.append(toggles);
+            side.append(pocket, right);
             gear.parentElement.append(side);
-            all(pocket, '.inventory-slot__open-button').forEach(hide);
-            const iconBox = pocket.querySelector('.inventory-slot__icon');
+            // The capture's corner button was the old pocket container's; the item in it is no storage.
+            [pocket, right].forEach(well => all(well, '.inventory-slot__open-button').forEach(hide));
+            const toGlyph = pic => {
+                pic.className = 'u-pic u-pic--glyph';
+                pic.style.backgroundImage = '';
+                pic.style.opacity = '';
+                pic.style.webkitMaskImage = pic.style.maskImage = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
+                pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
+                pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
+                pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+            };
+            // The glyph under the left pocket's item, as the empty pocket draws it (InventorySlot.EmptyIconUnderItem).
+            const item = pocket.querySelector('.inventory-slot__icon:not(.inventory-slot__icon--placeholder)');
+            if (item) {
+                const under = document.createElement('div');
+                under.className = 'u-Image unity-image inventory-slot__icon inventory-slot__icon--placeholder inventory-slot__icon-under';
+                const underPic = document.createElement('div');
+                toGlyph(underPic);
+                under.append(underPic);
+                item.before(under);
+            }
+            const iconBox = right.querySelector('.inventory-slot__icon');
             if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
             iconBox.classList.add('inventory-slot__icon--placeholder');
-            pocket.classList.remove('inventory-slot--filled');
-            all(pocket, '.inventory-slot__stack-count').forEach(hide);
+            right.classList.remove('inventory-slot--filled');
+            all(right, '.inventory-slot__stack-count').forEach(hide);
             const pic = iconBox.querySelector('.u-pic');
-            if (!pic) return;
-            const glyph = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
-            pic.className = 'u-pic u-pic--glyph';
-            pic.style.backgroundImage = '';
-            pic.style.opacity = '';
-            pic.style.webkitMaskImage = pic.style.maskImage = glyph;
-            pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
-            pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
-            pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+            if (pic) toGlyph(pic);
         });
         // One square for the intent there is (owner, 2026-12-15): the captured halves go, both icons stack in the square,
         // and the one not shown waits in its morph look (skin.css). A click flips it, to try the morph.
@@ -629,40 +647,9 @@ window.GpDress = (() => {
         mark(root.querySelector('.examine-detail-image__caption'), 'search');
         mark(root.querySelector('.machine-window__title'), 'user');
         mark(root.querySelector('.character-examine-window__hint'), 'hand');
-        all(root, '.gear-chip__label').forEach(e => mark(e, /internals/i.test(textOf(e)) ? 'mask' : 'bolt'));
-        evaBeside(root);
-    }
-
-    // The EVA switches sit on the equipment toggle's row, off its right (owner, 2026-12-16: "can be moved to the side of
-    // the equipment open button"), no longer off the hands' right. The dumps with the toggle wore no EVA gear, so two are
-    // drawn here: internals on, magboots off (C#: MainHudView puts the chips in EquipmentGrid.ToggleSide). The
-    // EVA switches page keeps its strip crops for the states.
-    function evaBeside(root) {
-        all(root, '.equipment-grid__toggle').forEach(toggle => {
-            const grid = toggle.parentElement;
-            if (!grid || grid.querySelector('.gear-toggles--equipment')) return;
-            const row = document.createElement('div');
-            row.className = 'gear-toggles gear-toggles--equipment';
-            [['internals', true], ['magboots', false]].forEach(([art, on]) => {
-                const chip = document.createElement('div');
-                chip.className = 'gear-chip' + (on ? ' gear-chip--on' : '');
-                const well = document.createElement('div');
-                well.className = 'gear-chip__well';
-                const glyph = document.createElement('div');
-                glyph.className = 'gear-chip__glyph';
-                const pic = document.createElement('div');
-                pic.className = 'u-pic u-pic--glyph';
-                pic.style.webkitMaskImage = pic.style.maskImage = `url("../../../../Assets/Art/Icons/Alerts/${art}.png")`;
-                pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
-                pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
-                pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
-                glyph.append(pic);
-                well.append(glyph);
-                chip.append(well);
-                row.append(chip);
-            });
-            grid.append(row);
-        });
+        // The captured EVA chips are gone from the HUD: the switches are on the ability bar now, in the top-left corner
+        // (owner, 2026-12-16; new.js draws them).
+        all(root, '.gear-toggles').forEach(hide);
     }
 
     function overlays(root) {

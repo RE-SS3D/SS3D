@@ -28,6 +28,7 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly VisualElement _well;
         private readonly VisualElement _lineShadow;
         private readonly VisualElement _lineShadowRing;
+        private readonly Image _iconUnder;
         private readonly VisualElement _itemShadow;
         private readonly Image _itemShadowImage;
         private readonly VisualElement _openButton;
@@ -46,6 +47,7 @@ namespace SS3D.UI.MachineInterface.Components
         private float _size = 48f;
         private Sprite _emptyIcon;
         private Sprite _itemIcon;
+        private bool _emptyIconUnderItem;
 
         public InventorySlot()
         {
@@ -79,6 +81,13 @@ namespace SS3D.UI.MachineInterface.Components
             _lineShadowRing.AddToClassList("inventory-slot__line-shadow-ring");
             _lineShadowRing.pickingMode = PickingMode.Ignore;
             _lineShadow.Add(_lineShadowRing);
+
+            // The empty glyph kept under the item, for a host that asks (EmptyIconUnderItem).
+            _iconUnder = new Image { pickingMode = PickingMode.Ignore };
+            _iconUnder.AddToClassList("inventory-slot__icon-under");
+            _iconUnder.AddToClassList("inventory-slot__icon--placeholder");
+            _iconUnder.style.display = DisplayStyle.None;
+            _well.Add(_iconUnder);
 
             _itemShadow = new VisualElement();
             _itemShadow.AddToClassList("inventory-slot__item-shadow");
@@ -202,6 +211,20 @@ namespace SS3D.UI.MachineInterface.Components
             set
             {
                 _itemIcon = value;
+                ApplyIcon();
+            }
+        }
+
+        /// <summary>
+        /// Keeps <see cref="EmptyIcon"/> showing, dimmed as while empty, under the item the slot holds (the HUD's pockets,
+        /// owner 2026-12-16). Hosts place it with <c>inventory-slot__icon-under</c>.
+        /// </summary>
+        public bool EmptyIconUnderItem
+        {
+            get => _emptyIconUnderItem;
+            set
+            {
+                _emptyIconUnderItem = value;
                 ApplyIcon();
             }
         }
@@ -441,6 +464,9 @@ namespace SS3D.UI.MachineInterface.Components
             EnableInClassList("inventory-slot--filled", showsItem);
             _itemShadowImage.sprite = showsItem ? _itemIcon : null;
             _itemShadow.style.display = showsItem ? DisplayStyle.Flex : DisplayStyle.None;
+            bool glyphUnder = showsItem && _emptyIconUnderItem && _emptyIcon != null;
+            _iconUnder.sprite = glyphUnder ? _emptyIcon : null;
+            _iconUnder.style.display = glyphUnder ? DisplayStyle.Flex : DisplayStyle.None;
             if (_unknown)
             {
                 _icon.style.display = DisplayStyle.None;

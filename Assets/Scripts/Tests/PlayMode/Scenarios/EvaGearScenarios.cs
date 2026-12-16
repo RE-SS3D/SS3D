@@ -86,7 +86,7 @@ namespace SS3D.Tests
             EvaGearController gear = Body.GetComponent<EvaGearController>();
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
             AttachedContainer storage = inventory.Containers.Single(worn => worn.ContainerType == ContainerType.SuitStorage);
-            inventory.Containers.Single(worn => worn.ContainerType == ContainerType.Pocket).Dump();
+            inventory.Containers.First(worn => worn.ContainerType == ContainerType.Pocket).Dump();
             Item tank = SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity);
             Assert.IsFalse(storage.CanContainItem(tank), "Suit storage needs a worn suit");
 
@@ -117,7 +117,7 @@ namespace SS3D.Tests
         public IEnumerator Mask_NeedsASmallTankInThePocket()
         {
             EvaGearController gear = Body.GetComponent<EvaGearController>();
-            AttachedContainer pocket = Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.Pocket);
+            AttachedContainer pocket = Body.GetComponent<HumanInventory>().Containers.First(worn => worn.ContainerType == ContainerType.Pocket);
             pocket.Dump();
             Item full = SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity);
             Assert.IsFalse(pocket.CanContainItem(full), "A full tank is too big for a pocket");
@@ -382,13 +382,14 @@ namespace SS3D.Tests
                 worn.Delete();
         }
 
-        private AttachedContainer Worn(ContainerType slot) => Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == slot);
+        // The first of the type: the left of the two pockets.
+        private AttachedContainer Worn(ContainerType slot) => Body.GetComponent<HumanInventory>().Containers.First(worn => worn.ContainerType == slot);
 
         // Clears the slot first: the body wears its job's kit, and the job follows the host's saved character (an
         // Engineer starts in a hard hat), so a full slot would silently refuse the item.
         private Item Wear(string item, ContainerType slot)
         {
-            AttachedContainer container = Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == slot);
+            AttachedContainer container = Body.GetComponent<HumanInventory>().Containers.First(worn => worn.ContainerType == slot);
             foreach (Item worn in container.Items.ToList())
                 worn.Delete();
             return SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(item, container);

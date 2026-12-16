@@ -860,12 +860,13 @@
 
     // ══ Abilities: the bar and the ghost's jump ═════════════════════════════
     // main-hud.md §8a and observer.md §3 (owner, 2026-12-07: "any kind of ability requires some kind of re-usable
-    // ability bar"). One row of key-bound slots, bottom-centre: directly above the hands + gear strip for the living,
-    // at the strip's own height for a ghost, who has no strip. Hidden when empty. A slot is the strip's 64 px well with
-    // the ability's icon and its key in the corner; active is the active hand's white line. The ghost's jump is its
-    // first ability: the slot opens a non-modal picker above the bar.
-    // Every state's crop reaches the bottom of the frame and is centred on it, so the dock's offsets are the frame's.
-    const abilityCrop = (w, h) => [960 - w / 2, 1080 - h, w, h];
+    // ability bar"). One row of key-bound slots in the top-left corner, for the living and a ghost alike, where /tg/
+    // keeps its action buttons (owner, 2026-12-16: "yes lets move them there"; it was bottom-centre). Hidden when empty.
+    // A slot is a 64 px well with no line (owner, 2026-12-16: "remove the border around the button"), the ability's
+    // icon and its key in the corner. A switch, an item you turn on (internals, magboots, a suit's helmet), is green
+    // while on (owner, 2026-12-16); a panel ability open is a light fill. What an ability opens sits under the bar.
+    // Every state's crop starts at the frame's top-left corner, so the dock's offsets are the frame's.
+    const abilityCrop = (w, h) => [0, 0, w, h];
     // The shipped strip and respawn prompt, as their own cards draw them (copied, so nothing here changes theirs).
     const shippedRoot = (surface, stateId) => JSON.parse(JSON.stringify(window.GP_TREES[surface].find(s => s.id === stateId).roots[0]));
     const abilityState = (id, label, [x, y, w, h], content, { strip, respawn, note } = {}) => {
@@ -874,15 +875,24 @@
         const roots = [strip && shippedRoot('hands-strip', 'items'), respawn && shippedRoot('respawn', 'countdown'), root].filter(Boolean);
         return { id, label, crop: [x, y, w, h], world: 'world', img: null, note, roots };
     };
-    // One slot: the icon, its key, and the ability's name on hover (the strip's hover name).
-    const abilitySlot = (icon, key, name, { on, hover } = {}) => col('n-ability' + (on ? ' is-on' : '') + (hover ? ' is-hover' : ''),
+    // One slot: the icon, its key, and the ability's name on hover (the strip's hover name), under it. `sw` makes it a
+    // switch, green while `on`; `locked` dims it while the body can't work it (its arms are out).
+    const abilitySlot = (icon, key, name, { on, hover, sw, locked } = {}) => col('n-ability' + (sw ? ' n-ability--switch' : '')
+        + (on ? ' is-on' : '') + (locked ? ' is-locked' : '') + (hover ? ' is-hover' : ''),
         box('n-ability__well', ic(icon, 'n-ability__icon')),
         box('n-ability__key', cap('', key)),
         row('n-ability__tip', box('n-ability__tipchip', cap('', name))));
     const JUMP = 'Jump to a player';
     const abilityBar = opts => row('n-abar', abilitySlot('teleport', 'J', JUMP, opts));
-    // The dock: whatever the active ability opens, then the bar. `living` lifts it over the strip.
-    const dock = (living, ...kids) => box('n-hud', col('n-abar-dock' + (living ? ' n-abar-dock--living' : ''), ...kids));
+    // The living's EVA switches, in the order their gear went on (the bar's grant order): the tank, the magboots, the
+    // suit's helmet. Keys are the slots': J, then none for the second and third (2 is the intent, 3 a camera snap).
+    const evaSwitch = (icon, key, name, on, opts) => abilitySlot(icon, key, name + (on ? ' On' : ' Off'), { sw: true, on, ...opts });
+    const evaBar = ({ internals = true, magboots = false, helmet = false, hover, locked } = {}) => row('n-abar',
+        evaSwitch('evaInternals', 'J', 'Internals', internals, { hover, locked }),
+        evaSwitch('evaMagboots', '', 'Magboots', magboots, { locked }),
+        evaSwitch('evaHelmet', '', 'Helmet', helmet, { locked }));
+    // The dock: the bar, then whatever its active ability opens, under it.
+    const dock = (...kids) => box('n-hud', col('n-abar-dock', ...kids));
 
     // The picker's rows: the admin list's player row (department edge, name, job, status glyph).
     const STATUS = {
@@ -937,36 +947,36 @@
     ];
 
     define('ability-bar', () => [
-        abilityState('ghost', 'ghost: one slot', abilityCrop(800, 260), dock(false, abilityBar()), { respawn: true,
-            note: 'A ghost has no hands strip, so the bar sits where the strip would, bottom-centre. The respawn prompt (its shipped place) clears it. Key J or a click uses the slot (J, not 1: 1 and 3 snap the camera). With no ability the bar is not drawn at all.' }),
-        abilityState('ghost-hover', 'ghost: hover', abilityCrop(800, 260), dock(false, abilityBar({ hover: true })), { respawn: true,
-            note: 'Hovering names the ability, as a strip slot names its item.' }),
-        abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(800, 660), dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
-            { note: 'Active is the active hand’s white line. What the ability opens sits directly above the bar; here, the ghost-jump picker (its own card has its states).' }),
-        abilityState('living', 'living: above the strip', abilityCrop(800, 260), dock(true, abilityBar()), { strip: true,
-            note: 'Placement only: the living have no ability yet (internals and magboots join the bar in a later PR). The bar sits 8 px above the hands + gear strip, on its centre line.' }),
-        abilityState('living-active', 'living: active', abilityCrop(800, 260), dock(true, abilityBar({ on: true })), { strip: true,
-            note: 'The same slot active. A living ability’s panel would open above the bar, as the ghost’s picker does.' }),
-        abilityState('empty', 'living: no abilities (hidden)', abilityCrop(800, 260), box('n-hud'), { strip: true,
-            note: 'Hidden when empty (main-hud.md §1 rule 3): no frame, no placeholder slots.' }),
+        abilityState('living', 'living: EVA switches', abilityCrop(420, 140), dock(evaBar()),
+            { note: 'The EVA gear’s switches, each on the bar while its gear is worn, as /tg/ gives the tank, the magboots and the suit their action buttons: internals on (green), magboots and the helmet off. A click or the slot’s key flips it; the old internals and magboots hotkeys still work.' }),
+        abilityState('living-hover', 'living: hover', abilityCrop(420, 140), dock(evaBar({ hover: true })),
+            { note: 'Hovering names the switch and its state, under the slot.' }),
+        abilityState('living-locked', 'living: arms out', abilityCrop(420, 140), dock(evaBar({ locked: true })),
+            { note: 'While the body can’t work a switch (its arms are out) the switches dim and a click does nothing, as the old chips did.' }),
+        abilityState('ghost', 'ghost: one slot', abilityCrop(420, 140), dock(abilityBar()),
+            { note: 'A ghost’s bar sits in the same corner. Key J or a click uses the slot (J, not 1: 1 and 3 snap the camera). With no ability the bar is not drawn at all.' }),
+        abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(420, 640), dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOn() })),
+            { note: 'A panel ability open is a light fill, with no line now. What it opens sits under the bar; here, the ghost-jump picker (its own card has its states).' }),
+        abilityState('empty', 'no abilities (hidden)', abilityCrop(420, 140), box('n-hud'),
+            { note: 'Hidden when empty (main-hud.md §1 rule 3): no frame, no placeholder slots.' }),
     ]);
 
     define('ghost-jump', () => {
-        const crop = abilityCrop(760, 700);
-        const lineCrop = abilityCrop(640, 200);
+        const crop = abilityCrop(420, 700);
+        const lineCrop = abilityCrop(420, 160);
         return [
-            abilityState('list', 'list', crop, dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
+            abilityState('list', 'list', crop, dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOn() })),
                 { note: 'Respawn on (the default): Alive, Dead and Ghosts. An operative is listed like anyone else, with no tag, so a ghost who respawns carries nothing back. Rows are a snapshot from the server when the picker opens; reopening refreshes it.' }),
-            abilityState('respawn-off', 'respawn off: antagonists', crop, dock(false, picker({ groups: groupsRespawnOff() }), abilityBar({ on: true })),
+            abilityState('respawn-off', 'respawn off: antagonists', crop, dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOff() })),
                 { note: 'Only while the server has respawn off: the Antagonists group comes first and its rows carry the role (observer.md §3, after /tg/’s orbit menu).' }),
-            abilityState('search', 'searching', crop, dock(false, picker({ search: 'pe', groups: [
-                group('Alive', 'heartSolid', roster().alive.slice(1, 3))] }), abilityBar({ on: true })),
+            abilityState('search', 'searching', crop, dock(abilityBar({ on: true }), picker({ search: 'pe', groups: [
+                group('Alive', 'heartSolid', roster().alive.slice(1, 3))] })),
                 { note: 'Name or job, any group; empty groups hide. The field takes keys only once clicked (no autofocus), and Escape first leaves the field, then closes.' }),
-            abilityState('empty', 'nobody yet', abilityCrop(760, 360), dock(false, picker({ empty: true }), abilityBar({ on: true })),
+            abilityState('empty', 'nobody yet', abilityCrop(420, 360), dock(abilityBar({ on: true }), picker({ empty: true })),
                 { note: 'In warmup, or a round with nobody else in it.' }),
-            abilityState('jumped', 'jumped', lineCrop, dock(false, jumpLine(true, 'Jumped to Ada Price'), abilityBar()),
+            abilityState('jumped', 'jumped', lineCrop, dock(abilityBar(), jumpLine(true, 'Jumped to Ada Price')),
                 { note: 'A pick moves the ghost onto them at once and closes the picker; this line shows for about 2 s. The camera is not locked afterwards (that is follow-lock, a later pass).' }),
-            abilityState('gone', 'no longer there', lineCrop, dock(false, jumpLine(false, 'Ada Price is no longer there'), abilityBar()),
+            abilityState('gone', 'no longer there', lineCrop, dock(abilityBar(), jumpLine(false, 'Ada Price is no longer there')),
                 { note: 'The server checks the pick again: a body that despawned since the list was sent is refused, and the ghost stays put. Someone who died since is still jumped to.' }),
         ];
     });
@@ -1647,8 +1657,8 @@
         const root = (surface, id, i = 0) => copy(window.GP_TREES[surface].find(s => s.id === id).roots[i]);
         const busy = frame.find(s => s.id === 'busy');
         frame.unshift({ id: 'full', label: 'full UI', crop: [0, 0, 1920, 1080], world: busy.world, img: null,
-            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar over the hands, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
+            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar with the EVA switches in the top-left corner, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
             roots: [root('speech', 'chips'), copy(busy.roots[0]), root('comms-feed', 'full'), root('ooc-column', 'new'),
-                root('ability-bar', 'living', 1), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
+                root('ability-bar', 'living'), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
     }
 })();
