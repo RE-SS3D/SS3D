@@ -6,7 +6,7 @@ namespace SS3D.Systems.Substances
     /// The reservoirs of one kind whose sites keep their own stock (<see cref="IMatterHolder"/>): a slot each registers, reused
     /// once it leaves. <see cref="MatterLedger.Holders"/> makes and binds one per kind on first use.
     /// </summary>
-    public sealed class MatterHolderReservoirs : IMatterReservoirs
+    public sealed class MatterHolderReservoirs : IReactiveReservoirs
     {
         private readonly List<IMatterHolder> _slots = new();
         private readonly Stack<int> _free = new();
@@ -47,6 +47,18 @@ namespace SS3D.Systems.Substances
             }
 
             holder.LedgerSlot = -1;
+        }
+
+        /// <inheritdoc/>
+        public void CopySites(List<int> into)
+        {
+            for (int site = 0; site < _slots.Count; site++)
+            {
+                if (_slots[site] != null)
+                {
+                    into.Add(site);
+                }
+            }
         }
 
         /// <inheritdoc/>

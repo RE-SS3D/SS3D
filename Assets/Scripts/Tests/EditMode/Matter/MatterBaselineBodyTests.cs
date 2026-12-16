@@ -57,12 +57,14 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(after.Temperature, Is.EqualTo(before.Temperature).Within(1e-3f), "CO₂ goes back at the air's temperature");
         }
 
-        // A healthy liver clears what a tenth of plasma brings in, so it never builds. Since phase 5 (Decisions 78–79) the breath
-        // carries the plasma into the blood, where its body effect poisons; the pins are phase 0's, fitted within ±10 %.
-        [TestCase(0.1f, 0f)]
-        [TestCase(0.5f, 0.6f)]
-        [TestCase(1f, 3f)]
-        public void PlasmaInTheAir_BuildsToxinOverAMinute_AsItDoesToday(float plasmaFraction, float toxinAfterAMinute)
+        // The breath carries the plasma into the blood, where its body effect poisons (Decisions 78–79). Any share of it builds,
+        // as in /tg/: the liver doesn't bring toxin down while plasma is in the blood (Decision 102; phase 0's pins were 0 at a
+        // tenth, 0.6 at half and 3 pure, so under a third of the air never poisoned anyone).
+        [TestCase(0.05f, 0.08f)]
+        [TestCase(0.224f, 0.35f)]
+        [TestCase(0.5f, 0.78f)]
+        [TestCase(1f, 1.57f)]
+        public void PlasmaInTheAir_BuildsToxinOverAMinute(float plasmaFraction, float toxinAfterAMinute)
         {
             ZoneDamageState[] zones = new ZoneDamageState[HealthConstants.ZoneCount];
             for (int i = 0; i < zones.Length; i++)
@@ -90,7 +92,8 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 MixtureOperations.Add(blood, plasma, breathMl, float.PositiveInfinity);
                 OrganSimulation.TickOrganFunction(pools, organs);
-                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f);
+                pools = HealthSimulation.TickPools(pools, zones, organs, atmosphereO2: 1f,
+                    toxinRecoveryStopped: BodyChemistry.StopsToxinRecovery(blood, registry));
                 pools = BodyChemistry.Metabolise(blood, registry, 1f, HealthConstants.TickIntervalSeconds, pools);
             }
 

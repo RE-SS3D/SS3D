@@ -128,6 +128,40 @@ namespace SS3D.Systems.Atmospherics
             return true;
         }
 
+        /// <summary>
+        /// Books what the simulation did without the ledger since last time (Decisions 98, 99): gas vented to space, air that a
+        /// wall or floor change emptied or filled, and the recipes its cells ran. Once a tick, after it.
+        /// </summary>
+        public void BookOutstanding()
+        {
+            if (Ledger == null)
+            {
+                return;
+            }
+
+            AtmosLosses losses = _simulation.Losses;
+            for (int gas = 0; gas < _simulation.GasTypeCount; gas++)
+            {
+                ushort reagent = ReagentOf(gas);
+                if (reagent != ReagentRegistry.None)
+                {
+                    Ledger.BookLoss(MatterAccount.Space, reagent, losses.TakeVented(gas), 0d);
+                    Ledger.BookLoss(MatterAccount.Structure, reagent, losses.TakeBuilt(gas), 0d);
+                }
+            }
+
+            Ledger.BookLoss(MatterAccount.Space, MatterLedger.Heat, 0d, losses.TakeVented(AtmosConstants.MaxGasTypes));
+            Ledger.BookLoss(MatterAccount.Structure, MatterLedger.Heat, 0d, losses.TakeBuilt(AtmosConstants.MaxGasTypes));
+            for (int reaction = 0; reaction < _simulation.Reactions.Count; reaction++)
+            {
+                float batches = _simulation.Reactions.TakeRan(reaction, out RecipeRow row);
+                if (row != null && batches > 0f)
+                {
+                    Ledger.Converted(row, batches);
+                }
+            }
+        }
+
         /// <summary>For each registry index its gas slot, or -1 (the slots <see cref="AtmosGasTable"/> gives atmos).</summary>
         public static int[] GasSlots(ReagentRegistry registry)
         {
@@ -188,7 +222,8 @@ namespace SS3D.Systems.Atmospherics
                 total += moles[at];
             }
 
-            return total;
+            // What left or changed in the cells and isn't booked yet is still theirs to the census.
+            return total + _simulation.Losses.Unbooked(gas) - _simulation.Reactions.Unbooked(gas);
         }
 
         public float Available(int site, ushort reagent)

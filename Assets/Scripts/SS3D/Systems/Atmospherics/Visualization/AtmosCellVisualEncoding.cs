@@ -178,9 +178,16 @@ namespace SS3D.Systems.Atmospherics.Visualization
         /// </summary>
         public static byte EncodeMask(AtmosSimulation simulation, int cellIndex)
         {
-            byte mask = EncodeMask(simulation.CellMeta[cellIndex].State);
             NativeArray<AtmosNeighbours>.ReadOnly links = simulation.Neighbours;
-            return mask == MaskSimulated && links.IsCreated && IsSealed(links[cellIndex]) ? MaskBlocked : mask;
+            AtmosCellState state = simulation.CellMeta[cellIndex].State;
+            return links.IsCreated ? EncodeMask(state, links[cellIndex]) : EncodeMask(state);
+        }
+
+        /// <summary>As <see cref="EncodeMask(AtmosSimulation, int)"/>, from the cell's own state and links, for a Burst job.</summary>
+        public static byte EncodeMask(AtmosCellState state, AtmosNeighbours links)
+        {
+            byte mask = EncodeMask(state);
+            return mask == MaskSimulated && IsSealed(links) ? MaskBlocked : mask;
         }
 
         /// <summary>

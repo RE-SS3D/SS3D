@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Atmospherics.Visualization;
 using UnityEditor;
 using UnityEngine;
@@ -138,9 +139,9 @@ namespace SS3D.Systems.Substances.Editor
             ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
             // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
             ["antitoxin"] = (0.05f, 30f, new[] { new ReagentBodyEffect(BodyPool.Toxin, -0.002f) }),
-            // Breathed in (Decisions 78–79): fitted to phase 0's exposure pins, 0.5 plasma air builds 0.6 toxin in a minute and
-            // pure 3.0, while a tenth never builds; it keeps rising a little after, until the liver clears it.
-            ["plasma"] = (0.2f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.003f) }),
+            // Breathed in (Decision 102): any plasma in the air builds, as in /tg/, as nothing recovers while it is in the blood.
+            // Critical in about 9 minutes at 5 % of the air, 2 at 22 %, 1 at half and half a minute pure.
+            ["plasma"] = (0.2f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.001f, stopsToxinRecovery: true) }),
         };
 
         public static void CreateCoreRegistry()
@@ -181,29 +182,7 @@ namespace SS3D.Systems.Substances.Editor
                 definitions.Add(definition);
             }
 
-            RecipeDefinition productC = CreateRecipe(
-                $"{RecipesFolder}/Recipe_ProductC.asset",
-                "product_c",
-                new[] { ("precursor_a", 1f), ("precursor_b", 1f) },
-                new[] { ("product_c", 1f) },
-                catalyst: null,
-                tMin: float.NegativeInfinity,
-                tMax: float.PositiveInfinity,
-                // 5 mol of precursors make 100 mL of product C (375 J/K): +5 K, as the flat +5 K it had before phase 2.
-                energyPerMole: 375f,
-                nearMiss: HazardKind.Foam);
-
-            RecipeDefinition heatProduct = CreateRecipe(
-                $"{RecipesFolder}/Recipe_HeatProduct.asset",
-                "heat_product",
-                new[] { ("heat_precursor", 1f), ("water", 1f) },
-                new[] { ("heat_product", 1f) },
-                catalyst: null,
-                tMin: 350f,
-                tMax: float.PositiveInfinity,
-                // 2.5 mol of precursor and 2.78 of water make 100 mL of heat product (375 J/K): +40 K, as the flat +40 K before.
-                energyPerMole: 2842.1f,
-                nearMiss: HazardKind.GasRelease);
+            RecipeDefinition[] recipeAssets = CreateCoreRecipes();
 
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
             if (registry == null)
@@ -221,9 +200,11 @@ namespace SS3D.Systems.Substances.Editor
             }
 
             SerializedProperty recipes = registrySerialized.FindProperty("_recipes");
-            recipes.arraySize = 2;
-            recipes.GetArrayElementAtIndex(0).objectReferenceValue = productC;
-            recipes.GetArrayElementAtIndex(1).objectReferenceValue = heatProduct;
+            recipes.arraySize = recipeAssets.Length;
+            for (int i = 0; i < recipeAssets.Length; i++)
+            {
+                recipes.GetArrayElementAtIndex(i).objectReferenceValue = recipeAssets[i];
+            }
 
             SerializedProperty pairs = registrySerialized.FindProperty("_incompatiblePairs");
             pairs.arraySize = 1;
@@ -288,20 +269,53 @@ namespace SS3D.Systems.Substances.Editor
                 SerializedProperty element = array.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("Pool").enumValueIndex = (int)effects[i].Pool;
                 element.FindPropertyRelative("PerMlSecond").floatValue = effects[i].PerMlSecond;
+                element.FindPropertyRelative("StopsToxinRecovery").boolValue = effects[i].StopsToxinRecovery;
             }
         }
 
-        private static RecipeDefinition CreateRecipe(
-            string assetPath,
-            string id,
-            (string id, float amount)[] ingredients,
-            (string id, float amount)[] results,
-            string catalyst,
-            float tMin,
-            float tMax,
-            float energyPerMole,
-            HazardKind nearMiss)
+        /// <summary>The recipes, each a batch as written (2026-12_matter-model.md Decision 90).</summary>
+        private static RecipeDefinition[] CreateCoreRecipes() => new[]
         {
+            // 100 mL of product C holds 375 J/K: +5 K, as before phase 2.
+            CreateRecipe("ProductC", "product_c", 1875f, new[] { Ml("precursor_a", 50f), Ml("precursor_b", 50f) },
+                new[] { Ml("product_c", 100f) }, float.NegativeInfinity, HazardKind.Foam),
+
+            // 100 mL of heat product holds 375 J/K: +40 K, as before phase 2.
+            CreateRecipe("HeatProduct", "heat_product", 15000f, new[] { Ml("heat_precursor", 50f), Ml("water", 50f) },
+                new[] { Ml("heat_product", 100f) }, 350f, HazardKind.GasRelease),
+
+            CreateRecipe("PlasmaFire", "plasma_fire", AtmosFluxConstants.FireEnergyPerMole,
+                new[] { Mol("plasma", 1f), Mol("oxygen", AtmosFluxConstants.OxygenPerPlasma) }, new[] { Mol("carbon_dioxide", 1f) },
+                AtmosFluxConstants.PlasmaIgnitionTemperature, HazardKind.None, RecipePlaces.Gas, share: AtmosFluxConstants.PlasmaBurnRate,
+                scaleAtMinimum: AtmosFluxConstants.PlasmaScaleAtIgnition, ramp: AtmosFluxConstants.PlasmaIgnitionTemperature),
+
+            CreateRecipe("FuelFire", "fuel_fire", FuelFire.JoulesPerLitre,
+                new[] { Ml(RecipeDefinition.AnyFlammable, 1000f), Mol("oxygen", FuelFire.OxygenPerLitre) },
+                new[] { Mol("carbon_dioxide", FuelFire.OxygenPerLitre) }, float.NegativeInfinity, HazardKind.None, RecipePlaces.Floor, share: FuelFire.SharePerSecond,
+                flat: FuelFire.LitresPerSecond),
+        };
+
+        private static RecipeDefinition.RecipeComponent Ml(string id, float amount) =>
+            new() { ReagentId = id, Amount = amount, Unit = RecipeUnit.Millilitres };
+
+        private static RecipeDefinition.RecipeComponent Mol(string id, float amount) =>
+            new() { ReagentId = id, Amount = amount, Unit = RecipeUnit.Moles };
+
+        private static RecipeDefinition CreateRecipe(
+            string assetName,
+            string id,
+            float joulesPerBatch,
+            RecipeDefinition.RecipeComponent[] ingredients,
+            RecipeDefinition.RecipeComponent[] results,
+            float minimumKelvin,
+            HazardKind nearMiss,
+            RecipePlaces places = RecipePlaces.Container,
+            float share = 0f,
+            float flat = 0f,
+            float scaleAtMinimum = 1f,
+            float ramp = 0f)
+        {
+            string assetPath = $"{RecipesFolder}/Recipe_{assetName}.asset";
             RecipeDefinition recipe = AssetDatabase.LoadAssetAtPath<RecipeDefinition>(assetPath);
             if (recipe == null)
             {
@@ -311,25 +325,38 @@ namespace SS3D.Systems.Substances.Editor
 
             var serialized = new SerializedObject(recipe);
             serialized.FindProperty("_id").stringValue = id;
+            serialized.FindProperty("_mode").enumValueIndex = (int)(places == RecipePlaces.Container ? RecipeMode.Instant : RecipeMode.Rate);
+            serialized.FindProperty("_places").intValue = (int)places;
             WriteComponents(serialized.FindProperty("_ingredients"), ingredients);
             WriteComponents(serialized.FindProperty("_results"), results);
-            serialized.FindProperty("_catalystReagentId").stringValue = catalyst ?? string.Empty;
-            serialized.FindProperty("_minimumTemperatureKelvin").floatValue = tMin;
-            serialized.FindProperty("_maximumTemperatureKelvin").floatValue = tMax;
-            serialized.FindProperty("_energyPerMole").floatValue = energyPerMole;
+            serialized.FindProperty("_catalystReagentId").stringValue = string.Empty;
+            serialized.FindProperty("_minimumTemperatureKelvin").floatValue = minimumKelvin;
+            serialized.FindProperty("_maximumTemperatureKelvin").floatValue = float.PositiveInfinity;
+            serialized.FindProperty("_joulesPerBatch").floatValue = joulesPerBatch;
             serialized.FindProperty("_nearMissHazard").enumValueIndex = (int)nearMiss;
+            serialized.FindProperty("_needsFlame").boolValue = places == RecipePlaces.Floor;
+            serialized.FindProperty("_sharePerSecond").floatValue = share;
+            serialized.FindProperty("_flatBatchesPerSecond").floatValue = flat;
+            serialized.FindProperty("_scaleAtMinimum").floatValue = scaleAtMinimum;
+            serialized.FindProperty("_rampKelvin").floatValue = ramp;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (recipe.Validate() is string wrong)
+            {
+                Debug.LogError($"[ReagentRegistryGenerator] Recipe {id} {wrong}.");
+            }
+
             return recipe;
         }
 
-        private static void WriteComponents(SerializedProperty array, (string id, float amount)[] components)
+        private static void WriteComponents(SerializedProperty array, RecipeDefinition.RecipeComponent[] components)
         {
             array.arraySize = components.Length;
             for (int i = 0; i < components.Length; i++)
             {
                 SerializedProperty element = array.GetArrayElementAtIndex(i);
-                element.FindPropertyRelative("ReagentId").stringValue = components[i].id;
-                element.FindPropertyRelative("RelativeAmount").floatValue = components[i].amount;
+                element.FindPropertyRelative("ReagentId").stringValue = components[i].ReagentId;
+                element.FindPropertyRelative("Amount").floatValue = components[i].Amount;
+                element.FindPropertyRelative("Unit").enumValueIndex = (int)components[i].Unit;
             }
         }
 

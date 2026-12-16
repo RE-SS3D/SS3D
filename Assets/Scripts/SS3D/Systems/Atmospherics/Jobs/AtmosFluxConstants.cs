@@ -81,6 +81,8 @@ namespace SS3D.Systems.Atmospherics.Jobs
         public const float VacuumHeatCapacityFloor = 126.73513f;
 
         // --- Combustion (plasma fire) ---
+        // What ReagentRegistryGenerator writes Recipe_PlasmaFire with, and what a simulation with no registry burns by; a
+        // running server reads the recipe. The ignition temperature is also what ignition and the fire visuals go by.
         // Plasma only burns at or above this temperature; released heat keeps it above the
         // threshold so the fire self-sustains until a reactant runs out.
         public const float PlasmaIgnitionTemperature = 373.15f;
@@ -88,13 +90,17 @@ namespace SS3D.Systems.Atmospherics.Jobs
         // Base fraction of available plasma consumed per second, scaled up with temperature.
         public const float PlasmaBurnRate = 0.5f;
 
+        // Scale on that fraction at the ignition temperature; it gains 1 over as many kelvin again.
+        public const float PlasmaScaleAtIgnition = 0.25f;
+
         // Moles of oxygen consumed per mole of plasma burned.
         public const float OxygenPerPlasma = 2.0f;
 
         // Joules released per mole of plasma burned (tuned, as the specific heats are: 500,000 before Decision 62's rescale).
         public const float FireEnergyPerMole = 633675.6f;
 
-        // Ignore reactant amounts below this to avoid denormal churn.
-        public const float MinimumBurnMoles = 0.01f;
+        /// <summary>Pressure in kPa of <paramref name="moles"/> in <paramref name="volume"/> cubic metres; none without volume or heat.</summary>
+        public static float PressureKpa(float moles, float kelvin, float volume) =>
+            volume <= 0f || kelvin <= 0f ? 0f : moles * GasConstant * kelvin / volume / 1000f;
     }
 }

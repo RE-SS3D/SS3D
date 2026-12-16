@@ -532,7 +532,8 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Lets <paramref name="seconds"/> of drying pass over every wet tile, asleep or not: what dries up goes, and what
-        /// stains dries where it lies, though not while something that stays wet lies with it.
+        /// stains dries where it lies, unless something that stays wet lies with it. All at once: a share of them at a time
+        /// leaves the rest a little higher, and a level flood runs for good.
         /// </summary>
         public void Age(float seconds)
         {
@@ -550,8 +551,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>
         /// Looks at every wet tile's floor and edges again (a door shut or opened, a wall built or knocked down, a floor
         /// torn up): liquid on a tile that lost its floor is gone, and a tile whose edges changed wakes. True if any changed.
+        /// With slices, only that share of them, and all of <paramref name="reported"/>: a shut door is one change.
         /// </summary>
-        public bool Recheck()
+        public bool Recheck(int slice = 0, int slices = 1, List<TileCoord> reported = null)
         {
             if (!SyncGrid())
             {
@@ -559,7 +561,8 @@ namespace SS3D.Systems.Liquids
             }
 
             bool changed = false;
-            _store.CopyWet(_order);
+            _store.CopyWet(_order, slice, slices);
+            _store.AddWet(_order, reported);
             foreach (int cell in _order)
             {
                 if (!_store.IsWet(cell))

@@ -41,6 +41,8 @@ namespace SS3D.Systems.Atmospherics
         private NativeList<int> _activeCells;
         private NativeList<int> _workingSet;
 
+        public AtmosLosses Losses { get; } = new();
+        public AtmosGasReactions Reactions { get; }
         private int _cellCount;
 
         public int CellCount => _cellCount;
@@ -71,7 +73,8 @@ namespace SS3D.Systems.Atmospherics
         public NativeArray<AtmosEdgeFlow>.ReadOnly EdgeFlow =>
             _edgeFlow.IsCreated ? _edgeFlow.AsReadOnly() : default;
 
-        public AtmosSimulation(ITileQueryService query, int mapId, int gasTypeCount, float[] specificHeats = null, float[] molarMasses = null)
+        public AtmosSimulation(ITileQueryService query, int mapId, int gasTypeCount, float[] specificHeats = null, float[] molarMasses = null,
+            AtmosGasReactions reactions = null)
         {
             _query = query;
             _mapId = mapId;
@@ -80,6 +83,7 @@ namespace SS3D.Systems.Atmospherics
             _workingSet = new NativeList<int>(Allocator.Persistent);
             _specificHeats = BuildSpecificHeats(specificHeats);
             _molarMasses = BuildMolarMasses(molarMasses);
+            Reactions = reactions ?? AtmosGasReactions.PlasmaFireOnly();
         }
 
         private static NativeArray<float> BuildSpecificHeats(float[] overrides)
@@ -334,6 +338,7 @@ namespace SS3D.Systems.Atmospherics
                 return;
 
             AtmosCellMeta previous = _cellMeta[cellIndex];
+            Losses.CellChanges(_molesRead, _specificHeats, cellIndex, previous.Temperature, 1);
             bool wasOpen = previous.Volume > 0f && previous.State is not (AtmosCellState.Blocked or AtmosCellState.Vacuum);
             if (!wasOpen || !IsOpenTile(coord))
                 InitCell(cellIndex, coord);
@@ -344,6 +349,7 @@ namespace SS3D.Systems.Atmospherics
             if (previous.State == AtmosCellState.Blocked && _cellMeta[cellIndex].State is not (AtmosCellState.Blocked or AtmosCellState.Vacuum))
                 LevelWithNeighbours(cellIndex);
 
+            Losses.CellChanges(_molesRead, _specificHeats, cellIndex, _cellMeta[cellIndex].Temperature, -1);
             ActivateRegion(coord, 1);
         }
 
@@ -531,6 +537,8 @@ namespace SS3D.Systems.Atmospherics
             if (_edgeScratch.IsCreated) _edgeScratch.Dispose();
             if (_specificHeats.IsCreated) _specificHeats.Dispose();
             if (_molarMasses.IsCreated) _molarMasses.Dispose();
+            Reactions.Dispose();
+            Losses.Dispose();
             if (_activeCells.IsCreated) _activeCells.Dispose();
             if (_workingSet.IsCreated) _workingSet.Dispose();
             _pendingActivate.Clear();
@@ -735,28 +743,13 @@ namespace SS3D.Systems.Atmospherics
             }
         }
 
-        private void BuildWorkingSet()
+        private void BuildWorkingSet() => new WorkingSetJob
         {
-            _setScratch.Clear();
-            _workingSet.Clear();
-
-            for (int i = 0; i < _activeCells.Length; i++)
-            {
-                int cellIndex = _activeCells[i];
-                if (_setScratch.Add(cellIndex))
-                    _workingSet.Add(cellIndex);
-
-                for (int direction = 0; direction < 4; direction++)
-                {
-                    int neighbourIndex = _neighbours[cellIndex].Get(direction);
-                    if (neighbourIndex < 0 || neighbourIndex >= _cellCount)
-                        continue;
-
-                    if (_setScratch.Add(neighbourIndex))
-                        _workingSet.Add(neighbourIndex);
-                }
-            }
-        }
+            ActiveCells = _activeCells.AsArray(),
+            Neighbours = _neighbours,
+            CellCount = _cellCount,
+            WorkingSet = _workingSet,
+        }.Run();
 
         private void RefreshActiveListFromWorkingSet()
         {
@@ -782,40 +775,21 @@ namespace SS3D.Systems.Atmospherics
             _pendingActivate.Add(cellIndex);
         }
 
-        // Fixed count while anything is moving, so wave speed stays the same through a breach; a
-        // calm station keeps the cost of a single substep.
         private int GetEdgeFlowSubsteps()
         {
-            for (int i = 0; i < _activeCells.Length; i++)
+            using var substeps = new NativeArray<int>(1, Allocator.TempJob);
+            new EdgeFlowSubstepsJob
             {
-                int cellIndex = _activeCells[i];
-                float selfPressure = GetPressure(cellIndex, _cellMeta[cellIndex]);
-                AtmosEdgeFlow selfFlow = _edgeFlow[cellIndex];
-                if (Mathf.Abs(selfFlow.North) > AtmosFluxConstants.EdgeFlowSubstepFlow ||
-                    Mathf.Abs(selfFlow.East) > AtmosFluxConstants.EdgeFlowSubstepFlow)
-                {
-                    return AtmosFluxConstants.MaxBreachSubsteps;
-                }
-
-                for (int direction = 0; direction < 4; direction++)
-                {
-                    int neighbourIndex = _neighbours[cellIndex].Get(direction);
-                    if (neighbourIndex < 0 || _cellMeta[neighbourIndex].State == AtmosCellState.Blocked)
-                        continue;
-
-                    float neighbourPressure = GetPressure(neighbourIndex, _cellMeta[neighbourIndex]);
-                    if (Mathf.Abs(selfPressure - neighbourPressure) > AtmosFluxConstants.EdgeFlowSubstepPressure)
-                        return AtmosFluxConstants.MaxBreachSubsteps;
-
-                    if (direction >= 2 &&
-                        Mathf.Abs(_edgeFlow[neighbourIndex].Get(direction - 2)) > AtmosFluxConstants.EdgeFlowSubstepFlow)
-                    {
-                        return AtmosFluxConstants.MaxBreachSubsteps;
-                    }
-                }
-            }
-
-            return 1;
+                ActiveCells = _activeCells.AsArray(),
+                CellMeta = _cellMeta,
+                Neighbours = _neighbours,
+                EdgeFlow = _edgeFlow,
+                Moles = _molesRead,
+                MaxGasTypes = AtmosConstants.MaxGasTypes,
+                GasTypeCount = _gasTypeCount,
+                Substeps = substeps,
+            }.Run();
+            return substeps[0];
         }
 
         private void RunShareGasJob(float deltaTime, float cellPassDeltaTime)
@@ -834,6 +808,7 @@ namespace SS3D.Systems.Atmospherics
                 BurnIntensity = _burnIntensity,
                 EdgeFlow = _edgeFlow,
                 EdgeScratch = _edgeScratch,
+                Vented = Losses.Vented,
                 MaxGasTypes = AtmosConstants.MaxGasTypes,
                 GasTypeCount = _gasTypeCount,
                 DeltaTime = deltaTime,
@@ -844,26 +819,8 @@ namespace SS3D.Systems.Atmospherics
             job.Schedule().Complete();
         }
 
-        private void RunReactJob(float deltaTime)
-        {
-            var job = new ReactAtmosJob
-            {
-                ActiveCells = _activeCells.AsArray(),
-                SpecificHeat = _specificHeats,
-                Moles = _molesRead,
-                CellMeta = _cellMeta,
-                BurnIntensity = _burnIntensity,
-                MaxGasTypes = AtmosConstants.MaxGasTypes,
-                GasTypeCount = _gasTypeCount,
-                OxygenId = AtmosConstants.Oxygen.Value,
-                PlasmaId = AtmosConstants.Plasma.Value,
-                CarbonDioxideId = AtmosConstants.CarbonDioxide.Value,
-                DeltaTime = deltaTime,
-            };
-
-            // Reactions are local (single cell), so they run in place without buffer swaps.
-            job.Schedule().Complete();
-        }
+        private void RunReactJob(float deltaTime) => Reactions.Run(_activeCells.AsArray(), _molesRead, _cellMeta, _burnIntensity,
+            _specificHeats, _gasTypeCount, deltaTime);
 
         private void RunConductHeatJob(float deltaTime)
         {
@@ -954,10 +911,7 @@ namespace SS3D.Systems.Atmospherics
 
         private float GetPressure(int cellIndex, AtmosCellMeta meta)
         {
-            if (meta.Volume <= 0f || meta.Temperature <= 0f)
-                return 0f;
-
-            return GetCellMoles(cellIndex) * AtmosFluxConstants.GasConstant * meta.Temperature / meta.Volume / 1000f;
+            return AtmosFluxConstants.PressureKpa(GetCellMoles(cellIndex), meta.Temperature, meta.Volume);
         }
 
         private TileCoord IndexToCoord(int cellIndex)

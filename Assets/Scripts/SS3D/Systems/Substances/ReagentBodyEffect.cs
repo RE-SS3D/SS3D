@@ -20,10 +20,14 @@ namespace SS3D.Systems.Substances
         public BodyPool Pool;
         public float PerMlSecond;
 
-        public ReagentBodyEffect(BodyPool pool, float perMlSecond)
+        /// <summary>While any of it is in the blood, the liver doesn't bring toxin down (plasma).</summary>
+        public bool StopsToxinRecovery;
+
+        public ReagentBodyEffect(BodyPool pool, float perMlSecond, bool stopsToxinRecovery = false)
         {
             Pool = pool;
             PerMlSecond = perMlSecond;
+            StopsToxinRecovery = stopsToxinRecovery;
         }
     }
 }

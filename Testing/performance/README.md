@@ -227,6 +227,8 @@ python Testing/performance/matter_perf.py run --gamescope
   in a development player, a 1.5 s Profiler capture after each sample (`matter_<sample>.raw`).
 - `--gamescope` (Linux) runs the player in a headless gamescope, with no window on the desktop: the budget is the server's
   ticks, which the GPU doesn't change. Without it, leave the window visible.
+- The development-only `MatterAudit` is off, as in a release server: its census of a 5,000-tile flood takes about 33 ms.
+  `--audit` keeps it on; runs before phase 6's `gate` had it on.
 - `--room` sets the room's side (71: 5,041 floor tiles); `--room 0` floods the station round the host instead, for
   Decision 58's station number. `--tiles`, `--litres`, `--warmup` and `--seconds` change the flood and the samples. `--release` gives tick times only.
 - `report <folder>` rewrites the report from a folder's JSON.

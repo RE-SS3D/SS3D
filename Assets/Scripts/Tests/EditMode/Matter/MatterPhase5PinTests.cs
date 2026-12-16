@@ -256,7 +256,8 @@ namespace SS3D.Tests.EditMode.Matter
         {
             TileMapTestUtilities.BuildWalledRoom(context, 0, 0, width, depth);
             map = context.Map.MapId;
-            var sim = new AtmosSimulation(context.Query, map, AtmosConstants.DefaultGasCount, _heats, AtmosGasTable.MolarMasses(_registry));
+            var sim = new AtmosSimulation(context.Query, map, AtmosConstants.DefaultGasCount, _heats, AtmosGasTable.MolarMasses(_registry),
+                AtmosGasReactions.From(new RecipeTable(_registry, _registry.Recipes), _registry));
             for (int chunkX = 0; chunkX * AtmosConstants.ChunkSize < width + 2; chunkX++)
             {
                 for (int chunkZ = 0; chunkZ * AtmosConstants.ChunkSize < depth + 2; chunkZ++)
@@ -397,10 +398,6 @@ namespace SS3D.Tests.EditMode.Matter
             public float PressureAt(TileCoord tile) => 101.325f;
 
             public Vector2 WindAt(TileCoord tile) => Vector2.zero;
-
-            public void Burnt(TileCoord tile, float litres)
-            {
-            }
         }
     }
 
@@ -444,6 +441,9 @@ namespace SS3D.Tests.EditMode.Matter
                 }
             }
         }
+
+        /// <summary>One value of a recording that isn't a room's cells (phase 6's burn, fuel-fire and recipe grids).</summary>
+        public void Value(string key, float value) => _values.Add((key, value));
 
         public void Line(string name, GasPipeNetworkRecord line)
         {

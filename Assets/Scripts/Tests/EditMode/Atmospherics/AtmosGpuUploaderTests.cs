@@ -95,6 +95,53 @@ namespace EditorTests.Atmospherics
             Assert.That(decayedFire, Is.EqualTo(firstFire * AtmosVisualMetrics.VisualFireDecayPerTick).Within(0.01f));
         }
 
+        // The fill is a Burst job over the simulation's arrays; the client's chunk patches encode cell by cell in C#.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GpuUploader_EveryTexelMatchesTheCellEncoding(bool window)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 5, out int mapId);
+            simulation.DebugAddMoles(new TileCoord(mapId, 2, 2), AtmosConstants.Plasma, 300f);
+            simulation.DebugAddMoles(new TileCoord(mapId, 4, 3), AtmosConstants.WaterVapour, 5f);
+            simulation.Tick(AtmosConstants.TickInterval);
+
+            using var uploader = new AtmosGpuUploader();
+            if (window)
+                uploader.Refresh(simulation, 1, 2, 4, 5);
+            else
+                uploader.Refresh(simulation);
+
+            var snapshot = uploader.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
+            var composition = snapshot.Composition.GetPixelData<Color32>(0);
+            var vapour = snapshot.Vapour.GetPixelData<byte>(0);
+            var flow = new float[2];
+            int checkedCells = 0;
+            float strongest = 0f;
+            simulation.ForEachCell((coord, cell) =>
+            {
+                if (window && (coord.Grid.x < 1 || coord.Grid.y < 2 || coord.Grid.x > 4 || coord.Grid.y > 5))
+                    return;
+
+                int texel = ((coord.Grid.y - (int)snapshot.AtlasBounds.y) * (int)snapshot.AtlasBounds.z) + coord.Grid.x - (int)snapshot.AtlasBounds.x;
+                byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cell);
+                Vector2 wind = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cell));
+                AtmosCellVisualEncoding.PackFlow(wind, flow, 0);
+                strongest = Mathf.Max(strongest, wind.magnitude);
+                Assert.That(snapshot.MaskData[texel], Is.EqualTo(mask), $"mask at {coord.Grid}");
+                Assert.That(snapshot.PressureData[texel], Is.EqualTo(simulation.GetCellPressure(cell)).Within(0.01f), $"pressure at {coord.Grid}");
+                Assert.That(snapshot.TemperatureData[texel], Is.EqualTo(simulation.CellMeta[cell].Temperature).Within(0.01f), $"heat at {coord.Grid}");
+                Assert.That(composition[texel], Is.EqualTo(AtmosCellVisualEncoding.EncodeComposition(simulation, cell, mask)), $"gas at {coord.Grid}");
+                Assert.That(vapour[texel], Is.EqualTo(AtmosCellVisualEncoding.EncodeVapour(simulation, cell, mask)), $"vapour at {coord.Grid}");
+                Assert.That(snapshot.FlowData[texel * 2], Is.EqualTo(flow[0]).Within(1e-3f), $"wind at {coord.Grid}");
+                Assert.That(snapshot.FlowData[(texel * 2) + 1], Is.EqualTo(flow[1]).Within(1e-3f), $"wind at {coord.Grid}");
+                checkedCells++;
+            });
+
+            Assert.That(checkedCells, window ? Is.EqualTo(16) : Is.EqualTo(simulation.CellCount));
+            Assert.That(strongest, Is.GreaterThan(0.1f), "the gas blows");
+        }
+
         private static void AssertAtlasScalarMatches(
             AtmosSimulation simulation,
             AtmosGpuUploader uploader,

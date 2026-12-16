@@ -18,6 +18,8 @@ namespace SS3D.Tests.EditMode.Matter
     /// shrink (phase 5 moves breathing and bleeding onto the ledger). It reads runtime source, outside <c>Editor/</c>, as G4
     /// (<c>SystemsFolderCycleTests</c>) does. And reservoir folders reach each other's matter only through Substances' ledger
     /// (Decision 81 (3)): no reservoir's <c>[SingleWriter]</c> names a writer in another reservoir's folder.
+    /// And what burns or is metabolised is a recipe or a listed file (Decision 98's guard): a new hardcoded reaction would take
+    /// from the fire or metabolism account in a file that isn't listed.
     /// </summary>
     public sealed class MatterDependencyTests
     {
@@ -51,6 +53,23 @@ namespace SS3D.Tests.EditMode.Matter
                 "Health/Gib/GibAudio.cs", "Health/Gib/GibChunks.cs", "Health/Gib/GibLink.cs", "Health/Gib/GibPools.cs",
                 "Health/WoundVfx.cs",
             },
+        };
+
+        private static readonly Regex ReactiveAccount = new(@"\bMatterAccount\s*\.\s*(?:Fire|Metabolism)\b", RegexOptions.Compiled);
+
+        // Who may move matter or heat to or from the fire and metabolism accounts. A reaction is a recipe in the registry
+        // instead (phase 6), which the ledger runs; a new entry here needs a reason that isn't one.
+        private static readonly string[] ReactiveAccountFiles =
+        {
+            // Runs the recipes: what heat a floor fire's fuel held goes to the fire account.
+            "Substances/Ledger/MatterLedger.cs",
+            // A flame's heat into a cell or a tank.
+            "Atmospherics/AtmosIgnition.cs", "Health/GasTankItemExtension.cs",
+            // Fuel a blast burns at once, and the water an extinguisher spends on a fire.
+            "StructuralDamage/LiquidContainerDamageLink.cs", "Firefighting/FireExtinguisher.cs",
+            // Bodies: the breath's swap, what the blood clears, and what a body makes to bleed and excrete.
+            "Health/HealthEnvironmentExposure.cs", "Health/BodyReagents.cs", "Health/Gib/GibPools.cs", "Health/Gib/HumanGibbing.cs",
+            "Cleaning/BodyWaste.cs",
         };
 
         private static string Systems => Path.Combine(Application.dataPath, "Scripts", "SS3D", "Systems");
@@ -117,6 +136,26 @@ namespace SS3D.Tests.EditMode.Matter
 
             Assert.That(crossing, Is.Empty, "Decision 81 (3): one reservoir's matter is written by its own folder or through the "
                 + "ledger, never by another reservoir's code. Post a transfer instead:\n  " + string.Join("\n  ", crossing));
+        }
+
+        [Test]
+        public void ReactionsAreRecipes_AndOnlyListedFilesReachTheFireAndMetabolismAccounts()
+        {
+            Assert.That(ReactiveAccount.IsMatch("cells.GiveGasNow(tile, gas, taken, 1000f, MatterAccount.Fire);"), Is.True, "the rule sees a planted one");
+
+            var found = new HashSet<string>();
+            foreach (string path in Directory.EnumerateFiles(Systems, "*.cs", SearchOption.AllDirectories))
+            {
+                string file = path.Substring(Systems.Length + 1).Replace('\\', '/');
+                if (!file.Split('/').Contains("Editor") && ReactiveAccount.IsMatch(File.ReadAllText(path)))
+                {
+                    found.Add(file);
+                }
+            }
+
+            Assert.That(found.Except(ReactiveAccountFiles), Is.Empty,
+                "Matter turns into other matter only by a recipe: author a RecipeDefinition and let the ledger run it.");
+            Assert.That(ReactiveAccountFiles.Except(found), Is.Empty, "Lock the gain in: remove these from ReactiveAccountFiles.");
         }
 
         // SS3D.Systems.Liquids.FloorLiquidTiles → Liquids.

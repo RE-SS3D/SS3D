@@ -47,7 +47,7 @@ namespace SS3D.Systems.Substances
         /// <summary>Bodies' chemistry: oxygen used, carbon dioxide made.</summary>
         Metabolism = 2,
 
-        /// <summary>Burning: heat a fire gives, what it consumes and makes before phase 6's recipes.</summary>
+        /// <summary>Burning: a flame's or spark's heat, and the heat a floor fire's fuel held. What burns is a recipe's conversion, not an account's.</summary>
         Fire = 3,
 
         /// <summary>Admin, debug, console and test tools (Decision 72).</summary>

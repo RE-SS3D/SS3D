@@ -57,6 +57,7 @@ The station keeps its own air breathable, room by room.
 - **Sources.** A spark, an explosion (`explosives-destruction.md` §5) or an electrical fault (`electricity.md` §6) can ignite a mixture that's ready to burn. This follows /tg/'s `hotspot_expose`: a source hotter than plasma's ignition point (373 K) lights a tile that holds more than 0.5 mol each of oxygen and plasma. Sparks come from a shock, a machine breaking, and a light bulb that breaks while it's lit; a broken light that still has power sparks again every three to nine minutes, so a plasma leak in a room with a shot-out light is a fire waiting to happen. Every tile an explosion reaches catches. A flamethrower lights every tile its spray crosses, and burning napalm keeps lighting its own tile, at /tg/ `default_ignite`'s (tank temperature × 2) + 380 K. An ordinary bullet never ignites airborne plasma, even where it sparks on steel, as in /tg/; shooting out a light can, through the light's own spark, and shooting spilled welding fuel or oil starts a floor liquid fire (`cleaning.md` §2) whose flames can then light plasma over it.
 - **Burning liquid is a source too.** Welding fuel or oil burning on the floor lights plasma in the air over it, and the same sparks, blasts and flames that light plasma light fuel lying on the floor (`cleaning.md` §2).
 - **A tile that catches burns at its source's temperature**, as a /tg/ hotspot does, not just past the ignition point: a tile lifted only just past 373 K would lose the heat to its neighbours before it burned.
+- **Every flammable liquid burns alike.** Welding fuel, oil and liquid plasma on a floor burn by one fuel fire, with the same heat a litre, and a fire short of oxygen burns only the fuel it has oxygen for.
 
 The response to a fire is to contain it, then take away what it needs: firelocks seal the room (below), people leave, and someone vents or scrubs the room or puts the flames out with an extinguisher.
 
@@ -90,6 +91,7 @@ Two regimes: open rooms keep pressure and gas per tile, so a gradient, a front a
 - **Distribution and waste are separate networks** on a normal station: vents draw from one, scrubbers feed the other (§4).
 - **Gas pipes only, in this pass.** Liquid plumbing is a later pass (§12).
 - **Gas stays when the plumbing changes.** Joining two networks pools their gas, splitting one shares its gas between the pieces, and a removed segment lets its share out into the room.
+- **Gas burns in a pipe too.** A line holding plasma and oxygen past the ignition point burns by §5's rule, and so would a canister or tank, as in /tg/. A waste line that has drawn in a fire can carry one.
 
 ### Pipe lines
 
@@ -214,7 +216,7 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 - **Solid deposits, liquid plumbing and pipe clogs** stay a later pass. Phase changes between liquid and gas are in (§3, `chemistry.md` §2): what dries or boils off a floor or an open container becomes water vapour, and cold rooms condense it.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
-- **Reactions inside pipe networks and at junctions** — two networks joined just mix in this pass.
+- **Reactions at pipe junctions** — two networks joined just mix; what they hold then burns as any line does (§6).
 - **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.
 - **Fire damaging floors and clothes** — scorch and soot are cosmetic (§9); /tg/'s burnt floor tiles and clothing wear come later.
 - **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.

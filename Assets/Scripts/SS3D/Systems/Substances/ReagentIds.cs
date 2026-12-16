@@ -10,6 +10,7 @@ namespace SS3D.Systems.Substances
         public const string Feces = "feces";
         public const string Oxygen = "oxygen";
         public const string Plasma = "plasma";
+        public const string CarbonDioxide = "carbon_dioxide";
         public const string WeldingFuel = "welding_fuel";
         public const string Oil = "oil";
     }

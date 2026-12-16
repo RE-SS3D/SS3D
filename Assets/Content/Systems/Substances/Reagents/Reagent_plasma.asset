@@ -25,7 +25,8 @@ MonoBehaviour:
   _overdoseThresholdMl: 1000
   _bodyEffects:
   - Pool: 0
-    PerMlSecond: 0.003
+    PerMlSecond: 0.001
+    StopsToxinRecovery: 1
   _solidHeatCapacity: 40
   _liquidHeatCapacity: 60
   _gasHeatCapacity: 12.673513

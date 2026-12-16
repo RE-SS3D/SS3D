@@ -53,13 +53,14 @@ namespace EditorTests.Atmospherics
             TileMapTestUtilities.MapContext context,
             int width,
             int depth,
-            out int mapId)
+            out int mapId,
+            AtmosGasReactions reactions = null)
         {
             const int origin = 0;
             TileMapTestUtilities.BuildWalledRoom(context, origin, origin, width, depth);
 
             mapId = context.Map.MapId;
-            var simulation = new AtmosSimulation(context.Query, mapId, AtmosConstants.DefaultGasCount);
+            var simulation = new AtmosSimulation(context.Query, mapId, AtmosConstants.DefaultGasCount, reactions: reactions);
             int outerWidth = width + 2;
             int outerDepth = depth + 2;
             for (int chunkX = 0; chunkX * AtmosConstants.ChunkSize < outerWidth; chunkX++)
@@ -141,11 +142,11 @@ namespace EditorTests.Atmospherics
             const int maxGasTypes = AtmosConstants.MaxGasTypes;
             const int gasTypeCount = AtmosConstants.DefaultGasCount;
 
-            var moles = new NativeArray<float>(maxGasTypes, Allocator.Temp);
-            var meta = new NativeArray<AtmosCellMeta>(1, Allocator.Temp);
-            var burn = new NativeArray<float>(1, Allocator.Temp);
-            var active = new NativeArray<int>(1, Allocator.Temp);
-            var specificHeats = new NativeArray<float>(maxGasTypes, Allocator.Temp);
+            var moles = new NativeArray<float>(maxGasTypes, Allocator.TempJob);
+            var meta = new NativeArray<AtmosCellMeta>(1, Allocator.TempJob);
+            var burn = new NativeArray<float>(1, Allocator.TempJob);
+            var active = new NativeArray<int>(1, Allocator.TempJob);
+            var specificHeats = new NativeArray<float>(maxGasTypes, Allocator.TempJob);
 
             try
             {
@@ -172,21 +173,8 @@ namespace EditorTests.Atmospherics
 
                 float totalBefore = oxygenMoles + nitrogenMoles + carbonDioxideMoles + plasmaMoles;
 
-                var reactJob = new ReactAtmosJob
-                {
-                    MaxGasTypes = maxGasTypes,
-                    GasTypeCount = gasTypeCount,
-                    OxygenId = oxygenId,
-                    PlasmaId = plasmaId,
-                    CarbonDioxideId = carbonDioxideId,
-                    DeltaTime = deltaTime,
-                    ActiveCells = active,
-                    SpecificHeat = specificHeats,
-                    Moles = moles,
-                    CellMeta = meta,
-                    BurnIntensity = burn,
-                };
-                reactJob.Execute();
+                using var reactions = AtmosGasReactions.PlasmaFireOnly();
+                reactions.Run(active, moles, meta, burn, specificHeats, gasTypeCount, deltaTime);
 
                 float plasmaAfter = moles[plasmaId];
                 float oxygenAfter = moles[oxygenId];

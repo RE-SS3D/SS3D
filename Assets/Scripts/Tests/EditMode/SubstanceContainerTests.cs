@@ -71,7 +71,7 @@ public class SubstanceContainerTests
             new[] { Comp("precursor_a", 1f), Comp("not_a_reagent", 1f) },
             new[] { Comp("product_c", 1f) },
             tMin: float.NegativeInfinity,
-            energyPerMole: 900f);
+            joulesPerBatch: 100f);
 
         UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("never reacts"));
         var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
@@ -90,7 +90,7 @@ public class SubstanceContainerTests
             new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f) },
             new[] { Comp("product_c", 1f) },
             tMin: float.NegativeInfinity,
-            energyPerMole: 900f);
+            joulesPerBatch: 100f);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
         var mixture = new List<MixtureEntry>
@@ -101,7 +101,7 @@ public class SubstanceContainerTests
 
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
         Assert.AreEqual(ReactionOutcome.Success, result.Outcome);
-        // 20 mL at the default 18 mL a mole is 1.11 mol used, at 900 J a mole.
+        // Ten batches of 1 + 1 mL at 100 J each.
         Assert.AreEqual(1000f, result.EnergyJoules, 0.01f);
         Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_a"]), 0.01f);
         Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_b"]), 0.01f);
@@ -117,7 +117,7 @@ public class SubstanceContainerTests
             new[] { Comp("heat_precursor", 1f), Comp("water", 1f) },
             new[] { Comp("heat_product", 1f) },
             tMin: 350f,
-            energyPerMole: 2842.1f,
+            joulesPerBatch: 300f,
             nearMiss: HazardKind.GasRelease);
 
         var resolver = new ReactionResolver(registry, new[] { recipe });
@@ -159,15 +159,39 @@ public class SubstanceContainerTests
         Assert.AreEqual(HazardKind.SmallBlast, result.Hazard);
     }
 
+    // Its catalyst used to count as a bystander, so no catalysed recipe could ever match (Decision 94).
+    [Test]
+    public void ACatalysedRecipe_ReactsOnlyWithItsCatalyst_AndKeepsIt()
+    {
+        RecipeDefinition recipe = CreateRecipe(
+            "catalysed",
+            new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f) },
+            new[] { Comp("product_c", 1f) },
+            tMin: float.NegativeInfinity,
+            joulesPerBatch: 100f);
+        SetField(recipe, "_catalystReagentId", "water");
+        var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
+        var without = new List<MixtureEntry> { _reagents.Entry("precursor_a", 10f), _reagents.Entry("precursor_b", 10f) };
+        var with = new List<MixtureEntry>(without) { _reagents.Entry("water", 3f) };
+        var bystander = new List<MixtureEntry>(with) { _reagents.Entry("volatile_x", 3f) };
+
+        Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(without, 293f).Outcome);
+        Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(bystander, 293f).Outcome);
+        Assert.AreEqual(ReactionOutcome.Success, resolver.Resolve(with, 293f).Outcome);
+        Assert.AreEqual(3f, MixtureOperations.GetVolume(with, _reagents["water"]), 1e-4f);
+        Assert.AreEqual(20f, MixtureOperations.GetVolume(with, _reagents["product_c"]), 1e-3f);
+        Object.DestroyImmediate(recipe);
+    }
+
     private static RecipeDefinition.RecipeComponent Comp(string id, float amount) =>
-        new() { ReagentId = id, RelativeAmount = amount };
+        new() { ReagentId = id, Amount = amount };
 
     private static RecipeDefinition CreateRecipe(
         string id,
         RecipeDefinition.RecipeComponent[] ingredients,
         RecipeDefinition.RecipeComponent[] results,
         float tMin,
-        float energyPerMole,
+        float joulesPerBatch,
         HazardKind nearMiss = HazardKind.Foam)
     {
         RecipeDefinition recipe = ScriptableObject.CreateInstance<RecipeDefinition>();
@@ -176,7 +200,7 @@ public class SubstanceContainerTests
         SetField(recipe, "_results", results);
         SetField(recipe, "_minimumTemperatureKelvin", tMin);
         SetField(recipe, "_maximumTemperatureKelvin", float.PositiveInfinity);
-        SetField(recipe, "_energyPerMole", energyPerMole);
+        SetField(recipe, "_joulesPerBatch", joulesPerBatch);
         SetField(recipe, "_nearMissHazard", nearMiss);
         return recipe;
     }

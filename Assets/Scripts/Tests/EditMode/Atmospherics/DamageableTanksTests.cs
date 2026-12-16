@@ -534,7 +534,6 @@ namespace EditorTests.Atmospherics
             public float OxygenAt(TileCoord tile) => AtmosConstants.StationOxygenMoles;
             public float PressureAt(TileCoord tile) => AtmosConstants.StandardPressure;
             public Vector2 WindAt(TileCoord tile) => Vector2.zero;
-            public void Burnt(TileCoord tile, float litres) { }
         }
 
         // A server's substances and ledger, then the container on it with its liquid from the admin account.
