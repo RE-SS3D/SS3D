@@ -29,6 +29,8 @@ Face-to-face talk renders as a subtitle chip anchored near the speaker's head, n
 
 The grace distance matters: occlusion isn't just "beyond range," it can trigger at close range too — a doorframe, a workbench between two adjacent tiles. If blocked always meant inaudible, two people standing right next to each other with a thin obstruction between them would get a jarring hard cutout. So blocked-but-close degrades to muffled (you can hear someone arguing through a door without making out words); only blocked-*and*-far, or an explicitly sealed barrier, drops to fully inaudible.
 
+Only solid geometry blocks. The speaker's and listener's own bodies don't, so facing away never muffles anyone, and neither do trigger volumes, so an open airlock is an open doorway.
+
 **A line keeps the tier it was heard at.** Walking up to a speaker lets you hear their next line, not the one you already half-heard; walking away can still garble or hide a line on screen. **The listener's body caps it too:** a listener in critical hears speech muffled, and one who is unconscious, in cardiac arrest or dead hears nothing (/tg/'s unconscious mob hears nothing).
 
 The muffled tier is worth keeping deliberately even though it's the more complex option: a flat binary (audible / not) loses the "someone's talking, I can't quite make it out" tension that rewards moving closer, which is a genuinely good piece of social gameplay. A full physical propagation model (pressure, vents, open doors modulating range) is real engineering scope on top of atmospherics already simulated elsewhere in the game — worth flagging as a natural later hook once this base version is proven, not something to block v1 on.
