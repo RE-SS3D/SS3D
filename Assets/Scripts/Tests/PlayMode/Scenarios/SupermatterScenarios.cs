@@ -74,12 +74,10 @@ namespace SS3D.Tests
             smes.StoredEnergyKwh = 0f;
             float smesBefore = smes.StoredEnergyKwh;
 
-            MeshRenderer emitterBody = emitter.GetComponent<MeshRenderer>();
-            Assert.That(emitterBody.sharedMaterials.Any(m => m != null && m.name.StartsWith("AtmosStatusLamp")), "the emitter has its status strip");
             emitter.GetComponent<GenericToggleInteractionTarget>().Toggle();
             yield return WaitFor(() => emitter.ShotsFired > 0, "the emitter fires its first shot", 15f);
-            yield return WaitFor(() => emitterBody.sharedMaterials.Any(m => m != null && m.name == "AtmosRunningLampFlowing"),
-                "the emitter's status strip lights green while it fires", 3f);
+            yield return WaitFor(() => emitter.GetComponentsInChildren<MeshRenderer>().Any(lamp => lamp.sharedMaterial.name == "AtmosRunningLampFlowing"),
+                "the emitter's lamp lights green while it fires", 3f);
             EmitterBeamHit hit = emitter.ServerFire();
             Assert.AreEqual(EmitterBeamHitKind.Absorbed, hit.Kind,
                 $"the beam from {emitter.transform.position} ends in the crystal at {crystal.transform.position}, not at {hit.Point}");
@@ -225,7 +223,7 @@ namespace SS3D.Tests
                 $"the heat-exchange run cools the canister (now {canister.Contents.Temperature:F0} K)", 60f);
         }
 
-        // Guards: a freezer at the end of a Surface run finds the pipe behind it and cools the gas a canister puts on the line, with its fan turning while it works (AtmosThermomachineController, AtmosDevicePipeResolver.TryResolveUnaryNetwork, AtmosFanSpin) · Not cheaper because: the freezer resolves its port through the placed pipe network and runs on the live pipe tick and APC power
+        // Guards: a freezer at the end of a Surface run finds the pipe behind it and cools the gas a canister puts on the line, with its beacon lit (AtmosThermomachineController, AtmosDevicePipeResolver.TryResolveUnaryNetwork) · Not cheaper because: the freezer resolves its port through the placed pipe network and runs on the live pipe tick and APC power
         [UnityTest]
         public IEnumerator Freezer_AtTheEndOfARun_CoolsTheLine()
         {
@@ -247,11 +245,8 @@ namespace SS3D.Tests
             yield return WaitFor(() => canister.Contents.Temperature < before - 30f,
                 $"the freezer cools the line and the canister on it (now {canister.Contents.Temperature:F0} K)", 60f);
 
-            AtmosFanSpin fan = freezer.GetComponentInChildren<AtmosFanSpin>();
-            Assert.IsNotNull(fan, "the freezer has its fan");
-            Quaternion turned = fan.transform.localRotation;
-            yield return Hold(0.3f);
-            Assert.AreNotEqual(turned, fan.transform.localRotation, "the fan turns while the freezer works");
+            Assert.That(freezer.GetComponent<MeshRenderer>().sharedMaterials.Any(m => m.name.StartsWith("PaletteEmission")),
+                "its beacon is lit while it runs");
         }
 
         /// <summary>

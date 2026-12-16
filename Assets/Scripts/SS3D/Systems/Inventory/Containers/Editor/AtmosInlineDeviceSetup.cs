@@ -46,7 +46,6 @@ namespace SS3D.Systems.Atmospherics.Editor
         private const string ReferenceFolder = "Assets/Content/Data/ObjectAssetReferences/";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
         private const string ItemsDatabaseGuid = "c2644d7b34e956743a0bc485e7ca5e37";
-        private const string PaletteEmissionMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
         private const string InletCap = "InletCap";
         private const string OutletCap = "OutletCap";
         private const string FlowArrow = "FlowArrow";
@@ -445,38 +444,20 @@ namespace SS3D.Systems.Atmospherics.Editor
             FitMaterials(root.GetComponent<MeshRenderer>(), mesh);
         }
 
-        /// <summary>
-        /// One material per submesh. A slot the renderer lacks takes the FBX's own material for it, and a status strip always
-        /// does: its <c>AtmosStatusLamp.mat</c> (the importer's remap) is what <see cref="AtmosRunningGlow"/> looks for.
-        /// </summary>
+        /// <summary>One material per submesh: a slot the renderer lacks takes the FBX's own material for it.</summary>
         private static void FitMaterials(MeshRenderer renderer, Mesh mesh)
         {
             Material[] materials = renderer.sharedMaterials;
             int kept = materials.Length;
+            if (kept == mesh.subMeshCount)
+                return;
+
             System.Array.Resize(ref materials, mesh.subMeshCount);
             Material[] imported = ImportedMaterials(mesh);
-            bool changed = kept != materials.Length;
-            for (int i = 0; i < materials.Length && i < imported.Length; i++)
-            {
-                Material wanted = materials[i];
-                if (i >= kept || IsStatusLamp(imported[i]))
-                    wanted = imported[i];
-                else if (IsStatusLamp(materials[i]))
-                    wanted = DB.LoadAssetAtPath<Material>(PaletteEmissionMaterial); // the pump template's strip on art without one
-
-                if (wanted != materials[i])
-                {
-                    materials[i] = wanted;
-                    changed = true;
-                }
-            }
-
-            if (changed)
-                renderer.sharedMaterials = materials;
+            for (int i = kept; i < materials.Length && i < imported.Length; i++)
+                materials[i] = imported[i];
+            renderer.sharedMaterials = materials;
         }
-
-        private static bool IsStatusLamp(Material material) =>
-            material != null && material.name.StartsWith(AtmosRunningGlow.StatusLampMaterialPrefix, System.StringComparison.Ordinal);
 
         private static Material[] ImportedMaterials(Mesh mesh)
         {

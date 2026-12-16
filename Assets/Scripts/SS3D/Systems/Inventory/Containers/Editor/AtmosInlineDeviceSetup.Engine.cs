@@ -16,7 +16,7 @@ namespace SS3D.Systems.Atmospherics.Editor
     /// <summary>
     /// The supermatter loop's pipe pieces (atmospherics.md §6, plan <c>prefab-recipes</c>): the heat-exchange pipe from
     /// SS3D-Art's <c>HEPipes</c>, the connector port from <c>PipeMachinery.fbx</c>, and the freezer and heater from
-    /// <c>AtmosThermalMachinery.fbx</c>.
+    /// <c>ThermoMachines.fbx</c>.
     /// </summary>
     public static partial class AtmosInlineDeviceSetup
     {
@@ -28,7 +28,8 @@ namespace SS3D.Systems.Atmospherics.Editor
 
         private const string HeatExchangeModel = "Assets/Art/Models/Structures/Pipes/HEPipes.fbx";
         private const string JunctionModel = "Assets/Art/Models/Structures/Pipes/HEPipeMerger.fbx";
-        private const string ThermalModel = "Assets/Art/Models/Structures/Pipes/AtmosThermalMachinery.fbx";
+        private const string ThermalModel = "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx";
+        private const string FlangeMesh = "PipeFlange";
         private const string SurfaceTile = TileFolder + "SurfacePipeVariants/AtmosphericsPipesSurface.asset";
 
         /// <summary>Builds the heat-exchange pipe, the connector port and the thermomachines. Needs <see cref="Run"/>'s pump visuals.</summary>
@@ -165,70 +166,53 @@ namespace SS3D.Systems.Atmospherics.Editor
 
         /// <summary>
         /// /tg/'s freezer and heater subtypes: one machine, set either way, that starts at its coldest or hottest target. Each
-        /// has its own model, and the status strip on top lights as the pumps' does.
+        /// has its own model, whose emissive slots light while it runs.
         /// </summary>
         public static void BuildThermomachines()
         {
-            BuildThermomachine(FreezerName, AtmosThermomachine.MinTargetTemperature, "Freezer",
+            BuildThermomachine(FreezerName, "PipeCooler", AtmosThermomachine.MinTargetTemperature, "Freezer",
                 "Cools the gas in the pipe it ends. Set it on and it pulls its line toward its target, as low as 73 K.");
-            BuildThermomachine(HeaterName, AtmosThermomachine.MaxTargetTemperature, "Heater",
+            BuildThermomachine(HeaterName, "PipeHeater", AtmosThermomachine.MaxTargetTemperature, "Heater",
                 "Heats the gas in the pipe it ends. Set it on and it pulls its line toward its target, as high as 573 K.");
         }
 
-        /// <summary>
-        /// The model's <c>&lt;name&gt;Fan</c> child (only the freezer has one), placed where the FBX puts it, with an
-        /// <see cref="AtmosFanSpin"/> that turns it while the machine moves heat.
-        /// </summary>
-        private static void AddFan(GameObject root, string name)
+        /// <summary>The flange the Surface pipe behind the machine bolts to; the art keeps it apart from the two bodies.</summary>
+        private static void AddFlange(GameObject root)
         {
-            string fanName = name + "Fan";
-            Transform existing = root.transform.Find(fanName);
+            Transform existing = root.transform.Find(FlangeMesh);
             if (existing != null)
                 Object.DestroyImmediate(existing.gameObject);
 
-            Transform source = null;
-            Mesh mesh = null;
-            foreach (Object asset in DB.LoadAllAssetsAtPath(ThermalModel))
-            {
-                if (asset is Transform node && node.name == fanName)
-                    source = node;
-                if (asset is Mesh found && found.name == fanName)
-                    mesh = found;
-            }
-
-            if (source == null || mesh == null)
-                return;
-
-            var fan = new GameObject(fanName);
-            fan.transform.SetParent(root.transform, false);
-            fan.transform.localPosition = source.localPosition;
-            fan.transform.localRotation = source.localRotation;
-            fan.AddComponent<MeshFilter>().sharedMesh = mesh;
-            fan.AddComponent<MeshRenderer>().sharedMaterial = root.GetComponent<MeshRenderer>().sharedMaterial;
-            fan.AddComponent<AtmosFanSpin>();
+            Mesh mesh = ThermalMesh(FlangeMesh);
+            var flange = new GameObject(FlangeMesh);
+            flange.transform.SetParent(root.transform, false);
+            flange.AddComponent<MeshFilter>().sharedMesh = mesh;
+            flange.AddComponent<MeshRenderer>().sharedMaterials = ImportedMaterials(mesh);
         }
 
-        private static void BuildThermomachine(string name, float target, string title, string description)
+        private static Mesh ThermalMesh(string name)
         {
-            Mesh body = null;
             foreach (Object asset in DB.LoadAllAssetsAtPath(ThermalModel))
             {
                 if (asset is Mesh mesh && mesh.name == name)
-                    body = mesh;
+                    return mesh;
             }
 
-            if (body == null)
-                throw new System.ArgumentException($"{ThermalModel} has no mesh named {name}");
+            throw new System.ArgumentException($"{ThermalModel} has no mesh named {name}");
+        }
 
+        private static void BuildThermomachine(string name, string model, float target, string title, string description)
+        {
+            Mesh body = ThermalMesh(model);
             GameObject root = PrefabUtility.LoadPrefabContents(GasPumpPrefab);
             try
             {
                 root.name = name;
                 root.GetComponent<MeshFilter>().sharedMesh = body;
                 root.GetComponent<MeshCollider>().sharedMesh = body;
-                FitMaterials(root.GetComponent<MeshRenderer>(), body);
+                root.GetComponent<MeshRenderer>().sharedMaterials = ImportedMaterials(body);
                 RemovePumpVisuals(root);
-                AddFan(root, name);
+                AddFlange(root);
                 Object.DestroyImmediate(root.GetComponent<AmbientLoopSource>());
                 Object.DestroyImmediate(root.GetComponent<PumpInterfaceController>());
                 root.AddComponent<ThermomachineInterfaceController>();

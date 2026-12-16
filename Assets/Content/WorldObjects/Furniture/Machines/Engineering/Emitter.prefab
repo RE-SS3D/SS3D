@@ -18,15 +18,15 @@ GameObject:
   - component: {fileID: 8827364519023341191}
   - component: {fileID: 3704510414340258197}
   - component: {fileID: 2432446114476015351}
-  - component: {fileID: 473618704955749410}
-  - component: {fileID: 4331366470794918645}
-  - component: {fileID: 6361357594580043016}
-  - component: {fileID: 2214439870754342756}
-  - component: {fileID: 7511586734477642076}
-  - component: {fileID: 308204034705686372}
-  - component: {fileID: 6519329731286693027}
-  - component: {fileID: 3317578564710519255}
-  - component: {fileID: 8336713141069870094}
+  - component: {fileID: 5805509887588580105}
+  - component: {fileID: 3847789033184614501}
+  - component: {fileID: 7445652112841395893}
+  - component: {fileID: 6796619678959982025}
+  - component: {fileID: 4678911514297389685}
+  - component: {fileID: 3764237463656509908}
+  - component: {fileID: 3569079667462875827}
+  - component: {fileID: 7662051017778663810}
+  - component: {fileID: 3106863658260846192}
   m_Layer: 0
   m_Name: Emitter
   m_TagString: Untagged
@@ -84,7 +84,6 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
-  - {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -256,7 +255,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.IdAccess.AuthLogDeviceBehaviour
   _deviceId: GasPump
   _logCapacity: 32
---- !u!65 &473618704955749410
+--- !u!65 &5805509887588580105
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -275,9 +274,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.8410919, y: 1.352401, z: 0.8802582}
-  m_Center: {x: -0.000000029802322, y: 0.6762004, z: -0.0085289925}
---- !u!114 &4331366470794918645
+  m_Size: {x: 0.8410919, y: 1.3409011, z: 0.88025814}
+  m_Center: {x: -0.000000014901161, y: 0.67045045, z: -0.008528978}
+--- !u!114 &3847789033184614501
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -292,7 +291,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
---- !u!114 &6361357594580043016
+--- !u!114 &7445652112841395893
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -307,7 +306,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
---- !u!54 &2214439870754342756
+--- !u!54 &6796619678959982025
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -334,7 +333,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &7511586734477642076
+--- !u!114 &4678911514297389685
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -381,7 +380,7 @@ MonoBehaviour:
     X: 0
     Y: 0
     Z: 0
---- !u!114 &308204034705686372
+--- !u!114 &3764237463656509908
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -397,7 +396,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
---- !u!114 &6519329731286693027
+--- !u!114 &3569079667462875827
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -413,7 +412,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 1
---- !u!114 &3317578564710519255
+--- !u!114 &7662051017778663810
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -432,7 +431,7 @@ MonoBehaviour:
   _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
---- !u!114 &8336713141069870094
+--- !u!114 &3106863658260846192
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

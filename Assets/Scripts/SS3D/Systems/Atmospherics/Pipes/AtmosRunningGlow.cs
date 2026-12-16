@@ -5,12 +5,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// <summary>
     /// Client: a status lamp on top of an inline or three-way gas device says whether it runs, as /tg/'s pump and filter
     /// sprites do with their "on" and "off" icon states: dark while switched off or unpowered, amber while on with no gas
-    /// moving (stalled, no line, nothing to filter), green while it moves gas. Art with a status strip (the pumps, filters
-    /// and mixers, the freezer and heater, and the emitter, which shows its own firing state through it) carries it as a
-    /// submesh drawn with <see cref="StatusLampMaterialPrefix"/>'s material; the lamp recolours that slot. Art without one
-    /// gets a small block made at runtime on top of the body. Either
-    /// way it draws with one of three shared materials copied from the body's own station material, so it batches (no
-    /// per-renderer property block, which would take it out of the GPU Resident Drawer).
+    /// moving (stalled, no line, nothing to filter), green while it moves gas. The emitter shows its firing state the same
+    /// way. The lamp is a small block made at runtime on top of the body, drawn with one of three shared materials copied
+    /// from the body's own station material, so it batches (no per-renderer property block, which would take it out of the
+    /// GPU Resident Drawer).
     /// </summary>
     public sealed class AtmosRunningGlow
     {
@@ -20,9 +18,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
             Idle,
             Flowing,
         }
-
-        /// <summary>Names the material a model's status-strip submesh is imported with (<c>AtmosStatusLamp.mat</c>).</summary>
-        public const string StatusLampMaterialPrefix = "AtmosStatusLamp";
 
         private const float LampSize = 0.09f;
         private const float LampHeight = 0.025f;
@@ -36,14 +31,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private readonly MeshRenderer _lamp;
 
-        // The lamp's slot in _lamp's materials: the status strip's on the body, or 0 on a runtime block.
-        private readonly int _slot;
-
-        private AtmosRunningGlow(MeshRenderer lamp, int slot)
-        {
-            _lamp = lamp;
-            _slot = slot;
-        }
+        private AtmosRunningGlow(MeshRenderer lamp) => _lamp = lamp;
 
         public static State StateOf(bool on, bool flowing) => !on ? State.Off : flowing ? State.Flowing : State.Idle;
 
@@ -51,16 +39,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public static AtmosRunningGlow Create(GameObject device)
         {
             if (!device.TryGetComponent(out MeshRenderer body) || body.sharedMaterial == null)
-                return new AtmosRunningGlow(null, 0);
+                return new AtmosRunningGlow(null);
 
             Materials ??= CreateMaterials(body.sharedMaterial);
-            Material[] slots = body.sharedMaterials;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (slots[i] != null && slots[i].name.StartsWith(StatusLampMaterialPrefix, System.StringComparison.Ordinal))
-                    return new AtmosRunningGlow(body, i);
-            }
-
             Bounds bounds = body.bounds;
             GameObject lamp = new("RunningLamp");
             lamp.transform.SetParent(device.transform, false);
@@ -69,7 +50,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             lamp.AddComponent<MeshFilter>().sharedMesh = LampMesh();
             MeshRenderer renderer = lamp.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return new AtmosRunningGlow(renderer, 0);
+            return new AtmosRunningGlow(renderer);
         }
 
         public void Show(bool on, bool flowing)
@@ -77,13 +58,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (_lamp == null)
                 return;
 
-            Material[] slots = _lamp.sharedMaterials;
             Material wanted = Materials[(int)StateOf(on, flowing)];
-            if (slots[_slot] == wanted)
-                return;
-
-            slots[_slot] = wanted;
-            _lamp.sharedMaterials = slots;
+            if (_lamp.sharedMaterial != wanted)
+                _lamp.sharedMaterial = wanted;
         }
 
         private static Material[] CreateMaterials(Material source) => new[]

@@ -23,10 +23,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
         // Moving its line by less than this in a tick reads as holding the target.
         private const float WorkingKelvin = 0.01f;
 
-        // The model's emissive palette slot: on the heater, its coil.
-        private const string CoilGlowMaterial = "PaletteEmission";
+        // The model's emissive slots: the freezer's beacon and display, the heater's display and coils.
+        private const string GlowMaterial = "PaletteEmission";
 
-        // The body's materials as built, so the coil slot can go back to glowing.
+        // The body's materials as built, so those slots can go back to glowing.
         private Material[] _glowMaterials;
 
         public float TargetTemperature => _targetTemperature.Value;
@@ -88,8 +88,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         protected override bool ShouldAnimateWhileIdle() => false;
 
         /// <summary>
-        /// The heater's coil: the model's emissive slots (PaletteEmission) glow while the machine is on and powered, and
-        /// fall back to the body's plain palette otherwise. The freezer has none.
+        /// The model's emissive slots glow while the machine is on and powered, and fall back to the body's plain palette
+        /// otherwise. They are its status lamp; the panel says whether it still moves heat.
         /// </summary>
         protected override void ApplyRunningVisual(bool running)
         {
@@ -102,7 +102,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             for (int i = 0; i < slots.Length; i++)
             {
                 Material lit = _glowMaterials[i];
-                if (lit == null || !lit.name.StartsWith(CoilGlowMaterial, StringComparison.Ordinal))
+                if (lit == null || !lit.name.StartsWith(GlowMaterial, StringComparison.Ordinal))
                     continue;
 
                 Material wanted = running ? lit : _glowMaterials[0];
@@ -113,9 +113,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (changed)
                 body.sharedMaterials = slots;
         }
-
-        /// <summary>The freezer's and heater's status strip: dark off, amber on at its target, green while it moves heat.</summary>
-        protected override bool HasRunningGlow => true;
 
         protected override bool RunUnaryTick(AtmosPipeSimulation pipeSimulation, GasPipeNetworkRecord network, float deltaTime)
         {

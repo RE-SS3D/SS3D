@@ -43,9 +43,6 @@ namespace SS3D.Systems.Supermatter.Editor
         private const string Sound = "Assets/Art/Sound/Furniture/Machines/Supermatter/";
         private const string PaletteMaterial = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string EmissionMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteEmission.mat";
-
-        // A "<name> Status Emission" slot is a status strip AtmosRunningGlow recolours (the emitter's).
-        private const string StatusLampMaterial = "Assets/Art/Models/Structures/Pipes/AtmosStatusLamp.mat";
         private const string CrystalMaterialPath = Art + "SupermatterCrystal.mat";
         private const string ConsoleScreenOff = "Assets/Art/Models/Furniture/Machines/Computers/ConsoleScreenOff.mat";
         private const string ItemsDatabase = "Assets/Content/Data/Databases/Items.asset";
@@ -179,15 +176,16 @@ namespace SS3D.Systems.Supermatter.Editor
         }
 
         /// <summary>
-        /// The grounding rod, from SS3D-Art's <c>GroundingRod</c>: a floor plate and a pole whose tip, the model's
-        /// <c>ArcTarget</c>, sits at <see cref="SupermatterArcWorld.GroundingRodTop"/>.
+        /// The grounding rod. SS3D-Art has no model yet (art wishlist), so the mesh is a stand-in built from Unity's
+        /// cube, cylinder and sphere: a floor plate, a pole and a ball at <see cref="SupermatterArcWorld.GroundingRodTop"/>.
         /// </summary>
         private static void BuildRod()
         {
-            Mesh mesh = Bake(RodName, out Material[] source);
+            Mesh mesh = RodMesh();
+            Material metal = RodMaterial();
             Build(RodName, Template, MachineBase, root =>
             {
-                SetMesh(root, mesh, Palette(source));
+                SetMesh(root, mesh, new Material[] { metal });
                 FitBox(root, mesh.bounds);
                 root.GetOrAdd<GroundingRod>();
                 Bolt(root);
@@ -202,6 +200,56 @@ namespace SS3D.Systems.Supermatter.Editor
                 // Solid machines: a corgi or carp walks around them, not through.
                 tile.blocksWalkers = true;
             });
+        }
+
+        private static Mesh RodMesh()
+        {
+            const float top = SupermatterArcWorld.GroundingRodTop;
+            const float plate = 0.1f;
+            const float pole = (top - plate) / 2f;
+            CombineInstance[] parts =
+            {
+                Part("Cube.fbx", new Vector3(0f, plate / 2f, 0f), new Vector3(0.5f, plate, 0.5f)),
+                Part("Cylinder.fbx", new Vector3(0f, plate + pole, 0f), new Vector3(0.08f, pole, 0.08f)),
+                Part("Sphere.fbx", new Vector3(0f, top, 0f), Vector3.one * 0.16f),
+            };
+
+            const string path = Art + RodName + "Mesh.asset";
+            Mesh mesh = DB.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = RodName };
+                DB.CreateAsset(mesh, path);
+            }
+
+            mesh.Clear();
+            mesh.CombineMeshes(parts, true, true);
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static CombineInstance Part(string builtin, Vector3 position, Vector3 scale) => new()
+        {
+            mesh = Resources.GetBuiltinResource<Mesh>(builtin),
+            transform = Matrix4x4.TRS(position, Quaternion.identity, scale),
+        };
+
+        private static Material RodMaterial()
+        {
+            const string path = Art + RodName + ".mat";
+            Material material = DB.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                DB.CreateAsset(material, path);
+            }
+
+            material.SetColor("_BaseColor", new Color(0.45f, 0.47f, 0.5f));
+            material.SetFloat("_Metallic", 0.8f);
+            material.SetFloat("_Smoothness", 0.5f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void BuildMonitor()
@@ -348,18 +396,7 @@ namespace SS3D.Systems.Supermatter.Editor
         {
             Material palette = DB.LoadAssetAtPath<Material>(PaletteMaterial);
             Material emission = DB.LoadAssetAtPath<Material>(EmissionMaterial);
-            Material status = DB.LoadAssetAtPath<Material>(StatusLampMaterial);
-            return source.Select(Pick).ToArray();
-
-            Material Pick(Material imported)
-            {
-                if (imported == null)
-                    return palette;
-                if (imported.name.Contains("Status"))
-                    return status;
-
-                return imported.name.Contains("Emission") ? emission : palette;
-            }
+            return source.Select(m => m != null && m.name.Contains("Emission") ? emission : palette).ToArray();
         }
 
         /// <summary>The crystal's own palette copy with emission on, so the view can drive its glow per renderer.</summary>

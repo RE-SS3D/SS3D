@@ -15,14 +15,14 @@ GameObject:
   - component: {fileID: 1278048393882565784}
   - component: {fileID: -7411637464005841016}
   - component: {fileID: 3704510414340258197}
-  - component: {fileID: 3587385411138479189}
-  - component: {fileID: 1985510696680693836}
-  - component: {fileID: 827117667316645716}
-  - component: {fileID: 3439035985063828218}
-  - component: {fileID: 3188324489915535351}
-  - component: {fileID: 5370852981500562933}
-  - component: {fileID: 4090442635395584076}
-  - component: {fileID: 8670163310733124157}
+  - component: {fileID: 1058405149244859105}
+  - component: {fileID: 1405915296257194979}
+  - component: {fileID: 6206692563580523023}
+  - component: {fileID: 1136399198194008756}
+  - component: {fileID: 95967860571819661}
+  - component: {fileID: 1924261121550850443}
+  - component: {fileID: 2689217253223997759}
+  - component: {fileID: 6706076504752699886}
   m_Layer: 0
   m_Name: GroundingRod
   m_TagString: Untagged
@@ -78,7 +78,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+  - {fileID: 2100000, guid: 2db8f6bf3d413a190bd7e12df912ed02, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -209,7 +209,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -2473204136432335067}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
---- !u!65 &3587385411138479189
+--- !u!65 &1058405149244859105
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -228,9 +228,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.644, y: 1.5, z: 0.644}
-  m_Center: {x: 0, y: 0.75, z: 0}
---- !u!114 &1985510696680693836
+  m_Size: {x: 0.5, y: 1.66, z: 0.5}
+  m_Center: {x: 0, y: 0.83, z: 0}
+--- !u!114 &1405915296257194979
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -242,7 +242,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22daf1c075e15059280024d488f56c31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Supermatter.GroundingRod
---- !u!54 &827117667316645716
+--- !u!54 &6206692563580523023
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -269,7 +269,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &3439035985063828218
+--- !u!114 &1136399198194008756
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -316,7 +316,7 @@ MonoBehaviour:
     X: 0
     Y: 0
     Z: 0
---- !u!114 &3188324489915535351
+--- !u!114 &95967860571819661
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -332,7 +332,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
---- !u!114 &5370852981500562933
+--- !u!114 &1924261121550850443
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -348,7 +348,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 1
---- !u!114 &4090442635395584076
+--- !u!114 &2689217253223997759
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -367,7 +367,7 @@ MonoBehaviour:
   _crackedScorchDarkness: 0.85
   _crackedHiss: {fileID: 0}
   _hissVolume: 0.35
---- !u!114 &8670163310733124157
+--- !u!114 &6706076504752699886
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

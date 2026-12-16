@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: a359ad8af1d752602b4bfaf76e42a0a0
+guid: 17e19e07cb55448cb648cd1c973e1f94
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: AtmosFreezer Status Emission.001
-    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: AtmosHeater Status Emission.001
-    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
+      name: Heater Element
+    second: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
