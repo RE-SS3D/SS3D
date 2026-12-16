@@ -116,6 +116,8 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 
 **Deconstruction runs the ladder backwards, from Intact only.** A damaged wall is repaired first; it can't be taken apart while damaged.
 
+**Panelling comes off first.** A wall or window with a floor-tile panel on any side can't be taken apart until every panel is off. A crowbar used on the wall from any side pries one off, the face you click first, and hands its tile back. In SS13's top-down view a wall has no faces to pick between; in 3D, having to turn the camera to the right face hid the action.
+
 | From | Action | To | Returns |
 |---|---|---|---|
 | Sealed wall | Welder: cut the seams | Plated | — |
@@ -211,7 +213,7 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
 - **Radial menu verbs and nested build categories:** where a held material offers several constructions on a target (such as steel sheets over clear floor, or in-hand material conversions), the root wheel shows a single **Build** category alongside ordinary actions (Examine, Drop, Drag). Opening **Build** replaces the wheel in place with arbitrary-depth domain categories (e.g. `Furniture` → `Seating` → `Office chairs`, or `Furniture` → `Lockers` → `Wardrobes` → `Classic` / `Bright`, keeping each wheel compact at ≤ 5–6 choices) and leaf items showing their rendered 3D item icons and names; single-option categories flatten automatically so unambiguous steps (like steel rods or wood planks on clear floor) stay one click away. Clicking the central hub steps back up one level (or closes at the root).
-- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (nuts/bolts/gears for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. They are the primary feedback alongside the ring.
+- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (plate scraps for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. Nuts, bolts and gears come only out of something with a mechanism: a machine, its electronics, or a door. The same rule holds when something is hit or broken, so a plain steel wall, table or locker sheds only scraps whether it is being built, shot or blown apart. They are the primary feedback alongside the ring.
 - **Hands stay clear of consumable stacks while working** (3D readability): during timed building and assembly steps that consume a material, tile, cable, board or part, that held item hides in hand until the step completes, cancels, or leaves the hand, so sheets and panels do not clip through the work pose. Tools (welder, crowbar, wrench, wirecutters, screwdriver) always stay visible in hand.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).
 

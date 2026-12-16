@@ -6,7 +6,7 @@ namespace SS3D.Systems.Abilities
     /// <summary>
     /// The ability bar's slots (<c>main-hud.md</c> §8a), no UI: one slot per granted ability in the order granted
     /// (fixed; no dragging), at most <see cref="MaxSlots"/>, slot <c>n</c> on key <i>Ability n+1</i>. The bar is
-    /// hidden while it has no slot. A slot is available, or active while its ability's panel is open.
+    /// hidden while it has no slot. A slot is available, active (its panel open or its switch on) or locked.
     /// </summary>
     public sealed class AbilitySlotModel
     {
@@ -15,7 +15,7 @@ namespace SS3D.Systems.Abilities
 
         private readonly List<IAbilitySource> _sources = new();
 
-        /// <summary>Raised when a slot is added or removed, or one turns active or available.</summary>
+        /// <summary>Raised when a slot is added or removed, or one turns active or locked.</summary>
         public event Action Changed;
 
         public int Count => _sources.Count;

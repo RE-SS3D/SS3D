@@ -22,6 +22,13 @@ namespace SS3D.Systems.Tile
     /// <summary>The one place a tile object's impact material is decided. Unknown objects are metal.</summary>
     public static class StructuralMaterials
     {
+        /// <summary>
+        /// Whether <paramref name="so"/> has a mechanism in it: a machine (marked on the asset) or any door. Plain steel
+        /// sheds sheet scraps only; this is the one answer construction work, hits and breaks all read.
+        /// </summary>
+        public static bool HasMechanism(TileObjectSo so) =>
+            so != null && (so.hasMechanism || so.genericType == TileObjectGenericType.Door);
+
         public static StructuralMaterial Resolve(TileObjectSo so)
         {
             return so == null

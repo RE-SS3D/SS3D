@@ -254,7 +254,6 @@ namespace SS3D.UI.MainHud
             RefreshZoneReticle();
             RefreshStackCounts();
             PendingMoveHighlight.Refresh(_view, _inventory, _hands);
-            _evaGearHud.Refresh();
             _pinpointerHud.Refresh(_hands, _view);
         }
 
@@ -1558,8 +1557,6 @@ namespace SS3D.UI.MainHud
                     SealBreach = LoadAlertSprite("seal-breach"),
                     TankLow = LoadAlertSprite("tank-low"),
                     Shock = LoadAlertSprite("shock"),
-                    Internals = LoadAlertSprite("internals"),
-                    Magboots = LoadAlertSprite("magboots"),
                 };
             }
 

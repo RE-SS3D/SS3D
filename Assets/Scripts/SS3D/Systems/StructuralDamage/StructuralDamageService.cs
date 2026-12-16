@@ -314,7 +314,8 @@ namespace SS3D.Systems.StructuralDamage
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source));
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source),
+                    StructuralMaterials.HasMechanism(so));
         }
 
         private bool HasSurvivingPlenum(TileCoord coord)

@@ -1,46 +1,107 @@
+/* The vending machine's tray (UI bible gameplay "Vending": the tray near-black). Colours are ui-tokens.uss. */
 
 .dispense-tray {
-    background-color: var(--ss3d-diegetic-tray-bg);
-    border-radius: var(--ss3d-radius-md);
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    min-height: 66px;
     flex-direction: column;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    background-color: var(--ui-editor-search);
+    border-radius: var(--ui-cell-radius);
+}
+
+.dispense-tray__header {
+    flex-direction: row;
+    align-items: center;
+    min-height: 16px;
+}
+
+.dispense-tray__icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/cardboard-box.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-faint);
 }
 
 .dispense-tray__title {
-    font-size: 8px;
-    letter-spacing: 2px;
-    color: var(--ss3d-text-tertiary);
-    margin-bottom: 8px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 0 8px 0 0;
+    padding: 0;
+}
+
+.dispense-tray__empty {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 0;
+    padding: 0;
 }
 
 .dispense-tray__items {
     flex-direction: column;
 }
 
-.dispense-tray__empty {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.2);
-}
-
 .dispense-tray__row {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    background-color: var(--ss3d-diegetic-panel-body);
-    border-radius: var(--ss3d-radius-sm);
-    padding: 6px 10px;
-    margin-bottom: 6px;
+    padding: 3px 4px 3px 8px;
+    margin-top: 4px;
+    background-color: rgba(255, 255, 255, 0.008);
+    border-radius: var(--ui-cell-radius);
 }
 
-.dispense-tray__row-left {
-    flex-direction: row;
-    align-items: center;
+.dispense-tray__row .inventory-slot__well {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.dispense-tray__row .inventory-slot__line-shadow {
+    display: none;
+}
+
+.dispense-tray__row .inventory-slot__icon {
+    width: 100%;
+    height: 100%;
 }
 
 .dispense-tray__item-name {
-    font-size: 13px;
-    color: var(--ss3d-text-primary);
-    margin-left: 9px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 11px;
+    color: var(--ui-text);
+    margin: 0 8px;
+    padding: 0;
+    white-space: normal;
+}
+
+.dispense-tray__row .dispense-tray__take .steel-button__control {
+    min-height: 24px;
+    margin: 0;
+    padding: 0 8px 0 24px;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.014);
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Hand.png");
+    background-size: 12px 12px;
+    background-position-x: left 7px;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.dispense-tray__row .dispense-tray__take .steel-button__control:hover {
+    background-color: rgba(255, 255, 255, 0.035);
+}
+
+.dispense-tray__row .dispense-tray__take .steel-button__control:active {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.dispense-tray__row .dispense-tray__take .steel-button__control:disabled {
+    color: var(--ui-text-faint);
+    -unity-background-image-tint-color: var(--ui-text-faint);
 }

@@ -32,12 +32,6 @@ namespace SS3D.UI.MainHud
         /// <summary>The bitten chip, which shows for a moment; it is not a hazard.</summary>
         public Sprite Bitten;
 
-        /// <summary>The internals chip beside the hands; it is not a hazard.</summary>
-        public Sprite Internals;
-
-        /// <summary>The magboots chip beside the hands; it is not a hazard.</summary>
-        public Sprite Magboots;
-
         public Sprite this[Components.AlertHazard hazard] => hazard switch
         {
             Components.AlertHazard.Fire => Fire,

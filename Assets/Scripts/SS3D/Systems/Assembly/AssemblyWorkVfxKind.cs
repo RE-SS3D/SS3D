@@ -9,11 +9,16 @@ namespace SS3D.Systems.Assembly
     public enum AssemblyWorkVfxKind : byte
     {
         None = 0,
+
+        /// <summary>Plain steel: sheet scraps, no hardware.</summary>
         Metal = 1,
         Glass = 2,
         Wood = 3,
         Electronics = 4,
         Wiring = 5,
+
+        /// <summary>Steel with a mechanism in it: plates, bolts, nuts, gears and springs.</summary>
+        Machinery = 6,
     }
 
     /// <summary>
@@ -32,9 +37,10 @@ namespace SS3D.Systems.Assembly
         /// <summary>
         /// Picks the particle flavor for <paramref name="step"/>, optionally refined by the held item or
         /// target floor/tile asset name (e.g. wood floor tiles, glass vs cable board parts).
+        /// <paramref name="mechanism"/> says the thing worked on has one (<see cref="IAssemblyHost.HasMechanism"/>).
         /// </summary>
         public static AssemblyWorkVfxKind ClassifyVfx(AssemblyStepRule step, string heldItemAssetName = null,
-            string targetAssetName = null)
+            string targetAssetName = null, bool mechanism = false)
         {
             if (step == null)
             {
@@ -91,8 +97,16 @@ namespace SS3D.Systems.Assembly
                 return AssemblyWorkVfxKind.Wood;
             }
 
-            return AssemblyWorkVfxKind.Metal;
+            return mechanism || IsMachineFrameStep(step) ? AssemblyWorkVfxKind.Machinery : AssemblyWorkVfxKind.Metal;
         }
+
+        /// <summary>
+        /// Building or cutting apart a machine frame, which the step acts on as a floor cell with no host to ask.
+        /// Wiring and boards are picked up before this.
+        /// </summary>
+        private static bool IsMachineFrameStep(AssemblyStepRule step) =>
+            string.Equals(step.FromNode, AssemblyNodes.FrameEmpty, StringComparison.Ordinal)
+            || string.Equals(step.ResultAssetName, AssemblyNames.AssemblyFrame, StringComparison.Ordinal);
 
         public static bool IsWoodAsset(string assetName) =>
             !string.IsNullOrEmpty(assetName)

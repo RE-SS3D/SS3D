@@ -41,6 +41,9 @@ namespace SS3D.Systems.Assembly
         /// <summary>True when this host is a reinforced structure (defaults false).</summary>
         bool IsReinforced => false;
 
+        /// <summary>True when this host has a mechanism, so work on it throws hardware (defaults false: plain stock).</summary>
+        bool HasMechanism => false;
+
         /// <summary>True when this host has no stored materials inside it (defaults true).</summary>
         bool IsStorageEmpty => true;
 

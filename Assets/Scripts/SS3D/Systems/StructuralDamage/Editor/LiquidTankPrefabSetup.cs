@@ -46,6 +46,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 SerializedObject deviceSo = new(device);
                 deviceSo.FindProperty("_maxIntegrity").floatValue = TankMaxIntegrity;
                 deviceSo.FindProperty("_sparksOnBreak").boolValue = false;
+                deviceSo.FindProperty("_throwsHardware").boolValue = false;
                 deviceSo.FindProperty("_ownerDescribesDamage").boolValue = true;
                 deviceSo.FindProperty("_debrisKind").enumValueIndex = (int)DebrisKind.Metal;
                 deviceSo.ApplyModifiedPropertiesWithoutUndo();

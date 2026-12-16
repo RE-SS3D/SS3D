@@ -28,3 +28,4 @@ MonoBehaviour:
   blocksVision: 1
   reinforced: 0
   impactMaterial: 0
+  hasMechanism: 1

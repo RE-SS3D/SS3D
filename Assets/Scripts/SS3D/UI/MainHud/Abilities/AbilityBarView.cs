@@ -72,6 +72,9 @@ namespace SS3D.UI.MainHud.Abilities
         /// <summary>The living's bar sits above the hands strip; a ghost's where the strip would be.</summary>
         public void SetLiving(bool living) => _root?.EnableInClassList("ability-dock--living", living);
 
+        /// <summary>Whether a slot under the pointer shows its ability's name.</summary>
+        public void ShowNames(bool show) => _root?.EnableInClassList("ability-dock--names", show);
+
         /// <summary>Redraws the slots from <paramref name="slots"/>.</summary>
         public void Render(AbilitySlotModel slots, Func<int, string> keyLabel)
         {
@@ -89,6 +92,7 @@ namespace SS3D.UI.MainHud.Abilities
             slot.AddToClassList("ability-slot");
             slot.EnableInClassList("ability-slot--next", index > 0);
             slot.EnableInClassList("ability-slot--on", source.IsActive);
+            slot.EnableInClassList("ability-slot--locked", source.IsLocked);
 
             VisualElement well = new() { pickingMode = PickingMode.Ignore };
             well.AddToClassList("ability-slot__well");
@@ -96,6 +100,8 @@ namespace SS3D.UI.MainHud.Abilities
             icon.AddToClassList("ability-slot__icon");
             if (source.Definition != null && source.Definition.Icon != null)
                 icon.style.backgroundImage = new StyleBackground(source.Definition.Icon);
+            else if (source.Definition != null && source.Definition.Sprite != null)
+                icon.style.backgroundImage = new StyleBackground(source.Definition.Sprite);
             well.Add(icon);
             slot.Add(well);
 

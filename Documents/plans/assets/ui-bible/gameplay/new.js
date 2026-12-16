@@ -1000,7 +1000,7 @@
         abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(800, 660), dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
             { note: 'Active is the active hand’s white line. What the ability opens sits directly above the bar; here, the ghost-jump picker (its own card has its states).' }),
         abilityState('living', 'living: above the strip', abilityCrop(800, 260), dock(true, abilityBar()), { strip: true,
-            note: 'Placement only: the living have no ability yet (internals and magboots join the bar in a later PR). The bar sits 8 px above the hands + gear strip, on its centre line.' }),
+            note: 'The living’s abilities are their gear switches (internals, magboots, suit helmet); a switch the body can’t work is faded. The bar sits 8 px above the hands + gear strip, on its centre line.' }),
         abilityState('living-active', 'living: active', abilityCrop(800, 260), dock(true, abilityBar({ on: true })), { strip: true,
             note: 'The same slot active. A living ability’s panel would open above the bar, as the ghost’s picker does.' }),
         abilityState('empty', 'living: no abilities (hidden)', abilityCrop(800, 260), box('n-hud'), { strip: true,

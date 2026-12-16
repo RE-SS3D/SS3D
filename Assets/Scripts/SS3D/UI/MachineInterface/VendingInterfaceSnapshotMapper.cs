@@ -1,3 +1,4 @@
+using SS3D.Systems.IdAccess;
 using System.Collections.Generic;
 
 namespace SS3D.UI.MachineInterface
@@ -14,8 +15,8 @@ namespace SS3D.UI.MachineInterface
                 ConnectionStatus = snapshot.ConnectionStatus,
                 StockedReadout = snapshot.StockedReadout,
                 PowerOk = snapshot.PowerOk,
-                IdScanned = snapshot.IdScanned,
-                IdScanning = snapshot.Scanning,
+                IdState = snapshot.IdState,
+                AccessNeeded = DescribeAccess(snapshot.RequiredAccess),
                 VendingProductIndex = snapshot.VendingProductIndex == VendingInterfaceSnapshot.NoVendingProduct
                     ? -1
                     : snapshot.VendingProductIndex,
@@ -28,10 +29,10 @@ namespace SS3D.UI.MachineInterface
             }
 
             bool anyVending = model.VendingProductIndex >= 0;
+            bool locked = !model.Unlocked;
             for (int i = 0; i < productCount; i++)
             {
                 VendingProductSnapshot product = GetProduct(snapshot, i);
-                bool locked = product.RequiresId && !snapshot.IdScanned;
                 bool canSelect = snapshot.PowerOk
                     && product.Stock > 0
                     && !locked
@@ -41,8 +42,8 @@ namespace SS3D.UI.MachineInterface
                 {
                     Index = i,
                     Name = product.Name,
+                    ItemId = product.ItemId,
                     Stock = product.Stock,
-                    RequiresId = product.RequiresId,
                     Locked = locked,
                     CanSelect = canSelect,
                 });
@@ -61,6 +62,8 @@ namespace SS3D.UI.MachineInterface
                 {
                     TrayIndex = i,
                     Name = trayItem.Name,
+                    ItemId = trayItem.ItemId,
+                    Locked = locked,
                 });
             }
 
@@ -76,6 +79,22 @@ namespace SS3D.UI.MachineInterface
             }
 
             return model;
+        }
+
+        /// <summary>"Needs a Security ID", or "Needs a crew ID" for a machine open to everyone aboard.</summary>
+        private static string DescribeAccess(ulong requiredBits)
+        {
+            AccessMask required = new(requiredBits);
+            List<string> names = new();
+            foreach (AccessLevelEntry entry in AccessLevelCatalog.AllEditableLevels)
+            {
+                if (required.HasAll(new AccessMask(entry.Level)))
+                {
+                    names.Add(entry.DisplayName);
+                }
+            }
+
+            return names.Count == 0 ? "Needs a crew ID" : $"Needs a {string.Join(" + ", names)} ID";
         }
 
         private static VendingProductSnapshot GetProduct(VendingInterfaceSnapshot snapshot, int index)

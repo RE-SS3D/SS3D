@@ -211,7 +211,7 @@ MonoBehaviour:
   _productsToDispense:
   - Product: {fileID: 11400000, guid: edcff839a189118479387da05ec07d49, type: 2}
     Stock: 5
-    RequiresId: 0
+  _requiredAccessBits: 0
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: HOT DRINKS VENDOMAT
   _deviceKind: Hot Drinks Dispenser

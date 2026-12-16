@@ -325,6 +325,7 @@ MonoBehaviour:
   _emissiveRenderers:
   - {fileID: 5864608339448331312}
   _sparksOnBreak: 1
+  _throwsHardware: 1
   _ownerDescribesDamage: 0
 --- !u!114 &7060074557507134006
 MonoBehaviour:
