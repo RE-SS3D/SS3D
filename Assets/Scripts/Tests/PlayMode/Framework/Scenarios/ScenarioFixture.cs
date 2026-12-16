@@ -140,9 +140,10 @@ namespace SS3D.Tests
             {
                 // Should the check fail, the next scenario boots a fresh room instead of failing on this one's air.
                 RoomReady = false;
+                Debug.Log($"[Scenario] air after it: {ScenarioAtmos.Read()}");
                 if (ScenarioAtmos.CheckUnchanged(TestContext.CurrentContext.Test.Name))
                 {
-                    Debug.Log($"[Scenario] CO₂ from breathing passed the threshold; reloading the room: {ScenarioAtmos.Read()}");
+                    Debug.Log($"[Scenario] breathing or warm blood changed the air a little; reloading the room: {ScenarioAtmos.Read()}");
                     ChangesRoom = true;
                 }
 
