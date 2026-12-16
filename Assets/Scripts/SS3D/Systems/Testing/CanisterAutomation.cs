@@ -114,11 +114,9 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Overheat()
         {
             GasCanister canister = RequirePlaced("overheat_canister");
-            AtmosLedgerSite cells = SubSystems.Get<AtmosSubSystem>().LedgerSite;
-            if (!canister.Contents.TryJoin(cells, out MatterSite site) || !cells.Ledger.TryGetHeat(site, out float kelvin, out float capacity))
+            if (!canister.Contents.SetKelvinNow(SubSystems.Get<AtmosSubSystem>().LedgerSite, OverheatedKelvin, MatterAccount.Admin))
                 throw new InvalidOperationException("overheat_canister: the canister holds no gas");
 
-            cells.Ledger.HeatNow(MatterSite.External(MatterAccount.Admin), site, (OverheatedKelvin - kelvin) * capacity);
             TestSignal.Emit(canister, "CanisterOverheated", $"{canister.Contents.PressureKpa:0} of {canister.ServerLimitKpa:0} kPa");
             yield return null;
         }

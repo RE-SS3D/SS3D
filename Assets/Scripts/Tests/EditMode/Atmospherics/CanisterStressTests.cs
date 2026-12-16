@@ -190,19 +190,35 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void SettingItsPressure_KeepsMixAndHeat_AndAnEmptyOneRefuses()
+        {
+            GasCanister canister = InRoom("CanisterAir", 3, out _, out AtmosSimulation air);
+            using (air)
+            {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(air);
+                CanisterContents contents = canister.Contents;
+                float oxygen = contents.Moles[AtmosConstants.Oxygen.Value] / contents.TotalMoles;
+                foreach (float kpa in new[] { 12000f, 800f })
+                {
+                    Assert.IsTrue(contents.SetPressureNow(cells, kpa, MatterAccount.Admin));
+                    Assert.AreEqual(kpa, contents.PressureKpa, kpa * 0.001f);
+                    Assert.AreEqual(Room, contents.Temperature, 0.1f);
+                    Assert.AreEqual(oxygen, contents.Moles[AtmosConstants.Oxygen.Value] / contents.TotalMoles, 0.001f);
+                }
+
+                var empty = new CanisterContents(2f);
+                Assert.IsFalse(empty.SetPressureNow(cells, 500f, MatterAccount.Admin));
+                Assert.IsFalse(empty.SetKelvinNow(cells, 500f, MatterAccount.Admin));
+                empty.Leave();
+            }
+        }
+
+        [Test]
         public void Creaks_QuickenAsTheCasingWears() =>
             Assert.Less(CanisterStress.CreakSeconds(0.2f), CanisterStress.CreakSeconds(0.9f));
 
-        private static void Heat(GasCanister canister, AtmosLedgerSite cells, float kelvin)
-        {
-            Assert.IsTrue(canister.Contents.TryJoin(cells, out MatterSite site));
-            Assert.IsTrue(cells.Ledger.TryGetHeat(site, out float now, out float capacity));
-            MatterSite admin = MatterSite.External(MatterAccount.Admin);
-            if (kelvin > now)
-                cells.Ledger.HeatNow(admin, site, (kelvin - now) * capacity);
-            else
-                cells.Ledger.HeatNow(site, admin, (now - kelvin) * capacity);
-        }
+        private static void Heat(GasCanister canister, AtmosLedgerSite cells, float kelvin) =>
+            Assert.IsTrue(canister.Contents.SetKelvinNow(cells, kelvin, MatterAccount.Admin));
 
         private static void FillRoom(AtmosSimulation air, int mapId, int size, float kelvin)
         {
