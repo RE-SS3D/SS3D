@@ -152,6 +152,7 @@ An ability is a verb the thing you control grants you: a ghost's jump to a playe
 - **One bar for the living and the ghost alike.** Where it sits is drawn in the UI bible.
 - **Hidden when empty** (§1 rule 3). A slot shows the ability's icon and its key.
 - **States:** active while its panel is open or its switch is on, faded while the body can't use it. Names show on hover: for a ghost at once, for the living only while examine (Shift) is held, as on the strip below (§8).
+- **Beside the hands, and like them.** Slots sit in the order they were granted and are filled like a hand slot holding an item. While the bar shows, the disk pinpointer's readout sits above it.
 - **A key of its own** works beside the slot's and is the one printed: *Toggle Internals* and *Toggle Magboots* (SS3D: both had keys before they were abilities).
 - **Keys are per slot**, *Ability 1–9*, rebindable, as SS14's hotbar does (`Resources/keybinds.yml` `Hotbar1`–`Hotbar9`). They do nothing while you type. The defaults are the digits, except that 1 and 3 belong to the alternative camera controls' quarter turns: slot 1, where the ghost's jump sits, is on J, and slot 3 has no key until the player binds one (owner, 2026-12-09). Turning the alternative camera controls off does not give the digits back: 1 and 3 then do nothing, slot 1 stays on J and slot 3 stays unbound.
 
