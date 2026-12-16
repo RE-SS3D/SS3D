@@ -144,7 +144,8 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <param name="chunks">False for cues that only throw sparks (welding): no sprite fragments.</param>
-        public static void PlayImpact(Vector3 point, Vector3 normal, byte material = 0, bool chunks = true)
+        public static void PlayImpact(Vector3 point, Vector3 normal, byte material = 0, bool chunks = true,
+            bool mechanism = false)
         {
             if (!EnsureMaterials())
                 return;
@@ -176,8 +177,7 @@ namespace SS3D.Systems.StructuralDamage
             Emit(origin, rotation, "Dust", 9, 0.63f, 0.25f, 0.13f, 0f,
                 new Color(0.54f, 0.49f, 0.43f, 0.5f), ParticleSystemRenderMode.Billboard);
             if (chunks)
-                DebrisSpriteVfx.Burst(origin, normal, DebrisKind.Metal, 2, 2f, 0.08f,
-                    firstSprite: DebrisSpriteVfx.MetalHardwareStart);
+                DebrisSpriteVfx.BurstSteel(origin, normal, mechanism, 2, 2f, 0.08f, small: true);
         }
 
         /// <summary>A short shower of bright, falling sparks: a machine shorting out as it breaks.</summary>

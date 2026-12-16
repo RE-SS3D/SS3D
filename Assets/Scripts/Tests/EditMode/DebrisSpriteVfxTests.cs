@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using UnityEditor;
 using UnityEngine;
 
 namespace EditorTests
@@ -63,25 +64,87 @@ namespace EditorTests
             Assert.AreEqual(DebrisSpriteVfx.MaxCarriedWind * DebrisSpriteVfx.WindCarry, drift.magnitude, 0.001f);
         }
 
-        [Test]
-        public void MetalHitsSkipThePanelSprites()
+        // Plain steel, hit or brought down: sheet scraps only. A machine: hardware alone on a hit, everything on a break.
+        [TestCase(false, true, 0, DebrisSpriteVfx.MetalPlateCount - 1)]
+        [TestCase(false, false, 0, DebrisSpriteVfx.MetalPlateCount - 1)]
+        [TestCase(true, true, DebrisSpriteVfx.MetalHardwareStart, DebrisSpriteVfx.Columns - 1)]
+        [TestCase(true, false, 0, DebrisSpriteVfx.Columns - 1)]
+        public void SteelThrowsHardwareOnlyWhereThereIsAMechanism(bool mechanism, bool small, int first, int last)
         {
-            ParticleSystem burst = DebrisSpriteVfx.Burst(Vector3.zero, Vector3.up, DebrisKind.Metal, 2, 2f, 0.08f,
-                firstSprite: DebrisSpriteVfx.MetalHardwareStart);
+            ParticleSystem burst = DebrisSpriteVfx.BurstSteel(Vector3.zero, Vector3.up, mechanism, 2, 2f, 0.08f,
+                small: small);
             if (burst == null)
                 Assert.Ignore("No graphics device: debris is client presentation only.");
 
             try
             {
-                float firstFrame = burst.textureSheetAnimation.frameOverTime.constantMin * DebrisSpriteVfx.Columns;
-                Assert.AreEqual(DebrisSpriteVfx.MetalHardwareStart, firstFrame, 0.001f);
-                StringAssert.StartsWith("ParticleMechanicalJunk",
-                    DebrisSpriteVfx.Sprites[(int)DebrisKind.Metal][DebrisSpriteVfx.MetalHardwareStart]);
+                var frames = burst.textureSheetAnimation.frameOverTime;
+                Assert.AreEqual(first, Mathf.FloorToInt(frames.constantMin * DebrisSpriteVfx.Columns + 0.001f));
+                Assert.AreEqual(last, Mathf.FloorToInt(frames.constantMax * DebrisSpriteVfx.Columns));
             }
             finally
             {
                 Object.DestroyImmediate(burst.gameObject);
             }
+        }
+
+        [Test]
+        public void BlastDebris_KeepsPlainSteelApartFromMachines()
+        {
+            BlastDebrisPush.Clear();
+            BlastDebrisPush.Begin(Vector3.zero, 10f);
+            ParticleSystem plain = null;
+            ParticleSystem machine = null;
+            try
+            {
+                plain = DebrisSpriteVfx.BurstSteel(new Vector3(3f, 1f, 0f), Vector3.up, false, 3, 2f, 0.1f);
+                if (plain == null)
+                    Assert.Ignore("No graphics device: debris is client presentation only.");
+                machine = DebrisSpriteVfx.BurstSteel(new Vector3(5f, 1f, 0f), Vector3.up, true, 3, 2f, 0.1f);
+
+                Assert.AreNotSame(plain, machine);
+                float top = plain.textureSheetAnimation.frameOverTime.constantMax * DebrisSpriteVfx.Columns;
+                Assert.Less(top, DebrisSpriteVfx.MetalPlateCount, "A blast must not hand plain steel a machine's bolts");
+            }
+            finally
+            {
+                BlastDebrisPush.Clear();
+                if (plain != null)
+                    Object.DestroyImmediate(plain.gameObject);
+                if (machine != null)
+                    Object.DestroyImmediate(machine.gameObject);
+            }
+        }
+
+        [Test]
+        public void EveryDamageableMachineIsMarkedAsHavingAMechanism()
+        {
+            const string machines = "Assets/Content/Data/TileMap/Resources/Furniture/Machines";
+            int checkedCount = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:TileObjectSo", new[] { machines }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                TileObjectSo tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(path);
+                if (!tile.structuralDamageEnabled)
+                    continue;
+
+                checkedCount++;
+                Assert.IsTrue(StructuralMaterials.HasMechanism(tile), $"Tick Has Mechanism on {path}");
+            }
+
+            Assert.Greater(checkedCount, 0);
+        }
+
+        [TestCase("Structures/Doors/AirlockVariants/Airlock", true)]
+        [TestCase("Structures/Walls/SteelWall", false)]
+        [TestCase("Furniture/Generic/Tables/TableSteel", false)]
+        [TestCase("Furniture/Storage/Lockers/Locker", false)]
+        public void DoorsHaveAMechanismAndPlainSteelDoesNot(string asset, bool expected)
+        {
+            TileObjectSo tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(
+                $"Assets/Content/Data/TileMap/Resources/{asset}.asset");
+            Assert.IsNotNull(tile, asset);
+            Assert.AreEqual(expected, StructuralMaterials.HasMechanism(tile));
         }
 
         [Test]

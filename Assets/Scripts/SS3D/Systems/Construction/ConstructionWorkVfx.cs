@@ -12,8 +12,9 @@ namespace SS3D.Systems.Construction
     /// <summary>
     /// Client-side visual feedback for construction and assembly steps: soft rising smoke/dust clouds
     /// (using <c>StructuralDamage/CollapseDust</c>), spinning material sprite particles from the
-    /// <see cref="DebrisSpriteVfx"/> atlas (nuts/bolts/gears, glass shards, wood chips, electronics parts
-    /// and wire clippings), and hiding consumable items in hand via <see cref="RendererHiding.Reason.InUse"/>.
+    /// <see cref="DebrisSpriteVfx"/> atlas (steel sheet scraps, nuts/bolts/gears for machinery, glass shards, wood
+    /// chips, electronics parts and wire clippings), and hiding consumable items in hand via
+    /// <see cref="RendererHiding.Reason.InUse"/>.
     /// </summary>
     public static class ConstructionWorkVfx
     {
@@ -112,8 +113,12 @@ namespace SS3D.Systems.Construction
             switch (kind)
             {
                 case AssemblyWorkVfxKind.Metal:
-                    DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Metal, complete ? 9 : 4, speed,
-                        complete ? 0.115f : 0.095f, spread, life, complete ? 0 : DebrisSpriteVfx.MetalHardwareStart);
+                    DebrisSpriteVfx.BurstSteel(origin, direction, mechanism: false, complete ? 7 : 3, speed,
+                        complete ? 0.095f : 0.075f, spread, life);
+                    break;
+                case AssemblyWorkVfxKind.Machinery:
+                    DebrisSpriteVfx.BurstSteel(origin, direction, mechanism: true, complete ? 9 : 4, speed,
+                        complete ? 0.115f : 0.095f, spread, life, small: !complete);
                     break;
                 case AssemblyWorkVfxKind.Glass:
                     DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Glass, complete ? 9 : 4, speed * 0.96f,
@@ -126,18 +131,12 @@ namespace SS3D.Systems.Construction
                 case AssemblyWorkVfxKind.Electronics:
                     DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Electronics, complete ? 8 : 3, speed * 0.96f,
                         complete ? 0.112f : 0.095f, spread, life);
-                    DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Metal, complete ? 3 : 1, speed * 0.9f,
-                        complete ? 0.10f : 0.085f, spread, life, DebrisSpriteVfx.MetalHardwareStart);
+                    DebrisSpriteVfx.BurstSteel(origin, direction, mechanism: true, complete ? 3 : 1, speed * 0.9f,
+                        complete ? 0.10f : 0.085f, spread, life, small: true);
                     break;
                 case AssemblyWorkVfxKind.Wiring:
                     DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Electronics, complete ? 7 : 3, speed * 0.92f,
                         complete ? 0.108f : 0.095f, spread, life, DebrisSpriteVfx.ElectronicsWireStart);
-                    if (complete)
-                    {
-                        DebrisSpriteVfx.Burst(origin, direction, DebrisKind.Metal, 2, speed * 0.85f,
-                            0.095f, spread, life, DebrisSpriteVfx.MetalHardwareStart);
-                    }
-
                     break;
             }
         }

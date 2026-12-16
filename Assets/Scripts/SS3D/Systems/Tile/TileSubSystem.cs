@@ -355,14 +355,14 @@ namespace SS3D.Systems.Tile
 
         [Server]
         public void ServerNotifyStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
-            StructuralImpactCue cue)
+            StructuralImpactCue cue, bool mechanism = false)
         {
-            RpcStructuralImpact(point, normal, material, cue);
+            RpcStructuralImpact(point, normal, material, cue, mechanism);
         }
 
         [ObserversRpc(RunLocally = true)]
         private void RpcStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
-            StructuralImpactCue cue)
+            StructuralImpactCue cue, bool mechanism)
         {
             if (!IsClientInitialized)
                 return;
@@ -370,9 +370,9 @@ namespace SS3D.Systems.Tile
             // A zero normal means no measured surface: no contact particles. A break without a surface is a
             // window, table or door that just came apart, so it bursts into fragments on every side.
             if (normal.sqrMagnitude > 0.0001f)
-                SteelWallDamageVfx.PlayImpact(point, normal, (byte)material);
+                SteelWallDamageVfx.PlayImpact(point, normal, (byte)material, mechanism: mechanism);
             else if (cue is StructuralImpactCue.Break or StructuralImpactCue.BlastBreak)
-                DebrisSpriteVfx.PlayBreak(point, material);
+                DebrisSpriteVfx.PlayBreak(point, material, mechanism);
 
             if (_structuralAudio != null)
                 _structuralAudio.OnImpact(point, material, cue);

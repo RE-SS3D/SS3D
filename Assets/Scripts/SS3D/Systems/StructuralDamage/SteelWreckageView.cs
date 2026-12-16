@@ -65,7 +65,8 @@ namespace SS3D.Systems.StructuralDamage
             Vector3 middle = record.Position + Vector3.up * Mathf.Min(record.Size.y * 0.5f, 1f);
             SteelWallDamageVfx.PlayImpact(middle, Vector3.up, 0, chunks: false);
             bool table = record.Kind == 2;
-            DebrisSpriteVfx.Burst(middle, Vector3.up, DebrisKind.Metal, table ? 7 : 14, 3.2f, table ? 0.13f : 0.17f, 70f);
+            // Only walls and steel tables leave wreckage: plain steel.
+            DebrisSpriteVfx.BurstSteel(middle, Vector3.up, mechanism: false, table ? 7 : 14, 3.2f, table ? 0.13f : 0.17f, 70f);
         }
 
         private void EmitDust(Wreck wreck, bool groundImpact)

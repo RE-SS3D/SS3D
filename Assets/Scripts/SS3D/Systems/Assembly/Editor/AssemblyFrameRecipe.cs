@@ -66,6 +66,7 @@ namespace SS3D.Systems.Assembly.Editor
             tile.blocksWalkers = true;
             tile.reinforced = false;
             tile.impactMaterial = sourceTile.impactMaterial;
+            tile.hasMechanism = true;
             EditorUtility.SetDirty(tile);
 
             ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(

@@ -58,6 +58,9 @@ namespace SS3D.Systems.Tile
         [Tooltip("Sound and debris material when this differs from what genericType and specificType imply, e.g. a window typed as a steel wall.")]
         public StructuralMaterialOverride impactMaterial;
 
+        [Tooltip("A machine: working, hitting or breaking it throws bolts, nuts, gears and springs as well as sheet scraps. Leave off for plain steel (walls, tables, lockers, chairs, tanks). Doors count without it (StructuralMaterials.HasMechanism).")]
+        public bool hasMechanism;
+
         [Tooltip("What a floor sounds like underfoot (Turf and Plenum layers). Set it on the floor asset; FootstepSounds picks the clips.")]
         public FootstepSurface footstepSurface;
 

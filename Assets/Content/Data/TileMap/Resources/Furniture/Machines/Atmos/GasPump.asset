@@ -24,4 +24,5 @@ MonoBehaviour:
   structuralDamageEnabled: 0
   structuralMaxIntegrity: 0
   impactMaterial: 0
+  hasMechanism: 1
   mapEditorOnly: 0

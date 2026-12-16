@@ -36,7 +36,7 @@ namespace SS3D.Systems.StructuralDamage
         [SerializeField]
         private Renderer[] _emissiveRenderers;
         [SerializeField]
-        [Tooltip("Breaking it throws sparks that can light plasma (Sparks). Off for what has no wiring.")]
+        [Tooltip("Wired: breaking it throws sparks that can light plasma (Sparks), and hitting it sheds machine hardware. Off for a plain steel casing with no wiring.")]
         private bool _sparksOnBreak = true;
         [SerializeField]
         [Tooltip("Another component on the device writes its dented and broken examine lines (a gas canister bursts, it doesn't spark).")]
@@ -292,7 +292,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            SteelWallDamageVfx.PlayImpact(point, normal);
+            SteelWallDamageVfx.PlayImpact(point, normal, mechanism: _sparksOnBreak);
             if (broke)
             {
                 if (_sparksOnBreak)
@@ -300,7 +300,16 @@ namespace SS3D.Systems.StructuralDamage
                     SteelWallDamageVfx.PlaySparks(point, normal);
                 }
 
-                DebrisSpriteVfx.Burst(point + normal * 0.03f, normal, _debrisKind, 9, 2.6f, 0.11f, 60f);
+                Vector3 origin = point + normal * 0.03f;
+                // Only what is wired has electronics to shed; any other casing is steel.
+                if (_sparksOnBreak && _debrisKind != DebrisKind.Metal)
+                {
+                    DebrisSpriteVfx.Burst(origin, normal, _debrisKind, 9, 2.6f, 0.11f, 60f);
+                }
+                else
+                {
+                    DebrisSpriteVfx.BurstSteel(origin, normal, _sparksOnBreak, 9, 2.6f, 0.11f, 60f);
+                }
             }
         }
 
