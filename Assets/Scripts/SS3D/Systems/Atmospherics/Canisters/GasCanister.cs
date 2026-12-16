@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -97,6 +98,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private float _casingIntegrity = 1f;
         private float _nextPop;
         private float _nextGroan;
+        private Coroutine _blinking;
 
         private readonly SyncList<CanisterHole> _holes = new();
 
@@ -194,19 +196,55 @@ namespace SS3D.Systems.Atmospherics.Canisters
         {
             base.OnStartClient();
             _pressureKpa.OnChange += HandlePressureChanged;
-            CanisterLevelLamps.Show(gameObject, _pressureKpa.Value);
+            _strain.OnChange += HandleStrainChanged;
+            RefreshLamps();
         }
 
         public override void OnStopClient()
         {
             _pressureKpa.OnChange -= HandlePressureChanged;
+            _strain.OnChange -= HandleStrainChanged;
+            StopBlinking();
             base.OnStopClient();
         }
 
         private void HandlePressureChanged(float before, float now, bool asServer)
         {
-            if (CanisterLevelLamps.LevelOf(before) != CanisterLevelLamps.LevelOf(now))
-                CanisterLevelLamps.Show(gameObject, now);
+            if (_blinking == null && CanisterLevelLamps.LevelOf(before) != CanisterLevelLamps.LevelOf(now))
+                CanisterLevelLamps.Show(gameObject, CanisterLevelLamps.LevelOf(now));
+        }
+
+        private void HandleStrainChanged(CasingStrain before, CasingStrain now, bool asServer) => RefreshLamps();
+
+        private void RefreshLamps()
+        {
+            if (_strain.Value == CasingStrain.None)
+            {
+                StopBlinking();
+                CanisterLevelLamps.Show(gameObject, CanisterLevelLamps.LevelOf(_pressureKpa.Value));
+            }
+            else if (_blinking == null)
+            {
+                _blinking = StartCoroutine(Blink());
+            }
+        }
+
+        private void StopBlinking()
+        {
+            if (_blinking != null)
+                StopCoroutine(_blinking);
+
+            _blinking = null;
+        }
+
+        private IEnumerator Blink()
+        {
+            var wait = new WaitForSeconds(CanisterLevelLamps.BlinkSeconds);
+            for (bool lit = true; ; lit = !lit)
+            {
+                CanisterLevelLamps.Show(gameObject, lit ? CanisterLevelLamps.Level.Full : CanisterLevelLamps.Level.Empty);
+                yield return wait;
+            }
         }
 
         /// <summary>Server / EditMode: fill from the prefab. Safe to call twice.</summary>
