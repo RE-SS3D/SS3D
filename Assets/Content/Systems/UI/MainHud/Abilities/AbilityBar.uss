@@ -14,8 +14,9 @@
     align-items: center;
 }
 
+/* 8 px over the 80 px hand wells, which stand 20 px off the screen's foot. */
 .ability-dock--living {
-    bottom: 124px;
+    bottom: 108px;
 }
 
 .ability-dock Label {
@@ -55,18 +56,34 @@
     border-width: var(--ui-hairline);
     border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
-    background-color: var(--ui-hud-well);
+    /* The fill of an occupied hand or gear slot below (MainHud.uss). */
+    background-color: var(--ui-cell-filled);
     transition-property: background-color, border-color;
     transition-duration: 0.09s;
 }
 
 .ability-slot:hover .ability-slot__well {
-    background-color: rgba(44, 43, 41, 0.94);
+    background-color: var(--ui-cell-filled-hover);
     border-color: var(--ui-line-frame-hover);
 }
 
 .ability-slot--on .ability-slot__well,
 .ability-slot--on:hover .ability-slot__well {
+    border-color: var(--ui-line-active);
+}
+
+/* The body cannot work it: faded, and it does not answer the pointer. */
+.ability-slot--locked {
+    opacity: 0.45;
+}
+
+.ability-slot--locked:hover .ability-slot__well {
+    background-color: var(--ui-cell-filled);
+    border-color: var(--ui-line-frame);
+}
+
+.ability-slot--locked.ability-slot--on .ability-slot__well,
+.ability-slot--locked.ability-slot--on:hover .ability-slot__well {
     border-color: var(--ui-line-active);
 }
 
@@ -92,7 +109,7 @@
     color: var(--ui-text);
 }
 
-/* The hover name, centred over the slot. */
+/* The hover name, centred over the slot; the dock says when names show (AbilityBarView.ShowNames). */
 .ability-slot__tip {
     display: none;
     position: absolute;
@@ -103,7 +120,7 @@
     justify-content: center;
 }
 
-.ability-slot:hover .ability-slot__tip {
+.ability-dock--names .ability-slot:hover .ability-slot__tip {
     display: flex;
 }
 

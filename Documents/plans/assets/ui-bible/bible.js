@@ -5057,8 +5057,8 @@
                 'A reserved off hand is faded with a neutral ban badge, not a warning colour: it is unavailable, not wrong.',
                 'Dual wield (in the game since 2026-12-08) is drawn from the game’s classes on the captured strip, as there was no capture of it: the hands group gets `--dual-wield` and the clip element `HandsGearStrip` adds.',
             ] },
-        { id: 'eva-switches', group: 'Inventory and HUD', name: 'EVA switches (internals, magboots)', layer: HUD_DOC, status: 'redrawn',
-            files: { uss: 'MainHud/Components/HandsGearStrip.uss', view: 'UI/MainHud/Components/GearToggleChip.cs' },
+        { id: 'eva-switches', group: 'Inventory and HUD', name: 'EVA switches (internals, magboots)', layer: HUD_DOC, status: 'not-porting',
+            notes: 'Removed from the game on 2026-12-16: the switches are slots on the [ability bar](#gameplay/ability-bar).',
             summary: 'Right of the hands while their gear is worn.',
             changed: [
                 ['Well', '#161616, 2 px grey', '`--ui-well`, 2 px line at 0.38, gear corner'],
@@ -5449,7 +5449,7 @@
             needs: 'Surgery. The armed cursor and progress ring it reuses are in game.',
             summary: 'The armed cursor naming the pending step and tool, then the step’s timer on the patient.' },
         { id: 'ability-bar', group: 'Inventory and HUD', name: 'Ability bar', layer: 'Shell · Hud', status: 'ported', since: '2026-12-07, PR #1670', fresh: true, design: 'main-hud.md §8a, observer.md §3',
-            needs: 'Nothing (`AbilityBarView`, `AbilityBar.uss`). Its first ability is the ghost’s jump. The game still has the near-solid slot; the 50 % fill drawn here comes with the [inventory change](#pending/slots-and-storage).',
+            needs: 'Nothing (`AbilityBarView`, `AbilityBar.uss`). Its abilities are the ghost’s jump and the living’s gear switches (internals, magboots, suit helmet). The game still has the near-solid slot; the 50 % fill drawn here comes with the [inventory change](#pending/slots-and-storage).',
             summary: 'One reusable row of key-bound slots for every ability: bottom-centre, over the hands + gear strip for the living and at the strip’s height for a ghost. Hidden when empty.',
             calls: [
                 'A slot is the strip’s 64 px well with the ability’s icon (accent blue) and its key in the corner; active is the active hand’s white line, not a colour. Only available and active are drawn: no cooldown, charges or unavailable yet.',

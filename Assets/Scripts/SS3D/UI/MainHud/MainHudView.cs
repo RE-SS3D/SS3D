@@ -25,10 +25,8 @@ namespace SS3D.UI.MainHud
 
         public event Action IntentToggleRequested;
 
-        /// <summary>The internals chip was clicked.</summary>
+        /// <summary>The vitals column's internals icon was clicked.</summary>
         public event Action InternalsToggleRequested;
-        public event Action MagbootsToggleRequested;
-        public event Action HelmetToggleRequested;
 
         /// <summary>
         /// Fired when a hand well is clicked. Argument is true for the left (first) hand slot.
@@ -61,9 +59,6 @@ namespace SS3D.UI.MainHud
         private Label _notice;
         private IVisualElementScheduledItem _noticeHide;
         private AlertIconStack _alertStack;
-        private GearToggleChip _internalsChip;
-        private GearToggleChip _magbootsChip;
-        private GearToggleChip _helmetChip;
         private EquipmentGrid _equipmentGrid;
         private HandsGearStrip _handsGearStrip;
         private PinpointerChip _pinpointerChip;
@@ -191,29 +186,18 @@ namespace SS3D.UI.MainHud
             _alertStack.SetState(state);
         }
 
-        public void SetInternals(bool available, bool on)
-        {
-            _internalsChip.SetState(available, on);
-        }
-
-        public void SetMagboots(bool available, bool on)
-        {
-            _magbootsChip.SetState(available, on);
-        }
-
-        public void SetHelmet(bool available, bool on)
-        {
-            _helmetChip.SetState(available, on);
-        }
-
-        /// <summary>The disk pinpointer readout above the hands; null hides it (no pinpointer in hand).</summary>
-        public void SetPinpointer(PinpointerReading? reading, float cameraYaw)
+        /// <summary>
+        /// The disk pinpointer readout above the hands; null hides it (no pinpointer in hand). It moves up over the
+        /// ability bar while there is one (<paramref name="overAbilityBar"/>).
+        /// </summary>
+        public void SetPinpointer(PinpointerReading? reading, float cameraYaw, bool overAbilityBar = false)
         {
             if (_pinpointerChip == null)
             {
                 return;
             }
 
+            _pinpointerChip.parent.EnableInClassList("pinpointer-chip-host--over-abilities", overAbilityBar);
             if (reading == null)
             {
                 _pinpointerChip.Hide();
@@ -222,14 +206,6 @@ namespace SS3D.UI.MainHud
             {
                 _pinpointerChip.Show(reading.Value, cameraYaw);
             }
-        }
-
-        /// <summary>Greys the EVA switches while the body cannot work them.</summary>
-        public void SetGearLocked(bool locked)
-        {
-            _internalsChip.SetLocked(locked);
-            _magbootsChip.SetLocked(locked);
-            _helmetChip.SetLocked(locked);
         }
 
         public void SetIntent(IntentType intent)
@@ -380,7 +356,7 @@ namespace SS3D.UI.MainHud
         public HandsGearStrip HandsGear => _handsGearStrip;
 
         /// <summary>
-        /// Slot and item names, and the EVA switches' and the Expand toggle's, show under the pointer only while examine
+        /// Slot and item names, and the Expand toggle's, show under the pointer only while examine
         /// (Shift) is held (owner, 2026-12-15; MainHud.uss, HandsGearStrip.uss, EquipmentGrid.uss).
         /// </summary>
         public void ShowSlotNames(bool show) => _root?.EnableInClassList("main-hud--examine", show);
@@ -517,24 +493,6 @@ namespace SS3D.UI.MainHud
             _handsGearStrip.HandDragMoved += (slot, pos) => HandDragMoved?.Invoke(slot, pos);
             _handsGearStrip.HandDragEnded += (slot, pos) => HandDragEnded?.Invoke(slot, pos);
             VisualElement handsGearZone = BuildZone("main-hud__zone--hands-gear", _handsGearStrip);
-
-            _internalsChip = new GearToggleChip(_alertIcons.Internals, "Internals");
-            _internalsChip.Clicked += () => InternalsToggleRequested?.Invoke();
-
-            _magbootsChip = new GearToggleChip(_alertIcons.Magboots, "Magboots");
-            _magbootsChip.Clicked += () => MagbootsToggleRequested?.Invoke();
-
-            _helmetChip = new GearToggleChip(_icons.Head, "Helmet");
-            _helmetChip.Clicked += () => HelmetToggleRequested?.Invoke();
-
-            // After the pocket, off the hands' right, so the strip stays centered when a chip appears.
-            VisualElement gearToggles = new();
-            gearToggles.AddToClassList("gear-toggles");
-            gearToggles.pickingMode = PickingMode.Ignore;
-            gearToggles.Add(_internalsChip);
-            gearToggles.Add(_magbootsChip);
-            gearToggles.Add(_helmetChip);
-            _handsGearStrip.SideGroup.Add(gearToggles);
 
             // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
             VisualElement pinpointerHost = new();

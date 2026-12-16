@@ -4,6 +4,7 @@ using SS3D.Systems.Abilities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.Catalog;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace SS3D.UI.MainHud.Abilities
         private GhostJumpAbility _jump;
         private IInputHandle _menuKeySuppressed;
         private bool _dirty = true;
+        private bool _living;
 
         /// <summary>The bar, once built; for automation.</summary>
         public AbilityBarView View => _view;
@@ -73,6 +75,9 @@ namespace SS3D.UI.MainHud.Abilities
                 Refresh();
             }
 
+            // The living's slots name themselves only while examine (Shift) is held, like the strip's below them (owner,
+            // 2026-12-15); a ghost has no strip and names on hover.
+            _view.ShowNames(!_living || SearchClickInput.IsModifierHeld(_input));
             _picker.Tick();
             if (_picker.IsShown && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !_picker.SearchFocused
                 && _picker.EscapeBlurFrame != Time.frameCount)
@@ -108,9 +113,10 @@ namespace SS3D.UI.MainHud.Abilities
             bool visible = slots.IsVisible && !covered;
 
             BindJump(FindJump(slots));
+            _living = !OnAGhost(slots);
             if (visible)
             {
-                _view.SetLiving(!OnAGhost(slots));
+                _view.SetLiving(_living);
                 _view.Render(slots, _abilities.KeyLabel);
             }
 

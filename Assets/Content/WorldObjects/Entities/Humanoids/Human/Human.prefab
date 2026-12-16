@@ -7359,6 +7359,7 @@ GameObject:
   - component: {fileID: 6490054982335700285}
   - component: {fileID: 8987133010405415791}
   - component: {fileID: 887425984682479353}
+  - component: {fileID: 5402486586176025410}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -8136,6 +8137,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.BodyReagents
   _health: {fileID: 5857269694861021747}
+--- !u!114 &5402486586176025410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7c7a22dff09a3046b13098a2e137585, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.EvaGearAbilities
+  _internals: {fileID: 11400000, guid: 7624a2da9efa6d3479abd6455c560e1a, type: 2}
+  _magboots: {fileID: 11400000, guid: 84f63a121320b8f4ab22db42c2db5651, type: 2}
+  _helmet: {fileID: 11400000, guid: 57272bb7df5fb324094ef49a25930e9d, type: 2}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0

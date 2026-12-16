@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Abilities;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -197,6 +198,38 @@ namespace SS3D.Tests
             ItemLifecycle.ServerReleaseInPlace(boots);
             yield return WaitFor(() => !gear.MagbootsOn, "taking the pair off turns them off");
             Assert.IsFalse(gear.MagbootsAvailable);
+        }
+
+        [UnityTest]
+        public IEnumerator WornGear_PutsItsSwitchesOnTheAbilityBar()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            EvaGearAbilities switches = Body.GetComponent<EvaGearAbilities>();
+            AbilitySlotModel bar = SubSystems.Get<AbilitySubSystem>().Slots;
+            IAbilitySource Slot(AbilityDefinition definition) => bar.Sources.FirstOrDefault(source => source.Definition == definition);
+
+            ClearSlot(ContainerType.Head);
+            Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.Pocket).Dump();
+            Worn(ContainerType.ShoeLeft).Dump();
+
+            Item boots = Wear(Magboots, ContainerType.ShoeLeft);
+            yield return WaitFor(() => Slot(switches.Magboots) != null, "the pair puts Magboots on the bar");
+
+            Wear(Hardsuit, ContainerType.ExoSuit);
+            yield return WaitFor(() => Slot(switches.Helmet) != null, "the suit puts Helmet on the bar");
+            Slot(switches.Helmet).Activate();
+            yield return WaitFor(() => gear.HelmetOn && Slot(switches.Helmet).IsActive, "the slot deploys the helmet");
+
+            Worn(ContainerType.SuitStorage).AddItem(SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity));
+            yield return WaitFor(() => Slot(switches.Internals) != null, "the helmet and tank put Internals on the bar");
+            Slot(switches.Internals).Activate();
+            yield return WaitFor(() => gear.InternalsOn && Slot(switches.Internals).IsActive, "the slot opens internals");
+
+            Slot(switches.Magboots).Activate();
+            yield return WaitFor(() => gear.MagbootsOn && Slot(switches.Magboots).IsActive, "the slot switches the boots on");
+
+            ItemLifecycle.ServerReleaseInPlace(boots);
+            yield return WaitFor(() => Slot(switches.Magboots) == null, "the slot leaves with the boots");
         }
 
         [UnityTest]
