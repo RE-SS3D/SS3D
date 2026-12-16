@@ -70,6 +70,21 @@
     border-color: var(--ui-line-active);
 }
 
+/* The body cannot work it: faded, and it does not answer the pointer. */
+.ability-slot--locked {
+    opacity: 0.45;
+}
+
+.ability-slot--locked:hover .ability-slot__well {
+    background-color: var(--ui-hud-well);
+    border-color: var(--ui-line-frame);
+}
+
+.ability-slot--locked.ability-slot--on .ability-slot__well,
+.ability-slot--locked.ability-slot--on:hover .ability-slot__well {
+    border-color: var(--ui-line-active);
+}
+
 .ability-slot__icon {
     width: 34px;
     height: 34px;
@@ -92,7 +107,7 @@
     color: var(--ui-text);
 }
 
-/* The hover name, centred over the slot. */
+/* The hover name, centred over the slot; the dock says when names show (AbilityBarView.ShowNames). */
 .ability-slot__tip {
     display: none;
     position: absolute;
@@ -103,7 +118,7 @@
     justify-content: center;
 }
 
-.ability-slot:hover .ability-slot__tip {
+.ability-dock--names .ability-slot:hover .ability-slot__tip {
     display: flex;
 }
 

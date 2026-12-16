@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using SS3D.Systems.Abilities;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace EditorTests
 {
@@ -16,6 +17,10 @@ namespace EditorTests
             public AbilityDefinition Definition { get; }
 
             public bool IsActive => _active;
+
+            public bool IsLocked => false;
+
+            public InputAction Hotkey => null;
 
             public int Activations { get; private set; }
 

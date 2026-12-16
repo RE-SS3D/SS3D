@@ -63,9 +63,6 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>The two hand wells; readouts about what the hands hold (the disk pinpointer chip) hang above it.</summary>
         public VisualElement HandsGroup { get; }
 
-        /// <summary>What hangs off the hands' right: the pocket, then the EVA switches (MainHudView adds them).</summary>
-        public VisualElement SideGroup { get; }
-
         public HandsGearStrip(MainHudIconSet icons)
         {
             AddToClassList("hands-gear-strip");
@@ -82,9 +79,9 @@ namespace SS3D.UI.MainHud.Components
             gear.Add(_back);
 
             // The pocket on the hands' right (owner, 2026-12-15).
-            SideGroup = new VisualElement();
-            SideGroup.AddToClassList("hands-gear-strip__side");
-            SideGroup.Add(_pocket);
+            VisualElement side = new();
+            side.AddToClassList("hands-gear-strip__side");
+            side.Add(_pocket);
 
             _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft);
             _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight);
@@ -102,7 +99,7 @@ namespace SS3D.UI.MainHud.Components
 
             Add(gear);
             Add(HandsGroup);
-            Add(SideGroup);
+            Add(side);
 
             SetActiveHand(leftIsActive: true);
         }
