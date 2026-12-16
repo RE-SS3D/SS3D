@@ -53,6 +53,24 @@ namespace SS3D.Systems.Health
             return moved;
         }
 
+        /// <summary>Whether <paramref name="blood"/> holds anything that stops toxin recovery (<see cref="ReagentBodyEffect.StopsToxinRecovery"/>).</summary>
+        public static bool StopsToxinRecovery(List<MixtureEntry> blood, ReagentRegistry registry)
+        {
+            for (int i = 0; registry != null && i < blood.Count; i++)
+            {
+                IReadOnlyList<ReagentBodyEffect> effects = registry.Get(blood[i].Reagent)?.BodyEffects;
+                for (int e = 0; effects != null && e < effects.Count; e++)
+                {
+                    if (effects[e].StopsToxinRecovery)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// <paramref name="seconds"/> of metabolism: each reagent in <paramref name="blood"/> applies its effects and
         /// overdose for what is there now, then the liver clears its share, scaled by <paramref name="liverFunction01"/>.
@@ -73,7 +91,6 @@ namespace SS3D.Systems.Health
 
             float liver = Math.Clamp(liverFunction01, 0f, 1f);
             int overdosed = 0;
-            pools.ToxinRecoveryStopped = false;
             for (int i = blood.Count - 1; i >= 0; i--)
             {
                 MixtureEntry entry = blood[i];
@@ -88,7 +105,6 @@ namespace SS3D.Systems.Health
                 for (int e = 0; e < effects.Count; e++)
                 {
                     pools = Move(pools, effects[e].Pool, effects[e].PerMlSecond * entry.VolumeMl * seconds);
-                    pools.ToxinRecoveryStopped |= effects[e].StopsToxinRecovery;
                 }
 
                 if (entry.VolumeMl > reagent.OverdoseThresholdMl)

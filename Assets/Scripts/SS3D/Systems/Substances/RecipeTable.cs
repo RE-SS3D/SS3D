@@ -155,6 +155,11 @@ namespace SS3D.Systems.Substances
 
             row.Ingredients = ingredients;
             row.Results = results;
+            if ((recipe.Places & RecipePlaces.Floor) != 0 && _floorFires.TryGetValue(ingredients[0].Reagent, out RecipeRow burns))
+            {
+                return $"burns {_registry.IdOf(ingredients[0].Reagent)} on a floor, which {burns.Recipe.Id} does already";
+            }
+
             if ((recipe.Places & RecipePlaces.Gas) != 0)
             {
                 foreach (RecipeRow.Part part in AllParts(row))

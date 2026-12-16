@@ -36,10 +36,14 @@ namespace SS3D.Systems.Atmospherics
         public int Count => _reactions.Length;
 
         /// <summary>The server's gas recipes, or the plasma fire alone where no registry is loaded.</summary>
-        public static AtmosGasReactions ForServer(ReagentRegistry registry) =>
-            registry != null && SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Table != null
-                ? From(substances.Table, registry)
-                : PlasmaFireOnly();
+        public static AtmosGasReactions ForServer(ReagentRegistry registry)
+        {
+            if (registry != null && SubSystems.TryGet(out SubstancesSubSystem substances) && substances.Table != null)
+                return From(substances.Table, registry);
+
+            Debug.LogWarning("Atmos started without the substances' recipes: only the built-in plasma fire reacts.");
+            return PlasmaFireOnly();
+        }
 
         /// <summary>The registry's gas recipes. One without the plasma fire is an error: nothing would burn.</summary>
         public static AtmosGasReactions From(RecipeTable table, ReagentRegistry registry)

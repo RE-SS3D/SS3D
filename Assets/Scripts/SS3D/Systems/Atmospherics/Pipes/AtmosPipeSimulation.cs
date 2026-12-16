@@ -1,3 +1,4 @@
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
     public sealed class AtmosPipeSimulation
     {
         /// <summary>Share of the gap to its rooms' temperature a network closes a second, as a handheld tank does.</summary>
-        public const float ThermalConductionRate = 0.25f;
+        public const float ThermalConductionRate = HandheldTankRules.ThermalConductionRate;
 
         private readonly GasPipeNetworkRegistry _registry;
         private readonly AtmosLedgerSite _cells;

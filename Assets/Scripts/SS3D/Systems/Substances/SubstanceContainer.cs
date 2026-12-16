@@ -338,7 +338,11 @@ namespace SS3D.Systems.Substances
                 // The products come out at the mix's temperature; then the reaction's energy moves it.
                 KeepTemperatureThroughChange();
                 AddHeat(result.EnergyJoules);
-                Ledger?.Converted(result.Row, result.Batches);
+                if (LedgerSlot >= 0)
+                {
+                    Ledger?.Converted(result.Row, result.Batches);
+                }
+
                 OnContentsChanged();
             }
             else if (raiseHazards && result.Outcome is ReactionOutcome.NearMiss or ReactionOutcome.Incompatible)
