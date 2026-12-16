@@ -85,7 +85,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | Nothing live; awaits redesign |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, station budget ledger, approval gating, supply crates, cargo pad |
-| [disposal](systems/disposal.md) | partial | Item disposal network |
+| [disposal](systems/disposal.md) | partial | Disposal units and pipes, for items and bodies |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [supermatter](systems/supermatter.md) | shipped | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
@@ -106,7 +106,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
-| [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |
+| [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending/disposal UI, handheld health scanner |
 | [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) | partial | Map editor extension points for creative mode |
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos and Power views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |

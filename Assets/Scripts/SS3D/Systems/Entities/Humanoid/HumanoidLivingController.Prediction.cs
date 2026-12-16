@@ -60,8 +60,12 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Owner: the server has the body down (<see cref="BodyMoveReconcile.Down"/>), and its collapse doesn't show here yet.</summary>
         internal bool HeldDownByServer { get; private set; }
 
-        /// <summary>The root is a ragdoll's, or the server's while it has the body down: no step moves it.</summary>
-        private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer;
+        /// <summary>
+        /// The root is a ragdoll's, or the server's while it has the body down, or whatever the body is stowed in moves it:
+        /// no step does.
+        /// </summary>
+        private bool RootIsRagdolls => (BodyRagdoll != null && BodyRagdoll.IsRagdollPhase) || HeldDownByServer
+            || StowRegistry.IsStowed(gameObject);
 
         /// <summary>The step moves the root this tick: the walk is on and no ragdoll holds the root.</summary>
         private bool StepMovesRoot => !RootIsRagdolls && enabled;

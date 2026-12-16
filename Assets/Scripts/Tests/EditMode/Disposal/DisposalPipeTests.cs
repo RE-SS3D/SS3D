@@ -102,6 +102,34 @@ namespace EditorTests.Disposal
         }
 
         [Test]
+        public void PipeWithNoOutlet_EndsAtItsFarEnd()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            PlacedTileObject western = CreateDisposalPipeAt(new Vector2Int(5, 5));
+            PlacedTileObject center = CreateDisposalPipeAt(new Vector2Int(6, 5));
+            PlacedTileObject eastern = CreateDisposalPipeAt(new Vector2Int(7, 5));
+
+            RegisterOnMap(context.Map, western, TileLayer.Disposal, new Vector3(5, 0, 5));
+            RegisterOnMap(context.Map, center, TileLayer.Disposal, new Vector3(6, 0, 5));
+            RegisterOnMap(context.Map, eastern, TileLayer.Disposal, new Vector3(7, 0, 5));
+            RecomputeAdjacency(context.Map, western, center, eastern);
+
+            Assert.IsTrue(DisposalPipeConnectivity.TryFindOpenEnd(context.Map, western, out List<PlacedTileObject> path));
+            CollectionAssert.AreEqual(new[] { western, center, eastern }, path);
+        }
+
+        [Test]
+        public void SinglePipe_HasNoOpenEndToCarryTo()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            PlacedTileObject only = CreateDisposalPipeAt(new Vector2Int(5, 5));
+            RegisterOnMap(context.Map, only, TileLayer.Disposal, new Vector3(5, 0, 5));
+            RecomputeAdjacency(context.Map, only);
+
+            Assert.IsFalse(DisposalPipeConnectivity.TryFindOpenEnd(context.Map, only, out _));
+        }
+
+        [Test]
         public void DisposalBin_AcceptsSize_HonorsMaxSizeClassCeiling()
         {
             DisposalBin bin = CreateDisposalElement<DisposalBin>(new Vector2Int(3, 3));

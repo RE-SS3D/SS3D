@@ -1,0 +1,67 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/DisposalUnitInterface.uss" />
+
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="diegetic-device-shell--disposal"
+        model-label="DU-1 · pneumatic disposal unit"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+        <ss3d:DeviceIdentityBlock name="identity"
+            title="DISPOSAL UNIT"
+            subtitle="Disposal Unit" />
+        <ss3d:GlanceableStatusChip name="status-chip" />
+
+        <ui:VisualElement class="panel-section" name="pressure-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:Label class="panel-section__header-title font-titling" text="Pressure" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="disposal-gauge-row">
+                        <ui:VisualElement class="disposal-gauge">
+                            <ui:VisualElement name="pressure-fill" class="disposal-gauge__fill" />
+                        </ui:VisualElement>
+                        <ui:Label name="pressure-value" class="disposal-gauge__value font-terminal" text="100%" />
+                    </ui:VisualElement>
+                    <ui:Label name="contents-value" class="disposal-contents font-body" text="Nothing inside" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="panel-section" name="controls-section">
+            <ui:VisualElement class="panel-section__clip">
+                <ui:VisualElement class="panel-section__header">
+                    <ui:Label class="panel-section__header-title font-titling" text="Controls" />
+                </ui:VisualElement>
+                <ui:VisualElement class="panel-section__content">
+                    <ui:VisualElement class="disposal-controls-row">
+                        <ui:VisualElement class="disposal-switch-column">
+                            <ss3d:ToggleSwitch name="handle-toggle" is-on="false" on-label="PULLED" off-label="UP" />
+                            <ui:Label text="Handle" class="disposal-caption font-arcade" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="disposal-switch-column">
+                            <ss3d:ToggleSwitch name="pump-toggle" is-on="false" on-label="ON" off-label="OFF" />
+                            <ui:Label text="Pump" class="disposal-caption font-arcade" />
+                        </ui:VisualElement>
+                        <ss3d:SteelButton name="eject-button" text="Eject contents" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ss3d:DeviceFooter name="footer" text="SS3D Sanitation — Pneumatic Disposal Unit" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

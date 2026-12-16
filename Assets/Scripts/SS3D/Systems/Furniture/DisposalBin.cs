@@ -1,5 +1,4 @@
 using FishNet.Component.Animating;
-using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.IdAccess;
@@ -11,8 +10,8 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// A disposal chute. Offers the Combine-tier drop-in interaction (design doc §2) that captures a
-    /// held item into the disposal network below it.
+    /// The fixture side of a disposal unit: what it offers, the size it accepts, its lock and its lids. What it holds and
+    /// when it flushes is <see cref="DisposalUnit"/> (design disposal.md §2).
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     public class DisposalBin : MonoBehaviour, IDisposalElement, IInteractionTarget
@@ -43,29 +42,22 @@ namespace SS3D.Systems.Furniture
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            return new IInteraction[] { new DisposalDropInInteraction(this), new DisposalTaggerInteraction() };
-        }
-
-        /// <summary>
-        /// Routes <paramref name="item"/> into whatever disposal network this bin's pipe belongs to.
-        /// </summary>
-        public bool TryEnterDisposalNetwork(Item item, Department destinationTag)
-        {
-            if (!SubSystems.TryGet(out DisposalSubSystem disposalSubSystem))
+            if (!TryGetComponent(out DisposalUnit unit))
             {
-                return false;
+                return System.Array.Empty<IInteraction>();
             }
 
-            if (!disposalSubSystem.TryEnterNetwork(this, item, destinationTag))
+            return new IInteraction[]
             {
-                return false;
-            }
-
-            PlayOpenAnimation();
-            return true;
+                new DisposalDropInInteraction(unit),
+                new DisposalTaggerInteraction(),
+                new DisposalStuffInteraction(unit, dragged: true),
+                new DisposalStuffInteraction(unit, dragged: false),
+            };
         }
 
-        private void PlayOpenAnimation()
+        /// <summary>The lids move: something goes in, comes out or is flushed.</summary>
+        public void PlayOpenAnimation()
         {
             if (_networkAnimator == null)
             {

@@ -3848,6 +3848,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: TrashBag
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: TruckerCap
     Mode: 2
     Subcategory: 302

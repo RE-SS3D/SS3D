@@ -128,6 +128,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _meterComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _disposalUnitTemplate;
+
+        [SerializeField]
+        private StyleSheet _disposalUnitTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _disposalUnitComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _canisterTemplate;
 
         [SerializeField]
@@ -218,6 +227,9 @@ namespace SS3D.UI.MachineInterface
                 MeterTemplate = _meterTemplate,
                 MeterTemplateStyle = _meterTemplateStyle,
                 MeterComponentStyles = _meterComponentStyles,
+                DisposalUnitTemplate = _disposalUnitTemplate,
+                DisposalUnitTemplateStyle = _disposalUnitTemplateStyle,
+                DisposalUnitComponentStyles = _disposalUnitComponentStyles,
                 CanisterTemplate = _canisterTemplate,
                 CanisterTemplateStyle = _canisterTemplateStyle,
                 CanisterComponentStyles = _canisterComponentStyles,
@@ -312,6 +324,9 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset meterTemplate,
             StyleSheet meterTemplateStyle,
             StyleSheet[] meterComponentStyles,
+            VisualTreeAsset disposalUnitTemplate,
+            StyleSheet disposalUnitTemplateStyle,
+            StyleSheet[] disposalUnitComponentStyles,
             VisualTreeAsset canisterTemplate,
             StyleSheet canisterTemplateStyle,
             StyleSheet[] canisterComponentStyles,
@@ -367,6 +382,9 @@ namespace SS3D.UI.MachineInterface
             _meterTemplate = meterTemplate;
             _meterTemplateStyle = meterTemplateStyle;
             _meterComponentStyles = meterComponentStyles;
+            _disposalUnitTemplate = disposalUnitTemplate;
+            _disposalUnitTemplateStyle = disposalUnitTemplateStyle;
+            _disposalUnitComponentStyles = disposalUnitComponentStyles;
             _canisterTemplate = canisterTemplate;
             _canisterTemplateStyle = canisterTemplateStyle;
             _canisterComponentStyles = canisterComponentStyles;

@@ -21,6 +21,11 @@ namespace SS3D.Systems.Entities.Humanoid
         [Server]
         internal void ServerKeepInStation()
         {
+            if (IsStowed)
+            {
+                return;
+            }
+
             bool collapsed = IsKnockedDown && _hips != null;
             Vector3 position = collapsed ? _hips.position : transform.position;
             if (!StationBoundsRescue.IsOutOfBounds(position)

@@ -4,37 +4,37 @@ overview: Turn the placeholder bin into /tg/'s disposal unit. It holds what goes
 todos:
   - id: unit-rules
     content: "blind: DisposalUnitRules and DisposalAir (plain C#, Systems/Furniture/Disposal), taking elapsed seconds: /tg/'s charging, full and handle state; 2 s charge steps that take 10% of the pressure gap from the tile until 5.07 kPa in 2500 L; auto-flush check every 60 s; 1.5 s flush, sound at 1 s; EditMode DisposalUnitRulesTests"
-    status: pending
+    status: completed
   - id: unit-behaviour
     content: "blind: DisposalUnit NetworkBehaviour, contents in an AttachedContainer (hidden, no UI, Huge, grid too large to fill, saved), one SyncVar flags byte and one pressure byte, air moved through the atmos ledger (MatterAccount.Disposal), insert and eject (floor beside the presser, spread), access gate on both; a public ServerAdvance(seconds); DisposalDropInInteraction is viable with any held item, keeps it in hand on refusal and says why in a private line; an IItemDropReceiver so a HUD drag released on the unit inserts too; power draw 0.05 kW idle, 0.1 kW charging"
-    status: pending
+    status: completed
   - id: batch-flush
     content: "blind: DisposalSubSystem sends one capsule per thing, each to its own tag, the flush's air on the first, one flush sound; a pipe with no reachable outlet carries to the nearest open end and throws out there, a unit with no pipe throws back into the room; a cut spills what is in that segment and ends the route of what is behind it at the break; DisposalOutlet buzzes, hisses and tosses forward inside its 2.5 m claim radius; EditMode in DisposalPipeTests"
-    status: pending
+    status: completed
   - id: riding
     content: "blind: IBodyStow and StowRegistry in Entities (like ISeat and SeatRegistry): a stowed body is hidden and untouchable, has no hands, is moved by the server along the route and takes no harm from outside the pipe; DisposalSubSystem replicates riders; Climb in (2 s), Put in for a dragged body, shove-in, leaving by holding run or moving, the clang"
-    status: pending
+    status: completed
   - id: thrown-and-bag
     content: "blind: a catch over the unit's mouth for thrown items (3 in 4 drop in, else bounce off); a Trash Bag item whose contents empty into the unit when used on it"
-    status: pending
+    status: completed
   - id: panel
     content: "blind: machine screen (ids, snapshot and serializer, view model, mapper, binder, UXML/USS, optimistic handler) and DisposalUnitInterfaceController offering only Open at priority 30 (OpenMachineInterfaceInteraction takes a priority), ScreenPowered always true; controls recheck reach, Hand.CanUseHand and, for eject, access; the window closes when its viewer fails reach or CanUseHand; EditMode mapper and serializer round trip"
-    status: pending
+    status: completed
   - id: feedback
     content: "blind: narration for insert, handle, eject, pump, climbing in and putting in and the refusal lines; examine lines (state, contents, handle); lamp view reading the flags byte, with an AtmosRunningGlow.Create overload for a position and size on top of the unit; lid clip on insert, eject and flush"
-    status: pending
+    status: completed
   - id: recipe
     content: "blind: tier-B recipe DisposalUnitPrefabSetup adding container, unit, controller, power draw (a MachinePowerConsumer subclass that adds nothing to examine) and lamp view to DisposalBin.prefab, and making the Trash Bag item"
-    status: pending
+    status: completed
   - id: map-docs
     content: "blind: disposal system map (and the panel in the machine-interface map): unit lifecycle, pitfalls found during the build"
-    status: pending
+    status: completed
   - id: wire-prefab
     content: "rig: run the recipe, add the narration and examine keys to the Examine table, SS3D → Data → Rebuild All UI Catalogs, commit the assets (Protocol-Bump: yes)"
-    status: pending
+    status: completed
   - id: playmode
     content: "rig: PlayMode DisposalUnitScenarios (category Disposal): insert, verbs and window, eject, tagged routing, auto flush, air taken and released, no-pipe and open-end toss, refusals, HUD drag-in, destroy with contents, climb in, ride and come out, cut under a rider, thrown in, bag emptied"
-    status: pending
+    status: completed
   - id: mppm
     content: "rig: mppm:disposal-unit (mppm/disposal-unit-host.txt and -client.txt, own step class): a remote client inserts, sees the line, lamps and examine, works the window and ejects, climbs in, rides and comes out; a late joiner sees the same state"
     status: pending
@@ -165,3 +165,10 @@ Trailers: `Protocol-Bump: yes` on the commit that adds the network behaviours; `
 | Crew expect the old instant flush and think the unit is broken | A playtest where people walk off puzzled; lamps and narration are the answer |
 | A rider is left hidden, frozen or falling through the floor after an odd exit (death, cut, destroyed unit, despawn) | PlayMode releases by every path; a visible, walking body after each |
 | Moving a rider along the route fights owner movement prediction | The MPPM remote client rides first |
+
+## Implementation notes (2026-12-16)
+
+- **Not yet run:** `mppm:disposal-unit` is written (`Systems/Testing/DisposalAutomation.cs`) and needs an editor on this branch. It has no late-joiner step. Lamps have been looked at in a lit room only.
+- **PlayMode covers less than the todo listed:** tagged routing stays with the EditMode pipe tests, and the refusal lines have no case that current content reaches (no locked unit, nothing too big).
+- **A thrown item enters on the frame after it reaches the mouth:** a container can't take an item inside a physics callback.
+- **Sounds and art are stand-ins:** the outlet's buzz and hiss and the pipe clang are project sounds; the Trash Bag is a generated mesh.

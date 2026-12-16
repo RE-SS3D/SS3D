@@ -872,6 +872,12 @@ namespace SS3D.Systems.Health
                 return HealthEnvironmentState.SafeDefault;
             }
 
+            // Riding the disposal pipes, nothing outside them reaches the body (disposal.md §8).
+            if (StowRegistry.IsInPipe(gameObject))
+            {
+                return HealthEnvironmentState.SafeDefault;
+            }
+
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
             AtmosSimulation simulation = atmos.Simulation;
 
@@ -974,7 +980,8 @@ namespace SS3D.Systems.Health
         private void ApplyBreathExchange(HealthEnvironmentState env)
         {
             // Internals breathe from the tank and exhale nothing into the room, so atmos cells stay asleep.
-            if (!env.HasSample || env.IsVacuum || env.OnInternals || env.AtmosphereBreathability <= 0f)
+            if (!env.HasSample || env.IsVacuum || env.OnInternals || env.AtmosphereBreathability <= 0f
+                || StowRegistry.IsInPipe(gameObject))
             {
                 return;
             }

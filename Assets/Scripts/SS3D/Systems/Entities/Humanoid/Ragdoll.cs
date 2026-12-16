@@ -779,7 +779,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
 			foreach (Transform part in _ragdollParts)
 			{
-				part.GetComponent<Rigidbody>().isKinematic = isKinematic;
+				part.GetComponent<Rigidbody>().isKinematic = isKinematic || IsStowed;
 			}
 		}
         private void ToggleController(bool enable)

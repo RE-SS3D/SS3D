@@ -1,57 +1,65 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
-> Entry points: DisposalSubSystem, DisposalBin, DisposalOutlet, DisposalPipeConnectivity
+> Entry points: DisposalSubSystem, DisposalUnit, DisposalBin, DisposalOutlet, DisposalPipeConnectivity
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: c060fffdb — 2026-12-16
 
 # Disposal
 
 ## Overview
 
-Server-authoritative **item** disposal network: pipe segments on `TileLayer.Disposal` form BFS-connected components; chutes inject held items as capsules that travel a routed path to a tagged or main outlet. Mid-transit tile clear spills the capsule at the cut. Player pipe craft recipes, Cargo export, and player-body transit are deferred — see [2026-07_disposal-item-network.md](../../archive/architecture/2026-07_disposal-item-network.md).
+Server-authoritative disposal network for items and bodies. Pipe segments on `TileLayer.Disposal` form BFS-connected components. A **unit** holds what is put in it, pumps itself up with air from its tile and flushes the lot into the pipes, where each thing travels as a capsule to a tagged outlet, the main outlet, or the pipe's open end. A body inside a unit or the pipes is **stowed**: hidden, out of reach, carried where the server says. Player pipe recipes, sorting junctions and Cargo export are deferred.
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/Furniture/Disposal/DisposalSubSystem.cs` — registry owner; `IWorldReady`; awaits `TileMapLoaded` then rebuilds + notifies `DisposalReady`; capsule tick (never paused; the Map Editor pauses nothing since tech-debt P2.2); spill-on-cut
-- `Assets/Scripts/SS3D/Systems/Furniture/Disposal/DisposalPipeConnectivity.cs` — BFS walk + `TryFindRoute`
-- `Assets/Scripts/SS3D/Systems/Furniture/Disposal/DisposalPipeObserver.cs` — rebuilds topology on pipe or disposal-furniture place/clear; `SuspendRebuilds` queues coords during bulk edits
-- `Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs` — chute; `AcceptsSize` / `MaxSizeClass`; drop-in + tagger interactions
-- `Assets/Scripts/SS3D/Systems/Furniture/DisposalOutlet.cs` — arrival hold / main-outlet grace (eject only if `_spaceEjectionPoint` or `IDisposalSweepable` is wired)
-- `Assets/Scripts/SS3D/Systems/Furniture/Disposal/DisposalDropInInteraction.cs` — Combine-tier dispose
-- `Assets/Scripts/SS3D/Systems/Tile/Connections/DisposalPipeAdjacencyConnector.cs` — pipe mesh adjacency
-- Prefabs: `Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBin.prefab`, `DisposalOutlet.prefab`; pipes under `.../Structures/Pipes/Disposals/`; open clips/controllers beside the prefabs
-- Scene: disposal furniture on station maps; `DisposalSubSystem` on `NetworkSystemsHub` (not Game.unity)
+- `Systems/Furniture/Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch, flush, replicated state, examine
+- `Disposal/DisposalUnitRules.cs` — pump, handle, auto flush and flush timing as plain C#; numbers live here
+- `Disposal/DisposalSubSystem.cs` — topology owner (`IWorldReady`), capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
+- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
+- `Disposal/DisposalPipeConnectivity.cs` — BFS walk, `TryFindRoute`, `TryFindOpenEnd`
+- `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
+- `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
+- `Furniture/DisposalBin.cs` — the pipe terminal and interaction target on the unit prefab; `DisposalOutlet.cs` — buzz, then throws arrivals out
+- Window: `UI/MachineInterface/DisposalUnitInterfaceController.cs` ([machine-interface](machine-interface.md))
+- Recipe: `Systems/Inventory/Containers/Editor/DisposalUnitPrefabSetup.cs` (unit components, Trash Bag item)
 
 ## Extension points
 
-- New outlet destinations: place `DisposalOutlet` with `TargetDepartment` set; ensure a pipe under it joins the network.
-- Cargo hook: implement `IDisposalSweepable` on the main outlet (or sibling) — no appraisal yet.
-- Size-restricted chutes: lower `DisposalBin._maxSizeClass` in the inspector (same ceiling pattern as `AttachedContainer`).
+- New outlet destinations: place `DisposalOutlet` with `TargetDepartment` set over a pipe on the network.
+- Something that takes a shoved body: implement `IShoveReceiver`. Something an item can be dragged onto off the HUD: `IItemDropReceiver`.
+- Something else that holds bodies out of sight: implement `IBodyStow` and register it with `StowRegistry`.
+- Cargo hook: implement `IDisposalSweepable` on the main outlet (or sibling); no appraisal yet.
 
 ## Pitfalls
 
 - **Do not poll `CurrentMap != null` for network rebuild.** Await `TileMapLoaded`, rebuild, notify `DisposalReady` (epoch reset re-inits).
-- **Dispose fails silently if `DisposalSubSystem` missing:** `DisposalBin.TryEnterDisposalNetwork` returns false when `SubSystems.TryGet` misses — Disposal lives on `NetworkSystemsHub` (spawned Online), not Game.unity.
+- **A unit without `DisposalSubSystem` never starts:** `DisposalUnit.Update` waits for `IsReady`. The subsystem lives on `NetworkSystemsHub` (spawned Online), not Game.unity.
+- **Bin or outlet never joins the network:** a terminal placed after its pipes only registers because `DisposalPipeObserver` also rebuilds on `FurnitureBase`/`FurnitureTop` place/clear. `ServerFlush` rebuilds round the entry too.
 - **Chute click drops instead of disposing:** keep `DisposalDropInInteraction.Priority` (40) and the tagger (20) above Drop (5).
-- **Bin or outlet never joins the network:** a terminal placed after its pipes only registers because `DisposalPipeObserver` also rebuilds on `FurnitureBase`/`FurnitureTop` place/clear. Keep that path; a pipe-only rebuild leaves `Terminals` empty and Dispose finds no route.
-- **Outlet arrivals spawn inside the mesh:** arrivals are spat along `transform.forward` by `_spitDistance` (default 0.85m), not at the outlet origin.
-- **Main-outlet items vanished after grace:** prefab defaults to `Department.None` with a 30s grace, then `EjectIntoSpace` despawned in place when `_spaceEjectionPoint` was unset. Grace/eject now only runs if an ejection point or `IDisposalSweepable` is present; otherwise arrivals sit for pickup.
-- **Lid/door anim never plays:** controllers need an Idle default (Open-as-default plays on spawn). Drive `NetworkAnimator.Play` from successful chute enter / outlet arrive — not raw `Animator.Play` alone if clients should see it. NetworkAnimator needs `_clientAuthoritative: 0`.
-- **Items visible mid-pipe:** design wants visible transit later (glass sections). Until then an item in a pipe has the `Transit` holder (inventory.md), which hides it on every peer, late joiners included. Reveal on spit / pipe-cut spill. (The `_debugShowTransitItems` inspector toggle went in Phase D step 3: it rode items loose and frozen outside any holder or hold.)
-- **`Object.Destroy` on items:** Coimbra forbids it — use FishNet `Despawn` when `ServerManager` exists, else `gameObject.Dispose(true)` (`using Coimbra`).
-- **Pipe place/cut in play:** no player recipes yet; clearing a disposal tile (map editor / `TryClearTile`) is what triggers sabotage spill.
-- **DMM import NRE on disposal pipes:** `DisposalPipeConnectionRule.IsConnected` used `_connector.PlacedObject` before `Setup()` (null during bulk place). Use `self.Direction`; `ConnectionRule` getter calls `Setup()`. Map import defers topology via `BeginDeferredNetworkRebuild` / `EndDeferredNetworkRebuild` and rebuilds once after adjacency. Hit 2026-07-28.
+- **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
+- **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
+- **Items visible mid-pipe:** an item in a pipe has the `Transit` holder, which hides it on every peer, late joiners included. Visible travel through glass sections is later work.
+- **A destroyed unit loses its contents:** it must stay on `FurnitureBase`; structural destruction and teardown release container contents there, and `OnStopServer` lets riders out.
+- **Outlet arrivals spawn inside the mesh:** arrivals are spat along `transform.forward` by `_spitDistance` (0.85 m), not at the outlet origin.
+- **Main-outlet items vanished after grace:** grace and ejection run only when `_spaceEjectionPoint` or an `IDisposalSweepable` is present; otherwise arrivals sit for pickup.
+- **Lid/door anim never plays:** controllers need an Idle default. Drive `NetworkAnimator.Play` (`_clientAuthoritative: 0`), not raw `Animator.Play`, if clients should see it.
+- **`Object.Destroy` on items:** Coimbra forbids it; use FishNet `Despawn` when `ServerManager` exists, else `gameObject.Dispose(true)` (`using Coimbra`).
+- **Pipe place/cut in play:** no player recipes yet; clearing a disposal tile is what triggers a sabotage spill.
+- **DMM import NRE on disposal pipes:** `DisposalPipeConnectionRule.IsConnected` used `_connector.PlacedObject` before `Setup()`. Use `self.Direction`; the `ConnectionRule` getter calls `Setup()`. Map import defers topology via `BeginDeferredNetworkRebuild` / `EndDeferredNetworkRebuild`.
 
 ## Tests
 
-- EditMode: `Disposal/DisposalPipeTests` (network split/join, bin terminal routing, size ceiling, main-outlet grace); `AdjacencyEngineTests` covers the bulk-place connection rule. No automated test drives a full chute-to-outlet transit.
+- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, locks), `Disposal/DisposalPipeTests` (split/join, terminal routing, open end, size ceiling, main-outlet grace); `AdjacencyEngineTests` covers the bulk-place connection rule.
+- PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
+- Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
 
 ## Depends on / Used by
 
-- **Depends on:** [tile](tile.md), [inventory](inventory.md) (`Item.SizeClass`, hands), [interactions-framework](interactions-framework.md), [examine](examine.md) (tag readout), [id-access](id-access.md) (optional chute gate)
+- **Depends on:** [tile](tile.md), [inventory](inventory.md) (containers, `Item.SizeClass`, hands), [interactions-framework](interactions-framework.md), [atmospherics](atmospherics.md), [electricity](electricity.md), [machine-interface](machine-interface.md), [entities](entities.md) (body state, ragdoll, shove), [examine](examine.md), [id-access](id-access.md) (optional unit lock)
 - **Used by:** station maps with disposal furniture; future Cargo export
 
 ## Related docs
 
+- Plan: [disposal-unit.plan.md](../../plans/disposal-unit.plan.md)
 - Effort: [2026-07_disposal-item-network.md](../../archive/architecture/2026-07_disposal-item-network.md)
 - Effort: [2026-07_session-world-lifecycle.md](../../archive/architecture/2026-07_session-world-lifecycle.md)
 - Design (read-only): [disposal.md](../../design/disposal.md)
