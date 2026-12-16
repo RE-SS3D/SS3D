@@ -3314,14 +3314,13 @@ MonoBehaviour:
     SearchTags:
     - doors
   - AssetName: SupplyCrate
-    Mode: 2
-    Subcategory: 307
-    Heading: 
+    Mode: 0
+    Subcategory: 104
+    Heading: Crates
     Family: 
     VariantLabel: 
     SearchTags:
-    - item
-    - misc
+    - furniture
   - AssetName: SurgeryAirlock
     Mode: 0
     Subcategory: 102

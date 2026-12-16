@@ -4,6 +4,7 @@ using AssetAudit;
 using NUnit.Framework;
 using SS3D.Systems.Tile;
 using UnityEditor;
+using UnityEngine;
 
 namespace SS3D.Tests.AssetAudit
 {
@@ -52,10 +53,16 @@ namespace SS3D.Tests.AssetAudit
         [Test]
         public void OnlyFurniture_BlocksWalkers()
         {
+            // A Draggable one is read from where it stands (NpcFootprints), so the supply crate on FurnitureTop counts.
             string[] elsewhere = AssetAuditUtilities.AllTileObjectSo()
-                .Where(so => so.blocksWalkers && so.layer != TileLayer.FurnitureBase)
+                .Where(so => so.blocksWalkers && so.layer != TileLayer.FurnitureBase
+                    && !(so.layer == TileLayer.FurnitureTop && IsDraggable(so)))
                 .Select(AssetDatabase.GetAssetPath).ToArray();
-            Assert.IsEmpty(elsewhere, "blocksWalkers is read on FurnitureBase only:\n" + string.Join("\n", elsewhere));
+            Assert.IsEmpty(elsewhere, "blocksWalkers is read on FurnitureBase, or from a Draggable:\n" + string.Join("\n", elsewhere));
         }
+
+        private static bool IsDraggable(TileObjectSo so) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id))
+                .GetComponent<Draggable>() != null;
     }
 }

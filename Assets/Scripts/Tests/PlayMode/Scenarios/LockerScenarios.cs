@@ -39,6 +39,24 @@ namespace SS3D.Tests
         private Vector3 Front => _locker.transform.forward;
 
         [UnityTest]
+        public IEnumerator Toolbox_SecondViewClickClosesPanelAndLid()
+        {
+            Item toolbox = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(Items.ToolboxBlue, Body.transform.position + Body.transform.forward, 0f);
+            yield return WaitFor(() => toolbox.NetworkObject.IsClientInitialized, "the toolbox spawns");
+            AttachedContainer storage = toolbox.GetComponentInChildren<AttachedContainer>();
+            ContainerViewer viewer = Body.GetComponent<ContainerViewer>();
+            string view = "View:" + storage.ContainerName;
+
+            Assert.IsNull(Run(toolbox.gameObject, view));
+            yield return WaitFor(() => viewer.HasContainer(storage), "the first click opens the toolbox panel");
+            Assert.IsTrue(storage.ContainerInteractive.IsOpen());
+
+            Assert.IsNull(Run(toolbox.gameObject, view));
+            yield return WaitFor(() => !viewer.HasContainer(storage), "the second click closes the toolbox panel");
+            Assert.IsFalse(storage.ContainerInteractive.IsOpen());
+        }
+
+        [UnityTest]
         public IEnumerator ArmoryLocker_StartsLocked_AndRequiresArmoryAccess()
         {
             yield return PlaceLockerVariant("LockerArmory");
@@ -194,7 +212,7 @@ namespace SS3D.Tests
             Hands hands = Body.GetComponent<Hands>();
             Hand spare = hands.PlayerHands.First(hand => hand != hands.SelectedHand);
             Item caught = null;
-            yield return WalkTo(Body.transform.position + (Front * 2f), () =>
+            yield return WalkTo(Body.transform.position + (Front * 2f) - (_locker.transform.right * 2f), () =>
             {
                 Item falling = caught == null ? items.FirstOrDefault(item => !item.IsInContainer() && IsSmall(item)) : null;
                 if (falling != null)
@@ -231,7 +249,8 @@ namespace SS3D.Tests
                 Assert.IsNotNull(OnMap(item), $"The map knows {item.Name}, so a save keeps it");
             }
 
-            yield return WaitFor(() => items.All(item => Vector3.Distance(OnMap(item).Save().worldPosition, item.transform.position) < 0.05f),
+            yield return WaitFor(() => items.All(item => OnMap(item) is { } placed
+                && Vector3.Distance(placed.Save().worldPosition, item.transform.position) < 0.05f),
                 "a save keeps each item where it lies");
         }
 

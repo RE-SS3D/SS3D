@@ -44,6 +44,9 @@ namespace SS3D.Systems.Tile.MapEditor
             TileLayer.PipeManifold,
         };
 
+        public static bool TargetsItem(MapEditorSubcategory subcategory, GenericObjectSo selected) =>
+            selected is ItemObjectSo || ScopeOf(subcategory) == MapEditorDeleteScope.ItemUnderCursor;
+
         public static MapEditorDeleteScope ScopeOf(MapEditorSubcategory subcategory) =>
             MapEditorSubTabs.TryGet(subcategory, out MapEditorSubTab row) ? row.DeleteScope : MapEditorDeleteScope.None;
 

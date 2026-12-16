@@ -74,6 +74,8 @@ ExportedObj/
 *.sln
 # Unity writes metas beside the ignored solution and project files vendored packages ship (FishNet's Cecil and LiteNetLib)
 *.sln.meta
+*.slnx
+*.slnx.meta
 *.csproj.meta
 # Hand-written analyzer projects (Unity generates the others)
 !Tools/Analyzers/**/*.csproj
