@@ -630,6 +630,39 @@ window.GpDress = (() => {
         mark(root.querySelector('.machine-window__title'), 'user');
         mark(root.querySelector('.character-examine-window__hint'), 'hand');
         all(root, '.gear-chip__label').forEach(e => mark(e, /internals/i.test(textOf(e)) ? 'mask' : 'bolt'));
+        evaBeside(root);
+    }
+
+    // The EVA switches sit on the equipment toggle's row, off its right (owner, 2026-12-16: "can be moved to the side of
+    // the equipment open button"), no longer off the hands' right. The dumps with the toggle wore no EVA gear, so two are
+    // drawn here: internals on, magboots off (C#: MainHudView puts the chips in EquipmentGrid.ToggleSide). The
+    // EVA switches page keeps its strip crops for the states.
+    function evaBeside(root) {
+        all(root, '.equipment-grid__toggle').forEach(toggle => {
+            const grid = toggle.parentElement;
+            if (!grid || grid.querySelector('.gear-toggles--equipment')) return;
+            const row = document.createElement('div');
+            row.className = 'gear-toggles gear-toggles--equipment';
+            [['internals', true], ['magboots', false]].forEach(([art, on]) => {
+                const chip = document.createElement('div');
+                chip.className = 'gear-chip' + (on ? ' gear-chip--on' : '');
+                const well = document.createElement('div');
+                well.className = 'gear-chip__well';
+                const glyph = document.createElement('div');
+                glyph.className = 'gear-chip__glyph';
+                const pic = document.createElement('div');
+                pic.className = 'u-pic u-pic--glyph';
+                pic.style.webkitMaskImage = pic.style.maskImage = `url("../../../../Assets/Art/Icons/Alerts/${art}.png")`;
+                pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
+                pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
+                pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+                glyph.append(pic);
+                well.append(glyph);
+                chip.append(well);
+                row.append(chip);
+            });
+            grid.append(row);
+        });
     }
 
     function overlays(root) {

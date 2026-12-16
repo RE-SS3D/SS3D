@@ -76,7 +76,7 @@ namespace SS3D.Editor
             rootVisualElement.Clear();
             Toolbar toolbar = new();
             EnumField resolution = new(_resolution);
-            resolution.RegisterValueChangedCallback(e => { _resolution = (PreviewResolution)e.newValue; Fit(); });
+            resolution.RegisterValueChangedCallback(e => { _resolution = (PreviewResolution)e.newValue; Fit(); ShowSpeech(); });
             toolbar.Add(resolution);
             ToolbarToggle ooc = new() { text = "OOC history", value = _oocOpen };
             ooc.RegisterValueChangedCallback(e => { _oocOpen = e.newValue; RenderOoc(); });
@@ -109,16 +109,18 @@ namespace SS3D.Editor
             Build();
         }
 
+        private Vector2 ScreenSize() => _resolution switch
+        {
+            PreviewResolution.HD720 => new Vector2(1280, 720),
+            PreviewResolution.QHD1440 => new Vector2(2560, 1440),
+            PreviewResolution.Ultrawide => new Vector2(2560, 1080),
+            _ => new Vector2(1920, 1080),
+        };
+
         private void Fit()
         {
             if (_frame == null) return;
-            Vector2 size = _resolution switch
-            {
-                PreviewResolution.HD720 => new Vector2(1280, 720),
-                PreviewResolution.QHD1440 => new Vector2(2560, 1440),
-                PreviewResolution.Ultrawide => new Vector2(2560, 1080),
-                _ => new Vector2(1920, 1080),
-            };
+            Vector2 size = ScreenSize();
             _frame.style.width = size.x;
             _frame.style.height = size.y;
             float scale = Mathf.Min(_stage.contentRect.width / size.x, _stage.contentRect.height / size.y);
@@ -186,7 +188,8 @@ namespace SS3D.Editor
             _hud.SetEquipmentContents(EquipmentGrid.Slot.Shirt, Icon("Reinforce"), "Jumpsuit");
             _hud.SetEquipmentContents(EquipmentGrid.Slot.Feet, Icon("Climb"), "Work boots");
             _hud.Equipment.SetExpanded(true);
-            _hud.SetInternals(true, false);
+            // The EVA switches by the equipment toggle: internals on, magboots off.
+            _hud.SetInternals(true, true);
             _hud.SetMagboots(true, false);
 
             Sprite open = catalog.Icons.OpenStorage;
@@ -241,7 +244,8 @@ namespace SS3D.Editor
         }
 
         // The Overlay layer's speech, under the HUD as in the round: subtitles over two people (bottom-left screen
-        // coordinates, where LocalSpeechAnchor would put them), and the compose box over the player.
+        // coordinates, where LocalSpeechAnchor would put them), and the compose box over the player. The spots are
+        // placed on a 1080p screen and scaled to the chosen one, so the people stay where they'd stand.
         private void BuildSpeech()
         {
             VisualElement host = new() { name = "local-speech-overlay", pickingMode = PickingMode.Ignore };
@@ -259,16 +263,20 @@ namespace SS3D.Editor
         private void ShowSpeech()
         {
             if (_speech == null) return;
-            _speech.ShowBubble(0, 700f, 640f, "Lena Grimaldi", "Has anyone seen my wrench? It was right here.", SpeechMode.Speak,
+            Vector2 screen = ScreenSize();
+            float sx = screen.x / 1920f;
+            float sy = screen.y / 1080f;
+            _speech.ShowBubble(0, 700f * sx, 640f * sy, "Lena Grimaldi", "Has anyone seen my wrench? It was right here.", SpeechMode.Speak,
                 AudibilityTier.Clear, 1f, 0, Department.Engineering);
-            _speech.ShowBubble(1, 700f, 690f, "Lena Grimaldi", "Hello?", SpeechMode.Speak, AudibilityTier.Clear, 0.7f, 1,
+            // Her older line, stacked a bubble higher (SpeechStacks does it by the bubble's height, which doesn't scale).
+            _speech.ShowBubble(1, 700f * sx, (640f * sy) + 50f, "Lena Grimaldi", "Hello?", SpeechMode.Speak, AudibilityTier.Clear, 0.7f, 1,
                 Department.Engineering);
-            _speech.ShowBubble(2, 1250f, 600f, "Dr. Rory Lindqvist", "GET OUT OF MEDBAY", SpeechMode.Shout, AudibilityTier.Clear, 1f, 0,
+            _speech.ShowBubble(2, 1250f * sx, 600f * sy, "Dr. Rory Lindqvist", "GET OUT OF MEDBAY", SpeechMode.Shout, AudibilityTier.Clear, 1f, 0,
                 Department.Medical);
             _speech.HideBubblesFrom(3);
             if (_composeShown)
             {
-                _speech.ShowDraft(960f, 560f, "You", SpeechMode.Speak);
+                _speech.ShowDraft(960f * sx, 560f * sy, "You", SpeechMode.Speak);
                 _speech.FillDraft("on my way, hold on");
             }
             else

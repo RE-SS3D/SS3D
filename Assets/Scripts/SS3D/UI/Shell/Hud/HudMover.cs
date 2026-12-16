@@ -60,6 +60,12 @@ namespace SS3D.UI.Shell.Hud
         /// <summary>The move <see cref="HudLayout"/> last asked for, in panel pixels; eased toward each frame.</summary>
         internal Vector2 TargetOffset { get; set; }
 
+        /// <summary>
+        /// Where the element is placed, its move included, in panel pixels (empty while it draws nothing): what
+        /// <see cref="HudLayout.TopLimit"/> keeps others clear of.
+        /// </summary>
+        internal Rect PlacedRect { get; set; }
+
         /// <summary>The element drew something at the last solve; one that appears takes its move at once.</summary>
         internal bool WasShown { get; set; }
 

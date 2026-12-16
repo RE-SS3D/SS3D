@@ -41,8 +41,9 @@
 }
 
 .main-hud__zone--alerts {
-    /* Inset farther than other chrome so the stack doesn't hug the corner. */
-    top: 48px;
+    /* 20 px from the top like the HUD's other edges (owner, 2026-12-16: it was 48); farther in from the right so the
+       stack doesn't hug the corner. */
+    top: 20px;
     right: 48px;
     flex-direction: row;
 }

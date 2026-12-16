@@ -13,7 +13,8 @@ namespace SS3D.UI.MainHud.Components
     /// feet with suit storage beside them while a suit is worn. Gloves and feet are one slot each, covering both the
     /// left and right containers.
     /// Click transfers with the active hand; drag participates in storage-panel cross-surface DnD. Opening it, the panel
-    /// rises and the slots pop in one after another (UI bible #gameplay/equipment; the looks in EquipmentGrid.uss).
+    /// rises and the slots pop in one after another (UI bible #gameplay/equipment; the looks in EquipmentGrid.uss). The
+    /// toggle's row holds the EVA switches off its right (<see cref="ToggleSide"/>).
     /// </summary>
     public class EquipmentGrid : VisualElement
     {
@@ -114,10 +115,23 @@ namespace SS3D.UI.MainHud.Components
                 ExpandedChanged?.Invoke(_expanded);
             });
 
+            VisualElement footer = new() { pickingMode = PickingMode.Ignore };
+            footer.AddToClassList("equipment-grid__footer");
+            ToggleSide = new VisualElement { pickingMode = PickingMode.Ignore };
+            ToggleSide.AddToClassList("equipment-grid__toggle-side");
+            footer.Add(_toggle);
+            footer.Add(ToggleSide);
+
             Add(_panel);
-            Add(_toggle);
+            Add(footer);
             SetExpanded(false);
         }
+
+        /// <summary>
+        /// The toggle's row, off its right: the EVA switches go here (MainHudView), so they stay on screen whether the doll
+        /// is open or not (owner, 2026-12-16).
+        /// </summary>
+        public VisualElement ToggleSide { get; }
 
         public bool Expanded => _expanded;
 

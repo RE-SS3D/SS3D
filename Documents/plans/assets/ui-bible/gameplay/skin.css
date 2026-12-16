@@ -974,6 +974,13 @@
     border-radius: var(--ui-slot-radius);
 }
 
+/* Beside the equipment toggle they take its corner, so the row reads as one set. */
+/* Half the toggle's size, a cell's corner (owner, 2026-12-16). */
+.gp .gear-toggles--equipment .gear-chip__well { border-radius: var(--ui-cell-radius); border-width: var(--ui-hairline); border-style: solid; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.gp .gear-toggles--equipment .gear-chip__glyph { width: 20px; height: 20px; display: flex; }
+.gp .gear-toggles--equipment .gear-chip__glyph .u-pic--glyph { width: 100%; height: 100%; }
+.gp .gear-chip--on .gear-chip__well { background-color: var(--ui-ok-soft); }
+
 .gp .gear-chip:hover .gear-chip__well,
 .gp .gear-chip.is-hover .gear-chip__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
 .gp .gear-chip__glyph .u-pic--glyph { background-color: var(--ui-text-dim); }
@@ -1260,9 +1267,9 @@
 
 /* Compact (owner, 2026-12-16): the channel over the sender's name, beside a smaller glyph; the sender in a lighter tone of
    the channel's colour (dress.js sets it); the line a size down. */
-.gp .comms-feed__radio-header { font-family: var(--ui-font-label), monospace; --gp-fk: 0.72; }
-.gp .comms-feed__radio-sender { font-family: var(--ui-font-text), monospace; --gp-fk: 0.8; }
-.gp .comms-feed__radio-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.6; color: var(--ui-text); }
+.gp .comms-feed__radio-header { font-family: var(--ui-font-label), monospace; --gp-fk: 0.66; }
+.gp .comms-feed__radio-sender { font-family: var(--ui-font-text), monospace; --gp-fk: 0.72; }
+.gp .comms-feed__radio-body { font-family: var(--ui-font-text), monospace; --gp-fk: 0.54; color: var(--ui-text); }
 
 /* A station-wide message is a thing apart, not a bigger card (owner, 2026-12-16: "needs to stand out"): a warm dark
    plate framed in amber, its title in near-black on an amber band across the top, the line large, between two solid

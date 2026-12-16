@@ -63,7 +63,7 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>The two hand wells; readouts about what the hands hold (the disk pinpointer chip) hang above it.</summary>
         public VisualElement HandsGroup { get; }
 
-        /// <summary>What hangs off the hands' right: the pocket, then the EVA switches (MainHudView adds them).</summary>
+        /// <summary>What hangs off the hands' right: the pocket (the EVA switches moved by the equipment toggle, 2026-12-16).</summary>
         public VisualElement SideGroup { get; }
 
         public HandsGearStrip(MainHudIconSet icons)

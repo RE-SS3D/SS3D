@@ -31,6 +31,9 @@ namespace SS3D.Systems.Comms.UI
         private const float TabRadius = 6f;
         private const float TabGap = 6f;
 
+        // The open panel's width (OocColumn.uss), for what above it it must stay under.
+        private const float PanelWidth = 472f;
+
         private static readonly (OocColumnFilter Channel, string Tag, string Suffix)[] FilterChips =
         {
             (OocColumnFilter.Ooc, "OOC", "ooc"),
@@ -84,6 +87,10 @@ namespace SS3D.Systems.Comms.UI
         private float _resizeStartY;
         private float _resizeStartHeight;
         private float _shownHeight;
+        private HudFrame _frame;
+
+        // How far the frame's move (off the vitals, say) takes the tab down, in the column's own pixels; up is negative.
+        private float _moveY;
 
         /// <summary>
         /// The pointer is over the tab, a line or the open panel, or is dragging the tab or the panel's edge, or the player
@@ -152,9 +159,11 @@ namespace SS3D.Systems.Comms.UI
 
             // Scaled as one surface (HudSettings OOC column), so the tab's saved place still maps to the same spot. The
             // tab moves up off the vitals and the other static HUD elements when they meet (HudLayout).
-            HudFrame frame = HudFrame.Screen(layerRoot, HudElement.OocColumn, HudPush.Up);
-            frame.Footprint = _tab;
-            frame.Add(_root);
+            _frame = HudFrame.Screen(layerRoot, HudElement.OocColumn, HudPush.Up);
+            _frame.Footprint = _tab;
+            _frame.Moved += OnFrameMoved;
+            HudLayout.Changed += Place;
+            _frame.Add(_root);
             _open = false;
             _top.style.display = DisplayStyle.None;
             _compose.style.display = DisplayStyle.None;
@@ -162,6 +171,10 @@ namespace SS3D.Systems.Comms.UI
 
         public void Detach()
         {
+            if (_frame != null) _frame.Moved -= OnFrameMoved;
+            HudLayout.Changed -= Place;
+            _frame = null;
+            _moveY = 0f;
             _textEntry.Exit();
             _composing = false;
             _root?.RemoveFromHierarchy();
@@ -318,10 +331,33 @@ namespace SS3D.Systems.Comms.UI
         // A pinned line and the same message as history are drawn differently, so they're different rows.
         private static long RowKey(OocColumnModel.Shown line) => line.Pinned ? -line.Message.Id : line.Message.Id;
 
+        // From the panel's bottom (column pixels) up to the lowest HUD element over its span, the alerts say.
+        private float RoomUnderHud(float left, float bottom)
+        {
+            if (_root?.panel == null) return float.PositiveInfinity;
+            Vector2 leftBottom = _root.LocalToWorld(new Vector2(left, bottom));
+            Vector2 right = _root.LocalToWorld(new Vector2(left + PanelWidth, bottom));
+            float limit = HudLayout.TopLimit(_frame, leftBottom.x, right.x, leftBottom.y);
+            if (float.IsNegativeInfinity(limit)) return float.PositiveInfinity;
+            return bottom - _root.WorldToLocal(new Vector2(leftBottom.x, limit)).y;
+        }
+
+        // The frame moved the tab (off the vitals, say): the open panel fits the room from where it's drawn now.
+        private void OnFrameMoved(Vector2 move)
+        {
+            float scale = _frame != null ? _frame.resolvedStyle.scale.value.y : 1f;
+            float moveY = move.y / (scale > 0.0001f && !float.IsNaN(scale) ? scale : 1f);
+            if (Mathf.Approximately(moveY, _moveY)) return;
+            _moveY = moveY;
+            Place();
+        }
+
         /// <summary>
         /// Puts the tab at its place and the lines against it, toward the middle of the screen: above it on the lower
         /// half, below it on the upper half, lined up with its outer side (the screen's edge when docked). The open
-        /// panel takes the saved height, or all the room up to the screen's edge.
+        /// panel takes the saved height, or all the room up to the screen's edge from where the tab is drawn: on a short
+        /// screen the tab moves up off the vitals (<see cref="HudLayout"/>), and the panel shrinks to stay on screen.
+        /// Growing up, it also stops under the HUD above it, the alert chips in the top right (owner, 2026-12-16).
         /// </summary>
         private void Place()
         {
@@ -355,17 +391,20 @@ namespace SS3D.Systems.Comms.UI
             }
 
             float room;
+            float drawnY = y + _moveY;
             if (_lowerHalf)
             {
                 _panel.style.bottom = height - (y + (TabHeight / 2f));
                 _panel.style.top = StyleKeyword.Auto;
-                room = y - (TabHeight / 2f) - TabGap - EdgeGap;
+                room = drawnY - (TabHeight / 2f) - TabGap - EdgeGap;
+                float panelLeft = rightSide ? x + (TabWidth / 2f) - PanelWidth : x - (TabWidth / 2f);
+                room = Mathf.Min(room, RoomUnderHud(panelLeft, y - (TabHeight / 2f) - TabGap));
             }
             else
             {
                 _panel.style.top = y - (TabHeight / 2f);
                 _panel.style.bottom = StyleKeyword.Auto;
-                room = height - (y + (TabHeight / 2f)) - TabGap - EdgeGap;
+                room = height - (drawnY + (TabHeight / 2f)) - TabGap - EdgeGap;
             }
 
             room = Mathf.Max(MinBodyHeight, room);

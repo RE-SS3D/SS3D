@@ -1,12 +1,14 @@
 using System;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
-    /// An EVA switch beside the hands: hidden until its gear is worn, shows on or off, and a click
-    /// toggles it unless the body cannot work it (Documents/design/armor.md §6).
+    /// An EVA switch beside the equipment toggle: hidden until its gear is worn, shows on or off (on, its fill glows
+    /// slowly), and a click toggles it unless the body cannot work it (Documents/design/armor.md §6; the looks in
+    /// EquipmentGrid.uss).
     /// </summary>
     public sealed class GearToggleChip : VisualElement
     {
@@ -15,6 +17,11 @@ namespace SS3D.UI.MainHud.Components
         private bool _available;
         private bool _on;
         private bool _locked;
+
+        // Half of the on chip's glow.
+        private const long GlowHalfMs = 1000;
+
+        private IVisualElementScheduledItem _glow;
 
         public event Action Clicked;
 
@@ -43,7 +50,6 @@ namespace SS3D.UI.MainHud.Components
 
             _label = new Label();
             _label.AddToClassList("gear-chip__label");
-            _label.AddToClassList("font-arcade");
             _label.pickingMode = PickingMode.Ignore;
             labelHost.Add(_label);
 
@@ -88,6 +94,16 @@ namespace SS3D.UI.MainHud.Components
             style.display = _available ? DisplayStyle.Flex : DisplayStyle.None;
             EnableInClassList("gear-chip--on", _on);
             _label.text = _on ? $"{_name} On" : $"{_name} Off";
+            bool glow = _available && _on;
+            if (glow && _glow == null)
+            {
+                _glow = UiMotion.Pulse(this, GlowHalfMs);
+            }
+            else if (!glow && _glow != null)
+            {
+                UiMotion.StopPulse(this, _glow);
+                _glow = null;
+            }
         }
     }
 }

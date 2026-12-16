@@ -1,7 +1,7 @@
 /* The UI bible's hands strip (#gameplay/main-hud; layout.css and skin.css): the two hands make up the strip's layout,
-   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the pocket and then
-   the EVA switches off their right (owner, 2026-12-11, 2026-12-14 and 2026-12-15). One 6 px gap all along, no
-   divider. */
+   so the zone centres them on the screen's bottom middle; belt, ID and back hang off their left, and the pocket off
+   their right (owner, 2026-12-11, 2026-12-14 and 2026-12-15; the EVA switches moved by the equipment toggle on
+   2026-12-16). One 6 px gap all along, no divider. */
 .hands-gear-strip {
     flex-direction: row;
     align-items: flex-end;
@@ -130,90 +130,9 @@
     scale: 1 1;
 }
 
-/* EVA switches: wells after the pocket, in the strip's side group (out of its layout, so the strip stays centered). */
-.gear-toggles {
-    flex-direction: row;
-    align-items: flex-end;
-    overflow: visible;
-}
+/* The EVA switches (gear-chip) live beside the equipment toggle since 2026-12-16: EquipmentGrid.uss. */
 
-.gear-chip {
-    position: relative;
-    margin-left: var(--ss3d-space-2);
-    overflow: visible;
-}
-
-.gear-chip__well {
-    width: 64px;
-    height: 64px;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--ss3d-surface-hud);
-    border-radius: 10px;
-    border-width: 2px;
-    border-color: var(--ss3d-border-default);
-}
-
-.gear-chip:hover .gear-chip__well {
-    border-color: var(--ss3d-text-secondary);
-}
-
-.gear-chip__glyph {
-    width: 38px;
-    height: 38px;
-    -unity-background-image-tint-color: var(--ss3d-text-secondary);
-}
-
-.gear-chip--on .gear-chip__well,
-.gear-chip--on:hover .gear-chip__well {
-    border-color: var(--ss3d-feedback-success);
-}
-
-.gear-chip--on .gear-chip__glyph {
-    -unity-background-image-tint-color: var(--ss3d-feedback-success);
-}
-
-.gear-chip--locked {
-    opacity: 0.45;
-}
-
-.gear-chip--locked:hover .gear-chip__well {
-    border-color: var(--ss3d-border-default);
-}
-
-/* Full-width host + flex-center so the chip recenters when text changes (translate -50% does not). */
-.gear-chip__label-host {
-    position: absolute;
-    /* Wider than the well: a Label measures its text at most as wide as its parent. */
-    left: -160px;
-    right: -160px;
-    bottom: 100%;
-    margin-bottom: var(--ss3d-space-2);
-    align-items: center;
-}
-
-.gear-chip__label {
-    white-space: nowrap;
-    opacity: 0;
-    background-color: var(--ss3d-surface-hud);
-    color: var(--ss3d-text-secondary);
-    font-size: 11px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    padding: 2px 8px;
-    border-radius: var(--ss3d-radius-sm);
-    border-width: 1px;
-    border-color: var(--ss3d-border-subtle);
-    transition-property: opacity;
-    transition-duration: var(--ss3d-duration-fast);
-}
-
-/* Only while examine (Shift) is held, like the slots' names (owner, 2026-12-15; MainHudView.ShowSlotNames). */
-.main-hud--examine .gear-chip:hover .gear-chip__label {
-    opacity: 1;
-}
-
-/* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout like the EVA switches.
+/* Disk pinpointer (MVP1 M14): centred above the two hand wells, out of their layout.
    Host spans the hands group (its wells' margins are even, so its middle is theirs) and flex-centres the chip. */
 .pinpointer-chip-host {
     position: absolute;

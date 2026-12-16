@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -55,6 +56,16 @@ namespace SS3D.UI.Shell.Hud
         }
 
         public HudElement Element => _mover.Element;
+
+        /// <summary>
+        /// Raised after the move <see cref="HudLayout"/> gave the frame changes: its translate, in its parent's pixels
+        /// (divide by the frame's scale for its own). A surface that sizes itself to the screen can fit what's left.
+        /// </summary>
+        public event Action<Vector2> Moved
+        {
+            add => _mover.Moved += value;
+            remove => _mover.Moved -= value;
+        }
 
         public HudPush Push => _mover.Push;
 

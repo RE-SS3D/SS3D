@@ -531,14 +531,14 @@ namespace SS3D.UI.MainHud
             _helmetChip = new GearToggleChip(_icons.Head, "Helmet");
             _helmetChip.Clicked += () => HelmetToggleRequested?.Invoke();
 
-            // After the pocket, off the hands' right, so the strip stays centered when a chip appears.
+            // On the equipment toggle's row, off its right (owner, 2026-12-16; they were off the hands' right).
             VisualElement gearToggles = new();
             gearToggles.AddToClassList("gear-toggles");
             gearToggles.pickingMode = PickingMode.Ignore;
             gearToggles.Add(_internalsChip);
             gearToggles.Add(_magbootsChip);
             gearToggles.Add(_helmetChip);
-            _handsGearStrip.SideGroup.Add(gearToggles);
+            _equipmentGrid.ToggleSide.Add(gearToggles);
 
             // Disk pinpointer readout, centred above the two hand wells (MVP1 M14).
             VisualElement pinpointerHost = new();

@@ -15,7 +15,7 @@ namespace SS3D.Systems.Comms.UI
     /// a station message) between two amber megaphone badges; a long line is set smaller. A card slides in from the left
     /// and the banner drops from the top (<see cref="UiMotion"/>), its frame flashing three times as it lands, its
     /// chevrons chasing toward the title and its megaphone squares glowing while it shows (<see cref="TickBanner"/>, the
-    /// looks in CommsFeed.uss); both fade out here. It never grows under the OOC column on the right.
+    /// looks in CommsFeed.uss); both fade out here. It never grows or sits under the OOC column on the right.
     /// </summary>
     public sealed class CommsFeedView
     {
@@ -41,8 +41,10 @@ namespace SS3D.Systems.Comms.UI
         private const int LongerMessage = 140;
 
         // The banner keeps this much room each side, so it stays clear of the OOC column (472 px at the right edge),
-        // between its narrowest and widest.
+        // between its narrowest and widest. On a screen too narrow for that (720p) it moves left of the column instead,
+        // no nearer the left edge than the radio cards.
         private const float SideColumnReserve = 488f;
+        private const float BannerEdgeGap = 16f;
         private const float BannerMinWidth = 640f;
         private const float BannerMaxWidth = 1000f;
 
@@ -134,8 +136,11 @@ namespace SS3D.Systems.Comms.UI
 
             _root.Add(_announceBanner);
 
-            // Scaled as one surface (HudSettings Radio feed). The cards come and go, so nothing is moved for them.
-            HudFrame.Screen(layerRoot, HudElement.RadioFeed, HudPush.None).Add(_root);
+            // Scaled as one surface (HudSettings Radio feed). The cards come and go, so nothing is moved for them, and they
+            // draw behind the rest of the HUD: the equipment grid and storage panels open over them (owner, 2026-12-16).
+            HudFrame feedFrame = HudFrame.Screen(layerRoot, HudElement.RadioFeed, HudPush.None);
+            feedFrame.Add(_root);
+            feedFrame.SendToBack();
         }
 
         public void Detach()
@@ -272,7 +277,9 @@ namespace SS3D.Systems.Comms.UI
                 _announceBanner.style.maxWidth = maxWidth;
             }
 
-            _announceBanner.style.left = (panelWidth - bannerWidth) * 0.5f;
+            float centred = (panelWidth - bannerWidth) * 0.5f;
+            float clearOfColumn = panelWidth - SideColumnReserve - bannerWidth;
+            _announceBanner.style.left = Mathf.Max(BannerEdgeGap, Mathf.Min(centred, clearOfColumn));
         }
 
         public void Tick()

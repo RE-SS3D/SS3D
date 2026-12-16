@@ -1,6 +1,6 @@
 /*
  * The comms feed: radio cards middle left, the all-station banner at the top (UI bible #gameplay/comms-feed, ported
- * 2026-12-16). A radio card is the HUD's near-black float with the channel's colour on its left edge, header and glyph
+ * 2026-12-16). A radio card (300 px wide) is the HUD's near-black float with the channel's colour on its left edge, header and glyph
  * (CommsFeedView sets it from the channel asset), the sender's name under the channel in a lighter tone of it. The
  * banner stands apart: a warm dark plate framed in --ui-warn, its title near-black on an amber band across the top
  * between chevrons that chase toward it, the line between two amber megaphone badges that glow, a size smaller when
@@ -27,7 +27,8 @@
     left: 16px;
     top: 0;
     bottom: 0;
-    width: 340px;
+    /* A size smaller again, so the stack keeps off the equipment grid (owner, 2026-12-16). */
+    width: 300px;
     flex-direction: column-reverse;
     justify-content: center;
     align-items: stretch;
@@ -40,8 +41,8 @@
     border-left-width: 3px;
     border-left-color: var(--ui-line-frame);
     border-radius: var(--ui-cell-radius);
-    padding: 4px 8px 5px 8px;
-    margin-top: 4px;
+    padding: 3px 7px 4px 7px;
+    margin-top: 3px;
 }
 
 .comms-feed__radio-card.ui-enter {
@@ -73,11 +74,11 @@
 }
 
 .comms-feed__radio-icon {
-    width: 24px;
-    height: 24px;
+    width: 21px;
+    height: 21px;
     flex-grow: 0;
     flex-shrink: 0;
-    margin-right: 7px;
+    margin-right: 6px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -93,7 +94,7 @@
     margin: 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11.5px;
+    font-size: 10.6px;
     color: var(--ui-text-dim);
     -unity-text-align: middle-left;
     white-space: nowrap;
@@ -104,7 +105,7 @@
     margin: 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 12.8px;
+    font-size: 11.5px;
     color: var(--ui-text);
     -unity-text-align: middle-left;
     white-space: nowrap;
@@ -113,10 +114,10 @@
 }
 
 .comms-feed__radio-body {
-    margin: 3px 0 0 0;
+    margin: 2px 0 0 0;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 15.6px;
+    font-size: 14px;
     color: var(--ui-text);
     -unity-text-align: middle-left;
     white-space: normal;

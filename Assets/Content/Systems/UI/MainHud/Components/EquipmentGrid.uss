@@ -147,3 +147,111 @@
 .main-hud--examine .equipment-grid__toggle:hover .equipment-grid__toggle-label {
     opacity: 1;
 }
+
+/* The toggle's row: the EVA switches off its right, 2 px apart (UI bible #gameplay/eva-switches; owner, 2026-12-16). */
+.equipment-grid__footer {
+    flex-direction: row;
+    align-items: flex-end;
+    overflow: visible;
+}
+
+.equipment-grid__toggle-side,
+.gear-toggles {
+    flex-direction: row;
+    align-items: flex-end;
+    overflow: visible;
+}
+
+/* An EVA switch: hidden until its gear is worn (GearToggleChip), the toggle's well at half its size, a cell's corner
+   (owner, 2026-12-16). */
+.gear-chip {
+    position: relative;
+    margin-left: 2px;
+    overflow: visible;
+}
+
+.gear-chip__well {
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-well);
+    border-radius: var(--ui-cell-radius);
+    border-width: 2px;
+    border-color: var(--ui-line-frame);
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
+}
+
+.gear-chip:hover .gear-chip__well {
+    background-color: var(--ui-well-hover);
+    border-color: var(--ui-line-frame-hover);
+}
+
+.gear-chip__glyph {
+    width: 20px;
+    height: 20px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.gear-chip:hover .gear-chip__glyph {
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+/* On: the ok line and glyph on a soft green fill that glows slowly while it stays on (GearToggleChip pulses it). */
+.gear-chip--on .gear-chip__well,
+.gear-chip--on:hover .gear-chip__well {
+    border-color: var(--ui-ok);
+    background-color: rgba(92, 214, 122, 0.06);
+    transition-duration: 1s;
+}
+
+.gear-chip--on.ui-pulse--on .gear-chip__well {
+    background-color: rgba(92, 214, 122, 0.2);
+}
+
+.gear-chip--on .gear-chip__glyph {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.gear-chip--locked {
+    opacity: 0.45;
+}
+
+.gear-chip--locked:hover .gear-chip__well {
+    background-color: var(--ui-well);
+    border-color: var(--ui-line-frame);
+}
+
+/* Its name, as the toggle's: a floating chip above the well, only while examine (Shift) is held. */
+.gear-chip__label-host {
+    position: absolute;
+    left: -160px;
+    right: -160px;
+    bottom: 100%;
+    margin-bottom: 8px;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.gear-chip__label {
+    flex-shrink: 0;
+    white-space: nowrap;
+    opacity: 0;
+    background-color: var(--ui-float);
+    color: var(--ui-text);
+    border-radius: var(--ui-cell-radius);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    -unity-text-generator: standard;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    transition-property: opacity;
+    transition-duration: 0.08s;
+}
+
+.main-hud--examine .gear-chip:hover .gear-chip__label {
+    opacity: 1;
+}

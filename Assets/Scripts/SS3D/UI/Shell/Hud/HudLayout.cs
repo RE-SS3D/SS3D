@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,9 +21,17 @@ namespace SS3D.UI.Shell.Hud
         private static readonly List<Rect> Placed = new();
         private static readonly HashSet<IPanel> SolvedPanels = new();
         private static readonly List<VisualElement> Screens = new();
+        private static readonly Dictionary<IPanel, float> Gaps = new();
         private static Vector2[] Offsets = new Vector2[16];
         private static int LastSolvedFrame = -1;
         private static bool OrderDirty;
+        private static bool PlacesChanged;
+
+        /// <summary>
+        /// Raised after a solve that placed an element somewhere new: one showed, hid or moved. A surface sized by
+        /// <see cref="TopLimit"/> fits itself again.
+        /// </summary>
+        public static event Action Changed;
 
         /// <summary>The movers on a panel now; for automation.</summary>
         public static IReadOnlyList<HudMover> Attached => Movers;
@@ -75,11 +84,7 @@ namespace SS3D.UI.Shell.Hud
             }
 
             caller.TickedSinceSolve = true;
-            if (!HudSettings.Current.PushApartOverlaps)
-            {
-                return;
-            }
-
+            bool push = HudSettings.Current.PushApartOverlaps;
             if (OrderDirty)
             {
                 OrderDirty = false;
@@ -92,12 +97,50 @@ namespace SS3D.UI.Shell.Hud
                 IPanel panel = Movers[i].Target.panel;
                 if (panel != null && SolvedPanels.Add(panel))
                 {
-                    Solve(panel);
+                    Solve(panel, push);
                 }
+            }
+
+            if (PlacesChanged)
+            {
+                PlacesChanged = false;
+                Changed?.Invoke();
             }
         }
 
-        private static void Solve(IPanel panel)
+        /// <summary>
+        /// How far down from the top the static HUD elements on <paramref name="self"/>'s panel reach above
+        /// <paramref name="belowY"/>, within <paramref name="xMin"/>..<paramref name="xMax"/> (panel pixels), the HUD's gap
+        /// included: the lowest such bottom edge, or negative infinity when nothing is there. A surface that grows toward
+        /// the top edge stops at it (the OOC column's open panel under the alert chips). <paramref name="self"/>, elements
+        /// that block nothing (storage panels) and ones left out (radio cards) don't count.
+        /// </summary>
+        public static float TopLimit(VisualElement self, float xMin, float xMax, float belowY)
+        {
+            float limit = float.NegativeInfinity;
+            IPanel panel = self?.panel;
+            if (panel == null)
+            {
+                return limit;
+            }
+
+            Gaps.TryGetValue(panel, out float gap);
+            foreach (HudMover mover in Movers)
+            {
+                Rect placed = mover.PlacedRect;
+                if (mover.Target == self || mover.Target.panel != panel || !mover.Blocks || placed.width <= 0f
+                    || placed.height <= 0f || placed.xMax <= xMin || placed.xMin >= xMax || placed.yMax > belowY)
+                {
+                    continue;
+                }
+
+                limit = Mathf.Max(limit, placed.yMax + gap);
+            }
+
+            return limit;
+        }
+
+        private static void Solve(IPanel panel, bool push)
         {
             PanelMovers.Clear();
             Boxes.Clear();
@@ -129,12 +172,34 @@ namespace SS3D.UI.Shell.Hud
                 }
             }
 
-            HudOverlapSolver.Solve(Boxes, screen, HudSettings.Current.OverlapGap * gapScale, Offsets, Placed);
+            float gap = HudSettings.Current.OverlapGap * gapScale;
+            Gaps[panel] = gap;
+            if (push)
+            {
+                HudOverlapSolver.Solve(Boxes, screen, gap, Offsets, Placed);
+            }
+            else
+            {
+                Array.Clear(Offsets, 0, Boxes.Count);
+            }
+
             for (int i = 0; i < PanelMovers.Count; i++)
             {
                 HudMover mover = PanelMovers[i];
                 Rect rect = Boxes[i].Rect;
                 bool shown = rect.width > 0f && rect.height > 0f;
+                Rect placed = shown ? new Rect(rect.position + Offsets[i], rect.size) : Rect.zero;
+                if (!Approximately(placed, mover.PlacedRect))
+                {
+                    mover.PlacedRect = placed;
+                    PlacesChanged = true;
+                }
+
+                if (!push)
+                {
+                    continue;
+                }
+
                 if (shown)
                 {
                     if (!mover.WasShown)
@@ -148,6 +213,10 @@ namespace SS3D.UI.Shell.Hud
                 mover.WasShown = shown;
             }
         }
+
+        private static bool Approximately(Rect a, Rect b) =>
+            Mathf.Abs(a.x - b.x) < 0.5f && Mathf.Abs(a.y - b.y) < 0.5f
+            && Mathf.Abs(a.width - b.width) < 0.5f && Mathf.Abs(a.height - b.height) < 0.5f;
 
         /// <summary>Where the element would be drawn without its move: its footprint less the mover's translate.</summary>
         private static Rect UnmovedFootprint(HudMover mover)
