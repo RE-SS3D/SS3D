@@ -49,7 +49,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
-            if (_unit == null || _unit.Flushing || !InteractionExtensions.RangeCheck(interactionEvent))
+            if (_unit == null || !InteractionExtensions.RangeCheck(interactionEvent))
             {
                 return false;
             }

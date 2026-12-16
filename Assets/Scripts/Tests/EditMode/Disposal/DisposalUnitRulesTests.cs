@@ -73,6 +73,10 @@ namespace EditorTests.Disposal
             Room room = new();
             rules.StartReady();
             rules.SetHandle(true);
+
+            // The handle acts on the next machine tick, which leaves time to get in after pulling it.
+            Run(rules, room, DisposalUnitRules.TickSeconds - Step, true);
+            Assert.That(rules.Flushing, Is.False);
             rules.Step(Step, true, room);
             Assert.That(rules.Flushing, Is.True);
 
@@ -129,7 +133,7 @@ namespace EditorTests.Disposal
             Assert.That(rules.Charging, Is.False);
 
             rules.SetHandle(true);
-            rules.Step(Step, true, new Room());
+            Run(rules, new Room(), DisposalUnitRules.TickSeconds, true);
             rules.SetHandle(false);
             Assert.That(rules.Handle, Is.True);
         }

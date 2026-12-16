@@ -24,11 +24,11 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Coming back out.** Anyone in reach can eject everything the unit still holds, onto the floor beside it. The window doesn't list the contents, and examine up close says only that something is inside. Once flushed, it is in the pipes (§5).
 
-**Flushing needs pressure.** The handle flushes as soon as the unit is pressurized, straight away if it already is. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together, with /tg/'s flush sound, and each item travels to its own destination (§4).
+**Flushing needs pressure.** A pulled handle flushes once the unit is pressurized, on /tg/'s two-second beat, so a ready unit goes within two seconds. Until the flush takes its load, things and people still go in: pulling the handle and jumping in works. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together, with /tg/'s flush sound, and each item travels to its own destination (§4).
 
 **Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC and works without it, window and lamps included (`electricity.md` §4).
 
-**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. The lids move when something goes in or comes out, and on a flush.
+**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. The lids open and close when something goes in or comes out. Only a flush pulls them down over the load.
 
 **Thrown in.** Something thrown at a unit usually drops in, and sometimes bounces off the rim.
 

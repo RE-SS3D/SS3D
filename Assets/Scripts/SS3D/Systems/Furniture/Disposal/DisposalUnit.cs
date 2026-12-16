@@ -147,11 +147,16 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 float step = Mathf.Min(seconds, MaxStepSeconds);
                 seconds -= step;
+                bool flushing = _rules.Flushing;
                 DisposalStep result = _rules.Step(step, HasAnything, _room);
+                if (!flushing && _rules.Flushing)
+                {
+                    Bin.PlayFlushAnimation();
+                }
+
                 if ((result & DisposalStep.FlushSound) != 0)
                 {
                     DisposalEffects.Play(DisposalAudioTrackIds.Flush, transform.position);
-                    Bin.PlayOpenAnimation();
                 }
 
                 if ((result & DisposalStep.Leave) != 0)
@@ -204,7 +209,7 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 EmptyBag(bag);
                 DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-                Bin.PlayOpenAnimation();
+                FlapLids();
                 Say(ActionMessageKeys.DisposalEmptyBag, actor, item.NetworkObject);
                 Publish();
                 return true;
@@ -240,7 +245,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            Bin.PlayOpenAnimation();
+            FlapLids();
             Say(ActionMessageKeys.DisposalInsert, actor, item.NetworkObject);
             Publish();
             return true;
@@ -266,14 +271,14 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Server: a thrown item dropped into the unit's mouth.</summary>
         public bool ServerCatch(Item item)
         {
-            if (!IsServerInitialized || item == null || _contents == null || Flushing || item.Container != null
+            if (!IsServerInitialized || item == null || _contents == null || item.Container != null
                 || !Bin.AcceptsSize(item.SizeClass) || Bin.AccessGate != null || !_contents.AddItem(item))
             {
                 return false;
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            Bin.PlayOpenAnimation();
+            FlapLids();
             Publish();
             return true;
         }
@@ -336,7 +341,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 LetOut(rider);
             }
 
-            Bin.PlayOpenAnimation();
+            FlapLids();
             Say(ActionMessageKeys.DisposalEject, actor, null);
             Publish();
         }
@@ -344,7 +349,8 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Server: <paramref name="body"/> goes in: on its own, put there, or shoved.</summary>
         public bool ServerTryTakeIn(GameObject body)
         {
-            if (!IsServerInitialized || body == null || Flushing || !SubSystems.TryGet(out DisposalSubSystem disposal))
+            // Open while a flush starts too: whatever is inside when it leaves goes with it (/tg/).
+            if (!IsServerInitialized || body == null || !SubSystems.TryGet(out DisposalSubSystem disposal))
             {
                 return false;
             }
@@ -366,7 +372,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             _riders.Add(body);
             DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-            Bin.PlayOpenAnimation();
+            FlapLids();
             Publish();
             return true;
         }
@@ -380,7 +386,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             LetOut(body);
-            Bin.PlayOpenAnimation();
+            FlapLids();
             Say(ActionMessageKeys.DisposalClimbedOut, body.GetComponent<NetworkObject>(), null);
             Publish();
         }
@@ -444,6 +450,18 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             return transform.position + (forward * ExitDistance);
+        }
+
+        /// <summary>Something goes in or comes out: the lids open and close, unless a flush has them.</summary>
+        private void FlapLids()
+        {
+            if (_rules.Flushing)
+            {
+                return;
+            }
+
+            Bin.PlayLidsAnimation();
+            DisposalEffects.Play(LockerAudioTrackIds.Door, transform.position);
         }
 
         private void Flush()

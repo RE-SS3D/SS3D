@@ -29,8 +29,11 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pressure a flush needs, kPa (/tg/ <c>SEND_PRESSURE</c>, a twentieth of an atmosphere).</summary>
         public const float ReadyKpa = 0.05f * 101.325f;
 
-        /// <summary>/tg/'s machine tick, seconds: the pump moves once in each.</summary>
-        public const float ChargeStepSeconds = 2f;
+        /// <summary>
+        /// /tg/'s machine tick, seconds: the handle, the self-flush and the pump each act once in one. So a pulled handle
+        /// takes up to this long to start a flush, which is the time to get in after pulling it from outside.
+        /// </summary>
+        public const float TickSeconds = 2f;
 
         /// <summary>How often a loaded, ready unit flushes itself, seconds (/tg/ <c>flush_every_ticks</c>).</summary>
         public const float AutoFlushCheckSeconds = 60f;
@@ -46,8 +49,8 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pump aims a little over <see cref="ReadyKpa"/>, so it gets there.</summary>
         private const float Overshoot = 1.01f;
 
-        private float _chargeClock;
-        private float _autoClock;
+        private float _tickClock;
+        private int _ticksSinceSelfFlush;
         private float _flushClock;
         private bool _soundDue;
 
@@ -90,20 +93,32 @@ namespace SS3D.Systems.Furniture.Disposal
         /// </summary>
         public DisposalStep Step(float seconds, bool loaded, IDisposalRoom room)
         {
+            _tickClock += seconds;
+            bool tick = _tickClock >= TickSeconds;
+            if (tick)
+            {
+                _tickClock -= TickSeconds;
+                _ticksSinceSelfFlush++;
+            }
+
             if (Flushing)
             {
                 return StepFlush(seconds);
             }
 
-            _autoClock += seconds;
-            bool auto = false;
-            if (_autoClock >= AutoFlushCheckSeconds)
+            if (!tick)
             {
-                _autoClock -= AutoFlushCheckSeconds;
-                auto = loaded && Full;
+                return DisposalStep.None;
             }
 
-            if (auto || (Handle && Full))
+            bool selfFlush = false;
+            if (_ticksSinceSelfFlush >= AutoFlushCheckSeconds / TickSeconds)
+            {
+                _ticksSinceSelfFlush = 0;
+                selfFlush = loaded;
+            }
+
+            if (Full && (Handle || selfFlush))
             {
                 Flushing = true;
                 _flushClock = 0f;
@@ -111,14 +126,13 @@ namespace SS3D.Systems.Furniture.Disposal
                 return DisposalStep.None;
             }
 
-            StepPump(seconds, room);
+            Pump(room);
             return DisposalStep.None;
         }
 
         private DisposalStep StepFlush(float seconds)
         {
             DisposalStep step = DisposalStep.None;
-            _autoClock += seconds;
             _flushClock += seconds;
             if (_soundDue && _flushClock >= FlushSoundSeconds)
             {
@@ -133,38 +147,31 @@ namespace SS3D.Systems.Furniture.Disposal
                 Full = false;
                 // A flush starts the pump again, even one that was switched off (/tg/ flush).
                 Charging = true;
-                _chargeClock = 0f;
                 step |= DisposalStep.Leave;
             }
 
             return step;
         }
 
-        private void StepPump(float seconds, IDisposalRoom room)
+        private void Pump(IDisposalRoom room)
         {
             if (!Charging)
             {
-                _chargeClock = 0f;
                 return;
             }
 
-            _chargeClock += seconds;
-            while (Charging && _chargeClock >= ChargeStepSeconds)
+            float kelvin = room.Kelvin;
+            if (kelvin <= 0f)
             {
-                _chargeClock -= ChargeStepSeconds;
-                float kelvin = room.Kelvin;
-                if (kelvin <= 0f)
-                {
-                    continue;
-                }
+                return;
+            }
 
-                float gap = (ReadyKpa * Overshoot) - Air.PressureKpa(VolumeLitres);
-                room.Draw(SharePerSecond * ChargeStepSeconds * gap * VolumeLitres / (kelvin * AtmosConstants.GasConstant), Air);
-                if (Air.PressureKpa(VolumeLitres) >= ReadyKpa)
-                {
-                    Full = true;
-                    Charging = false;
-                }
+            float gap = (ReadyKpa * Overshoot) - Air.PressureKpa(VolumeLitres);
+            room.Draw(SharePerSecond * TickSeconds * gap * VolumeLitres / (kelvin * AtmosConstants.GasConstant), Air);
+            if (Air.PressureKpa(VolumeLitres) >= ReadyKpa)
+            {
+                Full = true;
+                Charging = false;
             }
         }
     }

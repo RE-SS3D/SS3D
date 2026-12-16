@@ -16,7 +16,8 @@ namespace SS3D.Systems.Furniture
     [RequireComponent(typeof(Selectable))]
     public class DisposalBin : MonoBehaviour, IDisposalElement, IInteractionTarget
     {
-        private static readonly int OpenStateHash = Animator.StringToHash("DisposalBinOpen");
+        private static readonly int FlushStateHash = Animator.StringToHash("DisposalBinFlush");
+        private static readonly int LidsStateHash = Animator.StringToHash("DisposalBinLids");
 
         [SerializeField]
         [Tooltip("Optional. If present, dropping an item in requires matching access, same pattern as AirLockAccessGate.")]
@@ -56,8 +57,13 @@ namespace SS3D.Systems.Furniture
             };
         }
 
-        /// <summary>The lids move: something goes in, comes out or is flushed.</summary>
-        public void PlayOpenAnimation()
+        /// <summary>The lids close over the load and pull it down: a flush, and nothing else.</summary>
+        public void PlayFlushAnimation() => Play(FlushStateHash);
+
+        /// <summary>The lids open and close: something goes in or comes out.</summary>
+        public void PlayLidsAnimation() => Play(LidsStateHash);
+
+        private void Play(int state)
         {
             if (_networkAnimator == null)
             {
@@ -66,13 +72,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(OpenStateHash, 0, 0f);
+                _networkAnimator.Play(state, 0, 0f);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(OpenStateHash, 0, 0f);
+                animator.Play(state, 0, 0f);
             }
         }
     }
