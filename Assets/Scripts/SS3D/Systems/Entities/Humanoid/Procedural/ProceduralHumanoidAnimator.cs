@@ -580,7 +580,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
             _actions.Throw.Apply(_frame);
-            _actions.Strike.Apply(_frame, _actions);
+            if (!StrikePullOff)
+            {
+                _actions.Strike.Apply(_frame, _actions);
+            }
+
             _actions.ApplyWholeBody(_frame);
             _actions.Reach.Apply(_frame, _actions);
             // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.

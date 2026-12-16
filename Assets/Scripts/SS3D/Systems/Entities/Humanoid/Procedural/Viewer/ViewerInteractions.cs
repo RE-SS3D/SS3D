@@ -125,6 +125,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// The clip the game picks for <paramref name="genericName"/> (an interaction's generic name, such as "Pickup" or
         /// "Drop") at the reach target's height, played on both bodies.
         /// </summary>
+        /// <summary>The Actions mode's reach target, lane space (what a shove pushes), or null for the height presets.</summary>
+        internal Vector3? TargetOverride { get; set; }
+
         public int InteractByName(string genericName)
         {
             Vector3 target = CurrentReachTargetLane();
@@ -287,6 +290,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (Time.time < _interactTargetUntil)
             {
                 return _interactTargetLane;
+            }
+
+            if (TargetOverride.HasValue)
+            {
+                return TargetOverride.Value;
             }
 
             Vector3 spot = ReachTargetPreset(_reachTarget) + _reachTargetOffset;

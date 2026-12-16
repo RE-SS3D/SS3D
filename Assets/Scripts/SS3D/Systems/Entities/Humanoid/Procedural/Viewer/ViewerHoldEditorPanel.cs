@@ -50,6 +50,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Build(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-editor");
+            _refreshers.Add(() => SetShown(plate, !_setup.ActionsMode));
             BuildObjectsHeader(plate);
             int itemFirst = plate.childCount;
             BuildHeader(plate);
@@ -103,21 +104,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             VisualElement head = El(plate, "ih-title-row");
             Txt(head, "OBJECTS", "ih-name");
-            Spacer(head);
-            ModeSwitch(_ui, _setup, head);
             _refreshers.Add(() => SetShown(head, _setup.ObjectsMode));
         }
 
-        /// <summary>TESTS, HOLDS and OBJECTS: the viewer's modes, from either panel.</summary>
+        /// <summary>The viewer's modes in the order the switch shows them.</summary>
+        private static readonly ViewerMode[] SwitchModes = { ViewerMode.Animation, ViewerMode.ItemHolds, ViewerMode.Actions, ViewerMode.Objects };
+
+        /// <summary>TESTS, ITEMS, ACTIONS and OBJECTS: the viewer's modes, from any panel.</summary>
         internal static void ModeSwitch(ViewerHoldWidgets ui, ViewerHoldSetup setup, VisualElement parent)
         {
-            ui.Segmented(parent, new[] { "TESTS", "HOLDS", "OBJECTS" }, () => (int)setup.Mode, index =>
+            ui.Segmented(parent, new[] { "TESTS", "ITEMS", "ACTIONS", "OBJECTS" }, () => Array.IndexOf(SwitchModes, setup.Mode), index =>
             {
-                if (index != (int)setup.Mode)
+                if (SwitchModes[index] != setup.Mode)
                 {
-                    setup.SetMode((ViewerMode)index);
+                    setup.SetMode(SwitchModes[index]);
                 }
-            }, new[] { null, null, "ih-hue-objects" });
+            }, new[] { null, null, "ih-hue-actions", "ih-hue-objects" }, "ih-seg--modes");
         }
 
         private void BuildHeader(VisualElement plate)

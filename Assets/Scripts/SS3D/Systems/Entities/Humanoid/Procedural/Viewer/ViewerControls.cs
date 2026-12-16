@@ -158,6 +158,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void HandleHoldKeys(Keyboard keyboard)
         {
             ViewerHoldSetup holds = _viewer.HoldSetup;
+            if (holds.ActionsMode)
+            {
+                HandleActionKeys(keyboard, holds);
+                return;
+            }
+
             bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             bool shift = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             if (ctrl && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame) && (!holds.IsTyping || holds.IsTypingNumber))
@@ -265,6 +271,91 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (keyboard.enterKey.wasPressedThisFrame)
             {
                 holds.Stage.DoAction();
+            }
+
+            if (keyboard.gKey.wasPressedThisFrame && _viewer.ProceduralAnimator != null)
+            {
+                _viewer.ProceduralAnimator.DebugDraw = !_viewer.ProceduralAnimator.DebugDraw;
+            }
+        }
+
+        /// <summary>
+        /// The Actions mode's keys: Space plays or holds, Left and Right step a take frame, Home goes to the start, Up and Down pick
+        /// the action, Enter plays it again, H hides the panels, G the debug lines. None while a text field is typed in.
+        /// </summary>
+        private void HandleActionKeys(Keyboard keyboard, ViewerHoldSetup holds)
+        {
+            if (holds.IsTyping)
+            {
+                return;
+            }
+
+            ViewerActionStage stage = holds.Actions;
+            bool ctrl = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            if (ctrl && (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame))
+            {
+                // The clip's edits have their own steps: an undo here never reaches a hold.
+                bool shift = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+                if (keyboard.yKey.wasPressedThisFrame || shift)
+                {
+                    stage.Editor.Redo();
+                }
+                else
+                {
+                    stage.Editor.Undo();
+                }
+
+                return;
+            }
+
+            if (keyboard.insertKey.wasPressedThisFrame || keyboard.kKey.wasPressedThisFrame)
+            {
+                stage.Editor.AddKey();
+            }
+
+            if (keyboard.deleteKey.wasPressedThisFrame)
+            {
+                stage.Editor.DeleteKey();
+            }
+
+            if (keyboard.hKey.wasPressedThisFrame)
+            {
+                _viewer.Panel.Toggle();
+            }
+
+            if (keyboard.spaceKey.wasPressedThisFrame)
+            {
+                stage.TogglePlay();
+            }
+
+            if (keyboard.enterKey.wasPressedThisFrame)
+            {
+                stage.Play();
+            }
+
+            if (keyboard.leftArrowKey.wasPressedThisFrame)
+            {
+                stage.StepFrame(-1);
+            }
+
+            if (keyboard.rightArrowKey.wasPressedThisFrame)
+            {
+                stage.StepFrame(1);
+            }
+
+            if (keyboard.homeKey.wasPressedThisFrame)
+            {
+                stage.Hold(0f);
+            }
+
+            if (keyboard.downArrowKey.wasPressedThisFrame)
+            {
+                stage.Step(1);
+            }
+
+            if (keyboard.upArrowKey.wasPressedThisFrame)
+            {
+                stage.Step(-1);
             }
 
             if (keyboard.gKey.wasPressedThisFrame && _viewer.ProceduralAnimator != null)

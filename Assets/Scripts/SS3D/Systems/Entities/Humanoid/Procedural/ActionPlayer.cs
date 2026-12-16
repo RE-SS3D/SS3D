@@ -32,6 +32,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private Quaternion[] _actionSnapshot;
         private Quaternion[] _actionOutput;
         private PreparedAction _action;
+        // The playing action's arms as editable keys (HumanoidActionLibrary.TryGetClip), played in place of the take's arms.
+        private ActionClip _clip;
         private ProceduralAction _actionKind;
         private float _actionTime;
         private float _actionWindupRate = 1f;
@@ -80,6 +82,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing action, or null.</summary>
         internal PreparedAction Current => _action;
 
+        /// <summary>The playing action's clip on this body, or null when it plays the take's arms.</summary>
+        internal PreparedClip CurrentClip(ProceduralFrame frame) => _action != null && _clip != null && !_action.WholeBody
+            ? frame.Prepared.PrepareClip(frame, _clip, _action.Mirrored)
+            : null;
+
         /// <summary>The playing (or last) action's kind.</summary>
         internal ProceduralAction Kind => _actionKind;
 
@@ -97,8 +104,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>How the playing (or last) punch differs from the take.</summary>
         internal PunchVariation Punch => _punchVariation;
 
-        /// <summary>The time in the take the pose shows: the clock, eased before a punch's strike by its variation.</summary>
-        internal float PoseTime => _action != null ? _punchVariation.Warp(_actionTime, _action.Mark) : _actionTime;
+        /// <summary>
+        /// The time in the take the pose shows: the clock, eased before a punch's strike by its variation (not while held, so the
+        /// viewer's timeline shows the take as keyed).
+        /// </summary>
+        internal float PoseTime => _action != null && float.IsNaN(HeldTime) ? _punchVariation.Warp(_actionTime, _action.Mark) : _actionTime;
+
+        /// <summary>
+        /// The viewer's timeline: the playing action holds at this time (seconds at natural speed) and stays until this goes back
+        /// to NaN. Its weight is what it would be at that time, never quite nothing, so it can be held past the blend-out.
+        /// </summary>
+        internal float HeldTime { get; set; } = float.NaN;
 
         /// <summary>When the playing (or last) action's clock started (<see cref="Time.time"/>).</summary>
         internal float StartTime => _actionKind == ProceduralAction.Throw ? Throw.StartedAt : _actionStartTime;
@@ -219,7 +235,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Throw.Update(frame, _throwCutOff || onFloor, onFloor || frame.Combat.Staggered, body.StaggerCutSeconds, dt);
 
             bool swinging = false;
-            if (_action != null)
+            if (_action != null && !float.IsNaN(HeldTime))
+            {
+                HoldAt(HeldTime);
+                swinging = _actionKind == ProceduralAction.Swing && !_actionArmOnly && _actionTime < _action.Source.BlendOutStart;
+            }
+            else if (_action != null)
             {
                 HumanoidAction source = _action.Source;
                 _actionTime = Mathf.Min(ActionClock.Advance(_actionTime, dt, _action.Mark, _actionWindupRate, _actionFollowRate), source.Length);
@@ -273,6 +294,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// The viewer's hold: the clock at <paramref name="time"/>, blended in, and blended out as far as the take's own blend-out
+        /// would be by then at natural speed (never to nothing, so the action stays to be scrubbed back).
+        /// </summary>
+        private void HoldAt(float time)
+        {
+            HumanoidAction source = _action.Source;
+            _actionTime = Mathf.Clamp(time, 0f, source.Length);
+            _actionSnapshotWeight = 0f;
+            float outShare = source.BlendOutSeconds > 0f ? (_actionTime - source.BlendOutStart) / source.BlendOutSeconds : 0f;
+            _actionWeight = Mathf.Clamp(1f - outShare, 0.001f, 1f);
+            _actionPassedMark = _action.HasMark && _actionTime >= _action.Mark;
+        }
+
+        /// <summary>
         /// Starts <paramref name="source"/> (mirrored for the left side) as a <paramref name="kind"/> action, unless the body
         /// is <paramref name="onFloor"/>.
         /// </summary>
@@ -302,6 +337,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _action = prepared;
+            string clipName = kind == ProceduralAction.Interact ? InteractionAnimation.ActionName(frame.Combat.ActionVariant) : source.Name;
+            _clip = frame.ActionLibrary != null && frame.ActionLibrary.TryGetClip(clipName ?? source.Name, out ActionClip clip) ? clip : null;
             _actionKind = kind;
             _actionOwnershipAtStart = ownership;
             _actionSnapshotWeight = prepared.WholeBody && !bones.HasFinalPose ? 0f : 1f;
@@ -389,6 +426,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
+            PreparedClip clip = CurrentClip(frame);
+            clip?.KeepStance();
             Quaternion[] pose = _action.Scratch;
             _action.Curve.Evaluate(PoseTime, pose, out _, out _);
             int[] channels = _actionArmOnly ? _action.ArmChannels : _action.Channels;
@@ -411,8 +450,46 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _actionOutput[b] = rotation;
             }
 
+            if (clip != null)
+            {
+                BlendClip(frame, clip);
+            }
+
             _actionSpineLocal = frame.Rig.Spine.localRotation;
             _actionChestLocal = frame.Rig.Chest.localRotation;
+        }
+
+        /// <summary>
+        /// Writes the clip's arms over the take's (the chest where the take or the stance put it), blended in from the snapshot and
+        /// out to the stance as the take's bones are.
+        /// </summary>
+        private void BlendClip(ProceduralFrame frame, PreparedClip clip)
+        {
+            clip.Pose(frame.Rig, PoseTime);
+            foreach (PreparedClip.Arm arm in clip.Arms)
+            {
+                for (int i = 0; i < arm.Moved.Length; i++)
+                {
+                    Transform bone = arm.Moved[i];
+                    int b = arm.UpperIndex[i];
+                    Quaternion rotation = bone.localRotation;
+                    if (_actionSnapshotWeight > 0f && b >= 0)
+                    {
+                        rotation = Quaternion.Slerp(rotation, _actionSnapshot[b], _actionSnapshotWeight);
+                    }
+
+                    if (_actionWeight < 1f)
+                    {
+                        rotation = Quaternion.Slerp(arm.Stance[i], rotation, _actionWeight);
+                    }
+
+                    bone.localRotation = rotation;
+                    if (b >= 0)
+                    {
+                        _actionOutput[b] = rotation;
+                    }
+                }
+            }
         }
 
         /// <summary>

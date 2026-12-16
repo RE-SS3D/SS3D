@@ -51,6 +51,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed += OnInteractionPlayed;
             }
 
+            if (TryGetComponent(out HumanoidReachIk reach))
+            {
+                reach.PlaysClipInstead = PlayReachClip;
+            }
+
             if (_ik != null)
             {
                 _ik.OnShotKick += OnShot;
@@ -67,6 +72,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_interactions != null)
             {
                 _interactions.OnInteractionAnimationPlayed -= OnInteractionPlayed;
+            }
+
+            if (TryGetComponent(out HumanoidReachIk reach))
+            {
+                reach.PlaysClipInstead = null;
             }
 
             if (_ik != null)
@@ -113,6 +123,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private void OnInteractionPlayed(int clip, Vector3 point) => Begin(ProceduralAction.Interact, (byte)clip, 0f, true, point);
+
+        /// <summary>
+        /// A reach (a shove, a pickup) plays through the action player once its clip is saved in the action library, the hand pulled
+        /// onto the point; until then the game's <see cref="HumanoidReachIk"/> reaches (decision 44) and this returns false.
+        /// </summary>
+        private bool PlayReachClip(int clip, Vector3 point)
+        {
+            HumanoidActionLibrary library = _procedural != null && _procedural.isActiveAndEnabled ? _procedural.ActionLibrary : null;
+            if (library == null || !InteractionAnimation.TryGetClip(clip, out InteractionAnimation.Clip entry)
+                || !library.TryGet(entry.StateName, out _) || !library.TryGetClip(InteractionAnimation.ActionName(clip), out _))
+            {
+                return false;
+            }
+
+            OnInteractionPlayed(clip, point);
+            return true;
+        }
 
         private void OnShot() => _shotSequence++;
 

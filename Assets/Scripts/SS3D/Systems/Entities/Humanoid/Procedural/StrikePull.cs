@@ -51,6 +51,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 }
             }
 
+            actions.CurrentClip(frame)?.Pose(rig, action.Mark);
             Transform anchor = Anchor(frame, arm, action.Mirrored);
             Quaternion toAnchor = Quaternion.Inverse(anchor.rotation);
             _strikeTipInAnchor = toAnchor * (arm.End.TransformPoint(_tipInHand) - anchor.position);

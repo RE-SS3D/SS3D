@@ -9,6 +9,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         ItemHolds,
         /// <summary>Objects: the body's pose on a seat (<see cref="ViewerSeatEdit"/>), on the same stage, with no item.</summary>
         Objects,
+        /// <summary>Actions: the bare hands' actions (punch, shove) on a timeline (<see cref="ViewerActionStage"/>), with no item.</summary>
+        Actions,
     }
 
     /// <summary>Which hands the Item holds mode shows holding the item.</summary>

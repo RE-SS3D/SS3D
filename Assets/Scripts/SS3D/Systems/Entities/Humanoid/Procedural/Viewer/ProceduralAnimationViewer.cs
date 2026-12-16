@@ -116,6 +116,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool OneHandedAim { get; set; }
 
         /// <summary>
+        /// The procedural body is given its stance as the game gives it (<c>ProceduralGameBody</c>): Harm stands in the Peaceful pose
+        /// with the torso following the aim (<see cref="HumanoidCombatModeExtensions.ShownStance"/>), rather than the melee guard
+        /// the animation tests show. The Actions mode sets it, so an action there looks as it does in a round.
+        /// </summary>
+        internal bool GameStance { get; set; }
+
+        /// <summary>
         /// The gun is held in one hand, as the game's body reads it (<see cref="ProceduralCombatState.GunInOneHand"/>): aimed with one
         /// hand (<see cref="OneHandedAim"/>), or a pistol with its other hand busy (the Off hand busy toggle). Its one-handed grip is
         /// the one it hangs by, not the two-handed aim's.
@@ -390,7 +397,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool secondary = held != null && held.HasSecondary && !hip && !offHandBusy;
             ProceduralCombatState state = new()
             {
-                Mode = mode,
+                Mode = GameStance ? mode.ShownStance() : mode,
+                FollowsAim = GameStance && mode == HumanoidCombatMode.Melee,
                 ArmHold = Loadout.ArmHold,
                 PistolHold = pistol,
                 WeaponInLeftHand = Loadout.WeaponInLeftHand,

@@ -1,4 +1,5 @@
 using UnityEngine;
+using SS3D.Systems.Entities.Humanoid.Body;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
@@ -71,6 +72,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                         upper[b].localRotation = pose[channel];
                     }
                 }
+
+                actions.CurrentClip(frame)?.Pose(rig, action.Mark);
             }
 
             TwoBoneChain arm = action.Mirrored ? rig.ArmLeft : rig.ArmRight;
@@ -114,14 +117,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            Vector3 offset = ReachCorrection(PredictedContactHand(frame, actions), frame.Combat.ActionTarget, body.MaxReach) * weight;
+            ProceduralRig rig = frame.Rig;
+            TwoBoneChain arm = action.Mirrored ? rig.ArmLeft : rig.ArmRight;
+            Vector3 offset = ReachCorrection(PredictedContactHand(frame, actions), Target(frame, arm), body.MaxReach) * weight;
             if (offset.sqrMagnitude < 1e-8f)
             {
                 return;
             }
 
-            ProceduralRig rig = frame.Rig;
-            TwoBoneChain arm = action.Mirrored ? rig.ArmLeft : rig.ArmRight;
             Quaternion hand = arm.End.rotation;
             Vector3 goal = arm.End.position + offset;
             // A whole-body action sinks the hips for whatever is below (the knees bend, the feet stay put). The torso
@@ -153,11 +156,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             if (TryGetPrediction(frame, actions, out Vector3 reach) && frame.Combat.HasActionTarget)
             {
-                Vector3 target = frame.Combat.ActionTarget;
+                Vector3 target = Target(frame, actions.Current.Mirrored ? frame.Rig.ArmLeft : frame.Rig.ArmRight);
                 ProceduralDebugLines.Cross(target, 0.05f, Color.red);
                 ProceduralDebugLines.Cross(reach, 0.04f, new Color(0.3f, 0.9f, 1f));
                 ProceduralDebugLines.Add(reach, target, new Color(0.3f, 0.9f, 1f));
             }
+        }
+
+        /// <summary>Where the hand goes: the interaction's point, or for a shove <see cref="ProceduralBodySettings.ShoveStandoff"/> short of it.</summary>
+        private static Vector3 Target(ProceduralFrame frame, TwoBoneChain arm)
+        {
+            Vector3 target = frame.Combat.ActionTarget;
+            if (frame.Combat.Action != ProceduralAction.Interact || frame.Combat.ActionVariant != InteractionAnimation.Shove)
+            {
+                return target;
+            }
+
+            Vector3 back = arm.Upper.position - target;
+            return back.sqrMagnitude > 1e-6f ? target + (back.normalized * frame.Body.ShoveStandoff) : target;
         }
 
         /// <summary>Where the chest would be with the spine and chest at these local turns over the hips as they are now.</summary>

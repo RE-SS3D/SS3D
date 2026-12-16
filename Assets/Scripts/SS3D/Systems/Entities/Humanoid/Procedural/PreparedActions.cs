@@ -9,9 +9,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     internal sealed class PreparedActions
     {
         private readonly Dictionary<(HumanoidAction, bool), PreparedAction> _preparedActions = new();
+        private readonly Dictionary<(ActionClip, bool), PreparedClip> _preparedClips = new();
 
         /// <summary>Forgets them all (after the library's actions were captured or replaced).</summary>
-        public void Clear() => _preparedActions.Clear();
+        public void Clear()
+        {
+            _preparedActions.Clear();
+            _preparedClips.Clear();
+        }
+
+        /// <summary>A clip (mirrored for the left hand) ready on this body, made again after it was edited; null when it cannot play.</summary>
+        public PreparedClip PrepareClip(ProceduralFrame frame, ActionClip clip, bool mirrored)
+        {
+            if (clip == null)
+            {
+                return null;
+            }
+
+            if (_preparedClips.TryGetValue((clip, mirrored), out PreparedClip prepared) && prepared != null && prepared.Version == clip.Version)
+            {
+                return prepared;
+            }
+
+            frame.Bones.Ensure(frame.Rig);
+            prepared = PreparedClip.Prepare(frame.Rig, frame.Bones.Upper, clip, mirrored);
+            _preparedClips[(clip, mirrored)] = prepared;
+            return prepared;
+        }
 
         /// <summary>An action's curve (mirrored for the left hand) and where each of its bones is on the body, made once and kept.</summary>
         public PreparedAction Prepare(ProceduralFrame frame, HumanoidAction source, bool mirrored)

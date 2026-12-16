@@ -25,20 +25,60 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly Dictionary<BodyZone, Transform> _zonesTwin = new();
         private GameObject _dummyProcedural;
         private GameObject _dummyTwin;
+        // The Actions mode's target: a person rather than the primitive dummy, built the first time it is placed.
+        private ViewerTargetBody _person;
+        private bool _personTried;
 
         /// <summary>The procedural body's swings are pulled onto the selected zone.</summary>
         internal bool StrikePull { get; private set; } = true;
 
-        /// <summary>Hidden in the Item holds mode: the dummy stands between the camera and the hands.</summary>
-        internal bool Visible => _showDummy && _viewer.Program == ViewerProgram.Manual && !_viewer.HoldSetup.Active && _dummyProcedural != null;
+        /// <summary>Where the Actions mode stands the procedural lane's dummy (lane space) and the zone it picks, or null for the tests' place.</summary>
+        internal Placement? Override { get; set; }
+
+        /// <summary>
+        /// Hidden in the Item holds and Objects modes, where it stands between the camera and the hands; the Actions mode places
+        /// it (<see cref="Override"/>) as what the action strikes or reaches for.
+        /// </summary>
+        internal bool Visible => _dummyProcedural != null && (_viewer.HoldSetup.Active
+            ? _viewer.HoldSetup.ActionsMode && Override.HasValue
+            : _showDummy && _viewer.Program == ViewerProgram.Manual);
+
+        private BodyZone Zone => Override?.Zone ?? _dummyZone;
 
         /// <summary>The selected zone's centre on the procedural body's dummy, world space.</summary>
         internal Vector3 ProceduralZonePoint => ZonePoint(_zonesProcedural);
 
-        /// <summary>The selected zone's centre on a lane's dummy, world space.</summary>
+        /// <summary>The selected zone's centre on the procedural body's dummy, world space, while the dummy shows.</summary>
+        internal bool TryGetZonePoint(out Vector3 point)
+        {
+            point = ZonePoint(_zonesProcedural);
+            return Visible;
+        }
+
+        /// <summary>The selected zone's centre on a lane's dummy (on the person's surface toward the body, when one stands there), world space.</summary>
         private Vector3 ZonePoint(Dictionary<BodyZone, Transform> zones)
         {
-            return zones.TryGetValue(_dummyZone, out Transform zone) && zone != null ? zone.position : Vector3.zero;
+            if (Override.HasValue && _person != null && zones == _zonesProcedural)
+            {
+                Vector3 from = ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) + _viewer.Driver.Position;
+                return _person.ZonePoint(Zone, from);
+            }
+
+            return zones.TryGetValue(Zone, out Transform zone) && zone != null ? zone.position : Vector3.zero;
+        }
+
+        /// <summary>Where the procedural lane's dummy stands (lane space, its feet) and the zone picked on it.</summary>
+        internal readonly struct Placement
+        {
+            internal Placement(Vector3 feet, BodyZone zone)
+            {
+                Feet = feet;
+                Zone = zone;
+            }
+
+            internal Vector3 Feet { get; }
+
+            internal BodyZone Zone { get; }
         }
 
         /// <summary>The selected zone in lane space (the aim in Dummy aim mode).</summary>
@@ -53,21 +93,54 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             bool show = Visible;
             if (_dummyProcedural != null)
             {
-                _dummyProcedural.SetActive(show);
+                // In the Actions mode a person stands there instead of the primitive dummy.
+                bool person = show && Override.HasValue && EnsurePerson();
+                _dummyProcedural.SetActive(show && !person);
+                Vector3 feet = ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) + (Override?.Feet ?? new Vector3(0f, 0f, DummyZ));
+                _dummyProcedural.transform.position = feet;
+                if (_person != null)
+                {
+                    _person.SetActive(person);
+                    _person.Place(feet, Quaternion.Euler(0f, 180f, 0f));
+                }
             }
 
             if (_dummyTwin != null)
             {
-                _dummyTwin.SetActive(show && _viewer.ShowTwin);
+                _dummyTwin.SetActive(show && _viewer.ShowTwin && !Override.HasValue);
             }
 
             foreach (Dictionary<BodyZone, Transform> zones in new[] { _zonesProcedural, _zonesTwin })
             {
                 foreach (KeyValuePair<BodyZone, Transform> zone in zones)
                 {
-                    ViewerScene.SetColor(zone.Value.GetComponent<Renderer>(), zone.Key == _dummyZone ? new Color(0.95f, 0.3f, 0.25f) : new Color(0.62f, 0.6f, 0.55f));
+                    ViewerScene.SetColor(zone.Value.GetComponent<Renderer>(), zone.Key == Zone ? new Color(0.95f, 0.3f, 0.25f) : new Color(0.62f, 0.6f, 0.55f));
                 }
             }
+        }
+
+        /// <summary>The person to strike, copied once from the procedural body in its Idle pose; false when it cannot be.</summary>
+        private bool EnsurePerson()
+        {
+            if (_person != null || _personTried)
+            {
+                return _person != null;
+            }
+
+            _personTried = true;
+            if (_viewer.Procedural == null)
+            {
+                return false;
+            }
+
+            HumanoidKeyPose idle = null;
+            if (_viewer.PoseLibrary != null)
+            {
+                _viewer.PoseLibrary.TryGet(HumanoidKeyPoseLibrary.IdlePose, out idle);
+            }
+
+            _person = ViewerTargetBody.Build(_viewer.Procedural, idle, _viewer.transform);
+            return _person != null;
         }
 
         /// <summary>A target dummy in each lane, facing the bodies: one primitive per hit zone, no colliders.</summary>

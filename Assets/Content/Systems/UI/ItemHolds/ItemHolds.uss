@@ -36,9 +36,47 @@
     display: none;
 }
 
+/* ── Grid: the tools on top; browser | view | inspector; the dock under them ── */
+.ih-root {
+    flex-direction: column;
+    padding: 8px 10px;
+}
+
+.ih-top {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+/* The viewer's modes: always top left, over the browser. */
+.ih-modes {
+    padding: 4px 8px;
+    margin-right: 8px;
+}
+
+.ih-middle {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 6px 0;
+    min-height: 0;
+}
+
+.ih-view {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 40px;
+}
+
+.ih-dock {
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 /* ── Plates ──────────────────────────────────────────────────────────────── */
 .ih-plate {
-    position: absolute;
     background-color: var(--ui-editor-panel);
     border-width: var(--ui-hairline);
     border-color: var(--ui-panel-edge);
@@ -47,34 +85,27 @@
 }
 
 .ih-bar {
-    left: 50%;
-    top: 8px;
-    translate: -50% 0;
     flex-direction: row;
     align-items: flex-end;
     padding: 4px 8px;
+    max-width: 100%;
 }
 
 .ih-browser {
-    left: 10px;
-    top: 56px;
-    bottom: 34px;
     width: 280px;
+    flex-shrink: 0;
 }
 
 .ih-editor {
-    right: 10px;
-    top: 56px;
-    bottom: 34px;
     width: 330px;
+    flex-shrink: 0;
 }
 
 .ih-hint {
-    left: 50%;
-    bottom: 8px;
-    translate: -50% 0;
+    margin-top: 4px;
     padding: 3px 12px;
     border-radius: var(--ui-cell-radius);
+    max-width: 100%;
 }
 
 .ih-hint__text {
@@ -82,6 +113,8 @@
     font-size: 10px;
     color: var(--ui-text-dim);
     white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
 }
 
 .ih-spacer {
@@ -946,10 +979,8 @@
 
 /* ── Situation bar: intent, mode, a gun's hands, where it aims ────────────── */
 .ih-scene {
-    left: 50%;
-    bottom: 40px;
-    translate: -50% 0;
     padding: 4px 8px 3px 8px;
+    max-width: 100%;
 }
 
 .ih-scene__row {
@@ -1383,4 +1414,398 @@
 
 .ih-clip__text.is-warn {
     color: var(--ui-warn);
+}
+
+/* ── Actions mode: the hue, the inspector's settings ─────────────────────── */
+.ih-hue-actions {
+    --ih-hue: rgb(240, 120, 90);
+    --ih-hue-soft: rgba(240, 120, 90, 0.26);
+    --ih-hue-faint: rgba(240, 120, 90, 0.1);
+    --ih-hue-edge: rgba(240, 120, 90, 0.55);
+    --ih-tint: rgb(240, 120, 90);
+}
+
+.ih-act-facts {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0 0 0 1px;
+    padding: 0;
+    white-space: normal;
+}
+
+.ih-act-setting {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin: 0 0 2px 0;
+}
+
+.ih-act-setting__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    width: 150px;
+    margin: 0;
+    padding: 0;
+}
+
+.ih-act-num > .unity-base-field__label {
+    width: 0;
+    margin: 0;
+}
+
+/* ── Timeline: docked under the view in the Actions mode ─────────────────── */
+.ih-timeline {
+    align-self: stretch;
+    margin-top: 4px;
+    padding: 4px 8px 6px 8px;
+}
+
+.ih-tl__head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
+
+.ih-tl__name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+    align-self: center;
+    margin: 0 4px 0 0;
+    padding: 0;
+    min-width: 70px;
+}
+
+.ih-tl__play {
+    min-width: 54px;
+    -unity-text-align: middle-center;
+}
+
+.ih-tl__group {
+    margin-left: 10px;
+}
+
+.ih-tl__time {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-dim);
+    align-self: center;
+    margin: 0;
+    padding: 0;
+}
+
+.ih-tl__body {
+    flex-direction: row;
+}
+
+.ih-tl__labels {
+    width: 54px;
+    flex-shrink: 0;
+}
+
+.ih-tl__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    height: 18px;
+    margin: 0 0 2px 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.ih-tl__label--ruler {
+    height: 16px;
+}
+
+.ih-tl__lanes {
+    flex-grow: 1;
+    flex-basis: 0;
+    position: relative;
+    margin: 0 6px;
+}
+
+.ih-tl__row {
+    height: 18px;
+    margin: 0 0 2px 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.ih-tl__row--ruler {
+    height: 16px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.ih-tl__tick {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    height: 4px;
+    background-color: var(--ui-text-faint);
+}
+
+.ih-tl__tick.is-major {
+    height: 7px;
+    background-color: var(--ui-text-dim);
+}
+
+.ih-tl__ruler-label {
+    position: absolute;
+    top: -1px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 0 0 0 2px;
+    padding: 0;
+}
+
+.ih-tl__mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+}
+
+.ih-tl__mark-label {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.ih-tl__key {
+    position: absolute;
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    rotate: 45deg;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-tl__span {
+    position: absolute;
+    top: 6px;
+    height: 6px;
+    border-radius: 3px;
+}
+
+.ih-tl__span--in {
+    background-color: rgba(92, 214, 122, 0.55);
+}
+
+.ih-tl__span--out {
+    background-color: rgba(90, 200, 220, 0.55);
+}
+
+.ih-tl__playhead {
+    position: absolute;
+    top: 0;
+    bottom: 2px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--ui-text);
+}
+
+.ih-tl__playhead.is-held {
+    background-color: var(--ui-warn);
+}
+
+/* ── Actions mode colours: each action, the stance, the timing parts and the target their own hue ─ */
+.ih-hue-punch {
+    --ih-hue: rgb(240, 110, 80);
+    --ih-hue-soft: rgba(240, 110, 80, 0.26);
+    --ih-hue-faint: rgba(240, 110, 80, 0.1);
+    --ih-hue-edge: rgba(240, 110, 80, 0.55);
+    --ih-tint: rgb(240, 110, 80);
+}
+
+.ih-hue-shove {
+    --ih-hue: rgb(255, 196, 80);
+    --ih-hue-soft: rgba(255, 196, 80, 0.26);
+    --ih-hue-faint: rgba(255, 196, 80, 0.1);
+    --ih-hue-edge: rgba(255, 196, 80, 0.55);
+    --ih-tint: rgb(255, 196, 80);
+}
+
+.ih-hue-pickup {
+    --ih-hue: rgb(110, 220, 170);
+    --ih-hue-soft: rgba(110, 220, 170, 0.26);
+    --ih-hue-faint: rgba(110, 220, 170, 0.1);
+    --ih-hue-edge: rgba(110, 220, 170, 0.55);
+    --ih-tint: rgb(110, 220, 170);
+}
+
+.ih-hue-stance {
+    --ih-hue: rgb(186, 140, 255);
+    --ih-hue-soft: rgba(186, 140, 255, 0.26);
+    --ih-hue-faint: rgba(186, 140, 255, 0.1);
+    --ih-hue-edge: rgba(186, 140, 255, 0.55);
+    --ih-tint: rgb(186, 140, 255);
+}
+
+.ih-hue-guard {
+    --ih-hue: rgb(150, 150, 150);
+    --ih-hue-soft: rgba(150, 150, 150, 0.26);
+    --ih-hue-faint: rgba(150, 150, 150, 0.1);
+    --ih-hue-edge: rgba(150, 150, 150, 0.55);
+    --ih-tint: rgb(150, 150, 150);
+}
+
+.ih-hue-timing {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+    --ih-tint: rgb(255, 188, 64);
+}
+
+.ih-hue-keys {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+    --ih-tint: rgb(255, 188, 64);
+}
+
+.ih-hue-strike {
+    --ih-hue: rgb(242, 88, 74);
+    --ih-hue-soft: rgba(242, 88, 74, 0.26);
+    --ih-hue-faint: rgba(242, 88, 74, 0.1);
+    --ih-hue-edge: rgba(242, 88, 74, 0.55);
+    --ih-tint: rgb(242, 88, 74);
+}
+
+.ih-hue-contact {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+    --ih-tint: rgb(92, 214, 122);
+}
+
+.ih-hue-release {
+    --ih-hue: rgb(90, 160, 240);
+    --ih-hue-soft: rgba(90, 160, 240, 0.26);
+    --ih-hue-faint: rgba(90, 160, 240, 0.1);
+    --ih-hue-edge: rgba(90, 160, 240, 0.55);
+    --ih-tint: rgb(90, 160, 240);
+}
+
+.ih-hue-blendin {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+    --ih-tint: rgb(92, 214, 122);
+}
+
+.ih-hue-blendout {
+    --ih-hue: rgb(90, 200, 220);
+    --ih-hue-soft: rgba(90, 200, 220, 0.26);
+    --ih-hue-faint: rgba(90, 200, 220, 0.1);
+    --ih-hue-edge: rgba(90, 200, 220, 0.55);
+    --ih-tint: rgb(90, 200, 220);
+}
+
+.ih-hue-target {
+    --ih-hue: rgb(90, 200, 220);
+    --ih-hue-soft: rgba(90, 200, 220, 0.26);
+    --ih-hue-faint: rgba(90, 200, 220, 0.1);
+    --ih-hue-edge: rgba(90, 200, 220, 0.55);
+    --ih-tint: rgb(90, 200, 220);
+}
+
+.ih-hue-speed {
+    --ih-hue: rgb(150, 175, 255);
+    --ih-hue-soft: rgba(150, 175, 255, 0.26);
+    --ih-hue-faint: rgba(150, 175, 255, 0.1);
+    --ih-hue-edge: rgba(150, 175, 255, 0.55);
+    --ih-tint: rgb(150, 175, 255);
+}
+
+.ih-hue-step {
+    --ih-hue: rgb(210, 210, 205);
+    --ih-hue-soft: rgba(210, 210, 205, 0.26);
+    --ih-hue-faint: rgba(210, 210, 205, 0.1);
+    --ih-hue-edge: rgba(210, 210, 205, 0.55);
+    --ih-tint: rgb(210, 210, 205);
+}
+
+.ih-hue-loop {
+    --ih-hue: rgb(186, 140, 255);
+    --ih-hue-soft: rgba(186, 140, 255, 0.26);
+    --ih-hue-faint: rgba(186, 140, 255, 0.1);
+    --ih-hue-edge: rgba(186, 140, 255, 0.55);
+    --ih-tint: rgb(186, 140, 255);
+}
+
+.ih-cap.ih-hued,
+.ih-tl__label.ih-hued,
+.ih-act-line.ih-hued {
+    color: var(--ih-hue);
+}
+
+.ih-tag.ih-hued {
+    color: var(--ih-hue);
+    border-color: var(--ih-hue-edge);
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-act-line {
+    font-size: 10px;
+    margin: 0 0 1px 1px;
+    padding: 0;
+}
+
+.ih-row.ih-hued.is-selected,
+.ih-row.ih-hued.is-selected:hover {
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-tl__row.ih-hued {
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-tl__mark {
+    background-color: var(--ih-hue);
+}
+
+.ih-tl__mark .ih-tl__mark-label {
+    color: var(--ih-hue);
+}
+
+.ih-tl__key {
+    background-color: var(--ih-hue);
+}
+
+.ih-tl__span--in {
+    background-color: rgba(92, 214, 122, 0.6);
+}
+
+.ih-tl__span--out {
+    background-color: rgba(90, 200, 220, 0.6);
+}
+
+.ih-tl__head .ih-tl__name {
+    color: var(--ih-tint);
+}
+
+/* The take's keys are shown only; a clip's are pressed and dragged, the one under the playhead white */
+.ih-tl__key--take {
+    opacity: 0.45;
+}
+
+.ih-tl__key.is-selected {
+    background-color: rgb(255, 255, 255);
+    width: 11px;
+    height: 11px;
+    top: 3px;
+    margin-left: -5px;
 }
