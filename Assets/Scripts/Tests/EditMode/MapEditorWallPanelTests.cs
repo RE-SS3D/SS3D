@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>Upper › Wall Panels: its catalog keys, which kinds each wall set offers, how a stroke sets sides, and how a click widens to the faces a panel covers.</summary>
+    /// <summary>Upper › Wall Panels: its catalog keys, which kinds each wall set offers, how a stroke sets sides, how a click widens to the faces a panel covers, and which side a crowbar takes.</summary>
     public sealed class MapEditorWallPanelTests
     {
         [Test]
@@ -85,6 +85,28 @@ namespace SS3D.Tests.EditMode
             {
                 Assert.AreEqual(0b0001, wall.PanelGroup(0), "each quarter draws its own face's panel");
                 Assert.AreEqual(south, wall.PanelGroup(2), "a joined side takes no panel");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        // A wall with open faces north (0) and south (2); east (1) is covered by a neighbour.
+        [TestCase(0b0001, 0f, 1f, 0)]
+        [TestCase(0b0101, 0f, -1f, 2)] // both faces panelled: the clicked one
+        [TestCase(0b0001, 0f, -1f, 0)] // the clicked face is bare
+        [TestCase(0b0011, 1f, 0f, 0)] // an open face before a covered one
+        [TestCase(0b0010, 0f, 1f, 1)] // only a covered face, panelled before the neighbour went up
+        [TestCase(0, 0f, 1f, -1)]
+        public void Crowbar_TakesAnyPanelledSide_TheClickedOneFirst(int panelled, float clickX, float clickZ, int expected)
+        {
+            WallPanels wall = Panels(StraightNorthSouthFaces, dualGrid: true, out GameObject go);
+            try
+            {
+                wall.ServerSetSides(WallPanelSides.With(0, panelled, WallPanelKind.Metal));
+
+                Assert.AreEqual(expected, wall.PrySide(new Vector3(clickX, 0f, clickZ)));
             }
             finally
             {

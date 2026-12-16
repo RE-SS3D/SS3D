@@ -116,6 +116,8 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 
 **Deconstruction runs the ladder backwards, from Intact only.** A damaged wall is repaired first; it can't be taken apart while damaged.
 
+**Panelling comes off first.** A wall or window with a floor-tile panel on any side can't be taken apart until every panel is off. A crowbar used on the wall from any side pries one off, the face you click first, and hands its tile back. In SS13's top-down view a wall has no faces to pick between; in 3D, having to turn the camera to the right face hid the action.
+
 | From | Action | To | Returns |
 |---|---|---|---|
 | Sealed wall | Welder: cut the seams | Plated | — |
