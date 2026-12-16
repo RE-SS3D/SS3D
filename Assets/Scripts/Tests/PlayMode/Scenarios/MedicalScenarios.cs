@@ -49,6 +49,8 @@ namespace SS3D.Tests
             yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} {zone} 30 0", "Player hurt");
             yield return WaitFor(() => health.DebugDetail.GetZone(zone).Brute > 0f, $"the {zone} takes brute");
             float hurt = health.DebugDetail.GetZone(zone).Brute;
+            // The blow throws the body about 30 cm for most of a second; a click on the arm then would land on the chest.
+            yield return Hold(1.2f);
 
             string refusal = interactions.RunInteractionForTesting(Body.gameObject, ZoneCentre(zone), "Apply brute patch", IntentType.Help);
             Assert.IsNull(refusal, refusal);

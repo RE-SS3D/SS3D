@@ -36,7 +36,8 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.IsNull(disk.Container, "The disk left the hand");
             Assert.IsTrue(hand.IsEmpty(), "The hand is empty");
-            Assert.IsNull(disk.transform.parent, "The disk is back in the world");
+            Assert.IsFalse(disk.transform.IsChildOf(Body.transform), "The disk is back in the world");
+            Assert.IsTrue(disk.TryGetComponent(out PlacedItemObject _), "The map has it, so a save keeps it");
             Assert.Less(Vector3.Distance(disk.transform.position, Body.transform.position), 1.5f, "The disk is at the body's feet");
             Assert.GreaterOrEqual(disk.transform.position.y, -0.05f, "The disk rests on the deck");
             Assert.IsTrue(disk.GetComponentsInChildren<Renderer>().Any(renderer => renderer.enabled), "The disk is visible");

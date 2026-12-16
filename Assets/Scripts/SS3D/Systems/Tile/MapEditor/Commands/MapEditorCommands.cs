@@ -117,6 +117,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         private readonly float _yaw;
         private readonly bool _onSurface;
 
+        // What Apply placed: it may roll further than undo looks round the place it was put. Gone once picked up.
+        private PlacedItemObject _placed;
+
         /// <param name="setup">A Dropper copy's setup (a filled bag), or a cleared item's on undo; null for the default.</param>
         /// <param name="yaw">Degrees the item is turned off <paramref name="direction"/> (click and hold).</param>
         /// <param name="onSurface">
@@ -157,6 +160,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 item, TileHelper.GetRotationAngle(_direction) + _yaw);
                 PlaceResult result = ctx.Construction.TryPlaceItem(item, _position, rotation, setup: _setup);
                 Changed = result.Success;
+                _placed = Changed && result.Instance != null ? result.Instance.GetComponent<PlacedItemObject>() : null;
                 if (Changed && _onSurface)
                 {
                     RestOnSurface(result.Instance, rotation);
@@ -171,7 +175,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             GenericObjectSo asset = ctx.ResolveAsset(_assetName);
             if (asset is ItemObjectSo item)
-                ctx.Construction.TryClearItem(_position, item);
+                ctx.Construction.TryClearItem(_placed != null ? _placed.transform.position : _position, item);
         }
 
         /// <summary>Lifts the placed item onto the surface and records the lifted pose, so a save keeps it.</summary>

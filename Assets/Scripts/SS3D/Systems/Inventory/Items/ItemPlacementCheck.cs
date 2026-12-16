@@ -143,14 +143,15 @@ namespace SS3D.Systems.Inventory.Items
         {
             if (item.Holder.Kind != HolderKind.None || !item.IsSceneInstance
                 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.CurrentMap == null
-                || tiles.GetAsset(item.Asset) is not ItemObjectSo)
+                || (item.TryGetComponent(out PlacedItemObject placed) && placed.Owner == tiles.CurrentMap))
             {
                 return null;
             }
 
-            return item.TryGetComponent(out PlacedItemObject placed) && placed.Owner == tiles.CurrentMap
-                ? null
-                : "is loose but not on the map (released without ItemLifecycle)";
+            // By id, which logs nothing: a burst body's parts have no map asset, and each is asked about every few frames.
+            return item.Asset != null && tiles.GetAssetById(item.Asset.Id) is ItemObjectSo
+                ? "is loose but not on the map (released without ItemLifecycle)"
+                : null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
