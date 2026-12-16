@@ -52,9 +52,10 @@ namespace EditorTests.Atmospherics
             float lastHeight = float.NegativeInfinity;
             for (int level = 0; level < kpaOf.Length; level++)
             {
-                CanisterLevelLamps.Show(canister, kpaOf[level]);
+                CanisterLevelLamps.Show(canister, CanisterLevelLamps.LevelOf(kpaOf[level]));
                 Texture2D glow = (Texture2D)canister.GetComponent<MeshRenderer>().sharedMaterials[1].GetTexture("_EmissionMap");
                 HashSet<float> litRows = new();
+                Color lamp = default;
                 float height = 0f;
                 foreach (int vertex in mesh.GetIndices(1))
                 {
@@ -63,6 +64,7 @@ namespace EditorTests.Atmospherics
                         continue;
 
                     litRows.Add(uv.y);
+                    lamp = glow.GetPixelBilinear(uv.x, uv.y);
                     height = canister.transform.TransformPoint(mesh.vertices[vertex]).y;
                 }
 
@@ -71,6 +73,8 @@ namespace EditorTests.Atmospherics
                     continue;
 
                 Assert.Greater(height, lastHeight, "a fuller canister lights a higher lamp");
+                Assert.AreEqual(level == 1, lamp.g > lamp.r, "only the low lamp is green");
+                Assert.AreEqual(level == 3, lamp.r > lamp.g * 3f, "only the full lamp is red");
                 lastHeight = height;
             }
         }
@@ -356,6 +360,7 @@ namespace EditorTests.Atmospherics
                 ValveOpen = false,
                 ReleasePressureKpa = 250f,
                 TankPressureKpa = 0f,
+                LimitKpa = 7500f,
                 RoomPressureKpa = 180f,
                 Holes = 3,
                 Contents = string.Empty,
@@ -377,6 +382,16 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual("BURST", model.StatusBadgeText);
             Assert.AreEqual("Empty", model.ContentsText);
             Assert.AreEqual("250 kPa", model.ReleaseValueText);
+
+            read.Scenario = (byte)CanisterScenario.Straining;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.IsFalse(model.ControlsLocked, "opening the valve is the way out");
+            Assert.AreEqual(StatusTone.Danger, model.StatusTone);
+            StringAssert.Contains("7500", model.TankLabel, "the panel names what the casing holds now");
+
+            read.Scenario = (byte)CanisterScenario.NearLimit;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.AreEqual(StatusTone.Warning, model.StatusTone, "a warning before the danger");
         }
 
         [Test]

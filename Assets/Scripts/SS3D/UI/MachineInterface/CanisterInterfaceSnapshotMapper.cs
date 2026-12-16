@@ -16,6 +16,7 @@ namespace SS3D.UI.MachineInterface
                 ValveOpen = snapshot.ValveOpen,
                 ControlsLocked = scenario == CanisterScenario.Burst,
                 ReleasePressureKpa = Mathf.RoundToInt(snapshot.ReleasePressureKpa),
+                TankLabel = scenario == CanisterScenario.Burst ? "Tank" : $"Tank · limit {snapshot.LimitKpa:F0}",
                 TankPressureText = $"{snapshot.TankPressureKpa:F1} kPa",
                 RoomPressureText = $"{snapshot.RoomPressureKpa:F1} kPa",
                 ContentsText = string.IsNullOrEmpty(snapshot.Contents) ? "Empty" : snapshot.Contents,
@@ -29,6 +30,20 @@ namespace SS3D.UI.MachineInterface
                     Set(model, "BURST", "Casing Burst", "The tank split open and emptied into the room.", StatusTone.Danger);
                     model.TankTone = StatusTone.Danger;
                     model.FlowStatusText = "Nothing left";
+                    break;
+                case CanisterScenario.Straining:
+                    Set(model, "OVER LIMIT", "Casing Straining", "Over its pressure limit. Open the valve or cool it before it bursts.",
+                        StatusTone.Danger);
+                    model.TankTone = StatusTone.Danger;
+                    model.FlowGlyph = snapshot.ValveOpen || snapshot.LeakFlow > 0f ? "→" : model.FlowGlyph;
+                    model.FlowStatusText = snapshot.LeakFlow > 0f ? "Leaking" : snapshot.ValveOpen ? "Flowing into the room" : model.FlowStatusText;
+                    break;
+                case CanisterScenario.NearLimit:
+                    Set(model, "HIGH PRESSURE", "Casing Groaning", "Close to its pressure limit. Open the valve or cool it.",
+                        StatusTone.Warning);
+                    model.TankTone = StatusTone.Warning;
+                    model.FlowGlyph = snapshot.ValveOpen ? "→" : model.FlowGlyph;
+                    model.FlowStatusText = snapshot.ValveOpen ? "Flowing into the room" : model.FlowStatusText;
                     break;
                 case CanisterScenario.Leaking:
                     Set(model, "LEAKING", "Casing Breached",

@@ -34,6 +34,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         public int LedgerSlot { get; set; } = -1;
 
+        /// <summary>Fastened to a connector port: its gas and heat belong to the line (<see cref="AtmosConnectorPort"/>).</summary>
+        public bool Pooled { get; set; }
+
         public float TotalMoles => AtmosPipeThermo.GetTotalMoles(Moles, Moles.Length);
 
         public float PressureKpa => AtmosPipeThermo.GetPressure(Moles, Temperature, Volume, Moles.Length);
@@ -78,6 +81,54 @@ namespace SS3D.Systems.Atmospherics.Canisters
             float moles = AtmosPipeThermo.GetMolesForPressure(pressureKpa, Temperature, Volume);
             for (int i = 0; i < Moles.Length; i++)
                 Moles[i] = total > 0f && i < shares.Length ? moles * Mathf.Max(0f, shares[i]) / total : 0f;
+        }
+
+        /// <summary>
+        /// Brings the gas to <paramref name="kelvin"/> at once by heat to or from an External account, through the ledger;
+        /// false while it holds none to heat.
+        /// </summary>
+        public bool SetKelvinNow(AtmosLedgerSite cells, float kelvin, MatterAccount account)
+        {
+            if (!TryJoin(cells, out MatterSite site) || !TryGetHeat(out float now, out float capacity))
+                return false;
+
+            MatterSite external = MatterSite.External(account);
+            float joules = (kelvin - now) * capacity;
+            if (joules > 0f)
+                _ledger.HeatNow(external, site, joules);
+            else if (joules < 0f)
+                _ledger.HeatNow(site, external, -joules);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Adds or takes gas at its own temperature and mix until it stands at <paramref name="kpa"/>, to or from an External
+        /// account through the ledger; false while it holds none to scale.
+        /// </summary>
+        public bool SetPressureNow(AtmosLedgerSite cells, float kpa, MatterAccount account)
+        {
+            float now = PressureKpa;
+            if (now <= 0f || !TryJoin(cells, out MatterSite site))
+                return false;
+
+            MatterSite external = MatterSite.External(account);
+            float kelvin = Temperature;
+            float change = (Mathf.Max(0f, kpa) / now) - 1f;
+            for (int gas = 0; gas < Moles.Length; gas++)
+            {
+                ushort reagent = cells.ReagentOf(gas);
+                float moles = Moles[gas] * change;
+                if (reagent == ReagentRegistry.None || moles == 0f)
+                    continue;
+
+                if (moles > 0f)
+                    _ledger.TransferNow(external, site, reagent, moles, kelvin);
+                else
+                    _ledger.TransferNow(site, external, reagent, -moles);
+            }
+
+            return true;
         }
 
         /// <summary>The gas with the most moles, or -1 when empty.</summary>

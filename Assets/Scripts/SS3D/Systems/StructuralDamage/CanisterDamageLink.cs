@@ -5,7 +5,8 @@ namespace SS3D.Systems.StructuralDamage
 {
     /// <summary>
     /// /tg/'s <c>gas_leaker</c> element for a gas canister: turns hits on its <see cref="BreakableDevice"/> casing into
-    /// holes, the casing's wear into the leak rate, and the casing failing into a burst. It lives on the damage side so
+    /// holes, the casing's wear into the leak rate and a lower pressure limit, overpressure and fire into wear, and the
+    /// casing failing into a burst. It lives on the damage side so
     /// Atmospherics never depends on StructuralDamage (SystemsFolderCycleTests).
     /// </summary>
     [RequireComponent(typeof(BreakableDevice))]
@@ -27,6 +28,7 @@ namespace SS3D.Systems.StructuralDamage
             _canister = GetComponent<GasCanister>();
             _device.OnServerHitLanded += HandleHitLanded;
             _device.OnBrokenChanged += HandleBrokenChanged;
+            _canister.OnServerStress += HandleStress;
             _bound = true;
         }
 
@@ -39,6 +41,7 @@ namespace SS3D.Systems.StructuralDamage
 
             _device.OnServerHitLanded -= HandleHitLanded;
             _device.OnBrokenChanged -= HandleBrokenChanged;
+            _canister.OnServerStress -= HandleStress;
             _bound = false;
         }
 
@@ -51,6 +54,9 @@ namespace SS3D.Systems.StructuralDamage
             if (hit.HasPoint && (hit.Kind != StructuralDamageKind.Blunt || hit.Source == StructuralDamageSource.Ranged))
                 _canister.ServerPuncture(hit.Point, hit.Normal);
         }
+
+        private void HandleStress(float share) =>
+            _device.ServerApplyDamage(share * _device.MaxIntegrity, StructuralDamageSource.Thermal);
 
         private void HandleBrokenChanged(bool broken)
         {

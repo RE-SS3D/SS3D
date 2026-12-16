@@ -20,14 +20,18 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
 
             _attached = canister;
+            canister.Pooled = true;
             return true;
         }
 
         /// <summary>Server: lets <paramref name="canister"/> go, keeping the gas it holds now.</summary>
         public void ServerDetach(CanisterContents canister)
         {
-            if (_attached == canister)
-                _attached = null;
+            if (_attached != canister || canister == null)
+                return;
+
+            _attached = null;
+            canister.Pooled = false;
         }
 
         protected override bool ShouldAnimateWhileIdle() => false;

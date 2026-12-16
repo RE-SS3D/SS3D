@@ -321,6 +321,7 @@ MonoBehaviour:
   - 0
   _leakRate: 0.01
   _failureIntegrity: 0.4
+  _pressureLimitKpa: 10000
   _valveNozzle: {fileID: 4963380240094332615}
   _valveOpenIcon: {fileID: 21300000, guid: c7217613c25c9abe691739bddcc27e79, type: 3}
   _valveClosedIcon: {fileID: 21300000, guid: b09f8bcd9bd09721ca3c71e8796cc0a2, type: 3}

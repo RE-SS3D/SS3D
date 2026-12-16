@@ -4,7 +4,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
 {
     /// <summary>
     /// Client: the three lamps down a portable canister's side say how full it is, one lit at a time, at /tg/'s canister
-    /// light pressures (<c>get_pressure_state</c>; its two lowest lights share the red lamp). The artist's mesh has the
+    /// light pressures (<c>get_pressure_state</c>; its two lowest lights share the lowest lamp). Green is low and red is
+    /// full, the reverse of /tg/ (owner, 2026-12-16: green reads as safe), and the red one blinks once the casing strains.
+    /// The artist's mesh has the
     /// lamps as one slot of three faces, each on its own palette row, so a state is a shared material whose maps light one
     /// row: no property block, which would take the canister out of the GPU Resident Drawer. Large tanks have no lamps.
     /// </summary>
@@ -19,6 +21,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
             Full,
         }
 
+        /// <summary>How long a straining canister's red lamp stays lit, then dark.</summary>
+        public const float BlinkSeconds = 0.4f;
+
         private const float EmptyBelowKpa = 10f;
         private const float HalfFromKpa = CanisterRelease.AtmosphereKpa * 10f;
         private const float FullFromKpa = CanisterRelease.AtmosphereKpa * 40f;
@@ -32,13 +37,13 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private static readonly int BaseMapId = Shader.PropertyToID("_MainTex");
         private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
 
-        // Palette rows from the bottom: the generic canister's top lamp sits on a paler green row than the others'.
+        // Palette rows from the bottom: the generic canister's top lamp sits on another row than the others'.
         private static readonly LampRow[] LampRows =
         {
-            new(1, Level.Full, new Color32(70, 125, 16, 255), new Color32(29, 53, 6, 255)),
-            new(6, Level.Full, new Color32(70, 125, 16, 255), new Color32(29, 53, 6, 255)),
+            new(1, Level.Full, new Color32(155, 31, 31, 255), new Color32(53, 5, 12, 255)),
+            new(6, Level.Full, new Color32(155, 31, 31, 255), new Color32(53, 5, 12, 255)),
             new(4, Level.Half, new Color32(230, 220, 51, 255), new Color32(85, 60, 18, 255)),
-            new(11, Level.Low, new Color32(155, 31, 31, 255), new Color32(53, 5, 12, 255)),
+            new(11, Level.Low, new Color32(70, 125, 16, 255), new Color32(29, 53, 6, 255)),
         };
 
         private static Material[] Materials;
@@ -54,7 +59,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             return pressureKpa < FullFromKpa ? Level.Half : Level.Full;
         }
 
-        public static void Show(GameObject canister, float pressureKpa)
+        public static void Show(GameObject canister, Level level)
         {
             if (!canister.TryGetComponent(out MeshRenderer body))
                 return;
@@ -67,7 +72,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
             if (Materials == null || Materials[0] == null)
                 Materials = CreateMaterials(slots[LampSlot]);
 
-            Material wanted = Materials[(int)LevelOf(pressureKpa)];
+            Material wanted = Materials[(int)level];
             if (slots[LampSlot] == wanted)
                 return;
 

@@ -279,7 +279,7 @@ namespace SS3D.Systems.Health
                 return 0f;
             }
 
-            TradeHeat(cells, coord, deltaTime);
+            AtmosHolderHeat.Trade(cells, SiteOn(cells.Ledger), coord, HandheldTankRules.ThermalConductionRate, deltaTime);
             pressure = CurrentPressureKpa();
             if (HandheldTankRules.ShouldFragmentImmediately(pressure, _contents.TotalMoles))
             {
@@ -406,24 +406,6 @@ namespace SS3D.Systems.Health
             }
 
             return ledger != null ? MatterSite.Tank(ledger.Holders(MatterSiteKind.Tank).Register(this)) : default;
-        }
-
-        // Closes the gap at ThermalConductionRate a second, solved for both so a full tank in a small room stops where they meet.
-        private void TradeHeat(AtmosLedgerSite cells, TileCoord coord, float seconds)
-        {
-            MatterSite tank = SiteOn(cells.Ledger);
-            if (tank.IsNone || !cells.TryGetSite(coord, out MatterSite cell) || !TryGetHeat(out float kelvin, out float capacity)
-                || !_ledger.TryGetHeat(cell, out float airKelvin, out float airCapacity))
-            {
-                return;
-            }
-
-            float joules = ContainerHeat.ExchangeJoules(kelvin, capacity, airKelvin, airCapacity,
-                HandheldTankRules.ThermalConductionRate * capacity, seconds);
-            if (joules > 0f)
-                _ledger.HeatNow(tank, cell, joules);
-            else
-                _ledger.HeatNow(cell, tank, -joules);
         }
 
         private float Release(AtmosLedgerSite cells, TileCoord coord, float moles)
