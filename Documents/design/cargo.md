@@ -47,7 +47,7 @@ A history tab on the console — same "real, inspectable data" instinct round co
 
 ## 5. Crates — physical goods
 
-Every order ships in a supply crate. As in /tg/station, a crate blocks movement and players can drag it across the floor. The build menu groups supply crates with furniture because they take up walking space. A placed crate behaves like a delivered one. One crate stands on a tile: a delivery takes a free cargo pad, or a tile beside one when every pad is taken. A hand truck is a later pass.
+Every order ships in a supply crate. As in /tg/station, a crate blocks movement and players can drag it across the floor. The build menu groups supply crates with furniture because they take up walking space. A placed crate behaves like a delivered one. Walking into one stops you, as with a locker; it does not bump along as it does in /tg/. One crate stands on a tile: a delivery takes a free cargo pad, or a tile beside one when every pad is taken or someone is standing on it. A hand truck is a later pass.
 
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 

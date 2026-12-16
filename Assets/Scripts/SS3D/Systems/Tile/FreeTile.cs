@@ -15,9 +15,13 @@ namespace SS3D.Systems.Tile
             new(1, 1), new(1, -1), new(-1, -1), new(-1, 1),
         };
 
-        /// <summary>Whether <paramref name="tile"/> can be built on <paramref name="cell"/> as it stands.</summary>
+        /// <summary>
+        /// Whether <paramref name="tile"/> can be built on <paramref name="cell"/> as it stands, with no player on it:
+        /// nothing solid may appear around a body.
+        /// </summary>
         public static bool IsFree(TileMap map, TileObjectSo tile, Vector3 cell, Direction dir) =>
-            map.TryGetTileLocations(cell, out _) && map.EvaluateBuild(tile, cell, dir, replaceExisting: false).Length == 0;
+            map.TryGetTileLocations(cell, out _) && !map.IsBodyInCell(cell)
+            && map.EvaluateBuild(tile, cell, dir, replaceExisting: false).Length == 0;
 
         /// <summary>The free cell nearest <paramref name="around"/>: its own, else one next to it.</summary>
         public static bool TryFindNear(TileMap map, TileObjectSo tile, Vector3 around, Direction dir, out Vector3 cell)
