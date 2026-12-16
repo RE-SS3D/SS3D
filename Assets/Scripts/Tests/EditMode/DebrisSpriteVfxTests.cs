@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.StructuralDamage;
@@ -116,14 +118,32 @@ namespace EditorTests
             }
         }
 
+        // A casing with no mechanism breaks as steel whatever its debris kind says; so does a metal one.
+        [TestCase(true, DebrisKind.Electronics, DebrisKind.Electronics)]
+        [TestCase(true, DebrisKind.Glass, DebrisKind.Glass)]
+        [TestCase(true, DebrisKind.Metal, null)]
+        [TestCase(false, DebrisKind.Electronics, null)]
+        [TestCase(false, DebrisKind.Glass, null)]
+        [TestCase(false, DebrisKind.Metal, null)]
+        public void ABrokenDeviceThrowsItsKindOnlyWithAMechanism(bool throwsHardware, DebrisKind kind, DebrisKind? expected)
+        {
+            Assert.AreEqual(expected, BreakableDevice.BreakDebris(throwsHardware, kind));
+        }
+
         [Test]
         public void EveryDamageableMachineIsMarkedAsHavingAMechanism()
         {
             const string machines = "Assets/Content/Data/TileMap/Resources/Furniture/Machines";
+            // Machines filed outside that folder.
+            const string jukebox = "Assets/Content/Data/TileMap/Resources/Furniture/Generic/JukeboxBlueGreen.asset";
+            List<string> paths = AssetDatabase.FindAssets("t:TileObjectSo", new[] { machines })
+                .Select(guid => AssetDatabase.GUIDToAssetPath(guid))
+                .Append(jukebox)
+                .ToList();
+
             int checkedCount = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:TileObjectSo", new[] { machines }))
+            foreach (string path in paths)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
                 TileObjectSo tile = AssetDatabase.LoadAssetAtPath<TileObjectSo>(path);
                 if (!tile.structuralDamageEnabled)
                     continue;
