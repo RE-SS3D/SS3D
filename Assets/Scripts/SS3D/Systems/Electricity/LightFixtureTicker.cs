@@ -36,7 +36,7 @@ namespace SS3D.Systems.Electricity
                 if (i % RecheckTicks == _turn && fixture.ServerRecheck())
                 {
                     // A change that should announce itself: see LightPower's handlers.
-                    Log.Debug(fixture, "Light was out of date until its recheck, now {visual}", Logs.ServerOnly, fixture.Visual);
+                    Log.Warning(fixture, "Light was out of date until its recheck, now {visual}", Logs.ServerOnly, fixture.Visual);
                 }
             }
         }
