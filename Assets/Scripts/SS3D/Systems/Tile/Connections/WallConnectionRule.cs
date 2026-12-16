@@ -15,6 +15,20 @@ namespace SS3D.Systems.Tile.Connections
             _map = map;
         }
 
+        /// <summary>
+        /// The rule for this map: the one a wall kept, or a new one once the map has changed. Every look at a wall's tile
+        /// asks for it, so it isn't built each time.
+        /// </summary>
+        public static WallConnectionRule For(TileMap map, ref WallConnectionRule kept)
+        {
+            if (kept == null || !ReferenceEquals(kept._map, map))
+            {
+                kept = new WallConnectionRule(map);
+            }
+
+            return kept;
+        }
+
         public bool IsConnected(PlacedTileObject self, PlacedTileObject neighbour)
         {
             if (neighbour == null || !neighbour.HasAdjacencyConnector)

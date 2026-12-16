@@ -112,9 +112,7 @@ namespace SS3D.Systems.Tile.Connections
 
             for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
             {
-                PlacedTileObject neighbour = neighbours[(int)direction];
-                bool connected = rule.IsConnected(tile, neighbour)
-                    || (rule is ICrossLayerConnectionRule crossLayer && crossLayer.IsConnectedAcrossLayers(tile, direction, map));
+                bool connected = ConnectsToward(tile, neighbours[(int)direction], rule, map, direction);
                 adjacencyMap.SetConnection(direction,
                     new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, connected));
             }
@@ -137,14 +135,17 @@ namespace SS3D.Systems.Tile.Connections
                 Direction direction = (Direction)(side * 2);
                 bool connected = isMultiTile
                     ? footprint.HasConnection(direction)
-                    : rule.IsConnected(tile, TileNeighbours.Of(map, tile.Layer, position, direction))
-                        || (rule is ICrossLayerConnectionRule crossLayer && crossLayer.IsConnectedAcrossLayers(tile, direction, map));
+                    : ConnectsToward(tile, TileNeighbours.Of(map, tile.Layer, position, direction), rule, map, direction);
                 if (connected)
                     connections |= (byte)(1 << side);
             }
 
             return connections;
         }
+
+        private static bool ConnectsToward(PlacedTileObject tile, PlacedTileObject neighbour, IConnectionRule rule, TileMap map, Direction direction) =>
+            rule.IsConnected(tile, neighbour)
+                || (rule is ICrossLayerConnectionRule crossLayer && crossLayer.IsConnectedAcrossLayers(tile, direction, map));
 
         /// <summary>
         /// A multi-cell object connects toward a direction when anything outside its footprint, next to any of its

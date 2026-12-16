@@ -276,7 +276,7 @@ namespace SS3D.Systems.Tile
 
         public static bool IsCardinal(Direction dir)
         {
-            return ((int)dir & 1) == 0;
+            return IsCardinalDirection(dir);
         }
 
         /// <summary>
