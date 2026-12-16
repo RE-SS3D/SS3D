@@ -75,6 +75,33 @@ namespace EditorTests.Atmospherics
             }
         }
 
+        // Guards the mesh: the lit faces once lay 0.3 mm behind the dark ones, so no lamp ever showed.
+        [Test]
+        public void LevelLamps_LieInFrontOfTheirDarkFaces([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab").GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            int[] casing = mesh.GetIndices(0);
+            foreach (int lamp in mesh.GetIndices(1))
+            {
+                float nearest = float.PositiveInfinity;
+                float inFront = 0f;
+                foreach (int dark in casing)
+                {
+                    Vector3 offset = vertices[lamp] - vertices[dark];
+                    if (Vector3.Dot(normals[lamp], normals[dark]) < 0.99f || offset.sqrMagnitude >= nearest)
+                        continue;
+
+                    nearest = offset.sqrMagnitude;
+                    inFront = Vector3.Dot(offset, normals[lamp]);
+                }
+
+                Assert.Greater(inFront, 0.001f, $"{prefab}: a lamp's lit face needs to clear its dark face by over 1 mm");
+            }
+        }
+
         [Test]
         public void Release_StopsAtTheTarget_AndNeedsTenKpaOfFriction()
         {
