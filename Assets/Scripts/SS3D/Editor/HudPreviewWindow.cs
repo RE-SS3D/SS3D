@@ -48,6 +48,7 @@ namespace SS3D.Editor
         private bool _oocOpen = true;
         private bool _storageOpen = true;
         private VisualElement _stage;
+        private Vector2 _fittedPanel;
         private VisualElement _frame;
         private VisualElement _layer;
         private MainHudView _hud;
@@ -106,6 +107,13 @@ namespace SS3D.Editor
             _frame.style.unityTextGenerator = TextGeneratorType.Standard;
             _stage.Add(_frame);
             _stage.RegisterCallback<GeometryChangedEvent>(_ => Fit());
+            // An edited screen-size row in HUD settings resizes the panel, as it does in Play.
+            _stage.schedule.Execute(() =>
+            {
+                if (PanelSize() == _fittedPanel) return;
+                Fit();
+                ShowSpeech();
+            }).Every(250);
             Build();
         }
 
@@ -117,10 +125,19 @@ namespace SS3D.Editor
             _ => new Vector2(1920, 1080),
         };
 
+        // The HUD panel's size on the chosen screen: the screen over the screen size's scale (HUD settings), as
+        // PlayerDisplayApplier scales the shell panel in the game (the player's UI Scale left at 100 %).
+        private Vector2 PanelSize()
+        {
+            Vector2 screen = ScreenSize();
+            return screen / HudSettings.Current.ScreenScaleFor(screen.y);
+        }
+
         private void Fit()
         {
             if (_frame == null) return;
-            Vector2 size = ScreenSize();
+            Vector2 size = PanelSize();
+            _fittedPanel = size;
             _frame.style.width = size.x;
             _frame.style.height = size.y;
             float scale = Mathf.Min(_stage.contentRect.width / size.x, _stage.contentRect.height / size.y);
@@ -263,7 +280,7 @@ namespace SS3D.Editor
         private void ShowSpeech()
         {
             if (_speech == null) return;
-            Vector2 screen = ScreenSize();
+            Vector2 screen = PanelSize();
             float sx = screen.x / 1920f;
             float sy = screen.y / 1080f;
             _speech.ShowBubble(0, 700f * sx, 640f * sy, "Lena Grimaldi", "Has anyone seen my wrench? It was right here.", SpeechMode.Speak,

@@ -521,6 +521,7 @@ namespace SS3D.Systems.Settings
         {
             if (_windowConfirmation.ShouldRevert(Time.unscaledTime)) RevertDisplayChange();
             if (_saveDueTime >= 0f && Time.unscaledTime >= _saveDueTime) SaveNow();
+            _display.RefreshScreenScale();
         }
     }
 }

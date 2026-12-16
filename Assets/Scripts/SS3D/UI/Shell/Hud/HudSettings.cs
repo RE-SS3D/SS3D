@@ -7,7 +7,8 @@ namespace SS3D.UI.Shell.Hud
     /// The in-round HUD's layout knobs: one scale for the whole HUD, one per element, compact storage panels, and how
     /// far apart <see cref="HudLayout"/> keeps the static elements. Edit in Project Settings › SS3D › UI › HUD; in Play
     /// every change shows on the next frame. An element's size is the global scale times its own, on top of the player's
-    /// UI Scale. Without the asset (a test, a stripped build) the defaults below apply.
+    /// UI Scale and the screen size's scale (<see cref="ScreenScaleFor"/>). Without the asset (a test, a stripped build)
+    /// the defaults below apply.
     /// </summary>
     [ProjectSettings("SS3D/UI", "HUD")]
     public sealed class HudSettings : ScriptableSettings
@@ -83,6 +84,19 @@ namespace SS3D.UI.Shell.Hud
         [SerializeField]
         private int _overlapGap = 8;
 
+        [Header("Screen sizes")]
+        [Tooltip("The in-round UI's scale (HUD, storage panels, machine screens, popups) by the screen's height, under the " +
+            "player's UI Scale: blended between two rows, the nearest row's past the ends. The lobby and the menus fit the " +
+            "screen by themselves and leave it out.")]
+        [SerializeField]
+        private HudScreenScale[] _screenScales =
+        {
+            new(720, 0.75f),
+            new(1080, 1f),
+            new(1440, 1.25f),
+            new(2160, 1.75f),
+        };
+
         private static HudSettings Cached;
         private static HudSettings Defaults;
         private static int LastLookupFrame = -1;
@@ -118,6 +132,12 @@ namespace SS3D.UI.Shell.Hud
         public bool PushApartOverlaps => _pushApartOverlaps;
 
         public float OverlapGap => _overlapGap;
+
+        /// <summary>
+        /// The in-round UI's scale on a screen <paramref name="screenHeight"/> px tall (owner, 2026-12-16: the UI was too
+        /// small at 1440p and too big at 720p). <c>PlayerDisplayApplier</c> multiplies it into the shell panels' scale.
+        /// </summary>
+        public float ScreenScaleFor(float screenHeight) => HudScreenScale.For(_screenScales, screenHeight);
 
         /// <summary>The element's drawn scale: the global percentage times its own, as a factor (1 = as designed).</summary>
         public float ScaleOf(HudElement element) => Factor(_global) * Factor(PercentOf(element));
