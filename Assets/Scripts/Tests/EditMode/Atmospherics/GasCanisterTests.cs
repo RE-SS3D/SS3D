@@ -33,6 +33,48 @@ namespace EditorTests.Atmospherics
             _instantiated.Clear();
         }
 
+        [TestCase(5000f, CanisterLevelLamps.Level.Full)]
+        [TestCase(3000f, CanisterLevelLamps.Level.Half)]
+        [TestCase(600f, CanisterLevelLamps.Level.Low)]
+        [TestCase(5f, CanisterLevelLamps.Level.Empty)]
+        public void LevelLamps_LightAtTgPressures(float kpa, CanisterLevelLamps.Level expected) =>
+            Assert.AreEqual(expected, CanisterLevelLamps.LevelOf(kpa));
+
+        // Guards the mesh's slot order and palette rows, which a re-export could move.
+        [Test]
+        public void LevelLamps_LightOneFaceOfEveryPortableCanister([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            GameObject canister = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab"));
+            _instantiated.Add(canister);
+            Mesh mesh = canister.GetComponent<MeshFilter>().sharedMesh;
+            float[] kpaOf = { 0f, 600f, 3000f, 5000f };
+            float lastHeight = float.NegativeInfinity;
+            for (int level = 0; level < kpaOf.Length; level++)
+            {
+                CanisterLevelLamps.Show(canister, kpaOf[level]);
+                Texture2D glow = (Texture2D)canister.GetComponent<MeshRenderer>().sharedMaterials[1].GetTexture("_EmissionMap");
+                HashSet<float> litRows = new();
+                float height = 0f;
+                foreach (int vertex in mesh.GetIndices(1))
+                {
+                    Vector2 uv = mesh.uv[vertex];
+                    if (glow.GetPixelBilinear(uv.x, uv.y).maxColorComponent < 0.2f)
+                        continue;
+
+                    litRows.Add(uv.y);
+                    height = canister.transform.TransformPoint(mesh.vertices[vertex]).y;
+                }
+
+                Assert.AreEqual(level == 0 ? 0 : 1, litRows.Count, $"{prefab}: one lamp at {kpaOf[level]} kPa, none when empty");
+                if (level == 0)
+                    continue;
+
+                Assert.Greater(height, lastHeight, "a fuller canister lights a higher lamp");
+                lastHeight = height;
+            }
+        }
+
         [Test]
         public void Release_StopsAtTheTarget_AndNeedsTenKpaOfFriction()
         {

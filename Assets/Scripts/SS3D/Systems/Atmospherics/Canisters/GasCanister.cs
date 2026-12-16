@@ -159,6 +159,25 @@ namespace SS3D.Systems.Atmospherics.Canisters
             base.OnStopServer();
         }
 
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            _pressureKpa.OnChange += HandlePressureChanged;
+            CanisterLevelLamps.Show(gameObject, _pressureKpa.Value);
+        }
+
+        public override void OnStopClient()
+        {
+            _pressureKpa.OnChange -= HandlePressureChanged;
+            base.OnStopClient();
+        }
+
+        private void HandlePressureChanged(float before, float now, bool asServer)
+        {
+            if (CanisterLevelLamps.LevelOf(before) != CanisterLevelLamps.LevelOf(now))
+                CanisterLevelLamps.Show(gameObject, now);
+        }
+
         /// <summary>Server / EditMode: fill from the prefab. Safe to call twice.</summary>
         public void ServerInitialize()
         {
