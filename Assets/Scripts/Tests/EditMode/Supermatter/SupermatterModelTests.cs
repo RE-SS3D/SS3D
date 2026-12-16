@@ -14,6 +14,7 @@ namespace EditorTests.Supermatter
         private static readonly int O2 = AtmosConstants.Oxygen.Value;
         private static readonly int N2 = AtmosConstants.Nitrogen.Value;
         private static readonly int Co2 = AtmosConstants.CarbonDioxide.Value;
+        private static readonly int Steam = AtmosConstants.WaterVapour.Value;
         private static readonly int Plasma = AtmosConstants.Plasma.Value;
 
         [Test]
@@ -43,6 +44,10 @@ namespace EditorTests.Supermatter
 
             mix.Read(Moles((Co2, 10f)), Gases, 300f);
             Assert.AreEqual(1f, mix.PowerlossInhibition, 1e-5f);
+
+            mix.Read(Moles((N2, 70f), (Steam, 30f)), Gases, 300f);
+            Assert.AreEqual(1.55f, mix.HeatModifier, 1e-5f, "a third of steam undoes nitrogen's cooling");
+            Assert.AreEqual(-0.075f, mix.PowerTransmission, 1e-5f);
 
             mix.Read(Moles((N2, 0.005f)), Gases, 300f);
             Assert.AreEqual(0f, mix.HeatModifier, "below 0.01 mol the gas counts as none");

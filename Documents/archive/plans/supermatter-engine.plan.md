@@ -263,6 +263,19 @@ From `SupermatterBalanceTests` and a throwaway probe on the same rig (3×3 N₂ 
 
 So the HE constant stays at /tg/'s 0.1. The freezer is what keeps the waste below ignition, which matches decision 7 (freezer power is an intended stake): in a brownout, engineers have minutes to stop the emitters. SS3D's fire energy (`AtmosFluxConstants.FireEnergyPerMole`, 500 kJ) dwarfs the crystal's own waste heat (~76 kW at 1500 MeV), so ignition decides most outcomes.
 
+On the matter ledger ([matter model](../../architecture/2026-12_matter-model.md)), same rig, 2026-12-16. The first table holds to within a few kelvin, so no value changed beyond the heat sinks' capacities, scaled ×1.267 with the gases' specific heats. New interactions, from a throwaway probe at 1500 MeV:
+
+| Setup | Result |
+|---|---|
+| Emitters holding 2500 MeV or more, same loop | waste ignites; integrity 56% after 12 min at 2500 MeV, 32% at 5000; delamination at ~10 min at 9000 |
+| 10 L of water boiled into a healthy chamber | chamber peaks at 318 K, the steam condenses, no harm |
+| 20 L boiled into a healthy chamber | waste ignites; integrity 75% after 10 min |
+| A bucket (5 L) on the floor of a chamber burning since the freezer stopped | boiling takes ~250 K out of it for a few minutes, integrity 66% against 60% at 15 min |
+| 20 L on that floor | steam becomes a third of the mix, the crystal makes far more heat and waste: delamination ~6 min later, with the freezer back on or the emitters off as well |
+| Filtered waste into one canister for 15 min | freezer on: 121 K, 5.9 MPa of unburnt plasma and oxygen (1:3.6). Freezer off: 340 K, 11.8 MPa, nearing the 373 K at which gas now burns in a canister too |
+
+Canisters still have no pressure or temperature limit (matter model Decision 101 left /tg/'s out), so a warmed waste canister would burn without bursting.
+
 ## Arc and coil timing
 
 Checked against tgstation @ 2118c24 (sparse clone, 2026-12-12) and an EditMode run of the whole chain (`SupermatterArcResolverTests.Engine_At1500MeV_WithFourCoils_RampsToAboutAMegawatt`):
