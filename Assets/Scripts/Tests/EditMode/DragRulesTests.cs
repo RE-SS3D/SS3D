@@ -437,6 +437,63 @@ namespace EditorTests
         }
 
         [Test]
+        public void Overlap_AMoveFurtherInStops_OutOrAlongIsFree()
+        {
+            Vector3 away = new(0.05f, 0.02f, 0f);
+
+            Assert.IsTrue(DragRules.OverlapStopsMove(new Vector3(-0.2f, 0f, 0.1f), away, out Vector3 normal), "further in");
+            Assert.AreEqual(Vector3.right, normal);
+            Assert.IsFalse(DragRules.OverlapStopsMove(new Vector3(0.2f, 0f, 0f), away, out _), "out");
+            Assert.IsFalse(DragRules.OverlapStopsMove(new Vector3(0f, 0f, 0.2f), away, out _), "along");
+        }
+
+        [Test]
+        public void Overlap_SomethingUnderOrOverTheBoxNeverStopsIt()
+        {
+            Assert.IsFalse(DragRules.OverlapStopsMove(new Vector3(-0.2f, 0f, 0f), new Vector3(0.05f, 0.3f, 0f), out _));
+        }
+
+        [Test]
+        public void Sweep_AChairStartingInsideATableMovesOutOrAlongButNotUnderIt()
+        {
+            Vector3 far = new(700f, 0f, 700f);
+            GameObject table = new("table", typeof(BoxCollider));
+            GameObject chair = new("chair", typeof(BoxCollider));
+            try
+            {
+                table.transform.position = far;
+                BoxCollider top = table.GetComponent<BoxCollider>();
+                top.size = new Vector3(1f, 0.75f, 1f);
+                top.center = new Vector3(0f, 0.375f, 0f);
+                BoxCollider seat = chair.GetComponent<BoxCollider>();
+                seat.size = new Vector3(0.5f, 0.9f, 0.5f);
+                seat.center = new Vector3(0f, 0.45f, 0f);
+
+                // 5 cm into the table's side, as a sitter leaves a chair they rolled into it.
+                chair.transform.position = far + new Vector3(0.7f, 0f, 0f);
+                Physics.SyncTransforms();
+                DeckSweep sweep = new();
+                sweep.Capture(chair.transform);
+
+                Vector3 start = chair.transform.position;
+                Assert.IsTrue(sweep.Slide(chair.transform, new Vector3(-0.3f, 0f, 0f)));
+                Assert.AreEqual(start, chair.transform.position, "not further under");
+
+                sweep.Slide(chair.transform, new Vector3(-0.3f, 0f, 0.3f));
+                Assert.AreEqual(start.x, chair.transform.position.x, 1e-4f, "only along the side");
+                Assert.AreEqual(start.z + 0.3f, chair.transform.position.z, 1e-4f, "along the side");
+
+                sweep.Slide(chair.transform, new Vector3(0.3f, 0f, 0f));
+                Assert.AreEqual(start.x + 0.3f, chair.transform.position.x, 1e-4f, "out");
+            }
+            finally
+            {
+                Object.DestroyImmediate(table);
+                Object.DestroyImmediate(chair);
+            }
+        }
+
+        [Test]
         public void Registry_ListsWhatIsBeingDragged()
         {
             object dragger = new(), target = new();

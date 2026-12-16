@@ -536,6 +536,37 @@ namespace SS3D.Systems.Entities.Dragging
             return delta * (Mathf.Clamp(hitDistance - SweepSkin, 0f, length) / length);
         }
 
+        /// <summary>
+        /// Below this share of its length across the deck, the way out of an overlap points up or down: the thing lies under or
+        /// over the swept box, and never stops a move across the deck (<see cref="OverlapStopsMove"/>). Squared: half the length.
+        /// </summary>
+        public const float OverlapAcrossShareSquared = 0.25f;
+
+        /// <summary>A move this close to square to the way out of an overlap (cosine) runs along it, not into it.</summary>
+        public const float OverlapAlongTolerance = 0.01f;
+
+        /// <summary>
+        /// Whether a furniture move <paramref name="delta"/> goes further into something its swept box already overlaps, so it
+        /// stops there (<see cref="DeckSweep"/>): out of the overlap and along it are free. A cast reports what it starts inside
+        /// at no distance, and skipping that let an office chair pass right under a table once a sitter had rolled it a few
+        /// centimetres in (owner, 2026-12-16). <paramref name="away"/> points from the thing to the box's middle;
+        /// <paramref name="normal"/> is its planar way out, which the slide turns the rest of the move along.
+        /// </summary>
+        public static bool OverlapStopsMove(Vector3 delta, Vector3 away, out Vector3 normal)
+        {
+            normal = new Vector3(away.x, 0f, away.z);
+            delta.y = 0f;
+            if (delta.sqrMagnitude < 1e-8f || normal.sqrMagnitude < 1e-8f
+                || normal.sqrMagnitude < OverlapAcrossShareSquared * away.sqrMagnitude)
+            {
+                normal = Vector3.zero;
+                return false;
+            }
+
+            normal.Normalize();
+            return Vector3.Dot(delta.normalized, normal) < -OverlapAlongTolerance;
+        }
+
         /// <summary>Whether <paramref name="target"/> lies within <see cref="MaxStartDistance"/> of <paramref name="dragger"/> on the deck plane.</summary>
         public static bool IsWithinStartDistance(Vector3 dragger, Vector3 target)
         {
