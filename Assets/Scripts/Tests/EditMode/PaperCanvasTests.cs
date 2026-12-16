@@ -292,7 +292,7 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void SupplyCrate_TapesItsSlipOutside()
         {
-            GameObject crate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/SupplyCrate.prefab");
+            GameObject crate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Storage/Crates/SupplyCrate.prefab");
             PaperMounts mounts = crate.GetComponent<PaperMounts>();
             Assert.IsNotNull(mounts, "the slip can be torn off from outside");
             Assert.AreEqual(1, mounts.Mounts.Count);

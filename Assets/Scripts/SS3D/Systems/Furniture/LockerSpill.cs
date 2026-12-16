@@ -23,7 +23,7 @@ namespace SS3D.Systems.Furniture
 
         private const float JoltOnLoss = 0.45f;
 
-        /// <summary>An item still in the locker after this long is stored again, seconds.</summary>
+        /// <summary>An item whose middle is still in the locker after this long is stored again, seconds.</summary>
         private const float StuckSeconds = 1.5f;
 
         /// <summary>An item out of the locker that still moves after this long counts as lying where it is, seconds.</summary>
@@ -151,15 +151,17 @@ namespace SS3D.Systems.Furniture
                     continue;
                 }
 
-                bool touches = !taken && Touches(item);
-                if (touches && (Time.time - falling.Since < StuckSeconds || !_container.AddItem(item)))
+                bool leaving = !taken && Touches(item);
+                bool stuck = leaving && Time.time - falling.Since >= StuckSeconds;
+                bool storedAgain = stuck && IsInside(item) && _container.AddItem(item);
+                if (leaving && !storedAgain && (!stuck || IsInside(item)))
                 {
                     Guide(item, carried);
                     continue;
                 }
 
                 Ignore(item, false);
-                if (taken || touches)
+                if (taken || storedAgain)
                 {
                     _falling.RemoveAt(i);
                     continue;
@@ -227,6 +229,26 @@ namespace SS3D.Systems.Furniture
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Its middle is still in the locker. One that only leans on the front is out, held there by what lies before it or
+        /// by who drags the locker: it stays where it is.
+        /// </summary>
+        private bool IsInside(Item item)
+        {
+            Bounds around = _solid.bounds;
+            Vector3 middle = item.transform.position;
+            foreach (Collider part in item.NativeColliders)
+            {
+                if (part != null && part.enabled && !part.isTrigger)
+                {
+                    middle = part.bounds.center;
+                    break;
+                }
+            }
+
+            return around.Contains(new Vector3(middle.x, around.center.y, middle.z));
         }
 
         private void Ignore(Item item, bool ignore)

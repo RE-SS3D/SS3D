@@ -33,6 +33,18 @@ namespace SS3D.Systems.Tile
         /// <summary>Server: registers <paramref name="placed"/> on <paramref name="cell"/> and stands it on that tile's centre.</summary>
         public static bool TryMove(TileMap map, PlacedTileObject placed, Vector2Int cell)
         {
+            if (!TryRegister(map, placed, cell))
+            {
+                return false;
+            }
+
+            placed.transform.position = placed.tileObjectSO.GetPlacedWorldPosition(new Vector3(cell.x, 0f, cell.y));
+            return true;
+        }
+
+        /// <summary>Server: registers <paramref name="placed"/> on <paramref name="cell"/> without moving it (<see cref="SS3D.Systems.Furniture.DragTileFollower"/>).</summary>
+        public static bool TryRegister(TileMap map, PlacedTileObject placed, Vector2Int cell)
+        {
             if (!CanStandOn(map, placed, cell))
             {
                 return false;
@@ -46,7 +58,6 @@ namespace SS3D.Systems.Tile
                 map.AddClientPlacedObject(placed);
             }
 
-            placed.transform.position = placed.tileObjectSO.GetPlacedWorldPosition(new Vector3(cell.x, 0f, cell.y));
             return true;
         }
     }

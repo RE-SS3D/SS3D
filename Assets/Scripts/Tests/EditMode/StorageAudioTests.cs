@@ -14,7 +14,7 @@ namespace EditorTests
     {
         [TestCase("Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab", true)]
         [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab", false)]
-        [TestCase("Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/SupplyCrate.prefab", false)]
+        [TestCase("Assets/Content/WorldObjects/Furniture/Storage/Crates/SupplyCrate.prefab", false)]
         public void Storage_RustlesOnlyWhenCarried(string prefabPath, bool rustles)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);

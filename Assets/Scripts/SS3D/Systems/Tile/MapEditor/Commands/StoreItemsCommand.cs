@@ -119,8 +119,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             }
         }
 
-        // Three across and two deep in front of the door, then a layer above. Low, so each comes to rest near enough to its
-        // spot for undo to find it.
+        // Three across and two deep in front of the door, then a layer above.
         private static Vector3 SpillSpot(Transform locker, int index)
         {
             float across = ((index % 3) - 1) * SpillSpacing;

@@ -282,7 +282,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2527334834019670621}
   _networkObjectCache: {fileID: 2527334834019670621}
   _asset: {fileID: 11400000, guid: 620dc53a5608be44a975c990e69ddba5, type: 2}
-  _name: Jumpsuit Grey
+  _name: Grey Jumpsuit
   _weight: 1
   _sizeClass: 2
   _tooHeavyToLift: 0

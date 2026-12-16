@@ -18,6 +18,13 @@ namespace EditorTests
         private static readonly Vector2 Size = new(156f, 106f);
 
         [Test]
+        public void UnanchoredPanelKeepsItsHeader()
+        {
+            StoragePanelView view = new() { Anchor = null };
+            Assert.IsTrue(view.ClassListContains("storage-panel--unanchored"));
+        }
+
+        [Test]
         public void APanelIsCentredOverItsSlot_TheCaretsHeightAbove()
         {
             Vector2 position = StoragePanelPlacement.Place(Slot.center.x, Slot, StoragePanelPlacement.SlotGapPx, Size, Screen, null);

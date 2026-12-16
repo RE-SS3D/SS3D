@@ -212,7 +212,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7970185317444620997}
   _networkObjectCache: {fileID: 7970185317444620997}
   _asset: {fileID: 11400000, guid: cb8a18ff6b582ec45a3aa1f689a18564, type: 2}
-  _name: Flashlight blue
+  _name: Blue Flashlight
   _weight: 0.4
   _sizeClass: 1
   _tooHeavyToLift: 0

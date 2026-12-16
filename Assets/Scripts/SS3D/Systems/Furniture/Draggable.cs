@@ -40,6 +40,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
     public NetworkObject DraggerObject => _draggerObject.Value;
 
+    /// <summary>Server: it has been let go of, or a shove or a hit has finished sliding it.</summary>
+    public event System.Action ServerCameToRest;
+
     public GameObject GetGameObject() => gameObject;
 
     public Vector3 FootprintPosition => transform.position;
@@ -174,7 +177,11 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
 
         if (!Dragged)
         {
+            bool sliding = ServerSliding;
             _shove?.Tick(Time.deltaTime);
+            if (sliding && !ServerSliding)
+                ServerCameToRest?.Invoke();
+
             return;
         }
 
@@ -233,7 +240,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         _shove?.Stop();
 
         if (_dragger == null)
+        {
+            ServerCameToRest?.Invoke();
             return;
+        }
 
         _rope.Begin(transform, _dragger);
     }
