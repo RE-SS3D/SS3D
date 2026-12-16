@@ -6,6 +6,7 @@ using SS3D.Tests;
 using SS3D.UI.MachineInterface;
 using System;
 using SS3D.Systems.Electricity;
+using SS3D.Utils;
 
 namespace EditorTests
 {
@@ -194,9 +195,9 @@ namespace EditorTests
         [TestCase("SecurityPDA", "Security PDA")]
         [TestCase("Light bulb", "Light bulb")]
         [TestCase("Multitool", "Multitool")]
-        public void VendingProductNames_SpaceOutPrefabNames(string name, string expected)
+        public void ProductNames_SpaceOutPrefabNames(string name, string expected)
         {
-            Assert.AreEqual(expected, VendingProductNames.Spaced(name));
+            Assert.AreEqual(expected, name.SpaceWords());
         }
 
         [Test]

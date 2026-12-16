@@ -165,9 +165,13 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (_viewers.Remove(conn) && IsConsole)
+            if (_viewers.Remove(conn))
             {
-                ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOff, transform.position);
+                OnViewerRemoved(conn);
+                if (IsConsole)
+                {
+                    ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOff, transform.position);
+                }
             }
 
             TargetCloseInterface(conn);
@@ -195,6 +199,14 @@ namespace SS3D.UI.MachineInterface
         [Server]
         protected virtual bool ServerAllowOpen(InteractionEvent interactionEvent) => true;
 
+        /// <summary>
+        /// Server: a viewer's screen has gone (they closed it, the machine did, or they disconnected), so what was kept
+        /// for them ends here. Default: nothing kept.
+        /// </summary>
+        protected virtual void OnViewerRemoved(NetworkConnection conn)
+        {
+        }
+
         /// <summary>The connections with this interface open, for per-viewer checks (range, tool in hand).</summary>
         protected IReadOnlyCollection<NetworkConnection> Viewers => _viewers;
 
@@ -207,6 +219,7 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            OnViewerRemoved(conn);
             if (IsConsole)
             {
                 ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOff, transform.position);
@@ -402,9 +415,13 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (_viewers.Remove(conn) && _viewers.Count == 0)
+            if (_viewers.Remove(conn))
             {
-                ReleaseTickSubscription();
+                OnViewerRemoved(conn);
+                if (_viewers.Count == 0)
+                {
+                    ReleaseTickSubscription();
+                }
             }
         }
 

@@ -46,7 +46,9 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 
 **Engineering ID gate (two UI variants):** subclass `AccessGatedMachineInterfaceBehaviour`; wire `ReadId` action in binder. Full-screen: `AccessGatedRegion` + `AccessGatePanel` + `AccessStrip` (APC/SMES). Inline: `AtmosIdReaderRow` in a `panel-section` (pump/vent/scrubber/air alarm). Snapshots must include `AccessGranted`, `AccessScanning`, and `AccessDenied`.
 
-**Vendors:** a stock entry names an item asset, which gives the card its name (`VendingProductNames.Spaced`) and icon. A restricted vendor sets `_requiredAccessBits` to its `AccessLevel` bits. `DiegeticDeviceShell.AddToHeader` puts a panel's connection row in the header and `UnpoweredText` sets the dark screen's words.
+**Vendors:** a stock entry names an item asset, which gives the card its name (`StringUtility.SpaceWords`) and icon. A restricted vendor sets `_requiredAccessBits` to its `AccessLevel` bits. `DiegeticDeviceShell.AddToHeader` puts a panel's connection row in the header and `UnpoweredText` sets the dark screen's words.
+
+**Per-viewer state:** end it in `MachineInterfaceBehaviour.OnViewerRemoved` (close, `ServerCloseForViewer`, disconnect), as the vendor does with its ID read.
 
 **APC switches:** `ChannelRow` is one channel's Off / On / Auto buttons (sent as an action control, value = `ApcChannelSetting`) with its own fed-or-cut state; the main breaker and cell charging are `ToggleSwitch`es (bool controls `Apc.MainBreaker`, `Apc.ChargeMode`).
 
@@ -96,6 +98,7 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 ## Tests
 
+- `mppm:vending` (`VendingAutomation`): a remote client reads and buys while the host stays locked, and the reverse.
 - PlayMode: `VendingScenarios` (`--steps scenarios:Access`): locked on open, refused without the access, vends and hands over after a read, rechecked on take, locked again on walk-off.
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
 - EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).

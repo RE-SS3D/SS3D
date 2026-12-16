@@ -17,6 +17,7 @@ using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
+using SS3D.Utils;
 using UnityEngine;
 using UnityEngine.Serialization;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -201,6 +202,9 @@ namespace SS3D.UI.MachineInterface
             TargetRefreshInterface(conn, BuildSnapshot(conn));
         }
 
+        /// <summary>A read ends with the screen it was made at, a scan still running included.</summary>
+        protected override void OnViewerRemoved(NetworkConnection conn) => ForgetId(conn);
+
         /// <summary>Closes the screen for anyone who walked off or lost their body.</summary>
         [Server]
         protected override void OnInterfaceTick()
@@ -211,7 +215,6 @@ namespace SS3D.UI.MachineInterface
             {
                 if (!InReach(conn))
                 {
-                    ForgetId(conn);
                     ServerCloseForViewer(conn);
                 }
             }
@@ -650,8 +653,8 @@ namespace SS3D.UI.MachineInterface
 
             return stock.Product.PrefabAsset != null
                 && CommandResolver.TryResolveItemAsset(stock.Product.PrefabAsset.Id, out Item prefab, out _)
-                ? VendingProductNames.Spaced(prefab.Name)
-                : VendingProductNames.Spaced(stock.Product.NameString);
+                ? prefab.Name.SpaceWords()
+                : stock.Product.NameString.SpaceWords();
         }
 
         private static string ItemId(VendingMachineProductStock stock)
