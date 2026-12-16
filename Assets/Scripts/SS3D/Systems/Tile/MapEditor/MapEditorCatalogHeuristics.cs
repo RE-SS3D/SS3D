@@ -72,13 +72,6 @@ namespace SS3D.Systems.Tile.MapEditor
 
             string assetName = ResolveAssetName(asset);
 
-            if (asset is ItemObjectSo && assetName == "SupplyCrate")
-            {
-                MapEditorCatalogEntry crate = Entry(assetName, MapEditorSubcategory.Furniture, assetPath);
-                crate.Heading = "Crates";
-                return crate;
-            }
-
             if (asset is ItemObjectSo)
                 return Entry(assetName, ClassifyItem(assetPath), assetPath, "item");
 

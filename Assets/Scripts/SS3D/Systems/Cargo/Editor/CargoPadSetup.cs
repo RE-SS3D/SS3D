@@ -26,7 +26,7 @@ namespace SS3D.Systems.Cargo.Editor
         private const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
         private const string MaterialFolder = "Assets/Art/Models/Furniture/Machines/Supply/";
 
-        // The plate stands 3 cm over the floor; CargoPad drops a crate 5 cm above its origin.
+        // The plate stands 3 cm over the floor.
         private const float BorderSize = 0.96f;
         private const float BorderHeight = 0.02f;
         private const float PlateSize = 0.82f;

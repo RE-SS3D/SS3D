@@ -69,20 +69,21 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SupplyCrate_IsFurnitureThatBlocksCharacters()
+        public void SupplyCrate_IsSolidFurniture()
         {
-            ItemObjectSo crate = AssetDatabase.LoadAssetAtPath<ItemObjectSo>(Res + "Items/Functional/Storage/SupplyCrate.asset");
-            MapEditorCatalogEntry entry = MapEditorCatalogHeuristics.Infer(crate);
+            TileObjectSo crate = AssetDatabase.LoadAssetAtPath<TileObjectSo>(Res + "Furniture/Storage/Crates/SupplyCrate.asset");
+            MapEditorCatalogEntry entry = MapEditorCatalogHeuristics.Infer(crate, AssetDatabase.GetAssetPath(crate));
             Assert.AreEqual(MapEditorMode.Upper, entry.Mode);
             Assert.AreEqual(MapEditorSubcategory.Furniture, entry.Subcategory);
             Assert.AreEqual("Crates", entry.Heading);
-            Assert.IsTrue(MapEditorDeleteTargeting.TargetsItem(entry.Subcategory, crate));
+            Assert.AreEqual(TileLayer.FurnitureTop, crate.layer, "it stands on a cargo pad");
 
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/SupplyCrate.prefab");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Storage/Crates/SupplyCrate.prefab");
             BoxCollider solid = prefab.GetComponent<BoxCollider>();
             Assert.IsTrue(solid.enabled && !solid.isTrigger);
-            Assert.AreEqual(LayerMask.NameToLayer("Items"), prefab.layer);
-            Assert.AreNotEqual(0, solid.includeLayers.value & LayerMask.GetMask("Characters"));
+            Assert.AreEqual(LayerMask.NameToLayer("Default"), prefab.layer, "characters collide with it, as with a locker");
+            Assert.IsTrue(prefab.GetComponent<Rigidbody>().isKinematic);
+            Assert.IsNull(prefab.GetComponent<SS3D.Systems.Inventory.Items.Item>(), "it is not an item");
         }
 
         [Test]

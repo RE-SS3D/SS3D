@@ -11,8 +11,10 @@ namespace SS3D.Data.Persistence
         /// 3: placed objects and items carry their authored <c>setup</c> (device settings, locks, container contents).
         /// Older saves need no migration: no setup entry means the prefab default.
         /// 4: tile chunks carry <c>floorPaint</c>, the colour of each floor square. Older saves have none: unpainted.
+        /// 5: the supply crate is a tile object. Older saves list it as an item and it is placed as furniture on load
+        /// (<c>ItemToFurnitureMigration</c>).
         /// </summary>
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

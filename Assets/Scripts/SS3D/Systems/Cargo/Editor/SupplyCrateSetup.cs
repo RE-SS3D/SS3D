@@ -1,12 +1,16 @@
 #if UNITY_EDITOR
 using System;
+using FishNet.Component.Transforming;
 using FishNet.Object;
+using FishNet.Observing;
 using SS3D.Data.AssetDatabases;
-using SS3D.Systems.Audio;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
+using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
 using DB = UnityEditor.AssetDatabase;
@@ -14,33 +18,32 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Cargo.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the supply crate item (cargo.md §5), run by <see cref="CargoContentPrefabRecipes"/>: the
+    /// Tier-B recipe for the supply crate (cargo.md §5), run by <see cref="CargoContentPrefabRecipes"/>: the
     /// one-tile crate, able to wear any <see cref="SupplyCrateStyle"/>. The meshes come from <c>Tools/export_cargo.py</c>
     /// (<c>Crates.fbx</c>: Eiko's crates, every style with its secure lid; the large models are exported too but not
-    /// used yet). The prefab is a copy of the wirecutters item, re-skinned and given a <see cref="SupplyCrate"/> with
-    /// every style's look, a <see cref="Draggable"/> (too heavy to lift, so it is dragged like the Syndicate bomb) and
-    /// a storage grid that sits behind the lid. The body is drawn by a child pivoted at its base, so it can squash and
-    /// stretch while the root's collider and rigidbody stay put. Registered as an item (Items database, map editor
-    /// item) so <c>ItemSubSystem.SpawnItemAtRest(id)</c> works. Idempotent.
+    /// used yet). The crate is furniture, as a locker is: a tile object with a solid box on a kinematic body, which
+    /// people and creatures walk into, and a <see cref="Draggable"/> that drags and shoves it. It takes the upper
+    /// furniture layer, so it stands on a cargo pad (<see cref="SupplyCrateSpawner"/>). A fresh prefab starts as a
+    /// copy of a vending machine stripped to a bare placed object. The body is drawn by a child pivoted at its base,
+    /// so it can squash and stretch while the root's collider stays put. Idempotent.
     /// </summary>
     public static class SupplyCrateSetup
     {
         public const string Name = "SupplyCrate";
         public const string PrefabPath = Folder + Name + ".prefab";
 
-        private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Objects/Crates/";
-        private const string Template = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Wirecutters.prefab";
+        private const string Folder = "Assets/Content/WorldObjects/Furniture/Storage/Crates/";
+        private const string Template = "Assets/Content/WorldObjects/Furniture/Machines/Vendors/VendorHotDrinks.prefab";
         private const string Art = "Assets/Art/Models/Furniture/Storage/";
         private const string Model = Art + "Crates.fbx";
         private const string MeshFolder = Art + "Crates/";
-        private const string MapItemFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage";
+        public const string TileAssetPath = "Assets/Content/Data/TileMap/Resources/Furniture/Storage/Crates/" + Name + ".asset";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/";
 
         // The fallback: a crate names its own style when examined (SupplyCrate.Describe).
         private const string Description = "A supply crate. Too heavy to pick up.";
 
-        // Keep in step with ItemSizeWeightTable ("Functional/Storage/Objects/Crates/SupplyCrate").
-        private const float Weight = 60f;
+        private const float Mass = 60f;
         private const string ModelSize = "Small";
 
         private sealed class Materials
@@ -78,9 +81,15 @@ namespace SS3D.Systems.Cargo.Editor
             try
             {
                 root.name = Name;
-                // Keeps the template's grip transform; drops every other child, so a rerun rebuilds Body, Lid and
-                // Storage. The box collider stays on the root; the mesh moves to the Body child.
-                ImportedItemPrefab.ReplaceVisual(root, plain.Body, bodyMaterials, "Attachment");
+                // A fresh copy keeps only what every placed object has.
+                if (!root.TryGetComponent(out SupplyCrate _))
+                {
+                    CargoRecipeKit.StripTo(root, nameof(NetworkObject), nameof(NetworkObserver), nameof(PlacedTileObject));
+                }
+
+                // Drops every child, so a rerun rebuilds Body, Lid and Storage. The box collider stays on the root;
+                // the mesh moves to the Body child.
+                ImportedItemPrefab.ReplaceVisual(root, plain.Body, bodyMaterials);
                 UnityEngine.Object.DestroyImmediate(root.GetComponent<MeshRenderer>());
                 UnityEngine.Object.DestroyImmediate(root.GetComponent<MeshFilter>());
                 Transform body = ImportedItemPrefab.EnsureMeshChild(root, "Body", plain.Body, bodyMaterials, Vector3.zero);
@@ -88,12 +97,8 @@ namespace SS3D.Systems.Cargo.Editor
                 Bounds bounds = plain.Body.bounds;
                 bounds.Encapsulate(new Bounds(plain.LidBase + plain.Lid.bounds.center, plain.Lid.bounds.size));
                 BoxCollider box = root.GetComponent<BoxCollider>();
-                box.includeLayers |= LayerMask.GetMask("Characters");
                 box.center = bounds.center;
                 box.size = bounds.size;
-                Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
-                grip.localPosition = bounds.center;
-                grip.localRotation = Quaternion.identity;
 
                 Transform lid = new GameObject("Lid").transform;
                 lid.SetParent(body, false);
@@ -122,8 +127,7 @@ namespace SS3D.Systems.Cargo.Editor
                 packing.gameObject.SetActive(false);
 
                 AttachedContainer storage = BuildStorage(root);
-                ImportedItemPrefab.SetItem(root, reference, "Supply Crate", Weight, grip, Vector3.zero, false, null);
-                ConfigureItem(root);
+                ConfigureFurniture(root, reference);
                 ConfigureCrate(root, storage, body.GetComponent<MeshFilter>(), lid, lidFilter, lidRenderer, looks, materials);
                 // The packing slip is taped outside, on the body's front face (SupplyCrate keeps it there per style),
                 // so it can be torn off a closed or locked crate (Documents/architecture/systems/cargo.md).
@@ -145,12 +149,9 @@ namespace SS3D.Systems.Cargo.Editor
                 logSo.FindProperty("_deviceId").stringValue = Name;
                 logSo.ApplyModifiedPropertiesWithoutUndo();
 
-                SerializedObject noisy = new(root.GetComponent<NoisyCollision>());
-                noisy.FindProperty("_material").enumValueIndex = (int)ItemCollisionMaterial.HeavyMetal;
-                noisy.ApplyModifiedPropertiesWithoutUndo();
-
                 ImportedItemPrefab.WireExamine(root, "items.storage.supply_crate", ExamineFolder + Name + ".asset", "Supply Crate", Description);
 
+                SetLayer(root.transform, LayerMask.NameToLayer("Default"));
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally
@@ -158,7 +159,7 @@ namespace SS3D.Systems.Cargo.Editor
                 PrefabUtility.UnloadPrefabContents(root);
             }
 
-            ImportedItemPrefab.Register(reference, PrefabPath, Name, MapItemFolder);
+            ConfigureTile(CargoRecipeKit.EnsureTileObject(TileAssetPath, reference, TileLayer.FurnitureTop, 0f));
             DB.SaveAssets();
             return reference;
         }
@@ -291,16 +292,49 @@ namespace SS3D.Systems.Cargo.Editor
         }
 
         /// <summary>Huge and too heavy to lift; dragged like the Syndicate bomb.</summary>
-        private static void ConfigureItem(GameObject root)
+        /// <summary>A locker's body without the locker: solid, moved by drags and shoves, never by physics.</summary>
+        private static void ConfigureFurniture(GameObject root, ObjectAssetReference reference)
         {
-            SerializedObject item = new(root.GetComponent<Item>());
-            item.FindProperty("_sizeClass").enumValueIndex = (int)SizeClass.Huge;
-            item.FindProperty("_tooHeavyToLift").boolValue = true;
-            item.ApplyModifiedPropertiesWithoutUndo();
-            root.GetComponent<Rigidbody>().mass = Weight;
-            if (!root.TryGetComponent(out Draggable _))
+            root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            SerializedObject placed = new(root.GetComponent<PlacedTileObject>());
+            placed.FindProperty("_asset").objectReferenceValue = reference;
+            placed.ApplyModifiedPropertiesWithoutUndo();
+
+            Rigidbody body = Ensure<Rigidbody>(root);
+            body.isKinematic = true;
+            body.mass = Mass;
+
+            SerializedObject sync = new(Ensure<NetworkTransform>(root));
+            sync.FindProperty("_clientAuthoritative").boolValue = false;
+            sync.ApplyModifiedPropertiesWithoutUndo();
+
+            Ensure<Selectable>(root);
+            Ensure<Draggable>(root);
+            Ensure<DragTileFollower>(root);
+        }
+
+        private static void ConfigureTile(TileObjectSo tile)
+        {
+            tile.freeRotation = true;
+            // Nothing damaged it as an item either; a damageable one would have to spill its contents (LockerSpill).
+            tile.structuralDamageEnabled = false;
+            tile.indestructible = true;
+            tile.airtight = false;
+            tile.blocksVision = false;
+            tile.blocksWalkers = true;
+            EditorUtility.SetDirty(tile);
+        }
+
+        private static T Ensure<T>(GameObject root)
+            where T : Component =>
+            root.TryGetComponent(out T component) ? component : root.AddComponent<T>();
+
+        private static void SetLayer(Transform node, int layer)
+        {
+            node.gameObject.layer = layer;
+            foreach (Transform child in node)
             {
-                root.AddComponent<Draggable>();
+                SetLayer(child, layer);
             }
         }
 
