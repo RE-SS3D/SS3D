@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/StructuralDamage/ (plus integrity stage, occupancy and blast VFX Rpc hooks in Systems/Tile/, mapped by [tile](tile.md))
 > Entry points: StructuralDamageSubSystem, StructuralDamageService, BlastResolutionService, BlastVfxPresenter, StructuralIntegrityPresenter, HurtStructureCommand, BlastCommand
 > Status: partial
-> Verified: db619de3b — 2026-12-15
+> Verified: 0c1490747 — 2026-12-16
 
 # Structural destruction
 
@@ -73,7 +73,7 @@ Blast floors and the hull beneath them now take independent accumulated damage: 
 
 - Wall-mounted machines that break rather than clear (the APC): add `BreakableDevice`; breaking it sparks (`Sparks`, can light plasma) unless `_sparksOnBreak` is off, as on gas canisters (/tg/ `canister_break()` doesn't spark). Ranged and melee find it by its collider (`BreakableDeviceResolver`) before the wall behind; `StructuralDamageService` passes blast force to the wall mounts on each tile it hits, before the wall itself (a destroyed wall still takes its mounts with it). Blasts also reach a `BreakableDevice` standing on `FurnitureBase` (gas canisters); `StructuralIntegrityPrefabSetup` skips furniture that carries its own. After resolving, a blast exposes every tile it reached to 1000 K (`ExposeBlastHeat`, /tg/ floor `ex_act`), which lights any plasma there.
 - Furniture code that needs to know a device is broken reads `IBreakable` (`Systems/Furniture/`), which `BreakableDevice` implements: depending on StructuralDamage from there would be a cycle.
-- React to individual hits on a device: subscribe to `BreakableDevice.OnServerHitLanded` (`BreakableDeviceHit`: landed force, source, kind, world point and normal). Set `_ownerDescribesDamage` when the owner writes its own damage examine. `CanisterDamageLink` turns hits into canister holes and the break into a burst.
+- React to individual hits on a device: subscribe to `BreakableDevice.OnServerHitLanded` (`BreakableDeviceHit`: landed force, source, kind, world point and normal). Set `_ownerDescribesDamage` when the owner writes its own damage examine. `CanisterDamageLink` turns hits into canister holes, overpressure and fire into wear, and the break into a burst. `Thermal` damage is per-tick wear: it plays no hit sound or impact until it breaks the device.
 
 - Every FurnitureBase object takes damage unless its `TileObjectSo.indestructible` is set (the nuke cart). `StructuralIntegrityPrefabSetup` sets `structuralDamageEnabled` on every such asset under `Resources/Furniture` and adds the presenter to its prefab (found through `PrefabAsset`); it swaps in `StructuralIntegrityExaminable` only over a plain `SimpleExaminable`, so tanks keep their contents examine and the unselectable cargo pad stays unselectable. Metal-casing overlay and torn-metal text follow `StructuralMaterials.Resolve` (`IsMetalFurniture`); wood furniture (plants, wooden frame, poker table) uses the tint fallback. Tables use their generic/specific material.
 - **Every tile object is damageable or marked `indestructible`:** AssetAudit `TileObjectDamageAuditTests` checks it. Pipes, cables, disposals and wall mounts without a `BreakableDevice` are on its `KnownUndamageable` ratchet until damage reaches their layers; delete entries as they do, never add one.

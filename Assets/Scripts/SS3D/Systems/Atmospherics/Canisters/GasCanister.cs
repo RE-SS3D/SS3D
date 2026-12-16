@@ -17,7 +17,8 @@ namespace SS3D.Systems.Atmospherics.Canisters
     /// <summary>
     /// A portable gas canister or large gas tank (gas-canisters.plan.md, /tg/ <c>canister.dm</c>). The server owns its
     /// gas; each atmos tick an open valve releases into the tile up to the release pressure, and a damaged casing leaks
-    /// as /tg/'s <c>gas_leaker</c> does, out of the holes rounds punched in it. When its casing
+    /// as /tg/'s <c>gas_leaker</c> does, out of the holes rounds punched in it. Its gas warms with the room, and too much
+    /// pressure or a hot fire wears the casing (<see cref="CanisterStress"/>), creaking. When its casing
     /// breaks the canister bursts and dumps the rest. Clients see the pressure, the flows and the holes, never the moles.
     /// </summary>
     [RequireComponent(typeof(PlacedTileObject))]
@@ -32,6 +33,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private const float BurstVolume = 1f;
         private const float BurstMinRange = 2f;
         private const float BurstMaxRange = 25f;
+        private const float PopVolume = 0.8f;
+        private const float GroanVolume = 0.7f;
+        private const float GroanSeconds = 6f;
+        private const float StrainMinRange = 1.5f;
+        private const float StrainMaxRange = 18f;
 
         [SerializeField]
         [Tooltip("Gas volume; 2.5 is one tile. /tg/ canister 2000 L = 2, large tank 2500 L = 2.5.")]
@@ -52,6 +58,10 @@ namespace SS3D.Systems.Atmospherics.Canisters
         [SerializeField]
         [Tooltip("/tg/ integrity_failure, where it bursts: canister 0.4, large tank 0.2.")]
         private float _failureIntegrity = CanisterRelease.CanisterFailureIntegrity;
+
+        [SerializeField]
+        [Tooltip("Pressure a whole casing holds without wear (CanisterStress); damage lowers it.")]
+        private float _pressureLimitKpa = CanisterStress.CanisterLimitKpa;
 
         [SerializeField]
         [Tooltip("Where the valve releases, pointing out along its blue axis.")]
@@ -80,7 +90,12 @@ namespace SS3D.Systems.Atmospherics.Canisters
         /// <summary>Below the dented fraction, for the examine line; the casing's own integrity stays server-side.</summary>
         private readonly SyncVar<bool> _dented = new();
 
+        /// <summary>Over its limit, for the examine line.</summary>
+        private readonly SyncVar<bool> _straining = new();
+
         private float _casingIntegrity = 1f;
+        private float _nextPop;
+        private float _nextGroan;
 
         private readonly SyncList<CanisterHole> _holes = new();
 
@@ -88,6 +103,12 @@ namespace SS3D.Systems.Atmospherics.Canisters
         private PlacedTileObject _tileObject;
         private bool _registered;
         private bool _dumpPending;
+
+        /// <summary>Server: pressure or fire wore away this share (0–1) of the whole casing; <c>CanisterDamageLink</c> applies it.</summary>
+        public event Action<float> OnServerStress;
+
+        /// <summary>Server: the casing burst.</summary>
+        public event Action OnServerBurst;
 
         public bool IsValveOpen => _valveOpen.Value;
 
@@ -103,6 +124,12 @@ namespace SS3D.Systems.Atmospherics.Canisters
         public float LeakFlow => _leakFlow.Value / 255f;
 
         public bool IsBurst => _burst.Value;
+
+        /// <summary>Synced: the gas inside is over what the casing can hold.</summary>
+        public bool IsStraining => _straining.Value;
+
+        /// <summary>Server: the pressure the casing can hold now, less the more it's worn.</summary>
+        public float ServerLimitKpa => CanisterStress.LimitKpa(_pressureLimitKpa, _casingIntegrity);
 
         /// <summary>The gas it holds most of (an <see cref="AtmosConstants"/> gas id), or <see cref="NoGas"/>.</summary>
         public byte Gas => _gas.Value;
@@ -245,7 +272,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
                 return;
 
             TileCoord coord = Coord;
-            if (!turfSimulation.TryGetCellTemperature(coord, out _))
+            if (!turfSimulation.TryGetCellTemperature(coord, out float airKelvin))
                 return;
 
             ServerRoomPressureKpa = turfSimulation.GetCellPressure(coord);
@@ -262,6 +289,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
                 return;
             }
+
+            TradeHeat(cells, coord, airKelvin, deltaTime);
+            Strain(airKelvin, deltaTime);
+            if (_burst.Value)
+                return;
 
             float valveMoles = 0f;
             if (_valveOpen.Value)
@@ -299,6 +331,11 @@ namespace SS3D.Systems.Atmospherics.Canisters
             {
                 sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.ValveOpen,
                     ExamineCanisterKeys.ValveOpenFallback, Mathf.RoundToInt(_releaseKpa.Value))));
+            }
+
+            if (_straining.Value)
+            {
+                sections.Add(new ExamineSection(ExamineText.Get(ExamineCanisterKeys.Straining, ExamineCanisterKeys.StrainingFallback)));
             }
 
             if (_leakFlow.Value > 0)
@@ -367,6 +404,63 @@ namespace SS3D.Systems.Atmospherics.Canisters
             return taken;
         }
 
+        // On a port the line's gas sets the temperature, and an empty canister has none.
+        private void TradeHeat(AtmosLedgerSite cells, TileCoord coord, float airKelvin, float deltaTime)
+        {
+            if (_contents.Pooled || Mathf.Abs(airKelvin - _contents.Temperature) < CanisterStress.SleepKelvin
+                || !_contents.TryJoin(cells, out MatterSite canister))
+            {
+                return;
+            }
+
+            AtmosHolderHeat.Trade(cells, canister, coord, CanisterStress.ConductionRate, deltaTime);
+        }
+
+        // Wears the casing while it is over its limit or stands in a fire, with a warning to the ear.
+        private void Strain(float airKelvin, float deltaTime)
+        {
+            float pressure = _contents.PressureKpa;
+            float limit = ServerLimitKpa;
+            bool over = pressure > limit;
+            if (_straining.Value != over)
+                _straining.Value = over;
+
+            // They run down while it holds too, so one hovering at its limit doesn't rattle.
+            _nextPop -= deltaTime;
+            _nextGroan -= deltaTime;
+            float wear = CanisterStress.WearPerSecond(pressure, limit, airKelvin);
+            if (wear <= 0f)
+                return;
+
+            PlayStrain();
+            OnServerStress?.Invoke(wear * deltaTime);
+        }
+
+        // Pops quicken with the wear; a groan runs under them.
+        private void PlayStrain()
+        {
+            if (_nextGroan <= 0f)
+            {
+                _nextGroan = GroanSeconds;
+                PlaySound(CanisterAudioTrackIds.Groans, GroanVolume, StrainMinRange, StrainMaxRange);
+            }
+
+            if (_nextPop <= 0f)
+            {
+                _nextPop = CanisterStress.CreakSeconds(_casingIntegrity);
+                PlaySound(CanisterAudioTrackIds.Pops, PopVolume, StrainMinRange, StrainMaxRange);
+            }
+        }
+
+        private void PlaySound(string[] clips, float volume, float minRange, float maxRange)
+        {
+            if (NetworkObject == null || !NetworkObject.IsSpawned || !SubSystems.TryGet(out AudioSubSystem audio))
+                return;
+
+            audio.PlayAudioSource(AudioType.Sfx, clips[UnityEngine.Random.Range(0, clips.Length)], transform.position + Vector3.up * 0.6f,
+                null, false, volume, UnityEngine.Random.Range(0.92f, 1.08f), minRange, maxRange);
+        }
+
         private void SetFlows(float valveMolesPerSecond, float leakMolesPerSecond)
         {
             byte valve = ToLevel(valveMolesPerSecond);
@@ -433,11 +527,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
             _leakFlow.Value = 0;
             _dumpPending = true;
             _pressureKpa.Value = 0f;
-            if (NetworkObject != null && NetworkObject.IsSpawned && SubSystems.TryGet(out AudioSubSystem audio))
-            {
-                audio.PlayAudioSource(AudioType.Sfx, CanisterAudioTrackIds.Burst, transform.position + Vector3.up * 0.6f, null,
-                    false, BurstVolume, UnityEngine.Random.Range(0.92f, 1.08f), BurstMinRange, BurstMaxRange);
-            }
+            _straining.Value = false;
+            PlaySound(new[] { CanisterAudioTrackIds.Burst }, BurstVolume, BurstMinRange, BurstMaxRange);
+            OnServerBurst?.Invoke();
         }
 
         // Same guard as BreakableDevice: never write SyncVars on a pure client, but allow EditMode / unspawned.

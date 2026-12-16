@@ -356,6 +356,7 @@ namespace EditorTests.Atmospherics
                 ValveOpen = false,
                 ReleasePressureKpa = 250f,
                 TankPressureKpa = 0f,
+                LimitKpa = 7500f,
                 RoomPressureKpa = 180f,
                 Holes = 3,
                 Contents = string.Empty,
@@ -377,6 +378,12 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual("BURST", model.StatusBadgeText);
             Assert.AreEqual("Empty", model.ContentsText);
             Assert.AreEqual("250 kPa", model.ReleaseValueText);
+
+            read.Scenario = (byte)CanisterScenario.Straining;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.IsFalse(model.ControlsLocked, "opening the valve is the way out");
+            Assert.AreEqual(StatusTone.Danger, model.StatusTone);
+            StringAssert.Contains("7500", model.TankLabel, "the panel names what the casing holds now");
         }
 
         [Test]

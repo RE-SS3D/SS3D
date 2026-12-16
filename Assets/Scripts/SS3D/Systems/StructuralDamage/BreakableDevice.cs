@@ -140,7 +140,9 @@ namespace SS3D.Systems.StructuralDamage
                 OnBrokenChanged?.Invoke(true);
             }
 
-            if (NetworkObject != null && NetworkObject.IsSpawned)
+            // Heat and overpressure wear it every tick: that is no hit to hear or see until it gives way.
+            bool isSilentWear = source == StructuralDamageSource.Thermal && !broke;
+            if (!isSilentWear && NetworkObject != null && NetworkObject.IsSpawned)
             {
                 Vector3 at = normal.sqrMagnitude > 0.0001f ? point : transform.position + (Vector3.up * 0.5f);
                 Vector3 facing = normal.sqrMagnitude > 0.0001f ? normal : transform.forward;

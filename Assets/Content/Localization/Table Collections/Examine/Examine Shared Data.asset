@@ -3953,6 +3953,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 309894440829558784
     m_Key: structures.pipes.heat_exchange_junction.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Key: examine.liquid.splash
     m_Metadata:
@@ -4667,6 +4669,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310400172367974400
     m_Key: furniture.machines.cargo_pad.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 310436692237557760
     m_Key: items.weapons.shotgunshellspent.name
     m_Metadata:
@@ -4697,6 +4701,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310437062737207296
     m_Key: examine.weapon.broken_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310944777208307712
+    m_Key: examine.canister.straining
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -4083,6 +4083,8 @@ MonoBehaviour:
   - m_Id: 309894440829558784
     m_Localized: 'Joins a heat-exchange run to an insulated pipe: the flat end takes
       the heat-exchange pipe.'
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Localized: There's a splash of {0} on it.
     m_Metadata:
@@ -4807,6 +4809,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310400172367974400
     m_Localized: A heavy receiving pad for station cargo deliveries.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310436692237557760
     m_Localized: Spent shotgun shell
     m_Metadata:
@@ -4841,6 +4845,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310437062737207296
     m_Localized: Broken <k=warn>open</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310944777208307712
+    m_Localized: The casing is <k=danger>groaning</k> under the pressure.
     m_Metadata:
       m_Items: []
   references:

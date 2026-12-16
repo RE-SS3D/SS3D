@@ -69,7 +69,7 @@ namespace SS3D.Systems.Furniture
 
             if (fastened)
             {
-                if (GetComponent<Draggable>().Dragged || !TryFindPort(map, out AtmosConnectorPort port) || !port.ServerAttach(contents))
+                if (GetComponent<GasCanister>().IsBurst || GetComponent<Draggable>().Dragged || !TryFindPort(map, out AtmosConnectorPort port) || !port.ServerAttach(contents))
                     return false;
 
                 _port = port;
@@ -83,8 +83,15 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            GetComponent<GasCanister>().OnServerBurst += HandleBurst;
+        }
+
         public override void OnStopServer()
         {
+            GetComponent<GasCanister>().OnServerBurst -= HandleBurst;
             Release();
             base.OnStopServer();
         }
@@ -99,6 +106,9 @@ namespace SS3D.Systems.Furniture
 
             ServerSetFastened(Map, setup.fastened);
         }
+
+        // /tg/ canister_break() disconnects it; left on, the open shell would keep taking the line's gas.
+        private void HandleBurst() => ServerSetFastened(Map, false);
 
         private void Release()
         {
@@ -147,7 +157,7 @@ namespace SS3D.Systems.Furniture
                 if (HasStarted && _fastening == _fastener.Fastened)
                     return false;
 
-                return _fastener.Fastened || _fastener.TryFindPort(Map, out _);
+                return _fastener.Fastened || (!_fastener.GetComponent<GasCanister>().IsBurst && _fastener.TryFindPort(Map, out _));
             }
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

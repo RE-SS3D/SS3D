@@ -91,6 +91,7 @@ namespace SS3D.UI.MachineInterface
             float total = contents != null ? contents.TotalMoles : 0f;
             CanisterScenario scenario = canister == null ? CanisterScenario.Empty
                 : canister.IsBurst ? CanisterScenario.Burst
+                : canister.IsStraining ? CanisterScenario.Straining
                 : canister.LeakFlow > 0f ? CanisterScenario.Leaking
                 : total <= 0.01f ? CanisterScenario.Empty
                 : canister.ValveFlow > 0f ? CanisterScenario.Releasing
@@ -126,6 +127,7 @@ namespace SS3D.UI.MachineInterface
                 ValveOpen = canister != null && canister.IsValveOpen,
                 ReleasePressureKpa = canister != null ? canister.ReleasePressureKpa : CanisterRelease.DefaultReleaseKpa,
                 TankPressureKpa = canister != null && contents != null ? contents.PressureKpa : 0f,
+                LimitKpa = canister != null ? canister.ServerLimitKpa : 0f,
                 RoomPressureKpa = canister != null ? canister.ServerRoomPressureKpa : 0f,
                 ReleaseFlow = canister != null ? canister.ValveFlow : 0f,
                 LeakFlow = canister != null ? canister.LeakFlow : 0f,

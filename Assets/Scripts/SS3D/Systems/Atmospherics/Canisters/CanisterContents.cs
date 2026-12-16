@@ -34,6 +34,9 @@ namespace SS3D.Systems.Atmospherics.Canisters
 
         public int LedgerSlot { get; set; } = -1;
 
+        /// <summary>Fastened to a connector port: its gas and heat belong to the line (<see cref="AtmosConnectorPort"/>).</summary>
+        public bool Pooled { get; set; }
+
         public float TotalMoles => AtmosPipeThermo.GetTotalMoles(Moles, Moles.Length);
 
         public float PressureKpa => AtmosPipeThermo.GetPressure(Moles, Temperature, Volume, Moles.Length);

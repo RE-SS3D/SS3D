@@ -5,9 +5,11 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -321,6 +323,41 @@ namespace SS3D.Tests
 
             Assert.IsTrue(tankLeak.IsRuptured && tankContainer.IsEmpty,
                 "shooting a fuel tank directly still detonates it cleanly");
+        }
+
+        // Guards: a full canister standing in hot air warms through the live atmos tick, strains, wears its casing until it bursts into its tile, and a burst canister lets go of its connector port (GasCanister, CanisterStress, CanisterDamageLink, CanisterPortFastener) · Not cheaper because: the stress rides the registered turf device, the damage bridge and the fastener's server-start hook on spawned prefabs
+        [UnityTest]
+        public IEnumerator FullCanister_InAHotRoom_StrainsThenBursts_AndABurstOneLeavesItsPort()
+        {
+            ChangesRoom = true;
+            MakeCritical(Body);
+            Vector3 at = new(1f, 0f, 1f);
+            Place("AtmosConnectorPort", at, Direction.North);
+            GasCanister canister = Place("CanisterNitrogen", at, Direction.North).GetComponent<GasCanister>();
+            CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
+            yield return Hold(0.25f);
+            TileCoord tile = Tiles.QueryService.WorldToTile(at, Atmos.Simulation.MapId);
+            // Most of the way there already: the last stretch is the room's.
+            canister.Contents.Temperature = 600f;
+
+            bool strained = false;
+            float since = Time.time;
+            while (!canister.IsBurst)
+            {
+                Assert.Less(Time.time - since, 60f, $"it bursts ({canister.Contents.Temperature:F0} K, {canister.Contents.PressureKpa:F0} of {canister.ServerLimitKpa:F0} kPa)");
+                Atmos.LedgerSite.SetKelvinNow(tile, 1200f, MatterAccount.Admin);
+                if (canister.IsStraining && !strained)
+                {
+                    strained = true;
+                    Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, true), "it fastens to the port under it");
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(strained, "it strains before it bursts");
+            Assert.IsFalse(fastener.Fastened, "/tg/: a burst canister is off its port");
+            yield return WaitFor(() => canister.Contents.TotalMoles < 0.01f, "everything left goes into the room", 2f);
         }
 
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;

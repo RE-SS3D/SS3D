@@ -635,6 +635,36 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c81
+    m_Address: CasingGroan1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c82
+    m_Address: CasingGroan2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c83
+    m_Address: CasingGroan3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c91
+    m_Address: CasingPop1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c92
+    m_Address: CasingPop2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c0f5a1e9b6d4f0c8a3e2d1b5f6a7c93
+    m_Address: CasingPop3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d8f7f4005a7408dac34329b02c5c252
     m_Address: LaserFire
     m_ReadOnly: 0

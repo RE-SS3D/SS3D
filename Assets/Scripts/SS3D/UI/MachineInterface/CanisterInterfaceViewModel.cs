@@ -7,6 +7,7 @@ namespace SS3D.UI.MachineInterface
         Leaking = 2,
         Empty = 3,
         Burst = 4,
+        Straining = 5,
     }
 
     public sealed class CanisterInterfaceViewModel : IMachineInterfaceViewModel
@@ -34,6 +35,9 @@ namespace SS3D.UI.MachineInterface
         public string StatusSubline { get; set; } = "Valve shut — nothing escaping.";
 
         public StatusTone StatusTone { get; set; } = StatusTone.Neutral;
+
+        /// <summary>Names the tank reading and what its casing can hold.</summary>
+        public string TankLabel { get; set; } = "Tank";
 
         public string TankPressureText { get; set; } = "4559.6 kPa";
 

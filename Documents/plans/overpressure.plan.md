@@ -4,13 +4,13 @@ overview: Canisters and pipes strain audibly when their gas gets too hot or too 
 todos:
   - id: canister-limits
     content: "PR 1: canister pressure limit, fire damage to the casing, and gas that warms up with the room, all through the existing casing damage, leak and burst"
-    status: pending
+    status: completed
   - id: canister-warning
     content: "PR 1: creaking sound, examine line and panel limit while a canister is over its limit"
-    status: pending
+    status: completed
   - id: canister-checks
-    content: "PR 1: EditMode tests, one PlayMode scenario, design and system-map sync, owner hand test"
-    status: pending
+    content: "PR 1: EditMode tests, one PlayMode scenario, design and system-map sync done; owner hand test left"
+    status: in_progress
   - id: pipe-strain
     content: "PR 2: pipe rating, strain per line, weighted pick of the segment that will fail, recovery when the pressure drops"
     status: pending
@@ -53,6 +53,7 @@ Two PRs to `develop`. PR 1 is stacked on RE-SS3D/SS3D#1790, which changes the sa
 3. **Which pipe fails:** random, with heat-exchange pipes more likely.
 4. **Under the floor:** the gas reaches the room above, and the floor tile is destroyed.
 5. **Art:** use the broken-pipe models the art repo has.
+6. **Damage lowers the limit:** a canister's worn casing holds less pressure. It falls to half at the breaking point (5,000 kPa; 23,000 for a large tank), so a full canister at room temperature (4,560 kPa) still holds and the twelfth rifle round still bursts it. The half is ours to tune (`CanisterStress.WornLimitShare`).
 
 ## References
 
@@ -85,9 +86,9 @@ So no pump or heater bursts a line starting from 20 °C, even used together. It 
 
 - **Rules** go in a pure `CanisterStress` next to `CanisterRelease`, EditMode-tested: wear per second from pressure over the limit, and from air temperature above 1,273 K. Each canister prefab carries its limit: 10,000 kPa, large tanks 46,000 kPa.
 - **Wear rate:** new to burst takes 18 s at the limit, as a share of the integrity band between full and burst, so canisters and large tanks share one rule. (/tg/'s large tank wears far slower, 0.1 a tick. One rule is simpler to learn.) Higher overpressure wears faster, up to /tg/'s 10×.
-- **Warming:** each tick the canister trades heat with its tile's air through `MatterLedger.HeatNow`, as the handheld tank does. Start at 0.02 per second: in a 1,500 K room a full canister passes its limit in about 17 s. No air, no exchange. A burst canister, or one fastened to a port (its gas belongs to the line), doesn't exchange.
+- **Warming:** each tick the canister trades heat with its tile's air through `MatterLedger.HeatNow`, as the handheld tank does. The rate is 0.02 per second. A full canister holds as much heat as a large room, so the room cools as it warms: measured, it bursts 46–59 s into a 1,500 K room and 8–11 s into a plasma fire. No air, no exchange. A burst canister, or one fastened to a port (its gas belongs to the line), doesn't exchange.
 - **Damage path:** `GasCanister` raises a server stress event and `CanisterDamageLink` applies it to the `BreakableDevice` as thermal damage, the way `GasTankDamageLink` does. Atmospherics must not reference StructuralDamage (`SystemsFolderCycleTests`). Leak and burst then follow from the casing as they do now.
-- **Fastened canisters** share the line's pressure. The pipe rating is lower, so the line gives way first.
+- **Fastened canisters** share the line's pressure. The pipe rating is lower, so the line gives way first, unless the canister is worn. A canister that bursts comes off its port, as /tg/'s does; before, it stayed on and took the line's gas.
 - **Warning:** a creak that repeats faster as the casing wears, an examine line ("The casing is groaning under the pressure."), and the limit on the panel next to the tank pressure.
 
 ## PR 2: pipes
@@ -131,7 +132,7 @@ So no pump or heater bursts a line starting from 20 °C, even used together. It 
 
 - **The supermatter loop.** A healthy engine must never strain its loop. `SupermatterBalanceTests` gets an assertion that the 1,500 MeV reference engine stays under the rating, and that a loop left without cooling passes it. If the second doesn't happen, the rating or the loop's fill is wrong and it comes back to the owner.
 - **Matter ledger.** All gas and heat moves through `TransferNow`/`HeatNow`. The new tests also check that nothing is lost across a rupture (`MatterAudit`).
-- **Chain reactions.** A fire in a canister store now bursts canisters one after another. That is intended, but measure the server tick with ten plasma canisters in one room.
+- **Chain reactions.** A fire in a canister store now bursts canisters one after another. That is intended. Measured with ten plasma canisters in a burning 9×9 room (EditMode): they all burst within 18 s, the air tick stays at 0.3 ms, the worst tick of the canisters is 4 ms, and idle ones cost nothing.
 
 ## Verification
 
