@@ -220,6 +220,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 - **Pilot assembly stays reference-free:** adding `SS3D.Core`/`SS3D.Systems` to `SS3D.Editor.Automation.asmdef` turns on the project's Roslynator rules as errors for the whole pilot (≈25 RCS errors in `LobbyUiPilot.cs`). Reach runtime state through Unity APIs (`Resources.Load`, the pilot's output files) or reflection, as the Sound-tab settings checks do.
 - **Players persist offline:** `PlayerSubSystem.GetPlayer(ckey)` still returns a disconnected player. Use the online count or the connection, not a null record, to detect a remote leaving.
 - **Unloading the station is server-only and after despawn:** `UnloadStation` runs in `StopRound` after `RoundState = Stopped`, whose SyncVar callback already despawned players. Map editor sessions close themselves once the round leaves `Ongoing` ([tile](tile.md)), so no editor camera is left over a cleared map.
+- **`NullReferenceException` in `RoundSubSystem.get_Settings` after leaving Play Mode:** Unity can destroy the `NetworkManager` before the hub, and then `OnStopServer` never runs. The auto-start loop's token is linked to `destroyCancellationToken`, so the loop dies with the subsystem too.
 
 ## Tests
 
