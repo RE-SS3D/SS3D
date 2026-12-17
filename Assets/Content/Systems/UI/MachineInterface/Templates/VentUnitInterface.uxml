@@ -12,6 +12,7 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PressureFlowReadout.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/AtmosIdReaderRow.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/CompactFilterToggle.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/NumericStepper.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
@@ -71,8 +72,15 @@
                                 <ui:Label text="Room target pressure" class="vent-target-title font-body" />
                                 <ui:Label name="target-gated-hint" class="vent-gated-hint font-terminal" text="" />
                             </ui:VisualElement>
-                            <ss3d:NumericStepper name="target-stepper" value-text="101 kPa" />
+                            <ss3d:NumericStepper name="target-stepper" typed="true" value-text="101 kPa" />
+                            <ui:Label text="Pipe minimum pressure" class="vent-target-title vent-line-title font-body" />
+                            <ss3d:NumericStepper name="line-stepper" typed="true" value-text="0 kPa" />
                         </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="vent-check-row">
+                        <ui:Label text="CHECKS PRESSURE OF" class="vent-check-title font-titling" />
+                        <ss3d:CompactFilterToggle name="check-room" filter-label="Room" is-on="true" />
+                        <ss3d:CompactFilterToggle name="check-line" filter-label="Pipe" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

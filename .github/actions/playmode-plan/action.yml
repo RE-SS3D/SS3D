@@ -1,7 +1,8 @@
 name: 'PlayMode plan'
 description: >-
-  Decide how much PlayMode a PR runs (none, selected fixtures or all) with Tools/ci/playmode_plan.py, costing
-  fixtures from the latest nightly. The caller checks out develop's Tools/ci and Assets (scripts and .meta files)
+  Decide which PlayMode fixtures a PR runs (none, its declared or rule-chosen fixtures within the cap, or over
+  budget / unknown when its **PlayMode:** line can't run) with Tools/ci/playmode_plan.py, costing fixtures from
+  the latest nightly. The caller checks out develop's Tools/ci and Assets (scripts and .meta files)
   first, never the PR's code: this also plans fork PRs.
 inputs:
   pr:
@@ -15,7 +16,7 @@ inputs:
     required: true
 outputs:
   tier:
-    description: 'none, selected or full'
+    description: 'none, selected, over or unknown'
     value: ${{ steps.plan.outputs.tier }}
   filter:
     description: 'Unity -testFilter regex for selected; empty otherwise'
@@ -57,4 +58,15 @@ runs:
         SUMMARY: ${{ steps.plan.outputs.summary }}
       run: |
         gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=PlayMode \
+          -f description="${SUMMARY:0:140}" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+    - name: Report a declaration that can't run on the PR head
+      # Over the cap or naming a fixture develop lacks: nothing runs until the PR description is fixed.
+      if: steps.plan.outputs.tier == 'over' || steps.plan.outputs.tier == 'unknown'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SHA: ${{ inputs.head-sha }}
+        SUMMARY: ${{ steps.plan.outputs.summary }}
+      run: |
+        gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=failure -f context=PlayMode \
           -f description="${SUMMARY:0:140}" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null

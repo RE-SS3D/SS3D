@@ -135,6 +135,7 @@ namespace SS3D.Data.Generated
         public const string FloorTileWood = "edfdfa7aba0ad7fcfbb7bc5d0acadc5a";
         public const string FuelTank = "852d57bdb0508494fb6047f36e813c69";
         public const string GasPump = "cb3c5f7550674ca4895c24c93c9a7eb4";
+        public const string GasSensor = "3a780204e62714d5ba6e8f101b189b58";
         public const string Gauze = "0457ff6928c09cf5fb2f211be2dd4360";
         public const string GeigerCounter = "088b3303fd54c28709c60e9f3e79a273";
         public const string GeneticsAirlock = "9cdf15c03c5be96bd9cad80217e28dbb";

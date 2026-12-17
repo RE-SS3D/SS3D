@@ -51,6 +51,10 @@ namespace SS3D.UI.MachineInterface
 
         public byte ActiveMode;
 
+        public bool WarnsOnUnsafeAir;
+
+        public bool ReadsSensor;
+
         public string SelectedDeviceId;
 
         public List<AirAlarmDeviceSnapshot> ConnectedDevices;

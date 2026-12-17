@@ -37,5 +37,9 @@ namespace SS3D.UI.MachineInterface
         public bool FilterCo2;
 
         public bool FilterToxins;
+
+        public bool Siphons;
+
+        public bool Wide;
     }
 }

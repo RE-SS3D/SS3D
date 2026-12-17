@@ -6,7 +6,8 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.Disposal
@@ -14,8 +15,6 @@ namespace SS3D.Systems.Furniture.Disposal
     /// <summary>A multitool on an outlet steps its throw distance (/tg/ <c>outlet/multitool_act</c>).</summary>
     public sealed class DisposalOutletAdjustInteraction : IInteraction
     {
-        private const string Tool = "Multitool";
-
         private readonly DisposalOutlet _outlet;
 
         public DisposalOutletAdjustInteraction(DisposalOutlet outlet)
@@ -30,9 +29,16 @@ namespace SS3D.Systems.Furniture.Disposal
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
-        public bool CanInteract(InteractionEvent interactionEvent) =>
-            _outlet != null && InteractionExtensions.RangeCheck(interactionEvent)
-            && AssemblyToolCheck.ResolveAssetName(AssemblyToolCheck.GetHeldItem(interactionEvent)) == Tool;
+        public bool CanInteract(InteractionEvent interactionEvent)
+        {
+            if (_outlet == null || !InteractionExtensions.RangeCheck(interactionEvent))
+            {
+                return false;
+            }
+
+            Item held = HeldItems.GetHeldItem(interactionEvent);
+            return held != null && held.Asset != null && held.Asset.Id == Items.Multitool;
+        }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {

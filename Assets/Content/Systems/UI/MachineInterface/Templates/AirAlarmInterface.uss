@@ -60,14 +60,25 @@
     margin-bottom: 0;
 }
 
-#mode-filtering,
-#mode-fill {
+.air-alarm-mode-row .air-alarm-mode--left {
     margin-right: 10px;
 }
 
-#mode-panic,
-#mode-off {
-    margin-right: 0;
+.air-alarm-warnings-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 10px;
+    border-top-width: 1px;
+    border-top-color: var(--ss3d-border-subtle);
+}
+
+.air-alarm-warnings-title {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-secondary);
+    margin-right: auto;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .air-alarm-mode-locked-hint {

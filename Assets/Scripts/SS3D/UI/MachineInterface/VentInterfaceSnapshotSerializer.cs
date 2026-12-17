@@ -22,6 +22,9 @@ namespace SS3D.UI.MachineInterface
             writer.WriteInt32(snapshot.TargetPressureKpa);
             writer.WriteSingle(snapshot.RoomPressureKpa);
             writer.WriteSingle(snapshot.LinePressureKpa);
+            writer.WriteBoolean(snapshot.ChecksRoom);
+            writer.WriteBoolean(snapshot.ChecksLine);
+            writer.WriteInt32(snapshot.LineMinimumKpa);
         }
 
         public static VentInterfaceSnapshot ReadVentInterfaceSnapshot(this Reader reader)
@@ -44,6 +47,9 @@ namespace SS3D.UI.MachineInterface
                 TargetPressureKpa = reader.ReadInt32(),
                 RoomPressureKpa = reader.ReadSingle(),
                 LinePressureKpa = reader.ReadSingle(),
+                ChecksRoom = reader.ReadBoolean(),
+                ChecksLine = reader.ReadBoolean(),
+                LineMinimumKpa = reader.ReadInt32(),
             };
         }
     }

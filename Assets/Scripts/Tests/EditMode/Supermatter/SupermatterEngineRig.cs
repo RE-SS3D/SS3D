@@ -36,6 +36,7 @@ namespace EditorTests.Supermatter
         private readonly GasReactionStage _reactions = new();
         private readonly RecipeTable _recipes;
         private readonly AtmosLedgerSite _cells;
+        private readonly TileCoord[] _reach = new TileCoord[ScrubberReach.MaxTiles];
         private float _pendingCrystalSeconds;
 
         internal SupermatterEngineRig(List<GameObject> instantiated, int heatExchangeSegments, float chamberNitrogen, float loopNitrogen,
@@ -109,6 +110,21 @@ namespace EditorTests.Supermatter
 
         internal float FreezerTarget { get; set; } = AtmosThermomachine.MinTargetTemperature;
 
+        /// <summary>
+        /// Runs the loop by the station devices' own rules instead of the ideal intake and return: three siphoning scrubbers on
+        /// one side, three vents on the other, one pump's flow between them and a filter at its highest rate.
+        /// </summary>
+        internal bool RealDevices { get; set; }
+
+        /// <summary>The vents' room target (kPa), or null when they don't check the room. <see cref="RealDevices"/> only.</summary>
+        internal int? VentRoomTargetKpa { get; set; }
+
+        /// <summary>What the vents leave in the line (kPa), or null when they don't check it. <see cref="RealDevices"/> only.</summary>
+        internal int? VentLineMinimumKpa { get; set; }
+
+        /// <summary>The scrubbers run wide. <see cref="RealDevices"/> only.</summary>
+        internal bool ScrubbersWide { get; set; }
+
         internal float SecondsRun { get; private set; }
 
         internal float WasteFiltered { get; private set; }
@@ -142,10 +158,15 @@ namespace EditorTests.Supermatter
             }
 
             if (PumpOn)
-                PumpIntoLoop(dt);
+            {
+                if (RealDevices)
+                    ScrubIntoLoop(dt);
+                else
+                    PumpIntoLoop(dt);
+            }
 
             if (FilterOn)
-                FilterLoop();
+                FilterLoop(RealDevices ? AtmosFilterController.ComputeFraction(Loop, AtmosPortConstants.FilterMaxLitresPerSecond, dt) : 1f);
 
             if (FreezerOn)
             {
@@ -156,11 +177,23 @@ namespace EditorTests.Supermatter
             Pipes.Tick(dt);
 
             if (PumpOn && ReturnOn)
-                VentFromLoop(dt);
+            {
+                if (RealDevices)
+                    RunVents(dt);
+                else
+                    VentFromLoop();
+            }
 
             // The matter tick's reactions stage: hot waste burns in the line too.
             _reactions.Run(Pipes.Ledger, _recipes, dt);
             SecondsRun += dt;
+        }
+
+        internal float ChamberPressure()
+        {
+            float total = 0f;
+            ForEachChamberCell(coord => total += Turf.GetCellPressure(coord));
+            return total / (ChamberSize * ChamberSize);
         }
 
         internal float ChamberTemperature()
@@ -185,7 +218,7 @@ namespace EditorTests.Supermatter
 
         internal string Describe() =>
             $"t={SecondsRun:F0}s P={Model.InternalEnergy:F0} MeV integrity={Model.IntegrityPercent:F1}% "
-            + $"chamber {ChamberTemperature():F0} K (limit {Model.TemperatureLimit:F0}) "
+            + $"chamber {ChamberPressure():F0} kPa {ChamberTemperature():F0} K (limit {Model.TemperatureLimit:F0}) "
             + $"N2 {ChamberMoles(AtmosConstants.Nitrogen):F0} O2 {ChamberMoles(AtmosConstants.Oxygen):F1} "
             + $"plasma {ChamberMoles(AtmosConstants.Plasma):F1} CO2 {ChamberMoles(AtmosConstants.CarbonDioxide):F1}, "
             + $"loop {Loop.Temperature:F0} K {Loop.GetTotalMoles(_gasCount):F0} mol, waste filtered {WasteFiltered:F0} mol";
@@ -203,27 +236,70 @@ namespace EditorTests.Supermatter
             }
         }
 
-        private void FilterLoop()
+        private void ScrubIntoLoop(float dt)
+        {
+            // The pump behind the scrubbers carries only so much, so each takes its third of that at most.
+            float pumpShare = AtmosPortConstants.PumpRatedFlowMolesPerSecond * dt / ChamberSize;
+            float rated = ScrubberController.GetRatedFlowMolesPerSecond(AtmosPortConstants.ScrubberMaxFlowRate);
+            for (int x = 1; x <= ChamberSize; x++)
+            {
+                _reach[0] = new TileCoord(Crystal.MapId, x, 1);
+                int tiles = ScrubbersWide ? ScrubberReach.Collect(Turf, _reach[0], _reach) : 1;
+                for (int i = 0; i < tiles; i++)
+                {
+                    float line = Loop.GetPressure(_gasCount);
+                    float moles = ScrubberController.ComputeScrubMoles(Turf.GetCellPressure(_reach[i]), line, rated, dt);
+                    TakeIntoLoop(_reach[i], Mathf.Min(moles, pumpShare / tiles));
+                }
+            }
+        }
+
+        private void TakeIntoLoop(TileCoord cell, float moles)
+        {
+            float total = 0f;
+            for (int id = 0; id < _gasCount; id++)
+                total += Turf.GetMoles(cell, new GasId((ushort)id));
+
+            float share = total > 0f ? Mathf.Min(1f, moles / total) : 0f;
+            for (int id = 0; id < _gasCount; id++)
+            {
+                var gas = new GasId((ushort)id);
+                Pipes.TryTransferMoles(LoopId, gas, Turf.GetMoles(cell, gas) * share, cell, PipeTransferDirection.ToNetwork, out _);
+            }
+        }
+
+        private void RunVents(float dt)
+        {
+            for (int x = 1; x <= ChamberSize; x++)
+            {
+                var vent = new TileCoord(Crystal.MapId, x, ChamberSize);
+                ReleaseFromLoop(vent, VentController.ComputeVentMoles(
+                    Turf.GetCellPressure(vent), VentRoomTargetKpa, Loop.GetPressure(_gasCount), VentLineMinimumKpa, Loop.Temperature, Loop.Volume, dt));
+            }
+        }
+
+        private void FilterLoop(float fraction)
         {
             MatterSite line = PipeReservoirs.Network(LoopId);
             foreach (GasId gas in new[] { AtmosConstants.Plasma, AtmosConstants.Oxygen })
-                WasteFiltered += Pipes.Ledger.TransferNow(line, MatterSite.External(MatterAccount.Admin), _cells.ReagentOf(gas.Value), Loop.Moles[gas.Value]);
+                WasteFiltered += Pipes.Ledger.TransferNow(line, MatterSite.External(MatterAccount.Admin), _cells.ReagentOf(gas.Value), Loop.Moles[gas.Value] * fraction);
         }
 
-        private void VentFromLoop(float dt)
+        private void VentFromLoop() => ReleaseFromLoop(Outlet, Loop.GetTotalMoles(_gasCount) - LoopCharge);
+
+        private void ReleaseFromLoop(TileCoord cell, float moles)
         {
             float total = Loop.GetTotalMoles(_gasCount);
-            float excess = total - LoopCharge;
-            if (excess <= 0f || total <= 0f)
+            if (moles <= 0f || total <= 0f)
                 return;
 
             for (int id = 0; id < _gasCount; id++)
-                _scratch[id] = Loop.Moles[id] * excess / total;
+                _scratch[id] = Loop.Moles[id] * Mathf.Min(1f, moles / total);
 
             for (int id = 0; id < _gasCount; id++)
             {
                 if (_scratch[id] > 0f)
-                    Pipes.TryTransferMoles(LoopId, new GasId((ushort)id), _scratch[id], Outlet, PipeTransferDirection.ToTurf, out _);
+                    Pipes.TryTransferMoles(LoopId, new GasId((ushort)id), _scratch[id], cell, PipeTransferDirection.ToTurf, out _);
             }
         }
 
