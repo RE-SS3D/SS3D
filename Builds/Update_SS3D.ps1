@@ -177,8 +177,8 @@ function Get-SS3DFolderPrograms([string]$Folder) {
 }
 
 function Move-SS3DItem([string]$From, [string]$To) {
-    # Windows refuses to move a folder while any program has something inside it open. Virus scanners
-    # and closing programs let go within seconds, so retry before giving up.
+    # Windows refuses to move a folder while a program runs from it, works in it, or holds a file in it
+    # without sharing. Virus scanners and closing programs let go within seconds, so retry before giving up.
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $waiting = $false
     while ($true) {
@@ -194,8 +194,8 @@ function Move-SS3DItem([string]$From, [string]$To) {
             $programs = @(Get-SS3DFolderPrograms $From)
             $running = if ($programs.Count) { " Still running from it: $($programs -join ', ')." } else { '' }
             throw ("Windows would not move '$name', most likely because another program is using it.$running " +
-                'Close any File Explorer windows, terminals and editors open in the SS3D folder, then run the updater again. ' +
-                "If it keeps failing, restart the computer first. ($($reason.Message))")
+                'Close any File Explorer windows, terminals and editors open in the SS3D folder. ' +
+                "If that does not help, restart the computer. ($($reason.Message))")
         }
         if (-not $waiting) {
             Write-Host "Waiting for another program to stop using '$name'..."
@@ -234,16 +234,21 @@ function Install-SS3DRelease([string]$Root, [string]$NewRoot, [string]$Backup) {
     } catch {
         $failure = $_
         # Keep failed payload in staging; restore the original files without deleting user data.
-        foreach ($name in $installed) {
-            Move-SS3DItem (Join-Path $Root $name) (Join-Path $NewRoot $name)
-        }
-        foreach ($name in $saved) {
-            Move-SS3DItem (Join-Path $Backup $name) (Join-Path $Root $name)
+        try {
+            foreach ($name in $installed) {
+                Move-SS3DItem (Join-Path $Root $name) (Join-Path $NewRoot $name)
+            }
+            foreach ($name in $saved) {
+                Move-SS3DItem (Join-Path $Backup $name) (Join-Path $Root $name)
+            }
+        } catch {
+            throw ("$($_.Exception.Message) The update stopped partway and your previous version could not be put back. " +
+                "Then move everything in '$Backup' back into '$Root', replacing what is there.")
         }
         # Everything is back. Removing the empty backup tells Update-SS3D that staging can go too;
         # Delete refuses a folder that still holds files.
         try { [IO.Directory]::Delete($Backup) } catch { Write-Host "Could not remove the empty folder $Backup" }
-        throw "$($failure.Exception.Message) Your installation has not been changed."
+        throw "$($failure.Exception.Message) Your installation has not been changed; you can run the updater again."
     }
 }
 

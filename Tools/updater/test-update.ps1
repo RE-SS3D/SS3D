@@ -166,11 +166,22 @@ try {
     Assert (@(Get-Staging $install).Count -eq 0) 'Locked folder leaves no staging folder'
     $script:lockedMoves = 0
     if ($env:OS -eq 'Windows_NT') {
-        # The real thing: Windows itself refuses to move Game while a file inside it is open.
-        $open = [IO.File]::Open((Join-Path $install 'Game/SS3D.exe'), 'Open', 'Read', 'ReadWrite, Delete')
+        # The real thing: Windows itself refuses to move Game while a file inside it is open (without
+        # delete sharing; a handle that shares delete does not block the move).
+        $open = [IO.File]::Open((Join-Path $install 'Game/SS3D.exe'), 'Open', 'Read', 'Read')
         try { Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed" } finally { $open.Dispose() }
         Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'Open game file leaves the game intact'
         Assert (@(Get-Staging $install).Count -eq 0) 'Open game file leaves no staging folder'
+        # A program that merely has Game as its working folder, like a terminal opened there.
+        $worker = Start-Process -FilePath "$env:SystemRoot\System32\ping.exe" -ArgumentList '-n 60 127.0.0.1' `
+            -WorkingDirectory (Join-Path $install 'Game') -WindowStyle Hidden -PassThru
+        try {
+            Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed"
+        } finally {
+            $worker.Kill()
+            $worker.WaitForExit()
+        }
+        Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'A program working in Game leaves the game intact'
     }
     # Restoring fails as well: everything needed for manual recovery stays.
     $stuck = Join-Path $testRoot 'stuck'
@@ -180,7 +191,7 @@ try {
     $script:lockedName = 'README.txt'
     Write-Fixture $stuck 'README.txt' 'local data'
     $script:restoreFails = $true
-    Expect-Failure { Update-SS3D $stuck } 'Simulated restore failure'
+    Expect-Failure { Update-SS3D $stuck } "Simulated restore failure.*could not be put back.*move everything in '.*ss3d-backups.*' back into"
     $script:restoreFails = $false
     $script:lockedName = 'Game'
     Assert (@(Get-Staging $stuck).Count -eq 1) 'Failed restore keeps staging'
