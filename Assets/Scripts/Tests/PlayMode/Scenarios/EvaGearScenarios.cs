@@ -88,7 +88,8 @@ namespace SS3D.Tests
             EvaGearController gear = Body.GetComponent<EvaGearController>();
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
             AttachedContainer storage = inventory.Containers.Single(worn => worn.ContainerType == ContainerType.SuitStorage);
-            inventory.Containers.First(worn => worn.ContainerType == ContainerType.Pocket).Dump();
+            foreach (AttachedContainer pocket in inventory.Containers.Where(worn => worn.ContainerType == ContainerType.Pocket))
+                pocket.Dump();
             Item tank = SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity);
             Assert.IsFalse(storage.CanContainItem(tank), "Suit storage needs a worn suit");
 
@@ -209,7 +210,9 @@ namespace SS3D.Tests
             IAbilitySource Slot(AbilityDefinition definition) => bar.Sources.FirstOrDefault(source => source.Definition == definition);
 
             ClearSlot(ContainerType.Head);
-            Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.Pocket).Dump();
+            // Both pockets: a job's kit may carry a tank in either.
+            foreach (AttachedContainer pocket in Body.GetComponent<HumanInventory>().Containers.Where(worn => worn.ContainerType == ContainerType.Pocket))
+                pocket.Dump();
             Worn(ContainerType.ShoeLeft).Dump();
 
             Item boots = Wear(Magboots, ContainerType.ShoeLeft);
