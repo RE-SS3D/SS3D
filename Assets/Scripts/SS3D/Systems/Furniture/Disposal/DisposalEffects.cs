@@ -1,3 +1,5 @@
+using FishNet;
+using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
@@ -25,6 +27,20 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 audio.PlayAudioSource(AudioType.Sfx, clip, position, null);
             }
+        }
+
+        /// <summary>Server: the paper a torn-open parcel leaves on the floor at <paramref name="at"/>, a mop's to take up.</summary>
+        public static void LeaveShreds(NetworkObject shreds, Vector3 at)
+        {
+            if (shreds == null)
+            {
+                return;
+            }
+
+            // In the middle of its tile, as /tg/'s decal lies.
+            Vector3 tile = new(Mathf.Round(at.x), at.y, Mathf.Round(at.z));
+            NetworkObject left = Object.Instantiate(shreds, tile, Quaternion.Euler(0f, Random.value * 360f, 0f));
+            InstanceFinder.ServerManager.Spawn(left);
         }
 
         /// <summary>A random way along the floor.</summary>

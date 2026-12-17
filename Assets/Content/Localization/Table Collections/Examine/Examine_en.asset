@@ -5180,6 +5180,22 @@ MonoBehaviour:
     m_Localized: The destination tagger mount is empty.
     m_Metadata:
       m_Items: []
+  - m_Id: 311313076181176320
+    m_Localized: Wrapping Shreds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076214730752
+    m_Localized: Torn pieces of cardboard and paper, left over from a package.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098771697664
+    m_Localized: Box Cutter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098876555264
+    m_Localized: A tool for cutting boxes, or throats.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

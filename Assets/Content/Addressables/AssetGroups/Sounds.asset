@@ -1315,6 +1315,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6bc36249d21f6542b547305dcd2d8fa
+    m_Address: DisposalBoxCut
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f81c57554fbf4295a474b3b2afe5c27b
     m_Address: TgEmpty
     m_ReadOnly: 0

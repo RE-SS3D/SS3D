@@ -19,6 +19,8 @@ namespace SS3D.Systems.Combat.Editor
         private const string Crowbar = "Assets/Content/WorldObjects/Items/Functional/Tools/Engineering/Crowbar.prefab";
         private const string Hatchet = "Assets/Content/WorldObjects/Items/Functional/Tools/Botany/Hatchet.prefab";
         private const string KitchenKnife = "Assets/Content/WorldObjects/Items/Functional/Tools/Kitchen/KitchenKnife.prefab";
+        // A copy of the knife until it has a model of its own (DisposalParcelPrefabSetup).
+        private const string BoxCutter = "Assets/Content/WorldObjects/Items/Functional/Tools/Logistics/BoxCutter.prefab";
         public const string StunBaton = "Assets/Content/WorldObjects/Items/Weapons/StunBaton.prefab";
         private const string StunBatonArt = "Assets/Art/Models/Items/Weapons/Melee/Blunt/";
 
@@ -58,6 +60,11 @@ namespace SS3D.Systems.Combat.Editor
             }
 
             if (EnsureWeapon(KitchenKnife, MeleeWeaponProfile.KitchenKnife))
+            {
+                updated++;
+            }
+
+            if (EnsureWeapon(BoxCutter, MeleeWeaponProfile.KitchenKnife))
             {
                 updated++;
             }

@@ -5035,6 +5035,22 @@ MonoBehaviour:
     m_Key: examine.disposal.tagger_mount_empty
     m_Metadata:
       m_Items: []
+  - m_Id: 311313076181176320
+    m_Key: world.wrapping_shreds.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076214730752
+    m_Key: world.wrapping_shreds.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098771697664
+    m_Key: items.tools.box_cutter.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098876555264
+    m_Key: items.tools.box_cutter.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

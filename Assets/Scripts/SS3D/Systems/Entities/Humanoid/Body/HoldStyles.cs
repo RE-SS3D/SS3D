@@ -59,6 +59,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Taser", HoldStyle.Soda },
             { "StunBaton", HoldStyle.Soda },
             { "KitchenKnife", HoldStyle.Soda },
+            { "BoxCutter", HoldStyle.Soda },
             { "GlassShard", HoldStyle.Soda },
             { "Hatchet", HoldStyle.Soda },
             { "Screwdriver", HoldStyle.Soda },

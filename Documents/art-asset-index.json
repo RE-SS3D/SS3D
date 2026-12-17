@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-17T00:27:31.406119+00:00",
+  "generated_at": "2026-12-17T15:20:34.218209+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6026
+      "file_count": 6032
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 6026,
+    "in_game_files": 6032,
     "ss3d_art_files": 2521,
-    "unique_assets": 8162,
+    "unique_assets": 8168,
     "imported": 385,
-    "in_game_only": 5651,
+    "in_game_only": 5657,
     "ss3d_art_only": 2126,
     "available_for_import": 1911,
     "artwork_only": 215
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 217,
+      "in_game": 221,
       "ss3d_art": 752,
       "imported": 110,
-      "in_game_only": 107,
+      "in_game_only": 111,
       "ss3d_art_only": 642
     },
     {
       "path": "Sound",
-      "in_game": 446,
+      "in_game": 448,
       "ss3d_art": 256,
       "imported": 89,
-      "in_game_only": 357,
+      "in_game_only": 359,
       "ss3d_art_only": 167
     },
     {
@@ -1843,10 +1843,10 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Objects",
-      "in_game": 3,
+      "in_game": 7,
       "ss3d_art": 7,
       "imported": 2,
-      "in_game_only": 1,
+      "in_game_only": 5,
       "ss3d_art_only": 5
     },
     {
@@ -2339,10 +2339,10 @@
     },
     {
       "path": "Sound/Furniture/Disposal/TG",
-      "in_game": 5,
+      "in_game": 7,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 5,
+      "in_game_only": 7,
       "ss3d_art_only": 0
     },
     {
@@ -3446,8 +3446,8 @@
     "svg": 4258,
     "png": 2160,
     "blend": 647,
-    "fbx": 407,
-    "ogg": 395,
+    "fbx": 411,
+    "ogg": 397,
     "wav": 200,
     "ttf": 31,
     "mp3": 18,
@@ -75566,6 +75566,17 @@
       "status": "imported"
     },
     {
+      "name": "ParcelTag.fbx",
+      "stem": "parceltag",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelTag.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SurvivalBox.fbx",
       "stem": "survivalbox",
       "extension": "fbx",
@@ -75586,6 +75597,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Toolboxes.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Toolboxes.fbx",
       "status": "imported"
+    },
+    {
+      "name": "WrappingShreds1.fbx",
+      "stem": "wrappingshreds1",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds1.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WrappingShreds2.fbx",
+      "stem": "wrappingshreds2",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WrappingShreds3.fbx",
+      "stem": "wrappingshreds3",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds3.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Beakers.blend",
@@ -81121,6 +81165,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "DisposalBoxCut.ogg",
+      "stem": "disposalboxcut",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalBoxCut.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "DisposalFlush.ogg",
       "stem": "disposalflush",
       "extension": "ogg",
@@ -81170,6 +81225,17 @@
       "extension": "ogg",
       "category": "Sound/Furniture/Disposal/TG",
       "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalTaggerBeep.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalUnwrapRip.ogg",
+      "stem": "disposalunwraprip",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalUnwrapRip.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

@@ -18,6 +18,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/station <c>sound/items/poster/poster_ripped.ogg</c>, a parcel's paper coming off.</summary>
         public const string UnwrapRip = "628e22d9b636a054eb839ea5ed24f6f0";
 
+        /// <summary>/tg/station <c>sound/items/box_cut.ogg</c>, a box cutter going through a parcel.</summary>
+        public const string BoxCut = "f6bc36249d21f6542b547305dcd2d8fa";
+
         /// <summary>/tg/station <c>sound/effects/clang.ogg</c>, a rider knocking about in the pipes.</summary>
         public const string Clang = "9b05554d202efd04baabc1f031d8f37e";
     }

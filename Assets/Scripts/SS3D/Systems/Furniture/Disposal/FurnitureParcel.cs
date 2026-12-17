@@ -39,6 +39,12 @@ namespace SS3D.Systems.Furniture.Disposal
         [SerializeField, Tooltip("The paper, shown while wrapped. Swap its mesh for this object's own parcel model.")]
         private GameObject _cover;
 
+        [SerializeField, Tooltip("The label on the paper's side, shown once it is tagged.")]
+        private GameObject _label;
+
+        [SerializeField, Tooltip("What tearing the paper off by hand leaves on the floor.")]
+        private NetworkObject _shreds;
+
         private readonly SyncVar<bool> _wrapped = new();
         private readonly SyncVar<byte> _destination = new();
         private readonly SyncVar<bool> _stowed = new();
@@ -76,6 +82,7 @@ namespace SS3D.Systems.Furniture.Disposal
             base.OnAwake();
             _wrapped.OnChange += HandleLookChanged;
             _stowed.OnChange += HandleLookChanged;
+            _destination.OnChange += (_, _, _) => ApplyLabel();
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
@@ -112,7 +119,11 @@ namespace SS3D.Systems.Furniture.Disposal
             ApplyLook();
         }
 
-        public void ServerSetDestination(DisposalDestination destination) => _destination.Value = (byte)destination;
+        public void ServerSetDestination(DisposalDestination destination)
+        {
+            _destination.Value = (byte)destination;
+            ApplyLabel();
+        }
 
         /// <summary>Server: seals it. The caller has checked that it is shut and loose.</summary>
         public void ServerWrap()
@@ -178,6 +189,14 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void HandleLookChanged(bool previous, bool next, bool asServer) => ApplyLook();
 
+        private void ApplyLabel()
+        {
+            if (_label != null)
+            {
+                _label.SetActive(Wrapped && Destination != DisposalDestination.None);
+            }
+        }
+
         /// <summary>Every peer: the paper over it, or nothing of it at all while stowed.</summary>
         private void ApplyLook()
         {
@@ -201,6 +220,8 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 _cover.SetActive(Wrapped);
             }
+
+            ApplyLabel();
 
             if (!Wrapped && !Stowed)
             {
@@ -238,8 +259,11 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>Server: the paper comes off.</summary>
-        private void ServerUnwrap(NetworkObject actor)
+        /// <summary>
+        /// Server: the paper comes off: torn by hand, leaving shreds where the thing stands, or <paramref name="cut"/> by a
+        /// box cutter, leaving none.
+        /// </summary>
+        internal void ServerUnwrap(NetworkObject actor, bool cut = false)
         {
             if (!IsServerInitialized || !Wrapped)
             {
@@ -251,11 +275,17 @@ namespace SS3D.Systems.Furniture.Disposal
                 messages.Narrate(ActionMessageKeys.DisposalUnwrapped, actor, actor, null, ActionVisibility.Public);
             }
 
-            DisposalEffects.Play(DisposalAudioTrackIds.UnwrapRip, transform.position);
+            DisposalEffects.Play(cut ? DisposalAudioTrackIds.BoxCut : DisposalAudioTrackIds.UnwrapRip, transform.position);
+            // At the feet of whoever does it (/tg/ post_unwrap_contents), so the shreds aren't under the thing.
+            Vector3 at = actor != null ? actor.transform.position : transform.position;
+            if (!cut)
+            {
+                DisposalEffects.LeaveShreds(_shreds, at);
+            }
+
             Item note = TryGetComponent(out PaperMounts notes) ? notes.ServerRemoveParcelNote() : null;
             if (note != null)
             {
-                Vector3 at = actor != null ? actor.transform.position : transform.position;
                 ItemLifecycle.ServerReleaseToWorld(note, at, Quaternion.identity, onSurface: true);
             }
 

@@ -215,6 +215,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 13ea143158801054d97144551f2340aa
+    m_Address: BoxCutter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 150ef45e2757f5051830f7e9e241e3e6
     m_Address: ArmorVestSyndicate
     m_ReadOnly: 0

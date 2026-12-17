@@ -305,6 +305,7 @@ def build_items(station):
     station.item("PackageWrapper", 5.6, 2.0)
     station.item("DestinationTagger", 6.5, 1.0)
     station.item("DestinationTagger", 6.5, 2.0)
+    station.item("BoxCutter", 7.0, 1.0)
 
     for spot, base in (((5.0, -0.2), 0.0), ((-4.0, -3.0), 0.0)):
         for index, tool in enumerate(("Wrench", "Welder", "Crowbar", "ScrewdriverBlue", "Multitool")):
@@ -327,6 +328,10 @@ def build_items(station):
     station.place("Locker", (-8, -3), SOUTH, setup("disposal.wrapping", destination=MEDBAY))
     station.item("PackageWrapper", -10.0, -2.0)
     station.item("DestinationTagger", -9.4, -2.0)
+    station.item("BoxCutter", -9.4, -1.5)
+    # For the shreds a torn-open parcel leaves.
+    station.item("Mop", -9.9, -1.5)
+    station.place("Sink", (-10, -1), SOUTH)
     # Canisters to wrap, and sheets for parcel notes.
     for x in (-7, -6):
         station.place("CanisterAir", (x, -2), SOUTH)

@@ -33,6 +33,12 @@ namespace SS3D.Systems.Furniture.Disposal
         [SerializeField, Tooltip("On top, holding the note's mount; rescaled so the sheet keeps its own shape.")]
         private Transform _noteAnchor;
 
+        [SerializeField, Tooltip("The label on its side, shown once it is tagged.")]
+        private GameObject _label;
+
+        [SerializeField, Tooltip("What tearing its paper off by hand leaves on the floor.")]
+        private NetworkObject _shreds;
+
         private readonly SyncVar<byte> _destination = new();
 
         /// <summary>The scale its contents give it; zero until the server has measured them.</summary>
@@ -43,12 +49,17 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary><see cref="DisposalDestination.None"/> until tagged.</summary>
         public DisposalDestination Destination => (DisposalDestination)_destination.Value;
 
-        public void ServerSetDestination(DisposalDestination destination) => _destination.Value = (byte)destination;
+        public void ServerSetDestination(DisposalDestination destination)
+        {
+            _destination.Value = (byte)destination;
+            ApplyLabel();
+        }
 
         protected override void OnAwake()
         {
             base.OnAwake();
             _shape.OnChange += (_, _, _) => ApplyShape();
+            _destination.OnChange += (_, _, _) => ApplyLabel();
         }
 
         public override void OnStartServer()
@@ -88,6 +99,14 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 _shape.Value = ParcelShape.ScaleFor(room, paper.sharedMesh.bounds.size);
                 ApplyShape();
+            }
+        }
+
+        private void ApplyLabel()
+        {
+            if (_label != null)
+            {
+                _label.SetActive(Destination != DisposalDestination.None);
             }
         }
 
@@ -139,15 +158,19 @@ namespace SS3D.Systems.Furniture.Disposal
             ? DisposalDestination.None
             : (DisposalDestination)JsonUtility.FromJson<ParcelSetup>(json).destination);
 
-        /// <summary>Server: the paper comes off, and what was inside takes the parcel's place.</summary>
-        private void ServerUnwrap(NetworkObject actor)
+        /// <summary>
+        /// Server: the paper comes off. Torn off in the hand, what was inside takes the parcel's place and shreds are left;
+        /// <paramref name="cut"/> open by a box cutter, it all drops to the floor at the cutter's feet, and nothing is torn
+        /// (/tg/ <c>post_unwrap_contents</c>).
+        /// </summary>
+        internal void ServerUnwrap(NetworkObject actor, bool cut = false)
         {
-            if (!IsServerInitialized || !TryGetComponent(out Item parcel) || parcel.Container == null)
+            if (!IsServerInitialized || !TryGetComponent(out Item parcel) || (!cut && parcel.Container == null))
             {
                 return;
             }
 
-            AttachedContainer from = parcel.Container;
+            AttachedContainer from = cut ? null : parcel.Container;
             // One thing, or whatever a map maker filled it with.
             Item[] inside = _contents.Items.Where(item => item != null).ToArray();
             foreach (Item item in inside)
@@ -168,11 +191,16 @@ namespace SS3D.Systems.Furniture.Disposal
                 messages.Narrate(ActionMessageKeys.DisposalUnwrapped, actor, actor, null, ActionVisibility.Public);
             }
 
-            DisposalEffects.Play(DisposalAudioTrackIds.UnwrapRip, at);
+            DisposalEffects.Play(cut ? DisposalAudioTrackIds.BoxCut : DisposalAudioTrackIds.UnwrapRip, at);
+            if (!cut)
+            {
+                DisposalEffects.LeaveShreds(_shreds, at);
+            }
+
             parcel.Delete();
             foreach (Item item in inside)
             {
-                if (!from.AddItem(item))
+                if (from == null || !from.AddItem(item))
                 {
                     ItemLifecycle.ServerReleaseToWorld(item, at, Quaternion.identity, onSurface: true);
                 }

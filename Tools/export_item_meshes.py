@@ -53,6 +53,11 @@ ITEMS = {
     'BananaPeel': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaPeelOld', [], []),
     'FireExtinguisher': ('Structures/WallMounts/FireExtinguisherCabinet', 'FireExtinguisher', [], []),
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
+    # A parcel's tag label, kept with its box so it sits where the art put it, and the shreds a torn-open one leaves.
+    'ParcelTag': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', ['CardboardBoxBarCode'], []),
+    'WrappingShreds1': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn1', [], []),
+    'WrappingShreds2': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn2', [], []),
+    'WrappingShreds3': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn3', [], []),
     'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
     'Bucket': ('Items/Functional/Storage/Substances/Bucket', 'Bucket', [], ['BucketHandle']),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),

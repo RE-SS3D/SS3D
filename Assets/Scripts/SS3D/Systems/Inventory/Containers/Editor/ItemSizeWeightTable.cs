@@ -81,6 +81,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             // /tg/: both are normal (code/game/objects/items/mop.dm, reagent_containers/cups/_cup.dm).
             new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Custodial/TrashBag", SizeClass.Normal, 0.5f),
+            new("Functional/Tools/Logistics/BoxCutter", SizeClass.Small, 0.5f),
             new("Functional/Tools/Logistics/DestinationTagger", SizeClass.Small, 0.4f),
             new("Functional/Tools/Logistics/DisposalConstruct", SizeClass.Huge, 40f),
             new("Functional/Tools/Logistics/PackageWrapper", SizeClass.Normal, 0.5f, fixedStackWeight: true),
