@@ -133,11 +133,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Material pipe = segment.GetComponent<MeshRenderer>().sharedMaterial;
             DisposalConstruct.Look[] looks = new DisposalConstruct.Look[DisposalPieces.Count];
 
-            foreach (DisposalPiece piece in new[] { DisposalPiece.Pipe, DisposalPiece.BentPipe })
-            {
-                (Mesh mesh, float yaw) = segment.ShapeFor(DisposalPieces.Ends(piece, Direction.North));
-                looks[(int)piece] = LookOf(new[] { Part(mesh, new[] { pipe }, Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one) });
-            }
+            // A loose straight pipe has its own mesh, with a collar at each end (/tg/ <c>conpipe</c>).
+            (_, float straight) = segment.ShapeFor(DisposalPieces.Ends(DisposalPiece.Pipe, Direction.North));
+            looks[(int)DisposalPiece.Pipe] = Plain(MeshNamed("DisposalPipeCon"), pipe, straight);
+            (Mesh bend, float turned) = segment.ShapeFor(DisposalPieces.Ends(DisposalPiece.BentPipe, Direction.North));
+            looks[(int)DisposalPiece.BentPipe] = Plain(bend, pipe, turned);
 
             // A junction's mesh is drawn facing its arrow; turn it so a piece facing north reads north.
             looks[(int)DisposalPiece.Junction] = From(Pipes + "DisposalJunction.prefab", -90f);
@@ -145,13 +145,20 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             looks[(int)DisposalPiece.YJunction] = From(Pipes + "DisposalYJunction.prefab", -180f);
             looks[(int)DisposalPiece.Sorting] = From(Pipes + "DisposalSorting.prefab", -90f);
             looks[(int)DisposalPiece.SortingFlipped] = From(Pipes + "DisposalSortingFlipped.prefab", -270f);
+            looks[(int)DisposalPiece.Rotator] = From(Pipes + "DisposalRotator.prefab", 0f);
+            looks[(int)DisposalPiece.RotatorFlipped] = From(Pipes + "DisposalRotatorFlipped.prefab", 0f);
             looks[(int)DisposalPiece.Unit] = From(Machines + "DisposalBin.prefab", 0f);
             looks[(int)DisposalPiece.Outlet] = From(Machines + "DisposalOutlet.prefab", 0f);
             looks[(int)DisposalPiece.Chute] = From(Machines + "DeliveryChute.prefab", 0f);
-            Mesh broken = DB.LoadAllAssetsAtPath(Model).OfType<Mesh>().First(mesh => mesh.name == "DisposalPipeBroken");
-            looks[(int)DisposalPiece.Broken] = LookOf(new[] { Part(broken, new[] { pipe }, Vector3.zero, Quaternion.identity, Vector3.one) });
+            looks[(int)DisposalPiece.Broken] = Plain(MeshNamed("DisposalPipeBroken"), pipe, 0f);
             return looks;
         }
+
+        private static Mesh MeshNamed(string name) =>
+            DB.LoadAllAssetsAtPath(Model).OfType<Mesh>().First(mesh => mesh.name == name);
+
+        private static DisposalConstruct.Look Plain(Mesh mesh, Material material, float yaw) =>
+            LookOf(new[] { Part(mesh, new[] { material }, Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one) });
 
         /// <summary>Every mesh of a prefab, turned <paramref name="yaw"/> about its middle.</summary>
         private static DisposalConstruct.Look From(string path, float yaw)

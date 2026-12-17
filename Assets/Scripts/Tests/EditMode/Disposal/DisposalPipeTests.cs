@@ -58,6 +58,18 @@ namespace EditorTests.Disposal
         }
 
         [Test]
+        public void RotatorTurnsWhateverComesIn()
+        {
+            byte ends = DisposalPipeRouting.FixedEnds(DisposalPipeKind.Rotator, Direction.North);
+            Assert.AreEqual(Ends(Direction.North, Direction.East, Direction.South, Direction.West), ends);
+
+            Assert.IsTrue(Exit(DisposalPipeKind.Rotator, Direction.North, ends, Direction.North, out Direction right));
+            Assert.IsTrue(Exit(DisposalPipeKind.RotatorFlipped, Direction.North, ends, Direction.North, out Direction left));
+            Assert.AreEqual(Direction.East, right);
+            Assert.AreEqual(Direction.West, left);
+        }
+
+        [Test]
         public void SortingJunctionTurnsOnlyWhatItSorts()
         {
             byte ends = DisposalPipeRouting.FixedEnds(DisposalPipeKind.Sorting, Direction.East);
@@ -125,6 +137,7 @@ namespace EditorTests.Disposal
             Assert.AreEqual(Direction.West, junction.Direction);
             Assert.AreEqual(MapImportDisposalResolver.Sorting, sorter.SoName);
             Assert.AreEqual("{\"sorts\":1}", sorter.Setup[0].json);
+            Assert.AreEqual(MapImportDisposalResolver.RotatorFlipped, Import("/obj/structure/disposalpipe/rotator/flip", 2).SoName);
         }
 
         [Test]

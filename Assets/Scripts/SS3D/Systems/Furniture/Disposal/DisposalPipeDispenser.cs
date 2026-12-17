@@ -28,7 +28,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private static readonly RadialCategorySegment Junctions = new("disposal_junctions", "Junctions", order: 1);
         private static readonly RadialCategorySegment Machines = new("disposal_machines", "Machines", order: 2);
 
-        /// <summary>/tg/ <c>disposal_pipe_recipes</c>; a junction's mirror is its "Flip".</summary>
+        /// <summary>/tg/ <c>disposal_pipe_recipes</c>; a junction's or rotator's mirror is its "Flip".</summary>
         private static readonly (DisposalPiece Piece, string Name, RadialCategorySegment Category)[] Menu =
         {
             (DisposalPiece.Pipe, "Pipe", Pipes),
@@ -36,6 +36,7 @@ namespace SS3D.Systems.Furniture.Disposal
             (DisposalPiece.Junction, "Junction", Junctions),
             (DisposalPiece.YJunction, "Y-junction", Junctions),
             (DisposalPiece.Sorting, "Sort junction", Junctions),
+            (DisposalPiece.Rotator, "Rotator", Junctions),
             (DisposalPiece.Unit, "Disposal unit", Machines),
             (DisposalPiece.Outlet, "Outlet", Machines),
             (DisposalPiece.Chute, "Delivery chute", Machines),

@@ -8,6 +8,7 @@ The hall, north up:
   north-west  a unit, a bent run and an outlet
   west        the sorting office: a unit and a delivery chute merge, then Cargo Bay, Medbay and wrapped parcels
               are each sorted off; everything else comes out at the far end
+  north       a unit through both rotators: right turn, then left
   north-east  a unit feeding a Y-junction that splits at random
   south-east  two units merging through a mirrored junction
   outer ring  one long run, for riding
@@ -43,7 +44,9 @@ DISPOSALS, CARGO_BAY, MEDBAY = 1, 2, 9
 SORTS_WRAPPED = 1
 
 # DisposalPiece.
-PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN = 0, 1, 2, 5, 7, 8, 9, 10
+PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR = 0, 1, 2, 5, 7, 8, 9, 10, 11
+# Including the mirrored rotator, which a loose rotator flips into.
+PIECES = 13
 
 
 class Assets:
@@ -73,8 +76,8 @@ def rest_heights():
     """How high each loose piece's pivot sits when its collider stands on the floor."""
     text = CONSTRUCT_PREFAB.read_text(encoding="utf-8")
     boxes = re.findall(r"centre: \{x: [^,]+, y: ([^,]+), z: [^}]+\}\s*size: \{x: [^,]+, y: ([^,]+),", text)
-    if len(boxes) != BROKEN + 1:
-        raise SystemExit(f"{CONSTRUCT_PREFAB.name} has {len(boxes)} looks, expected {BROKEN + 1}")
+    if len(boxes) != PIECES:
+        raise SystemExit(f"{CONSTRUCT_PREFAB.name} has {len(boxes)} looks, expected {PIECES}")
     return [round(float(size) / 2 - float(centre), 3) for centre, size in boxes]
 
 
@@ -218,6 +221,15 @@ def build_disposals(station):
     station.run(path((-1, 1), (1, 1)), head=WEST)
     station.outlet((1, 1), EAST)
 
+    # North: a unit, a right turn at a rotator, a left turn at a mirrored one, then an outlet.
+    station.run(path((0, 7), (0, 6)), tail=SOUTH)
+    station.unit((0, 7))
+    station.fitting("DisposalRotator", (0, 5), NORTH)
+    station.segment((-1, 5), EAST, WEST)
+    station.fitting("DisposalRotatorFlipped", (-2, 5), NORTH)
+    station.run(path((-2, 4), (-2, 3)), head=NORTH)
+    station.outlet((-2, 3), EAST)
+
     # North-east: a Y-junction splitting at random.
     station.run(path((7, 7), (7, 5)), tail=SOUTH)
     station.unit((7, 7))
@@ -275,7 +287,7 @@ def build_items(station):
             station.item(junk[(heap + index) % len(junk)], x + (index % 3) * 0.4, z + (index // 3) * 0.4)
 
     # One of each loose piece, unwrenched, south of the building area.
-    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN)):
+    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR)):
         station.item("DisposalConstruct", -4.0 + index * 1.2, -7.0, heights[piece],
                      setup("disposal.construct", piece=piece, facing=NORTH, anchored=False))
 
@@ -338,11 +350,11 @@ def envelope(station):
 
 def print_map(station):
     """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, J junction,
-    Y Y-junction, F sorting. # wall, . floor, : bare plating."""
+    Y Y-junction, F sorting, R rotator. # wall, . floor, : bare plating."""
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
              ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
-             ("DisposalPipes", "="), ("SteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
+             ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("SteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
     names = {}
     for (_, x, z), placed in station.tiles.items():
         names.setdefault((x, z), set()).update(o["tileObjectSOName"] for o in placed)

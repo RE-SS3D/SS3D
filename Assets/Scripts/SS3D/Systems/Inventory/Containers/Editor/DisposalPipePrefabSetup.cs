@@ -14,8 +14,8 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
-    /// Tier-B recipe for the disposal junctions and sorting junctions (design disposal.md §3): each a copy of the pipe
-    /// prefab with the T mesh and an arrow over it showing which way it sends things on. Idempotent. No MenuItem: call
+    /// Tier-B recipe for the disposal junctions, sorting junctions and rotators (design disposal.md §3): each a copy of the
+    /// pipe prefab with the T or cross mesh and the marking /tg/ draws on that piece over it. Idempotent. No MenuItem: call
     /// <see cref="SetupAll"/>, or <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.DisposalPipePrefabSetup.SetupAll</c>.
     /// </summary>
     public static class DisposalPipePrefabSetup
@@ -24,21 +24,26 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Template = Folder + "DisposalPipes.prefab";
         private const string TileFolder = "Assets/Content/Data/TileMap/Resources/Structures/Pipes/Disposals/";
         private const string Model = "Assets/Art/Models/Structures/Pipes/DisposalPipes.fbx";
-        private const string SortArrowMaterial = Folder + "DisposalSortArrow.mat";
         private const string ArrowChild = "Arrow";
 
         public static void SetupAll()
         {
-            Build(MapImportDisposalResolver.Junction, DisposalPipeKind.Junction, "DisposalPipeTArrowEast", false);
-            Build(MapImportDisposalResolver.JunctionFlipped, DisposalPipeKind.JunctionFlipped, "DisposalPipeTArrowWest", false);
-            Build(MapImportDisposalResolver.YJunction, DisposalPipeKind.YJunction, "DisposalPipeTArrowSouth", false);
-            Build(MapImportDisposalResolver.Sorting, DisposalPipeKind.Sorting, "DisposalPipeTArrowEast", true);
-            Build(MapImportDisposalResolver.SortingFlipped, DisposalPipeKind.SortingFlipped, "DisposalPipeTArrowWest", true);
+            // A plain junction's arrow points the way it sends things on: ahead, or down the stem of the Y.
+            Build(MapImportDisposalResolver.Junction, DisposalPipeKind.Junction, "DisposalPipeT", "DisposalPipeArrowSimple", 0f);
+            Build(MapImportDisposalResolver.JunctionFlipped, DisposalPipeKind.JunctionFlipped, "DisposalPipeT",
+                "DisposalPipeArrowSimple", 180f);
+            Build(MapImportDisposalResolver.YJunction, DisposalPipeKind.YJunction, "DisposalPipeT", "DisposalPipeArrowSimple", 90f);
+            Build(MapImportDisposalResolver.Sorting, DisposalPipeKind.Sorting, "DisposalPipeT", "DisposalPipeTArrowEastSorting", 0f);
+            Build(MapImportDisposalResolver.SortingFlipped, DisposalPipeKind.SortingFlipped, "DisposalPipeT",
+                "DisposalPipeTArrowWestSorting", 0f);
+            Build(MapImportDisposalResolver.Rotator, DisposalPipeKind.Rotator, "DisposalPipeX", "DisposalPipeArrowRotatorSimple", 0f);
+            Build(MapImportDisposalResolver.RotatorFlipped, DisposalPipeKind.RotatorFlipped, "DisposalPipeX",
+                "DisposalPipeArrowRotatorSimpleInverted", 0f);
             ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Furniture/Disposal/TG/DisposalTaggerBeep.ogg");
             DB.SaveAssets();
         }
 
-        private static void Build(string name, DisposalPipeKind kind, string arrow, bool sorting)
+        private static void Build(string name, DisposalPipeKind kind, string body, string arrow, float arrowYaw)
         {
             string path = Folder + name + ".prefab";
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
@@ -47,7 +52,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             try
             {
                 root.name = name;
-                root.GetComponent<MeshFilter>().sharedMesh = MeshNamed("DisposalPipeT");
+                root.GetComponent<MeshFilter>().sharedMesh = MeshNamed(body);
 
                 SerializedObject connector = new(root.GetComponent<DisposalPipeAdjacencyConnector>());
                 connector.FindProperty("_kind").enumValueIndex = (int)kind;
@@ -55,6 +60,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
                 Transform child = ImportedItemPrefab.EnsureChild(root, ArrowChild);
                 child.gameObject.layer = root.layer;
+                child.localRotation = Quaternion.Euler(0f, arrowYaw, 0f);
                 if (!child.TryGetComponent(out MeshFilter filter))
                 {
                     filter = child.gameObject.AddComponent<MeshFilter>();
@@ -66,10 +72,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
 
                 filter.sharedMesh = MeshNamed(arrow);
-                MeshRenderer body = root.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = sorting ? SortArrow(body.sharedMaterial) : body.sharedMaterial;
-                renderer.lightProbeUsage = body.lightProbeUsage;
-                renderer.reflectionProbeUsage = body.reflectionProbeUsage;
+                MeshRenderer pipe = root.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = pipe.sharedMaterial;
+                renderer.lightProbeUsage = pipe.lightProbeUsage;
+                renderer.reflectionProbeUsage = pipe.reflectionProbeUsage;
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
@@ -109,23 +115,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             Mesh found = DB.LoadAllAssetsAtPath(Model).OfType<Mesh>().FirstOrDefault(mesh => mesh.name == name);
             return found != null ? found : throw new InvalidOperationException("No mesh " + name + " in " + Model);
-        }
-
-        /// <summary>A sorting junction has no art of its own: its arrow is coloured to tell it apart.</summary>
-        private static Material SortArrow(Material from)
-        {
-            Material material = DB.LoadAssetAtPath<Material>(SortArrowMaterial);
-            if (material == null)
-            {
-                material = new Material(from);
-                DB.CreateAsset(material, SortArrowMaterial);
-            }
-
-            // The pipe's toon shader: a flat colour in place of the palette texture.
-            material.SetTexture("_MainTex", null);
-            material.SetColor("_Color", new Color(1f, 0.6f, 0.05f));
-            EditorUtility.SetDirty(material);
-            return material;
         }
     }
 }

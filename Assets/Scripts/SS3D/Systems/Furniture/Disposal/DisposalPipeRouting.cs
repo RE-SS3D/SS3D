@@ -22,6 +22,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary><see cref="Sorting"/> that turns left.</summary>
         SortingFlipped = 5,
+
+        /// <summary>Open all four ways; whatever comes in turns right (/tg/ <c>rotator</c>).</summary>
+        Rotator = 6,
+
+        /// <summary><see cref="Rotator"/> that turns left.</summary>
+        RotatorFlipped = 7,
     }
 
     /// <summary>
@@ -76,6 +82,8 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped =>
                 (byte)(Bit(facing) | Bit(TileHelper.GetOpposite(facing)) | Bit(Left(facing))),
             DisposalPipeKind.YJunction => (byte)(Bit(facing) | Bit(Left(facing)) | Bit(Right(facing))),
+            DisposalPipeKind.Rotator or DisposalPipeKind.RotatorFlipped =>
+                (byte)(Bit(Direction.North) | Bit(Direction.East) | Bit(Direction.South) | Bit(Direction.West)),
             _ => 0,
         };
 
@@ -97,6 +105,14 @@ namespace SS3D.Systems.Furniture.Disposal
                 case DisposalPipeKind.SortingFlipped:
                     Direction side = kind == DisposalPipeKind.Sorting ? Right(facing) : Left(facing);
                     exit = heading != side && sorted ? side : facing;
+                    return true;
+
+                case DisposalPipeKind.Rotator:
+                    exit = Right(heading);
+                    return true;
+
+                case DisposalPipeKind.RotatorFlipped:
+                    exit = Left(heading);
                     return true;
 
                 case DisposalPipeKind.Junction:

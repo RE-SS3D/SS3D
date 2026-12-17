@@ -32,7 +32,7 @@ todos:
 |---|---|
 | Wrapping closets and crates | /tg/'s big parcels. `IDisposalDelivery` is what the tagger and sorting read |
 | The emag item | Outlets implement `IEmaggable`; nothing calls it |
-| Rotator, up and down turns, the handheld pipe dispenser | No art, and no levels to join |
+| Up and down turns, the handheld pipe dispenser | No levels to join, and no art |
 | Two pipes crossing on one tile | One disposal object per tile |
 | Loose unit, outlet and chute pieces blocking the way | They are dragged items; bodies pass them as they pass any item |
 | Taking things back out of a trash bag after a delay | It opens at once |
@@ -40,4 +40,4 @@ todos:
 
 ## 3. Art
 
-The delivery chute wears the chemical dispenser's model and the pipe dispenser the table drink dispenser's. Parcels are a cardboard box, the wrapper a toilet paper roll and the tagger the hand labeler. The unit's model stays (owner, 2026-12-16). No code-made models (owner).
+Junctions, sorting junctions and rotators carry the markings /tg/ draws on them, and a loose straight pipe has its own collared mesh (`Tools/export_disposal_pipes.py` exports all of them). /tg/ has toggle-junction sprites but no code that uses them, so the toggle arrow and the other markings in the source file are unused. The delivery chute wears the chemical dispenser's model and the pipe dispenser the table drink dispenser's. Parcels are a cardboard box, the wrapper a toilet paper roll and the tagger the hand labeler. The unit's model stays (owner, 2026-12-16). No code-made models (owner).

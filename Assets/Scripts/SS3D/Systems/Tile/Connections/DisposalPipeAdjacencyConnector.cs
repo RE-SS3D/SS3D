@@ -584,12 +584,13 @@ namespace SS3D.Systems.Tile.Connections
             if (_filter == null || _adjacencyMap == null)
                 return;
 
-            // A junction's mesh is fixed: turn it so the arrow overlay points the way it sends things on.
+            // A junction's or rotator's mesh is fixed: turn it so the arrow overlay reads for the way it faces.
             if (_kind != DisposalPipeKind.Segment)
             {
                 Direction drawn = _kind switch
                 {
                     DisposalPipeKind.YJunction => Direction.South,
+                    DisposalPipeKind.Rotator or DisposalPipeKind.RotatorFlipped => Direction.North,
                     DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped => Direction.West,
                     _ => Direction.East,
                 };

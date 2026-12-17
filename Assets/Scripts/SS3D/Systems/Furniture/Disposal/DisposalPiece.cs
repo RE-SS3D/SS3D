@@ -20,14 +20,17 @@ namespace SS3D.Systems.Furniture.Disposal
         Outlet = 8,
         Chute = 9,
         Broken = 10,
+        Rotator = 11,
+        RotatorFlipped = 12,
     }
 
     /// <summary>The facts of each <see cref="DisposalPiece"/>.</summary>
     public static class DisposalPieces
     {
-        public const int Count = (int)DisposalPiece.Broken + 1;
+        public const int Count = (int)DisposalPiece.RotatorFlipped + 1;
 
-        public static bool IsPipe(DisposalPiece piece) => piece <= DisposalPiece.SortingFlipped;
+        public static bool IsPipe(DisposalPiece piece) =>
+            piece is <= DisposalPiece.SortingFlipped or DisposalPiece.Rotator or DisposalPiece.RotatorFlipped;
 
         /// <summary>The tile object it is welded into; null for a broken stub, which is nothing but scrap.</summary>
         public static string TileName(DisposalPiece piece) => piece switch
@@ -38,6 +41,8 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPiece.YJunction => "DisposalYJunction",
             DisposalPiece.Sorting => "DisposalSorting",
             DisposalPiece.SortingFlipped => "DisposalSortingFlipped",
+            DisposalPiece.Rotator => "DisposalRotator",
+            DisposalPiece.RotatorFlipped => "DisposalRotatorFlipped",
             DisposalPiece.Unit => "DisposalBin",
             DisposalPiece.Outlet => "DisposalOutlet",
             DisposalPiece.Chute => "DeliveryChute",
@@ -51,19 +56,22 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPiece.Junction or DisposalPiece.JunctionFlipped => "disposal junction",
             DisposalPiece.YJunction => "disposal Y-junction",
             DisposalPiece.Sorting or DisposalPiece.SortingFlipped => "disposal sort junction",
+            DisposalPiece.Rotator or DisposalPiece.RotatorFlipped => "disposal rotator",
             DisposalPiece.Unit => "disposal unit",
             DisposalPiece.Outlet => "disposal outlet",
             DisposalPiece.Chute => "delivery chute",
             _ => "broken disposal pipe",
         };
 
-        /// <summary>The mirrored junction; anything else is itself.</summary>
+        /// <summary>The mirrored junction or rotator; anything else is itself.</summary>
         public static DisposalPiece Flipped(DisposalPiece piece) => piece switch
         {
             DisposalPiece.Junction => DisposalPiece.JunctionFlipped,
             DisposalPiece.JunctionFlipped => DisposalPiece.Junction,
             DisposalPiece.Sorting => DisposalPiece.SortingFlipped,
             DisposalPiece.SortingFlipped => DisposalPiece.Sorting,
+            DisposalPiece.Rotator => DisposalPiece.RotatorFlipped,
+            DisposalPiece.RotatorFlipped => DisposalPiece.Rotator,
             _ => piece,
         };
 
@@ -91,6 +99,10 @@ namespace SS3D.Systems.Furniture.Disposal
                     return (DisposalPiece.Sorting, facing);
                 case DisposalPipeKind.SortingFlipped:
                     return (DisposalPiece.SortingFlipped, facing);
+                case DisposalPipeKind.Rotator:
+                    return (DisposalPiece.Rotator, facing);
+                case DisposalPipeKind.RotatorFlipped:
+                    return (DisposalPiece.RotatorFlipped, facing);
             }
 
             foreach (Direction direction in DisposalPipeRouting.Cardinals)

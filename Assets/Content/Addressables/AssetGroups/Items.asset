@@ -240,6 +240,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 189f03678c8671a4d9a7d6ebad6c196f
+    m_Address: DisposalRotatorFlipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1922170215c35adcb77fe29eda8b9397
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterMissingGloves.prefab
     m_ReadOnly: 0
@@ -1147,6 +1152,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6b38e6dd33503cd4996877e576a4c7e6
     m_Address: Assets/Content/WorldObjects/Items/Functional/Generic/FloorTileCarpet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6beb3cec828fb03478e16fa2024c2c71
+    m_Address: DisposalRotator
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

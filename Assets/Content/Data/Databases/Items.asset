@@ -1059,4 +1059,8 @@ MonoBehaviour:
       _value: {fileID: 5533951594911835035, guid: b9397907f043e4947a499b39a8e7fc6e, type: 3}
     - _key: 55218c293ba68a14b8eca3a512bf8039
       _value: {fileID: 1918783493706165866, guid: 55218c293ba68a14b8eca3a512bf8039, type: 3}
+    - _key: 6beb3cec828fb03478e16fa2024c2c71
+      _value: {fileID: 2802364579275783218, guid: 6beb3cec828fb03478e16fa2024c2c71, type: 3}
+    - _key: 189f03678c8671a4d9a7d6ebad6c196f
+      _value: {fileID: 2802364579275783218, guid: 189f03678c8671a4d9a7d6ebad6c196f, type: 3}
     _new: 

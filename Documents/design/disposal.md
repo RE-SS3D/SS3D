@@ -42,7 +42,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 ## 3. The pipe network — physical distribution
 
-**Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, junction, Y junction, sort junction, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a pipe end under it. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
+**Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, junction, Y junction, sort junction, rotator, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a pipe end under it. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
 
 **Taking it apart.** A welder cuts a pipe out, or a unit, outlet or chute off, back into a loose piece. A unit opens only with its panel unscrewed, which takes its pump switched off and no full pressure; a chute's panel opens whenever it isn't flushing. Pipes and machines can also be broken: a broken pipe leaves a stub on each end, which a welder removes, and a broken machine drops back to a loose piece.
 
@@ -54,11 +54,12 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 |---|---|
 | Straight or bent segment | Passes a load along |
 | Trunk (under a unit or outlet) | Where a load goes in or comes out |
-| Junction, either hand | Two pipes merge into the one ahead; arrows show which way |
+| Junction, either hand | Two pipes merge into the one ahead; an arrow shows which way |
 | Y junction | Both sides merge ahead; a load that enters from ahead takes a side at random |
 | Sorting junction, either hand | Turns aside what it sorts — wrapped parcels, or those tagged for its destination — and sends the rest ahead |
+| Rotator, either hand | Open all four ways; turns whatever comes in right, or left |
 
-Junctions merge; only sorting junctions choose. Pipes join where both are open to each other, so two runs can lie side by side without touching.
+Junctions merge and rotators turn; only sorting junctions choose. Pipes join where both are open to each other, so two runs can lie side by side without touching.
 
 **Cutting or breaking a pipe is real sabotage.** Whatever is in that segment spills out physically there, immediately — no hidden loss, no percentage chance of recovery. Anything still behind the cut comes out at the break when it gets there. This directly enables the detection loop in §7.
 
@@ -170,7 +171,7 @@ No new permanent chrome.
 - Congestion at a junction under heavy simultaneous traffic — loads pass each other
 - Wrapping closets, crates and other big things: a tagger and a sort junction already treat any wrapped delivery alike
 - The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
-- Rotators, pipes between floors, two pipes on one tile, and the handheld pipe dispenser
+- Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
 - Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here
 - Full server-side logging of disposal contents beyond what security can physically discover by searching or cutting — server logging, cross-cutting infra
 

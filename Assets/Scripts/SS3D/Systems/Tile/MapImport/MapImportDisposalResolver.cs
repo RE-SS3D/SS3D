@@ -15,6 +15,8 @@ namespace SS3D.Systems.Tile.MapImport
         public const string YJunction = "DisposalYJunction";
         public const string Sorting = "DisposalSorting";
         public const string SortingFlipped = "DisposalSortingFlipped";
+        public const string Rotator = "DisposalRotator";
+        public const string RotatorFlipped = "DisposalRotatorFlipped";
 
         /// <summary>/tg/ names a mail sorter's destinations with markers on its tile, under this path.</summary>
         private const string MailSortingHelpers = "/obj/effect/mapping_helpers/mail_sorting/";
@@ -88,6 +90,13 @@ namespace SS3D.Systems.Tile.MapImport
                         placement.Setup = PipeSetup("{\"sorts\":" + sorts + "}");
                 }
 
+                return placement;
+            }
+
+            if (Has(path, "/rotator"))
+            {
+                placement.Direction = direction;
+                placement.SoName = Has(path, "/flip") ? RotatorFlipped : Rotator;
                 return placement;
             }
 
