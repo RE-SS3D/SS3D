@@ -7,7 +7,8 @@ namespace SS3D.UI.Examine.Components
 {
     /// <summary>
     /// Shared equipment-slot grid for the character-examine paperdoll — one 3-column-per-row layout
-    /// (Head / Eyes-Face-Ears / Suit-Shirt-Gloves / Back-Feet-Belt / IdCard-Pocket) plus a hand row,
+    /// (Head-SuitStorage / Eyes-Face-Ears / Suit-Shirt-Gloves / Back-Feet-Belt / IdCard and the two pockets, side by side
+    /// as on the HUD) plus a hand row,
     /// reused at two sizes: the hover quick-look preview (<see cref="CharacterQuickLookView"/>, 40px)
     /// and the full examine window (<see cref="CharacterExamineWindowView"/>, 64px).
     /// </summary>
@@ -31,10 +32,11 @@ namespace SS3D.UI.Examine.Components
             CharacterExamineSlot.Feet,
             CharacterExamineSlot.Belt,
             CharacterExamineSlot.IdCard,
-            CharacterExamineSlot.Pocket,
+            CharacterExamineSlot.PocketLeft,
             CharacterExamineSlot.HandLeft,
             CharacterExamineSlot.HandRight,
             CharacterExamineSlot.SuitStorage,
+            CharacterExamineSlot.PocketRight,
         };
 
         public CharacterPaperdollGrid(float slotSize, CharacterExamineIconSet icons)
@@ -52,7 +54,8 @@ namespace SS3D.UI.Examine.Components
             InventorySlot feet = CreateSlot(CharacterExamineSlot.Feet, icons.Feet, slotSize);
             InventorySlot belt = CreateSlot(CharacterExamineSlot.Belt, icons.Belt, slotSize);
             InventorySlot idCard = CreateSlot(CharacterExamineSlot.IdCard, icons.IdCard, slotSize);
-            InventorySlot pocket = CreateSlot(CharacterExamineSlot.Pocket, icons.Pocket, slotSize);
+            InventorySlot pocketLeft = CreateSlot(CharacterExamineSlot.PocketLeft, icons.Pocket, slotSize);
+            InventorySlot pocketRight = CreateSlot(CharacterExamineSlot.PocketRight, icons.Pocket, slotSize);
             InventorySlot suitStorage = CreateSlot(CharacterExamineSlot.SuitStorage, icons.SuitStorage != null ? icons.SuitStorage : icons.Suit, slotSize);
             InventorySlot handLeft = CreateSlot(CharacterExamineSlot.HandLeft, icons.HandLeft, slotSize);
             InventorySlot handRight = CreateSlot(CharacterExamineSlot.HandRight, icons.HandRight, slotSize);
@@ -62,11 +65,12 @@ namespace SS3D.UI.Examine.Components
             handLeft.SetWellSize(handWidth, slotSize);
             handRight.SetWellSize(handWidth, slotSize);
 
-            Add(BuildRow(BuildSpacer(slotSize), head, BuildSpacer(slotSize)));
+            // Suit storage moved up beside the head when the pocket became two (owner, 2026-12-16).
+            Add(BuildRow(BuildSpacer(slotSize), head, suitStorage));
             Add(BuildRow(eyes, face, ears));
             Add(BuildRow(suit, shirt, gloves));
             Add(BuildRow(back, feet, belt));
-            Add(BuildRow(idCard, pocket, suitStorage));
+            Add(BuildRow(idCard, pocketLeft, pocketRight));
 
             VisualElement handRow = BuildRow(handLeft, handRight);
             handRow.AddToClassList("character-paperdoll-grid__hand-row");
@@ -116,7 +120,8 @@ namespace SS3D.UI.Examine.Components
             CharacterExamineSlot.Feet => "Feet",
             CharacterExamineSlot.Belt => "Belt",
             CharacterExamineSlot.IdCard => "ID Card",
-            CharacterExamineSlot.Pocket => "Pocket",
+            CharacterExamineSlot.PocketLeft => "Left Pocket",
+            CharacterExamineSlot.PocketRight => "Right Pocket",
             CharacterExamineSlot.SuitStorage => "Suit Storage",
             CharacterExamineSlot.HandLeft => "Left Hand",
             CharacterExamineSlot.HandRight => "Right Hand",

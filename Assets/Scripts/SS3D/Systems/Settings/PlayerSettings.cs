@@ -133,11 +133,6 @@ namespace SS3D.Systems.Settings
         public float UiScale = 1f;
         /// <summary>Small frame-rate readout in the screen corner; off by default.</summary>
         public bool ShowFps;
-        /// <summary>
-        /// Storage panels are their grid alone: no name, weight bar or close button, since the open button on the slot a
-        /// panel came from closes it (inventory-storage.md §6). On by default (owner, 2026-12-14); off brings the header back.
-        /// </summary>
-        public bool CompactStoragePanels = true;
         /// <summary>Round-trip time to the server under the FPS readout; off by default. Shows "Host" when this client is the server.</summary>
         public bool ShowPing;
         /// <summary>The console's info/warning/error counter on the screen edge, for players without a debugger; off by default.</summary>
@@ -159,6 +154,11 @@ namespace SS3D.Systems.Settings
         public OocColumnFilter OocColumnHidden;
         /// <summary>Where the OOC column's tab sits: its centre as a fraction of the screen. Dragging the tab moves it.</summary>
         public UnityEngine.Vector2 OocColumnTabPosition = DefaultOocColumnTabPosition;
+        /// <summary>
+        /// How tall the OOC column's open panel is, as a fraction of the screen: dragging its far edge sets it. 0, the
+        /// default, takes all the room from the tab to the screen's edge.
+        /// </summary>
+        public float OocColumnHeight;
 
         /// <summary>
         /// The tab's home: the middle of the right edge, over the vitals column (main-hud.md §4). Was (1, 0.6) until the
@@ -206,6 +206,7 @@ namespace SS3D.Systems.Settings
             // Settings store every field, so a tab never dragged was saved at the old home: it follows the dock. A tab
             // dragged anywhere else keeps its place.
             if (OocColumnTabPosition == FormerOocColumnTabPosition) OocColumnTabPosition = DefaultOocColumnTabPosition;
+            OocColumnHeight = float.IsNaN(OocColumnHeight) ? 0f : Mathf.Clamp01(OocColumnHeight);
         }
 
         private static T Defined<T>(T value, T fallback) where T : struct, Enum =>

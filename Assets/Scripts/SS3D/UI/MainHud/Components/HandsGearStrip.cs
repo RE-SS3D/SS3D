@@ -6,9 +6,10 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Components
 {
     /// <summary>
-    /// The two hand wells at the bottom centre, with belt, ID and back hanging off their left and the pocket off their
-    /// right (the UI bible's hands strip, HandsGearStrip.uss): the hands alone make up the strip's layout, so its centre
-    /// is theirs. Each hand is a wide 110 x 80 well with L or R in its inner top corner; the gear wells are 64 px.
+    /// The two hand wells at the bottom centre, with belt, ID and back hanging off their left and the two pockets, side by
+    /// side, off their right (the UI bible's hands strip, HandsGearStrip.uss): the hands alone make up the strip's layout,
+    /// so its centre is theirs. Each hand is a wide 110 x 80 well with L or R in its inner top corner; the gear wells are
+    /// 64 px. A pocket is a plain gear well holding one item, /tg/'s left and right pockets (owner, 2026-12-16).
     /// </summary>
     public class HandsGearStrip : VisualElement
     {
@@ -20,7 +21,8 @@ namespace SS3D.UI.MainHud.Components
         {
             Belt,
             Id,
-            Pocket,
+            PocketLeft,
+            PocketRight,
             Back,
         }
 
@@ -36,8 +38,8 @@ namespace SS3D.UI.MainHud.Components
         public event Action<bool> HandClickRequested;
 
         /// <summary>
-        /// Fired when a gear-strip slot (belt/ID/pocket/back) is clicked — opens that slot's storage
-        /// panel (Documents/design/inventory-storage.md §6/§11).
+        /// Fired when a gear-strip slot (belt, ID, a pocket, back) is clicked: equips or unequips against the active hand
+        /// (Documents/design/inventory-storage.md §6/§11).
         /// </summary>
         public event Action<GearSlot> GearSlotClicked;
 
@@ -51,7 +53,8 @@ namespace SS3D.UI.MainHud.Components
 
         private readonly InventorySlot _belt;
         private readonly InventorySlot _id;
-        private readonly InventorySlot _pocket;
+        private readonly InventorySlot _pocketLeft;
+        private readonly InventorySlot _pocketRight;
         private readonly InventorySlot _back;
         private readonly InventorySlot _handLeft;
         private readonly InventorySlot _handRight;
@@ -69,7 +72,14 @@ namespace SS3D.UI.MainHud.Components
 
             _belt = CreateGearSlot(GearSlot.Belt, "Belt", icons.Belt, GearWellSize);
             _id = CreateGearSlot(GearSlot.Id, "ID", icons.Id, GearWellSize);
-            _pocket = CreateGearSlot(GearSlot.Pocket, "Pocket", icons.Pocket, GearWellSize);
+            _pocketLeft = CreateGearSlot(GearSlot.PocketLeft, "Left pocket", icons.Pocket, GearWellSize);
+            _pocketRight = CreateGearSlot(GearSlot.PocketRight, "Right pocket", icons.Pocket, GearWellSize);
+            // Frameless, the pocket glyph staying under the item (owner, 2026-12-16; HandsGearStrip.uss).
+            foreach (InventorySlot pocket in new InventorySlot[] { _pocketLeft, _pocketRight })
+            {
+                pocket.AddToClassList("hands-gear-strip__slot--pocket");
+                pocket.EmptyIconUnderItem = true;
+            }
             _back = CreateGearSlot(GearSlot.Back, "Back", icons.Back, GearWellSize);
 
             VisualElement gear = new();
@@ -78,10 +88,11 @@ namespace SS3D.UI.MainHud.Components
             gear.Add(_id);
             gear.Add(_back);
 
-            // The pocket on the hands' right (owner, 2026-12-15).
+            // The pockets, side by side on the hands' right (owner, 2026-12-15 and 2026-12-16).
             VisualElement side = new();
             side.AddToClassList("hands-gear-strip__side");
-            side.Add(_pocket);
+            side.Add(_pocketLeft);
+            side.Add(_pocketRight);
 
             _handLeft = CreateHandSlot(HandSlot.Left, "Left hand", icons.HandLeft);
             _handRight = CreateHandSlot(HandSlot.Right, "Right hand", icons.HandRight);
@@ -110,7 +121,7 @@ namespace SS3D.UI.MainHud.Components
         }
 
         /// <summary>
-        /// Updates a gear well's icon and label. Empty <paramref name="itemName"/> restores Belt/ID/Pocket/Back.
+        /// Updates a gear well's icon and label. Empty <paramref name="itemName"/> restores the slot's own name.
         /// </summary>
         public void SetGearContents(GearSlot slot, Sprite itemIcon, string itemName)
         {
@@ -120,10 +131,8 @@ namespace SS3D.UI.MainHud.Components
                 return;
             }
 
-            // The pocket is only its glyph (owner, 2026-12-15): what is in it shows in its panel, never on the well.
-            bool pocket = slot == GearSlot.Pocket;
-            inventorySlot.ItemIcon = pocket ? null : itemIcon;
-            inventorySlot.SlotLabel = pocket || string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
+            inventorySlot.ItemIcon = itemIcon;
+            inventorySlot.SlotLabel = string.IsNullOrEmpty(itemName) ? DefaultGearLabel(slot) : itemName;
         }
 
         public InventorySlot GetGearInventorySlot(GearSlot slot) => GetGearSlot(slot);
@@ -170,7 +179,7 @@ namespace SS3D.UI.MainHud.Components
             InventorySlot inventorySlot = GetGearSlot(slot);
             if (inventorySlot != null)
             {
-                inventorySlot.StackCount = slot == GearSlot.Pocket ? 0 : count;
+                inventorySlot.StackCount = count;
             }
         }
 
@@ -204,7 +213,8 @@ namespace SS3D.UI.MainHud.Components
         {
             GearSlot.Belt => _belt,
             GearSlot.Id => _id,
-            GearSlot.Pocket => _pocket,
+            GearSlot.PocketLeft => _pocketLeft,
+            GearSlot.PocketRight => _pocketRight,
             GearSlot.Back => _back,
             _ => null,
         };
@@ -213,7 +223,8 @@ namespace SS3D.UI.MainHud.Components
         {
             GearSlot.Belt => "Belt",
             GearSlot.Id => "ID",
-            GearSlot.Pocket => "Pocket",
+            GearSlot.PocketLeft => "Left pocket",
+            GearSlot.PocketRight => "Right pocket",
             GearSlot.Back => "Back",
             _ => string.Empty,
         };

@@ -250,7 +250,7 @@
 .gp .hands-gear-strip.gp-root,
 .gp .main-hud__zone--hands-gear.gp-root { left: 960px !important; top: auto !important; bottom: 20px !important; translate: -50% 0 !important; width: auto !important; height: auto !important; }
 .gp .hands-gear-strip__gear { position: absolute !important; right: 100%; bottom: 0; padding: 0 !important; }
-/* The pocket and then the EVA switches off the hands' right (owner, 2026-12-15; dress.js moves them in). */
+/* The two pockets, side by side, off the hands' right (owner, 2026-12-15 and 2026-12-16; dress.js moves them in). */
 .gp .hands-gear-strip__side { position: absolute !important; left: 100%; bottom: 0; display: flex; flex-direction: row; align-items: flex-end; }
 .gp .hands-gear-strip__side .gear-toggles { position: relative !important; left: auto !important; top: auto !important; bottom: auto !important; }
 .gp .hands-gear-strip__divider { display: none !important; }
@@ -278,10 +278,15 @@
 /* The frames nearly touch (2 px), and the toggle closes their left column at the same gap. */
 .gp .equipment-grid__panel { padding: 0 !important; margin: 0 !important; border-width: 0 !important; }
 .gp .equipment-grid__toggle { margin: 0 !important; border-width: var(--ui-hairline) !important; }
+/* The EVA switches on the toggle's row, 2 px off it and each other (owner, 2026-12-16; dress.js evaBeside). */
+.gp .gear-toggles--equipment { position: absolute !important; left: 66px !important; top: auto !important; bottom: 0 !important; display: flex; flex-direction: row; column-gap: 2px; }
+.gp .gear-toggles--equipment .gear-chip { margin: 0 !important; }
 
 /* Docked on the right edge like the OOC tab, so the square comes in from outside the screen (owner, 2026-12-15); in the
    main HUD frame it sits in its zone (MainHud.uss: right 0). */
 .gp .main-hud__zone--intent { right: 0 !important; }
+/* The status alerts 20 px from the top, as far in as the rest of the HUD's edges (owner, 2026-12-16; it was 48). */
+.gp .main-hud__zone--alerts { top: 20px !important; }
 .gp .intent-module.gp-root { left: auto !important; top: auto !important; right: 0 !important; bottom: 20px !important; width: auto !important; height: auto !important; }
 .gp .intent-module__hints { margin: 0 0 4px !important; padding: 0 !important; }
 .gp .intent-hint__label { margin: 0 0 0 4px !important; padding: 0 !important; }
@@ -350,12 +355,17 @@
 .gp .comms-draft { padding: 3.75px 9px 4.5px !important; }
 .gp .comms-draft__name { margin: 0 !important; padding: 0 !important; }
 
-/* Radio cards share one width, so the stack reads as a column. */
-.gp .comms-feed__radio-stack { width: 380px !important; }
-.gp .comms-feed__radio-card { align-self: stretch !important; max-width: none !important; margin: 5px 0 0 !important; padding: 5px 10px 6px !important; }
-.gp .comms-feed__radio-icon { margin: 0 8px 0 0 !important; }
-.gp .comms-feed__radio-body { margin: 1px 0 0 !important; padding: 0 !important; }
-.gp .comms-feed__announce { padding: 6px 16px 10px !important; }
+/* Radio cards share one width, so the stack reads as a column; compact (owner, 2026-12-16). */
+.gp .comms-feed__radio-stack { width: 300px !important; } /* a size smaller again, clear of the equipment grid (owner, 2026-12-16) */
+.gp .comms-feed__radio-card { align-self: stretch !important; max-width: none !important; margin: 3px 0 0 !important; padding: 3px 7px 4px !important; }
+.gp .comms-feed__radio-icon { width: 21px !important; height: 21px !important; margin: 0 6px 0 0 !important; }
+.gp .comms-feed__radio-header,
+.gp .comms-feed__radio-sender { margin: 0 !important; padding: 0 !important; justify-content: flex-start !important; text-align: left !important; }
+.gp .comms-feed__radio-body { margin: 2px 0 0 !important; padding: 0 !important; }
+.gp .comms-feed__announce { flex-direction: column !important; align-items: stretch !important; min-width: 640px !important; max-width: 1000px !important; padding: 0 !important;
+    border-style: solid !important; border-width: 0 2px 2px 2px !important; }
+.gp .comms-feed__announce-band { display: flex; flex-direction: row; justify-content: center; align-items: center; padding: 5px 16px 4px; }
+.gp .comms-feed__announce-row { display: flex; flex-direction: row; align-items: center; column-gap: 16px; padding: 10px 14px 12px; }
 .gp .comms-feed__announce-title,
 .gp .comms-feed__announce-body { margin: 0 !important; padding: 0 !important; }
 .gp .comms-feed__announce-body { margin-top: 2px !important; }

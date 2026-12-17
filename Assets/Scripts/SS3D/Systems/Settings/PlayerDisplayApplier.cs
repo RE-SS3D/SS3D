@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using SS3D.UI.Shell;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -12,7 +14,8 @@ namespace SS3D.Systems.Settings
     /// <summary>
     /// Writes <see cref="PlayerDisplaySettings"/> into the engine: window (<see cref="Screen"/>), quality tier
     /// (<see cref="QualitySettings"/>, one URP asset per tier), render scale/upscaler on the active URP asset, camera
-    /// anti-aliasing and UI scale on registered screen-space panels. In the editor it restores every asset it touched
+    /// anti-aliasing and UI scale on registered screen-space panels: the player's UI Scale times the screen size's (HUD
+    /// settings' screen sizes, followed every frame). In the editor it restores every asset it touched
     /// when play stops, because runtime writes to assets persist there.
     /// </summary>
     internal sealed class PlayerDisplayApplier
@@ -20,6 +23,7 @@ namespace SS3D.Systems.Settings
         private readonly HashSet<PanelSettings> _panels = new();
         private PlayerAntiAliasing _antiAliasing = PlayerAntiAliasing.Smaa;
         private float _uiScale = 1f;
+        private float _screenFactor = 1f;
 #if UNITY_EDITOR
         private readonly Dictionary<UniversalRenderPipelineAsset, (float Scale, UpscalingFilterSelection Filter)> _assetOriginals = new();
         private readonly Dictionary<PanelSettings, float> _panelOriginals = new();
@@ -85,6 +89,7 @@ namespace SS3D.Systems.Settings
             }
             foreach (KeyValuePair<PanelSettings, float> pair in _panelOriginals)
                 if (pair.Key != null) pair.Key.scale = pair.Value;
+            UiReferenceScale.ScreenFactor = 1f;
             if (_editorQualityLevel >= 0) QualitySettings.SetQualityLevel(_editorQualityLevel, false);
 #endif
         }
@@ -94,6 +99,7 @@ namespace SS3D.Systems.Settings
             ApplyWindow(display);
             ApplyQuality(display);
             ApplyUiScale(display.UiScale);
+            RefreshScreenScale();
         }
 
         public void ApplyWindow(PlayerDisplaySettings display)
@@ -153,12 +159,32 @@ namespace SS3D.Systems.Settings
 #if UNITY_EDITOR
             _panelOriginals[panel] = panel.scale;
 #endif
-            panel.scale = _uiScale;
+            panel.scale = _uiScale * _screenFactor;
         }
 
         public void ApplyUiScale(float scale)
         {
             _uiScale = scale;
+            ApplyPanelScales();
+        }
+
+        /// <summary>
+        /// Follows the screen's height (a resized window, a new resolution, an edited screen-size row): once a frame, and
+        /// the panels are rescaled only when the factor changes.
+        /// </summary>
+        public void RefreshScreenScale()
+        {
+            float factor = HudSettings.Current.ScreenScaleFor(Screen.height);
+            if (Mathf.Abs(factor - _screenFactor) < 0.0001f) return;
+            _screenFactor = factor;
+            ApplyPanelScales();
+        }
+
+        private void ApplyPanelScales()
+        {
+            // Set before the panels, so a surface that fits the screen by itself reads the player's scale alone.
+            UiReferenceScale.ScreenFactor = _screenFactor;
+            float scale = _uiScale * _screenFactor;
             foreach (PanelSettings panel in _panels)
                 if (panel != null) panel.scale = scale;
         }

@@ -185,7 +185,6 @@ namespace SS3D.Systems.Inventory.Containers
             _headLook = new HeadLookAim(this, input.Inputs.Interactions.ViewInteractions);
             _drop = new DropAim(this, _controls.Drop);
             _controls.Drop.performed += HandleDropPressed;
-            _controls.ToggleInternalClothing.performed += HandleTogglePockets;
             AddHandle(UpdateEvent.AddListener(HandleDropAimUpdate));
             _controlsInitialized = true;
         }
@@ -199,7 +198,6 @@ namespace SS3D.Systems.Inventory.Containers
             if (_controlsInitialized)
             {
                 _controls.Drop.performed -= HandleDropPressed;
-                _controls.ToggleInternalClothing.performed -= HandleTogglePockets;
                 _controlsInitialized = false;
             }
         }
@@ -363,24 +361,6 @@ namespace SS3D.Systems.Inventory.Containers
             else
             {
                 pose.StopAiming();
-            }
-        }
-
-        /// <summary>
-        /// Opens pocket containers via ContainerViewer (StoragePanelHost listens) —
-        /// replaces the old internal-clothing UI toggle.
-        /// </summary>
-        [Client]
-        private void HandleTogglePockets(InputAction.CallbackContext context)
-        {
-            if (!IsOwner || !enabled || Inventory?.containerViewer == null)
-            {
-                return;
-            }
-
-            for (int i = 0; Inventory.TryGetTypeContainer(ContainerType.Pocket, i, out AttachedContainer pocket); i++)
-            {
-                Inventory.containerViewer.CmdShowContainerUI(pocket);
             }
         }
 

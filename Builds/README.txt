@@ -21,8 +21,8 @@ UPDATING (WINDOWS)
   It follows stable numbered vX.Y.Z releases; prereleases and nightlies are ignored.
   The download is SHA-256 checked before installation. Failed downloads leave the game intact.
   Maps, exports, logs, server state and Config are preserved. Unmodified bundled maps are
-  refreshed; edited maps keep their contents even if the new release uses the same name.
-  Older downloads without a map manifest keep all local maps on their first update.
+  refreshed. If you changed a bundled map, the new release's map takes its name back and yours
+  is kept next to it as "<map> (local copy).json"; the updater prints which maps it moved.
   Player settings stored outside this folder are untouched.
 
   Start Game\SS3D.exe as usual after updating. The updater prints the installed version

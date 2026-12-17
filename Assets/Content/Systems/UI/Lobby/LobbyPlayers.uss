@@ -98,12 +98,14 @@
     color: rgba(255, 255, 255, 0.4);
 }
 
+/* Status and ping hug their content, so the name and its Host / Admin / You tags have room in the narrow panel (owner,
+   2026-12-16: they were cut off). */
 .lobby .lobby-players__col-state {
-    width: 98px;
+    width: 82px;
 }
 
 .lobby .lobby-players__col-ping {
-    width: 74px;
+    width: 58px;
     -unity-text-align: middle-right;
 }
 
@@ -186,7 +188,7 @@
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    width: 98px;
+    width: 82px;
 }
 
 .lobby .lobby-players__state .lobby-players__state-icon {
@@ -234,7 +236,7 @@
     align-items: center;
     justify-content: flex-end;
     flex-shrink: 0;
-    width: 74px;
+    width: 58px;
 }
 
 .lobby .lobby-players__signal {

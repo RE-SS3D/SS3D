@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,7 +11,7 @@ namespace SS3D.UI.StoragePanel
     /// <summary>
     /// One on-demand storage panel (Documents/design/inventory-storage.md §6; the look is the UI bible's
     /// <c>#gameplay/storage</c>): the container's grid on the specimen's see-through fill and darker edge, hugging the grid,
-    /// and a tether to the slot it was opened from. In compact mode (a player setting, on by default) it is the grid alone,
+    /// and a tether to the slot it was opened from. In compact mode (HudSettings, off by default) it is the grid alone,
     /// and the slot's open button closes it; off, a 22 px line on top carries the container's icon, name, weight bar (the
     /// numbers in its place while it is pointed at) and ×. StoragePanelHost owns one of these per open container, places
     /// it (<see cref="StoragePanelLayout"/>) and can show several side by side.
@@ -19,6 +20,11 @@ namespace SS3D.UI.StoragePanel
     /// capture, like <c>MachineWindow</c>; the host's <c>InputInterface.RegisterDocument</c> keeps those pointer hits from
     /// leaking into world clicks. A dragged panel stays where it is put (<see cref="Moved"/>), and its tether keeps its point
     /// on the slot and stretches.
+    /// </para>
+    /// <para>
+    /// A panel that lands on a static HUD element (the equipment, vitals, ability bar, OOC tab) is moved up off it by
+    /// <see cref="HudLayout"/>, as a translate over its own place; panels don't move off each other there, and the move
+    /// holds still while the panel is dragged.
     /// </para>
     /// </summary>
     public sealed class StoragePanelView : VisualElement, IContainerPanel
@@ -68,7 +74,9 @@ namespace SS3D.UI.StoragePanel
         private readonly StoragePanelTether _tether;
         private readonly List<StorageSlot> _slots = new();
         private readonly Sprite _openStorageIcon;
+        private readonly HudMover _hudMover;
 
+        private Vector2 _pushOffset;
         private VisualElement _anchor;
         private bool _isDragging;
         private int _dragPointerId = PointerId.invalidPointerId;
@@ -101,7 +109,7 @@ namespace SS3D.UI.StoragePanel
         /// <summary>The slot's bound when the tether was last pointed at it.</summary>
         internal Rect TetheredTo { get; private set; }
 
-        /// <summary>The grid alone, the whole header gone (the player setting Compact storage panels, on by default).</summary>
+        /// <summary>The grid alone, the whole header gone (HudSettings' Compact storage panels, off by default).</summary>
         public bool Compact
         {
             get => ClassListContains(CompactClass);
@@ -153,11 +161,20 @@ namespace SS3D.UI.StoragePanel
             _slotGrid = new VisualElement();
             _slotGrid.AddToClassList("storage-panel__grid");
 
+            // The tether reaches down to the slot, so it isn't part of what the HUD push keeps clear of the HUD.
             _tether = new StoragePanelTether();
+            _tether.AddToClassList(HudFrame.FootprintIgnoreClass);
 
             Add(header);
             Add(_slotGrid);
             Add(_tether);
+
+            _hudMover = new HudMover(this, HudElement.StoragePanels, HudPush.Up, blocks: false);
+            _hudMover.Moved += offset =>
+            {
+                _pushOffset = offset;
+                RefreshTether();
+            };
 
             // Slots and the close button keep their left presses, so what reaches the panel is its header or its rim.
             RegisterCallback<PointerDownEvent>(OnPointerDown);
@@ -170,6 +187,25 @@ namespace SS3D.UI.StoragePanel
                     EndDrag();
                 }
             });
+        }
+
+        /// <summary>
+        /// A preview's panel with no container (the HUD preview window): <paramref name="title"/> over a grid of
+        /// <paramref name="size"/> cells, the first ones showing <paramref name="icons"/>.
+        /// </summary>
+        public void ShowSample(string title, Vector2Int size, IReadOnlyList<Sprite> icons)
+        {
+            _titleLabel.text = title;
+            SetIcon(IconClass(title));
+            RebuildGrid(size);
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                Sprite icon = icons != null && i < icons.Count ? icons[i] : null;
+                _slots[i].Bind(null);
+                _slots[i].ItemIcon = icon;
+                _slots[i].EnableInClassList("storage-slot--empty", icon == null);
+                _slots[i].EnableInClassList("inventory-slot--filled", icon != null);
+            }
         }
 
         public void Bind(AttachedContainer container)
@@ -248,8 +284,14 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            Vector2 point = new(slot.center.x - box.x, slot.yMin + StoragePanelPlacement.TetherReachPx - box.y);
-            _tether.PointAt(box.size, point, new Vector2(resolvedStyle.borderLeftWidth, resolvedStyle.borderTopWidth));
+            // In the panel's own units: its parent may be scaled (HudSettings), and the tether is drawn inside the panel. Through
+            // the parent, less the HUD push just set, since the panel's own transform catches up only at the next layout.
+            Vector2 slotTopWorld = new(slot.center.x, slot.yMin);
+            Vector2 slotTop = parent != null
+                ? parent.WorldToLocal(slotTopWorld) - layout.position - _pushOffset
+                : this.WorldToLocal(slotTopWorld);
+            Vector2 point = new(slotTop.x, slotTop.y + StoragePanelPlacement.TetherReachPx);
+            _tether.PointAt(layout.size, point, new Vector2(resolvedStyle.borderLeftWidth, resolvedStyle.borderTopWidth));
         }
 
         private void SetIcon(string iconClass)
@@ -279,6 +321,7 @@ namespace SS3D.UI.StoragePanel
         {
             BringToFront();
             _isDragging = true;
+            _hudMover.Held = true;
             _dragPointerId = pointerId;
             _dragStartPointer = pressPosition;
             _dragStartPosition = new Vector2(resolvedStyle.left, resolvedStyle.top);
@@ -293,12 +336,15 @@ namespace SS3D.UI.StoragePanel
             }
 
             // A press that barely moves is not a drag: the panel would leave its place for a twitch.
-            Vector2 delta = (Vector2)evt.position - _dragStartPointer;
-            if (!Moved && delta.magnitude < StorageSlot.DragThresholdPx)
+            if (!Moved && ((Vector2)evt.position - _dragStartPointer).magnitude < StorageSlot.DragThresholdPx)
             {
                 return;
             }
 
+            // The move in the parent's units, which a HudSettings scale makes differ from screen pixels.
+            Vector2 delta = parent != null
+                ? parent.WorldToLocal(evt.position) - parent.WorldToLocal(_dragStartPointer)
+                : (Vector2)evt.position - _dragStartPointer;
             Vector2 newPosition = _dragStartPosition + delta;
             ClampToParent(ref newPosition);
             style.left = newPosition.x;
@@ -326,6 +372,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             _isDragging = false;
+            _hudMover.Held = false;
             if (this.HasPointerCapture(_dragPointerId))
             {
                 this.ReleasePointer(_dragPointerId);
