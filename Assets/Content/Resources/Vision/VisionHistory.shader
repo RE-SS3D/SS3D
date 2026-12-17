@@ -32,7 +32,7 @@ Shader "Vision/VisionHistory"
             TEXTURE2D(_VisionPrevious);
             SAMPLER(sampler_VisionPrevious);
             float4 _VisionPreviousOrigin;   // xy = the ground corner the last picture started at
-            float _VisionFadeStep;          // how far the picture may move this frame; 1 takes the new one whole
+            float2 _VisionFadeStep;         // how far the picture may move this frame, x up and y down; 1 is at once
             float _VisionShade;             // brightness of your room where you have no line of sight
             float _VisionRound;             // radius the outline's corners are rounded to, in tiles
 
@@ -91,10 +91,10 @@ Shader "Vision/VisionHistory"
                 float2 picture = float2(Shown(amount, 0.5), Shown(amount, 0.44));
 
                 float2 uv = (ground - _VisionPreviousOrigin.xy) / _VisionTileOrigin.z;
-                if (_VisionFadeStep < 1.0 && all(uv >= 0.0) && all(uv <= 1.0))
+                if (any(_VisionFadeStep < 1.0) && all(uv >= 0.0) && all(uv <= 1.0))
                 {
                     float2 before = SAMPLE_TEXTURE2D_LOD(_VisionPrevious, sampler_VisionPrevious, uv, 0).rg;
-                    picture = before + clamp(picture - before, -_VisionFadeStep, _VisionFadeStep);
+                    picture = before + clamp(picture - before, -_VisionFadeStep.y, _VisionFadeStep.x);
                 }
 
                 return picture;

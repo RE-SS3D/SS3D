@@ -166,10 +166,16 @@ namespace SS3D.Systems.Vision
         public float CornerRadius { get; set; } = 0.45f;
 
         /// <summary>
-        /// Seconds the tile views take to fade a change in what is shown, from black to lit: short, so it isn't noticed.
-        /// 0 changes at once. The <c>fovfade</c> console command sets it.
+        /// Seconds the tile views take to light what comes into sight, from black: short, so it isn't noticed. 0 is at
+        /// once. The <c>fovfade</c> console command sets it.
         /// </summary>
-        public float FadeSeconds { get; set; } = 0.15f;
+        public float FadeSeconds { get; set; } = 0.2f;
+
+        /// <summary>
+        /// Seconds what goes out of sight takes to fade, a little longer so it doesn't pop. People, items and wall mounts
+        /// stay that long too (<see cref="VisionEntityCuller"/>).
+        /// </summary>
+        public float HideSeconds { get; set; } = 0.35f;
 
 
         /// <summary>
@@ -179,10 +185,10 @@ namespace SS3D.Systems.Vision
         public float SightSpread { get; set; } = 2f;
 
         /// <summary>
-        /// Within this many tiles of an open door or window, the tile view shows the whole room behind it, so it doesn't
-        /// move as you do; 0 looks through them in a line instead. The <c>fovdoor</c> console command sets it.
+        /// Within this many tiles of an open door, the tile view shows the whole room behind it, so it doesn't move as
+        /// you do; 0 looks through doors in a line instead. The <c>fovdoor</c> console command sets it.
         /// </summary>
-        public float DoorRange { get; set; } = 5f;
+        public float DoorRange { get; set; } = 6f;
 
         /// <summary>Tiles or rays. Client-side and not saved; the <c>fovmode</c> console command sets it.</summary>
         public VisionMode Mode
@@ -462,7 +468,7 @@ namespace SS3D.Systems.Vision
             Shader.SetGlobalFloat(WallMinYId, StationBounds.DeckHeight + WallMinHeight);
             Shader.SetGlobalFloat(RoomsId, 1f);
             Shader.SetGlobalFloat(ShadeId, OutOfSightBrightness);
-            _history.Draw(_tileSize, tileOrigin, FadeSeconds);
+            _history.Draw(_tileSize, tileOrigin, FadeSeconds, HideSeconds);
 
             _castCenter = eye;
             _castTileOrigin = tileOrigin;

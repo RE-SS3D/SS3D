@@ -6,8 +6,8 @@ using SS3D.Systems.Vision;
 namespace SS3D.Systems.IngameConsoleSystem.Commands
 {
     /// <summary>
-    /// Sets how near an open door or window has to be for your own field of view to show the whole room behind it, in the
-    /// tile view (systems/fov.md Rooms). A trial knob.
+    /// Sets how near an open door has to be for your own field of view to show the whole room behind it, in the tile view
+    /// (systems/fov.md Rooms). A trial knob.
     /// </summary>
     public class FovDoorCommand : Command
     {
@@ -18,11 +18,11 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         public override string Name => "fovdoor";
         public override CommandCategory Category => CommandCategory.Debug;
-        public override string Description => "Show the whole room behind doors and windows within this many tiles; 0 looks through them in a line";
+        public override string Description => "Show the whole room behind open doors within this many tiles; 0 looks through them in a line";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.User;
         public override CommandType Type => CommandType.Local;
         public override IReadOnlyList<CommandParameter> Parameters => Declared;
-        public override string Example => "5";
+        public override string Example => "6";
 
         public override CommandResult Perform(CommandContext context, CommandArgs args)
         {

@@ -31,20 +31,24 @@ namespace SS3D.Systems.Tile
             public PlacedTileObject Placed;
             public IDynamicTileOccupant Door;
             public bool SeeThrough;
+            public TileLayer Layer;
 
-            public SightTileKind Kind
-            {
-                get
-                {
-                    if (Door != null && Door.IsOpen)
-                        return SightTileKind.Doorway;
-
-                    return SeeThrough ? SightTileKind.Pane : SightTileKind.Solid;
-                }
-            }
+            public SightTileKind Kind => KindOf(Layer, Door != null && Door.IsOpen, SeeThrough);
         }
 
         private static readonly Dictionary<PlacedTileObject, Member> Members = new(ReferenceComparer<PlacedTileObject>.Instance);
+
+        /// <summary>
+        /// What one wall or door does to sight. An open firelock is sunk in the floor and changes nothing, where an open
+        /// airlock is a doorway.
+        /// </summary>
+        internal static SightTileKind KindOf(TileLayer layer, bool open, bool seeThrough)
+        {
+            if (open)
+                return layer == TileLayer.Firelock ? SightTileKind.Clear : SightTileKind.Doorway;
+
+            return seeThrough ? SightTileKind.Pane : SightTileKind.Solid;
+        }
 
         /// <summary>
         /// Writes every wall and door into <paramref name="kinds"/>, a <paramref name="size"/> square whose entry 0 is
@@ -85,6 +89,7 @@ namespace SS3D.Systems.Tile
             Members[placed] = new Member
             {
                 Placed = placed,
+                Layer = tile.layer,
                 Door = tile.genericType == TileObjectGenericType.Door ? placed.GetComponent<IDynamicTileOccupant>() : null,
                 SeeThrough = !tile.blocksVision || TileOccupancyEvaluator.IsWindowName(tile.NameString),
             };

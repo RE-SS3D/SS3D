@@ -33,10 +33,10 @@ namespace SS3D.Systems.Vision
 
         /// <summary>
         /// Draws this frame's picture of the <paramref name="size"/> tile square whose entry 0 is the world tile
-        /// <paramref name="origin"/>, and publishes it. <paramref name="fadeSeconds"/> is what a change takes from black
-        /// to lit. The globals it is drawn from must be set.
+        /// <paramref name="origin"/>, and publishes it. The seconds are what a change takes from black to lit and back.
+        /// The globals it is drawn from must be set.
         /// </summary>
-        public void Draw(int size, Vector2Int origin, float fadeSeconds)
+        public void Draw(int size, Vector2Int origin, float showSeconds, float hideSeconds)
         {
             if (!EnsureTargets(size))
                 return;
@@ -44,9 +44,10 @@ namespace SS3D.Systems.Vision
             (_shown, _previous) = (_previous, _shown);
             Vector2 corner = new(origin.x - 0.5f, origin.y - 0.5f);
             // A jump across the station, as on a respawn, isn't something to fade over.
-            bool fade = _holdsPicture && fadeSeconds > 0f && (corner - _origin).sqrMagnitude < 16f;
+            bool fade = _holdsPicture && (corner - _origin).sqrMagnitude < 16f;
+            float Step(float seconds) => fade && seconds > 0f ? Time.unscaledDeltaTime / seconds : 1f;
 
-            _material.SetFloat(FadeStepId, fade ? Time.unscaledDeltaTime / fadeSeconds : 1f);
+            _material.SetVector(FadeStepId, new Vector4(Step(showSeconds), Step(hideSeconds)));
             _material.SetVector(PreviousOriginId, _origin);
 
             _commands.Clear();

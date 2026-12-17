@@ -14,20 +14,19 @@ namespace SS3D.Systems.Vision
 
         /// <summary>
         /// Sets <paramref name="sight"/> to 1 for every tile of the <paramref name="size"/> square seen from
-        /// <paramref name="origin"/>, leaving the rest as it was, so casts from several tiles add up. A tile of kind
-        /// <paramref name="stops"/> or more solid is seen and stops the line.
+        /// <paramref name="origin"/>, leaving the rest as it was, so casts from several tiles add up. Glass stops no
+        /// line; an open door does with <paramref name="doorsStop"/>, and shows itself.
         /// </summary>
-        public static void Cast(SightTileKind[] kinds, byte[] sight, int size, Vector2Int origin,
-            SightTileKind stops = SightTileKind.Solid)
+        public static void Cast(SightTileKind[] kinds, byte[] sight, int size, Vector2Int origin, bool doorsStop = false)
         {
             sight[origin.x + (origin.y * size)] = 1;
 
             for (int quadrant = 0; quadrant < Quadrants; quadrant++)
-                Scan(kinds, sight, size, origin, stops, quadrant, 1, new Slope(-1, 1), new Slope(1, 1));
+                Scan(kinds, sight, size, origin, doorsStop, quadrant, 1, new Slope(-1, 1), new Slope(1, 1));
         }
 
         /// <summary>One row of a quadrant, between the two slopes, then the rows its gaps lead on to.</summary>
-        private static void Scan(SightTileKind[] kinds, byte[] sight, int size, Vector2Int origin, SightTileKind stops,
+        private static void Scan(SightTileKind[] kinds, byte[] sight, int size, Vector2Int origin, bool doorsStop,
             int quadrant, int depth, Slope start, Slope end)
         {
             if (depth >= size)
@@ -50,7 +49,8 @@ namespace SS3D.Systems.Vision
                 });
                 bool inside = cell.x >= 0 && cell.y >= 0 && cell.x < size && cell.y < size;
                 int index = cell.x + (cell.y * size);
-                bool solid = !inside || kinds[index] >= stops;
+                bool solid = !inside || kinds[index] == SightTileKind.Solid
+                    || (doorsStop && kinds[index] == SightTileKind.Doorway);
 
                 // A floor tile shows only when its middle is between the slopes, which makes sight go both ways.
                 bool middleIn = column * start.Along >= depth * start.Up && column * end.Along <= depth * end.Up;
@@ -60,14 +60,15 @@ namespace SS3D.Systems.Vision
                 if (hasPrevious && previousSolid && !solid)
                     start = new Slope((2 * column) - 1, 2 * depth);
                 if (hasPrevious && !previousSolid && solid)
-                    Scan(kinds, sight, size, origin, stops, quadrant, depth + 1, start, new Slope((2 * column) - 1, 2 * depth));
+                    Scan(kinds, sight, size, origin, doorsStop, quadrant, depth + 1, start,
+                        new Slope((2 * column) - 1, 2 * depth));
 
                 hasPrevious = true;
                 previousSolid = solid;
             }
 
             if (hasPrevious && !previousSolid)
-                Scan(kinds, sight, size, origin, stops, quadrant, depth + 1, start, end);
+                Scan(kinds, sight, size, origin, doorsStop, quadrant, depth + 1, start, end);
         }
 
         private static int FloorDivide(int value, int divisor) =>

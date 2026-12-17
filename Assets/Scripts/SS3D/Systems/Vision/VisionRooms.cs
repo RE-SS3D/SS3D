@@ -9,8 +9,8 @@ namespace SS3D.Systems.Vision
     /// <summary>
     /// The room view of the field of view (systems/fov.md Rooms): the room you stand in, with every room open to it and
     /// what is straight across a window from there. With line of sight on, what is in sight is what
-    /// <see cref="VisionTileSight"/> reaches from the floor round you, and the whole room behind each open door or window
-    /// near you, so that what you see through one doesn't move as you do. Tile based; the shader draws it through
+    /// <see cref="VisionTileSight"/> reaches from the floor round you, glass included, and the whole room behind each open
+    /// door near you, so that what you see through one doesn't move as you do. Tile based; the shader draws it through
     /// <see cref="VisionField"/>.
     /// </summary>
     public sealed class VisionRooms
@@ -26,11 +26,11 @@ namespace SS3D.Systems.Vision
 
         public const byte Seen = 4;
 
-        /// <summary>How far from a door or window the room behind it shows, in tiles.</summary>
+        /// <summary>How far from a door the room behind it shows, in tiles.</summary>
         private const int RevealRadius = 10;
 
-        /// <summary>How much further than it took to show one a door or window stays shown, so it doesn't flicker.</summary>
-        private const float HoldMargin = 1.5f;
+        /// <summary>How much further than it took to show one a door stays shown, so it doesn't flicker.</summary>
+        private const float HoldMargin = 3f;
 
         // What a tile of _sight holds: seen along a line, or as part of the room behind a door or window.
         private const byte InLine = 1;
@@ -46,12 +46,14 @@ namespace SS3D.Systems.Vision
         private readonly List<Vector2Int> _eyes = new();
         private byte[] _sight = Array.Empty<byte>();
 
-        // Doors and windows to show the room behind, by grid index; those shown last time, by world tile.
+        // Doors to show the room behind, by grid index; those shown last time, by world tile.
         private readonly Queue<int> _openings = new();
         private readonly HashSet<int> _offered = new();
         private readonly HashSet<Vector2Int> _held = new();
         private readonly List<int> _room = new();
         private readonly HashSet<int> _inRoom = new();
+        private readonly List<int> _compartment = new();
+        private readonly HashSet<int> _yours = new();
 
         // What the last Fill was asked and what it answered: most frames nothing changed, so it is not worked out again.
         private (Vector2Int Eye, Vector2Int From, bool LineOfSight, float Spread, float DoorRange, Vector2Int Origin) _asked;
@@ -65,8 +67,9 @@ namespace SS3D.Systems.Vision
         /// Writes what each tile of the <paramref name="size"/> square is into <paramref name="tiles"/>, seen from
         /// <paramref name="eye"/> (a tile of the grid) standing <paramref name="offset"/> from that tile's centre.
         /// Without <paramref name="lineOfSight"/> the whole room is in sight. With it, sight is taken from the floor
-        /// within <paramref name="spread"/> tiles of you, and the room behind each open door or window within
-        /// <paramref name="doorRange"/> tiles shows whole; 0 looks through them in a line instead.
+        /// within <paramref name="spread"/> tiles of you, and the room behind each open door within
+        /// <paramref name="doorRange"/> tiles shows whole; 0 looks through doors in a line instead. Glass is always looked
+        /// through in a line, however far.
         /// <paramref name="origin"/> is the world tile of entry 0, so a door once shown is known again.
         /// </summary>
         public void Fill(SightTileKind[] kinds, byte[] tiles, int size, Vector2Int eye, Vector2 offset, bool lineOfSight,
@@ -223,14 +226,14 @@ namespace SS3D.Systems.Vision
         /// Line of sight from the floor you're on, <paramref name="from"/>, and all the floor you could walk to within
         /// <paramref name="spread"/> tiles of it, with the walls around every floor tile reached. From tile middles only,
         /// so sight changes when you step to another tile and not as you move about in one. With a
-        /// <paramref name="doorRange"/>, open doors and windows end the line: <see cref="RevealRooms"/> takes it from there.
+        /// <paramref name="doorRange"/>, open doors end the line: <see cref="RevealRooms"/> takes it from there.
         /// </summary>
         private void CastSight(SightTileKind[] kinds, int size, Vector2Int eye, Vector2Int from, float spread, float doorRange)
         {
             if (_sight.Length != kinds.Length)
                 _sight = new byte[kinds.Length];
 
-            SightTileKind stops = doorRange > 0f ? SightTileKind.Doorway : SightTileKind.Solid;
+            bool doorsStop = doorRange > 0f;
             _eyes.Clear();
             _eyes.Add(from);
             // Breadth first over the floor; an open door is walked through only when sight goes through it too.
@@ -240,29 +243,31 @@ namespace SS3D.Systems.Vision
                 {
                     Vector2Int next = _eyes[i] + direction;
                     if ((next - from).sqrMagnitude <= spread * spread && Inside(size, next)
-                        && kinds[next.x + (next.y * size)] < stops && IsClear(kinds, size, next) && !_eyes.Contains(next))
+                        && IsClear(kinds, size, next) && !(doorsStop && kinds[next.x + (next.y * size)] == SightTileKind.Doorway)
+                        && !_eyes.Contains(next))
                         _eyes.Add(next);
                 }
             }
 
             Array.Clear(_sight, 0, _sight.Length);
             foreach (Vector2Int looking in _eyes)
-                VisionTileSight.Cast(kinds, _sight, size, looking, stops);
+                VisionTileSight.Cast(kinds, _sight, size, looking, doorsStop);
             _sight[eye.x + (eye.y * size)] = InLine;
 
             for (int i = 0; i < kinds.Length; i++)
             {
-                if (_sight[i] != 0 && kinds[i] < stops && IsOpen(kinds[i]))
+                if (_sight[i] != 0 && IsOpen(kinds[i]) && !(doorsStop && kinds[i] == SightTileKind.Doorway))
                     MarkWallsAround(kinds, _sight, size, new Vector2Int(i % size, i / size), InLine);
             }
         }
 
         /// <summary>
-        /// Shows the whole room behind every open door and window in sight and within <paramref name="range"/> tiles, as
-        /// far as <see cref="RevealRadius"/> from it, and behind those found in there that are within range too.
+        /// Shows the whole room behind every open door in sight and within <paramref name="range"/> tiles, as far as
+        /// <see cref="RevealRadius"/> from it, and behind those found in there that are within range too.
         /// </summary>
         private void RevealRooms(SightTileKind[] kinds, int size, Vector2Int from, float range, Vector2Int origin)
         {
+            FindCompartment(kinds, size, from);
             _openings.Clear();
             _offered.Clear();
             for (int i = 0; i < kinds.Length; i++)
@@ -284,13 +289,13 @@ namespace SS3D.Systems.Vision
                         continue;
 
                     int cell = next.x + (next.y * size);
-                    // The other half of a double door or window; else the floor on the side you didn't see.
-                    if (kinds[cell] is SightTileKind.Doorway or SightTileKind.Pane)
+                    // The other half of a double door; else the floor on the far side from the room you're in.
+                    if (kinds[cell] == SightTileKind.Doorway)
                     {
                         _sight[cell] = InLine;
                         Offer(kinds, size, cell, from, range, origin);
                     }
-                    else if (kinds[cell] == SightTileKind.Clear && _sight[cell] != InLine && _inRoom.Add(cell))
+                    else if (kinds[cell] == SightTileKind.Clear && !_yours.Contains(cell) && _inRoom.Add(cell))
                     {
                         _room.Add(cell);
                     }
@@ -303,6 +308,33 @@ namespace SS3D.Systems.Vision
             _held.Clear();
             foreach (int index in _offered)
                 _held.Add(origin + new Vector2Int(index % size, index / size));
+        }
+
+        /// <summary>
+        /// The floor between you and any door or glass, which is what a door doesn't show: you see that by line. Nothing
+        /// when you stand in a doorway, so both its sides show.
+        /// </summary>
+        private void FindCompartment(SightTileKind[] kinds, int size, Vector2Int from)
+        {
+            _compartment.Clear();
+            _yours.Clear();
+            int start = from.x + (from.y * size);
+            if (kinds[start] != SightTileKind.Clear)
+                return;
+
+            _yours.Add(start);
+            _compartment.Add(start);
+            for (int i = 0; i < _compartment.Count; i++)
+            {
+                Vector2Int cell = new(_compartment[i] % size, _compartment[i] / size);
+                foreach (Vector2Int direction in Cardinals)
+                {
+                    Vector2Int next = cell + direction;
+                    int index = next.x + (next.y * size);
+                    if (Inside(size, next) && kinds[index] == SightTileKind.Clear && _yours.Add(index))
+                        _compartment.Add(index);
+                }
+            }
         }
 
         /// <summary>One floor tile of a room being shown: it, its walls, and the floor it leads on to.</summary>
@@ -323,9 +355,7 @@ namespace SS3D.Systems.Vision
                         continue;
 
                     _sight[index] = InLine;
-                    // Further doors lead on; further windows don't, or space would show the room next to yours.
-                    if (kinds[index] == SightTileKind.Doorway)
-                        Offer(kinds, size, index, from, range, origin);
+                    Offer(kinds, size, index, from, range, origin);
                 }
             }
 
@@ -338,10 +368,10 @@ namespace SS3D.Systems.Vision
             }
         }
 
-        /// <summary>Queues a door or window near enough to show what is behind it, once.</summary>
+        /// <summary>Queues a door near enough to show what is behind it, once.</summary>
         private void Offer(SightTileKind[] kinds, int size, int index, Vector2Int from, float range, Vector2Int origin)
         {
-            if (kinds[index] is not (SightTileKind.Doorway or SightTileKind.Pane))
+            if (kinds[index] != SightTileKind.Doorway)
                 return;
 
             Vector2Int cell = new(index % size, index / size);

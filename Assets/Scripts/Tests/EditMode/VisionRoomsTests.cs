@@ -229,6 +229,56 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnOpenFirelock_ChangesNothing_UnlikeAnOpenAirlock()
+        {
+            Assert.AreEqual(SightTileKind.Clear, ClientSightTiles.KindOf(TileLayer.Firelock, true, false));
+            Assert.AreEqual(SightTileKind.Doorway, ClientSightTiles.KindOf(TileLayer.Turf, true, false));
+            Assert.AreEqual(SightTileKind.Solid, ClientSightTiles.KindOf(TileLayer.Firelock, false, false));
+            Assert.AreEqual(SightTileKind.Pane, ClientSightTiles.KindOf(TileLayer.Firelock, false, true));
+        }
+
+        [Test]
+        public void Glass_IsSeenThroughFromAnyDistance_InALine()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "###wwwww###",
+                "#.........#",
+                "#.........#",
+                "#.........#",
+                "#....@....#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 2f);
+
+            Assert.IsTrue(Seen(5, 6) && Seen(5, 7), "Straight through, four tiles from the glass");
+            Assert.IsFalse(Seen(1, 6), "Only what is in line: not the whole room");
+        }
+
+        [Test]
+        public void ADoorBesideAGlassWall_StillShowsTheWholeRoomNearby()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "##wwwwwd###",
+                "#.........#",
+                "#......@..#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 1f, 4f);
+
+            Assert.IsTrue(Seen(1, 4) && Seen(9, 3) && Seen(9, 4), "Though the glass already showed some of it");
+        }
+
+        [Test]
         public void ADoorOnceShown_StaysALittleFurtherOff()
         {
             string[] plan =
