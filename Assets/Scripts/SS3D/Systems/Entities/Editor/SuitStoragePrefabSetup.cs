@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Editor
 {
     /// <summary>
-    /// Suit storage beside the ExoSuit slot, the EVA controller, and pockets sized so only small
+    /// Suit storage beside the ExoSuit slot, the EVA controller, and the two pockets, one small item each, so only small
     /// tanks fit (Documents/design/armor.md §3). Run after <see cref="ExoSuitPrefabSetup"/>.
     /// </summary>
     public static class SuitStoragePrefabSetup
@@ -20,7 +20,7 @@ namespace SS3D.Systems.Entities.Editor
 
         public static void Wire()
         {
-            LimitPockets();
+            SetUpPockets();
 
             GameObject root = PrefabUtility.LoadPrefabContents(SyndicateHardsuitSetup.HumanPath);
             try
@@ -65,15 +65,32 @@ namespace SS3D.Systems.Entities.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void LimitPockets()
+        /// <summary>
+        /// Two pockets on the torso, /tg/'s left and right: each one cell holding one Small item, no panel
+        /// (Documents/design/inventory-storage.md §2; owner, 2026-12-16). The left is first on the body, so it is pocket 0.
+        /// </summary>
+        public static void SetUpPockets()
         {
             GameObject torso = PrefabUtility.LoadPrefabContents(TorsoPath);
             try
             {
-                AttachedContainer pocket = torso.GetComponentsInChildren<AttachedContainer>(true).First(c => c.Type == ContainerType.Pocket);
-                SerializedObject so = new SerializedObject(pocket);
-                so.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Small;
-                so.ApplyModifiedPropertiesWithoutUndo();
+                AttachedContainer[] pockets = torso.GetComponentsInChildren<AttachedContainer>(true)
+                    .Where(c => c.Type == ContainerType.Pocket).ToArray();
+                AttachedContainer left = pockets[0];
+                AttachedContainer right = pockets.Length > 1
+                    ? pockets[1]
+                    : Object.Instantiate(left.gameObject, left.transform.parent).GetComponent<AttachedContainer>();
+                left.gameObject.name = "PocketLeftContainer";
+                right.gameObject.name = "PocketRightContainer";
+                right.transform.SetSiblingIndex(left.transform.GetSiblingIndex() + 1);
+                foreach (AttachedContainer pocket in new AttachedContainer[] { left, right })
+                {
+                    SerializedObject so = new SerializedObject(pocket);
+                    so.FindProperty("_size").vector2IntValue = Vector2Int.one;
+                    so.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Small;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
                 PrefabUtility.SaveAsPrefabAsset(torso, TorsoPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(torso); }

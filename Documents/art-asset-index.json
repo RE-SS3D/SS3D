@@ -9,7 +9,7 @@
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2521
+      "file_count": 2525
     }
   },
   "summary": {
@@ -34,10 +34,10 @@
     {
       "path": "Artwork",
       "in_game": 0,
-      "ss3d_art": 216,
+      "ss3d_art": 217,
       "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 215
+      "ss3d_art_only": 216
     },
     {
       "path": "Font",
@@ -380,10 +380,10 @@
     {
       "path": "Artwork/Wallpapers/Horizontal",
       "in_game": 0,
-      "ss3d_art": 64,
+      "ss3d_art": 65,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 64
+      "ss3d_art_only": 65
     },
     {
       "path": "Artwork/Wallpapers/Square",
@@ -1460,10 +1460,10 @@
     {
       "path": "Models/Furniture/Machines/Engineering",
       "in_game": 7,
-      "ss3d_art": 20,
+      "ss3d_art": 21,
       "imported": 6,
       "in_game_only": 1,
-      "ss3d_art_only": 14
+      "ss3d_art_only": 15
     },
     {
       "path": "Models/Furniture/Machines/Generic",
@@ -1828,9 +1828,9 @@
     {
       "path": "Models/Items/Functional/Parts",
       "in_game": 4,
-      "ss3d_art": 3,
-      "imported": 3,
-      "in_game_only": 1,
+      "ss3d_art": 4,
+      "imported": 4,
+      "in_game_only": 0,
       "ss3d_art_only": 0
     },
     {
@@ -2124,9 +2124,9 @@
     {
       "path": "Models/Structures/Pipes",
       "in_game": 6,
-      "ss3d_art": 6,
-      "imported": 4,
-      "in_game_only": 2,
+      "ss3d_art": 7,
+      "imported": 5,
+      "in_game_only": 1,
       "ss3d_art_only": 2
     },
     {
@@ -7802,6 +7802,17 @@
       "in_game_path": null,
       "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Researcher.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Researcher.png",
+      "import_target_path": null,
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Revolt.png",
+      "stem": "revolt",
+      "extension": "png",
+      "category": "Artwork/Wallpapers/Horizontal",
+      "in_game_path": null,
+      "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Revolt.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Revolt.png",
       "import_target_path": null,
       "status": "ss3d_art_only"
     },
@@ -72255,6 +72266,17 @@
       "status": "imported"
     },
     {
+      "name": "TeslaGroundRod.blend",
+      "stem": "teslagroundrod",
+      "extension": "blend",
+      "category": "Models/Furniture/Machines/Engineering",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "ThermalElectricGenerator.blend",
       "stem": "thermalelectricgenerator",
       "extension": "blend",
@@ -75461,10 +75483,10 @@
       "extension": "fbx",
       "category": "Models/Items/Functional/Parts",
       "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
+      "status": "imported"
     },
     {
       "name": "PowerCells.fbx",
@@ -78750,10 +78772,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Pipes",
       "in_game_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
+      "status": "imported"
     },
     {
       "name": "TransitTubes.blend",

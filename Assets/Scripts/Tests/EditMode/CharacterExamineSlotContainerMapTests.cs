@@ -18,7 +18,8 @@ namespace EditorTests
         [TestCase(CharacterExamineSlot.Feet, ContainerType.ShoeLeft, ContainerType.ShoeRight)]
         [TestCase(CharacterExamineSlot.Belt, ContainerType.Belt, ContainerType.None)]
         [TestCase(CharacterExamineSlot.IdCard, ContainerType.Identification, ContainerType.None)]
-        [TestCase(CharacterExamineSlot.Pocket, ContainerType.Pocket, ContainerType.None)]
+        [TestCase(CharacterExamineSlot.PocketLeft, ContainerType.Pocket, ContainerType.None)]
+        [TestCase(CharacterExamineSlot.PocketRight, ContainerType.Pocket, ContainerType.None)]
         public void TryGetContainerTypesReturnsExpectedMapping(CharacterExamineSlot slot, ContainerType expectedPrimary, ContainerType expectedSecondary)
         {
             bool found = CharacterExamineSlotContainerMap.TryGetContainerTypes(slot, out ContainerType primary, out ContainerType secondary);
@@ -26,6 +27,14 @@ namespace EditorTests
             Assert.IsTrue(found);
             Assert.AreEqual(expectedPrimary, primary);
             Assert.AreEqual(expectedSecondary, secondary);
+        }
+
+        [TestCase(CharacterExamineSlot.PocketLeft, 0)]
+        [TestCase(CharacterExamineSlot.PocketRight, 1)]
+        [TestCase(CharacterExamineSlot.Belt, 0)]
+        public void TheRightPocketIsTheSecondPocket(CharacterExamineSlot slot, int expectedIndex)
+        {
+            Assert.AreEqual(expectedIndex, CharacterExamineSlotContainerMap.ContainerIndex(slot));
         }
 
         [TestCase(CharacterExamineSlot.HandLeft)]

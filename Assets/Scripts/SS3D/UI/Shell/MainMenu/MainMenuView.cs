@@ -103,7 +103,7 @@ namespace SS3D.UI.Shell.MainMenu
             Root.styleSheets.Add(catalog.Style);
             Root.Q("logo").style.backgroundImage = catalog.Logo;
             Root.Q("music-icon").style.backgroundImage = catalog.MusicIcon;
-            UiReferenceScale.Fit(Root, Root.Q("main-menu"), () => catalog.PanelSettings != null ? catalog.PanelSettings.scale : 1f);
+            UiReferenceScale.Fit(Root, Root.Q("main-menu"), () => UiReferenceScale.UserScaleOf(catalog.PanelSettings));
             // The spacer pushes music and the footer to the bottom: the column is at least as tall as its plate.
             ScrollView sidebar = Root.Q<ScrollView>("sidebar-scroll");
             sidebar.RegisterCallback<GeometryChangedEvent>(e => sidebar.contentContainer.style.minHeight = e.newRect.height);

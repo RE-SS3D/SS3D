@@ -14,6 +14,8 @@ namespace SS3D.Systems.Audio
         FireAlarm = 8,
         /// <summary>A gas filter or mixer moving gas: the pump's loop, quieter and shorter.</summary>
         GasFilter = 9,
+        /// <summary>A pipe over its rating: the leak's hiss, thin and close by.</summary>
+        PipeStrain = 10,
     }
 
     /// <summary>How one kind of machine sounds.</summary>
@@ -80,6 +82,7 @@ namespace SS3D.Systems.Audio
             AmbientLoopKind.AirAlarm => new AmbientLoopSettings(Alarm, 0.8f, 14f, staysInArea: true,
                 frontOffset: WallMountFrontOffset),
             AmbientLoopKind.GasLeak => new AmbientLoopSettings(GasHiss, 0.6f, 10f),
+            AmbientLoopKind.PipeStrain => new AmbientLoopSettings(GasHiss, 0.2f, 6f),
             AmbientLoopKind.FireAlarm => new AmbientLoopSettings(FireAlarm, 0.6f, 16f, staysInArea: true,
                 frontOffset: WallMountFrontOffset),
             _ => default,

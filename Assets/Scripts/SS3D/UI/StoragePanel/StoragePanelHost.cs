@@ -12,6 +12,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.UI.MachineInterface;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -64,6 +65,7 @@ namespace SS3D.UI.StoragePanel
         private readonly List<HudDropTarget> _hudDropTargets = new();
 
         private VisualElement _root;
+        private VisualElement _panels; // The open panels' parent: a HudFrame drawing them at the HudSettings scale.
         private StoragePanelLayout _layout;
         private HumanInventory _localInventory;
 
@@ -117,7 +119,7 @@ namespace SS3D.UI.StoragePanel
 
             // Stack merges and spends change only an item's synced count, not container contents (no event). The compact
             // setting and the slots a panel hangs from are read here too, so a change shows without a subscription.
-            bool compact = CompactPanels;
+            bool compact = HudSettings.Current.CompactStoragePanels; // The grid alone, no header (off by default).
             foreach (StoragePanelView panel in _openPanels.Values)
             {
                 panel.RefreshStackCounts();
@@ -126,10 +128,6 @@ namespace SS3D.UI.StoragePanel
                 _layout.Track(panel);
             }
         }
-
-        /// <summary>The player setting Compact storage panels (on by default): the grid alone, no header.</summary>
-        private static bool CompactPanels =>
-            !SubSystems.TryGet(out PlayerSettingsSubSystem settings) || settings.Settings.Display.CompactStoragePanels;
 
         protected override void OnDestroyed()
         {
@@ -206,7 +204,8 @@ namespace SS3D.UI.StoragePanel
             _root.style.right = 0;
             _root.style.bottom = 0;
             _root.pickingMode = PickingMode.Ignore;
-            _layout = new StoragePanelLayout(_root, _openPanels.Values);
+            _panels = HudFrame.Screen(_root, HudElement.StoragePanels, HudPush.None);
+            _layout = new StoragePanelLayout(_panels, _openPanels.Values);
             ApplyMachineUiVisibility();
         }
 
@@ -504,7 +503,7 @@ namespace SS3D.UI.StoragePanel
             _pendingAnchors.TryGetValue(container, out VisualElement anchor);
             _pendingAnchors.Remove(container);
 
-            StoragePanelView view = new(OpenStorageIcon) { Anchor = anchor, Compact = CompactPanels };
+            StoragePanelView view = new(OpenStorageIcon) { Anchor = anchor, Compact = HudSettings.Current.CompactStoragePanels };
             view.CloseRequested += () => RequestClose(viewer, container);
             view.SlotDragStarted += HandleSlotDragStarted;
             view.SlotDragMoved += HandleSlotDragMoved;
@@ -514,7 +513,7 @@ namespace SS3D.UI.StoragePanel
             view.SlotContextRequested += HandleSlotContextRequested;
             view.Bind(container);
 
-            _root.Add(view);
+            _panels.Add(view);
             _layout.Open(view);
             _openPanels[container] = view;
             container.OpenPanel = view;

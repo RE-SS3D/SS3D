@@ -5,13 +5,16 @@
                                                [--smoke <smoke-set-failed.txt>] [--previous-smoke <...>]
     python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode <pr.xml> --previous-playmode <nightly.xml>
                                                --previous-label "develop's last nightly" --fail-on-new
+    python3 -I -B Tools/ci/nightly_failures.py --no-smoke --title EditMode --playmode <editmode-results.xml>
 
 The PlayMode inputs are NUnit XML from Tools/run_playmode_tests.sh; the smoke inputs are the one-scenario-per-line
-lists run_smoke_set.sh writes. A missing or unreadable file means "no result", never "no failures": the job that
-should have written it failed earlier, and the report says so. Without a previous night every failure counts as new.
+lists run_smoke_set.sh writes; EditMode results are the same NUnit XML, passed as --playmode with --title EditMode.
+A missing or unreadable file means "no result", never "no failures": the job that should have written it failed
+earlier, and the report says so. Without a previous night every failure counts as new.
 
 A PR's PlayMode run uses --fail-on-new against develop's last nightly: it exits 1 only for a failure develop didn't
-already have (or no result), so one test broken on develop doesn't turn every open PR red.
+already have (or no result), so one test broken on develop doesn't turn every open PR red. The nightly uses
+--fail-on-any. Neither counts a test listed in flaky-playmode.txt (--quarantine): its failure is reported apart.
 """
 import argparse
 import sys
@@ -21,6 +24,27 @@ from pathlib import Path
 PREFIX = "SS3D.Tests."
 MESSAGE_CHARS = 160
 LIST_LIMIT = 40
+QUARANTINE = Path(__file__).resolve().parent / "flaky-playmode.txt"
+
+
+def quarantine(path):
+    """The quarantined `Fixture.Test` names, without comments; empty when the file is missing."""
+    if not path or not Path(path).is_file():
+        return set()
+    names = (line.split("#", 1)[0].strip() for line in Path(path).read_text().splitlines())
+    return {name for name in names if name}
+
+
+def quarantined(name, names):
+    """Whether a result name is quarantined: exactly, or as a case of a parameterized test (`Test(False,0.88f)`)."""
+    return name in names or name.split("(", 1)[0] in names
+
+
+def counted(failures, names):
+    """The failures that count, or None when there is no result."""
+    if failures is None:
+        return None
+    return {name: message for name, message in failures.items() if not quarantined(name, names)}
 
 
 def playmode_failures(path):
@@ -56,17 +80,21 @@ def new_failures(current, previous):
     return sorted(name for name in current if previous is None or name not in previous)
 
 
-def section(title, current, previous, previous_label="the previous night"):
+def section(title, current, previous, previous_label="the previous night", names=frozenset()):
     if current is None:
         return [f"**{title}:** no result file (the job failed before the tests ran, or the artifact is missing)."]
+    flaky = sorted(name for name in current if quarantined(name, names))
+    current, previous = counted(current, names), counted(previous, names)
+    tail = [f"\nQuarantined, not counted ({Path(QUARANTINE).name}): " + ", ".join(f"`{name}`" for name in flaky)] if flaky else []
     if not current:
-        return [f"**{title}:** all passed."]
+        return [f"**{title}:** all passed" + (" but quarantined tests." if flaky else ".")] + tail
     new = new_failures(current, previous)
     still = sorted(name for name in current if name not in new)
     lines = [f"**{title}:** {len(current)} failed"
              + (f", {len(new)} new since {previous_label}" if previous is not None else "")]
-    for label, names in (("New", new), (f"Also failing in {previous_label}" if previous_label != "the previous night"
-                                         else "Still failing", still)):
+    # Without a previous run there is nothing to be new against, so the list is just the failures.
+    still_label = f"Also failing in {previous_label}" if previous_label != "the previous night" else "Still failing"
+    for label, names in (("New" if previous is not None else "Failed", new), (still_label, still)):
         if not names:
             continue
         lines.append(f"\n{label}:")
@@ -79,11 +107,12 @@ def section(title, current, previous, previous_label="the previous night"):
         fixed = sorted(name for name in previous if name not in current)
         if fixed:
             lines.append("\nPassing again: " + ", ".join(f"`{name}`" for name in fixed[:LIST_LIMIT]))
-    return lines
+    return lines + tail
 
 
-def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke, previous_label="the previous night"):
-    lines = section("PlayMode", playmode_failures(playmode), playmode_failures(previous_playmode), previous_label)
+def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke, previous_label="the previous night",
+           title="PlayMode", names=frozenset()):
+    lines = section(title, playmode_failures(playmode), playmode_failures(previous_playmode), previous_label, names)
     if with_smoke:
         lines += [""] + section("Multiplayer smoke", smoke_failures(smoke), smoke_failures(previous_smoke))
     return "\n".join(lines)
@@ -96,14 +125,21 @@ def main(argv):
     parser.add_argument("--smoke")
     parser.add_argument("--previous-smoke")
     parser.add_argument("--no-smoke", action="store_true", help="PlayMode only (the PlayMode job's own summary)")
+    parser.add_argument("--title", default="PlayMode", help="the suite's name in the report (EditMode reads the same)")
     parser.add_argument("--previous-label", default="the previous night", help="what --previous-playmode is, in the report")
     parser.add_argument("--fail-on-new", action="store_true",
                         help="exit 1 when PlayMode has no result or a failure --previous-playmode doesn't have")
+    parser.add_argument("--fail-on-any", action="store_true", help="exit 1 when PlayMode has no result or any failure")
+    parser.add_argument("--quarantine", default=str(QUARANTINE),
+                        help="tests whose failures never count (default: flaky-playmode.txt beside this script)")
     args = parser.parse_args(argv)
+    names = quarantine(args.quarantine)
     print(report(args.playmode, args.previous_playmode, args.smoke, args.previous_smoke, not args.no_smoke,
-                 args.previous_label))
+                 args.previous_label, args.title, names))
+    current = counted(playmode_failures(args.playmode), names)
+    if args.fail_on_any and (current is None or current):
+        return 1
     if args.fail_on_new:
-        current = playmode_failures(args.playmode)
         if current is None or new_failures(current, playmode_failures(args.previous_playmode)):
             return 1
     return 0

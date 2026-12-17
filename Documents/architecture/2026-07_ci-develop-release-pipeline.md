@@ -116,8 +116,14 @@ never replaced, because cmd reads a running batch file line by line.
 Each update retains a complete previous installation under `.ss3d-backups/<id>/`; launch its
 `Game/SS3D.exe` to roll back with its pre-update local data. Later edits stay in the newer
 installation. Only that previous installation is kept: after a successful update, older
-backups are deleted (n-1 retention; each is a full player). A caught swap failure restores the
-original; an interrupted swap or failed restore leaves staging/backup files for manual recovery.
+backups are deleted (n-1 retention; each is a full player). Each move in the swap retries
+for 15 seconds, because Windows refuses to move a folder another program is using; a lasting lock
+fails with the names of programs running from that folder and what to close. Moves go through
+.NET's all-or-nothing `Directory.Move`, never `Move-Item`, which in PowerShell 5.1 falls back to
+moving files one by one and could leave `Game` split. A caught swap failure
+restores the original and removes its download; an interrupted swap or failed restore leaves
+staging/backup files for manual recovery. A successful update also removes `.ss3d-update-*`
+staging left by earlier failures.
 
 `Tools/updater/test-update.ps1` uses temporary fixtures and mocked downloads, with no Unity or
 network dependency. `.github/workflows/updater-tests.yml` checks relevant PRs on Windows

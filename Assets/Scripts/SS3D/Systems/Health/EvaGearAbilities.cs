@@ -106,8 +106,8 @@ namespace SS3D.Systems.Health
             _helmetSwitch.Remove(_abilities);
         }
 
-        /// <summary>One switch as an ability.</summary>
-        private sealed class Switch : IAbilitySource
+        /// <summary>One switch as an ability: green on the bar while on.</summary>
+        private sealed class Switch : IAbilitySwitch
         {
             private readonly Action _toggle;
             private bool _registered;
