@@ -69,6 +69,8 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalShoved = "action.disposal_shoved";
         public const string DisposalWontFit = "action.disposal_wont_fit";
         public const string DisposalFrontOnly = "action.disposal_front_only";
+        public const string DisposalPanelShut = "action.disposal_panel_shut";
+        public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -156,6 +158,8 @@ namespace SS3D.Systems.ActionMessages
             { DisposalShoved, "{0} shoves {1} into the {2}!" },
             { DisposalWontFit, "The {2} won't fit." },
             { DisposalFrontOnly, "The chute only takes things from the front." },
+            { DisposalPanelShut, "Unscrew its panel first." },
+            { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },

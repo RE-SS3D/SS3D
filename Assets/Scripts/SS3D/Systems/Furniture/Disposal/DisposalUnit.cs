@@ -197,14 +197,32 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Server: the screwdriver on the panel.</summary>
         public void ServerTogglePanel(NetworkObject actor)
         {
-            if (!IsServerInitialized || !CanOpenUp)
+            if (!IsServerInitialized)
             {
+                return;
+            }
+
+            if (!CanOpenUp)
+            {
+                Warn(ActionMessageKeys.DisposalBusy, actor, null);
                 return;
             }
 
             _panelOpen = !_panelOpen;
             Say(_panelOpen ? ActionMessageKeys.DisposalPanelOpened : ActionMessageKeys.DisposalPanelClosed, actor, null);
             Publish();
+        }
+
+        /// <summary>Server: whether the welder may start on it; says why when it may not.</summary>
+        public bool ServerAllowsSlice(NetworkObject actor)
+        {
+            if (PanelOpen && CanOpenUp)
+            {
+                return true;
+            }
+
+            Warn(PanelOpen ? ActionMessageKeys.DisposalBusy : ActionMessageKeys.DisposalPanelShut, actor, null);
+            return false;
         }
 
         /// <summary>Server: the welder takes it off the floor as a loose piece, with what it held (/tg/).</summary>

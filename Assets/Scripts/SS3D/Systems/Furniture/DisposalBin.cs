@@ -49,8 +49,9 @@ namespace SS3D.Systems.Furniture
                 new DisposalStuffInteraction(unit, dragged: true),
                 new DisposalStuffInteraction(unit, dragged: false),
                 new DisposalPanelInteraction(unit),
-                new DisposalSliceInteraction(unit, DisposalUnit.SliceSeconds,
-                    e => unit.PanelOpen && unit.CanOpenUp, e => unit.ServerSlice(DisposalActor.Of(e))),
+                // Offered to any welder: with the panel shut it says so, where "Dispose" would swallow the welder.
+                new DisposalSliceInteraction(unit, DisposalUnit.SliceSeconds, _ => true,
+                    e => unit.ServerSlice(DisposalActor.Of(e)), e => unit.ServerAllowsSlice(DisposalActor.Of(e))),
             };
         }
 

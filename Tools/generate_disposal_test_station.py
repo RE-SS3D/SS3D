@@ -228,7 +228,8 @@ def build_disposals(station):
     station.run(path((-11, 1), (-10, 1)), tail=EAST)
     station.unit((-11, 1))
     station.run(path((-11, -1), (-9, -1), (-9, 0)), tail=NORTH)
-    station.place("DeliveryChute", (-11, -1), EAST)
+    # Its back to its own pipe: fed from the open floor to the south.
+    station.place("DeliveryChute", (-11, -1), SOUTH)
     station.fitting("DisposalJunction", (-9, 1), EAST)
     station.segment((-8, 1), WEST, EAST)
     station.fitting("DisposalSorting", (-7, 1), EAST, sorts=1 << CARGO_BAY)

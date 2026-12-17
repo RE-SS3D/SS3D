@@ -25,7 +25,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
             _unit != null
-            && _unit.CanOpenUp
             && MaintenancePanel.IsHolding(interactionEvent, Items.ScrewdriverBlue)
             && InteractionExtensions.RangeCheck(interactionEvent);
 
@@ -33,7 +32,12 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (CanInteract(interactionEvent))
             {
-                AssemblyToolAudio.ServerPlayScrewdriver(_unit.transform.position);
+                // A unit that can't be opened says so, rather than taking the screwdriver in.
+                if (_unit.CanOpenUp)
+                {
+                    AssemblyToolAudio.ServerPlayScrewdriver(_unit.transform.position);
+                }
+
                 _unit.ServerTogglePanel(DisposalActor.Of(interactionEvent));
             }
 
