@@ -142,6 +142,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
         }
 
+        /// <summary>How far above its target the ghost is drawn, so it doesn't fight what is already placed there.</summary>
+        public const float Lift = 0.1f;
+
         // How fast the cursor ghost eases onto its tile: quick enough that a click never lands while it is still sliding.
         private const float FollowRate = 30f;
 
@@ -154,7 +157,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             float t = 1f - Mathf.Exp(-FollowRate * Time.unscaledDeltaTime);
             Hologram.transform.position = Vector3.Lerp(
                 Hologram.transform.position,
-                _targetPosition + new Vector3(0, PlacementYOffset + 0.1f, 0),
+                _targetPosition + new Vector3(0, PlacementYOffset + Lift, 0),
                 t);
             Hologram.transform.rotation = Quaternion.Slerp(Hologram.transform.rotation, TargetWorldRotation, t);
         }

@@ -7,7 +7,6 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
@@ -16,6 +15,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
+using SS3D.Systems.Tile.TileMapCreator;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,8 +26,8 @@ namespace SS3D.Systems.Furniture.Disposal
     /// <summary>
     /// The rapid pipe dispenser (/tg/ <c>item/pipe_dispenser</c>, its disposal category; design disposal.md §3): set to a
     /// piece and a way round from its menu, it lays that piece on a clicked tile, wrenched down already, and takes loose
-    /// pieces and broken stubs apart. Held aimed (<see cref="IAimedTool"/>) it shows a ghost of the piece on the tile
-    /// pointed at, blue where it would go down and red with the reason where it wouldn't. Welding is still the welder's.
+    /// pieces and broken stubs apart. Held aimed (<see cref="IAimedTool"/>) it is raised like a pistol and shows a ghost
+    /// of the piece on the tile pointed at, blue where it would go down and red with the reason where it wouldn't. Welding is still the welder's.
     /// /tg/'s atmospherics and transit tube categories have nothing to build here.
     /// </summary>
     public sealed class RapidPipeDispenser : InteractionTargetNetworkBehaviour, IInteractionSourceExtension,
@@ -42,8 +42,6 @@ namespace SS3D.Systems.Furniture.Disposal
         // The owner's aim.
         private readonly ConstructionGhostPresenter _ghost = new();
         private bool _aimed;
-        private Hands _pointing;
-        private CursorSpotSends _sends;
 
         public DisposalPiece Piece => (DisposalPiece)_piece.Value;
 
@@ -66,12 +64,15 @@ namespace SS3D.Systems.Furniture.Disposal
             return interactions;
         }
 
+        // The head of the model is its +Z end; the grip is at the other.
+        Vector3 IAimedTool.MuzzleInItem => new(0f, 0.02f, 0.22f);
+
         void IAimedTool.SetAimed(bool aimed)
         {
             _aimed = aimed;
             if (!aimed)
             {
-                StopAiming();
+                _ghost.Hide();
             }
         }
 
@@ -97,7 +98,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         protected override void OnDisabled()
         {
-            StopAiming();
+            _ghost.Hide();
             base.OnDisabled();
         }
 
@@ -120,7 +121,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>Owner: the ghost on the tile a click would lay on, and the arm pointing there.</summary>
+        /// <summary>Owner: the ghost on the tile a click would lay on.</summary>
         private void ShowAim()
         {
             InteractionController controller = InteractionController.Local;
@@ -133,12 +134,11 @@ namespace SS3D.Systems.Furniture.Disposal
                 || hovered == null || !TryGetCell(hovered.gameObject, out Vector2Int cell)
                 || !DisposalPieceIcons.TryGetPrefab(out DisposalConstruct prefab))
             {
-                StopAiming();
+                _ghost.Hide();
                 return;
             }
 
             Vector3 spot = DisposalBuilding.World(cell);
-            Point(hands, hand, spot);
 
             string problem = Problem(hands, hand, cell);
             var keys = SubSystems.GetOrNull<InputSubSystem>();
@@ -150,39 +150,14 @@ namespace SS3D.Systems.Furniture.Disposal
             Camera camera = player != null ? player.GetComponent<Camera>() : Camera.main;
 
             DisposalPiece piece = Piece;
-            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), spot + (Vector3.up * prefab.RestHeightOf(piece)), Facing,
-                text, problem == null, camera);
-        }
 
-        private void Point(Hands hands, Hand hand, Vector3 spot)
-        {
-            _pointing = hands;
-            if (hands.TryGetComponent(out HumanoidDropPoint pose))
-            {
-                pose.Aim(hand.Side, spot);
-            }
-
-            if (_sends.TrySend(spot, Time.time))
-            {
-                hands.CmdAimDrop(hand.Side, spot);
-            }
-        }
-
-        private void StopAiming()
-        {
-            _ghost.Hide();
-            if (_pointing != null && _sends.HasSent)
-            {
-                if (_pointing.TryGetComponent(out HumanoidDropPoint pose))
-                {
-                    pose.StopAiming();
-                }
-
-                _pointing.CmdStopDropAim();
-            }
-
-            _pointing = null;
-            _sends.Reset();
+            // A pipe ends up a metre under what is pointed at, which the slanted camera shows as another tile: its ghost is
+            // centred at floor height instead, over the tile under the cursor. A machine's stands where it will.
+            bool pipe = DisposalPieces.IsPipe(piece);
+            float height = pipe ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
+            Vector3 position = spot + (Vector3.up * height);
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, pipe ? spot : position, text,
+                problem == null, camera);
         }
 
         /// <summary>Why the piece would not go down on <paramref name="cell"/>, in the server's words; null where it would.</summary>

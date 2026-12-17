@@ -230,6 +230,13 @@ namespace SS3D.Systems.Furniture.Disposal
             return _looks != null && index < _looks.Length ? (_looks[index].size.y * 0.5f) - _looks[index].centre.y : 0f;
         }
 
+        /// <summary>How far above its root the middle of <see cref="BuildModel"/>'s picture of <paramref name="piece"/> is.</summary>
+        public float CentreHeightOf(DisposalPiece piece)
+        {
+            int index = (int)piece;
+            return _looks != null && index < _looks.Length ? _looks[index].centre.y : 0f;
+        }
+
         /// <summary>The name, meshes and collider of the piece it is.</summary>
         private void Show()
         {

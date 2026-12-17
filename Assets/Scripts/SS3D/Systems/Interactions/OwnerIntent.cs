@@ -124,6 +124,7 @@ namespace SS3D.Systems.Interactions
                     if (AimHold.TryGetTool(_controller.GetComponent<Hands>(), out _tool))
                     {
                         _tool.SetAimed(true);
+                        ApplyCombatMode(Value);
                         break;
                     }
 
@@ -134,6 +135,7 @@ namespace SS3D.Systems.Interactions
                     if (_tool != null)
                     {
                         LowerTool();
+                        ApplyCombatMode(Value);
                         break;
                     }
 
@@ -200,7 +202,8 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            if (intent == IntentType.Harm)
+            // An aimed tool takes the gun's stance whatever the intent.
+            if (intent == IntentType.Harm || _tool != null)
             {
                 HumanoidCombatMode stance = HumanoidCombatMode.Melee;
                 if (_controller.TryGetComponent(out HumanoidBodyStateBridge bridge))

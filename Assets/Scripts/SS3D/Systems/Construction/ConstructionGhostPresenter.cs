@@ -29,10 +29,11 @@ namespace SS3D.Systems.Construction
 
         /// <summary>
         /// As <see cref="Show"/> for a ghost that isn't a tile's prefab: <paramref name="build"/> makes it anew when
-        /// <paramref name="source"/> changes.
+        /// <paramref name="source"/> changes. The model's root goes to <paramref name="position"/>, the text over
+        /// <paramref name="labelAt"/>.
         /// </summary>
-        public void ShowModel(object source, System.Func<GameObject> build, Vector3 position, Direction facing, string text,
-            bool valid, Camera camera)
+        public void ShowModel(object source, System.Func<GameObject> build, Vector3 position, Direction facing, Vector3 labelAt,
+            string text, bool valid, Camera camera)
         {
             if (_hologram == null || !Equals(_hologramSource, source))
             {
@@ -56,7 +57,7 @@ namespace SS3D.Systems.Construction
                 _hologram.UpdateRotationAndPosition();
             }
 
-            ShowLabel(position, text, valid, camera);
+            ShowLabel(labelAt, text, valid, camera);
         }
 
         public void Hide()
