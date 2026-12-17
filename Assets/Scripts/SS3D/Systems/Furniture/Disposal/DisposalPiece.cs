@@ -1,3 +1,4 @@
+using System.Globalization;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 
@@ -52,6 +53,9 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPiece.Chute => "DeliveryChute",
             _ => null,
         };
+
+        /// <summary><see cref="Name"/> as a thing's own name, such as "Disposal Unit".</summary>
+        public static string Title(DisposalPiece piece) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Name(piece));
 
         public static string Name(DisposalPiece piece) => piece switch
         {

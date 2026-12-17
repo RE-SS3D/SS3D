@@ -27,7 +27,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// dragged where it is wanted, turned, wrenched down to bare plating and welded into the real thing. A broken stub is
     /// one too, which only a welder removes.
     /// </summary>
-    public sealed class DisposalConstruct : InteractionTargetNetworkBehaviour, IExamineContentProvider, IPersistentSetup
+    public sealed class DisposalConstruct : InteractionTargetNetworkBehaviour, IExamineContentProvider, IExamineNameProvider, IPersistentSetup
     {
         /// <summary>The item it is spawned as.</summary>
         public const string ItemName = "DisposalConstruct";
@@ -127,6 +127,8 @@ namespace SS3D.Systems.Furniture.Disposal
                     new TurnInteraction(this, flip: true),
                 };
 
+        string IExamineNameProvider.ExamineName(string name) => DisposalPieces.Title(Piece);
+
         void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             if (sections == null)
@@ -188,9 +190,34 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>The meshes and collider of the piece it is.</summary>
+        /// <summary>A bare copy of a piece's meshes, for its picture in a menu. The caller destroys it.</summary>
+        public GameObject BuildModel(DisposalPiece piece)
+        {
+            int index = (int)piece;
+            if (_looks == null || index >= _looks.Length || _looks[index].parts == null)
+            {
+                return null;
+            }
+
+            GameObject model = new($"{piece} picture");
+            foreach (Part part in _looks[index].parts)
+            {
+                GameObject child = new("Part", typeof(MeshFilter), typeof(MeshRenderer));
+                child.transform.SetParent(model.transform, false);
+                child.transform.localPosition = part.position;
+                child.transform.localRotation = part.rotation;
+                child.transform.localScale = part.scale;
+                child.GetComponent<MeshFilter>().sharedMesh = part.mesh;
+                child.GetComponent<MeshRenderer>().sharedMaterials = part.materials;
+            }
+
+            return model;
+        }
+
+        /// <summary>The name, meshes and collider of the piece it is.</summary>
         private void Show()
         {
+            Body.Rename(DisposalPieces.Title(Piece));
             int index = (int)Piece;
             if (_looks == null || _slots == null || index >= _looks.Length)
             {

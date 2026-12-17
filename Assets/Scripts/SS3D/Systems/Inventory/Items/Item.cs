@@ -283,6 +283,12 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>
+        /// Renames an item whose one prefab stands for several things. Not replicated: each peer calls it from state it
+        /// already has.
+        /// </summary>
+        public void Rename(string itemName) => _name = itemName;
+
+        /// <summary>
         /// The sprite that is shown in the container slot
         /// </summary>
         public Sprite ItemSprite
