@@ -43,7 +43,7 @@ The UITK shell is the sole lobby UI. Do not restore the removed uGUI lobby/custo
 
 **Stopped** despawns the crew (`EntitySubSystem`) and then `RoundSubSystem.UnloadStation`
 clears the station over frames (`StationUnload` → `TileMap.ClearRoutine`, 64 despawns a frame, then load state `NotLoaded`;
-in one frame Firststation froze the server for 1.8 s) and logs `Station unloaded in … ms over … frames`. A round
+in one frame Firststation froze the server for 1.8 s), sweeps the loose items the map doesn't track (`UntrackedItemSweep`: a gibbed body's parts have no map asset, so they go quietly; a map item swept so warns, as it was released without `ItemLifecycle`) and logs `Station unloaded in … ms over … frames`. A round
 operation that supersedes the stop cancels it, and the next Start's template restore clears what's left.
 The lobby blurs the world (`SetMenuBlur`) whenever it is visible, not only as the Escape menu.
 The sidebar has a two-click **Quit to menu** button (`QuitRequested` → `NetworkSessionSubSystem.LeaveToMainMenu`): it leaves the session (ending it when hosting) and opens the [main menu](ui-shell-main-menu.md). The Server Info **Change Log**
