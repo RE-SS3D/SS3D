@@ -25,8 +25,8 @@ namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
     /// The rapid pipe dispenser (/tg/ <c>item/pipe_dispenser</c>, its disposal category; design disposal.md §3): set to a
-    /// piece and a way round from its menu, it lays that piece on a clicked tile, wrenched down already, and takes loose
-    /// pieces and broken stubs apart. Held aimed (<see cref="IAimedTool"/>) it is raised like a pistol and shows a ghost
+    /// piece and a way round from its menu, it lays that piece on a clicked tile, wrenched down already unless wrench
+    /// mode is switched off there (/tg/ <c>WRENCH_MODE</c>), and takes loose pieces and broken stubs apart. Held aimed (<see cref="IAimedTool"/>) it is raised like a pistol and shows a ghost
     /// of the piece on the tile pointed at, blue where it would go down and red with the reason where it wouldn't. Welding is still the welder's.
     /// /tg/'s atmospherics and transit tube categories have nothing to build here.
     /// </summary>
@@ -38,6 +38,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private readonly SyncVar<byte> _piece = new((byte)DisposalPiece.Pipe);
         private readonly SyncVar<byte> _facing = new((byte)Direction.North);
+        private readonly SyncVar<bool> _wrenches = new(true);
 
         // The owner's aim.
         private readonly ConstructionGhostPresenter _ghost = new();
@@ -47,13 +48,17 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public Direction Facing => (Direction)_facing.Value;
 
-        private string Setting => DisposalPieces.Name(Piece) + ", facing " + Facing.ToString().ToLowerInvariant();
+        /// <summary>Wrench mode: a piece it lays is wrenched down too, or else left loose.</summary>
+        public bool Wrenches => _wrenches.Value;
 
-        /// <summary>Its menu in hand: the pieces, as the pipe dispenser lists them, then Rotate and Flip.</summary>
+        private string Setting => DisposalPieces.Name(Piece) + ", facing " + Facing.ToString().ToLowerInvariant()
+            + (Wrenches ? string.Empty : ", left loose");
+
+        /// <summary>Its menu in hand: the pieces, as the pipe dispenser lists them, then Rotate, Flip and wrench mode.</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             var menu = DisposalPipeDispenser.Menu;
-            IInteraction[] interactions = new IInteraction[menu.Length + 2];
+            IInteraction[] interactions = new IInteraction[menu.Length + 3];
             for (int i = 0; i < menu.Length; i++)
             {
                 interactions[i] = new ChooseInteraction(this, i);
@@ -61,6 +66,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             interactions[menu.Length] = new TurnInteraction(this, flip: false);
             interactions[menu.Length + 1] = new TurnInteraction(this, flip: true);
+            interactions[menu.Length + 2] = new WrenchModeInteraction(this);
             return interactions;
         }
 
@@ -151,12 +157,13 @@ namespace SS3D.Systems.Furniture.Disposal
 
             DisposalPiece piece = Piece;
 
-            // A pipe ends up a metre under what is pointed at, which the slanted camera shows as another tile: its ghost is
-            // centred at floor height instead, over the tile under the cursor. A machine's stands where it will.
-            bool pipe = DisposalPieces.IsPipe(piece);
-            float height = pipe ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
+            // A wrenched pipe ends up a metre under what is pointed at, which the slanted camera shows as another tile: its
+            // ghost is centred at floor height instead, over the tile under the cursor. A machine or a loose piece stands
+            // where it will.
+            bool buried = Wrenches && DisposalPieces.IsPipe(piece);
+            float height = buried ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
             Vector3 position = spot + (Vector3.up * height);
-            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, pipe ? spot : position, text,
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, buried ? spot : position, text,
                 problem == null, camera);
         }
 
@@ -171,10 +178,16 @@ namespace SS3D.Systems.Furniture.Disposal
 
             string key = DisposalPieces.IsMachine(Piece) && DisposalConstruct.HasMachine(cell)
                 ? ActionMessageKeys.DisposalNoRoom
-                : DisposalBuilding.Obstacle(Piece, cell);
-            if (key == null && DisposalBuilding.IsFloored(cell) && !HoldsSpareCrowbar(hands, hand))
+                : null;
+
+            // Only a piece that is to be wrenched down minds what is under and around it.
+            if (key == null && Wrenches)
             {
-                key = ActionMessageKeys.DisposalRemovePlating;
+                key = DisposalBuilding.Obstacle(Piece, cell);
+                if (key == null && DisposalBuilding.IsFloored(cell) && !HoldsSpareCrowbar(hands, hand))
+                {
+                    key = ActionMessageKeys.DisposalRemovePlating;
+                }
             }
 
             return key == null ? null : ExamineText.Get(key, ActionMessageKeys.EnglishFor(key), DisposalPieces.Name(Piece));
@@ -252,7 +265,9 @@ namespace SS3D.Systems.Furniture.Disposal
         private bool HeldBy(InteractionEvent interactionEvent) =>
             TryGetComponent(out Item item) && AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, item);
 
-        /// <summary>Server: the piece, wrenched down as the wrench would; what stops that leaves it loose and is said.</summary>
+        /// <summary>
+        /// Server: the piece, in wrench mode wrenched down as the wrench would; what stops that leaves it loose and is said.
+        /// </summary>
         private void ServerLay(InteractionEvent interactionEvent, Vector2Int cell)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
@@ -269,13 +284,21 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.Dispense, DisposalBuilding.World(cell));
-            construct.ServerWrench(interactionEvent);
+            if (Wrenches)
+            {
+                construct.ServerWrench(interactionEvent);
+            }
         }
 
         private void ServerChoose(DisposalPiece piece, Direction facing, NetworkObject actor)
         {
             _piece.Value = (byte)piece;
             _facing.Value = (byte)facing;
+            TellSetting(actor);
+        }
+
+        private void TellSetting(NetworkObject actor)
+        {
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Tell(ActionMessageKeys.DisposalDispenserSet, actor, Setting);
@@ -361,6 +384,37 @@ namespace SS3D.Systems.Furniture.Disposal
 
                 _dispenser.Turned(_flip, out DisposalPiece piece, out Direction facing);
                 _dispenser.ServerChoose(piece, facing, DisposalActor.Of(interactionEvent));
+                return false;
+            }
+        }
+
+        /// <summary>/tg/ wrench mode, on until switched off.</summary>
+        private sealed class WrenchModeInteraction : IInteraction, IMenuOnlyInteraction
+        {
+            private readonly RapidPipeDispenser _dispenser;
+
+            public WrenchModeInteraction(RapidPipeDispenser dispenser) => _dispenser = dispenser;
+
+            public int Priority => 1;
+
+            public string GetName(InteractionEvent interactionEvent) =>
+                _dispenser.Wrenches ? "Turn wrench mode off" : "Turn wrench mode on";
+
+            public string GetGenericName() => "WrenchModeDispenser";
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Configure;
+
+            public bool CanInteract(InteractionEvent interactionEvent) =>
+                _dispenser != null && _dispenser.HeldBy(interactionEvent);
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (CanInteract(interactionEvent))
+                {
+                    _dispenser._wrenches.Value = !_dispenser.Wrenches;
+                    _dispenser.TellSetting(DisposalActor.Of(interactionEvent));
+                }
+
                 return false;
             }
         }
