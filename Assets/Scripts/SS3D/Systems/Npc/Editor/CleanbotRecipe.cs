@@ -200,9 +200,11 @@ namespace SS3D.Systems.Npc.Editor
             look.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Transform Part(Transform visual, string name) =>
-            visual.GetComponentsInChildren<Transform>(true).FirstOrDefault(part => part.name == name)
-            ?? throw new InvalidOperationException($"{ModelPath} has no part called {name}");
+        private static Transform Part(Transform visual, string name)
+        {
+            Transform found = Array.Find(visual.GetComponentsInChildren<Transform>(true), part => part.name == name);
+            return found != null ? found : throw new InvalidOperationException($"{ModelPath} has no part called {name}");
+        }
 
         private static ObjectAssetReference BuildItem(string name, string folder, string mapFolder, string modelPath,
             string displayName, string examineKey, string description)
@@ -297,7 +299,10 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
-        private static T Load<T>(string path) where T : Object =>
-            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("Missing asset: " + path);
+        private static T Load<T>(string path) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset != null ? asset : throw new InvalidOperationException("Missing asset: " + path);
+        }
     }
 }

@@ -1585,6 +1585,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9cf81c249a83ec04db59cd5fb87ec9ed
+    m_Address: CleanbotAssembly
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9daf1a6a8fdf5b309126aca81e30d8c6
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterAI.prefab
     m_ReadOnly: 0
@@ -1985,6 +1990,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cac7a2399ea5a074aa980e320d45effe
+    m_Address: RobotArm
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: caefadf157e85cff1999bc036185ae60
     m_Address: Assets/Content/WorldObjects/Structures/Doors/VirologyAirlockDouble.prefab
     m_ReadOnly: 0
@@ -2197,6 +2207,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ddc7c44731a455908fcfaa727b0362a5
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPodRight.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dddee44602ac805499bd8ca4ea901ccc
+    m_Address: ProximitySensor
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
