@@ -43,7 +43,7 @@ maintainer's click (EikoBiko's #1585, 2026-12-02); `pull_request_target` isn't h
 someone else pushed to that fork (its own collaborators) run too, and removing a person's write access here
 is what stops it. The same trust plans PlayMode for a ready PR ([playmode_plan.py](../../Tools/ci/playmode_plan.py),
 run from a checkout of `develop`) and dispatches `multiplayer-smoke-test.yml -f pr=<number>` with the chosen
-fixtures and `smoke: false` (owner, 2026-12-08). That run checks out the PR's code without persisting the token
+fixtures and `smoke: false` (owner, 2026-12-08); an edit to the description's **PlayMode:** line plans again. That run checks out the PR's code without persisting the token
 (`persist-credentials: false`, as EditMode does), so PR code can't set its own required statuses. The
 multiplayer smoke set still needs a maintainer's dispatch.
 

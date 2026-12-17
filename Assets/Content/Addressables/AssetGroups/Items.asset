@@ -600,6 +600,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3a780204e62714d5ba6e8f101b189b58
+    m_Address: Assets/Content/WorldObjects/Structures/WallMounts/GasSensor.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3b1e1a732b53e794e8c9c4aa72b0da44
     m_Address: ShotgunShell
     m_ReadOnly: 0

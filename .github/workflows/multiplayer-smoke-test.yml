@@ -15,9 +15,9 @@
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
 # PR events and `pr` dispatches both test the PR merged into develop (GitHub's test merge), not its bare head.
 #
-# PlayMode alone also runs on a ready PR without the label when Tools/ci/playmode_plan.py says the
-# change crosses the wire (Protocol-Bump, networked code, FishNet, packages, core networking, a changed
-# PlayMode test): only the fixtures it reaches, or all of them. Same-repo PRs plan here; trusted fork
+# PlayMode alone also runs on a ready PR without the label: the fixtures its **PlayMode:** line declares plus
+# those it changes, or, with no line, those Tools/ci/playmode_plan.py's rule picks for a change that crosses the
+# wire; at most ~6 min of tests, never all of them (owner, 2026-12-17). Same-repo PRs plan here; trusted fork
 # PRs plan in trusted-pr-editmode.yml and are dispatched with `filter` and `smoke: false`. Either way
 # the PR head gets an advisory "PlayMode" status, "Not needed" included (owner, 2026-12-08).
 #
@@ -111,7 +111,7 @@ jobs:
       !cancelled() && (github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        (contains(github.event.pull_request.labels.*.name, 'test:multiplayer') ||
-        (needs.playmode_plan.outputs.tier != '' && needs.playmode_plan.outputs.tier != 'none'))))
+        needs.playmode_plan.outputs.tier == 'selected')))
     # weekly-graphical.yml uses the same Library stash; never move it out from under another job.
     # A PR (or a `pr` dispatch) gets its own group, so its newer push cancels its older run: in the
     # shared group a PR's pending run would cancel the nightly's pending one. With a single unity
@@ -268,15 +268,16 @@ jobs:
           BASELINE: ${{ steps.baseline.outputs.xml }}
           RUN_OUTCOME: ${{ steps.run.outcome }}
         run: |
+          # Actions runs bash with -e: a bare failing command would end the step before the names are printed.
           set -uo pipefail
+          verdict=0
           if [[ "$IS_PR" == true ]]; then
             python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
-              ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new > "$RUNNER_TEMP/names.md"
-            verdict=$?
+              ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new \
+              > "$RUNNER_TEMP/names.md" || verdict=$?
           else
             python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
-              --fail-on-any > "$RUNNER_TEMP/names.md"
-            verdict=$?
+              --fail-on-any > "$RUNNER_TEMP/names.md" || verdict=$?
             # Unity can exit non-zero with every test passed (run_playmode_tests.sh warns); that still fails.
             if [[ "$RUN_OUTCOME" != success ]] && ! grep -q '<test-case[^>]*result="Failed"' artifacts/playmode-results.xml 2>/dev/null; then
               verdict=1

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Decide how much PlayMode a PR runs on the self-hosted runner: none, the fixtures its change reaches, or all of them.
+"""Decide which PlayMode fixtures a PR runs on the self-hosted runner, within CAP_MINUTES of tests.
 
     python3 -I -B Tools/ci/playmode_plan.py <owner/repo> <pr number> [--durations <playmode-results.xml>]
 
-Run from a checkout of develop (never the PR: this also runs for fork PRs). Reads the PR's files and commits through
-`gh api`, prints the plan and writes `tier`, `filter`, `minutes` and `summary` to $GITHUB_OUTPUT when it is set.
+Run from a checkout of develop (never the PR: this also runs for fork PRs). Reads the PR's description, files and
+commits through `gh api`, prints the plan and writes `tier`, `filter`, `minutes` and `summary` to $GITHUB_OUTPUT.
 
-- **none**: the PR doesn't change what crosses the wire. EditMode and the nightly cover it.
-- **selected**: a Protocol-Bump commit, a changed networked line ([ServerRpc], SyncVar, SyncList, IsClientStarted…)
-  or a changed PlayMode test. Runs the
-  fixtures whose `using SS3D.*` namespaces live in a folder the PR changed, the fixtures that spawn a prefab the PR
-  changed, the PR's own changed fixtures, and a small core.
-- **full**: FishNet, the package set, the protocol version, the core networking folders or the scenario fixture base
-  changed (the PlayMode test framework counts), or the selection would take longer than FULL_AFTER_MINUTES anyway.
+The PR's **PlayMode:** line (PR template) names the fixtures to run, or "none"; the fixtures the PR changes or adds
+always run too. A declared list over CAP_MINUTES is **over**: nothing runs until it's trimmed. A name develop has no
+fixture for is **unknown**. Without the line a rule chooses: a Protocol-Bump commit, a changed networked line
+([ServerRpc], SyncVar, SyncList, broadcasts), a FishNet/package/core change or a changed PlayMode test selects the
+fixtures whose `using SS3D.*` namespaces live in a folder the PR changed, those that spawn a prefab it changed, its
+own fixtures and a small core, cut to the core and its own when that is over the cap. A PR never runs the whole
+suite on its own: the nightly does, and the test:multiplayer label (same-repo PRs) or a maintainer's dispatch.
 
 Costs come from the latest nightly's NUnit results (--durations); a fixture it doesn't list counts UNKNOWN_SECONDS.
-Owner decision 2026-12-08: build + smoke stay nightly (or the test:multiplayer label); PlayMode follows this rule.
+Owner decisions: 2026-12-08 build + smoke stay nightly; 2026-12-17 declared fixtures, a 10-15 min PR job, no full runs.
 """
 import argparse
 import json
@@ -31,20 +31,22 @@ FULL_PATHS = re.compile(
     r"|^Assets/Scripts/SS3D/(Core|Networking)/|^Assets/Scripts/SS3D/Systems/(Networking|Session)/"
     r"|^Assets/Scripts/Tests/PlayMode/Framework/")
 NETWORKED_LINES = re.compile(
-    r"\[(ServerRpc|ObserversRpc|TargetRpc|Server|Client)\b|\bSyncVar\b|\bSync(List|Dictionary|HashSet|Timer)\b"
-    r"|\bIBroadcast\b|RegisterBroadcast|\bSync(List|Dictionary|HashSet)Operation\b"
-    # Which side runs the code: FishNet 4 renamed these, and a host differs from a remote client (#1680-#1682).
-    r"|\bIs(Server|Client)(Initialized|Started)\b|\bIsHost(Initialized|Started)\b"
-    # Ownership decides who may act, and a host owns what a remote client doesn't (TECH_DEBT §1.34 teardown bugs).
-    r"|\bIsOwner\b")
+    r"\[(ServerRpc|ObserversRpc|TargetRpc)\b|\bSyncVar\b|\bSync(List|Dictionary|HashSet|Timer)\b"
+    r"|\bIBroadcast\b|RegisterBroadcast|\bSync(List|Dictionary|HashSet)Operation\b")
+# [Server]/[Client] guards, IsOwner and Is*Initialized/Started are in most gameplay code: as triggers they sent nearly
+# every PR to the full suite (owner, 2026-12-17). A PR that changes which side runs something declares its fixtures.
 PROTOCOL_TRAILER = re.compile(r"^Protocol-Bump:\s*(yes|true)\s*$", re.IGNORECASE | re.MULTILINE)
 # Cheap fixtures that caught post-merge bugs (contributor-scale B1): container round trips, hover, map repair.
 CORE = ("PlayModePrerequisites", "QuickEquipScenarios", "ContainerDespawnScenarios", "MapRepairScenarios",
         "SelectionHoverScenarios")
 PLAYMODE_TESTS = "Assets/Scripts/Tests/PlayMode/"
 SCRIPTS = "Assets/Scripts/"
-FULL_AFTER_MINUTES = 10
+# PlayMode test minutes a PR may use: with the ~4 min editor start and compile, about the 10 min hosted EditMode takes
+# (owner, 2026-12-17). The nightly runs everything.
+CAP_MINUTES = 6
 UNKNOWN_SECONDS = 30
+PLAYMODE_LINE = re.compile(r"\*\*PlayMode:\*\*(.*)", re.IGNORECASE)
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 def fixtures(root):
@@ -141,26 +143,34 @@ def risk(files, commit_messages):
     return found
 
 
-def plan(root, files, commit_messages, costs):
-    """{tier, fixtures, minutes, reasons}."""
-    known = fixtures(root)
-    full_reasons = [f"{entry['filename']}: FishNet, packages, protocol or core networking"
-                    for entry in files if FULL_PATHS.search(entry.get("filename", ""))][:3]
-    reasons = full_reasons + risk(files, commit_messages)
-    total = sum(costs.get(name, UNKNOWN_SECONDS) for name in known) / 60
-    if full_reasons:
-        return {"tier": "full", "fixtures": [], "minutes": total, "reasons": reasons}
-    if not reasons:
-        return {"tier": "none", "fixtures": [], "minutes": 0, "reasons": []}
-    # Game code only: a changed test selects itself (below), not every fixture sharing its folder's helpers.
-    folders = {os.path.dirname(entry["filename"]) for entry in files
-               if entry.get("filename", "").endswith(".cs") and not entry["filename"].startswith("Assets/Scripts/Tests/")}
-    guids = changed_guids(root, files)
+def declaration(body, known):
+    """(fixtures, unknown names) from the PR description's **PlayMode:** line.
+
+    Fixtures is None when the PR declares nothing (no line, or the template's line left empty) and an empty set for
+    "none". The template's own comment is ignored. `Fixture.Test` names its fixture.
+    """
+    match = PLAYMODE_LINE.search(COMMENT.sub("", body or ""))
+    text = match.group(1).strip().strip("-:\u2013\u2014 ") if match else ""
+    if not text:
+        return None, []
+    if re.match(r"none\b", text, re.IGNORECASE):
+        return set(), []
+    names, unknown = set(), []
+    for name in re.findall(r"\b([A-Z]\w*)(?:\.\w+)?", text):
+        if name in known:
+            names.add(name)
+        elif name.endswith(("Scenarios", "Tests")):
+            unknown.append(name)
+    # Prose with no fixture in it (a line reporting earlier results) declares nothing.
+    if not names and not unknown:
+        return None, []
+    return names, unknown
+
+
+def own_fixtures(root, files, known):
+    """The fixtures whose files the PR changes or adds: they always run."""
     names = {entry.get("filename", "") for entry in files}
-    chosen = set(CORE) & set(known)
-    for name, (_, dirs, fixture_guids, sources) in known.items():
-        if dirs & folders or fixture_guids & guids or sources & names:
-            chosen.add(name)
+    own = {name for name, (_, _, _, sources) in known.items() if sources & names}
     # A fixture the PR adds isn't on develop yet: run it by the class its file declares, else by the file name
     # (Name.Part.cs is part of Name).
     sources = {source for _, _, _, fixture_sources in known.values() for source in fixture_sources}
@@ -171,12 +181,59 @@ def plan(root, files, commit_messages, costs):
             continue
         declared = re.findall(r"^\+\s*public\s+(?:(?:sealed|partial|static)\s+)*class\s+(\w+)", entry.get("patch") or "",
                               re.MULTILINE)
-        chosen.update(declared or [Path(path).name.split(".")[0]])
-    minutes = sum(costs.get(name, UNKNOWN_SECONDS) for name in chosen) / 60
-    if minutes > FULL_AFTER_MINUTES:
-        reasons.append(f"the selection ({minutes:.0f} min) is over {FULL_AFTER_MINUTES} min, so all of it runs")
-        return {"tier": "full", "fixtures": [], "minutes": total, "reasons": reasons}
-    return {"tier": "selected", "fixtures": sorted(chosen), "minutes": minutes, "reasons": reasons}
+        own.update(declared or [Path(path).name.split(".")[0]])
+    return own
+
+
+def plan(root, files, commit_messages, costs, body=None):
+    """{tier, fixtures, minutes, reasons}: tier is none, selected, over (the declared list is over the cap) or
+    unknown (the declared list names a fixture develop doesn't have)."""
+    known = fixtures(root)
+
+    def minutes(names):
+        return sum(costs.get(name, UNKNOWN_SECONDS) for name in names) / 60
+
+    own = own_fixtures(root, files, known)
+    declared, unknown = declaration(body, known)
+    unknown = sorted(set(unknown) - own)
+    if unknown:
+        return {"tier": "unknown", "fixtures": [], "minutes": 0,
+                "reasons": [f"**PlayMode:** names {', '.join(unknown)}, which develop doesn't have"]}
+
+    if declared is not None:
+        chosen = declared | own
+        if not chosen:
+            return {"tier": "none", "fixtures": [], "minutes": 0, "reasons": ["the PR declares none"]}
+        reasons = ["declared in the PR" + (", plus the fixtures it changes" if own - declared else "")]
+        cost = minutes(chosen)
+        if cost > CAP_MINUTES and chosen != own:
+            reasons = [f"the declared fixtures take ~{cost:.0f} min, over the {CAP_MINUTES}-min cap: trim the "
+                       "**PlayMode:** line (the nightly runs everything)"]
+            return {"tier": "over", "fixtures": sorted(chosen), "minutes": cost, "reasons": reasons}
+        return {"tier": "selected", "fixtures": sorted(chosen), "minutes": cost, "reasons": reasons}
+
+    # Nothing declared: the rule picks what the change reaches, within the cap.
+    reasons = [f"{entry['filename']}: FishNet, packages, protocol or core networking; the nightly runs everything, "
+               "or add the test:multiplayer label" for entry in files if FULL_PATHS.search(entry.get("filename", ""))][:3]
+    reasons += risk(files, commit_messages)
+    if not reasons:
+        return {"tier": "none", "fixtures": [], "minutes": 0, "reasons": []}
+    # Game code only: a changed test selects itself, not every fixture sharing its folder's helpers.
+    folders = {os.path.dirname(entry["filename"]) for entry in files
+               if entry.get("filename", "").endswith(".cs") and not entry["filename"].startswith("Assets/Scripts/Tests/")}
+    guids = changed_guids(root, files)
+    core = set(CORE) & set(known)
+    chosen = core | own
+    for name, (_, dirs, fixture_guids, _) in known.items():
+        if dirs & folders or fixture_guids & guids:
+            chosen.add(name)
+    cost = minutes(chosen)
+    if cost > CAP_MINUTES:
+        trimmed = core | own if minutes(core | own) <= CAP_MINUTES else own or core
+        reasons.append(f"what the change reaches takes ~{cost:.0f} min, over the {CAP_MINUTES}-min cap, so only "
+                       "the core and the PR's own fixtures run; name fixtures on a **PlayMode:** line to choose")
+        chosen, cost = trimmed, minutes(trimmed)
+    return {"tier": "selected", "fixtures": sorted(chosen), "minutes": cost, "reasons": reasons}
 
 
 def test_filter(root, chosen):
@@ -188,9 +245,14 @@ def test_filter(root, chosen):
 
 def summary(result):
     if result["tier"] == "none":
+        if result["reasons"]:
+            return "Not needed: " + result["reasons"][0]
         return "Not needed: no networked code, Protocol-Bump, FishNet or package change"
-    head = {"full": "Full PlayMode", "selected": f"{len(result['fixtures'])} fixtures"}[result["tier"]]
-    return f"{head}, ~{result['minutes']:.0f} min: {result['reasons'][0]}"[:140]
+    if result["tier"] == "over":
+        return ("Over budget: " + result["reasons"][0])[:140]
+    if result["tier"] == "unknown":
+        return ("Unknown fixture: " + result["reasons"][0])[:140]
+    return f"{len(result['fixtures'])} fixtures, ~{result['minutes']:.0f} min: {result['reasons'][0]}"[:140]
 
 
 def api(path):
@@ -207,7 +269,9 @@ def main(argv):
     args = parser.parse_args(argv)
     files = api(f"repos/{args.repo}/pulls/{args.pr}/files?per_page=100")
     messages = [commit["commit"]["message"] for commit in api(f"repos/{args.repo}/pulls/{args.pr}/commits?per_page=100")]
-    result = plan(args.root, files, messages, durations(args.durations))
+    body = subprocess.run(["gh", "api", f"repos/{args.repo}/pulls/{args.pr}", "--jq", ".body // \"\""],
+                          capture_output=True, text=True, check=True).stdout
+    result = plan(args.root, files, messages, durations(args.durations), body)
     flt = test_filter(args.root, result["fixtures"]) if result["tier"] == "selected" else ""
     text = summary(result)
     print(text)
