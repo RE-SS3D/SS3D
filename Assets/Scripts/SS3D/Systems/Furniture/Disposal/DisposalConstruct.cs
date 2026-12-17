@@ -98,6 +98,11 @@ namespace SS3D.Systems.Furniture.Disposal
                 _anchorOnStart = false;
                 ServerAnchorAt(DisposalBuilding.CellOf(transform.position));
             }
+            else
+            {
+                // An item spawns kinematic until something moves it, and a drag refuses a kinematic one.
+                Body.ServerLaunch(Vector3.zero, Vector3.zero);
+            }
         }
 
         public override void OnStartClient()
