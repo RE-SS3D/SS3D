@@ -356,9 +356,12 @@ def build_items(station):
             station.item(junk[(heap + index) % len(junk)], x + (index % 3) * 0.4, z + (index // 3) * 0.4)
 
     # One of each loose piece, unwrenched, south of the building area.
-    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR)):
+    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, ROTATOR)):
         station.item("DisposalConstruct", -4.0 + index * 1.2, -7.0, heights[piece],
                      setup("disposal.construct", piece=piece, facing=NORTH, anchored=False))
+    # A broken stub lies under the floor, so it stands on bare plating.
+    station.item("DisposalConstruct", -5.0, -6.0, 0.0,
+                 setup("disposal.construct", piece=BROKEN, facing=NORTH, anchored=True))
 
 
 def tilemap_payload(station):

@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, DisposalDoors.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
 > Entry points: DisposalSubSystem, DisposalPipeAdjacencyConnector, DisposalPipeRouting, DisposalUnit, DisposalOutlet, Parcel
 > Status: partial
-> Verified: 3f2131058 — 2026-12-17
+> Verified: 6c21fcbd8 — 2026-12-17
 
 # Disposal
 
@@ -55,6 +55,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **Examine reads wrong for a remote player:** examine lines are built on each client, so whatever they read (a parcel's tag, a tagger's and an outlet's setting) needs a `SyncVar`.
 - **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
 - **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
+- **A broken stub or wrenched-down pipe stands on the floor:** pipe meshes are drawn 0.4 to 1 m below their root, so a construct resting on its collider is lifted onto the floor. What is fixed under it goes at y 0 (`DisposalConstruct.ServerAnchorAt`), and a physics query for a stub has to reach below the floor.
 - **A new item from `DisposalParcelPrefabSetup` carries a box's parts:** its template is the survival box, so the recipe strips what only a box has (`WrappableBox`, its contents); check a new one's components.
 - **A new crate, locker or canister can't be wrapped, and no chute takes it:** it lacks `FurnitureParcel` and its `ParcelCover`; run `DisposalFurniturePrefabSetup`. It takes what has `Draggable` and either `IStorageAccessGate` or `GasCanister`, under the storage furniture and canister folders.
 - **A parcel loses its shape when picked up or put down:** letting go of an item restores its rest scale, so anything sized at runtime must also call `Item.SetRestScale` (`Parcel.ApplyShape`).

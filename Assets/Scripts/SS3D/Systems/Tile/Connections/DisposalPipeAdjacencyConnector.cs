@@ -192,7 +192,7 @@ namespace SS3D.Systems.Tile.Connections
                 if (!DisposalPipeRouting.Has(ends, direction))
                     continue;
 
-                DisposalConstruct.ServerSpawn(DisposalPiece.Broken, direction, world, anchored: false);
+                DisposalConstruct.ServerSpawn(DisposalPiece.Broken, direction, world, anchored: true);
             }
         }
 
