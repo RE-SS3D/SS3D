@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -20,6 +21,7 @@ namespace EditorTests.Supermatter
 
         private List<GameObject> _instantiated;
         private SupermatterEngineRig _rig;
+        private float _peakLoopKpa;
 
         [SetUp]
         public void SetUp() => _instantiated = new List<GameObject>();
@@ -29,6 +31,7 @@ namespace EditorTests.Supermatter
         {
             _rig?.Dispose();
             _rig = null;
+            _peakLoopKpa = 0f;
             foreach (GameObject go in _instantiated)
                 Object.DestroyImmediate(go);
             _instantiated.Clear();
@@ -45,6 +48,38 @@ namespace EditorTests.Supermatter
             Assert.AreEqual(100f, _rig.Model.IntegrityPercent, 0.01f, _rig.Describe());
             Assert.Less(_rig.Model.Gas.Temperature, 0.8f * _rig.Model.TemperatureLimit, "margin below the limit: " + _rig.Describe());
             Assert.Greater(_rig.WasteFiltered, 0f, "the filter took waste out");
+            Assert.Less(_peakLoopKpa, PipeStress.RatingKpa, "a working loop never strains its pipes");
+        }
+
+        // The plan expected lost cooling alone to burst the loop. It doesn't: the return vent keeps the loop's gas at its
+        // standing charge, and heat alone brings that to about a quarter of the rating by the time the crystal goes.
+        [Test]
+        public void LoopWithoutCooling_StaysUnderThePipeRating_UntilTheDelamination()
+        {
+            _rig = BuildEngine(coolInSpace: false);
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.FreezerOn = false;
+            _rig.FilterOn = false;
+
+            RunLogged(1800f, rig => rig.Model.PastExplosionPoint);
+
+            Assert.IsTrue(_rig.Model.PastExplosionPoint, _rig.Describe());
+            Assert.Less(_peakLoopKpa, PipeStress.RatingKpa, _rig.Describe());
+        }
+
+        [Test]
+        public void LoopWithoutCoolingOrReturn_PassesThePipeRating_BeforeTheDelamination()
+        {
+            _rig = BuildEngine(coolInSpace: false);
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.FreezerOn = false;
+            _rig.FilterOn = false;
+            _rig.ReturnOn = false;
+
+            RunLogged(1800f, rig => rig.Model.PastExplosionPoint || _peakLoopKpa > PipeStress.RatingKpa);
+
+            Assert.Greater(_peakLoopKpa, PipeStress.RatingKpa, _rig.Describe());
+            Assert.IsFalse(_rig.Model.PastExplosionPoint, _rig.Describe());
         }
 
         [Test]
@@ -91,8 +126,8 @@ namespace EditorTests.Supermatter
             Assert.Less(_rig.Model.IntegrityPercent, 90f, _rig.Describe());
         }
 
-        private SupermatterEngineRig BuildEngine() =>
-            new(_instantiated, HeatExchangeSegments, ChamberNitrogenPerCell, LoopNitrogen);
+        private SupermatterEngineRig BuildEngine(bool coolInSpace = true) =>
+            new(_instantiated, HeatExchangeSegments, ChamberNitrogenPerCell, LoopNitrogen, coolInSpace);
 
         private void RunLogged(float seconds, System.Func<SupermatterEngineRig, bool> stop = null)
         {
@@ -100,8 +135,12 @@ namespace EditorTests.Supermatter
             for (float run = 0f; run < seconds; run += logEvery)
             {
                 bool stopped = false;
-                _rig.Run(Mathf.Min(logEvery, seconds - run), rig => stopped = stop != null && stop(rig));
-                Debug.Log($"[SM balance] {TestContext.CurrentContext.Test.Name}: {_rig.Describe()}");
+                _rig.Run(Mathf.Min(logEvery, seconds - run), rig =>
+                {
+                    _peakLoopKpa = Mathf.Max(_peakLoopKpa, rig.Loop.GetPressure(AtmosConstants.DefaultGasCount));
+                    return stopped = stop != null && stop(rig);
+                });
+                Debug.Log($"[SM balance] {TestContext.CurrentContext.Test.Name}: {_rig.Describe()}, loop peak {_peakLoopKpa:F0} kPa");
                 if (stopped)
                     return;
             }

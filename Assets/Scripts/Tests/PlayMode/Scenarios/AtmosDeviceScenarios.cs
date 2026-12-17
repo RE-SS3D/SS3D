@@ -3,8 +3,14 @@ using System.Reflection;
 using FishNet.Connection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
+using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Furniture;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.UI.MachineInterface;
 using UnityEngine;
@@ -134,6 +140,49 @@ namespace SS3D.Tests
             Assert.AreSame(Network(wasteOnly), Line(wasteMeter));
             Assert.AreEqual(1, wasteMeter.CountLinesOnTile());
         }
+
+        // Guards: an overheated underfloor line strains and bursts one of its real pipes, which loses its floor tile but not the plating, draws torn ends, empties into the room, and holds pressure again once a welder closed it through the interaction pipeline (PipeFaults, RupturablePipe, PipeRepair, StructuralDamageService.DestroyFloor) · Not cheaper because: the atmos tick, the synced fault list, the floor removal and the welder's interaction only meet in a live round
+        [UnityTest]
+        public IEnumerator OverheatedLine_BurstsUnderTheFloor_EmptiesIntoTheRoom_AndHoldsOnceWelded()
+        {
+            ChangesRoom = true;
+            EmptyHands(Body);
+            // Under the room's floor: RoomTile is in its wall, where a pipe has no air to burst into.
+            Vector3 centre = new(1f, 0f, 1f);
+            PlacedTileObject[] pipes = { Place(SupplyPipe, centre), Place(SupplyPipe, centre + Vector3.left) };
+            yield return WaitFor(() => Network(pipes[0]) == Network(pipes[1]), "the pipes join", 5f);
+            Assert.IsTrue(Atmos.PipeRegistry.TryFillNetwork(GasPipeSegmentKey.From(pipes[0]), AtmosGasMix.Air(), 4000f));
+            Network(pipes[0]).Temperature *= 5f;
+
+            RupturablePipe Torn() => System.Array.Find(pipes, pipe => pipe.GetComponent<RupturablePipe>().IsRuptured)?.GetComponent<RupturablePipe>();
+            yield return WaitFor(() => System.Array.Exists(pipes, pipe => pipe.GetComponent<RupturablePipe>().Stage == PipeFaultStage.Straining),
+                "it strains first", 3f);
+            yield return WaitFor(() => Torn() != null, "a pipe bursts", 15f);
+
+            RupturablePipe torn = Torn();
+            PlacedTileObject tornPipe = torn.GetComponent<PlacedTileObject>();
+            TileCoord tile = Tiles.QueryService.WorldToTile(torn.transform.position, Atmos.Simulation.MapId);
+            yield return WaitFor(() => !Tiles.QueryService.TryGetOccupant(tile, TileLayer.Turf, Direction.North, out _), "the floor tile is gone", 3f);
+            Assert.IsTrue(Tiles.QueryService.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out _), "the plating stays");
+            StringAssert.Contains("Broken", torn.GetComponent<MeshFilter>().sharedMesh.name, "it draws its torn end");
+            yield return WaitFor(() => LinePressure(tornPipe) < 500f, "the line empties into the room", 20f);
+
+            Item welder = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Welder, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(Body.GetComponent<Hands>().SelectedHand.Container.AddItem(welder));
+            Teleport(Body, torn.transform.position + Vector3.back + (Vector3.up * Body.transform.position.y));
+            yield return Hold(0.25f);
+            string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
+                torn.gameObject, torn.transform.position + (Vector3.up * 0.1f), "WeldPipe", IntentType.Help);
+            Assert.IsNull(refusal, $"a welder closes it: {refusal}");
+            yield return WaitFor(() => !torn.IsRuptured, "the weld closes the pipe", PipeRepair.WeldSeconds + 3f);
+            StringAssert.DoesNotContain("Broken", torn.GetComponent<MeshFilter>().sharedMesh.name, "it is whole again");
+
+            Assert.IsTrue(Atmos.PipeRegistry.TryFillNetwork(GasPipeSegmentKey.From(tornPipe), AtmosGasMix.Air(), 2000f));
+            yield return Hold(2f);
+            Assert.AreEqual(2000f, LinePressure(tornPipe), 20f, "it holds pressure");
+        }
+
+        private static float LinePressure(PlacedTileObject pipe) => Network(pipe).GetPressure(AtmosConstants.DefaultGasCount);
 
         private static GasPipeNetworkRecord Line(AtmosMeterController meter)
         {

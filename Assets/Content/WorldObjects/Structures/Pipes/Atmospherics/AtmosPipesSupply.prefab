@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: -7818111786806045911}
   - component: {fileID: -708969458083707779}
   - component: {fileID: 8847527383902932542}
+  - component: {fileID: 4970101045857898789}
+  - component: {fileID: 1995466323094849508}
   m_Layer: 0
   m_Name: AtmosPipesSupply
   m_TagString: Untagged
@@ -256,3 +258,29 @@ MonoBehaviour:
   _networkObjectCache: {fileID: -7727686409064562107}
   _asset: {fileID: 0}
   _tileObjectSo: {fileID: 0}
+--- !u!114 &4970101045857898789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2802364579275783218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4864c60c4a7cfdd139d0bf2bbad0cc44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Pipes.RupturablePipe
+  _stub: {fileID: 4412364330744830929, guid: 013a2e526b13e1849b628bdc478f9c03, type: 3}
+  _farStub: {fileID: -6255908300678099329, guid: 013a2e526b13e1849b628bdc478f9c03, type: 3}
+--- !u!114 &1995466323094849508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2802364579275783218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07784fc113b2d60a58e5e9eb924ab2ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeRepair

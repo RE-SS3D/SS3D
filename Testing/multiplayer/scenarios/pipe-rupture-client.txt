@@ -1,0 +1,18 @@
+# Client side of mppm:pipe-rupture: sees the host's overfilled pipe strain, then burst and lose its floor tile, then leaves;
+# on rejoining it must find the pipe torn open and the tile still gone.
+wait_timeout 90
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_pipe straining
+assert_pipe ruptured
+disconnect
+wait_seconds 5
+reconnect
+wait_connected
+assert_pipe ruptured
+wait_seconds 2
+disconnect

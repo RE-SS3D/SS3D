@@ -51,12 +51,13 @@
                                 <ui:VisualElement class="gas-meter-track__clip">
                                     <ui:VisualElement name="pressure-safe" class="gas-meter-track__safe" />
                                     <ui:VisualElement name="pressure-fill" class="gas-meter-track__fill" />
+                                    <ui:VisualElement name="pressure-rating" class="gas-meter-track__rating" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="gas-meter-scale">
                                 <ui:Label text="0" class="gas-meter-scale__text font-terminal" />
-                                <ui:Label name="scale-mid" text="2250" class="gas-meter-scale__text font-terminal" />
-                                <ui:Label name="scale-max" text="4500 kPa" class="gas-meter-scale__text font-terminal" />
+                                <ui:Label name="scale-mid" text="5000" class="gas-meter-scale__text font-terminal" />
+                                <ui:Label name="scale-max" text="10000 kPa" class="gas-meter-scale__text font-terminal" />
                             </ui:VisualElement>
                             <ss3d:GasHistoryBars name="history" />
                             <ui:VisualElement class="gas-meter-scale">

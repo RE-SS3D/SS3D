@@ -1,19 +1,24 @@
+using SS3D.Systems.Atmospherics.Canisters;
+using SS3D.Systems.Atmospherics.Pipes;
 using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
 {
     public static class MeterInterfaceSnapshotMapper
     {
-        /// <summary>Full scale of the pressure bar, a filter's outlet limit (kPa).</summary>
-        public const float ScaleMaxKpa = 4500f;
+        /// <summary>Full scale of the pressure bar, a little past what a pipe holds (kPa).</summary>
+        public const float ScaleMaxKpa = 10000f;
 
         /// <summary>Where the bar's safe band starts and ends (kPa).</summary>
         public const float SafeMinKpa = 80f;
 
         public const float SafeMaxKpa = 450f;
 
-        /// <summary>At or above this a line reads as overpressure (kPa).</summary>
-        public const float OverpressureKpa = 4050f;
+        /// <summary>Above this a line strains, and bursts if it lasts (kPa).</summary>
+        public const float OverpressureKpa = PipeStress.RatingKpa;
+
+        /// <summary>Above this a line reads as close to its rating (kPa), the same share a canister warns at.</summary>
+        public const float NearRatingKpa = OverpressureKpa * CanisterStress.WarningShare;
 
         /// <summary>Below this a line reads as empty (kPa).</summary>
         public const float VacuumKpa = 1f;
@@ -31,9 +36,14 @@ namespace SS3D.UI.MachineInterface
         public static MeterScenario Classify(float pressureKpa, GasPanelRow[] gases, float[] fractions, out int contaminantIndex)
         {
             contaminantIndex = -1;
-            if (pressureKpa >= OverpressureKpa)
+            if (pressureKpa > OverpressureKpa)
             {
                 return MeterScenario.Overpressure;
+            }
+
+            if (pressureKpa > NearRatingKpa)
+            {
+                return MeterScenario.NearRating;
             }
 
             if (pressureKpa < VacuumKpa)
@@ -71,6 +81,7 @@ namespace SS3D.UI.MachineInterface
                 PressurePercent = Mathf.Clamp(pressure / ScaleMaxKpa * 100f, MinimumPressureBarPercent, 100f),
                 ScaleMidText = FormatPressure(ScaleMaxKpa / 2f),
                 ScaleMaxText = $"{FormatPressure(ScaleMaxKpa)} kPa",
+                RatingPercent = OverpressureKpa / ScaleMaxKpa * 100f,
                 SafeStartPercent = SafeMinKpa / ScaleMaxKpa * 100f,
                 SafeWidthPercent = (SafeMaxKpa - SafeMinKpa) / ScaleMaxKpa * 100f,
             };
@@ -94,8 +105,15 @@ namespace SS3D.UI.MachineInterface
                     model.StatusTone = StatusTone.Danger;
                     model.PressureTone = StatusTone.Danger;
                     model.StatusBadgeText = "OVER";
-                    model.StatusHeadline = "Overpressure";
-                    model.StatusSubline = "Line near rupture rating — vent or bleed downstream.";
+                    model.StatusHeadline = "Over Pressure";
+                    model.StatusSubline = "Line straining — vent or cool it before a pipe bursts.";
+                    break;
+                case MeterScenario.NearRating:
+                    model.StatusTone = StatusTone.Warning;
+                    model.PressureTone = StatusTone.Warning;
+                    model.StatusBadgeText = "HIGH";
+                    model.StatusHeadline = "Near Rating";
+                    model.StatusSubline = $"Pipes hold {FormatPressure(OverpressureKpa)} kPa.";
                     break;
                 case MeterScenario.Contaminated:
                     model.StatusTone = StatusTone.Warning;

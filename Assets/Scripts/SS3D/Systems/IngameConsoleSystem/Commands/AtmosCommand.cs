@@ -23,7 +23,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         public override string Name => "atmos";
         public override CommandCategory Category => CommandCategory.Debug;
-        public override string Description => "Add heat or gas to your room or tile, or wake atmos cells";
+        public override string Description => "Add heat or gas to your room or tile, fill pipes, or wake atmos cells";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.Administrator;
         public override CommandType Type => CommandType.Server;
         public override string Example => "gas plasma 10";
@@ -35,6 +35,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             new Subcommand("gas", "Add moles of a gas, spread over your room or on your tile", PerformGas,
                 P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour"), P.Float("moles"),
                 P.Choice("where", Room, OwnTile).Default(Room)),
+            new Subcommand("pipe", "Fill the pipes on your tile up to a pressure", PerformPipe, P.Float("kpa"),
+                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour").Default("nitrogen")),
             new Subcommand("wake", "Wake atmos cells around your tile", PerformWake, P.Int("radius")),
         };
 
@@ -70,6 +72,20 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             return CommandResult.Success($"Added {moles:F1} mol {Described(tiles, coord)}");
+        }
+
+        private static CommandResult PerformPipe(CommandContext context, CommandArgs args)
+        {
+            if (!TryGetTile(context, out AtmosSubSystem atmos, out TileCoord coord, out CommandResult error))
+            {
+                return error;
+            }
+
+            float kpa = args.Float("kpa");
+            int lines = atmos.PipeFaultSync?.DebugFill(coord, GasFromName(args.Text("gas")), kpa) ?? 0;
+            return lines > 0
+                ? CommandResult.Success($"Filled {lines} line(s) at {coord.Grid.x},{coord.Grid.y} up to {kpa:F0} kPa")
+                : CommandResult.Error("no pipes on your tile");
         }
 
         private static CommandResult PerformWake(CommandContext context, CommandArgs args)
