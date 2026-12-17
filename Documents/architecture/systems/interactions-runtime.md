@@ -126,6 +126,8 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 ## Pitfalls
 
+- **A refused step still filled its ring:** the click puts the ring up (`InteractionOptimisticFeedback`), and a `Start` that returned false dropped the interaction without telling the client. `InteractionSource` now sends `DelayedCancelReason.Refused`. Check what would stop a step in `Start`, not only when it completes. Hit 2026-12-17.
+
 - **A menu category with no icon draws as a red X:** a `RadialCategorySegment` with neither an `IconId` nor a `Preview` sprite falls back to the menu's missing-icon sprite (`Denied.png`). Hit 2026-12-16 (disposal pipe dispenser).
 
 - **Server refuses what the client offered (henkhooft/SS3D#192):** the server re-runs `CanInteract` against its own, lagging copy of the body with no margin. `CmdRunInteraction` logs a warning `Server refused <name> … : <reason>` (`InteractionPipeline.ExplainNotViable`: `NoSuchInteraction`, `CannotInteract`, `WrongIntent`, `SourceRefused`); for Drop it adds the LOS miss and the server/client eye delta. Read those numbers before tuning a margin (tech-debt P1.9, plan Decision 13). The client's eye in that RPC is for the log only.

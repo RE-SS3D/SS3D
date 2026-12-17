@@ -65,6 +65,12 @@ namespace SS3D.Interactions
                         {
                             continue;
                         }
+
+                        // The click already put a ring up. A refused step takes it down, or it fills as if work went on.
+                        if (instance.Interaction is DelayedInteraction { ClientDelay: >= 0.1f })
+                        {
+                            RpcCancelInteraction(instance.Reference.Id, (byte)DelayedCancelReason.Refused);
+                        }
                     }
                 }
                 else
@@ -256,7 +262,15 @@ namespace SS3D.Interactions
                 return;
             }
 
-            if (instance.Interaction is IReasonedClientCancel reasoned)
+            if ((DelayedCancelReason)reason == DelayedCancelReason.Refused)
+            {
+                // By the source's key: the ring from the click is up even if the client step never started.
+                if (DelayedProgressFeedback.TryGetKey(instance.Event, out int key, out _))
+                {
+                    DelayedProgressFeedback.Clear(key);
+                }
+            }
+            else if (instance.Interaction is IReasonedClientCancel reasoned)
             {
                 reasoned.ClientCancel(instance.Event, (DelayedCancelReason)reason);
             }

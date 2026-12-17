@@ -902,6 +902,7 @@ namespace SS3D.Systems.Interactions
 
             if (!InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
             {
+                TargetRejectInteraction(Owner);
                 return;
             }
 

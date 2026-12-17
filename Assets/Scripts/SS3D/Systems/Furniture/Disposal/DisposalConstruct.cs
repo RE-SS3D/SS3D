@@ -539,9 +539,13 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (_construct.Piece != DisposalPiece.Broken && !_construct.Anchored)
+                // Everything that would stop the weld is said now, not after the welder has run its time.
+                string obstacle = _construct.Piece == DisposalPiece.Broken ? null
+                    : !_construct.Anchored ? ActionMessageKeys.DisposalAttachFirst
+                    : DisposalBuilding.Obstacle(_construct.Piece, DisposalBuilding.CellOf(_construct.transform.position));
+                if (obstacle != null)
                 {
-                    DisposalBuilding.Warn(ActionMessageKeys.DisposalAttachFirst, DisposalActor.Of(interactionEvent));
+                    DisposalBuilding.Warn(obstacle, DisposalActor.Of(interactionEvent), _construct.Piece);
                     return false;
                 }
 

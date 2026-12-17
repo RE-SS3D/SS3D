@@ -14,6 +14,8 @@ namespace SS3D.Interactions
         MissingMaterials = 4,
         /// <summary>The step stopped being possible for any other reason (target gone, out of reach).</summary>
         Interrupted = 5,
+        /// <summary>The server refused the step before it began: the ring is taken down with no message of its own.</summary>
+        Refused = 6,
     }
 
     public static class DelayedCancelMessages
