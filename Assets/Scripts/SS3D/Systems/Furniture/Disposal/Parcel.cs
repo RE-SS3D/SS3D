@@ -22,13 +22,17 @@ namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
     /// A wrapped parcel (design disposal.md §4, /tg/ <c>obj/item/delivery</c>): one item sealed in paper, carrying the
-    /// destination a destination tagger stuck on it. Sort junctions read that, and nothing else.
+    /// destination a destination tagger stuck on it. Sort junctions read that, and nothing else. It is drawn to the size of
+    /// what is in it (<see cref="ParcelShape"/>).
     /// </summary>
     public sealed class Parcel : NetworkActor, IInteractionTarget, IExamineContentProvider, IPersistentSetup, IDisposalDelivery
     {
         [SerializeField] private AttachedContainer _contents;
 
         private readonly SyncVar<byte> _destination = new();
+
+        /// <summary>The scale its contents give it; zero until the server has measured them.</summary>
+        private readonly SyncVar<Vector3> _shape = new();
 
         public AttachedContainer Contents => _contents;
 
@@ -37,9 +41,63 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public void ServerSetDestination(DisposalDestination destination) => _destination.Value = (byte)destination;
 
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _shape.OnChange += (_, _, _) => ApplyShape();
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            _contents.OnContentsChanged += HandleContentsChanged;
+            ServerFit();
+        }
+
+        public override void OnStopServer()
+        {
+            _contents.OnContentsChanged -= HandleContentsChanged;
+            base.OnStopServer();
+        }
+
+        private void HandleContentsChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type) =>
+            ServerFit();
+
+        /// <summary>Server: takes the size of what is in it. Emptied on its way to being deleted, it keeps the last one.</summary>
+        private void ServerFit()
+        {
+            if (!IsServerInitialized || !TryGetComponent(out MeshFilter paper))
+            {
+                return;
+            }
+
+            Vector3 room = Vector3.zero;
+            foreach (Item item in _contents.Items)
+            {
+                if (item != null && ParcelShape.TryMeasure(item.transform, out Vector3 size))
+                {
+                    room = Vector3.Max(room, ParcelShape.Sorted(size));
+                }
+            }
+
+            if (room != Vector3.zero)
+            {
+                _shape.Value = ParcelShape.ScaleFor(room, paper.sharedMesh.bounds.size);
+                ApplyShape();
+            }
+        }
+
+        private void ApplyShape()
+        {
+            if (_shape.Value != Vector3.zero)
+            {
+                transform.localScale = _shape.Value;
+            }
+        }
+
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => new IInteraction[]
         {
-            new TagInteraction(this),
+            new DisposalTagInteraction(this),
             new UnwrapInteraction(this),
         };
 
@@ -72,10 +130,11 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             AttachedContainer from = parcel.Container;
-            Item inside = _contents.Items.FirstOrDefault(item => item != null);
-            if (inside != null)
+            // One thing, or whatever a map maker filled it with.
+            Item[] inside = _contents.Items.Where(item => item != null).ToArray();
+            foreach (Item item in inside)
             {
-                _contents.RemoveItem(inside);
+                _contents.RemoveItem(item);
             }
 
             Vector3 at = actor != null ? actor.transform.position : transform.position;
@@ -86,62 +145,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
             DisposalEffects.Play(DisposalAudioTrackIds.UnwrapRip, at);
             parcel.Delete();
-            if (inside != null && !from.AddItem(inside))
+            foreach (Item item in inside)
             {
-                ItemLifecycle.ServerReleaseToWorld(inside, at, Quaternion.identity, onSurface: true);
-            }
-        }
-
-        /// <summary>A destination tagger on a parcel sets its tag (/tg/ <c>delivery/item_interaction</c>).</summary>
-        private sealed class TagInteraction : IInteraction
-        {
-            private readonly IDisposalDelivery _parcel;
-
-            public TagInteraction(IDisposalDelivery parcel) => _parcel = parcel;
-
-            public int Priority => 35;
-
-            public string GetName(InteractionEvent interactionEvent) => "Tag parcel";
-
-            public string GetGenericName() => "Tag parcel";
-
-            public Sprite GetIcon(InteractionEvent interactionEvent) =>
-                Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
-
-            public bool CanInteract(InteractionEvent interactionEvent) =>
-                _parcel is UnityEngine.Object thing && thing != null && InteractionExtensions.RangeCheck(interactionEvent)
-                && Tagger(interactionEvent) != null;
-
-            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
-            {
-                DestinationTagger tagger = Tagger(interactionEvent);
-                if (tagger == null || _parcel is not UnityEngine.Object tagged || tagged == null)
+                if (!from.AddItem(item))
                 {
-                    return false;
+                    ItemLifecycle.ServerReleaseToWorld(item, at, Quaternion.identity, onSurface: true);
                 }
-
-                // /tg/: a parcel already bound there takes no notice.
-                if (_parcel.Destination == tagger.Destination)
-                {
-                    return false;
-                }
-
-                _parcel.ServerSetDestination(tagger.Destination);
-                DisposalEffects.Play(DisposalAudioTrackIds.TaggerBeep, _parcel.NetworkObject.transform.position);
-                NetworkObject actor = DisposalActor.Of(interactionEvent);
-                if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                {
-                    messages.Tell(ActionMessageKeys.DisposalTagShown, actor,
-                        DisposalDestinations.NameOf(tagger.Destination).ToUpperInvariant());
-                }
-
-                return false;
-            }
-
-            private static DestinationTagger Tagger(InteractionEvent interactionEvent)
-            {
-                Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
-                return held != null && held.TryGetComponent(out DestinationTagger tagger) ? tagger : null;
             }
         }
 

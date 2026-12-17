@@ -36,7 +36,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Sized by size class, not by an "item" flag.** The unit's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. A body is the largest thing that goes through (§8).
 
-**The delivery chute** is a mouth in the wall of the network with no window, handle or pump. It faces one way and looks like an outlet, doors and all. What is pushed, dragged or thrown into its front goes in and is flushed at once, people and loose pipe pieces included, as with /tg/'s. Nothing gets in from behind or beside it, by hand either: a 3D adaptation, since /tg/ lets a hand reach it from any side.
+**The delivery chute** is a mouth in the wall of the network with no window, handle or pump. It faces one way and looks like an outlet, doors and all. What is pushed, dragged or thrown into its front goes in, a crate or a locker too, wrapped or not, and is flushed at once, people and loose pipe pieces included, as with /tg/'s. Nothing gets in from behind or beside it, by hand either: a 3D adaptation, since /tg/ lets a hand reach it from any side.
 
 **No lock.** A unit takes and gives back for anyone who can reach it, as /tg/'s does.
 
@@ -65,9 +65,10 @@ Junctions merge and rotators turn; only sorting junctions choose. Pipes join whe
 
 ## 4. Parcels and destination tags
 
-Only a wrapped parcel carries a destination, as in /tg/. Loose things go wherever the pipes lead.
+Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped crate or locker. Loose things go wherever the pipes lead.
 
-- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel as big as what's in it. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
+- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
+- **Crates and lockers.** Three sheets wrap a shut one that isn't bolted down into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
 - **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
 - **Unwrapping.** Use the parcel in hand; the paper rips off.
@@ -169,7 +170,8 @@ No new permanent chrome.
 
 - Exact pipe throughput values (a balancing pass, not a design decision). Travel speed is /tg/'s, about twenty tiles a second.
 - Congestion at a junction under heavy simultaneous traffic — loads pass each other
-- Wrapping closets, crates and other big things: a tagger and a sort junction already treat any wrapped delivery alike
+- A parcel model for each kind of crate and locker: the largest parcel's, stretched over it, stands in
+- Wrapping gas canisters, which /tg/ takes as it does crates
 - The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
 - Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
 - Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here

@@ -5132,6 +5132,22 @@ MonoBehaviour:
     m_Localized: It isn't welded in place yet.
     m_Metadata:
       m_Items: []
+  - m_Id: 311282015107715072
+    m_Localized: Unbolt it from the floor first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904320
+    m_Localized: 'Not enough paper: it takes three sheets.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904321
+    m_Localized: large parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904322
+    m_Localized: A large wrapped parcel.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

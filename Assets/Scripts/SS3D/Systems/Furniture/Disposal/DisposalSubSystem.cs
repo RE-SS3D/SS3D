@@ -215,6 +215,12 @@ namespace SS3D.Systems.Furniture.Disposal
                     item.transform.position = position;
             }
 
+            foreach (FurnitureParcel furniture in capsule.Freight)
+            {
+                if (furniture != null)
+                    furniture.ServerCarry(position);
+            }
+
             foreach (GameObject rider in capsule.Riders)
             {
                 if (rider != null && TryGetId(rider, out int id))
@@ -286,12 +292,13 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (machine is DisposalOutlet outlet && outlet != null)
             {
-                outlet.OnFlushArrived(capsule.Items, capsule.Riders, capsule.Air);
+                outlet.OnFlushArrived(capsule.Items, capsule.Riders, capsule.Air, capsule.Freight);
                 return;
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, machine.GameObject.transform.position);
-            ThrowBack(machine.GameObject.transform.position, capsule.Items, capsule.Riders, capsule.Air);
+            Transform back = machine.GameObject.transform;
+            ThrowBack(back.position, capsule.Items, capsule.Riders, capsule.Air, capsule.Freight, back.forward);
         }
 
         /// <summary>Out of the end of a run, or a break: thrown the way it was going.</summary>
@@ -302,7 +309,7 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, origin);
             // /tg/ pops the floor tile over the pipe the load bursts out of.
             DisposalBuilding.TryPopFloor(cell);
-            ServerLetOut(capsule.Items, capsule.Riders, capsule.Air, origin, way, PipeThrow);
+            ServerLetOut(capsule.Items, capsule.Riders, capsule.Air, origin, way, PipeThrow, capsule.Freight);
         }
 
         /// <summary>
@@ -310,8 +317,15 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <paramref name="way"/>, and the flush's air comes with it.
         /// </summary>
         public void ServerLetOut(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
-            Vector3 origin, Vector3 way, float tiles)
+            Vector3 origin, Vector3 way, float tiles, IReadOnlyList<FurnitureParcel> freight = null)
         {
+            foreach (FurnitureParcel furniture in freight ?? System.Array.Empty<FurnitureParcel>())
+            {
+                // Onto the tile ahead of where the rest comes out, and on from there.
+                if (furniture != null)
+                    furniture.ServerLetOut(origin + (way * 0.15f), way, tiles - 1f);
+            }
+
             foreach (Item item in items)
             {
                 if (item != null)
@@ -353,7 +367,8 @@ namespace SS3D.Systems.Furniture.Disposal
         /// Server: a unit's flush. Everything leaves together down the pipe (/tg/ one holder for one flush), or comes
         /// straight back into the room when the unit sits on no trunk.
         /// </summary>
-        public void ServerFlush(DisposalUnit unit, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
+        public void ServerFlush(DisposalUnit unit, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            IReadOnlyList<FurnitureParcel> freight = null)
         {
             if (!IsServerInitialized || unit == null)
                 return;
@@ -371,7 +386,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (!TryGetTrunk(unit.Bin, out DisposalPipeAdjacencyConnector trunk, out Vector2Int cell))
             {
-                ThrowBack(unit.transform.position, items, riders, air);
+                ThrowBack(unit.transform.position, items, riders, air, freight, unit.transform.forward);
                 return;
             }
 
@@ -397,15 +412,35 @@ namespace SS3D.Systems.Furniture.Disposal
                 }
             }
 
-            DisposalCapsule capsule = new(items, riders, air, destination, wrapped, cell, trunk.FacingDirection);
+            foreach (FurnitureParcel furniture in freight ?? System.Array.Empty<FurnitureParcel>())
+            {
+                if (furniture != null && furniture.Wrapped)
+                {
+                    wrapped = true;
+                    if (riders.Count == 0)
+                    {
+                        destination = furniture.Destination;
+                    }
+                }
+            }
+
+            DisposalCapsule capsule = new(items, riders, air, destination, wrapped, cell, trunk.FacingDirection, freight);
             if (Joins(DisposalCapsule.Step(cell, capsule.Heading), capsule.Heading))
                 _activeCapsules.Add(capsule);
             else
                 Spill(capsule, cell, capsule.Heading);
         }
 
-        private void ThrowBack(Vector3 centre, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
+        private void ThrowBack(Vector3 centre, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            IReadOnlyList<FurnitureParcel> freight, Vector3 front)
         {
+            // Too big to scatter: back out the way a chute took it in.
+            foreach (FurnitureParcel furniture in freight ?? System.Array.Empty<FurnitureParcel>())
+            {
+                if (furniture != null)
+                    furniture.ServerLetOut(centre + front, front, 0f);
+            }
+
             foreach (Item item in items)
             {
                 if (item != null)

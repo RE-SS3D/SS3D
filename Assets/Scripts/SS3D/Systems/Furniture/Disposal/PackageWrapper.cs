@@ -18,7 +18,8 @@ namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
     /// A roll of package wrapper (/tg/ <c>stack/package_wrap</c>): a sheet seals an item into a <see cref="Parcel"/> of its
-    /// size, which ends up in a free hand. Bags aren't wrapped (cardboard boxes are), nor anything too heavy to lift.
+    /// size, which ends up in a free hand. Bags aren't wrapped (cardboard boxes are), nor anything too heavy to lift. Three
+    /// sheets seal a shut, unbolted crate or locker (<see cref="FurnitureParcel"/>).
     /// </summary>
     public sealed class PackageWrapper : MonoBehaviour, IInteractionSourceExtension
     {
@@ -34,6 +35,14 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (target is Item && wrap.CanInteract(context.WithTarget(target)))
                 {
                     interactions.Add(new InteractionEntry(target, wrap));
+                }
+                else if (target is FurnitureParcel furniture)
+                {
+                    WrapFurnitureInteraction large = new(this, furniture);
+                    if (large.CanInteract(context.WithTarget(target)))
+                    {
+                        interactions.Add(new InteractionEntry(target, large));
+                    }
                 }
             }
         }
@@ -105,6 +114,73 @@ namespace SS3D.Systems.Furniture.Disposal
             if (free != null)
             {
                 free.Container.AddItem(parcel);
+            }
+        }
+
+        /// <summary>Server: the paper goes round the crate or locker, or the actor is told why it can't.</summary>
+        private void ServerWrap(FurnitureParcel furniture, NetworkObject actor)
+        {
+            if (!TryGetComponent(out Item roll) || !SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                return;
+            }
+
+            if (furniture.Bolted)
+            {
+                messages.Warn(ActionMessageKeys.DisposalWrapBolted, actor, item: furniture.NetworkObject);
+                return;
+            }
+
+            if (!roll.TryConsume(FurnitureParcel.Sheets))
+            {
+                messages.Warn(ActionMessageKeys.DisposalWrapPaper, actor, item: furniture.NetworkObject);
+                return;
+            }
+
+            furniture.ServerWrap();
+            if (actor != null)
+            {
+                messages.Narrate(ActionMessageKeys.DisposalWrapped, actor, furniture.NetworkObject, null,
+                    ActionVisibility.Public);
+            }
+        }
+
+        /// <summary>
+        /// Wraps a shut crate or locker. On a bolted one it only shows in the menu, where it says why not, so that a click
+        /// still opens it (/tg/ passes the click on).
+        /// </summary>
+        private sealed class WrapFurnitureInteraction : IInteraction
+        {
+            private readonly PackageWrapper _wrapper;
+            private readonly FurnitureParcel _furniture;
+
+            public WrapFurnitureInteraction(PackageWrapper wrapper, FurnitureParcel furniture)
+            {
+                _wrapper = wrapper;
+                _furniture = furniture;
+            }
+
+            public int Priority => _furniture != null && _furniture.Bolted ? 5 : 45;
+
+            public string GetName(InteractionEvent interactionEvent) => "Wrap";
+
+            public string GetGenericName() => "Wrap";
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) =>
+                Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
+
+            public bool CanInteract(InteractionEvent interactionEvent) =>
+                _wrapper != null && _furniture != null && !_furniture.Wrapped && !_furniture.Stowed && _furniture.Closed
+                && InteractionExtensions.RangeCheck(interactionEvent);
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (CanInteract(interactionEvent))
+                {
+                    _wrapper.ServerWrap(_furniture, DisposalActor.Of(interactionEvent));
+                }
+
+                return false;
             }
         }
 

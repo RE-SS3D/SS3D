@@ -122,6 +122,7 @@ namespace SS3D.Systems.Interactions
             List<IInteractionTarget> targets)
         {
             targets.Clear();
+            bool covered = targetGameObject.TryGetComponent(out IObjectCover cover) && cover.Covering;
 
             // List overload avoids allocating a new array each GetComponents call.
             ComponentsScratch.Clear();
@@ -134,7 +135,7 @@ namespace SS3D.Systems.Interactions
                     continue;
                 }
 
-                if (!source.CanInteractWithTarget(target))
+                if ((covered && !cover.Keeps(target)) || !source.CanInteractWithTarget(target))
                 {
                     continue;
                 }

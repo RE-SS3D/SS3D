@@ -4987,6 +4987,22 @@ MonoBehaviour:
     m_Key: action.disposal_not_welded
     m_Metadata:
       m_Items: []
+  - m_Id: 311282015107715072
+    m_Key: action.disposal_wrap_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904320
+    m_Key: action.disposal_wrap_paper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904321
+    m_Key: examine.disposal.large_parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904322
+    m_Key: examine.disposal.large_parcel_about
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

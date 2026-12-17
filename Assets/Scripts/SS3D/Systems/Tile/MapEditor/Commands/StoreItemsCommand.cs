@@ -2,6 +2,7 @@ using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -10,9 +11,9 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// Puts new items straight into a placed locker, shut or open (click and hold a locker in the map editor). What it has no
-    /// room for spills onto the floor in front of it. What the locker holds is its saved setup, so undo and redo are the
-    /// setup change it made (<see cref="SetObjectSetupCommand"/>) and the spilled items' placing.
+    /// Puts new items straight into a placed locker, shut or open, or into a placed parcel (click and hold one in the map
+    /// editor). What it has no room for spills onto the floor in front of it. What it holds is its saved setup, so undo and
+    /// redo are the setup change it made (<see cref="SetObjectSetupCommand"/>) and the spilled items' placing.
     /// </summary>
     public sealed class StoreItemsCommand : IMapEditorCommand, IReportsChange, IToastsResult
     {
@@ -34,7 +35,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         // Set by the first Apply.
         private CompoundCommand _change;
 
-        /// <param name="position">The locker's tile, as its other commands name it (<see cref="For"/>).</param>
+        /// <param name="lockerName">The locker's or parcel's asset.</param>
+        /// <param name="position">Where it is, as its other commands name it (<see cref="For"/>).</param>
         /// <param name="setup">A Dropper copy's setup (a filled bag), which each added item carries; null for the default.</param>
         public StoreItemsCommand(string itemName, int amount, string lockerName, Vector3 position, Direction direction,
             SavedSetupEntry[] setup = null)
@@ -53,14 +55,34 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         public static int ClampAmount(int amount) => Mathf.Clamp(amount, 1, MaxAmount);
 
-        /// <summary>What a client sends to add <paramref name="amount"/> of <paramref name="item"/> to <paramref name="locker"/>.</summary>
-        public static MapEditorCommandDto For(PlacedTileObject locker, ItemObjectSo item, int amount) =>
-            new StoreItemsCommand(item.NameString, amount, locker.NameString,
-                new Vector3(locker.WorldOrigin.x, 0f, locker.WorldOrigin.y), locker.Direction).ToDto();
+        /// <summary>What a client sends to add <paramref name="amount"/> of <paramref name="item"/> to <paramref name="target"/>.</summary>
+        public static MapEditorCommandDto For(GameObject target, ItemObjectSo item, int amount)
+        {
+            if (target.TryGetComponent(out PlacedTileObject tile))
+            {
+                return new StoreItemsCommand(item.NameString, amount, tile.NameString,
+                    new Vector3(tile.WorldOrigin.x, 0f, tile.WorldOrigin.y), tile.Direction).ToDto();
+            }
 
-        /// <summary>The storage of a placed locker; null for anything else.</summary>
-        public static AttachedContainer StorageOf(GameObject placed) =>
-            placed != null && placed.TryGetComponent(out Locker _) ? placed.GetComponentInChildren<AttachedContainer>(true) : null;
+            return new StoreItemsCommand(item.NameString, amount, target.GetComponent<PlacedItemObject>().NameString,
+                target.transform.position, Direction.North).ToDto();
+        }
+
+        /// <summary>The storage of a placed locker or parcel; null for anything else.</summary>
+        public static AttachedContainer StorageOf(GameObject placed)
+        {
+            if (placed == null)
+                return null;
+
+            if (placed.TryGetComponent(out Parcel parcel))
+                return placed.TryGetComponent(out PlacedItemObject _) ? parcel.Contents : null;
+
+            return placed.TryGetComponent(out Locker _) ? placed.GetComponentInChildren<AttachedContainer>(true) : null;
+        }
+
+        /// <summary>What the map editor calls <paramref name="placed"/>.</summary>
+        public static string NounFor(GameObject placed) =>
+            placed != null && placed.TryGetComponent(out Parcel _) ? "parcel" : "locker";
 
         public MapEditorCommandDto ToDto() =>
             new()
@@ -82,7 +104,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 return;
             }
 
-            GameObject locker = MapEditorSetupCopy.FindPlaced(ctx.Map, ctx.ResolveAsset(_lockerName), false, _position, _direction);
+            GenericObjectSo target = ctx.ResolveAsset(_lockerName);
+            GameObject locker = MapEditorSetupCopy.FindPlaced(ctx.Map, target, target is ItemObjectSo, _position, _direction);
             AttachedContainer storage = StorageOf(locker);
             if (storage == null || ctx.ResolveAsset(_itemName) is not ItemObjectSo item
                 || !Assets.Get<GameObject>(item.PrefabAsset).TryGetComponent(out Item prefab))
@@ -92,7 +115,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
             SavedSetupEntry[] before = ObjectSetup.Capture(locker);
             int added = ContainerFill.Add(storage, prefab, _amount, _setup);
-            Toast = added > 0 ? $"Put {added} × {_itemName} in the locker" : null;
+            Toast = added > 0 ? $"Put {added} × {_itemName} in the {NounFor(locker)}" : null;
 
             List<IMapEditorCommand> changes = new();
             if (SetObjectSetupCommand.TryCreate(locker, before, ObjectSetup.Capture(locker), out SetObjectSetupCommand stored))
@@ -125,7 +148,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             float across = ((index % 3) - 1) * SpillSpacing;
             float ahead = 0.5f + (index / 3 % 2 * SpillSpacing);
             float up = 0.05f + (index / 6 * SpillSpacing);
-            return locker.position + (locker.right * across) + (locker.forward * ahead) + (Vector3.up * up);
+            // Level with the floor, however a parcel happens to lie.
+            float yaw = locker.eulerAngles.y;
+            return locker.position + (Quaternion.Euler(0f, yaw, 0f) * new Vector3(across, up, ahead));
         }
     }
 }

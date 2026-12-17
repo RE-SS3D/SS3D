@@ -3,8 +3,8 @@ using FishNet.Object;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// Something wrapped that a tagger marks and a sort junction reads (/tg/ <c>obj/item/delivery</c>). Parcels are; a
-    /// wrapped crate or locker will be (design disposal.md §12).
+    /// Something wrapped that a tagger marks and a sort junction reads (/tg/ <c>obj/item/delivery</c>): a parcel, or a
+    /// wrapped crate or locker (<see cref="FurnitureParcel"/>).
     /// </summary>
     public interface IDisposalDelivery
     {

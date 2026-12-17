@@ -61,6 +61,8 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
         public const string DisposalWrapped = "action.disposal_wrapped";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
+        public const string DisposalWrapBolted = "action.disposal_wrap_bolted";
+        public const string DisposalWrapPaper = "action.disposal_wrap_paper";
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
         public const string DisposalClimbedOut = "action.disposal_climbed_out";
@@ -151,6 +153,8 @@ namespace SS3D.Systems.ActionMessages
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
             { DisposalWrapped, "{0} wraps a {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
+            { DisposalWrapBolted, "Unbolt it from the floor first." },
+            { DisposalWrapPaper, "Not enough paper: it takes three sheets." },
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
             { DisposalClimbedOut, "{0} climbs out of the {1}." },

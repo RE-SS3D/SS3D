@@ -1,5 +1,6 @@
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.MapEditor;
@@ -16,12 +17,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
     /// </summary>
     internal sealed class ConstructionLockerFill
     {
-        private const string HoverReadout = "into the locker";
-        private const string SpillReadout = "in front of the locker";
-        private const string HoverHint = "Click to put it in the locker · hold and scroll to add more";
         private const int FastStep = 10;
 
-        private PlacedTileObject _locker;
+        private GameObject _locker;
+        private string _noun = "locker";
         private AttachedContainer _storage;
         private ItemObjectSo _asset;
         private Item _item;
@@ -81,7 +80,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _spills = _room == 0;
             if (_spills && ContainerFill.FreeSlots(_storage) > 0)
             {
-                editor.ShowLocalToast($"{_asset.NameString} doesn't fit in a locker");
+                editor.ShowLocalToast($"{_asset.NameString} doesn't fit in a {_noun}");
                 return true;
             }
 
@@ -127,20 +126,26 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         private void Look(MapEditorSubSystem editor, ItemObjectSo held)
         {
-            PlacedTileObject locker = held != null && !editor.IsOrbiting && !editor.MouseOverUI
-                ? ConstructionItemPick.LockerUnderCursor(editor.PickCamera)
+            if (held != _asset)
+            {
+                _asset = held;
+                _item = held != null ? Assets.Get<GameObject>(held.PrefabAsset).GetComponent<Item>() : null;
+            }
+
+            GameObject locker = held != null && !editor.IsOrbiting && !editor.MouseOverUI
+                ? ConstructionItemPick.StorageUnderCursor(editor.PickCamera)
                 : null;
+            // A parcel set on a parcel lies on it, as any item does on a surface; it doesn't go inside.
+            if (locker != null && locker.TryGetComponent(out Parcel _) && _item != null && _item.TryGetComponent(out Parcel _))
+                locker = null;
+
             if (locker != _locker)
             {
                 _locker = locker;
-                _storage = locker != null ? StoreItemsCommand.StorageOf(locker.gameObject) : null;
+                _storage = StoreItemsCommand.StorageOf(locker);
+                _noun = StoreItemsCommand.NounFor(locker);
+                _readout = null;
             }
-
-            if (held == _asset)
-                return;
-
-            _asset = held;
-            _item = held != null ? Assets.Get<GameObject>(held.PrefabAsset).GetComponent<Item>() : null;
         }
 
         // Written again only when the amount changes, not every frame.
@@ -152,14 +157,14 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _writtenFor = Amount;
             if (!IsHeld)
             {
-                _readout = HoverReadout;
-                _hint = HoverHint;
+                _readout = $"into the {_noun}";
+                _hint = $"Click to put it in the {_noun} · hold and scroll to add more";
                 return;
             }
 
             int each = ContainerFill.UnitsEach(_item);
             string units = each > 1 ? $" ({Amount * each})" : string.Empty;
-            _readout = $"× {Amount}{units} {(_spills ? SpillReadout : HoverReadout)}";
+            _readout = $"× {Amount}{units} {(_spills ? "in front of" : "into")} the {_noun}";
             _hint = $"{Amount} of up to {_room} · scroll to change, Shift: by {FastStep} · let go to add · right-click cancels";
         }
     }

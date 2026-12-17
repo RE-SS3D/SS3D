@@ -8,14 +8,17 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// What one flush carries through the pipes, all together (/tg/ <c>disposalholder</c>): items, riders, the flush's air,
-    /// and where its parcels are bound. Server-owned; not a MonoBehaviour.
+    /// What one flush carries through the pipes, all together (/tg/ <c>disposalholder</c>): items, crates and lockers,
+    /// riders, the flush's air, and where its parcels are bound. Server-owned; not a MonoBehaviour.
     /// </summary>
     public sealed class DisposalCapsule
     {
         public IReadOnlyList<Item> Items { get; }
 
         public IReadOnlyList<GameObject> Riders { get; }
+
+        /// <summary>Crates and lockers, wrapped or not.</summary>
+        public IReadOnlyList<FurnitureParcel> Freight { get; }
 
         public DisposalAir Air { get; }
 
@@ -38,8 +41,10 @@ namespace SS3D.Systems.Furniture.Disposal
         public int Passed { get; set; }
 
         public DisposalCapsule(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
-            DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading)
+            DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading,
+            IReadOnlyList<FurnitureParcel> freight = null)
         {
+            Freight = freight?.ToArray() ?? Array.Empty<FurnitureParcel>();
             Items = items?.ToArray() ?? Array.Empty<Item>();
             Riders = riders?.ToArray() ?? Array.Empty<GameObject>();
             Air = air;

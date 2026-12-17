@@ -26,13 +26,19 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string WrapSortingPipe = "examine.disposal.wrap_sorting_pipe";
         public const string WrapSortingPipeFallback = "An underfloor disposal pipe which sorts wrapped and unwrapped objects.";
 
+        public const string LargeParcel = "examine.disposal.large_parcel";
+        public const string LargeParcelFallback = "large parcel";
+        public const string LargeParcelAbout = "examine.disposal.large_parcel_about";
+        public const string LargeParcelAboutFallback = "A large wrapped parcel.";
+
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
             (ThrowNear, ThrowNearFallback), (ThrowMiddle, ThrowMiddleFallback),
             (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (SortsThese, SortsTheseFallback),
             (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
-            (WrapSortingPipe, WrapSortingPipeFallback),
+            (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
+            (LargeParcelAbout, LargeParcelAboutFallback),
         };
     }
 }

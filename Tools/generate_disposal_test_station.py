@@ -7,7 +7,8 @@ needed. --map prints the layout.
 The hall, north up:
   north-west  a unit, a bent run and an outlet
   west        the sorting office: a unit and a delivery chute merge, then Cargo Bay, Medbay and wrapped parcels
-              are each sorted off; everything else comes out at the far end
+              are each sorted off; everything else comes out at the far end. Filled parcels of several shapes, and
+              before the chute crates and lockers, wrapped and not
   north       a unit through both rotators: right turn, then left
   north-east  a unit feeding a Y-junction that splits at random
   south-east  two units merging through a mirrored junction
@@ -84,6 +85,13 @@ def rest_heights():
 
 def setup(key, **values):
     return {"key": key, "json": json.dumps(values, separators=(",", ":"))}
+
+
+def holding(assets, *names):
+    """What a parcel holds: the setup its container saves."""
+    return setup("container:Container", items=[
+        {"id": assets.get(name)[0], "itemName": name, "position": {"x": index, "y": 0}, "count": 1}
+        for index, name in enumerate(names)])
 
 
 class Station:
@@ -302,11 +310,23 @@ def build_items(station):
         for index, tool in enumerate(("Wrench", "Welder", "Crowbar", "ScrewdriverBlue", "Multitool")):
             station.item(tool, spot[0] + index * 0.55, spot[1] + base)
 
-    # Parcels already tagged, beside the sorting office's unit.
-    for index, (name, destination) in enumerate((("Parcel", CARGO_BAY), ("ParcelSmall", MEDBAY),
-                                                 ("ParcelBulky", DISPOSALS), ("ParcelHuge", None))):
-        entries = [] if destination is None else [setup("disposal.parcel", destination=destination)]
-        station.item(name, -11.0 + index, 3.0, 0.4, *entries)
+    # Filled parcels beside the sorting office's unit, most of them tagged; each takes the shape of what is in it.
+    for index, (name, destination, content) in enumerate((
+            ("Parcel", CARGO_BAY, "Crowbar"), ("ParcelSmall", MEDBAY, "EpinephrineMedipen"),
+            ("ParcelBulky", DISPOSALS, "FireExtinguisher"), ("ParcelHuge", None, "OxygenTank"),
+            ("Parcel", None, "M16A1"))):
+        entries = [holding(station.assets, content)]
+        if destination is not None:
+            entries.append(setup("disposal.parcel", destination=destination))
+        station.item(name, -11.0 + index * 1.2, 3.0, 0.4, *entries)
+
+    # Before the chute: a wrapped crate to shove in, one to wrap, and a locker of each kind.
+    station.place("SupplyCrate", (-11, -3), SOUTH, setup("disposal.wrapping", destination=CARGO_BAY))
+    station.place("SupplyCrate", (-10, -3), SOUTH)
+    station.place("Locker", (-9, -3), SOUTH)
+    station.place("Locker", (-8, -3), SOUTH, setup("disposal.wrapping", destination=MEDBAY))
+    station.item("PackageWrapper", -10.0, -2.0)
+    station.item("DestinationTagger", -9.4, -2.0)
 
     junk = ("SodaCanCola", "SodaCanTonic", "SodaCanBeepyLime", "SodaCanCannedAir", "LightTubeBroken",
             "LightBulbBroken", "SodaCanDukePurpleTea", "SodaCanBeepsSoda")
