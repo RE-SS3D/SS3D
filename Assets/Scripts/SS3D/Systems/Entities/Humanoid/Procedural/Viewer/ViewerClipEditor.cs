@@ -9,7 +9,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     {
         /// <summary>The hand: MOVE puts the wrist somewhere (the arm is solved onto it), TURN turns the hand at the wrist.</summary>
         Hand,
-        /// <summary>The elbow: MOVE swings it round toward the pointer, TURN bends the arm there (the wrist goes with the forearm).</summary>
+        /// <summary>
+        /// The elbow: MOVE puts it where the upper arm lets it (the hand staying as near as the forearm then lets it), TURN bends
+        /// the arm there (the wrist goes with the forearm).
+        /// </summary>
         Elbow,
         /// <summary>The shoulder girdle's turn.</summary>
         Shoulder,
@@ -19,6 +22,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         Spine,
         /// <summary>The chest's turn.</summary>
         Chest,
+        /// <summary>The neck's turn.</summary>
+        Neck,
+        /// <summary>The head's turn.</summary>
+        Head,
     }
 
     /// <summary>
@@ -26,11 +33,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// tracks' keys. The picked part picks the track (<see cref="Channel"/>); its key under the held playhead is the selected one.
     /// The gizmo in the view moves or turns the hand, swings or bends the elbow, or turns the shoulder, a finger joint or the torso
     /// (the toolbar's MOVE / TURN and LOCAL / WORLD axes, shared with the hold editor), keying the edited tracks at the playhead when
-    /// they have no key there (<see cref="Pose"/>); the hand's and the elbow's sit where the keys put them (<see cref="Points"/>), on
-    /// the crosses, not on the body's arm, which the reach can bend off them. A click on a joint's dot picks that bone
-    /// (<see cref="ViewerClipParts"/>). Keys are added at the
-    /// playhead, deleted, and moved on the timeline. The edited arm's wrist path over the whole clip is drawn, a cross at each of
-    /// its keys, and the arm at the track's keys either side of the playhead faintly. <see cref="Tools"/> has the key presets and clipboard, <see cref="Timing"/> the clip's timing,
+    /// they have no key there (<see cref="Pose"/>); the hand's and the elbow's sit where the keys put them (<see cref="Points"/>), not
+    /// on the body's arm, which the reach can bend off them. With the playhead on a key picked (<see cref="Path"/>), the hand's or
+    /// the elbow's MOVE moves every picked key of that track with it. A click on a joint's dot picks that bone
+    /// (<see cref="ViewerClipParts"/>). Keys are added at the playhead, deleted, and moved on the timeline. The edited arm's wrist
+    /// path over the whole clip is drawn, a cross at each of its keys, and the arm at the track's keys either side of the playhead
+    /// faintly. <see cref="Tools"/> has the key presets and clipboard, <see cref="Timing"/> the clip's timing,
     /// <see cref="Edits"/> the working clips, their undo and SAVE: every edit goes through it.
     /// </summary>
     internal sealed class ViewerClipEditor
@@ -50,8 +58,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // The gizmo drag's edit (0: none yet).
         private int _gestureEdit;
         private int _armIndex;
-        // Where the elbow was when its MOVE drag started (the anchor's frame at rest size): the drag takes it from there.
+        // Where the elbow and the wrist were when a MOVE drag started (the anchor's frame at rest size): the elbow's takes them from there.
         private Vector3 _elbowStart;
+        private Vector3 _wristStart;
         // A whole clip copied (COPY CLIP), and the label of the action it was copied from; kept across actions.
         private ActionClip _clipCopy;
         private string _clipCopyFrom;
@@ -72,7 +81,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The working clips: every edit, undo, SAVE and REVERT.</summary>
         internal ViewerClipEdits Edits { get; }
 
-        /// <summary>The wrist's path and the keys' crosses in the view, dragged to edit the motion.</summary>
+        /// <summary>The wrist's path and the keys' crosses in the view, picked to move them with the gizmo.</summary>
         internal ViewerClipPath Path { get; }
 
         /// <summary>The bones that can be picked, and their dots in the view.</summary>
@@ -115,6 +124,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             ViewerClipPart.Elbow => ActionClipChannel.Elbow,
             ViewerClipPart.Shoulder => ActionClipChannel.Shoulder,
             ViewerClipPart.Finger => ActionClipChannel.Fingers,
+            ViewerClipPart.Neck or ViewerClipPart.Head => ActionClipChannel.Head,
             _ => ActionClipChannel.Torso,
         };
 
@@ -137,6 +147,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 case ActionClipChannel.Fingers:
                     Select(ViewerClipPart.Finger);
                     break;
+                case ActionClipChannel.Head:
+                    Select(Part == ViewerClipPart.Neck ? ViewerClipPart.Neck : ViewerClipPart.Head);
+                    break;
                 default:
                     Select(Part == ViewerClipPart.Spine ? ViewerClipPart.Spine : ViewerClipPart.Chest);
                     break;
@@ -145,7 +158,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         internal void Select(ViewerClipPart part, int finger = -1, int joint = -1)
         {
+            // The elbow comes up with MOVE, whatever the hand was last doing: it is a place first.
+            if (part == ViewerClipPart.Elbow && Part != part)
+            {
+                _setup.Gizmos.Tool = ViewerGizmo.Tool.Move;
+            }
+
             Part = part;
+            if (OnActingArm(part))
+            {
+                ArmIndex = 0;
+            }
+
             if (finger >= 0)
             {
                 Finger = finger;
@@ -156,6 +180,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Joint = joint;
             }
         }
+
+        // The torso's and head's keys are on the acting arm.
+        private static bool OnActingArm(ViewerClipPart part) =>
+            part is ViewerClipPart.Spine or ViewerClipPart.Chest or ViewerClipPart.Neck or ViewerClipPart.Head;
 
         internal bool IsSelected(ViewerClipPart part, int finger, int joint) =>
             Part == part && (part != ViewerClipPart.Finger || (Finger == finger && Joint == joint));
@@ -176,11 +204,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 _armIndex = Mathf.Max(0, value);
+                if (_armIndex > 0 && OnActingArm(Part))
+                {
+                    Part = ViewerClipPart.Hand;
+                }
             }
         }
 
-        /// <summary>Something is held, edited or not yet (a gizmo handle or a cross pressed short of a drag): only Esc acts.</summary>
-        internal bool Busy => Edits.Open || _gizmo.Dragging || Path.Dragging;
+        /// <summary>Something is held, edited or not yet (a gizmo handle pressed short of a drag): only Esc acts.</summary>
+        internal bool Busy => Edits.Open || _gizmo.Dragging;
 
         internal ProceduralHumanoidAnimator Body => _viewer.ProceduralAnimator;
 
@@ -265,14 +297,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            ActionClip clip = ActionClipConversion.Convert(Body.Rig, take, name: Stage.Selected.ClipName);
+            bool made = Stage.Selected.MadeFromHold;
+            ActionClip clip = made ? ViewerItemClips.Build(Body.Rig, take, Stage.Item, Stage.Selected)
+                : ActionClipConversion.Convert(Body.Rig, take, name: Stage.Selected.ClipName);
+            if (clip == null)
+            {
+                _setup.Say("No held item to make the clip from.", ViewerStatusKind.Error);
+                return;
+            }
+
             Edits.Change("convert", () =>
             {
                 Edits.Document.Use(clip);
                 _armIndex = 0;
             });
             Stage.Reload();
-            _setup.Say($"Converted {take.Name}: {clip.Arm.Track(ActionClipChannel.Path).Keys.Count} keys a track.", ViewerStatusKind.Ok);
+            _setup.Say($"{(made ? "Made" : "Converted")} {take.Name}: {clip.Arm.Track(ActionClipChannel.Path).Keys.Count} keys a track.",
+                ViewerStatusKind.Ok);
         }
 
         /// <summary>Drops the clip: the take's arms play again.</summary>
@@ -320,7 +361,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
 
                 clip.AddArm(other);
-                _armIndex = 1;
+                ArmIndex = 1;
                 _setup.Say($"Added the other arm: {other.Track(ActionClipChannel.Path).Keys.Count} keys a track.", ViewerStatusKind.Ok);
             });
             Stage.Reload();
@@ -370,13 +411,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void AddKey()
         {
             ViewerClipPose pose = Pose;
-            ActionClipTrack track = EditTrack;
-            if (pose == null || track == null || SelectedKey >= 0)
+            if (pose == null || SelectedKey >= 0)
             {
                 return;
             }
 
-            Edits.Change("add a key", () => pose.KeyFor(track));
+            Edits.Change("add a key", () =>
+            {
+                Transform bone = Channel is ActionClipChannel.Path or ActionClipChannel.Elbow ? null : Parts.BoneOf(Part, Finger, Joint);
+                if (bone != null)
+                {
+                    pose.Hold(bone, Body.KeyedRotation(bone));
+                }
+
+                ActionClipTrack track = EditTrack;
+                if (track != null)
+                {
+                    pose.KeyFor(track);
+                }
+            });
         }
 
         /// <summary>Holds at the picked track's next key after the playhead (<paramref name="direction"/> 1) or the one before (-1).</summary>
@@ -424,32 +477,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 _setup.Say("A track keeps one key at least.", ViewerStatusKind.Error);
             }
-        }
-
-        /// <summary>Moves <paramref name="track"/>'s key <paramref name="index"/> to <paramref name="time"/> (a frame clear of its neighbours) and holds there.</summary>
-        internal void MoveKey(ActionClipTrack track, int index, float time)
-        {
-            ActionClip clip = Clip;
-            if (clip == null || track == null || index < 0 || index >= track.Keys.Count)
-            {
-                return;
-            }
-
-            Stage.Hold(clip.MoveKey(track, index, time, ViewerActionStage.FrameSeconds));
-        }
-
-        /// <summary>Moves every track's key at <paramref name="time"/> to <paramref name="to"/> together and holds there; returns where they went.</summary>
-        internal float MoveKeysAt(float time, float to)
-        {
-            ActionClip clip = Clip;
-            if (clip == null)
-            {
-                return time;
-            }
-
-            float moved = clip.MoveKeysAt(EditArm, time, to, ViewerActionStage.FrameSeconds, KeyTolerance);
-            Stage.Hold(moved);
-            return moved;
         }
 
         // The view -----------------------------------------------------------------------------------------------------------
@@ -520,13 +547,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            // A key's cross being dragged keeps the pointer until it is let go.
-            if (Path.Dragging)
-            {
-                Path.Tick(camera, pointer);
-                return;
-            }
-
             if (Stage.Playing || !TryBuildFrame(out Transform bone))
             {
                 _gizmo.Cancel();
@@ -535,18 +555,23 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            // A key's cross under the pointer takes it before the gizmo's arrows and rings (not before its middle, on the held key).
-            ViewerGizmo.Pointer onGizmo = pointer;
-            onGizmo.Blocked |= !_gizmo.Dragging && Path.Over(camera, pointer.Screen)
-                && Vector2.Distance(pointer.Screen, ViewerGizmo.ToScreen(camera, _frame.Anchor)) > ViewerGizmo.FreePixels;
-            if (_gizmo.Tick(camera, _frame, onGizmo, out Vector3 move, out Quaternion turn))
+            // A handle takes a drag even over a cross (an elbow's bunch round the gizmo); a press that never dragged is a click.
+            bool pressed = _gizmo.Dragging && !_gizmo.Moving;
+            if (_gizmo.Tick(camera, _frame, pointer, out Vector3 move, out Quaternion turn))
             {
                 if (_gestureEdit == 0)
                 {
                     _gestureEdit = Edits.Begin(Tool == ViewerGizmo.Tool.Move ? "a move" : "a turn");
-                    _elbowStart = Points.TryNow(out _, out Vector3 elbow, out _) && Points.TryFrame(out Transform anchor, out float scale, out _)
-                        ? ViewerClipArmPoints.Local(anchor, scale, elbow)
-                        : Vector3.zero;
+                    if (Points.TryNow(out _, out Vector3 elbow, out Vector3 wrist) && Points.TryFrame(out Transform anchor, out float scale, out _))
+                    {
+                        _elbowStart = ViewerClipArmPoints.Local(anchor, scale, elbow);
+                        _wristStart = ViewerClipArmPoints.Local(anchor, scale, wrist);
+                    }
+
+                    if (MovesPicked)
+                    {
+                        Path.BeginMove();
+                    }
                 }
 
                 Apply(bone, move, turn);
@@ -555,6 +580,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (!_gizmo.Dragging)
             {
                 CloseGesture();
+                if (pressed && !pointer.Held)
+                {
+                    Path.Press(camera, pointer.Screen);
+                }
+
                 PickOffGizmo(camera, pointer);
             }
         }
@@ -565,7 +595,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal bool CancelDrag()
         {
-            if (!_gizmo.Dragging && !Path.Dragging && !Edits.Open)
+            if (!_gizmo.Dragging && !Edits.Open)
             {
                 return false;
             }
@@ -578,11 +608,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>Off the gizmo: a key's cross or the path takes the pointer first, then a joint's dot picks that bone.</summary>
+        /// <summary>Off the gizmo: a key's cross takes the pointer first, then a joint's dot picks that bone.</summary>
         private void PickOffGizmo(Camera camera, ViewerGizmo.Pointer pointer)
         {
             if (_gizmo.Hover >= 0 || Clip == null || PlaysMirrored())
             {
+                Path.Cancel();
                 return;
             }
 
@@ -601,6 +632,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _gestureEdit = 0;
+            Path.EndMove();
         }
 
         /// <summary>The edited arm's side on the body: its chain, shoulder and the bone its wrist and elbow are kept in.</summary>
@@ -663,7 +695,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// A drag at the playhead, on the edited tracks' keys there (made when they have none): a move of the wrist (in the chest's
-        /// frame); the elbow swung toward the pointer, or the arm bent at it (the forearm turned about the elbow, the wrist with
+        /// frame); the elbow put toward the pointer (<see cref="ViewerClipArmPoints.TryReach"/>), or the arm bent at it (the forearm turned about the elbow, the wrist with
         /// it: PATH and ELBOW keyed); or a turn of a bone (in its own frame).
         /// </summary>
         private void Apply(Transform bone, Vector3 move, Quaternion turn)
@@ -675,14 +707,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             Quaternion toLocal = Quaternion.Inverse(anchor.rotation);
+            if (Path.Moving)
+            {
+                Path.MoveBy(toLocal * _gizmo.DraggedMove / scale);
+                return;
+            }
+
             switch (Part)
             {
                 case ViewerClipPart.Hand when Tool == ViewerGizmo.Tool.Move:
                     pose.Hand += toLocal * move / scale;
                     break;
                 case ViewerClipPart.Elbow when Tool == ViewerGizmo.Tool.Move:
-                    // ELBOW's point goes where the drag has taken the elbow: the elbow swings round to it as near as it can.
-                    pose.Elbow = _elbowStart + (toLocal * _gizmo.DraggedMove / scale);
+                    if (Points.TryReach(_elbowStart + (toLocal * _gizmo.DraggedMove / scale), _wristStart, out Vector3 to, out Vector3 reach))
+                    {
+                        // A swing leaves the wrist where it is, and PATH without a key. The wrist first: the side is off its line.
+                        if ((pose.Hand - reach).sqrMagnitude > 1e-6f)
+                        {
+                            pose.Hand = reach;
+                        }
+
+                        pose.Elbow = to;
+                    }
+
                     break;
                 case ViewerClipPart.Elbow:
                     if (Points.TryNow(out _, out Vector3 elbow, out Vector3 wrist))
@@ -695,6 +742,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
                     break;
                 default:
+                    pose.Hold(bone, Body.KeyedRotation(bone));
                     if (pose.TryGetRotation(bone.name, out Quaternion rotation))
                     {
                         pose.SetRotation(bone.name, rotation * (Quaternion.Inverse(bone.rotation) * turn * bone.rotation));
@@ -703,6 +751,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     break;
             }
         }
+
+        /// <summary>MOVE on the hand or the elbow with the playhead on a picked key: the drag moves every picked key of that track.</summary>
+        private bool MovesPicked => Tool == ViewerGizmo.Tool.Move && (Part is ViewerClipPart.Hand or ViewerClipPart.Elbow)
+            && Path.PickedAt(Stage.Time);
 
         internal bool PlaysMirrored() => Body != null && Body.PlayingActionMirrored;
 

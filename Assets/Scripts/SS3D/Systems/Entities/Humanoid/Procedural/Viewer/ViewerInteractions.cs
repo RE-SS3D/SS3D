@@ -60,6 +60,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Until when a floor bend holds the twin's whole body.</summary>
         internal float TwinFullBodyUntil => _twinInteractFullBodyUntil;
 
+        /// <summary>Forgets the interaction under way, so the next one takes its own target (the Actions mode starting a play).</summary>
+        internal void Forget()
+        {
+            _interactTargetUntil = float.NegativeInfinity;
+            _interactFullBodyUntil = float.NegativeInfinity;
+        }
+
         internal void ResetTwin()
         {
             _twinInteractUpperUntil = float.NegativeInfinity;
@@ -194,7 +201,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private void PlayTwinInteraction(int clip, InteractionAnimation.Clip entry)
         {
-            if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf)
+            // The Animator has no state for the drink or the can opening.
+            if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf
+                || clip is InteractionAnimation.Drink or InteractionAnimation.OpenCan)
             {
                 return;
             }

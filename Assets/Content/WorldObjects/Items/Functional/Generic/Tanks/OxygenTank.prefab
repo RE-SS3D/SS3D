@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 8767567404870203102}
   - component: {fileID: 2885876316184551953}
   - component: {fileID: -4941992892754288966}
+  - component: {fileID: 7262629634900768877}
   - component: {fileID: 137723762221124747}
   - component: {fileID: 1034747657592807112}
   - component: {fileID: -11363172995805795}
@@ -289,6 +290,19 @@ MonoBehaviour:
   _restsUpright: 1
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
+--- !u!114 &7262629634900768877
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7125681683583715523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ede29dda5e34f57bbad76c7ba2c6056, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.DrinkableContainer
+  _sipMl: 50
 --- !u!114 &-4941992892754288966
 MonoBehaviour:
   m_ObjectHideFlags: 0

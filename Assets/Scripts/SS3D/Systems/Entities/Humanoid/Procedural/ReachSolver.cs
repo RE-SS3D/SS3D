@@ -59,6 +59,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 // Writes the rig; this frame's pose is applied afterwards.
                 rig.ApplyRotations(action.RigMap, pose, hipsPosition + (Vector3.up * (frame.Blends.FloorY - frame.Root.position.y)), hipsRotation);
+                actions.CurrentClip(frame)?.Pose(rig, action.Mark);
             }
             else
             {
@@ -106,7 +107,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             PreparedAction action = actions.Current;
             ProceduralBodySettings body = frame.Body;
-            if (action == null || !_hasReachHand || !frame.Combat.HasActionTarget || body.MaxReach <= 0f)
+            // A held frame is being edited (the viewer): it shows its keys.
+            if (action == null || !_hasReachHand || !frame.Combat.HasActionTarget || body.MaxReach <= 0f || !float.IsNaN(actions.HeldTime))
             {
                 return;
             }
@@ -148,7 +150,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 CrouchToward(frame, arm, goal, armReach, body.MaxReachCrouch);
             }
 
-            arm.Solve(goal, arm.Lower.position - arm.Upper.position);
+            arm.Shift(goal);
             arm.End.rotation = hand;
         }
 

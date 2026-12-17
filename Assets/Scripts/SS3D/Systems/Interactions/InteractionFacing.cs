@@ -1,4 +1,5 @@
 using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
@@ -6,6 +7,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances.Interactions;
 using UnityEngine;
 
 namespace SS3D.Systems.Interactions
@@ -23,6 +25,13 @@ namespace SS3D.Systems.Interactions
         public static Vector3 TargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
         {
             string genericName = interaction.GetGenericName();
+
+            // A drink or a can's tab is on the item in the body's own hand: nothing to turn to.
+            if (genericName is DrinkInteraction.GenericName or OpenContainerInteraction.GenericName
+                && interactionEvent.Source?.GetRootSource() is Hand holder)
+            {
+                return holder.GetComponentInParent<Hands>().transform.position;
+            }
 
             // Placing what the body drags pushes it onto the tile: the hand goes to it, not to the tile clicked.
             if (interaction is DragPlaceInteraction)

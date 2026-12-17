@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1380392153802612802}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.6732461, y: -0.25828594, z: -0.4297431, w: -0.54346025}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.33246365, y: -0.6351065, z: -0.6073406, w: 0.3424107}
+  m_LocalPosition: {x: -0.00591, y: -0.0014, z: -0.05511}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -54,6 +54,9 @@ GameObject:
   - component: {fileID: 2460252798676826451}
   - component: {fileID: 1335663030982295525}
   - component: {fileID: 8370582548493484685}
+  - component: {fileID: 6127849305518246731}
+  - component: {fileID: 4392018876652310457}
+  - component: {fileID: 8640019794071181294}
   m_Layer: 10
   m_Name: SodaCanGeneric
   m_TagString: Untagged
@@ -329,6 +332,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 751568336328987408}
   AttachmentPoint: {fileID: 6123520057549092640}
   AttachmentPointAlt: {fileID: 6123520057549092640}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -352,6 +356,8 @@ MonoBehaviour:
   - ReagentId: space_cola
     VolumeMl: 330
   _defaultVolumeMl: 330
+  _poursByHand: 1
+  _startsSealed: 1
 --- !u!114 &26888054055148692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -416,3 +422,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6eaed755cfca3e04abf45af16f0fc858, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Liquids.PourOutExtension
+--- !u!114 &6127849305518246731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8423412686940963211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ede29dda5e34f57bbad76c7ba2c6056, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.DrinkableContainer
+  _sipMl: 50
+--- !u!114 &4392018876652310457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8423412686940963211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 5958074810027370513}
+  _networkObjectCache: {fileID: 0}
+  _mouth: {x: 0, y: 0.14, z: 0.023}
+  _tipAngle: 65
+  _sloshSpeed: 2.5
+  _reach: 0.25
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
+--- !u!114 &8640019794071181294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8423412686940963211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 5

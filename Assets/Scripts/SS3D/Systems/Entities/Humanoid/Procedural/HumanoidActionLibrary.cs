@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -18,6 +19,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         // Clips the procedural viewer is editing, played in place of the saved ones (null: the take's arms) and never saved.
         [NonSerialized] private Dictionary<string, ActionClip> _previews;
+        // The drink's and the can opening's takes, which move nothing: their clips are all of them.
+        [NonSerialized] private HumanoidAction _drink;
+        [NonSerialized] private HumanoidAction _openCan;
 
         public IReadOnlyList<HumanoidAction> Actions => _actions;
 
@@ -102,9 +106,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 }
             }
 
+            if (actionName == InteractionAnimation.DrinkActionName)
+            {
+                action = _drink ??= Still(actionName, InteractionAnimation.DrinkSeconds);
+                return true;
+            }
+
+            if (actionName == InteractionAnimation.OpenCanActionName)
+            {
+                action = _openCan ??= Still(actionName, InteractionAnimation.OpenCanSeconds);
+                return true;
+            }
+
             action = null;
             return false;
         }
+
+        private static HumanoidAction Still(string actionName, float length) => new(actionName, length, ActionBodyPart.UpperBody, 0.2f,
+            length - 0.2f, 0.25f, Array.Empty<string>(), null, new[] { new ActionKey(), new ActionKey { Time = length } });
 
         /// <summary>Replaces the action of the same name, or adds it; the others stay.</summary>
         public void SetAction(HumanoidAction action)

@@ -143,8 +143,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 loop.EnableInClassList("is-on", Stage.Loop);
                 HumanoidAction action = Stage.Source;
                 float length = action != null ? action.Length : 0f;
-                int frame = Mathf.RoundToInt(Stage.Time / ViewerActionStage.FrameSeconds);
-                ViewerActionPanels.SetText(readout, $"{Stage.Time:0.000} / {length:0.000} S   F {frame}");
+                // The clip's end can fall between two frames: it reads with its fraction.
+                float frame = Stage.Time / ViewerActionStage.FrameSeconds;
+                ViewerActionPanels.SetText(readout, $"{Stage.Time:0.000} / {length:0.000} S   F {frame:0.#}");
             });
         }
 
@@ -336,8 +337,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ViewerKeySelection selection = Stage.Editor.Selection;
                 if (_keyRows.PickForMenu(evt.localPosition, width))
                 {
+                    float clicked = _keyRows.PressedTime;
                     _menu.Show(_lanes.LocalToWorld(evt.localPosition), selection.SharedEase, ease => selection.SetEase(ease), selection.Delete,
-                        selection.Count >= 2 ? selection.Merge : null);
+                        selection.Count >= 2 ? () => selection.Merge(clicked) : null);
                     evt.StopPropagation();
                 }
 
@@ -497,21 +499,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return action != null && width > 0f ? Mathf.Clamp01(x / width) * action.Length : 0f;
         }
 
-        /// <summary>The moment under <paramref name="x"/>, snapped to a take frame; NaN without an action.</summary>
+        /// <summary>
+        /// The frame under <paramref name="x"/> (the clip's end counting as one); NaN without an action. Keys sit on frames, so
+        /// this lands on them.
+        /// </summary>
         private float SnappedTime(float x)
         {
             HumanoidAction action = Stage.Source;
             float width = _lanes.resolvedStyle.width;
-            if (action == null || width <= 0f)
-            {
-                return float.NaN;
-            }
-
-            float time = Mathf.Clamp01(x / width) * action.Length;
-            return Mathf.Round(time / ViewerActionStage.FrameSeconds) * ViewerActionStage.FrameSeconds;
+            return action != null && width > 0f
+                ? ActionClip.OnFrame(Mathf.Clamp01(x / width) * action.Length, action.Length, ViewerActionStage.FrameSeconds)
+                : float.NaN;
         }
 
-        /// <summary>Holds the body at the moment under <paramref name="x"/> (the lanes' own pixels), snapped to a take frame.</summary>
+        /// <summary>Holds the body at the moment under <paramref name="x"/> (the lanes' own pixels), snapped as <see cref="SnappedTime"/>.</summary>
         private void Scrub(float x)
         {
             float time = SnappedTime(x);

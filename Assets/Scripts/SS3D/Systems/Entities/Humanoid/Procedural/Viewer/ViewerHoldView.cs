@@ -202,14 +202,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             // One part of the panel that throws must not stop the rest following the state (nor the gizmo after the panel).
-            foreach (Action refresh in _refreshers)
+            // By index: a refresher that builds rows (the seats, once found) adds their refreshers to the list as it runs.
+            for (int i = 0; i < _refreshers.Count; i++)
             {
-                Refresh(refresh);
+                Refresh(_refreshers[i]);
             }
 
-            foreach (Action refresh in _dynamic)
+            for (int i = 0; i < _dynamic.Count; i++)
             {
-                Refresh(refresh);
+                Refresh(_dynamic[i]);
             }
 
             if (_scrollPending)
@@ -218,12 +219,48 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ScrollToSelected();
             }
 
-            if (UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame
-                && IsTyping && !InputInterface.IsPointerOverInterface())
+            LetGoOfInput();
+        }
+
+        /// <summary>
+        /// Nothing left behind may keep the keys or the clicks: a text box loses the keyboard to a press anywhere else (a button
+        /// does not take it) or when it is hidden, and a pointer capture whose release never came is dropped.
+        /// </summary>
+        private void LetGoOfInput()
+        {
+            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null || _root.panel == null)
             {
-                // A click in the view takes the keyboard back from the search.
-                _root.panel.focusController.focusedElement?.Blur();
+                return;
             }
+
+            if (_root.panel.focusController?.focusedElement is VisualElement focused && IsTextInput(focused)
+                && (!IsDisplayed(focused) || (mouse.leftButton.wasPressedThisFrame
+                    && !IsTextInput(_root.panel.Pick(InputInterface.ScreenToPanel(_root.panel, mouse.position.ReadValue()))))))
+            {
+                focused.Blur();
+            }
+
+            // Not on the frame of the release: the panel may not have heard it yet.
+            if (!mouse.leftButton.isPressed && !mouse.leftButton.wasReleasedThisFrame
+                && _root.panel.GetCapturingElement(PointerId.mousePointerId) is { } holder)
+            {
+                UnityEngine.Debug.LogWarning($"[ViewerHoldView] A press was never released: {holder} let go of the pointer.");
+                _root.panel.ReleasePointer(PointerId.mousePointerId);
+            }
+        }
+
+        private static bool IsDisplayed(VisualElement element)
+        {
+            for (VisualElement current = element; current != null; current = current.parent)
+            {
+                if (current.resolvedStyle.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void Refresh(Action refresh)

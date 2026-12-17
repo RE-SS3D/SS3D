@@ -88,6 +88,9 @@ namespace SS3D.Systems.Inventory.Items
         [Tooltip("same point but for the left hand, in cases where it's needed")]
         public Transform AttachmentPointAlt;
 
+        [Tooltip("the left hand takes the grip mirrored across the item's Z instead of its X: for a handle out to one side of X")]
+        public bool MirrorGripAcrossZ;
+
         [Header("Pose settings")]
 
         [Tooltip("Euler rotation the item lies at on the floor, at yaw 0 (e.g. -90 X so a long item lies on its side). "

@@ -137,7 +137,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     }
 
     /// <summary>
-    /// An action's arms as editable keys, on a track each for where the hand goes, the elbow's bend, the hand's, fingers',
+    /// An action's arms as editable keys, on a track each for where the hand goes, the elbow's side, the hand's, fingers',
     /// shoulder's and torso's turns (<see cref="ActionClipArm"/>), over the take of the same name in the <see cref="HumanoidActionLibrary"/>, which gives the rest of the body. The clip has its
     /// own timing (length, marks, blends) once converted: the take is played through a time map (<see cref="TakeTime"/>), so
     /// speeding a stretch of the clip up speeds the take's body there too. Made from the take in the procedural viewer's ACTIONS
@@ -181,6 +181,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _arms.Add(arm);
             EnsureKeyIds();
             Touch();
+        }
+
+        /// <summary>The frame nearest <paramref name="time"/>, <paramref name="frame"/> seconds each; the end (<paramref name="length"/>) when that is nearer or the frame is past it.</summary>
+        public static float OnFrame(float time, float length, float frame)
+        {
+            float on = Mathf.Max(0f, Mathf.Round(time / frame) * frame);
+            return on > length || length - time < Mathf.Abs(time - on) ? length : on;
         }
 
         /// <summary>
@@ -270,55 +277,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             track.Keys[index].Time = moved;
             Touch();
             return moved;
-        }
-
-        /// <summary>
-        /// Moves every key of <paramref name="arm"/>'s tracks at <paramref name="time"/> (within <paramref name="tolerance"/>) to
-        /// <paramref name="to"/>, together: kept at least <paramref name="gap"/> from each one's neighbours (or where they are, when
-        /// nearer already). Returns where they went.
-        /// </summary>
-        public float MoveKeysAt(ActionClipArm arm, float time, float to, float gap, float tolerance)
-        {
-            float low = 0f;
-            float high = float.MaxValue;
-            foreach (ActionClipTrack track in arm.Tracks)
-            {
-                int index = track.KeyAt(time, tolerance);
-                if (index >= 0)
-                {
-                    Range(track, index, gap, out float trackLow, out float trackHigh);
-                    low = Mathf.Max(low, trackLow);
-                    high = Mathf.Min(high, trackHigh);
-                }
-            }
-
-            float moved = Mathf.Clamp(to, low, Mathf.Max(low, high));
-            foreach (ActionClipTrack track in arm.Tracks)
-            {
-                int index = track.KeyAt(time, tolerance);
-                if (index >= 0)
-                {
-                    track.Keys[index].Time = moved;
-                }
-            }
-
-            Touch();
-            return moved;
-        }
-
-        /// <summary>Removes every track's key at <paramref name="time"/> (within <paramref name="tolerance"/>) where the track keeps one; returns how many went.</summary>
-        public int RemoveKeysAt(ActionClipArm arm, float time, float tolerance)
-        {
-            int removed = 0;
-            foreach (ActionClipTrack track in arm.Tracks)
-            {
-                if (RemoveKey(track, track.KeyAt(time, tolerance)))
-                {
-                    removed++;
-                }
-            }
-
-            return removed;
         }
 
         private float Clamped(ActionClipTrack track, int index, float time, float gap)

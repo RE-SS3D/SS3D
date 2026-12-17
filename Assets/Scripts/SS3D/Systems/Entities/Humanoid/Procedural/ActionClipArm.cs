@@ -6,10 +6,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
     /// One arm of an <see cref="ActionClip"/>, right-handed unless <see cref="Left"/>, played mirrored for the other hand. Its keys
-    /// are on tracks (<see cref="ActionClipTrack"/>): where the wrist is and which way the elbow points, both in the frame of the
-    /// bone the arm hangs from (the chest), and the local turns of every other bone it holds (the shoulder, the hand, the fingers
+    /// are on tracks (<see cref="ActionClipTrack"/>): where the wrist is, in the frame of the bone the arm hangs from (the chest),
+    /// the side of the arm the elbow bends to (<see cref="ActionClipElbow"/>), and the local turns of every other bone it holds (the shoulder, the hand, the fingers
     /// and the arm's helper bones, and on the acting arm the spine and chest). The upper arm and forearm are solved onto the wrist
-    /// (<see cref="TwoBoneChain"/>). Between keys the wrist and the elbow swing about <see cref="Pivot"/> (the shoulder joint)
+    /// (<see cref="TwoBoneChain"/>). Between keys the wrist swings about <see cref="Pivot"/> (the shoulder joint)
     /// rather than cutting straight across, so an arm's arc needs few keys (<see cref="ActionClipArc"/>).
     /// </summary>
     [Serializable]
@@ -25,6 +25,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         [SerializeField] private List<ActionClipPose> _keys = new();
         [SerializeField] private Vector3 _pivot;
         [SerializeField] private Vector3 _reach = Vector3.forward;
+        // ELBOW's keys hold the side it bends to; not set on an arm saved with them as points to bend toward.
+        [SerializeField] private bool _elbowSides;
 
         public ActionClipArm(bool left, string[] boneNames, IEnumerable<ActionClipTrack> tracks, Vector3 pivot, Vector3 reach)
         {
@@ -33,6 +35,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _tracks = new List<ActionClipTrack>(tracks ?? Array.Empty<ActionClipTrack>());
             _pivot = pivot;
             _reach = reach.sqrMagnitude > 1e-8f ? reach.normalized : Vector3.forward;
+            _elbowSides = true;
         }
 
         public bool Left => _left;
@@ -43,7 +46,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The arm's usual way out from <see cref="Pivot"/> (a unit vector, the anchor's frame): the swing's reference.</summary>
         public Vector3 Reach => _reach;
 
-        /// <summary>The bones the turn tracks turn: the arm's from the shoulder down but the upper arm and forearm, and the acting arm's spine and chest.</summary>
+        /// <summary>The bones the turn tracks turn: the arm's from the shoulder down but the upper arm and forearm, and the acting arm's spine, chest, neck and head.</summary>
         public IReadOnlyList<string> BoneNames => _boneNames;
 
         /// <summary>PATH and ELBOW, then a turn track per kind of bone the arm holds.</summary>
@@ -77,7 +80,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public static ActionClipArm FromPoses(bool left, string[] boneNames, IEnumerable<ActionClipPose> poses, Vector3 pivot, Vector3 reach)
         {
-            return new ActionClipArm(left, boneNames, TracksFrom(boneNames, poses), pivot, reach);
+            ActionClipArm arm = new(left, boneNames, null, pivot, reach);
+            arm._tracks = TracksFrom(boneNames, poses, arm._pivot, arm._reach);
+            return arm;
         }
 
         /// <summary>The track for <paramref name="channel"/>, or null when the arm has none (TORSO on the other hand's arm).</summary>
@@ -92,6 +97,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Adds a bone the arm does not turn yet, at <paramref name="rotation"/> on each of its track's keys (a new track: keys at the
+        /// start and at <paramref name="length"/>). The clip's keys need ids and a new version after it.
+        /// </summary>
+        internal void AddBone(string boneName, Quaternion rotation, float length)
+        {
+            int bone = _boneNames.Length;
+            Array.Resize(ref _boneNames, bone + 1);
+            _boneNames[bone] = boneName;
+            ActionClipChannel channel = ActionClipTrack.ChannelOf(boneName);
+            ActionClipTrack track = Track(channel);
+            if (track == null)
+            {
+                track = new ActionClipTrack(channel, Array.Empty<int>(),
+                    new[] { new ActionClipKey { Time = 0f }, new ActionClipKey { Time = length } });
+                _tracks.Add(track);
+            }
+
+            track.AddBone(bone, rotation);
         }
 
         /// <summary>The index of <paramref name="boneName"/> in <see cref="BoneNames"/>, or -1.</summary>
@@ -170,23 +196,51 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
         }
 
-        /// <summary>A clip saved before tracks: its whole-arm keys become a key on every track at each of their moments.</summary>
+        /// <summary>
+        /// A clip saved before tracks: its whole-arm keys become a key on every track at each of their moments. One saved with
+        /// the elbow's keys as points: each becomes the side it bent to.
+        /// </summary>
         void ISerializationCallbackReceiver.OnAfterDeserialize()
         {
-            if (_keys == null || _keys.Count == 0)
+            if (_keys != null && _keys.Count > 0)
+            {
+                if (_tracks == null || _tracks.Count == 0)
+                {
+                    _tracks = TracksFrom(_boneNames ?? Array.Empty<string>(), _keys, _pivot, _reach);
+                    _elbowSides = true;
+                }
+
+                _keys.Clear();
+            }
+
+            if (!_elbowSides)
+            {
+                ReadElbowSides();
+            }
+        }
+
+        private void ReadElbowSides()
+        {
+            _elbowSides = true;
+            ActionClipTrack path = Track(ActionClipChannel.Path);
+            ActionClipTrack elbow = Track(ActionClipChannel.Elbow);
+            if (path == null || path.Keys.Count == 0 || elbow == null)
             {
                 return;
             }
 
-            if (_tracks == null || _tracks.Count == 0)
+            Vector3 before = Vector3.zero;
+            foreach (ActionClipKey key in elbow.Keys)
             {
-                _tracks = TracksFrom(_boneNames ?? Array.Empty<string>(), _keys);
+                // The side as the wrist was then; a key on the line keeps the one before it.
+                Vector3 wrist = PreparedClip.PointAt(path, _pivot, _reach, key.Time);
+                bool shown = ActionClipElbow.TrySide(key.Point, wrist, _pivot, _reach, out Vector3 side);
+                key.Point = shown || before == Vector3.zero ? side : before;
+                before = key.Point;
             }
-
-            _keys.Clear();
         }
 
-        private static List<ActionClipTrack> TracksFrom(string[] boneNames, IEnumerable<ActionClipPose> poses)
+        private static List<ActionClipTrack> TracksFrom(string[] boneNames, IEnumerable<ActionClipPose> poses, Vector3 pivot, Vector3 reach)
         {
             List<int>[] bones = new List<int>[ChannelCount];
             for (int c = 0; c < ChannelCount; c++)
@@ -214,7 +268,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 foreach (ActionClipTrack track in tracks)
                 {
-                    track.Keys.Add(pose.KeyFor(track));
+                    track.Keys.Add(pose.KeyFor(track, pivot, reach));
                 }
             }
 

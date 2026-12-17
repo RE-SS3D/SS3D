@@ -108,7 +108,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <c>AttachmentPoint</c> (or <c>AttachmentPointAlt</c> when <paramref name="mirrored"/>) lands exactly on
         /// the display, position and axes, as an item's hold empty meets the hand's hold bone in Eiko's Modeler's
         /// Kit. A mirrored display without an <c>AttachmentPointAlt</c> takes the <c>AttachmentPoint</c> mirrored
-        /// across the item's X. The grip point is what the item's hold gizmo shows in Prefab mode. Constant hand-local, so the same
+        /// (<see cref="MirrorGrip"/>). The grip point is what the item's hold gizmo shows in Prefab mode. Constant hand-local, so the same
         /// whatever pose the hand is in right now (spawn, mid-walk, Harm stance). Also used by the item pose
         /// previews. Documents/architecture/systems/inventory.md.
         /// </summary>
@@ -125,7 +125,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Parent <paramref name="item"/> to <paramref name="display"/> so <paramref name="point"/> (a transform in
-        /// the item) lands exactly on it, mirrored across the item's X when <paramref name="mirror"/>.
+        /// the item) lands exactly on it, mirrored (<see cref="MirrorGrip"/>) when <paramref name="mirror"/>.
         /// </summary>
         public static void PlaceAtPoint(Item item, Transform display, Transform point, bool mirror)
         {
@@ -152,8 +152,8 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Where <paramref name="point"/> sits in <paramref name="item"/> (it may be deeper than a direct child),
-        /// mirrored across the item's X when <paramref name="mirror"/>: a left hand without a grip of its own holds
-        /// the item as the right hand's mirror image (the hands' sockets mirror across X too).
+        /// mirrored (<see cref="MirrorGrip"/>) when <paramref name="mirror"/>: a left hand without a grip of its own holds
+        /// the item as the right hand's mirror image.
         /// </summary>
         public static void GripInItem(Transform item, Transform point, bool mirror, out Vector3 position, out Quaternion rotation)
         {
@@ -161,10 +161,29 @@ namespace SS3D.Systems.Inventory.Containers
             position = item.InverseTransformPoint(point.position);
             if (mirror)
             {
-                rotation = HoldGuide.MirrorRotation(rotation);
-                position = HoldGuide.MirrorPosition(position);
+                MirrorGrip(MirrorsAcrossZ(item), ref position, ref rotation);
             }
         }
+
+        /// <summary>
+        /// The left hand's image of a grip: mirrored across the item's X (the hands' sockets mirror across theirs), or, for an
+        /// item that is only the same on both sides of its Z (<see cref="Item.MirrorGripAcrossZ"/>), across its Z.
+        /// </summary>
+        public static void MirrorGrip(bool acrossZ, ref Vector3 position, ref Quaternion rotation)
+        {
+            position = HoldGuide.MirrorPosition(position);
+            rotation = HoldGuide.MirrorRotation(rotation);
+            if (acrossZ)
+            {
+                // Across Z is across X turned half round the item's up.
+                Quaternion half = Quaternion.AngleAxis(180f, Vector3.up);
+                position = half * position;
+                rotation = half * rotation;
+            }
+        }
+
+        /// <summary><paramref name="item"/> is an item that mirrors its grip across its Z.</summary>
+        public static bool MirrorsAcrossZ(Transform item) => item.TryGetComponent(out Item held) && held.MirrorGripAcrossZ;
 
         /// <summary>The grip pivot a displayed item hangs from, if it has one.</summary>
         public static bool TryGetPivot(Item item, out Transform pivot)

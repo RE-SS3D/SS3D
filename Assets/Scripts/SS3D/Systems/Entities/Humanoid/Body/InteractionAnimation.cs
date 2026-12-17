@@ -41,6 +41,29 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const string ShoveActionName = "Interact Shove";
 
         /// <summary>
+        /// Drinking the held item. It has no captured take and no Animator state (it is not in <see cref="All"/>): the procedural
+        /// body plays its action clip over a take that moves nothing, the held item's own or the one its kind shares
+        /// (<c>ItemActionClips</c>). <c>DrinkInteraction</c> plays it.
+        /// </summary>
+        public const int Drink = 11;
+
+        /// <summary>The drink's take and clip in the body's action library.</summary>
+        public const string DrinkActionName = "Interact Drink";
+
+        public const float DrinkSeconds = 2.6f;
+
+        /// <summary>
+        /// Opening the held can with the other hand (<c>OpenContainerInteraction</c>): as <see cref="Drink"/>, a clip over a take
+        /// that moves nothing.
+        /// </summary>
+        public const int OpenCan = 12;
+
+        /// <summary>The can opening's take and clip in the body's action library.</summary>
+        public const string OpenCanActionName = "Interact Open Can";
+
+        public const float OpenCanSeconds = 1.6f;
+
+        /// <summary>
         /// <see cref="ChooseClip"/> name for a light switch's toggle. Its generic name is the shared "Toggle"
         /// (boombox, valves), so the dispatch passes this when the target is a light switch.
         /// </summary>
@@ -84,7 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// </summary>
         public const float ReachPace = 0.7f;
 
-        /// <summary>No waiting clip makes its effect wait longer than this (revised Decision 15).</summary>
+        /// <summary>No captured take makes its effect wait longer than this (revised Decision 15).</summary>
         public const float MaxContactSeconds = 0.45f;
 
         /// <summary>Animator parameters the rebuild and the orchestrator share.</summary>
@@ -223,6 +246,20 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public static bool TryGetClip(int index, out Clip clip)
         {
+            // These two take effect when the owner's clips show it, later than MaxContactSeconds allows a captured take: the can
+            // at the mouth after 1 s, the tab pulled after 0.9 s.
+            if (index == Drink)
+            {
+                clip = new Clip(DrinkActionName, null, null, 0, Mathf.RoundToInt(DrinkSeconds * ClipFps), 1f, contactFrame: 30);
+                return true;
+            }
+
+            if (index == OpenCan)
+            {
+                clip = new Clip(OpenCanActionName, null, null, 0, Mathf.RoundToInt(OpenCanSeconds * ClipFps), 1f, contactFrame: 27);
+                return true;
+            }
+
             index = index == Shove ? Reach : index;
             if (index >= 0 && index < All.Length)
             {
@@ -273,6 +310,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     return LockerTap;
                 case LightSwitchName:
                     return LightSwitch;
+                case "Drink":
+                    return Drink;
+                case "OpenCan":
+                    return OpenCan;
                 case "OpenAirlock":
                 case "AttachCharge":
                 // The nuclear device: a reach to slot the disk or set the arming switches.

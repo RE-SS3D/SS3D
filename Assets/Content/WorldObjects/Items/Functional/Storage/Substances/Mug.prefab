@@ -91,37 +91,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &2142693813093686505
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4454088359095980686}
-  m_Layer: 0
-  m_Name: AttachementAlt
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4454088359095980686
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2142693813093686505}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.6000199, y: -0.45198196, z: -0.5272225, w: -0.3971458}
-  m_LocalPosition: {x: 0.048937146, y: 0.0010003721, z: -0.025596045}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7149383022180600066}
-  m_LocalEulerAnglesHint: {x: 0, y: 100, z: 30}
 --- !u!1 &5261116577612792016
 GameObject:
   m_ObjectHideFlags: 0
@@ -135,6 +104,7 @@ GameObject:
   - component: {fileID: 8471215545886824119}
   - component: {fileID: 5783006074201076845}
   - component: {fileID: 6104096848888808967}
+  - component: {fileID: 8996008827539457437}
   - component: {fileID: 504346258757062986}
   - component: {fileID: 3483542684610536844}
   - component: {fileID: 3278785340214204199}
@@ -163,7 +133,6 @@ Transform:
   m_Children:
   - {fileID: 7760506997891073340}
   - {fileID: 5972227914550883575}
-  - {fileID: 4454088359095980686}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7958861831329766982
@@ -292,6 +261,19 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -7219886339314900476, guid: f2e09c49a35ed014b911729c7e30ec61, type: 3}
+--- !u!114 &8996008827539457437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ede29dda5e34f57bbad76c7ba2c6056, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.DrinkableContainer
+  _sipMl: 50
 --- !u!114 &6104096848888808967
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -309,6 +291,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 7958861831329766982}
   _initialMixture: []
   _defaultVolumeMl: 100
+  _poursByHand: 1
 --- !u!114 &504346258757062986
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -375,7 +358,8 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 3483542684610536844}
   AttachmentPoint: {fileID: 7760506997891073340}
-  AttachmentPointAlt: {fileID: 4454088359095980686}
+  AttachmentPointAlt: {fileID: 0}
+  MirrorGripAcrossZ: 1
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -531,8 +515,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8188033368034612119}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5285597, y: 0.39819458, z: 0.5988024, w: 0.4511113}
-  m_LocalPosition: {x: 0.04854818, y: 0.0010003138, z: 0.026326269}
+  m_LocalRotation: {x: -0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: -0.08062, y: -0.04853, z: -0.03958}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

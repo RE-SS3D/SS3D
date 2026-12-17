@@ -17,7 +17,8 @@ namespace SS3D.Systems.Cleaning
     /// where it hits, as an open cup does in /tg/; tipped over, it runs out; a hard knock slops some out; and a body that walks
     /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down, and its holder can
     /// throw out what's in it (<see cref="ThrowOutInteraction"/>). Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
-    /// and the server pours it where it comes down. Stored, it is still.
+    /// and the server pours it where it comes down. Stored, it is still. On the bucket and the soda cans; a can spills nothing
+    /// while it is sealed (<see cref="SubstanceContainer.Locked"/>).
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
     public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
@@ -159,7 +160,11 @@ namespace SS3D.Systems.Cleaning
                 Spill(1f);
             }
 
-            WalkedInto();
+            // A sealed can lies as any item does: a body walking into it sends nothing out of it and leaves it where it is.
+            if (!_container.Locked)
+            {
+                WalkedInto();
+            }
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -262,7 +267,7 @@ namespace SS3D.Systems.Cleaning
         /// </summary>
         private void Spill(float share, Vector3 shove = default)
         {
-            if (_container.IsEmpty || Time.time < _calmFrom || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
+            if (_container.IsEmpty || _container.Locked || Time.time < _calmFrom || !SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
                 return;
             }

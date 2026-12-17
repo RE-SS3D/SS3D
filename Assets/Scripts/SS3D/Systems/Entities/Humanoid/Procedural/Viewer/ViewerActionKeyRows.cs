@@ -7,33 +7,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The timeline's key rows, as Unity's dopesheet. KEYS shows every moment the edited arm has a key on any track (the baked
-    /// take's keys without a clip); under it a row per track the arm has (PATH, ELBOW, HAND, FINGERS, SHOULDER, TORSO), the
+    /// take's keys without a clip); under it a row per track the arm has (PATH, ELBOW, HAND, FINGERS, SHOULDER, TORSO, HEAD), the
     /// picked track's lit. A click on a key picks it (a KEYS moment: every track's key there), Shift adds or takes away, and the
-    /// playhead stays. A drag on empty space draws a box that picks what it covers; a click there drops the pick and picks the
-    /// row's track. Dragging a picked key moves every picked key with it; the picked keys' frame has a grip at each end that
-    /// scales them about the other (<see cref="ActionClip.MoveKeys"/>, <see cref="ActionClip.ScaleKeys"/>). A move or scale is one
-    /// edit (<see cref="ViewerClipEdits.Begin"/>) once it has gone <see cref="ViewerGizmo.DragPixels"/>.
+    /// playhead stays (a second click on the key goes to it). A drag on empty space draws a box that picks what it covers; a click
+    /// there drops the pick and picks the row's track. Dragging a picked key moves every picked key with it, frame by frame, and a
+    /// key dropped onto another replaces it (<see cref="ActionClip.DragKeys"/>). A move is one edit
+    /// (<see cref="ViewerClipEdits.Begin"/>) once it has gone <see cref="ViewerGizmo.DragPixels"/>.
     /// </summary>
     internal sealed class ViewerActionKeyRows
     {
         private const float PickPixels = 8f;
-        // The picked keys' frame stands this far out past its first and last key, its grips on its edges, so a press on an end
-        // key picks the key and one just outside it takes the grip.
-        private const float FramePad = 7f;
-        private const float GripPixels = 3.5f;
 
-        private static readonly string[] Names = { "PATH", "ELBOW", "HAND", "FINGERS", "SHOULDER", "TORSO" };
+        private static readonly string[] Names = { "PATH", "ELBOW", "HAND", "FINGERS", "SHOULDER", "TORSO", "HEAD" };
 
         private static readonly string[] Hues =
         {
             "ih-hue-trk-path", "ih-hue-trk-elbow", "ih-hue-trk-hand", "ih-hue-trk-fingers", "ih-hue-trk-shoulder", "ih-hue-trk-torso",
+            "ih-hue-trk-head",
         };
 
         // The tracks' colours, as their USS hues (ItemHolds.uss .ih-hue-trk-*): the curve lane draws in them.
         private static readonly Color[] Colors =
         {
             new(1f, 0.737f, 0.251f), new(0.282f, 0.824f, 0.91f), new(0.745f, 0.51f, 1f),
-            new(1f, 0.47f, 0.745f), new(0.47f, 0.863f, 0.55f), new(1f, 0.55f, 0.353f),
+            new(1f, 0.47f, 0.745f), new(0.47f, 0.863f, 0.55f), new(1f, 0.55f, 0.353f), new(0.43f, 0.627f, 1f),
         };
 
         private enum Gesture
@@ -41,7 +38,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             None,
             Keys,
             Box,
-            Scale,
         }
 
         private readonly ViewerHoldSetup _setup;
@@ -51,7 +47,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly List<VisualElement> _summaryMarks = new();
         private readonly List<float> _summaryTimes = new();
         private VisualElement _summary;
-        private VisualElement _frame;
         private VisualElement _box;
         private Label _readout;
         private HumanoidAction _builtAction;
@@ -68,10 +63,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private int _pressedId;
         private float _pressedTime;
         private bool _wasPicked;
-        // A move or scale: every picked key's time before it, the scale's pivot and the dragged end's time.
-        private Dictionary<int, float> _from;
-        private float _pivot;
-        private float _edge;
+        // A move: the edited arm as it was before it, which arm that is, and the keys picked then.
+        private ActionClipArm _original;
+        private int _originalArm;
+        private int[] _ids;
         // A box: the pick before it (Shift adds to it).
         private int[] _before;
 
@@ -85,6 +80,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         internal bool Dragging => _gesture != Gesture.None;
+
+        /// <summary>The time of the key last pressed (or right-clicked).</summary>
+        internal float PressedTime => _pressedTime;
 
         private ViewerActionStage Stage => _setup.Actions;
 
@@ -112,20 +110,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _rows[c].pickingMode = PickingMode.Ignore;
             }
 
-            _frame = El(lanes, "ih-tl__sel");
-            El(_frame, "ih-tl__sel-grip", "ih-tl__sel-grip--from");
-            El(_frame, "ih-tl__sel-grip", "ih-tl__sel-grip--to");
             _box = El(lanes, "ih-tl__box");
             _readout = Txt(lanes, string.Empty, "ih-tl__sel-readout");
-            foreach (VisualElement element in new[] { _frame, _box, _readout })
+            foreach (VisualElement element in new[] { _box, _readout })
             {
                 element.pickingMode = PickingMode.Ignore;
                 SetShown(element, false);
-            }
-
-            foreach (VisualElement grip in _frame.Children())
-            {
-                grip.pickingMode = PickingMode.Ignore;
             }
         }
 
@@ -165,13 +155,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     marks[k].EnableInClassList("is-current", isPicked && held && Mathf.Abs(key.Time - now) <= near);
                 }
             }
-
-            RefreshFrame(action, clip);
         }
 
         /// <summary>
         /// A press at <paramref name="point"/> (the lanes' pixels, <paramref name="width"/> wide), Shift held or not. True when it
-        /// fell on the key rows with a clip: on a grip, a key or empty space, which then starts a scale, a move or a box.
+        /// fell on the key rows with a clip: on a key or empty space, which then starts a move or a box.
         /// </summary>
         internal bool Down(Vector2 point, float width, bool shift)
         {
@@ -188,19 +176,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _add = shift;
             _moved = false;
             _edit = 0;
-            if (!shift && Selection.Span(out float from, out float to) && to - from > 1e-4f)
-            {
-                bool onFrom = Mathf.Abs(point.x - ((from * perSecond) - FramePad)) <= GripPixels;
-                bool onTo = Mathf.Abs(point.x - ((to * perSecond) + FramePad)) <= GripPixels;
-                if (onFrom || onTo)
-                {
-                    _gesture = Gesture.Scale;
-                    _pivot = onTo ? from : to;
-                    _edge = onTo ? to : from;
-                    return true;
-                }
-            }
-
             if (KeyUnder(point, perSecond, out ActionClipTrack track, out int index, out float moment))
             {
                 if (track != null)
@@ -211,6 +186,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _pressedId = track != null ? track.Keys[index].Id : 0;
                 _pressedTime = track != null ? track.Keys[index].Time : moment;
                 _wasPicked = track != null ? Selection.Contains(_pressedId) : Selection.MomentPicked(moment);
+                // A second press goes to the key's moment.
+                if (!shift && Selection.SecondPress(_pressedTime))
+                {
+                    Stage.Hold(_pressedTime);
+                }
+
                 if (shift)
                 {
                     PickPressed(true);
@@ -238,7 +219,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>The gesture follows the pointer: <paramref name="time"/> is the take frame under it.</summary>
+        /// <summary>The gesture follows the pointer: <paramref name="time"/> is the frame under it.</summary>
         internal void Move(Vector2 point, float time)
         {
             ViewerClipEditor editor = Stage.Editor;
@@ -274,23 +255,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (!_moved)
             {
-                _from = Selection.Times();
+                _originalArm = editor.ArmIndex;
+                _original = editor.EditArm?.Clone();
+                _ids = Selection.Snapshot();
+                if (_original == null)
+                {
+                    return;
+                }
+
                 _edit = editor.Edits.Begin("the keys' time");
                 _moved = true;
             }
 
-            float gap = ViewerActionStage.FrameSeconds;
-            if (_gesture == Gesture.Keys)
+            float frame = ViewerActionStage.FrameSeconds;
+            float moved = clip.DragKeys(_originalArm, _original, _ids, time - _pressedTime, frame);
+            HumanoidAction action = Stage.Source;
+            if (action != null && action.Length > 0f)
             {
-                float moved = clip.MoveKeys(_from, time - _pressedTime, gap);
-                SetReadout($"{(moved >= 0f ? "+" : string.Empty)}{moved:0.000} S");
-            }
-            else
-            {
-                float span = _edge - _pivot;
-                float factor = Mathf.Abs(span) > 1e-5f ? (time - _pivot) / span : 1f;
-                float used = clip.ScaleKeys(_from, _pivot, factor, gap);
-                SetReadout($"X{used:0.00}  ·  {Mathf.Abs(span * used):0.000} S");
+                _readout.style.left = Length.Percent((_pressedTime + moved) / action.Length * 100f);
+                _readout.style.top = Mathf.Max(0f, _summary.layout.yMin - 14f);
+                SetReadout($"F {(_pressedTime + moved) / frame:0.#}");
             }
         }
 
@@ -313,7 +297,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Close();
         }
 
-        /// <summary>The gesture is over: a move or scale is one undo step.</summary>
+        /// <summary>The gesture is over: a move is one undo step.</summary>
         internal void Close()
         {
             if (_moved && _gesture != Gesture.Box && Stage.Editor.Edits.Owns(_edit))
@@ -324,7 +308,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _gesture = Gesture.None;
             _moved = false;
             _edit = 0;
-            _from = null;
+            _original = null;
+            _ids = null;
             SetShown(_box, false);
             SetShown(_readout, false);
         }
@@ -394,28 +379,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             SetShown(_readout, true);
             ViewerActionPanels.SetText(_readout, text);
-        }
-
-        /// <summary>The picked keys' frame over the key rows, from their first time to their last, a grip at each end.</summary>
-        private void RefreshFrame(HumanoidAction action, ActionClip clip)
-        {
-            bool shown = clip != null && action != null && action.Length > 0f && Selection.Span(out float from, out float to) && to - from > 1e-4f;
-            SetShown(_frame, shown);
-            if (!shown)
-            {
-                return;
-            }
-
-            Selection.Span(out float start, out float end);
-            VisualElement last = LastRow();
-            float perSecond = _summary.layout.width / action.Length;
-            _frame.style.left = (start * perSecond) - FramePad;
-            _frame.style.width = ((end - start) * perSecond) + (2f * FramePad);
-            _frame.style.top = _summary.layout.yMin;
-            _frame.style.height = last.layout.yMax - _summary.layout.yMin;
-            _frame.EnableInClassList("is-whole", Selection.WholeMoments());
-            _readout.style.left = Length.Percent(start / action.Length * 100f);
-            _readout.style.top = Mathf.Max(0f, _summary.layout.yMin - 14f);
         }
 
         private VisualElement LastRow()

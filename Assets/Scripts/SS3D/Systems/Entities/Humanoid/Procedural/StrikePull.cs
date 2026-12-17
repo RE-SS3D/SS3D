@@ -11,6 +11,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// </summary>
     internal sealed class StrikePull
     {
+        /// <summary>The most the punch's aim turns the fist from the wrist the swing gives it, degrees.</summary>
+        private const float MaxFistWristTurn = 30f;
+
         // At contact, in the frame of the bone the swinging arm hangs from: the striking end and the shoulder. A swing moves only
         // its arm, so that bone is where the body's own pose puts it, and the contact holds however the torso turns.
         private Vector3 _strikeTipInAnchor;
@@ -68,7 +71,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             PreparedAction action = actions.Current;
             ProceduralBodySettings body = frame.Body;
-            if (action == null || !_hasStrikeTip || !frame.Combat.HasActionTarget)
+            // A held frame is being edited (the viewer): it shows its keys.
+            if (action == null || !_hasStrikeTip || !frame.Combat.HasActionTarget || !float.IsNaN(actions.HeldTime))
             {
                 return;
             }
@@ -103,7 +107,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             Quaternion hand = arm.End.rotation;
-            arm.Solve(arm.End.position + (Vector3.ClampMagnitude(offset, body.MaxStrikePull) * weight), arm.Lower.position - arm.Upper.position);
+            arm.Shift(arm.End.position + (Vector3.ClampMagnitude(offset, body.MaxStrikePull) * weight));
             arm.End.rotation = hand;
         }
 
@@ -149,13 +153,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 goal = goalTip - (turn * tipOffWrist);
             float armReach = arm.Length * ReachSolver.ReachArmExtension;
             BowToward(frame, arm, goal, armReach, body.MaxPunchLean);
-            ReachSolver.CrouchToward(frame, arm, goal, armReach, body.MaxPunchCrouch);
+            if (!frame.State.Seated)
+            {
+                ReachSolver.CrouchToward(frame, arm, goal, armReach, body.MaxPunchCrouch);
+            }
 
+
+            Quaternion wrist = hand.localRotation;
+            // Shifted from the pose the swing left: solving it afresh lays the upper arm on a pole and rolls it over.
+            arm.Shift(goal);
             float side = actions.Current.Mirrored ? -1f : 1f;
-            Vector3 pole = Quaternion.AngleAxis(variation.ElbowFlare * weight * side, goal - arm.Upper.position)
-                * (arm.Lower.position - arm.Upper.position);
-            arm.Solve(goal, pole);
+            Vector3 elbowAxis = arm.End.position - arm.Upper.position;
+            arm.Upper.rotation = Quaternion.AngleAxis(variation.ElbowFlare * weight * side, elbowAxis) * arm.Upper.rotation;
             hand.rotation = turn * handRotation;
+            // A fist pulled short folds the elbow, not the wrist.
+            hand.localRotation = Quaternion.RotateTowards(wrist, hand.localRotation, MaxFistWristTurn);
         }
 
         /// <summary>

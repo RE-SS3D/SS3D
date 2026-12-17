@@ -32,6 +32,10 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private bool _poursByHand = true;
 
+        [Tooltip("A can: it starts sealed (locked), so nothing goes in or out and none of it spills until it is opened.")]
+        [SerializeField]
+        private bool _startsSealed;
+
         private readonly SyncVar<float> _capacityMl = new();
 
         private readonly SyncVar<float> _currentVolumeMl = new();
@@ -134,6 +138,12 @@ namespace SS3D.Systems.Substances
 
                         Add(entry.ReagentId, entry.VolumeMl);
                     }
+                }
+
+                // After the filling, which a sealed container refuses.
+                if (_startsSealed)
+                {
+                    _locked.Value = true;
                 }
 
                 _initialised.Value = true;

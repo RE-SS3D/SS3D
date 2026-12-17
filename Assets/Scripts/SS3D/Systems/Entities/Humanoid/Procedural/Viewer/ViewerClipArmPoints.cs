@@ -4,8 +4,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The edited arm as its keys put it, in the view: the shoulder (the arm's <see cref="ActionClipArm.Pivot"/>), the wrist (PATH)
-    /// and the elbow solved between them toward ELBOW's point, as <see cref="PreparedClip"/> solves it. The body's own arm can be
-    /// elsewhere (the reach bends it to the target after the clip poses it), so the clip editor's gizmo, crosses and paths sit on
+    /// and the elbow solved between them toward ELBOW's point, as <see cref="PreparedClip"/> solves it. While the action plays
+    /// the body's own arm can be elsewhere (the reach bends it to the target after the clip poses it), so the clip editor's gizmo, crosses and paths sit on
     /// these points, which are what an edit changes.
     /// </summary>
     internal sealed class ViewerClipArmPoints
@@ -49,6 +49,25 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             shoulder = World(anchor, scale, arm.Pivot);
             wrist = World(anchor, scale, wristLocal);
             elbow = chain.JointFor(shoulder, wrist, World(anchor, scale, poleLocal) - shoulder);
+            return true;
+        }
+
+        /// <summary>
+        /// The arm for an elbow wanted at <paramref name="target"/> (all of these in the anchor's frame at rest size): the elbow as
+        /// near as the upper arm lets it, on its sphere about the shoulder, and the wrist as near <paramref name="was"/> as the
+        /// forearm then lets it, so a swing round the shoulder to wrist line leaves the hand where it is.
+        /// </summary>
+        internal bool TryReach(Vector3 target, Vector3 was, out Vector3 elbow, out Vector3 wrist)
+        {
+            elbow = wrist = Vector3.zero;
+            ActionClipArm arm = _editor.EditArm;
+            if (arm == null || !TryFrame(out _, out float scale, out TwoBoneChain chain) || (target - arm.Pivot).sqrMagnitude < 1e-8f)
+            {
+                return false;
+            }
+
+            elbow = arm.Pivot + ((target - arm.Pivot).normalized * (chain.UpperLength / scale));
+            wrist = elbow + ((was - elbow).normalized * (chain.LowerLength / scale));
             return true;
         }
 

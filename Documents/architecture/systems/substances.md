@@ -1,5 +1,5 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
-> Entry points: SubstancesSubSystem, SubstanceContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
+> Entry points: SubstancesSubSystem, SubstanceContainer, DrinkableContainer, ReactionResolver, TransferSubstanceInteraction, PourSubstanceInteraction
 > Status: partial
 > Verified: db619de3b — 2026-12-15
 
@@ -12,7 +12,8 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Substances/SubstancesSubSystem.cs` — registry + resolver + container heat: `TickContainerHeat`, which atmos calls after its tick, steps the awake containers and checks a fifth of the sleeping ones
-- `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed; `Take(ml)` hands out what it removes. `_poursByHand` off leaves out Pour and Transfer, for something that holds liquid but isn't a vessel (the mop). Server heat in joules (`HeatJoules`, `HeatCapacity`), synced as `TemperatureKelvin`; `Add(reagent, ml, kelvin)` brings the liquid's own heat, the two-argument `Add` comes in at the air's temperature. Its hazards act on the air (`RaiseHazard`)
+- `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainer.cs` — SyncList mixture; server-only `InitialMixture` seed; `Take(ml)` hands out what it removes. `_poursByHand` off leaves out Pour and Transfer, for something that holds liquid but isn't a vessel (the mop). `_startsSealed` locks it once it is filled (the soda cans): while `Locked`, which is synced, nothing is added, poured, transferred, scooped, thrown out or spilt, until `SetLocked(false)`. Server heat in joules (`HeatJoules`, `HeatCapacity`), synced as `TemperatureKelvin`; `Add(reagent, ml, kelvin)` brings the liquid's own heat, the two-argument `Add` comes in at the air's temperature. Its hazards act on the air (`RaiseHazard`)
+- `Assets/Scripts/SS3D/Systems/Substances/DrinkableContainer.cs` — a container drunk from by hand (the soda cans on `SodaCanGeneric`, the mug, the bucket, the handheld gas tanks; not the fuel and water tanks, which are furniture, nor the mop): to the hand holding it, **Open** while sealed (`Interactions/OpenContainerInteraction.cs`), then **Drink** (`Interactions/DrinkInteraction.cs`), which puts `_sipMl` (50 mL), no more than the stomach has room for, into the body's stomach (`BodyReagents.ServerIngest`, [health](health.md)). Both run on E and from the item's menu, Help intent only. The server applies them when the clip shows them (0.9 s and 1 s, `InteractionAnimation`); the clip is the item's own or its kind's (`ItemActionClips`, [entities](entities.md)). Whether it is open is not saved: a spawned can is full and sealed
 - `Assets/Scripts/SS3D/Systems/Substances/ContainerHeat.cs` — pure heat math: contents' and vessel's heat capacity, conductance, the exact two-body exchange step
 - `Assets/Scripts/SS3D/Systems/Substances/LiquidSurface.cs` — the liquid seen in an open container: a disc that rises as it fills, in the mix's colour (the bucket)
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentDefinition.cs` / `ReagentRegistry.cs` — the one substance record and registry: index ↔ id (`IndexOf`, `Get(ushort)`, `IdOf`), gas indices (`Gases`, `GetGas`, `TryGetGasIndex`) and `ContentHash`
@@ -54,11 +55,12 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - EditMode: `SubstanceContainerTests` (capacity, proportional removal, exact recipe yield and energy, heat-gated near-miss awaiting temperature, incompatible-pair hazard).
 - EditMode `MatterContainerHeatTests` (phase 2): the same reaction warms a vial more than a beaker; a hot mug warms its cell by what it loses, in atmos's units at the air scale; the exchange never overshoots; a vacuum cell takes no heat; an exotherm passes the flash point and the flame ignites a plasma cell; gas release and flash-freeze on a cell. Networked transfer/pour interactions have no automated coverage.
 - EditMode `MatterBaselineContainerTests` ([matter model](../2026-12_matter-model.md) phase 0): every reagent's molar mass, mL a mole and boiling, freezing and flash points, and what the two real recipes do to a 100 mL batch (+5 K and +40 K over the batch's own heat capacity, 100 mL out, the cold near miss releasing gas).
+- EditMode `DrinkableContainerTests`: the soda cans start sealed and carry `DrinkableContainer` and `Spillable`, the mug, bucket and gas tanks carry `DrinkableContainer`, the shared and own clip names, and when the effect lands. Opening, drinking and replication have no automated coverage.
 - EditMode `MatterRegistryTests` (phase 1): the core gases in their atmos slots with the old gas table's numbers and looks, heat for every phase, index round-trip, the content hash, floor kinds after a reorder, gas marker saves by id. `TestReagentRegistry` builds a throwaway registry for mixture tests.
 
 ## Depends on / Used by
 
-- **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md), [examine](examine.md), [networking-session](networking-session.md) (the content hash)
+- **Depends on:** [interactions-framework](interactions-framework.md), [inventory](inventory.md), [examine](examine.md), [health](health.md) (`BodyReagents`, what is drunk), [networking-session](networking-session.md) (the content hash)
 - **Used by:** mug/soda/tank prefabs; [cleaning](cleaning.md) (the mop, bucket and sink); [liquids](liquids.md) (floor traits, pouring a container out); chemistry gameplay (deferred MVP2). [atmospherics](atmospherics.md) (its gases are reagents; it provides `ICellAir` and calls the container heat step); [structural destruction explosives](structural-destruction-explosives.md) (a container's small blast). Health blood is `SystemicPools`, not this container.
 
 ## Related docs

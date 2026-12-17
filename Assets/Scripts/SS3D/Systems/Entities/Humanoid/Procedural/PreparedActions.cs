@@ -47,7 +47,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             frame.Bones.Ensure(frame.Rig);
             IReadOnlyList<HumanoidKeyPose> poses = source.KeyPoses;
-            if (mirrored)
+            // A take that moves nothing (a drink's) stays that: mirroring goes through the rig, which would fill it with every
+            // bone's bind pose.
+            if (mirrored && source.BoneNames.Count > 0)
             {
                 // Writes the rig; this frame's pose is applied afterwards.
                 HumanoidKeyPose[] flipped = new HumanoidKeyPose[poses.Count];

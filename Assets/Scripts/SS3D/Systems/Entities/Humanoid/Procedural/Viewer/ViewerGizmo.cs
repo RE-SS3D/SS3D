@@ -126,6 +126,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
+            if (pointer.Down)
+            {
+                // Pressed again while still holding a handle: its release never arrived.
+                UnityEngine.Debug.LogWarning("[ViewerGizmo] A drag's release never arrived: dropped.");
+                Cancel();
+                return false;
+            }
+
             _hover = _active;
             if (!_live)
             {

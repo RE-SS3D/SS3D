@@ -61,6 +61,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         ItemAndHand,
         /// <summary>The item slides in the hand, which stays: this item's own grip.</summary>
         Grip,
+        /// <summary>
+        /// The hand moves and turns on the item, which stays where it is, as the trigger hand does on an aimed gun: the arm
+        /// follows (the item's own carry arm) and the grip takes the difference.
+        /// </summary>
+        Hand,
     }
 
     /// <summary>Which carry hand pose the Hand pose tab edits: this item's own, or its hold style's (the preset every item held that way starts from).</summary>

@@ -8,7 +8,7 @@ using static SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHoldWidgets;
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
-    /// The Actions mode's plates, in the hold panel's grid (<see cref="ViewerHoldView"/>): the bare hands' actions on the left,
+    /// The Actions mode's plates, in the hold panel's grid (<see cref="ViewerHoldView"/>): the generic actions on the left,
     /// what the picked one is and the settings that shape it on the right, and its timeline docked under the view
     /// (<see cref="ViewerActionTimeline"/>). They follow <see cref="ViewerActionStage"/> every frame and hold no state of their own.
     /// </summary>
@@ -49,31 +49,180 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _refreshers.Add(() => SetShown(plate, _setup.ActionsMode));
             VisualElement head = El(plate, "ih-head");
             Txt(head, "ACTIONS", "ih-title");
-            Txt(head, Stage.List.Count.ToString(), "ih-count");
+            BuildList(plate, Txt(head, string.Empty, "ih-count"));
 
-            VisualElement group = El(plate, "ih-group", "ih-hue-actions");
-            El(group, "ih-group__bar", "ih-tint-bg");
-            Txt(group, "BARE HANDS", "ih-group__label", "ih-tint-text");
-            for (int i = 0; i < Stage.List.Count; i++)
-            {
-                int index = i;
-                ViewerBasicAction action = Stage.List[i];
-                VisualElement row = El(plate, "ih-row", action.Hue);
-                El(row, "ih-row__stripe", "ih-tint-bg");
-                Txt(row, action.Label, "ih-row__name", "ih-tint-text");
-                Txt(row, action.Detail, "ih-row__detail");
-                row.AddManipulator(new Clickable(() => Stage.Select(index)));
-                _refreshers.Add(() => row.EnableInClassList("is-selected", Stage.SelectedIndex == index));
-            }
-
-            // Where the item actions go: tied to the item, in the Items list (soda, extinguisher).
-            Txt(plate, "ITEM ACTIONS LIVE UNDER THEIR ITEM", "ih-empty");
-            Spacer(plate);
+            VisualElement spacer = Spacer(plate);
+            BuildItemPicker(plate);
+            BuildClipSharing(plate);
+            _refreshers.Add(() => SetShown(spacer, !Stage.Selected.TakesItem));
             // The mode's keys, here rather than under the timeline, which takes the window's bottom.
             Label keys = Txt(plate, string.Empty, "ih-foot");
             _refreshers.Add(() => SetText(keys, Stage.Editor.Clip == null
                 ? "DRAG THE TIMELINE TO HOLD A MOMENT\nSPACE PLAYS  ·  LEFT RIGHT A FRAME\nUP DOWN PICK  ·  ENTER PLAYS AGAIN\nRIGHT DRAG ORBITS  ·  H HIDES"
-                : "DRAG A CROSS OR THE PATH TO KEY IT\nCLICK A DOT PICKS A BONE  ·  SHIFT ADDS\nW MOVE  E TURN  X AXES  ·  M MERGE\n[ ] KEYS  K ADD  DEL  ·  SPACE PLAYS\nCTRL+Z  CTRL+S  ·  RIGHT DRAG ORBITS"));
+                : "CLICK A CROSS GOES TO IT  ·  SHIFT ADDS\nDOUBLE CLICK A KEY GOES TO IT\nCLICK A DOT PICKS A BONE\nW MOVE  E TURN  X AXES  ·  M MERGE\n[ ] KEYS  K ADD  DEL  ·  SPACE PLAYS\nCTRL+Z  CTRL+S  ·  RIGHT DRAG ORBITS"));
+        }
+
+        private void BuildList(VisualElement plate, Label count)
+        {
+            ScrollView list = new(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            list.AddToClassList("ih-act-list");
+            plate.Add(list);
+            List<VisualElement> rows = new();
+            int version = -1;
+            int scrolledTo = -1;
+            _refreshers.Add(() =>
+            {
+                if (version != Stage.ListVersion)
+                {
+                    version = Stage.ListVersion;
+                    scrolledTo = -1;
+                    list.Clear();
+                    rows.Clear();
+                    SetText(count, Stage.List.Count.ToString());
+                    string heading = null;
+                    for (int i = 0; i < Stage.List.Count; i++)
+                    {
+                        int index = i;
+                        ViewerBasicAction action = Stage.List[i];
+                        if (action.Group != heading)
+                        {
+                            heading = action.Group;
+                            VisualElement group = El(list.contentContainer, "ih-group", "ih-hue-actions");
+                            El(group, "ih-group__bar", "ih-tint-bg");
+                            Txt(group, heading, "ih-group__label", "ih-tint-text");
+                        }
+
+                        VisualElement row = El(list.contentContainer, "ih-row", action.Hue);
+                        El(row, "ih-row__stripe", "ih-tint-bg");
+                        Txt(row, action.Label, "ih-row__name", "ih-tint-text");
+                        Txt(row, action.Detail, "ih-row__detail");
+                        row.AddManipulator(new Clickable(() => Stage.Select(index)));
+                        rows.Add(row);
+                    }
+                }
+
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    rows[i].EnableInClassList("is-selected", Stage.SelectedIndex == i);
+                }
+
+                // A pick by the keys comes into view; a new row has no layout to scroll to until the frame after.
+                int picked = Stage.SelectedIndex;
+                if (picked != scrolledTo && picked >= 0 && picked < rows.Count && rows[picked].layout.height > 0f)
+                {
+                    scrolledTo = picked;
+                    list.ScrollTo(rows[picked]);
+                }
+            });
+        }
+
+        /// <summary>An item leaves its action's shared clip for one of its own, or comes back to it (pressed twice: it deletes).</summary>
+        private void BuildClipSharing(VisualElement plate)
+        {
+            VisualElement row = El(plate, "ih-actions");
+            row.style.flexShrink = 0f;
+            Label split = Btn(row, string.Empty, () => Stage.SplitItemClip(), "ih-btn--wide", "ih-hue-keys");
+            string armed = null;
+            Label share = Btn(row, string.Empty, () =>
+            {
+                if (armed != Stage.Selected.ClipName)
+                {
+                    armed = Stage.Selected.ClipName;
+                    return;
+                }
+
+                armed = null;
+                Stage.ShareItemClip();
+            }, "ih-btn--wide", "ih-hue-revert");
+            GameObject named = null;
+            _refreshers.Add(() =>
+            {
+                ViewerBasicAction action = Stage.Selected;
+                bool canSplit = action.CanSplit && Stage.Editor.Clip != null;
+                SetShown(row, canSplit || action.OwnClip);
+                SetShown(split, canSplit);
+                SetShown(share, action.OwnClip);
+                if (armed != null && armed != action.ClipName)
+                {
+                    armed = null;
+                }
+
+                SetText(share, armed != null ? "DELETE ITS ANIMATION?" : "USE THE SHARED ONE");
+                if (canSplit && Stage.Item.Prefab != named && Stage.Item.Prefab != null)
+                {
+                    named = Stage.Item.Prefab;
+                    SetText(split, "MAKE UNIQUE FOR " + ViewerItemClips.ShortName(named));
+                }
+            });
+        }
+
+        /// <summary>What a pickup or put-down moves, every item in the game searched by name; a drink's, the items that share it.</summary>
+        private void BuildItemPicker(VisualElement plate)
+        {
+            VisualElement picker = El(plate, "ih-act-items");
+            Txt(picker, "ITEM", "ih-cap", "ih-cap--field", "ih-hue-pickup");
+            VisualElement search = El(picker, "ih-search");
+            TextField field = new();
+            field.AddToClassList("ih-search__field");
+            field.textEdition.placeholder = "SEARCH";
+            field.RegisterCallback<KeyDownEvent>(key =>
+            {
+                if (key.keyCode == KeyCode.Return || key.keyCode == KeyCode.KeypadEnter || key.keyCode == KeyCode.Escape)
+                {
+                    field.Blur();
+                }
+            });
+            search.Add(field);
+            ScrollView list = new(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            list.AddToClassList("ih-list");
+            picker.Add(list);
+            List<(VisualElement Row, GameObject Prefab)> rows = new();
+            string filter = null;
+            int total = -1;
+            List<GameObject> only = null;
+            _refreshers.Add(() =>
+            {
+                bool shown = Stage.Selected.TakesItem;
+                SetShown(picker, shown);
+                if (!shown)
+                {
+                    return;
+                }
+
+                string wanted = field.value ?? string.Empty;
+                if (wanted != filter || total != _setup.Catalog.Total || only != Stage.Selected.Items)
+                {
+                    filter = wanted;
+                    total = _setup.Catalog.Total;
+                    only = Stage.Selected.Items;
+                    rows.Clear();
+                    list.Clear();
+                    foreach (ViewerHoldCatalog.Entry entry in _setup.Catalog.All)
+                    {
+                        if (entry.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 || (only != null && !only.Contains(entry.Prefab)))
+                        {
+                            continue;
+                        }
+
+                        GameObject prefab = entry.Prefab;
+                        VisualElement row = El(list.contentContainer, "ih-row", "ih-hue-pickup");
+                        El(row, "ih-row__stripe", "ih-tint-bg");
+                        Txt(row, entry.Name, "ih-row__name");
+                        row.AddManipulator(new Clickable(() =>
+                        {
+                            Stage.Item.Prefab = prefab;
+                            Stage.Play();
+                        }));
+                        rows.Add((row, prefab));
+                    }
+                }
+
+                GameObject picked = Stage.Item.Prefab;
+                foreach ((VisualElement row, GameObject prefab) in rows)
+                {
+                    row.EnableInClassList("is-selected", prefab == picked);
+                }
+            });
         }
 
         // The inspector ----------------------------------------------------------------------------------------------------
@@ -155,7 +304,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ActionClip clip = Stage.Editor.Clip;
                 SetText(source, clip != null ? "CLIP" : "BAKED TAKE");
                 source.EnableInClassList("ih-hue-saved", clip != null);
-                SetText(keys, clip != null ? $"{Stage.Editor.EditArm.Tracks.Count} TRACKS" : action != null ? $"{action.Keys.Count} KEYS" : "NOT IN THE LIBRARY");
+                SetText(keys, clip != null ? $"{Stage.Editor.EditArm.Tracks.Count} TRACKS" : action != null ? $"{action.Keys.Count} KEYS"
+                    : Stage.Selected.Kind == ViewerBasicActionKind.Point ? "IN CODE" : "NOT IN THE LIBRARY");
                 SetText(length, action != null ? $"{action.Length:0.00} S" : string.Empty);
                 SetShown(source, action != null);
                 SetShown(length, action != null);
@@ -170,20 +320,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Label line = Txt(plate, string.Empty, "ih-act-line", "ih-act-state", "ih-hue-keys");
             // Without a clip: make one from the take, or from a clip copied off another action.
             VisualElement start = El(plate, "ih-actions", "ih-act-convert");
-            Btn(start, "CONVERT THE TAKE", editor.Convert, "ih-btn--wide", "ih-btn--primary");
+            Label convert = Btn(start, "CONVERT THE TAKE", editor.Convert, "ih-btn--wide", "ih-btn--primary");
             Label paste = Btn(start, string.Empty, editor.PasteClip, "ih-btn--wide", "ih-hue-saved");
             _refreshers.Add(() =>
             {
                 ActionClip clip = editor.Clip;
                 int key = editor.SelectedKey;
                 SetShown(start, clip == null && Stage.Source != null);
+                SetText(convert, Stage.Selected.MadeFromHold ? "MAKE THE CLIP" : "CONVERT THE TAKE");
                 SetShown(paste, editor.ClipCopyFrom != null);
                 SetText(paste, "PASTE " + editor.ClipCopyFrom);
                 ActionClipTrack track = editor.EditTrack;
                 string channel = editor.Channel.ToString().ToUpperInvariant();
-                SetText(line, clip == null ? "THE BAKED TAKE PLAYS"
+                SetText(line, Stage.Selected.Kind == ViewerBasicActionKind.Point ? "POSED IN CODE  ·  NO KEYS"
+                    : clip == null ? "THE BAKED TAKE PLAYS"
                     : Stage.Playing ? "PLAYING  ·  SPACE HOLDS"
-                    : track == null ? $"NO {channel} ON THIS ARM"
                     : key >= 0 ? $"{channel} KEY {key + 1} / {track.Keys.Count}  ·  {track.Keys[key].Time:0.000} S"
                     : $"NO {channel} KEY HERE  ·  K ADDS ONE");
             });
@@ -254,7 +405,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ViewerClipEditor editor = Stage.Editor;
             VisualElement row = El(page, "ih-actions");
-            Label take = Btn(row, "USE TAKE", editor.UseTake, "ih-btn--wide", "ih-hue-revert");
+            // A drink has no take to go back to: it is made again from the item's hold.
+            Label take = Btn(row, "USE TAKE", () =>
+            {
+                if (Stage.Selected.MadeFromHold)
+                {
+                    editor.Convert();
+                }
+                else
+                {
+                    editor.UseTake();
+                }
+            }, "ih-btn--wide", "ih-hue-revert");
             Label other = Btn(row, "ADD OTHER ARM", editor.ToggleOtherArm, "ih-btn--wide", "ih-hue-stance");
             // The whole clip, onto another action (CTRL+SHIFT+C, CTRL+SHIFT+V).
             VisualElement copyRow = El(page, "ih-actions");
@@ -265,6 +427,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ActionClip clip = editor.Clip;
                 SetShown(row, clip != null);
                 SetText(other, clip != null && clip.Arms.Count > 1 ? "DROP OTHER ARM" : "ADD OTHER ARM");
+                SetText(take, Stage.Selected.MadeFromHold ? "REMAKE FROM HOLD" : "USE TAKE");
                 take.EnableInClassList("is-off", clip == null);
                 // Without a clip the state line above offers the paste.
                 SetShown(copyRow, clip != null);
@@ -342,7 +505,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 lines.Clear();
                 if (action == null)
                 {
-                    Txt(lines, "THE BODY'S ACTION LIBRARY HAS NO " + Stage.Selected.ActionName.ToUpperInvariant(), "ih-act-line", "ih-hue-strike");
+                    Txt(lines, Stage.Selected.Kind == ViewerBasicActionKind.Point
+                        ? "THE POINT HAS NO TIMELINE: PLAY RAISES IT, HOLD KEEPS IT UP"
+                        : "THE BODY'S ACTION LIBRARY HAS NO " + Stage.Selected.ActionName.ToUpperInvariant(), "ih-act-line", "ih-hue-strike");
                     return;
                 }
 
@@ -388,14 +553,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Array.Fill(hues, "ih-hue-target");
             VisualElement zones = _ui.Segmented(body, labels, () => Array.FindIndex(Zones, zone => zone.Zone == Stage.TargetZone),
                 index => Stage.TargetZone = Zones[index].Zone, hues);
-            // A clip's hand is pulled the last of the way onto the target, as in the game: off, the clip's own path shows.
+            // Off, playing shows the keys, as a held frame always does. On, playing carries the arm onto the target as a round
+            // would, so it then differs from the held frames.
             VisualElement row = El(body, "ih-actions");
-            Label pull = Btn(row, "PULL ONTO THE TARGET", () => Stage.TargetPull = !Stage.TargetPull, "ih-btn--wide", "ih-btn--toggle", "ih-hue-target");
-            // A pickup reaches for a table item: no body, no zone.
+            Label pull = Btn(row, "PLAY ONTO THE TARGET", () => Stage.TargetPull = !Stage.TargetPull, "ih-btn--wide", "ih-btn--toggle", "ih-hue-target");
+            // Zones are a person's; the pull is a punch's or a reach's.
             _refreshers.Add(() =>
             {
-                SetShown(zones, Stage.Selected.Kind != ViewerBasicActionKind.Pickup);
-                SetShown(row, Stage.Editor.Clip != null);
+                SetShown(zones, Stage.Selected.OnPerson);
+                SetShown(row, Stage.Selected.Kind is ViewerBasicActionKind.Punch or ViewerBasicActionKind.Shove or ViewerBasicActionKind.Interact);
                 pull.EnableInClassList("is-on", Stage.TargetPull);
             });
         }

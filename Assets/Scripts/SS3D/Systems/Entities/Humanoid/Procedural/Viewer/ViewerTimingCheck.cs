@@ -118,9 +118,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         continue;
                     }
 
-                    yield return WaitForMarks(started, entry.ContactSeconds);
-                    failures += RecordTiming(entry.StateName, "contact", entry.ContactSeconds) ? 0 : 1;
-                    yield return new WaitForSeconds(entry.PlaySeconds - entry.ContactSeconds + 0.5f);
+                    // When the server lands it: a reach's is sooner than its clip's own (ReachPace).
+                    float contact = InteractionAnimation.ContactSeconds(clip);
+                    yield return WaitForMarks(started, contact);
+                    failures += RecordTiming(entry.StateName, "contact", contact) ? 0 : 1;
+                    yield return new WaitForSeconds(entry.PlaySeconds - contact + 0.5f);
                 }
 
                 _viewer.Stance = ViewerStance.Rifle;

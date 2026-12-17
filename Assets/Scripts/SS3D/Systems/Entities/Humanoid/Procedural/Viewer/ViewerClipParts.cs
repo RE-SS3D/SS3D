@@ -21,7 +21,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private static readonly ViewerClipPart[] BodyParts =
         {
-            ViewerClipPart.Spine, ViewerClipPart.Chest, ViewerClipPart.Shoulder, ViewerClipPart.Elbow, ViewerClipPart.Hand,
+            ViewerClipPart.Head, ViewerClipPart.Neck, ViewerClipPart.Spine, ViewerClipPart.Chest, ViewerClipPart.Shoulder,
+            ViewerClipPart.Elbow, ViewerClipPart.Hand,
         };
 
         private readonly ViewerClipEditor _editor;
@@ -50,35 +51,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ViewerClipPart.Shoulder => shoulder,
                 ViewerClipPart.Spine => rig.Spine,
                 ViewerClipPart.Chest => rig.Chest,
+                ViewerClipPart.Neck => rig.Neck,
+                ViewerClipPart.Head => rig.Head,
                 _ => rig.FindBone(HumanoidBoneNames.FingerJoint(ViewerHandPose.Fingers[Mathf.Clamp(finger, 0, FingerCount - 1)],
                     Mathf.Clamp(joint, 1, 3), _editor.EditArm.Left)),
             };
         }
 
-        /// <summary>The part can be edited: the hand and elbow always (their places are the key's), any other bone the keys hold.</summary>
-        internal bool Available(ViewerClipPart part, int finger = 0, int joint = 1)
-        {
-            ActionClipArm arm = _editor.EditArm;
-            if (arm == null)
-            {
-                return false;
-            }
-
-            if (part is ViewerClipPart.Hand or ViewerClipPart.Elbow)
-            {
-                return true;
-            }
-
-            Transform bone = BoneOf(part, finger, joint);
-            return bone != null && arm.IndexOf(bone.name) >= 0;
-        }
+        /// <summary>The part can be edited: any bone the body has (the clip takes it up when it is first turned).</summary>
+        internal bool Available(ViewerClipPart part, int finger = 0, int joint = 1) => _editor.EditArm != null
+            && (part is ViewerClipPart.Hand or ViewerClipPart.Elbow || BoneOf(part, finger, joint) != null);
 
         /// <summary>A dot on every bone that can be picked, the picked one larger and ringed in white.</summary>
         internal void Draw(Camera camera)
         {
             foreach (ViewerClipPart part in BodyParts)
             {
-                Dot(camera, part, 0, 1, part is ViewerClipPart.Spine or ViewerClipPart.Chest ? TorsoColor : ArmColor);
+                Dot(camera, part, 0, 1,
+                    part is ViewerClipPart.Shoulder or ViewerClipPart.Elbow or ViewerClipPart.Hand ? ArmColor : TorsoColor);
             }
 
             for (int f = 0; f < FingerCount; f++)

@@ -9,7 +9,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     {
         /// <summary>The wrist: where the hand goes.</summary>
         Path,
-        /// <summary>The point the elbow bends toward.</summary>
+        /// <summary>The side of the arm the elbow bends to (<see cref="ActionClipElbow"/>).</summary>
         Elbow,
         /// <summary>The hand's turn at the wrist, and the forearm's twist.</summary>
         Hand,
@@ -19,6 +19,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         Shoulder,
         /// <summary>The spine's and chest's turns (on the acting arm only).</summary>
         Torso,
+        /// <summary>The neck's and head's turns (on the acting arm only).</summary>
+        Head,
     }
 
     /// <summary>One key of an <see cref="ActionClipTrack"/>: its moment, how it eases on to the next, and its point or its bones' turns.</summary>
@@ -30,7 +32,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         public float Time;
 
-        /// <summary>PATH's wrist or ELBOW's point, in the anchor's frame at the body's rest size (metres); unused on the turn tracks.</summary>
+        /// <summary>PATH's wrist, in the anchor's frame at the body's rest size (metres), or the side ELBOW's elbow bends to (<see cref="ActionClipElbow"/>); unused on the turn tracks.</summary>
         public Vector3 Point;
 
         /// <summary>A turn track's: one local rotation per bone of <see cref="ActionClipTrack.Bones"/>; empty on PATH and ELBOW.</summary>
@@ -76,8 +78,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return new ActionClipPose { Time = Time, Hand = Hand, Elbow = Elbow, Rotations = (Quaternion[])Rotations.Clone(), Ease = Ease };
         }
 
-        /// <summary>This pose's value for <paramref name="track"/>, as a key at the pose's time and ease.</summary>
-        public ActionClipKey KeyFor(ActionClipTrack track)
+        /// <summary>
+        /// This pose's value for <paramref name="track"/>, as a key at the pose's time and ease; ELBOW's is the side its point is
+        /// on, of the line from <paramref name="pivot"/> to the wrist (<see cref="ActionClipElbow"/>).
+        /// </summary>
+        public ActionClipKey KeyFor(ActionClipTrack track, Vector3 pivot, Vector3 reach)
         {
             ActionClipKey key = new() { Time = Time, Ease = Ease };
             switch (track.Channel)
@@ -86,7 +91,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     key.Point = Hand;
                     break;
                 case ActionClipChannel.Elbow:
-                    key.Point = Elbow;
+                    ActionClipElbow.TrySide(Elbow, Hand, pivot, reach, out Vector3 side);
+                    key.Point = side;
                     break;
                 default:
                     key.Rotations = new Quaternion[track.Bones.Count];
@@ -135,6 +141,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The place in a key's <see cref="ActionClipKey.Rotations"/> of the arm's bone <paramref name="armBone"/>, or -1.</summary>
         public int IndexOfBone(int armBone) => Array.IndexOf(_bones, armBone);
 
+        /// <summary>Turns one more of the arm's bones, at <paramref name="rotation"/> on every key.</summary>
+        internal void AddBone(int armBone, Quaternion rotation)
+        {
+            Array.Resize(ref _bones, _bones.Length + 1);
+            _bones[_bones.Length - 1] = armBone;
+            foreach (ActionClipKey key in _keys)
+            {
+                Array.Resize(ref key.Rotations, _bones.Length);
+                key.Rotations[_bones.Length - 1] = rotation;
+            }
+        }
+
         /// <summary>The index of the key with id <paramref name="id"/>, or -1.</summary>
         public int IndexOfKey(int id)
         {
@@ -175,14 +193,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// The track a bone's turn is keyed on, by its name: the spine and chest TORSO, a shoulder SHOULDER, a finger joint FINGERS,
-        /// and the hand and the arm's helper bones (the forearm's twist) HAND.
+        /// The track a bone's turn is keyed on, by its name: the spine and chest TORSO, the neck and head HEAD, a shoulder
+        /// SHOULDER, a finger joint FINGERS, and the hand and the arm's helper bones (the forearm's twist) HAND.
         /// </summary>
         public static ActionClipChannel ChannelOf(string boneName)
         {
             return boneName switch
             {
                 HumanoidBoneNames.Spine or HumanoidBoneNames.Chest => ActionClipChannel.Torso,
+                HumanoidBoneNames.Neck or HumanoidBoneNames.Head => ActionClipChannel.Head,
                 HumanoidBoneNames.ShoulderLeft or HumanoidBoneNames.ShoulderRight => ActionClipChannel.Shoulder,
                 _ when HumanoidBoneNames.IsFingerJoint(boneName) => ActionClipChannel.Fingers,
                 _ => ActionClipChannel.Hand,

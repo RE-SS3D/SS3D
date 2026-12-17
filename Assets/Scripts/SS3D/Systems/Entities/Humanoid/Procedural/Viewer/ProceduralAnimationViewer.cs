@@ -159,6 +159,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             : ProceduralPresentation.Standing;
 
         internal GameObject Procedural => _procedural;
+        internal GameObject HumanPrefab => _humanPrefab;
         internal HumanoidKeyPoseLibrary PoseLibrary => _poseLibrary;
         internal IReadOnlyList<GameObject> HeldItems => _heldItems;
         internal GameObject Throwable => _throwable;

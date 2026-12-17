@@ -116,55 +116,43 @@ namespace EditorTests
             ActionClip clip = new("Test", new[] { arm });
             ActionClipTrack path = arm.Track(ActionClipChannel.Path);
             Assert.AreEqual(0.6f, clip.MoveKey(path, 2, 0.55f, 0.25f), 1e-6f, "A key too near its neighbour jumped instead of staying.");
-            Assert.AreEqual(0.6f, clip.MoveKeysAt(arm, 0.6f, 0.55f, 0.25f, 0.01f), 1e-6f, "Keys too near the one before moved toward it.");
-            Assert.AreEqual(0.75f, clip.MoveKeysAt(arm, 0.6f, 0.9f, 0.25f, 0.01f), 1e-6f, "Keys could not move away from a near neighbour.");
         }
 
         [Test]
-        public void KeysAtAMoment_MoveAndGoTogether_ButEachTrackKeepsOne()
-        {
-            ActionClipArm arm = Arm(0f, 0.5f, 1f);
-            ActionClip clip = new("Test", new[] { arm });
-            Assert.AreEqual(0.75f, clip.MoveKeysAt(arm, 0.5f, 0.9f, 0.25f, 0.01f), 1e-6f, "The keys moved past their neighbours' gap.");
-            foreach (ActionClipTrack track in arm.Tracks)
-            {
-                Assert.AreEqual(0.75f, track.Keys[1].Time, 1e-6f, $"{track.Channel}'s key did not move with the others.");
-            }
-
-            ActionClipTrack path = arm.Track(ActionClipChannel.Path);
-            Assert.IsTrue(clip.RemoveKey(path, 1));
-            Assert.AreEqual(0.4f, clip.MoveKeysAt(arm, 0.75f, 0.4f, 0.25f, 0.01f), 1e-6f);
-            Assert.AreEqual(1f, path.Keys[1].Time, 1e-6f, "The path's key moved though it had none there.");
-            Assert.AreEqual(arm.Tracks.Count - 1, clip.RemoveKeysAt(arm, 0.4f, 0.01f));
-            Assert.AreEqual(new List<float> { 0f, 1f }, arm.KeyTimes(0.01f));
-        }
-
-        [Test]
-        public void PickedKeys_MoveAndScaleTogether_AsFarAsTheKeysLeftOutLetThem()
+        public void PickedKeys_Drag_OntoWholeFrames_AKeyLandedOnGoes_OnePassedOverStays()
         {
             ActionClipArm arm = Arm(0f, 0.3f, 0.5f, 1f);
             ActionClip clip = new("Test", new[] { arm });
             ActionClipTrack path = arm.Track(ActionClipChannel.Path);
             ActionClipTrack hand = arm.Track(ActionClipChannel.Hand);
-            Dictionary<int, float> from = new()
-            {
-                [path.Keys[1].Id] = 0.3f, [path.Keys[2].Id] = 0.5f, [hand.Keys[2].Id] = 0.5f,
-            };
+            ActionClipArm before = arm.Clone();
+            HashSet<int> ids = new() { path.Keys[1].Id, hand.Keys[1].Id };
 
-            Assert.AreEqual(0.4f, clip.MoveKeys(from, 0.6f, 0.1f), 1e-5f, "The keys moved past a gap before the keys left out.");
-            Assert.AreEqual(0.7f, path.Keys[1].Time, 1e-5f, "The path's picked keys did not move together.");
-            Assert.AreEqual(0.9f, path.Keys[2].Time, 1e-5f);
-            Assert.AreEqual(0.9f, hand.Keys[2].Time, 1e-5f, "The hand's picked key did not move with the path's.");
-            Assert.AreEqual(0.3f, hand.Keys[1].Time, 1e-5f, "A key left out moved.");
-            Assert.AreEqual(-0.1f, clip.MoveKeys(from, -0.5f, 0.1f), 1e-5f, "From where they began, the hand's key left out did not stop them.");
-            Assert.AreEqual(0.2f, path.Keys[1].Time, 1e-5f);
+            Assert.AreEqual(0.2f, clip.DragKeys(0, before, ids, 0.2f, 0.1f), 1e-5f);
+            CollectionAssert.AreEqual(new[] { 0f, 0.5f, 1f }, KeyFrames(path), "A key landed on was not replaced.");
+            CollectionAssert.AreEqual(new[] { 0f, 0.5f, 1f }, KeyFrames(hand), "The picked keys did not move together.");
+            CollectionAssert.AreEqual(new[] { 0f, 0.3f, 0.5f, 1f }, KeyFrames(arm.Track(ActionClipChannel.Elbow)), "A track with nothing picked changed.");
 
-            Assert.AreEqual(3f, clip.ScaleKeys(from, 0.3f, 3f, 0.1f), 1e-5f);
-            Assert.AreEqual(0.3f, path.Keys[1].Time, 1e-5f, "The key at the pivot moved.");
-            Assert.AreEqual(0.9f, path.Keys[2].Time, 1e-5f, "A key did not scale away from the pivot.");
-            Assert.AreEqual(0.5f, clip.ScaleKeys(from, 0.3f, 0.1f, 0.1f), 1e-5f, "Scaled down, the picked keys came nearer than a gap.");
-            Assert.AreEqual(0.4f, hand.Keys[2].Time, 1e-5f);
-            Assert.AreEqual(0.5f, clip.ScaleKeys(from, 0.3f, -2f, 0.1f), 1e-5f, "A scale turned the keys round.");
+            clip.DragKeys(0, before, ids, 0.42f, 0.1f);
+            CollectionAssert.AreEqual(new[] { 0f, 0.5f, 0.7f, 1f }, KeyFrames(path), "A key only passed over was lost, or the move left the frames.");
+
+            Assert.AreEqual(-0.3f, clip.DragKeys(0, before, ids, -0.9f, 0.1f), 1e-5f, "The keys left the clip.");
+            CollectionAssert.AreEqual(new[] { 0f, 0.5f, 1f }, KeyFrames(path));
+        }
+
+        [Test]
+        public void KeysBetweenFrames_Snap_TwoOnOneFrameBecomeOne()
+        {
+            ActionClipArm arm = Arm(0f, 0.08f, 0.11f, 0.52f, 1f);
+            ActionClip clip = new("Test", new[] { arm });
+            ActionClipTrack path = arm.Track(ActionClipChannel.Path);
+            int nearer = path.Keys[2].Id;
+
+            Assert.AreEqual(4 * arm.Tracks.Count, clip.SnapKeys(0.1f));
+            CollectionAssert.AreEqual(new[] { 0f, 0.1f, 0.5f, 1f }, KeyFrames(path));
+            Assert.AreEqual(nearer, path.Keys[1].Id, "Of two keys sharing a frame, the farther stayed.");
+            Assert.AreEqual(0, clip.SnapKeys(0.1f), "Keys already on frames moved.");
+            Assert.AreEqual(0.95f, ActionClip.OnFrame(0.94f, 0.95f, 0.1f), 1e-5f, "The clip's end does not count as a frame.");
         }
 
         [Test]
@@ -195,7 +183,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void PickedKeys_Merge_IntoOneKeyATrack_TheMotionsValueThere_ALoneKeyMoved()
+        public void PickedKeys_Merge_IntoOneKeyATrack_AKeyAlreadyThereStaying()
         {
             ActionClipArm arm = Arm(0f, 0.2f, 0.3f, 0.4f, 1f);
             ActionClip clip = new("Test", new[] { arm });
@@ -205,19 +193,22 @@ namespace EditorTests
             int keptId = path.Keys[1].Id;
             Vector3 there = new(0.1f, 0.2f, 0.3f);
             ActionClipKey Value(ActionClipTrack track) => new() { Point = there, Rotations = new[] { Quaternion.Euler(0f, 30f, 0f) } };
+            List<int> stayed = new();
 
-            Assert.AreEqual(2, clip.MergeKeys(ids, 0.25f, 1f / 30f, Value));
-            Assert.AreEqual(new List<float> { 0f, 0.25f, 1f }, path.Keys.ConvertAll(key => key.Time));
-            Assert.AreEqual(keptId, path.Keys[1].Id, "The merged key is not the first picked one.");
+            Assert.AreEqual(4, clip.MergeKeys(ids, 0.23f, 1f / 30f, Value, stayed));
+            Assert.AreEqual(new List<float> { 0f, 0.23f, 1f }, path.Keys.ConvertAll(key => key.Time));
+            Assert.AreEqual(keptId, path.Keys[1].Id, "The merged key is not the nearest picked one.");
             Assert.AreEqual(there, path.Keys[1].Point, "Merged keys did not take the motion's value there.");
-            Assert.AreEqual(new List<float> { 0f, 0.25f, 0.3f, 0.4f, 1f }, hand.Keys.ConvertAll(key => key.Time),
+            Assert.AreEqual(new List<float> { 0f, 0.23f, 0.3f, 0.4f, 1f }, hand.Keys.ConvertAll(key => key.Time),
                 "A lone picked key did not go to the merge's moment.");
             Assert.AreEqual(Quaternion.identity, hand.Keys[1].Rotations[0], "A lone picked key took a value not its own.");
+            CollectionAssert.AreEquivalent(new[] { keptId, hand.Keys[1].Id }, stayed);
 
-            // A key left out at the moment leaves its track as it is.
-            HashSet<int> blocked = new() { hand.Keys[0].Id, hand.Keys[3].Id };
-            Assert.AreEqual(0, clip.MergeKeys(blocked, 0.3f, 1f / 30f, Value));
-            Assert.AreEqual(5, hand.Keys.Count);
+            // A key already at the moment is the one that stays.
+            int atThree = hand.Keys[2].Id;
+            Assert.AreEqual(1, clip.MergeKeys(new HashSet<int> { hand.Keys[1].Id, atThree }, 0.3f, 1f / 30f, Value, new List<int>()));
+            Assert.AreEqual(new List<float> { 0f, 0.3f, 0.4f, 1f }, hand.Keys.ConvertAll(key => key.Time));
+            Assert.AreEqual(atThree, hand.Keys[1].Id);
         }
 
         [Test]
@@ -271,7 +262,7 @@ namespace EditorTests
             ProceduralRig rig = MakeRig();
             HumanoidAction take = Punch();
             List<ActionClipPose> samples = ActionClipConversion.Sample(rig, take, false, true, ActionClipConversion.SampleTimes(take),
-                out string[] names, out Vector3 pivot);
+                out string[] names, out Vector3 pivot, out _);
             List<ActionClipPose> poses = new();
             foreach (int index in ActionClipConversion.Reduce(take, samples, names, pivot, Vector3.forward))
             {
@@ -286,32 +277,80 @@ namespace EditorTests
 
             float[] times = new float[poses.Count];
             HumanoidKeyPose[] hands = new HumanoidKeyPose[poses.Count];
-            HumanoidKeyPose[] elbows = new HumanoidKeyPose[poses.Count];
             for (int k = 0; k < poses.Count; k++)
             {
                 times[k] = poses[k].Time;
                 ActionClipArc.Encode(poses[k].Hand, pivot, Vector3.forward, out Quaternion handTurn, out float handDistance);
-                ActionClipArc.Encode(poses[k].Elbow, pivot, Vector3.forward, out Quaternion elbowTurn, out float elbowDistance);
                 hands[k] = new HumanoidKeyPose("Old", new Vector3(handDistance, 0f, 0f), handTurn, names, poses[k].Rotations);
-                elbows[k] = new HumanoidKeyPose("Old", new Vector3(elbowDistance, 0f, 0f), elbowTurn, Array.Empty<string>(), Array.Empty<Quaternion>());
             }
 
-            ActionCurve oldHands = new(times, hands);
-            ActionCurve oldElbows = new(times, elbows);
+            ActionCurve oldHands = new(times, hands, clamped: true);
             Quaternion[] oldRotations = new Quaternion[names.Length];
             for (float time = 0f; time <= take.Length; time += 1f / 60f)
             {
                 float eased = OldEased(times, poses, time);
                 oldHands.Evaluate(eased, oldRotations, out Vector3 handDistance, out Quaternion handTurn);
-                oldElbows.Evaluate(eased, Array.Empty<Quaternion>(), out Vector3 elbowDistance, out Quaternion elbowTurn);
-                prepared.Sample(0, time, out Vector3 hand, out Vector3 elbow);
+                prepared.Sample(0, time, out Vector3 hand, out _);
                 Assert.Less(Vector3.Distance(hand, ActionClipArc.Decode(handTurn, handDistance.x, pivot, Vector3.forward)), 1e-4f, $"The wrist differs at {time:0.000} s.");
-                Assert.Less(Vector3.Distance(elbow, ActionClipArc.Decode(elbowTurn, elbowDistance.x, pivot, Vector3.forward)), 1e-4f, $"The elbow differs at {time:0.000} s.");
                 for (int b = 0; b < names.Length; b++)
                 {
                     Assert.Less(Quaternion.Angle(oldRotations[b], prepared.Arms[0].Scratch[b]), 0.05f, $"{names[b]} differs at {time:0.000} s.");
                 }
             }
+        }
+
+        [Test]
+        public void MovingTheWrist_KeepsTheElbowsSide_OutToAStraightArm()
+        {
+            ProceduralRig rig = MakeRig();
+            ActionClip clip = ActionClipConversion.Convert(rig, Punch());
+            ActionClipArm arm = clip.Arm;
+            PreparedClip prepared = PreparedClip.Prepare(rig, Array.Empty<Transform>(), clip, false);
+            List<float> times = arm.Track(ActionClipChannel.Elbow).Keys.ConvertAll(key => key.Time);
+            List<Vector3> sides = times.ConvertAll(time => SideAt(prepared, arm, time));
+
+            // Every wrist key pushed out past the arm's reach along its own line.
+            foreach (ActionClipKey key in Path(clip).Keys)
+            {
+                key.Point = arm.Pivot + ((key.Point - arm.Pivot).normalized * 2f);
+            }
+
+            clip.Touch();
+            PreparedClip straight = PreparedClip.Prepare(rig, Array.Empty<Transform>(), clip, false);
+            for (int k = 0; k < times.Count; k++)
+            {
+                Assert.Less(Vector3.Angle(sides[k], SideAt(straight, arm, times[k])), 1f, $"The elbow changed sides at {times[k]:0.000} s.");
+            }
+        }
+
+        [Test]
+        public void Clip_SavedWithElbowPoints_ReadsTheSidesTheyBentTo()
+        {
+            ActionClip clip = new("Old", new[] { Arm(0f, 0.5f) });
+            foreach (ActionClipKey key in Path(clip).Keys)
+            {
+                key.Point = new Vector3(0f, 0f, 0.5f);
+            }
+
+            foreach (ActionClipKey key in clip.Arm.Track(ActionClipChannel.Elbow).Keys)
+            {
+                key.Point = new Vector3(0f, -0.2f, 0.25f);
+            }
+
+            ActionClip read = new("Old", null);
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(clip).Replace("\"_elbowSides\":true", "\"_elbowSides\":false"), read);
+
+            foreach (ActionClipKey key in read.Arm.Track(ActionClipChannel.Elbow).Keys)
+            {
+                Assert.Less(Vector3.Distance(key.Point, Vector3.down), 1e-3f, "Not the side the elbow bent to.");
+            }
+        }
+
+        private static Vector3 SideAt(PreparedClip prepared, ActionClipArm arm, float time)
+        {
+            prepared.Sample(0, time, out Vector3 hand, out Vector3 elbow);
+            Assert.IsTrue(ActionClipElbow.TrySide(elbow, hand, arm.Pivot, arm.Reach, out Vector3 side));
+            return side;
         }
 
         [Test]
@@ -568,6 +607,9 @@ namespace EditorTests
 
             return ActionClipArm.FromPoses(false, new[] { "hand_r" }, poses, Vector3.zero, Vector3.forward);
         }
+
+        /// <summary>A track's key times, to the thousandth.</summary>
+        private static float[] KeyFrames(ActionClipTrack track) => track.Keys.ConvertAll(key => Mathf.Round(key.Time * 1000f) / 1000f).ToArray();
 
         private static ActionClipTrack Path(ActionClip clip) => clip.Arm.Track(ActionClipChannel.Path);
 

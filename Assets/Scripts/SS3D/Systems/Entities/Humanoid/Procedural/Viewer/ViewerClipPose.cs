@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -13,8 +14,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly float _tolerance;
         // The pose on the clip's curves at the moment, made when the pose was: the value of a track with no key there.
         private readonly Vector3 _hand;
-        private readonly Vector3 _elbow;
-        private readonly Quaternion[] _rotations;
+        private readonly Vector3 _side;
+        private Quaternion[] _rotations;
 
         internal ViewerClipPose(ActionClip clip, int armIndex, PreparedClip sampled, float time, float tolerance)
         {
@@ -23,7 +24,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Arm = clip.Arms[armIndex];
             Time = time;
             Version = clip.Version;
-            sampled.Sample(armIndex, time, out _hand, out _elbow);
+            sampled.Sample(armIndex, time, out _hand, out Vector3 elbow);
+            ActionClipElbow.TrySide(elbow, _hand, Arm.Pivot, Arm.Reach, out _side);
             _rotations = (Quaternion[])sampled.Arms[armIndex].Scratch.Clone();
         }
 
@@ -41,11 +43,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             set => SetPoint(ActionClipChannel.Path, value);
         }
 
-        /// <summary>The point the elbow bends toward (ELBOW); set keys ELBOW here.</summary>
+        /// <summary>
+        /// A point the elbow bends toward, off the line to <see cref="Hand"/>; set keys ELBOW here with the side the point is on
+        /// (set <see cref="Hand"/> first when both change).
+        /// </summary>
         internal Vector3 Elbow
         {
-            get => Key(ActionClipChannel.Elbow, out ActionClipKey key) ? key.Point : _elbow;
-            set => SetPoint(ActionClipChannel.Elbow, value);
+            get => ActionClipElbow.Aim(Key(ActionClipChannel.Elbow, out ActionClipKey key) ? key.Point : _side, Hand, Arm.Pivot, Arm.Reach);
+            set
+            {
+                // A point on the line says no side: the elbow keeps the one it has.
+                if (ActionClipElbow.TrySide(value, Hand, Arm.Pivot, Arm.Reach, out Vector3 side))
+                {
+                    SetPoint(ActionClipChannel.Elbow, side);
+                }
+            }
         }
 
         /// <summary>The track's key at the moment, or null.</summary>
@@ -64,9 +76,30 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return key;
             }
 
-            key = ToPose().KeyFor(track);
+            key = ToPose().KeyFor(track, Arm.Pivot, Arm.Reach);
             _clip.InsertKey(track, key);
             return key;
+        }
+
+        /// <summary>
+        /// Adds <paramref name="bone"/> to the clip when the arm does not turn it yet, as it shows now, so it can be turned. Call before
+        /// changing the bone's transform.
+        /// </summary>
+        internal void Hold(Transform bone) => Hold(bone, bone.localRotation);
+
+        /// <summary>The same, keyed at <paramref name="shows"/> (<see cref="ProceduralHumanoidAnimator.KeyedRotation"/>).</summary>
+        internal void Hold(Transform bone, Quaternion shows)
+        {
+            if (Arm.IndexOf(bone.name) >= 0)
+            {
+                return;
+            }
+
+            Arm.AddBone(bone.name, shows, _clip.Length);
+            _clip.EnsureKeyIds();
+            _clip.Touch();
+            Array.Resize(ref _rotations, Arm.BoneNames.Count);
+            _rotations[_rotations.Length - 1] = shows;
         }
 
         /// <summary>The local turn of the arm's bone named <paramref name="boneName"/>; false when the arm does not turn it.</summary>
@@ -123,9 +156,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>
         /// <paramref name="pose"/>'s values onto the tracks keyed here, or onto every track when none is (each key keeps its ease):
-        /// a paste or a reset.
+        /// a paste or a reset. With <paramref name="whole"/>, onto every one of the arm's tracks (not the torso's or the head's).
         /// </summary>
-        internal void Write(ActionClipPose pose)
+        internal void Write(ActionClipPose pose, bool whole = false)
         {
             bool any = false;
             foreach (ActionClipTrack track in Arm.Tracks)
@@ -135,13 +168,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             foreach (ActionClipTrack track in Arm.Tracks)
             {
-                if (any && KeyOf(track) == null)
+                if (whole ? track.Channel is ActionClipChannel.Torso or ActionClipChannel.Head : any && KeyOf(track) == null)
                 {
                     continue;
                 }
 
                 ActionClipKey key = KeyFor(track);
-                ActionClipKey value = pose.KeyFor(track);
+                ActionClipKey value = pose.KeyFor(track, Arm.Pivot, Arm.Reach);
                 key.Point = value.Point;
                 key.Rotations = value.Rotations;
             }

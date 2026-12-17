@@ -189,13 +189,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (ctrl && keyboard.cKey.wasPressedThisFrame)
             {
-                holds.Clipboard.Copy();
+                if (shift)
+                {
+                    holds.Clipboard.CopyAll();
+                }
+                else
+                {
+                    holds.Clipboard.Copy();
+                }
+
                 return;
             }
 
             if (ctrl && keyboard.vKey.wasPressedThisFrame)
             {
-                holds.Clipboard.Paste();
+                if (shift)
+                {
+                    holds.Clipboard.PasteAll();
+                }
+                else
+                {
+                    holds.Clipboard.Paste();
+                }
+
                 return;
             }
 

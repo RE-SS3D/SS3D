@@ -28,6 +28,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // The Actions mode's target: a person rather than the primitive dummy, built the first time it is placed.
         private ViewerTargetBody _person;
         private bool _personTried;
+        // The point aimed at while the person reacts: as the game, a swing keeps the point it started toward.
+        private Vector3 _restPoint;
 
         /// <summary>The procedural body's swings are pulled onto the selected zone.</summary>
         internal bool StrikePull { get; private set; } = true;
@@ -45,6 +47,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private BodyZone Zone => Override?.Zone ?? _dummyZone;
 
+        /// <summary>The person standing as the target now, to be hit; null when there is none.</summary>
+        internal ViewerTargetBody Person => Visible && Override.HasValue ? _person : null;
+
         /// <summary>The selected zone's centre on the procedural body's dummy, world space.</summary>
         internal Vector3 ProceduralZonePoint => ZonePoint(_zonesProcedural);
 
@@ -60,8 +65,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             if (Override.HasValue && _person != null && zones == _zonesProcedural)
             {
-                Vector3 from = ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) + _viewer.Driver.Position;
-                return _person.ZonePoint(Zone, from);
+                if (!_person.Reacting)
+                {
+                    Vector3 from = ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) + _viewer.Driver.Position;
+                    _restPoint = _person.ZonePoint(Zone, from);
+                }
+
+                return _restPoint;
             }
 
             return zones.TryGetValue(Zone, out Transform zone) && zone != null ? zone.position : Vector3.zero;
@@ -101,6 +111,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (_person != null)
                 {
                     _person.SetActive(person);
+                    _person.Tick(Time.deltaTime);
                     _person.Place(feet, Quaternion.Euler(0f, 180f, 0f));
                 }
             }
@@ -119,7 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        /// <summary>The person to strike, copied once from the procedural body in its Idle pose; false when it cannot be.</summary>
+        /// <summary>The person to strike, copied once from the procedural body; false when it cannot be.</summary>
         private bool EnsurePerson()
         {
             if (_person != null || _personTried)
@@ -133,13 +144,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
-            HumanoidKeyPose idle = null;
-            if (_viewer.PoseLibrary != null)
-            {
-                _viewer.PoseLibrary.TryGet(HumanoidKeyPoseLibrary.IdlePose, out idle);
-            }
-
-            _person = ViewerTargetBody.Build(_viewer.Procedural, idle, _viewer.transform);
+            _person = ViewerTargetBody.Build(_viewer.Procedural, _viewer.HumanPrefab, _viewer.PoseLibrary, _viewer.ActionLibrary,
+                _viewer.transform);
             return _person != null;
         }
 

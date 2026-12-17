@@ -26,36 +26,71 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The selected action's working clip and its history, made the first time the action is shown; null without a library.</summary>
-        internal ViewerClipDocument Document
+        internal ViewerClipDocument Document => DocumentOf(_editor.Stage.Selected.ClipName);
+
+        /// <summary>The clip named <paramref name="name"/> becomes <paramref name="clip"/>, shown or not: one undo step of its own.</summary>
+        internal void Give(string name, ActionClip clip, string label)
         {
-            get
+            ViewerClipDocument document = DocumentOf(name);
+            if (document == null || Open)
             {
-                ProceduralHumanoidAnimator body = _editor.Body;
-                HumanoidActionLibrary library = body != null ? body.ActionLibrary : null;
-                if (library == null)
-                {
-                    return null;
-                }
-
-                if (library != _library)
-                {
-                    // Another library (or one left previewing by a viewer that did not close cleanly): start again from the saved clips.
-                    library.EndPreviews();
-                    _documents.Clear();
-                    _library = library;
-                    _openDocument = null;
-                    _openToken = 0;
-                }
-
-                string name = _editor.Stage.Selected.ClipName;
-                if (!_documents.TryGetValue(name, out ViewerClipDocument document))
-                {
-                    document = new ViewerClipDocument(library, name);
-                    _documents[name] = document;
-                }
-
-                return document;
+                return;
             }
+
+            document.History.Begin(Capture(document), label);
+            document.Use(clip);
+            document.History.End(document.Json);
+            document.Refresh();
+        }
+
+        /// <summary>The clip named <paramref name="name"/> goes, from the action library too (at once) when it was saved there.</summary>
+        internal void Remove(string name)
+        {
+            ViewerClipDocument document = DocumentOf(name);
+            if (document == null || Open)
+            {
+                return;
+            }
+
+            bool saved = _library.TryGetSavedClip(name, out _);
+            document.Use(null);
+            document.Save();
+            if (saved)
+            {
+                _editor.Setup.Viewer.ClipCapture.SaveActionLibrary();
+            }
+        }
+
+        private ViewerClipDocument DocumentOf(string name)
+        {
+            ProceduralHumanoidAnimator body = _editor.Body;
+            HumanoidActionLibrary library = body != null ? body.ActionLibrary : null;
+            if (library == null)
+            {
+                return null;
+            }
+
+            if (library != _library)
+            {
+                // Another library (or one left previewing by a viewer that did not close cleanly): start again from the saved clips.
+                library.EndPreviews();
+                _documents.Clear();
+                _library = library;
+                _openDocument = null;
+                _openToken = 0;
+            }
+
+            if (!_documents.TryGetValue(name, out ViewerClipDocument document))
+            {
+                document = new ViewerClipDocument(library, name);
+                _documents[name] = document;
+                if (document.Tidied > 0)
+                {
+                    _editor.Setup.Say($"{name}: {document.Tidied} keys put on whole frames. SAVE keeps it.", ViewerStatusKind.Info);
+                }
+            }
+
+            return document;
         }
 
         /// <summary>The selected action's clip differs from the saved one.</summary>
@@ -122,7 +157,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
-            document.History.End(document.Json);
+            // Only as the whole edit closes (not inside a scrub): keys its timing change left between frames go back onto them.
+            document.History.End(() =>
+            {
+                document.Working?.SnapKeys(ViewerActionStage.FrameSeconds);
+                return document.Json();
+            });
             if (!document.History.Open)
             {
                 _openDocument = null;

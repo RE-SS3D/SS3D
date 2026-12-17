@@ -5,14 +5,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>
     /// The keys picked on the timeline, by id, on the edited arm: a click picks one (a KEYS row moment picks every track's key
-    /// there), Shift adds, a box picks what it covers. The picked keys are moved, scaled about an edge, deleted, and given a
+    /// there), Shift adds, a box picks what it covers. The picked keys are moved, merged, deleted, and given a
     /// timing curve together. Kept with each undo step (<see cref="ViewerClipView.Selected"/>); ids gone from the clip drop out.
     /// The playhead does not follow a pick.
     /// </summary>
     internal sealed class ViewerKeySelection
     {
+        private const float DoubleClickSeconds = 0.35f;
+
         private readonly ViewerClipEditor _editor;
         private readonly HashSet<int> _ids = new();
+        private float _lastPress = float.NaN;
+        private float _lastPressAt;
 
         internal ViewerKeySelection(ViewerClipEditor editor)
         {
@@ -37,6 +41,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         internal void Clear() => _ids.Clear();
+
+        /// <summary>A press on a key at <paramref name="time"/> (a cross, or on the timeline): true when it is the second on it within a moment.</summary>
+        internal bool SecondPress(float time)
+        {
+            float now = Time.unscaledTime;
+            bool second = Mathf.Abs(time - _lastPress) < 1e-4f && now - _lastPressAt <= DoubleClickSeconds;
+            _lastPress = second ? float.NaN : time;
+            _lastPressAt = now;
+            return second;
+        }
 
         /// <summary>The picked keys become <paramref name="ids"/> (an undo step's).</summary>
         internal void Set(IEnumerable<int> ids)
@@ -193,18 +207,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return true;
         }
 
-        /// <summary>Each picked key's time now, by id: where a move or scale starts from.</summary>
-        internal Dictionary<int, float> Times()
-        {
-            Dictionary<int, float> times = new();
-            foreach ((ActionClipTrack track, int index) in Keys())
-            {
-                times[track.Keys[index].Id] = track.Keys[index].Time;
-            }
-
-            return times;
-        }
-
         /// <summary>Drops ids no longer on the edited arm (deleted, undone, another arm picked).</summary>
         internal void Prune()
         {
@@ -264,39 +266,50 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>
-        /// The picked keys become one key a track (<see cref="ActionClip.MergeKeys"/>), at the playhead when it is among them, else
-        /// on the frame in their middle; the playhead holds there. One undo step.
+        /// The picked keys become one moment (<see cref="ActionClip.MergeKeys"/>): that of the picked key at <paramref name="at"/>
+        /// (the one right-clicked), else of the one nearest the playhead. The merged keys stay picked, the playhead on them. One
+        /// undo step.
         /// </summary>
-        internal void Merge()
+        internal void Merge(float at = float.NaN)
         {
             ActionClip clip = _editor.Clip;
             ActionClipArm arm = _editor.EditArm;
-            if (clip == null || arm == null || _ids.Count < 2 || !Span(out float from, out float to) || !_editor.TryPath(out PreparedClip path))
+            if (clip == null || arm == null || _ids.Count < 2 || !_editor.TryPath(out PreparedClip path))
             {
                 _editor.Setup.Say("Pick two keys or more to merge.", ViewerStatusKind.Info);
                 return;
             }
 
-            float frame = ViewerActionStage.FrameSeconds;
-            float now = _editor.Stage.Time;
-            float tolerance = ViewerClipEditor.KeyTolerance;
-            float time = now >= from - tolerance && now <= to + tolerance ? now : Mathf.Round((from + to) * 0.5f / frame) * frame;
+            float near = float.IsNaN(at) ? _editor.Stage.Time : at;
+            float time = near;
+            float nearest = float.PositiveInfinity;
+            foreach ((ActionClipTrack track, int index) in Keys())
+            {
+                float away = Mathf.Abs(track.Keys[index].Time - near);
+                if (away < nearest)
+                {
+                    nearest = away;
+                    time = track.Keys[index].Time;
+                }
+            }
 
             // Each track's value there, read before any key goes.
-            ActionClipPose there = new ViewerClipPose(clip, _editor.ArmIndex, path, time, tolerance).ToPose();
+            float frame = ViewerActionStage.FrameSeconds;
+            ActionClipPose there = new ViewerClipPose(clip, _editor.ArmIndex, path, time, ViewerClipEditor.KeyTolerance).ToPose();
             Dictionary<ActionClipTrack, ActionClipKey> values = new();
             foreach (ActionClipTrack track in arm.Tracks)
             {
-                values[track] = there.KeyFor(track);
+                values[track] = there.KeyFor(track, arm.Pivot, arm.Reach);
             }
 
             HashSet<int> ids = new(_ids);
-            int removed = 0;
-            _editor.Edits.Change("merge keys", () => removed = clip.MergeKeys(ids, time, frame, track => values[track]));
-            Prune();
+            List<int> stayed = new();
+            int changed = 0;
+            _editor.Edits.Change("merge keys", () => changed = clip.MergeKeys(ids, time, frame, track => values[track], stayed));
+            Set(stayed);
             _editor.Stage.Hold(time);
-            _editor.Setup.Say(removed > 0 ? $"Merged into one key a track at {time:0.000} s." : "Nothing merged: another key is there.",
-                removed > 0 ? ViewerStatusKind.Ok : ViewerStatusKind.Info);
+            _editor.Setup.Say(changed > 0 ? $"Merged at F {time / frame:0.#}." : "Already one key a track there.",
+                changed > 0 ? ViewerStatusKind.Ok : ViewerStatusKind.Info);
         }
 
         /// <summary>Deletes the picked keys (each track keeps one): one undo step.</summary>

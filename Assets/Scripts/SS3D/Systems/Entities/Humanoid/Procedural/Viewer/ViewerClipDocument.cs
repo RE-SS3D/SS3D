@@ -24,6 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             History = new ViewerClipHistory(Json());
+            // A clip saved with keys between frames opens with them on frames, unsaved.
+            Tidied = Working?.SnapKeys(ViewerActionStage.FrameSeconds) ?? 0;
+            Refresh();
             library.Preview(name, Working);
         }
 
@@ -34,6 +37,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal ActionClip Working { get; private set; }
 
         internal ViewerClipHistory History { get; }
+
+        /// <summary>How many keys were put on frames as the clip was opened.</summary>
+        internal int Tidied { get; }
 
         /// <summary>The clip is not as last saved (as of the last finished edit, undo, redo or save).</summary>
         internal bool Dirty => _dirty;

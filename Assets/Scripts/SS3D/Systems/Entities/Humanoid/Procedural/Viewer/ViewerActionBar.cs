@@ -16,7 +16,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         // Degrees a joint for one press of a finger's BEND button.
         private const float BendStep = 12f;
 
-        private static readonly string[] Torso = { "SPINE", "CHEST" };
+        private static readonly string[] Torso = { "SPINE", "CHEST", "NECK", "HEAD" };
         private static readonly string[] ArmParts = { "SHOULDER", "ELBOW", "HAND" };
         private static readonly ViewerClipPart[] ArmPartIds = { ViewerClipPart.Shoulder, ViewerClipPart.Elbow, ViewerClipPart.Hand };
 
@@ -108,6 +108,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             VisualElement torso = Row(picker, "BODY", "grp-grip");
             Part(torso, Torso[0], ViewerClipPart.Spine, 0, 1, "grp-grip");
             Part(torso, Torso[1], ViewerClipPart.Chest, 0, 1, "grp-grip");
+            Part(torso, Torso[2], ViewerClipPart.Neck, 0, 1, "grp-grip");
+            Part(torso, Torso[3], ViewerClipPart.Head, 0, 1, "grp-grip");
             El(picker[picker.childCount - 1], "ih-part-tail");
 
             VisualElement arm = Row(picker, "ARM", "grp-arm");

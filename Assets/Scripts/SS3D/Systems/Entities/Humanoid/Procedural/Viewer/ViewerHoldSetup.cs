@@ -401,8 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             Record("revert", () =>
             {
-                _edit.Reload();
-                _edit.RevertCombat();
+                _edit.Revert(_viewer.PoseStore?.Asset);
                 WakeBody();
                 RefreshStyle();
             });
@@ -558,6 +557,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             if (_active && ActionsMode)
             {
+                Guard(Actions.PoseCarry, "Posing the carried item");
                 return;
             }
 

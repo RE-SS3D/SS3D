@@ -90,19 +90,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 List<Track> turns = new();
                 foreach (ActionClipTrack track in source.Tracks)
                 {
-                    Track prepared = track.HoldsPoint
-                        ? PointTrack(rig, anchor, track, pivot, reach, mirrored, clip.Name)
-                        : TurnTrack(rig, bones, names, track, mirrored, clip.Name);
                     switch (track.Channel)
                     {
                         case ActionClipChannel.Path:
-                            path = prepared;
+                            path = PointTrack(track, KeyPoints(rig, anchor, track, mirrored), pivot, reach, clip.Name);
                             break;
                         case ActionClipChannel.Elbow:
-                            elbow = prepared;
+                            elbow = SideTrack(track, KeyPoints(rig, anchor, track, mirrored), reach, clip.Name);
                             break;
                         default:
-                            turns.Add(prepared);
+                            turns.Add(TurnTrack(rig, bones, names, track, mirrored, clip.Name));
                             break;
                     }
                 }
@@ -143,26 +140,63 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return new PreparedClip { Source = clip, Version = clip.Version, Mirrored = mirrored, Arms = arms.ToArray() };
         }
 
-        /// <summary>PATH or ELBOW: each key's point as a swing about the shoulder, in the hips channels.</summary>
-        private static Track PointTrack(ProceduralRig rig, Transform anchor, ActionClipTrack track, Vector3 pivot, Vector3 reach, bool mirrored, string name)
+        /// <summary>Where <paramref name="path"/>'s keys put the wrist at <paramref name="time"/>, unmirrored.</summary>
+        internal static Vector3 PointAt(ActionClipTrack path, Vector3 pivot, Vector3 reach, float time)
         {
-            int keys = track.Keys.Count;
-            Track prepared = NewTrack(track, Array.Empty<int>());
-            HumanoidKeyPose[] poses = new HumanoidKeyPose[keys];
-            for (int k = 0; k < keys; k++)
+            Vector3[] points = new Vector3[path.Keys.Count];
+            for (int k = 0; k < points.Length; k++)
             {
-                Vector3 point = track.Keys[k].Point;
+                points[k] = path.Keys[k].Point;
+            }
+
+            return SamplePoint(PointTrack(path, points, pivot, reach, "Path"), time, pivot, reach);
+        }
+
+        /// <summary>A point track's keys' values, mirrored onto the other side when <paramref name="mirrored"/>.</summary>
+        private static Vector3[] KeyPoints(ProceduralRig rig, Transform anchor, ActionClipTrack track, bool mirrored)
+        {
+            Vector3[] points = new Vector3[track.Keys.Count];
+            for (int k = 0; k < points.Length; k++)
+            {
+                points[k] = track.Keys[k].Point;
                 if (mirrored)
                 {
                     Quaternion unused = Quaternion.identity;
-                    rig.MirrorInBone(anchor, ref point, ref unused);
+                    rig.MirrorInBone(anchor, ref points[k], ref unused);
                 }
+            }
 
-                ActionClipArc.Encode(point, pivot, reach, out Quaternion turn, out float distance);
+            return points;
+        }
+
+        /// <summary>PATH: each key's point as a swing about the shoulder, in the hips channels.</summary>
+        private static Track PointTrack(ActionClipTrack track, Vector3[] points, Vector3 pivot, Vector3 reach, string name)
+        {
+            Track prepared = NewTrack(track, Array.Empty<int>());
+            HumanoidKeyPose[] poses = new HumanoidKeyPose[points.Length];
+            for (int k = 0; k < points.Length; k++)
+            {
+                ActionClipArc.Encode(points[k], pivot, reach, out Quaternion turn, out float distance);
                 poses[k] = new HumanoidKeyPose(name, new Vector3(distance, 0f, 0f), turn, Array.Empty<string>(), NoRotations);
             }
 
-            prepared.Curve = new ActionCurve(prepared.Times, poses);
+            prepared.Curve = new ActionCurve(prepared.Times, poses, clamped: true);
+            return prepared;
+        }
+
+        /// <summary>ELBOW: each key's side as degrees about the reach, in the hips channels, each the short way round from the last.</summary>
+        private static Track SideTrack(ActionClipTrack track, Vector3[] sides, Vector3 reach, string name)
+        {
+            Track prepared = NewTrack(track, Array.Empty<int>());
+            HumanoidKeyPose[] poses = new HumanoidKeyPose[sides.Length];
+            float angle = 0f;
+            for (int k = 0; k < sides.Length; k++)
+            {
+                angle = ActionClipElbow.Angle(angle, sides[k], reach);
+                poses[k] = new HumanoidKeyPose(name, new Vector3(angle, 0f, 0f), Quaternion.identity, Array.Empty<string>(), NoRotations);
+            }
+
+            prepared.Curve = new ActionCurve(prepared.Times, poses, clamped: true);
             return prepared;
         }
 
@@ -195,7 +229,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 poses[k] = new HumanoidKeyPose(name, Vector3.zero, Quaternion.identity, trackNames, rotations);
             }
 
-            prepared.Curve = new ActionCurve(prepared.Times, poses);
+            prepared.Curve = new ActionCurve(prepared.Times, poses, clamped: true);
             return prepared;
         }
 
@@ -221,6 +255,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return prepared;
         }
 
+        /// <summary>
+        /// Puts the arms' forearms as <paramref name="standing"/> has them, mirrored with the clip. A clip keys the hand's turn on
+        /// the forearm but not the forearm's roll, which <see cref="Pose"/> keeps from the body under it: over a take that moves
+        /// nothing, this holds the hand as it was keyed, walking or standing, in either hand.
+        /// </summary>
+        public void SetForearms(ProceduralRig rig, HumanoidKeyPose standing)
+        {
+            foreach (Arm arm in Arms)
+            {
+                Transform forearm = arm.Chain.Lower;
+                string name = Mirrored ? ProceduralRig.MirrorName(forearm.name) : forearm.name;
+                for (int i = 0; standing != null && i < standing.BoneCount; i++)
+                {
+                    if (standing.GetBoneName(i) == name)
+                    {
+                        Quaternion local = standing.GetLocalRotation(i);
+                        forearm.localRotation = Mirrored ? rig.MirrorLocalRotation(forearm, local) : local;
+                        break;
+                    }
+                }
+            }
+        }
+
         /// <summary>Keeps the moved bones' turns as they are now (the stance), for blending against.</summary>
         public void KeepStance()
         {
@@ -239,7 +296,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float scale = rig.BodyScale;
             foreach (Arm arm in Arms)
             {
-                Sample(arm, time, out Vector3 hand, out Vector3 elbow);
+                Sample(arm, time, out Vector3 hand, out Vector3 side);
                 for (int b = 0; b < arm.Bones.Length; b++)
                 {
                     if (arm.Bones[b] != null)
@@ -250,21 +307,43 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
                 Transform anchor = arm.Anchor;
                 Vector3 wrist = anchor.position + (anchor.rotation * (hand * scale));
-                Vector3 elbowPoint = anchor.position + (anchor.rotation * (elbow * scale));
-                arm.Chain.Solve(wrist, elbowPoint - arm.Chain.Upper.position);
+                // The elbow to its side of the line from where the shoulder is now.
+                Vector3 line = Quaternion.Inverse(anchor.rotation) * (wrist - arm.Chain.Upper.position);
+                arm.Chain.Solve(wrist, anchor.rotation * ActionClipElbow.Bend(side, line, arm.Reach));
+            }
+        }
+
+        /// <summary>
+        /// Writes the neck and head the last <see cref="Pose"/> sampled over the pose the body has now, by <paramref name="weight"/>.
+        /// </summary>
+        public void PoseHead(ProceduralRig rig, float weight)
+        {
+            foreach (Arm arm in Arms)
+            {
+                for (int b = 0; b < arm.Bones.Length; b++)
+                {
+                    Transform bone = arm.Bones[b];
+                    if (bone != null && (bone == rig.Neck || bone == rig.Head))
+                    {
+                        bone.localRotation = Quaternion.Slerp(bone.localRotation, arm.Scratch[b], weight);
+                    }
+                }
             }
         }
 
         /// <summary>Where an arm's wrist and elbow point are at <paramref name="time"/>, in its anchor's frame at rest size.</summary>
         public void Sample(int armIndex, float time, out Vector3 hand, out Vector3 elbow)
         {
-            Sample(Arms[armIndex], time, out hand, out elbow);
+            Arm arm = Arms[armIndex];
+            Sample(arm, time, out hand, out Vector3 side);
+            elbow = ActionClipElbow.Aim(side, hand, arm.Pivot, arm.Reach);
         }
 
-        private static void Sample(Arm arm, float time, out Vector3 hand, out Vector3 elbow)
+        private static void Sample(Arm arm, float time, out Vector3 hand, out Vector3 side)
         {
-            hand = SamplePoint(arm.Path, time, arm);
-            elbow = SamplePoint(arm.Elbow, time, arm);
+            hand = SamplePoint(arm.Path, time, arm.Pivot, arm.Reach);
+            arm.Elbow.Curve.Evaluate(Eased(arm.Elbow, time), NoRotations, out Vector3 angle, out _);
+            side = ActionClipElbow.SideAt(angle.x, arm.Reach);
             foreach (Track turn in arm.Turns)
             {
                 turn.Curve.Evaluate(Eased(turn, time), turn.Rotations, out _, out _);
@@ -275,10 +354,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        private static Vector3 SamplePoint(Track track, float time, Arm arm)
+        private static Vector3 SamplePoint(Track track, float time, Vector3 pivot, Vector3 reach)
         {
             track.Curve.Evaluate(Eased(track, time), NoRotations, out Vector3 distance, out Quaternion turn);
-            return ActionClipArc.Decode(turn, distance.x, arm.Pivot, arm.Reach);
+            return ActionClipArc.Decode(turn, distance.x, pivot, reach);
         }
 
         /// <summary>The time on the track's smooth curve shown at <paramref name="time"/>: each stretch between keys run by its first key's ease.</summary>

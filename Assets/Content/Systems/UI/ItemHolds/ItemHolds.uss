@@ -159,6 +159,7 @@
     margin: 4px 0 0 0;
     padding: 0;
     white-space: normal;
+    flex-shrink: 0;
 }
 
 .ih-note {
@@ -393,6 +394,7 @@
     flex-direction: row;
     align-items: center;
     margin-bottom: 4px;
+    flex-shrink: 0;
 }
 
 .ih-search {
@@ -1861,41 +1863,7 @@
     border-color: rgb(255, 255, 255);
 }
 
-/* The picked keys' frame over the key rows, a grip at each end that scales them; cyan when they are whole moments (STRETCH TIME) */
-.ih-tl__sel {
-    position: absolute;
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.45);
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
-.ih-tl__sel.is-whole {
-    border-color: rgba(115, 230, 255, 0.85);
-    background-color: rgba(115, 230, 255, 0.07);
-}
-
-.ih-tl__sel-grip {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background-color: rgba(255, 255, 255, 0.6);
-}
-
-.ih-tl__sel.is-whole > .ih-tl__sel-grip {
-    background-color: rgb(115, 230, 255);
-}
-
-.ih-tl__sel-grip--from {
-    left: -2px;
-}
-
-.ih-tl__sel-grip--to {
-    right: -2px;
-}
-
-/* A box being dragged over the key rows, and a move's or scale's readout above them */
+/* A box being dragged over the key rows, and a move's readout above them */
 .ih-tl__box {
     position: absolute;
     border-width: 1px;
@@ -1921,10 +1889,10 @@
     right: 4px;
 }
 
-/* The CURVES lane: the picked keys' timing on to their next, each in its track's colour */
+/* The CURVES lane: every track's motion over the clip, each in its colour */
 .ih-tl__row--timing,
 .ih-tl__label--timing {
-    height: 56px;
+    height: 112px;
 }
 
 .ih-tl__label--timing {
@@ -1932,21 +1900,20 @@
     padding-top: 3px;
 }
 
-.ih-tl__timing-hint {
+.ih-tl__curve-legend {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+    left: 4px;
+    top: 2px;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 8px;
-    color: var(--ui-text-faint);
-    -unity-text-align: middle-center;
+    font-size: 9px;
+    color: var(--ui-text-dim);
     margin: 0;
-    padding: 0;
+    padding: 0 3px;
+    background-color: rgba(8, 12, 18, 0.75);
+    border-radius: 2px;
+    white-space: nowrap;
 }
 
-/* A key's right-click menu: the picked keys' curve and DELETE */
 .ih-tl__menu {
     position: absolute;
     width: 96px;
@@ -2057,6 +2024,13 @@
     --ih-hue-soft: rgba(255, 140, 90, 0.26);
     --ih-hue-faint: rgba(255, 140, 90, 0.1);
     --ih-hue-edge: rgba(255, 140, 90, 0.55);
+}
+
+.ih-hue-trk-head {
+    --ih-hue: rgb(110, 160, 255);
+    --ih-hue-soft: rgba(110, 160, 255, 0.26);
+    --ih-hue-faint: rgba(110, 160, 255, 0.1);
+    --ih-hue-edge: rgba(110, 160, 255, 0.55);
 }
 
 /* A clip's marks drag: a wider grip */
@@ -2232,4 +2206,18 @@
 
 .ih-key-tools.is-off {
     opacity: 0.35;
+}
+
+/* The Actions list: as tall as its rows, scrolling when the column runs short, so what is under it keeps its place. */
+.ih-act-list {
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-height: 44px;
+}
+
+/* The Actions mode's item picker (the pickup): it takes what the browser has left, and never less than a few rows. */
+.ih-act-items {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 120px;
 }
