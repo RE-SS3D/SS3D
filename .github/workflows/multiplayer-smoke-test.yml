@@ -268,15 +268,16 @@ jobs:
           BASELINE: ${{ steps.baseline.outputs.xml }}
           RUN_OUTCOME: ${{ steps.run.outcome }}
         run: |
+          # Actions runs bash with -e: a bare failing command would end the step before the names are printed.
           set -uo pipefail
+          verdict=0
           if [[ "$IS_PR" == true ]]; then
             python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
-              ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new > "$RUNNER_TEMP/names.md"
-            verdict=$?
+              ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new \
+              > "$RUNNER_TEMP/names.md" || verdict=$?
           else
             python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
-              --fail-on-any > "$RUNNER_TEMP/names.md"
-            verdict=$?
+              --fail-on-any > "$RUNNER_TEMP/names.md" || verdict=$?
             # Unity can exit non-zero with every test passed (run_playmode_tests.sh warns); that still fails.
             if [[ "$RUN_OUTCOME" != success ]] && ! grep -q '<test-case[^>]*result="Failed"' artifacts/playmode-results.xml 2>/dev/null; then
               verdict=1
