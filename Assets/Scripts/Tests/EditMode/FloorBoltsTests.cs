@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers.Editor;
+using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEditor;
 using UnityEngine;
@@ -132,6 +133,28 @@ namespace EditorTests
                 Assert.IsTrue(prefab.TryGetComponent(out CarriedMachine machine), $"{path} can be carried (Run Inventory Content Prefab Recipes)");
                 Assert.IsTrue(machine.LeftGrip != null && machine.RightGrip != null, $"{path} has a grip for each hand");
             }
+        }
+
+        /// <summary>
+        /// A click resolves interactions on the nearest <see cref="Selectable"/> above the collider hit, so one on a child part
+        /// hides the wrench (and the lift) on the root. The booze dispenser's body had one, left from a dispense verb since gone.
+        /// </summary>
+        [Test]
+        public void Prefabs_EveryPartClicksThroughToTheBolts()
+        {
+            List<string> hidden = new();
+            foreach (string path in FloorBoltsPrefabSetup.BoltedPaths.Concat(LockerPrefabSetup.LockerPaths).Concat(FloorBoltsPrefabSetup.CarriedPaths))
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                foreach (Collider part in prefab.GetComponentsInChildren<Collider>(true))
+                {
+                    Selectable clicked = part.GetComponentInParent<Selectable>(true);
+                    if (clicked == null || clicked.GetComponent<FloorBolts>() == null)
+                        hidden.Add($"{path}: {part.name} clicks {(clicked != null ? clicked.name : "nothing")}");
+                }
+            }
+
+            Assert.That(hidden, Is.Empty, "These parts don't reach the wrench");
         }
 
         private static void AssertPrefab(string path, bool bolted)
