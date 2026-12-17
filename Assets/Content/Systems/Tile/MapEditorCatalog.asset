@@ -776,6 +776,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: DestinationTagger
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: DinnerBooth
     Mode: 0
     Subcategory: 104
@@ -792,6 +801,22 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DisposalJunction
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalJunctionFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
   - AssetName: DisposalOutlet
     Mode: 0
     Subcategory: 105
@@ -801,6 +826,30 @@ MonoBehaviour:
     SearchTags:
     - machines
   - AssetName: DisposalPipes
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalSorting
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalSortingFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalYJunction
     Mode: 1
     Subcategory: 203
     Heading: 
@@ -2261,6 +2310,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: PackageWrapper
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Paper
     Mode: 2
     Subcategory: 307
@@ -2288,6 +2346,42 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Parcel
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelBulky
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelHuge
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelSmall
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: PenBlack
     Mode: 2
     Subcategory: 307

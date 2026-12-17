@@ -7,7 +7,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -41,7 +40,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private bool CanWrap(Item item, InteractionEvent interactionEvent) =>
             item != null && item.gameObject != gameObject && !item.TryGetComponent(out Parcel _)
             && !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi)
-            && (item.Container == null || AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, item));
+            && (item.Container == null || HeldItems.IsItemInActorHands(interactionEvent.Source, item));
 
         /// <summary>Server: <paramref name="item"/> goes into a parcel where it was, hand or floor.</summary>
         private void ServerWrap(Item item, NetworkObject actor)

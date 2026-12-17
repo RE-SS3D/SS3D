@@ -9,7 +9,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -131,7 +130,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             private static DestinationTagger Tagger(InteractionEvent interactionEvent)
             {
-                Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
+                Item held = HeldItems.GetHeldItem(interactionEvent);
                 return held != null && held.TryGetComponent(out DestinationTagger tagger) ? tagger : null;
             }
         }
@@ -160,7 +159,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
                 _parcel != null && _parcel.TryGetComponent(out Item parcel)
-                && AssemblyToolCheck.IsItemInActorHands(interactionEvent?.Source, parcel);
+                && HeldItems.IsItemInActorHands(interactionEvent?.Source, parcel);
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {
