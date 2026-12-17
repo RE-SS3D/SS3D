@@ -1,7 +1,4 @@
 using FishNet.Object;
-using SS3D.Data;
-using SS3D.Data.AssetDatabases;
-using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -103,11 +100,20 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetGenericName() => "Dispense" + Menu[_entry].Piece;
 
-            public Sprite GetIcon(InteractionEvent interactionEvent) =>
-                Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);
+            public Sprite GetIcon(InteractionEvent interactionEvent) => DisposalPieceIcons.Get(Menu[_entry].Piece);
 
-            public IReadOnlyList<RadialCategorySegment> GetRadialCategoryPath(InteractionEvent interactionEvent) =>
-                new[] { Menu[_entry].Category };
+            public bool UsesPreviewIcon => true;
+
+            public IReadOnlyList<RadialCategorySegment> GetRadialCategoryPath(InteractionEvent interactionEvent)
+            {
+                // A category shows the piece of the first entry that opens it.
+                RadialCategorySegment category = Menu[_entry].Category;
+                return new[]
+                {
+                    new RadialCategorySegment(category.Id, category.DisplayName, order: category.Order,
+                        preview: DisposalPieceIcons.Get(Menu[_entry].Piece)),
+                };
+            }
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
                 _dispenser != null && InteractionExtensions.RangeCheck(interactionEvent);

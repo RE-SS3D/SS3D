@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace SS3D.Interactions
 {
@@ -14,12 +15,16 @@ namespace SS3D.Interactions
         public readonly string IconId;
         public readonly int Order;
 
-        public RadialCategorySegment(string id, string displayName, string iconId = null, int order = 0)
+        /// <summary>A picture of a thing in the category, drawn in its own colours, in place of the glyph.</summary>
+        public readonly Sprite Preview;
+
+        public RadialCategorySegment(string id, string displayName, string iconId = null, int order = 0, Sprite preview = null)
         {
             Id = id ?? string.Empty;
             DisplayName = string.IsNullOrEmpty(displayName) ? Id : displayName;
             IconId = iconId;
             Order = order;
+            Preview = preview;
         }
 
         public bool IsValid => !string.IsNullOrEmpty(Id);

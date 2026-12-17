@@ -126,6 +126,8 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 ## Pitfalls
 
+- **A menu category with no icon draws as a red X:** a `RadialCategorySegment` with neither an `IconId` nor a `Preview` sprite falls back to the menu's missing-icon sprite (`Denied.png`). Hit 2026-12-16 (disposal pipe dispenser).
+
 - **Server refuses what the client offered (henkhooft/SS3D#192):** the server re-runs `CanInteract` against its own, lagging copy of the body with no margin. `CmdRunInteraction` logs a warning `Server refused <name> … : <reason>` (`InteractionPipeline.ExplainNotViable`: `NoSuchInteraction`, `CannotInteract`, `WrongIntent`, `SourceRefused`); for Drop it adds the LOS miss and the server/client eye delta. Read those numbers before tuning a margin (tech-debt P1.9, plan Decision 13). The client's eye in that RPC is for the log only.
 
 - **Armed CPR labels drift at scaled resolutions:** raw mouse pixels are not UI Toolkit units. Armed/radial surfaces fill the overlay layer and convert via `InputInterface.ScreenToPanel` then into surface-local coordinates. Position chips after layout from their measured size, and keep them inside panel bounds. The terminal font lacks em-dash/arrow glyphs; armed captions use an ASCII separator.
