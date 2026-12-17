@@ -156,8 +156,11 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>The hardest the rope pulls an item, m/s²: well over friction and a brush with a wall, and no shove.</summary>
         public const float ItemPullMaxAcceleration = 60f;
 
-        /// <summary>A floor this much higher than a dragged item's underside, m, is still level with it: tiles are, to the millimetre.</summary>
-        public const float LevelFloorTolerance = 0.01f;
+        /// <summary>
+        /// A floor this much higher than a dragged item's underside, m, is still level with it. Tiles match to the millimetre;
+        /// a floor tile stands 14 to 33 mm above bare plating or lattice, and an item is pulled up onto it.
+        /// </summary>
+        public const float LevelFloorTolerance = 0.035f;
 
         /// <summary>
         /// Whether a floor whose top is at <paramref name="floorTop"/> is one an item with its underside at

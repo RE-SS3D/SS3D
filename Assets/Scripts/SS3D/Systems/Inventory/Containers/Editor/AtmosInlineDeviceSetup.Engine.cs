@@ -3,6 +3,7 @@ using System.Linq;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
@@ -125,6 +126,11 @@ namespace SS3D.Systems.Atmospherics.Editor
                 root.name = JunctionName;
                 root.GetComponent<MeshFilter>().sharedMesh = merger;
                 Object.DestroyImmediate(root.GetComponent<SimpleAdjacencyConnector>());
+                // No torn model fits it, so it never bursts.
+                if (root.TryGetComponent(out PipeRepair repair))
+                    Object.DestroyImmediate(repair);
+                if (root.TryGetComponent(out RupturablePipe rupturable))
+                    Object.DestroyImmediate(rupturable);
                 // A plain pipe has one facing; the junction's says which end takes the heat-exchange pipe.
                 Object.DestroyImmediate(root.GetComponent<SS3D.Systems.Tile.TileMapCreator.CustomGhostTileObjectRotation>());
                 var connector = new SerializedObject(root.AddComponent<HeatExchangeJunctionConnector>());

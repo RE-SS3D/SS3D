@@ -261,6 +261,7 @@ jobs:
       - name: Name the failed tests
         # PR: fails only on a failure that isn't in develop's last nightly (or on no result at all).
         # Nightly and plain dispatches: fails on any failure, as the nightly report expects.
+        # Neither counts a test in Tools/ci/flaky-playmode.txt: it still runs and is reported apart.
         if: always()
         env:
           IS_PR: ${{ steps.pr-head.outputs.sha != '' }}
@@ -273,9 +274,13 @@ jobs:
               ${BASELINE:+--previous-playmode "$BASELINE"} --previous-label "develop's last nightly" --fail-on-new > "$RUNNER_TEMP/names.md"
             verdict=$?
           else
-            python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml > "$RUNNER_TEMP/names.md"
-            verdict=0
-            [[ "$RUN_OUTCOME" == success ]] || verdict=1
+            python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode artifacts/playmode-results.xml \
+              --fail-on-any > "$RUNNER_TEMP/names.md"
+            verdict=$?
+            # Unity can exit non-zero with every test passed (run_playmode_tests.sh warns); that still fails.
+            if [[ "$RUN_OUTCOME" != success ]] && ! grep -q '<test-case[^>]*result="Failed"' artifacts/playmode-results.xml 2>/dev/null; then
+              verdict=1
+            fi
           fi
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/names.md"
           exit "$verdict"
@@ -308,7 +313,7 @@ jobs:
           case "${{ job.status }}" in
             success)
               state=success; description="PlayMode passed"
-              [[ "${{ steps.run.outcome }}" == success ]] || description="No new failures (the rest also fail on develop)" ;;
+              [[ "${{ steps.run.outcome }}" == success ]] || description="No new failures (the rest fail on develop or are quarantined)" ;;
             cancelled) state=error; description="PlayMode cancelled (superseded or stopped)" ;;
             *) state=failure; description="PlayMode failed: see the run's step summary" ;;
           esac

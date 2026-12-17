@@ -4711,11 +4711,19 @@ MonoBehaviour:
     m_Key: examine.canister.near_limit
     m_Metadata:
       m_Items: []
-  - m_Id: 311333673465257984
+  - m_Id: 310969075591520256
+    m_Key: examine.pipe.straining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075612491776
+    m_Key: examine.pipe.ruptured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311422199049461760
     m_Key: action.lift_machine
     m_Metadata:
       m_Items: []
-  - m_Id: 311333673486229504
+  - m_Id: 311422199070433280
     m_Key: action.put_machine_down
     m_Metadata:
       m_Items: []

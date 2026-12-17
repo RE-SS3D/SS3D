@@ -532,7 +532,7 @@ namespace SS3D.Systems.Atmospherics.Canisters
         }
 
         /// <summary>Any flow at all shows at least a wisp; <see cref="FullJetMolesPerSecond"/> and up is full.</summary>
-        private static byte ToLevel(float molesPerSecond)
+        internal static byte ToLevel(float molesPerSecond)
         {
             if (molesPerSecond <= 0.01f)
                 return 0;

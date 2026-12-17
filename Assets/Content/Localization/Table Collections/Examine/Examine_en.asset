@@ -4856,11 +4856,19 @@ MonoBehaviour:
       limit.
     m_Metadata:
       m_Items: []
-  - m_Id: 311333673465257984
+  - m_Id: 310969075591520256
+    m_Localized: It <k=danger>creaks</k> under the pressure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075612491776
+    m_Localized: It has <k=danger>burst open</k>. A welder could close it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311422199049461760
     m_Localized: '{0} picks up the {1}.'
     m_Metadata:
       m_Items: []
-  - m_Id: 311333673486229504
+  - m_Id: 311422199070433280
     m_Localized: '{0} puts the {1} down.'
     m_Metadata:
       m_Items: []

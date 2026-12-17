@@ -162,6 +162,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 BoundLedger()?.HeatNow(pipe, external, -joules);
         }
 
+        /// <summary>Brings <paramref name="network"/>'s gas to a temperature from an External account; an empty one stays as it is.</summary>
+        public void SetKelvin(GasPipeNetworkRecord network, float kelvin, MatterAccount account)
+        {
+            if (_reservoirs.TryGetHeat(PipeReservoirs.Network(network.Id).Index, out float now, out float capacity))
+                AddHeat(network, (kelvin - now) * capacity, account);
+        }
+
         /// <summary>
         /// Pipes are insulated, as on /tg/: a network keeps its own temperature, and only its heat-exchange segments trade heat
         /// with the room or space around them (atmospherics.md §6). What a segment gives a room or takes from it goes cell to
