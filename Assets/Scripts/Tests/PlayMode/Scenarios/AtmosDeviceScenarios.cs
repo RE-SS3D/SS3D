@@ -197,11 +197,11 @@ namespace SS3D.Tests
             Assert.IsTrue(System.Array.TrueForAll(pipes, pipe => pipe.Glow == 0), "cold pipes are dark");
 
             TileCoord tile = Tiles.QueryService.WorldToTile(centre, Atmos.Simulation.MapId);
-            Assert.AreEqual(1, Atmos.DebugFillPipes(tile, AtmosConstants.Nitrogen, 4000f, 1500f));
+            Assert.AreEqual(1, Atmos.PipeFaultSync.DebugFill(tile, AtmosConstants.Nitrogen, 4000f, 1500f));
             yield return WaitFor(() => System.Array.TrueForAll(pipes, pipe => pipe.ShownGlow > HeatGlow.MaxLevel / 4), "the whole run glows", 4f);
             Assert.That(placed[0].GetComponent<MeshRenderer>().sharedMaterial.GetColor("_EmissionColor").r, Is.GreaterThan(0f));
 
-            Assert.IsTrue(Atmos.PipeFaults.Rupture(GasPipeSegmentKey.From(placed[0])));
+            Assert.IsTrue(Atmos.PipeFaultSync.Faults.Rupture(GasPipeSegmentKey.From(placed[0])));
             yield return WaitFor(() => placed[0].GetComponent<RupturablePipe>().IsRuptured, "it bursts", 3f);
             foreach (MeshRenderer end in placed[0].GetComponentsInChildren<MeshRenderer>())
                 Assert.AreNotSame(cold, end.sharedMaterial, $"{end.name} glows");

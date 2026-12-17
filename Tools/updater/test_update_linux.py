@@ -82,7 +82,8 @@ class UpdaterTests(unittest.TestCase):
         self.update()
         self.assertEqual((self.root / "Game/SS3D-Client").read_text(), "new release")
         self.assertEqual((self.root / "Game/Data/StationTemplates/ministation.json").read_text(), "new release")
-        for name in ("Game/Data/StationTemplates/edited.json", "Game/Data/StationTemplates/my station.json",
+        self.assertEqual((self.root / "Game/Data/StationTemplates/edited.json").read_text(), "new release")
+        for name in ("Game/Data/StationTemplates/edited (local copy).json", "Game/Data/StationTemplates/my station.json",
                      "Game/Data/Exports/map.zip", "Game/Data/ServerMeta/permissions.json",
                      "Game/Logs/player.log", "Game/Config/network.json"):
             self.assertEqual((self.root / name).read_text(), "local data", name)
@@ -122,7 +123,26 @@ class UpdaterTests(unittest.TestCase):
     def test_old_download_without_metadata_preserves_map_collisions(self):
         (self.root / ".ss3d-release.json").unlink()
         self.update()
-        self.assertEqual((self.root / "Game/Data/StationTemplates/ministation.json").read_text(), "local data")
+        maps = self.root / "Game/Data/StationTemplates"
+        self.assertEqual((maps / "ministation.json").read_text(), "new release")
+        self.assertEqual((maps / "ministation (local copy).json").read_text(), "local data")
+
+    def test_map_moved_aside_is_reported_and_never_overwrites_an_earlier_copy(self):
+        self.write(self.root, "Game/Data/StationTemplates/edited (local copy).json", "earlier copy")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            updater.update(self.root)
+        maps = self.root / "Game/Data/StationTemplates"
+        self.assertEqual((maps / "edited.json").read_text(), "new release")
+        self.assertEqual((maps / "edited (local copy).json").read_text(), "earlier copy")
+        self.assertEqual((maps / "edited (local copy 2).json").read_text(), "local data")
+        self.assertIn("kept as Game/Data/StationTemplates/edited (local copy 2).json", output.getvalue())
+        self.assertNotIn("ministation", output.getvalue())
+
+    def test_map_that_already_matches_the_new_release_gets_no_copy(self):
+        self.write(self.root, "Game/Data/StationTemplates/edited.json", "new release")
+        self.update()
+        self.assertEqual(list((self.root / "Game/Data").rglob("*local copy*")), [])
 
     def test_network_or_hash_failure_keeps_original(self):
         self.download.side_effect = OSError("Network unavailable")

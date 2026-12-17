@@ -80,7 +80,7 @@ namespace SS3D.Systems.Testing
 
             yield return Wait(() => InstanceFinder.ServerManager.Clients.Values.Any(connection => !connection.IsLocalClient), timeoutSeconds,
                 "overfill_pipe: a remote client");
-            if (SubSystems.Get<AtmosSubSystem>().DebugFillPipes(
+            if (SubSystems.Get<AtmosSubSystem>().PipeFaultSync.DebugFill(
                     new TileCoord(Placed.MapId, Placed.WorldOrigin), AtmosConstants.Nitrogen, FillKpa) == 0)
             {
                 throw new InvalidOperationException("overfill_pipe: the pipe has no line");

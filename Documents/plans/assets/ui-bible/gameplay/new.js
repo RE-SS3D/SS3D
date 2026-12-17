@@ -779,36 +779,39 @@
 
     // ══ HUD ═════════════════════════════════════════════════════════════════
     // The OOC column (comms.md §7, the ooc-column plan; built in game, this is its look). Everything out of character
-    // sits beside one small tab the player can drag anywhere: lines stack from the tab toward the middle of the screen,
-    // show for 8 s and fade; hovering the tab or a line opens the panel (the last 12 lines, faded ones too, and the
-    // filters). Channel colours are the lobby Chat tab's, so a channel looks the same in both.
+    // stacks from one small tab the player can drag anywhere: lines grow from the tab toward the middle of the screen,
+    // show for 8 s and fade; hovering the tab or a line opens the panel, joined to the tab (the last 30 lines, faded ones
+    // too, the write key and the filters). Channel colours are the lobby Chat tab's, so a channel looks the same in both.
     define('ooc-column', () => {
         // tone, icon. PM is an admin's message to one player; AHELP a player's to the admins (admin-tools.md §3).
         const TAG = { OOC: ['ooc', 'chat'], LOOC: ['looc', 'users'], DEAD: ['dead', 'ghost'], ADMIN: ['admin', 'badge'],
             AHELP: ['help', 'megaphone'], PM: ['help', 'send'], SERVER: ['system', 'info'] };
+        // The channel tag and who said it on one line, the words under them (owner, 2026-12-16).
         const line = (tagName, who, words, { extra = '', reply } = {}) => row(`n-ooc n-ooc--${TAG[tagName][0]} ${extra}`,
-            row('n-ooc__tag', ic(TAG[tagName][1]), cap('', tagName)),
-            col('n-grow', who && cap('n-ooc__who', who), txt('n-ooc__words', words),
-                reply && row('n-ooc__reply', ic('send'), txt('', 'Click to reply'))),
+            col('n-grow', row('n-ooc__head', row('n-ooc__tag', ic(TAG[tagName][1]), cap('', tagName)), who && cap('n-ooc__who', who)),
+                txt('n-ooc__words', words), reply && row('n-ooc__reply', ic('send'), txt('', 'Click to reply'))),
             extra.includes('n-ooc--hold') && row('n-x', ic('x')));
         const chip = (tone, icon, text, off) => row(`n-oocchip n-ooc--${tone}${off ? ' is-off' : ''}`, ic(icon), cap('', text));
-        // The panel's options: one chip per channel to show or hide it (ADMIN for admins only), and Always show.
-        const options = ({ admin, off = [], always } = {}) => row('n-ooccol__options',
-            chip('ooc', 'chat', 'OOC', off.includes('OOC')), chip('looc', 'users', 'LOOC', off.includes('LOOC')),
-            chip('dead', 'ghost', 'DEAD', off.includes('DEAD')), admin && chip('admin', 'badge', 'ADMIN', off.includes('ADMIN')),
-            chip('system', 'pause', 'Always show', !always));
         // A key cap, as the armed chip's. F5 opens the compose box on OOC from anywhere (owner, 2026-12-04: F5 is OOC in
-        // the original game). It's said once, in the open panel's last line; the tab carries no key (keep the UI small).
+        // the original game). It's said once, on the open panel's top line; the tab carries no key (keep the UI small).
         const key = text => box('n-key', cap('', text));
-        const hint = () => row('n-ooccol__hint', key('F5'), txt('', 'write in OOC'), key('Tab'), txt('', 'switch channel'));
+        // The open panel's top line: the write key, then one chip per channel to show or hide it (ADMIN for admins
+        // only). "Always show" is a setting only (owner, 2026-12-16).
+        const options = ({ admin, off = [] } = {}) => row('n-ooccol__top', row('n-ooccol__hint', key('F5'), txt('', 'OOC')),
+            row('n-ooccol__options',
+                chip('ooc', 'chat', 'OOC', off.includes('OOC')), chip('looc', 'users', 'LOOC', off.includes('LOOC')),
+                chip('dead', 'ghost', 'DEAD', off.includes('DEAD')), admin && chip('admin', 'badge', 'ADMIN', off.includes('ADMIN'))));
         const tab = (open, float) => col('n-ooctab' + (open ? ' n-ooctab--open' : '') + (float ? ' n-ooctab--float' : ''), ic('chat'), cap('', 'OOC'));
-        // The open panel, top to bottom: the channel chips, the lines, the key hints.
-        // Docked on the right edge at 60 % height (the default; double-click the tab to put it back).
-        const column = ({ open, lines, opts }) => box('n-hud', row('n-ooccol' + (open ? ' n-ooccol--open' : ''),
-            col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && hint()), tab(open)));
+        // The field at the open panel's foot: the channel (a menu of the ones the player can write in), then the text.
+        const compose = () => row('n-ooccompose', row('n-oocchip n-ooccompose__channel n-ooc--ooc', ic('chat'), cap('', 'OOC'), ic('chevron')),
+            box('n-ooccompose__field', txt('', 'Write in OOC')));
+        // The open panel, top to bottom: the top line, the lines, the field; the tab under it, a little apart.
+        // Docked on the right edge at half height (the default; double-click the tab to put it back).
+        const column = ({ open, lines, opts }) => box('n-hud', col('n-ooccol' + (open ? ' n-ooccol--open' : ''),
+            col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && compose()), tab(open)));
         // Dragged to the upper left: the column mirrors (edge on the left) and grows downward, newest by the tab.
-        const floating = ({ open, lines, opts }) => box('n-hud', row('n-ooccol n-ooccol--float n-ooccol--left n-ooccol--top' + (open ? ' n-ooccol--open' : ''),
-            tab(open, true), col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && hint())));
+        const floating = ({ open, lines, opts }) => box('n-hud', col('n-ooccol n-ooccol--float n-ooccol--left n-ooccol--top' + (open ? ' n-ooccol--open' : ''),
+            tab(open, true), col('n-ooccol__body', open && opts, col('n-ooccol__lines', ...lines), open && compose())));
         // The compose box opens over your character, where speech does; Tab or a slash word picks the channel.
         const draft = (tagName, label, words, muted) => box('n-hud n-center', col('n-oocwrap',
             row('n-oocdraft n-ooc--' + (muted ? 'system' : TAG[tagName][0]),
@@ -828,7 +831,7 @@
                 line('LOOC', 'Marcus Voss (henk)', 'how do I open this?'), line('OOC', 'nova', 'wrench the bolts first')] }),
             'The tab is the only part always on screen. A line shows for 8 s, then fades; lines from before you joined stay in the history.'),
             s('open', 'hovered', column({ open: true, lines: history, opts: options({ off: ['DEAD'] }) }),
-                'Hovering the tab or any showing line opens the panel: the channel chips on top, the last 12 lines under them, faded ones too, and the hotkeys on the last line (F5 writes in OOC, Tab switches channel). It stays open 0.3 s after the pointer leaves. Hidden here: dead chat. Server lines and an admin’s message to you are never hidden.'),
+                'Hovering the tab or any showing line opens the panel, just off the tab and flush with the screen’s edge: F5 (write in OOC) and the channel chips on top, the last 30 lines under them, faded ones too, and a field to write in at the foot with its channel (a menu, or Tab). Writing keeps the panel open; Enter sends. Its top edge drags to resize it; double-click it for full height. It stays open 0.3 s after the pointer leaves. Hidden here: dead chat. Server lines and an admin’s message to you are never hidden.'),
             s('pm', 'admin message', column({ lines: [pm('n-ooc--hold'), line('OOC', 'nova', 'wrench the bolts first')] }),
                 'An admin’s message to you plays the bwoink, sits on top and stays until ×. Clicking it opens compose on AHELP, to the admins.'),
             s('kept', 'dismissed, in history', column({ open: true, lines: [history[0], history[1], pm('n-ooc--kept'), history[3], history[4]], opts: options({ off: ['DEAD'] }) }),
@@ -838,7 +841,7 @@
                 'What admins see: a player’s AHELP bwoinks them too. Click to reply opens compose with /pm mira filled in; other admins see a plain copy of each PM.'),
             state('float', 'tab moved', [700, 500], floating({ open: true, lines: [line('OOC', 'nova', 'wrench the bolts first'), dead, history[3], history[1]],
                 opts: options({ admin: true }) }), { world: 'world', at: [260, 150], place: 'fill',
-                note: 'Drag the tab anywhere; it’s saved with your settings. Away from an edge it’s framed on every side. On the left half the column mirrors; on the upper half it grows downward.' }),
+                note: 'Drag the tab anywhere; it’s saved with your settings, and docks to a side edge it comes within 24 px of. Away from an edge it’s framed on every side and the panel lines up with its outer side. On the left half the column mirrors; on the upper half it grows downward.' }),
             s('muted', 'OOC muted', column({ lines: [line('SERVER', null, 'An admin muted OOC.'), line('LOOC', 'Marcus Voss (henk)', 'still here')] }),
                 'Mute OOC mutes OOC only: LOOC, dead chat, admin chat and admin help still work. Admins can still post, to say why.'),
             state('compose', 'typing in OOC', [600, 200], draft('OOC', null, 'thanks, that wor'), { world: 'world',
@@ -916,12 +919,13 @@
 
     // ══ Abilities: the bar and the ghost's jump ═════════════════════════════
     // main-hud.md §8a and observer.md §3 (owner, 2026-12-07: "any kind of ability requires some kind of re-usable
-    // ability bar"). One row of key-bound slots, bottom-centre: directly above the hands + gear strip for the living,
-    // at the strip's own height for a ghost, who has no strip. Hidden when empty. A slot is the strip's 64 px well with
-    // the ability's icon and its key in the corner; active is the active hand's white line. The ghost's jump is its
-    // first ability: the slot opens a non-modal picker above the bar.
-    // Every state's crop reaches the bottom of the frame and is centred on it, so the dock's offsets are the frame's.
-    const abilityCrop = (w, h) => [960 - w / 2, 1080 - h, w, h];
+    // ability bar"). One row of key-bound slots in the top-left corner, for the living and a ghost alike, where /tg/
+    // keeps its action buttons (owner, 2026-12-16: "yes lets move them there"; it was bottom-centre). Hidden when empty.
+    // A slot is a 64 px well with no line (owner, 2026-12-16: "remove the border around the button"), the ability's
+    // icon and its key in the corner. A switch, an item you turn on (internals, magboots, a suit's helmet), is green
+    // while on (owner, 2026-12-16); a panel ability open is a light fill. What an ability opens sits under the bar.
+    // Every state's crop starts at the frame's top-left corner, so the dock's offsets are the frame's.
+    const abilityCrop = (w, h) => [0, 0, w, h];
     // The shipped strip and respawn prompt, as their own cards draw them (copied, so nothing here changes theirs).
     const shippedRoot = (surface, stateId) => JSON.parse(JSON.stringify(window.GP_TREES[surface].find(s => s.id === stateId).roots[0]));
     const abilityState = (id, label, [x, y, w, h], content, { strip, respawn, note } = {}) => {
@@ -930,15 +934,27 @@
         const roots = [strip && shippedRoot('hands-strip', 'items'), respawn && shippedRoot('respawn', 'countdown'), root].filter(Boolean);
         return { id, label, crop: [x, y, w, h], world: 'world', img: null, note, roots };
     };
-    // One slot: the icon, its key, and the ability's name on hover (the strip's hover name).
-    const abilitySlot = (icon, key, name, { on, hover } = {}) => col('n-ability' + (on ? ' is-on' : '') + (hover ? ' is-hover' : ''),
+    // One slot: the icon, its key, and the ability's name under it while pointed at with Shift held (the dock's
+    // is-examine; the strip's hover name, which shows only with Shift too: owner, 2026-12-16). `sw` makes it a
+    // switch, green while `on`; `locked` dims it while the body can't work it (its arms are out).
+    const abilitySlot = (icon, key, name, { on, hover, sw, locked } = {}) => col('n-ability' + (sw ? ' n-ability--switch' : '')
+        + (on ? ' is-on' : '') + (locked ? ' is-locked' : '') + (hover ? ' is-hover' : ''),
         box('n-ability__well', ic(icon, 'n-ability__icon')),
         box('n-ability__key', cap('', key)),
         row('n-ability__tip', box('n-ability__tipchip', cap('', name))));
     const JUMP = 'Jump to a player';
     const abilityBar = opts => row('n-abar', abilitySlot('teleport', 'J', JUMP, opts));
-    // The dock: whatever the active ability opens, then the bar. `living` lifts it over the strip.
-    const dock = (living, ...kids) => box('n-hud', col('n-abar-dock' + (living ? ' n-abar-dock--living' : ''), ...kids));
+    // The living's EVA switches, in the order their gear went on (the bar's grant order): the tank, the magboots, the
+    // suit's helmet. Internals and magboots print their own keys, N and G (the game's AbilitySubSystem.KeyLabel); the
+    // helmet has none and its slot, the third, has no key either (3 is a camera snap).
+    const evaSwitch = (icon, key, name, on, opts) => abilitySlot(icon, key, name + (on ? ' On' : ' Off'), { sw: true, on, ...opts });
+    const evaBar = ({ internals = true, magboots = false, helmet = false, hover, locked } = {}) => row('n-abar',
+        evaSwitch('evaInternals', 'N', 'Internals', internals, { hover, locked }),
+        evaSwitch('evaMagboots', 'G', 'Magboots', magboots, { locked }),
+        evaSwitch('evaHelmet', '', 'Helmet', helmet, { locked }));
+    // The dock: the bar, then whatever its active ability opens, under it. shiftDock is the same with Shift held.
+    const dock = (...kids) => box('n-hud', col('n-abar-dock', ...kids));
+    const shiftDock = (...kids) => box('n-hud', col('n-abar-dock is-examine', ...kids));
 
     // The picker's rows: the admin list's player row (department edge, name, job, status glyph).
     const STATUS = {
@@ -993,36 +1009,38 @@
     ];
 
     define('ability-bar', () => [
-        abilityState('ghost', 'ghost: one slot', abilityCrop(800, 260), dock(false, abilityBar()), { respawn: true,
-            note: 'A ghost has no hands strip, so the bar sits where the strip would, bottom-centre. The respawn prompt (its shipped place) clears it. Key J or a click uses the slot (J, not 1: 1 and 3 snap the camera). With no ability the bar is not drawn at all.' }),
-        abilityState('ghost-hover', 'ghost: hover', abilityCrop(800, 260), dock(false, abilityBar({ hover: true })), { respawn: true,
-            note: 'Hovering names the ability, as a strip slot names its item.' }),
-        abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(800, 660), dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
-            { note: 'Active is the active hand’s white line. What the ability opens sits directly above the bar; here, the ghost-jump picker (its own card has its states).' }),
-        abilityState('living', 'living: above the strip', abilityCrop(800, 260), dock(true, abilityBar()), { strip: true,
-            note: 'The living’s abilities are their gear switches (internals, magboots, suit helmet); a switch the body can’t work is faded. The bar sits 8 px above the hands + gear strip, on its centre line.' }),
-        abilityState('living-active', 'living: active', abilityCrop(800, 260), dock(true, abilityBar({ on: true })), { strip: true,
-            note: 'The same slot active. A living ability’s panel would open above the bar, as the ghost’s picker does.' }),
-        abilityState('empty', 'living: no abilities (hidden)', abilityCrop(800, 260), box('n-hud'), { strip: true,
-            note: 'Hidden when empty (main-hud.md §1 rule 3): no frame, no placeholder slots.' }),
+        abilityState('living', 'living: EVA switches', abilityCrop(420, 140), dock(evaBar()),
+            { note: 'The EVA gear’s switches, each on the bar while its gear is worn, as /tg/ gives the tank, the magboots and the suit their action buttons: internals on (green), magboots and the helmet off. A click or its key flips it: internals and magboots print their own keys (N, G), which the slot’s key backs up.' }),
+        abilityState('living-hover', 'living: hover', abilityCrop(420, 140), dock(evaBar({ hover: true })),
+            { note: 'Pointed at, the slot lights; no name, so the bar stays quiet in the corner.' }),
+        abilityState('living-shift', 'living: hover, Shift held', abilityCrop(420, 140), shiftDock(evaBar({ hover: true })),
+            { note: 'With Shift (examine) held, the slot pointed at names its switch and its state, under it: the same rule as the slots’ and the toggle’s names (owner, 2026-12-16).' }),
+        abilityState('living-locked', 'living: arms out', abilityCrop(420, 140), dock(evaBar({ locked: true })),
+            { note: 'While the body can’t work a switch (its arms are out) the switches dim and a click does nothing, as the old chips did.' }),
+        abilityState('ghost', 'ghost: one slot', abilityCrop(420, 140), dock(abilityBar()),
+            { note: 'A ghost’s bar sits in the same corner. Key J or a click uses the slot (J, not 1: 1 and 3 snap the camera). With no ability the bar is not drawn at all.' }),
+        abilityState('ghost-active', 'ghost: active (picker open)', abilityCrop(420, 640), dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOn() })),
+            { note: 'A panel ability open is a light fill, with no line now. What it opens sits under the bar; here, the ghost-jump picker (its own card has its states).' }),
+        abilityState('empty', 'no abilities (hidden)', abilityCrop(420, 140), box('n-hud'),
+            { note: 'Hidden when empty (main-hud.md §1 rule 3): no frame, no placeholder slots.' }),
     ]);
 
     define('ghost-jump', () => {
-        const crop = abilityCrop(760, 700);
-        const lineCrop = abilityCrop(640, 200);
+        const crop = abilityCrop(420, 700);
+        const lineCrop = abilityCrop(420, 160);
         return [
-            abilityState('list', 'list', crop, dock(false, picker({ groups: groupsRespawnOn() }), abilityBar({ on: true })),
+            abilityState('list', 'list', crop, dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOn() })),
                 { note: 'Respawn on (the default): Alive, Dead and Ghosts. An operative is listed like anyone else, with no tag, so a ghost who respawns carries nothing back. Rows are a snapshot from the server when the picker opens; reopening refreshes it.' }),
-            abilityState('respawn-off', 'respawn off: antagonists', crop, dock(false, picker({ groups: groupsRespawnOff() }), abilityBar({ on: true })),
+            abilityState('respawn-off', 'respawn off: antagonists', crop, dock(abilityBar({ on: true }), picker({ groups: groupsRespawnOff() })),
                 { note: 'Only while the server has respawn off: the Antagonists group comes first and its rows carry the role (observer.md §3, after /tg/’s orbit menu).' }),
-            abilityState('search', 'searching', crop, dock(false, picker({ search: 'pe', groups: [
-                group('Alive', 'heartSolid', roster().alive.slice(1, 3))] }), abilityBar({ on: true })),
+            abilityState('search', 'searching', crop, dock(abilityBar({ on: true }), picker({ search: 'pe', groups: [
+                group('Alive', 'heartSolid', roster().alive.slice(1, 3))] })),
                 { note: 'Name or job, any group; empty groups hide. The field takes keys only once clicked (no autofocus), and Escape first leaves the field, then closes.' }),
-            abilityState('empty', 'nobody yet', abilityCrop(760, 360), dock(false, picker({ empty: true }), abilityBar({ on: true })),
+            abilityState('empty', 'nobody yet', abilityCrop(420, 360), dock(abilityBar({ on: true }), picker({ empty: true })),
                 { note: 'In warmup, or a round with nobody else in it.' }),
-            abilityState('jumped', 'jumped', lineCrop, dock(false, jumpLine(true, 'Jumped to Ada Price'), abilityBar()),
+            abilityState('jumped', 'jumped', lineCrop, dock(abilityBar(), jumpLine(true, 'Jumped to Ada Price')),
                 { note: 'A pick moves the ghost onto them at once and closes the picker; this line shows for about 2 s. The camera is not locked afterwards (that is follow-lock, a later pass).' }),
-            abilityState('gone', 'no longer there', lineCrop, dock(false, jumpLine(false, 'Ada Price is no longer there'), abilityBar()),
+            abilityState('gone', 'no longer there', lineCrop, dock(abilityBar(), jumpLine(false, 'Ada Price is no longer there')),
                 { note: 'The server checks the pick again: a body that despawned since the list was sent is refused, and the ghost stays put. Someone who died since is still jumped to.' }),
         ];
     });
@@ -1703,8 +1721,8 @@
         const root = (surface, id, i = 0) => copy(window.GP_TREES[surface].find(s => s.id === id).roots[i]);
         const busy = frame.find(s => s.id === 'busy');
         frame.unshift({ id: 'full', label: 'full UI', crop: [0, 0, 1920, 1080], world: busy.world, img: null,
-            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar over the hands, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
+            note: 'Everything a busy moment puts up at once, each from its own card at its own place: speech chips over the room, radio cards up the left and an announcement at the top, the OOC column’s new lines on the right edge, the ability bar with the EVA switches in the top-left corner, a notice under the announcement, and the vitals. The OOC column’s tab is docked at half the screen’s height, its lines growing up from it, and the vitals start 25 px under it. Popups (a storage panel, the held item menu, the compose box) and the reticle are left out.',
             roots: [root('speech', 'chips'), copy(busy.roots[0]), root('comms-feed', 'full'), root('ooc-column', 'new'),
-                root('ability-bar', 'living', 1), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
+                root('ability-bar', 'living'), root('hud-notice', 'default'), host(busy.crop, [health(-10), body(WRECKED), internals('empty')])] });
     }
 })();

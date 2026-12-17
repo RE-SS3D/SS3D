@@ -1,4 +1,5 @@
 using FishNet.Broadcast;
+using SS3D.Systems.IdAccess;
 using System;
 
 namespace SS3D.Systems.Comms
@@ -21,5 +22,14 @@ namespace SS3D.Systems.Comms
         /// banner only (no second clip). On a private feed line it plays once as the line appears.
         /// </summary>
         public string SoundId;
+
+        /// <summary>
+        /// A player's announcement: the job on the ID they present, which signs the banner after their name
+        /// (<see cref="AnnouncementSignature"/>). Empty with no ID, and on radio and station messages.
+        /// </summary>
+        public string SenderJob;
+
+        /// <summary>The department of <see cref="SenderJob"/>, which colours it; <see cref="Department.None"/> for none.</summary>
+        public Department SenderDepartment;
     }
 }

@@ -2,6 +2,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -319,13 +320,13 @@ namespace SS3D.Systems.StructuralDamage
         {
             base.OnAwake();
             SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
-            AtmosSubSystem.PipeRuptured += HandlePipeRuptured;
+            PipeFaultSync.PipeRuptured += HandlePipeRuptured;
         }
 
         protected override void OnDestroyed()
         {
             SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
-            AtmosSubSystem.PipeRuptured -= HandlePipeRuptured;
+            PipeFaultSync.PipeRuptured -= HandlePipeRuptured;
             base.OnDestroyed();
 
             _pendingBlasts.Clear();

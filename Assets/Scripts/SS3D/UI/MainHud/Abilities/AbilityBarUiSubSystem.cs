@@ -1,7 +1,6 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Abilities;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
@@ -30,7 +29,6 @@ namespace SS3D.UI.MainHud.Abilities
         private GhostJumpAbility _jump;
         private IInputHandle _menuKeySuppressed;
         private bool _dirty = true;
-        private bool _living;
 
         /// <summary>The bar, once built; for automation.</summary>
         public AbilityBarView View => _view;
@@ -75,9 +73,7 @@ namespace SS3D.UI.MainHud.Abilities
                 Refresh();
             }
 
-            // The living's slots name themselves only while examine (Shift) is held, like the strip's below them (owner,
-            // 2026-12-15); a ghost has no strip and names on hover.
-            _view.ShowNames(!_living || SearchClickInput.IsModifierHeld(_input));
+            _view.ShowNames(SearchClickInput.IsModifierHeld(_input));
             _picker.Tick();
             if (_picker.IsShown && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !_picker.SearchFocused
                 && _picker.EscapeBlurFrame != Time.frameCount)
@@ -113,12 +109,8 @@ namespace SS3D.UI.MainHud.Abilities
             bool visible = slots.IsVisible && !covered;
 
             BindJump(FindJump(slots));
-            _living = !OnAGhost(slots);
             if (visible)
-            {
-                _view.SetLiving(_living);
                 _view.Render(slots, _abilities.KeyLabel);
-            }
 
             _view.SetVisible(visible);
             bool pickerOpen = visible && _jump != null && _jump.IsActive;
@@ -146,12 +138,6 @@ namespace SS3D.UI.MainHud.Abilities
             }
 
             return null;
-        }
-
-        private static bool OnAGhost(AbilitySlotModel slots)
-        {
-            IAbilitySource first = slots.SourceAt(0);
-            return first is Component component && component != null && component.TryGetComponent(out HumanoidGhostController _);
         }
 
         private void BindJump(GhostJumpAbility jump)
@@ -214,7 +200,7 @@ namespace SS3D.UI.MainHud.Abilities
             _view = new AbilityBarView();
             _view.Attach(layer, _catalog);
             _view.SlotClicked += slot => _abilities.Activate(slot);
-            _picker = new GhostJumpPickerView(_view.Above);
+            _picker = new GhostJumpPickerView(_view.Below);
             _picker.Picked += objectId => _jump?.JumpTo(objectId);
             _picker.CloseRequested += () => _jump?.SetPickerOpen(false);
             _dirty = true;

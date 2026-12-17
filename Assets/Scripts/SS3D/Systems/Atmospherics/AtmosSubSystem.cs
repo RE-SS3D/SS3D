@@ -1,6 +1,7 @@
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
@@ -39,6 +40,13 @@ namespace SS3D.Systems.Atmospherics
         private AtmosPipeSimulation _pipeSimulation;
         private HeatGlowPublisher _heatGlow;
         private GasPipeNetworkRegistry _pipeRegistry;
+
+        /// <summary>
+        /// The pipes in trouble, keyed by tile and layer (<see cref="PipeFaultSync.KeyOf"/>), for every client, late joiners
+        /// too. One list instead of state on each pipe: a station has thousands of pipes and a handful of these.
+        /// </summary>
+        private readonly SyncDictionary<Vector3Int, PipeFault> _syncedPipeFaults = new();
+
         private AtmosGasMarkers _gasMarkers;
         private readonly AtmosPortRegistry _portRegistry = new();
         private readonly AtmosAreaPortIndex _areaPortIndex = new();
@@ -59,6 +67,12 @@ namespace SS3D.Systems.Atmospherics
         public AtmosSimulation Simulation => _simulation;
         public AtmosPipeSimulation PipeSimulation => _pipeSimulation;
         public GasPipeNetworkRegistry PipeRegistry => _pipeRegistry;
+
+        /// <summary>Server: the pipes that strain or have burst; null before the simulation starts.</summary>
+        public PipeFaultSync PipeFaultSync { get; private set; }
+
+        /// <summary>The same as every peer sees them. Keys are <see cref="PipeFaultSync.KeyOf"/>.</summary>
+        public IReadOnlyDictionary<Vector3Int, PipeFault> SyncedPipeFaults => _syncedPipeFaults.Collection;
         public AtmosPortRegistry PortRegistry => _portRegistry;
 
         /// <summary>
@@ -105,7 +119,7 @@ namespace SS3D.Systems.Atmospherics
                 readiness.PhaseChanged += HandleReadinessPhaseChanged;
             }
 
-            StartPipeFaultView();
+            PipeFaultView.AddTo(gameObject);
             Channel.Subscribe(HandleChannelTick);
             ListenForIgnition();
             EnsureSystemsViewRegistered();
@@ -119,7 +133,7 @@ namespace SS3D.Systems.Atmospherics
             if (!TryGetComponent<AtmosWindView>(out _))
                 gameObject.AddComponent<AtmosWindView>();
             StartScorchClient();
-            StartPipeFaultView();
+            PipeFaultView.AddTo(gameObject);
 
             // Hosts already get visuals through the server-side AtmosVisualizationBridge above;
             // only pure clients need to build their own atlas from networked chunk patches.
@@ -221,7 +235,7 @@ namespace SS3D.Systems.Atmospherics
                 _pipeObserver,
                 reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
 
-            _pipeFaults = new PipeFaults(_pipeSimulation, tileSubSystem.CurrentMap);
+            PipeFaultSync = new PipeFaultSync(_pipeSimulation, tileSubSystem.CurrentMap, cells, _syncedPipeFaults);
             _heatGlow = new HeatGlowPublisher(_pipeRegistry, tileSubSystem.CurrentMap, gasTypeCount);
 
             // Seed any chunks that were created before the observer registered.
@@ -286,7 +300,8 @@ namespace SS3D.Systems.Atmospherics
             _pipeObserver = null;
             _pipeSimulation = null;
             _heatGlow = null;
-            ResetPipeFaults();
+            PipeFaultSync = null;
+            if (IsServerInitialized && _syncedPipeFaults.Count > 0) _syncedPipeFaults.Clear();
             _pipeRegistry = null;
             _areaPortIndex.Invalidate();
         }
@@ -343,7 +358,7 @@ namespace SS3D.Systems.Atmospherics
                 LedgerSite?.BookOutstanding();
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
-                _pipeFaults?.Tick(AtmosConstants.TickInterval);
+                PipeFaultSync?.Faults.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
                 TickTurfDevices();
                 if (LedgerSite != null) _gasMarkers?.HoldSources(LedgerSite);
@@ -352,7 +367,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             if (audited) MatterAudit.End();
-            PublishPipeFaults();
+            PipeFaultSync?.Publish();
             _heatGlow?.Tick();
 
             using (UploadPerformanceMarker.Auto())

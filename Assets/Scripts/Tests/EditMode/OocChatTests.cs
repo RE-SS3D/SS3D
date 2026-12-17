@@ -175,8 +175,9 @@ namespace EditorTests
         {
             OocColumnModel column = new();
             List<OocColumnModel.Shown> shown = new();
-            List<OocChatMessage> log = Enumerable.Range(1, 20).Select(i => Line(i)).ToList();
-            OocChatMessage fromAdmin = Line(21);
+            int count = OocColumnModel.RecallLines + 2;
+            List<OocChatMessage> log = Enumerable.Range(1, count).Select(i => Line(i)).ToList();
+            OocChatMessage fromAdmin = Line(count + 1);
             fromAdmin.Persistent = true;
             log.Add(fromAdmin);
             Assert.IsTrue(column.Receive(fromAdmin, 0f));
@@ -184,12 +185,12 @@ namespace EditorTests
             column.Collect(100f, recalled: true, log, shown);
             Assert.AreEqual(1 + OocColumnModel.RecallLines, shown.Count);
             Assert.IsTrue(shown[0].Pinned, "the admin's message stays on top");
-            Assert.AreEqual(20 - OocColumnModel.RecallLines + 1, shown[1].Message.Id, "the newest lines, oldest first");
-            Assert.AreEqual(20, shown[shown.Count - 1].Message.Id);
+            Assert.AreEqual(count - OocColumnModel.RecallLines + 1, shown[1].Message.Id, "the newest lines, oldest first");
+            Assert.AreEqual(count, shown[shown.Count - 1].Message.Id);
 
             column.Collect(1000f, recalled: false, log, shown);
             Assert.AreEqual(1, shown.Count, "a persistent line doesn't fade");
-            column.Dismiss(21);
+            column.Dismiss(count + 1);
             column.Collect(1000f, false, log, shown);
             Assert.IsEmpty(shown);
         }

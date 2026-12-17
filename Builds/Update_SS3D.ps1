@@ -103,15 +103,36 @@ function Expand-SS3DRelease([string]$Zip, [string]$Destination, [string]$Tag, [s
     return $root
 }
 
-function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
-    $defaults = @{}
-    $manifest = Join-Path $OldRoot '.ss3d-release.json'
+function Get-SS3DMapHashes([string]$Root) {
+    $hashes = @{}
+    $manifest = Join-Path $Root '.ss3d-release.json'
     if (Test-Path -LiteralPath $manifest) {
         $metadata = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
         foreach ($property in $metadata.defaults.PSObject.Properties) {
-            $defaults[$property.Name] = $property.Value
+            $hashes[$property.Name] = $property.Value
         }
     }
+    return $hashes
+}
+
+function Get-SS3DLocalCopyName([string]$Relative, [string]$OldRoot, [string]$NewRoot) {
+    # A free "<map> (local copy).json" beside the shipped map, unused in both installations.
+    $extension = [IO.Path]::GetExtension($Relative)
+    $stem = $Relative.Substring(0, $Relative.Length - $extension.Length)
+    $number = 1
+    while ($true) {
+        $suffix = if ($number -eq 1) { 'local copy' } else { "local copy $number" }
+        $candidate = "$stem ($suffix)$extension"
+        if (-not (Test-Path -LiteralPath (Join-Path $OldRoot $candidate)) -and
+            -not (Test-Path -LiteralPath (Join-Path $NewRoot $candidate))) { return $candidate }
+        $number++
+    }
+}
+
+# Carries local files into the new release. Outputs Map and Copy (its new name) for each map moved aside.
+function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
+    $defaults = Get-SS3DMapHashes $OldRoot
+    $shipped = Get-SS3DMapHashes $NewRoot
     foreach ($folder in @('Game/Config', 'Game/Data', 'Game/Logs')) {
         $source = Join-Path $OldRoot $folder
         if (-not (Test-Path -LiteralPath $source)) { continue }
@@ -126,6 +147,14 @@ function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
             if ($defaults.ContainsKey($relative) -and
                 (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -eq $defaults[$relative]) {
                 continue
+            }
+            # A bundled name always holds the bundled map; otherwise one local edit would hide
+            # every later version of it. The local map moves aside under its own name.
+            if ($shipped.ContainsKey($relative)) {
+                if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -eq $shipped[$relative]) { continue }
+                $aside = Get-SS3DLocalCopyName $relative $OldRoot $NewRoot
+                [pscustomobject]@{ Map = $relative; Copy = $aside }
+                $relative = $aside
             }
             $target = Join-Path $NewRoot $relative
             New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
@@ -248,7 +277,7 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         }
         @{ tag = $tag; defaults = $defaults } | ConvertTo-Json -Depth 4 |
             Set-Content -LiteralPath (Join-Path $newRoot '.ss3d-release.json') -Encoding UTF8
-        Copy-SS3DLocalData $Root $newRoot
+        $moved = @(Copy-SS3DLocalData $Root $newRoot)
         Assert-SS3DClosed
         $backup = Join-Path $Root ('.ss3d-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         $swapStarted = $true
@@ -256,6 +285,9 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         $complete = $true
         $removed = Remove-SS3DOldBackups (Split-Path $backup -Parent) $backup
         Write-Host "Updated to $tag. Start Game\SS3D.exe as usual."
+        foreach ($map in $moved) {
+            Write-Host "$($map.Map) now has the $tag map. Your own version was kept as $($map.Copy)"
+        }
         Write-Host "Previous installation: $backup"
         if ($removed) { Write-Host "Removed $removed older backup(s); only the previous installation is kept." }
         Write-Host 'To roll back, close SS3D and run Game\SS3D.exe inside that backup folder.'

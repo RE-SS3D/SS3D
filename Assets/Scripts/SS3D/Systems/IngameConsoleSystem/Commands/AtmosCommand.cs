@@ -83,8 +83,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             float kpa = args.Float("kpa");
-            int lines = atmos.DebugFillPipes(coord, GasFromName(args.Text("gas")), kpa,
-                args.Has("kelvin") ? args.Float("kelvin") : null);
+            int lines = atmos.PipeFaultSync?.DebugFill(coord, GasFromName(args.Text("gas")), kpa,
+                args.Has("kelvin") ? args.Float("kelvin") : null) ?? 0;
             return lines > 0
                 ? CommandResult.Success($"Filled {lines} line(s) at {coord.Grid.x},{coord.Grid.y} up to {kpa:F0} kPa")
                 : CommandResult.Error("no pipes on your tile");

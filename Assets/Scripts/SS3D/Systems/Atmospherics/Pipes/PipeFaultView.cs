@@ -19,6 +19,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private AtmosSubSystem _atmos;
         private float _next;
 
+        public static void AddTo(GameObject atmos)
+        {
+            if (!atmos.TryGetComponent(out PipeFaultView _))
+                atmos.AddComponent<PipeFaultView>();
+        }
+
         private void Awake() => _atmos = GetComponent<AtmosSubSystem>();
 
         private void Update()
