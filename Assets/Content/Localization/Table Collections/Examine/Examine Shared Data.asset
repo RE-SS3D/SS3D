@@ -4859,6 +4859,14 @@ MonoBehaviour:
     m_Key: examine.disposal.tagger
     m_Metadata:
       m_Items: []
+  - m_Id: 310969075591520256
+    m_Key: examine.pipe.straining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075612491776
+    m_Key: examine.pipe.ruptured
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

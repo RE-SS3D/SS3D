@@ -20,6 +20,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public float Temperature { get; set; }
         public float Volume { get; set; }
 
+        /// <summary>The glow its heat-exchange pipes were last told (<see cref="HeatGlowPublisher"/>), or null for none yet.</summary>
+        public byte? SentGlow { get; set; }
+
         public GasPipeNetworkRecord(GasPipeNetworkId id, int gasTypeCount)
         {
             Id = id;

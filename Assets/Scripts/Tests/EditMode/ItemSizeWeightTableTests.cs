@@ -154,9 +154,15 @@ namespace EditorTests
         public void PocketsAndToolbelt_TakeOnlySmallAndBelow()
         {
             GameObject torso = AssetDatabase.LoadAssetAtPath<GameObject>(HumanTorsoPath);
-            AttachedContainer pocket = torso.GetComponentsInChildren<AttachedContainer>(true).First(c => c.Type == ContainerType.Pocket);
+            AttachedContainer[] pockets = torso.GetComponentsInChildren<AttachedContainer>(true).Where(c => c.Type == ContainerType.Pocket).ToArray();
+            Assert.AreEqual(2, pockets.Length, "a left and a right pocket, as /tg/'s (inventory-storage.md §2)");
+            foreach (AttachedContainer each in pockets)
+            {
+                Assert.AreEqual(Vector2Int.one, each.Size, "a pocket holds one item, with no panel");
+                Assert.AreEqual(SizeClass.Small, each.MaxSizeClass);
+            }
 
-            Assert.AreEqual(SizeClass.Small, pocket.MaxSizeClass);
+            AttachedContainer pocket = pockets[0];
             Assert.AreEqual(SizeClass.Small, StorageOf(ItemSizeWeightTable.ItemsRoot + "Clothing/Toolbelt.prefab").MaxSizeClass);
 
             // A mask only draws on a tank worn, pocketed or held, so the survival box's two must fit a pocket.

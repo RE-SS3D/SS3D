@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Examine;
 
@@ -7,11 +9,12 @@ namespace EditorTests
     public class CharacterExamineContentBuilderTests
     {
         [Test]
-        public void BuildSlotsReturnsAllFourteenSlotsEmptyForNullInventory()
+        public void BuildSlotsReturnsEverySlotOnceEmptyForNullInventory()
         {
             IReadOnlyList<CharacterExamineSlotContent> slots = CharacterExamineContentBuilder.BuildSlots(null);
 
-            Assert.AreEqual(15, slots.Count);
+            // One entry per slot, worn slots, both pockets and both hands, so a new slot doesn't need this test changed.
+            CollectionAssert.AreEquivalent(Enum.GetValues(typeof(CharacterExamineSlot)), slots.Select(content => content.Slot));
             foreach (CharacterExamineSlotContent content in slots)
             {
                 Assert.IsNull(content.ItemIcon);

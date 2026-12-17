@@ -6,7 +6,7 @@ Use this index when implementing a feature that needs art. Most game-ready asset
 live in [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) but are not yet
 imported into Unity.
 
-**Generated:** 2026-12-16T12:27:01.404524+00:00
+**Generated:** 2026-12-17T20:10:47.679021+00:00
 
 ## When to use
 
@@ -58,10 +58,10 @@ Full list: [`art-available-for-import.json`](art-available-for-import.json)
 
 | Metric | Count |
 |--------|------:|
-| Already imported (in-game + SS3D-Art) | 382 |
-| In-game only | 5641 |
+| Already imported (in-game + SS3D-Art) | 385 |
+| In-game only | 5648 |
 | Available for import | 1914 |
-| Promotional artwork (not game-ready) | 215 |
+| Promotional artwork (not game-ready) | 216 |
 
 Complete data with import status: [`art-asset-index.json`](art-asset-index.json)
 

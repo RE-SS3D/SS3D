@@ -1,10 +1,16 @@
 /*
- * Non-diegetic comms feed — radio stack (left) + all-station banner (top).
- * Visual language matches the Claude Design radio / ALL-STATION mocks.
+ * The comms feed: radio cards middle left, the all-station banner at the top (UI bible #gameplay/comms-feed, ported
+ * 2026-12-16). A radio card (300 px wide) is the HUD's near-black float with the channel's colour on its left edge, header and glyph
+ * (CommsFeedView sets it from the channel asset), the sender's name under the channel in a lighter tone of it. The
+ * banner stands apart: a warm dark plate framed in --ui-warn, its title near-black on an amber band across the top
+ * between chevrons that chase toward it, the line between two amber megaphone badges that glow, a size smaller when
+ * long, signed with the sender's name and job, the job in its department's colour; it flashes three times as it lands. Headers are Disket, the lines Kode. Cards slide in from the left and the banner
+ * drops from the top (UiMotion's ui-enter classes, looked here); both fade out in code.
  */
 
 @import url("../../Tokens/ss3d-tokens.uss");
 @import url("../../Tokens/ss3d-typography.uss");
+@import url("../../Tokens/ui-tokens.uss");
 
 .comms-feed {
     position: absolute;
@@ -15,38 +21,46 @@
     flex-grow: 1;
 }
 
+/* One 340 px column: every card the same width, the newest on top; compact (owner, 2026-12-16). */
 .comms-feed__radio-stack {
     position: absolute;
     left: 16px;
     top: 0;
     bottom: 0;
-    width: 440px;
+    /* A size smaller again, so the stack keeps off the equipment grid (owner, 2026-12-16). */
+    width: 300px;
     flex-direction: column-reverse;
     justify-content: center;
-    align-items: flex-start;
+    align-items: stretch;
 }
 
 .comms-feed__radio-card {
     flex-direction: column;
     align-items: stretch;
-    background-color: rgba(18, 28, 42, 0.72);
+    background-color: var(--ui-float);
     border-left-width: 3px;
-    border-left-color: rgb(95, 134, 179);
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
-    padding: 10px 16px 12px 16px;
-    margin-top: 8px;
-    max-width: 440px;
-    min-width: 280px;
+    border-left-color: var(--ui-line-frame);
+    border-radius: var(--ui-cell-radius);
+    padding: 3px 7px 4px 7px;
+    margin-top: 3px;
+}
+
+.comms-feed__radio-card.ui-enter {
+    opacity: 0;
+    translate: -26px 0;
+}
+
+.comms-feed__radio-card.ui-enter.ui-enter--in {
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.26s, 0.26s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
 }
 
 .comms-feed__radio-top {
     flex-direction: row;
-    justify-content: space-between;
     align-items: center;
-    width: 100%;
     margin: 0;
     padding: 0;
 }
@@ -60,87 +74,230 @@
 }
 
 .comms-feed__radio-icon {
-    width: 28px;
-    height: 28px;
+    width: 21px;
+    height: 21px;
     flex-grow: 0;
     flex-shrink: 0;
-    margin-right: 10px;
+    margin-right: 6px;
     -unity-background-scale-mode: scale-to-fit;
+}
+
+/* The channel over the sender's name. */
+.comms-feed__radio-names {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
 }
 
 .comms-feed__radio-header {
     margin: 0;
     padding: 0;
-    flex-grow: 1;
-    flex-shrink: 1;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    font-size: 16px;
-    letter-spacing: 1px;
-    color: rgb(95, 134, 179);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10.6px;
+    color: var(--ui-text-dim);
     -unity-text-align: middle-left;
     white-space: nowrap;
 }
 
+/* Its colour is the channel's, lightened (CommsFeedView). */
 .comms-feed__radio-sender {
-    margin: 0 0 0 10px;
+    margin: 0;
     padding: 0;
-    flex-grow: 0;
-    flex-shrink: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/SpessmanFontSDF.asset");
-    font-size: 16px;
-    letter-spacing: 1px;
-    color: rgb(170, 185, 200);
-    -unity-text-align: middle-right;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 11.5px;
+    color: var(--ui-text);
+    -unity-text-align: middle-left;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .comms-feed__radio-body {
-    margin-top: 4px;
+    margin: 2px 0 0 0;
     padding: 0;
-    /* Readable dialogue sans — terminal Spessman stays on header/sender only. */
-    -unity-font-definition: url("project://database/Assets/Art/Font/TextMesh%20Pro/Fonts/LiberationSans.ttf");
-    font-size: 26px;
-    color: rgb(255, 255, 255);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 14px;
+    color: var(--ui-text);
     -unity-text-align: middle-left;
     white-space: normal;
 }
 
+/* The all-station banner, a thing apart rather than a bigger card (owner, 2026-12-16: "needs to stand out"): hung from
+   the top edge, a warm dark plate framed in amber, square on top. */
 .comms-feed__announce {
     position: absolute;
     top: 0;
     /* left set in code: panelWidth/2 - width/2 (avoid USS translate:-50% staleness) */
-    min-width: 480px;
-    max-width: 760px;
+    min-width: 640px;
+    max-width: 1000px;
     flex-direction: column;
-    align-items: center;
-    background-color: rgba(48, 36, 22, 0.88);
-    border-top-width: 3px;
-    border-top-color: rgb(230, 173, 83);
+    align-items: stretch;
+    background-color: rgb(30, 23, 10);
+    border-width: 0 2px 2px 2px;
+    border-color: var(--ui-warn);
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
-    padding: 12px 32px 16px 32px;
+    border-bottom-left-radius: var(--ui-panel-radius);
+    border-bottom-right-radius: var(--ui-panel-radius);
+}
+
+.comms-feed__announce.ui-enter {
+    translate: 0 -100%;
+}
+
+.comms-feed__announce.ui-enter.ui-enter--in {
+    translate: 0 0;
+    transition-property: translate;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out-cubic;
+}
+
+/* The frame and band flash pale three times as it lands (owner, 2026-12-16: "flashing details"); the view steps it. */
+.comms-feed__announce--flash {
+    border-color: rgb(255, 242, 204);
+}
+
+.comms-feed__announce--flash .comms-feed__announce-band {
+    background-color: rgb(255, 242, 204);
+}
+
+/* The title, near-black on an amber band across the top. */
+.comms-feed__announce-band {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 5px 16px 4px 16px;
+    background-color: var(--ui-warn);
+}
+
+/* Three chevrons each side point at the title; one a side is lit, stepping inward (the view steps it). */
+.comms-feed__announce-chevrons {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 12px;
+}
+
+.comms-feed__announce-chevrons--right {
+    scale: -1 1;
+}
+
+.comms-feed__announce-chevron {
+    width: 13px;
+    height: 13px;
+    margin-right: 1px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Solid/ChevronRight.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(24, 18, 6);
+    opacity: 0.22;
+}
+
+.comms-feed__announce-chevron--lit {
+    opacity: 1;
 }
 
 .comms-feed__announce-title {
     margin: 0;
     padding: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/OdetoIdleGamingSDF.asset");
-    font-size: 18px;
-    letter-spacing: 2px;
-    color: rgb(240, 196, 125);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 15.5px;
+    letter-spacing: 3px;
+    color: rgb(24, 18, 6);
     -unity-text-align: middle-center;
     white-space: nowrap;
 }
 
+.comms-feed__announce-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px 12px 14px;
+}
+
+.comms-feed__announce-badge {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-warn);
+    border-radius: var(--ui-cell-radius);
+    transition-property: background-color;
+    transition-duration: 0.6s;
+    transition-timing-function: ease-in-out-sine;
+}
+
+/* The megaphones hold still; their squares glow paler and back while the banner shows (owner, 2026-12-16: "not
+   shake, animate the colour"; the view toggles ui-pulse--on on the banner). */
+.comms-feed__announce.ui-pulse--on .comms-feed__announce-badge {
+    background-color: rgb(255, 226, 150);
+}
+
+.comms-feed__announce-badge--right {
+    scale: -1 1;
+}
+
+.comms-feed__announce-badge-icon {
+    width: 30px;
+    height: 30px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/megaphone.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(24, 18, 6);
+}
+
+.comms-feed__announce-main {
+    flex-direction: column;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 16px;
+}
+
 .comms-feed__announce-body {
-    margin-top: 4px;
+    margin: 0;
     padding: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/GurajadaRegularSDF.asset");
-    font-size: 36px;
-    letter-spacing: 1px;
-    color: rgb(255, 255, 255);
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: 19px;
+    color: var(--ui-text);
     -unity-text-align: middle-center;
     white-space: normal;
 }
+
+/* A long line steps down a size so even 256 characters stay a few lines (owner, 2026-12-16: "needs to scale
+   properly", "text can be smaller"): past 70 characters 17 px, past 140 15 px (the view sets the class). */
+.comms-feed__announce--long .comms-feed__announce-body {
+    font-size: 17px;
+}
+
+.comms-feed__announce--longer .comms-feed__announce-body {
+    font-size: 15px;
+}
+
+/* The signature: name · job, the job in its department's colour. */
+.comms-feed__announce-from {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.comms-feed__announce-name,
+.comms-feed__announce-dot,
+.comms-feed__announce-job {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.comms-feed__announce-name { color: var(--ui-text); }
+.comms-feed__announce-dot { color: var(--ui-text-faint); margin: 0 6px; }
+.comms-feed__announce-job { color: var(--ui-text-dim); }
+.comms-feed__announce-job--command { color: var(--ui-dept-command); }
+.comms-feed__announce-job--security { color: var(--ui-dept-security); }
+.comms-feed__announce-job--engineering { color: var(--ui-dept-engineering); }
+.comms-feed__announce-job--medical { color: var(--ui-dept-medical); }
+.comms-feed__announce-job--science { color: var(--ui-dept-science); }
+.comms-feed__announce-job--cargo { color: var(--ui-dept-cargo); }
+.comms-feed__announce-job--service { color: var(--ui-dept-service); }
+.comms-feed__announce-job--civilian { color: var(--ui-dept-civilian); }

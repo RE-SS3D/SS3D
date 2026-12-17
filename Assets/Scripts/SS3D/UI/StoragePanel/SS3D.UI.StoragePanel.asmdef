@@ -9,6 +9,7 @@
         "SS3D.Interactions",
         "SS3D.Systems",
         "SS3D.UI.MachineInterface",
+        "SS3D.UI.Shell",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

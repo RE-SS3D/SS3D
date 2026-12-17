@@ -84,6 +84,8 @@ if ($UseRepoUpdater) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\Builds\Update_SS3D.ps1') -Destination (Join-Path $root 'Update_SS3D.ps1') -Force
     Write-Host 'Using this checkout''s Builds/Update_SS3D.ps1 instead of the shipped one'
 }
+# Updaters that know local copies put the shipped map back under its own name and move an edited one aside.
+$movesMapsAside = [IO.File]::ReadAllText((Join-Path $root 'Update_SS3D.ps1')).Contains('Get-SS3DLocalCopyName')
 $originalPs1 = Get-Hash (Join-Path $root 'Update_SS3D.ps1')
 $originalBat = Get-Hash (Join-Path $root 'Update_SS3D.bat')
 
@@ -112,7 +114,14 @@ $output = Invoke-Updater $root
 Assert ($output -match "Updated to $toTag") "Updater reports the update to $toTag"
 $metadata = Get-Content -LiteralPath (Join-Path $root '.ss3d-release.json') -Raw | ConvertFrom-Json
 Assert ($metadata.tag -eq $toTag) ".ss3d-release.json says $toTag"
-foreach ($name in $seeded) { Assert ((Get-Hash (Join-Path $root $name)) -eq $before[$name]) "Preserves $name" }
+foreach ($name in $seeded) {
+    $kept = $name
+    if ($movesMapsAside -and $name -eq 'Game\Data\Tilemaps\teststation.json') {
+        $kept = 'Game\Data\Tilemaps\teststation (local copy).json'
+        Assert ((Get-Hash (Join-Path $root $name)) -eq (Get-Hash (Join-Path $expected $name))) 'Edited bundled map is the new release copy'
+    }
+    Assert ((Get-Hash (Join-Path $root $kept)) -eq $before[$name]) "Preserves $name as $kept"
+}
 
 # Every shipped file outside the local-data folders must match the new release byte for byte.
 $mismatches = @()

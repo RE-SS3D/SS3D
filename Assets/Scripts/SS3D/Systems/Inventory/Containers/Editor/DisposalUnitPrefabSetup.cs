@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Furniture.Disposal;
@@ -37,6 +36,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string BagExamine = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/TrashBag.asset";
         private const string BagMapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Tools";
         private const string BagContainerChild = "Container";
+        private const string BagModel = BagArt + "TrashBag.fbx";
 
         public static void SetupAll()
         {
@@ -133,14 +133,15 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private static void BuildBag()
         {
-            Mesh mesh = BagMesh();
-            Material material = BagMaterial();
+            Mesh mesh = ImportedItemPrefab.BakeMesh(BagModel, "TrashBagEmpty", BagArt + BagName + "Mesh.asset", false,
+                out _, out Material[] source);
+            Material[] materials = ImportedItemPrefab.PaletteMaterials(source);
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(BagTemplate, BagPath, BagName);
             GameObject root = PrefabUtility.LoadPrefabContents(BagPath);
             try
             {
                 root.name = BagName;
-                ImportedItemPrefab.ReplaceVisual(root, mesh, new[] { material }, "Attachment", BagContainerChild);
+                ImportedItemPrefab.ReplaceVisual(root, mesh, materials, "Attachment", BagContainerChild);
                 if (root.TryGetComponent(out ContainerStartingContents starting))
                 {
                     UnityEngine.Object.DestroyImmediate(starting, true);
@@ -183,91 +184,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
 
             ImportedItemPrefab.Register(reference, BagPath, BagName, BagMapFolder);
-        }
-
-        /// <summary>A stand-in until there is art: a sagging sack, tied at the neck, turned on a lathe.</summary>
-        private static Mesh BagMesh()
-        {
-            const int Sides = 10;
-
-            // Radius and height, bottom to knot, m.
-            (float radius, float height)[] profile =
-            {
-                (0f, 0f), (0.13f, 0.005f), (0.175f, 0.07f), (0.165f, 0.16f), (0.11f, 0.25f), (0.035f, 0.3f),
-                (0.065f, 0.35f), (0f, 0.34f),
-            };
-
-            List<Vector3> vertices = new();
-            List<int> triangles = new();
-            for (int ring = 0; ring < profile.Length - 1; ring++)
-            {
-                for (int side = 0; side < Sides; side++)
-                {
-                    // Own corners per face, for flat shading like the station's other props.
-                    int first = vertices.Count;
-                    vertices.Add(Point(ring, side));
-                    vertices.Add(Point(ring + 1, side));
-                    vertices.Add(Point(ring + 1, side + 1));
-                    vertices.Add(Point(ring, side + 1));
-                    triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
-                }
-            }
-
-            Mesh mesh = new() { name = BagName };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, new Vector2[vertices.Count]);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-
-            string path = BagArt + BagName + "Mesh.asset";
-            EnsureFolder(BagArt.TrimEnd('/'));
-            Mesh existing = DB.LoadAssetAtPath<Mesh>(path);
-            if (existing == null)
-            {
-                DB.CreateAsset(mesh, path);
-                return mesh;
-            }
-
-            EditorUtility.CopySerialized(mesh, existing);
-            return existing;
-
-            Vector3 Point(int ring, int side)
-            {
-                float angle = side % Sides * Mathf.PI * 2f / Sides;
-                // Creased plastic: every other fold sits a little in.
-                float radius = profile[ring].radius * (side % 2 == 0 ? 1f : 0.88f);
-                return new Vector3(Mathf.Cos(angle) * radius, profile[ring].height, Mathf.Sin(angle) * radius);
-            }
-        }
-
-        private static Material BagMaterial()
-        {
-            string path = BagArt + BagName + ".mat";
-            Material material = DB.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                DB.CreateAsset(material, path);
-            }
-
-            material.SetColor("_BaseColor", new Color(0.045f, 0.047f, 0.055f));
-            material.SetFloat("_Smoothness", 0.55f);
-            material.enableInstancing = true;
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (DB.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            string parent = folder.Substring(0, folder.LastIndexOf('/'));
-            EnsureFolder(parent);
-            DB.CreateFolder(parent, folder.Substring(folder.LastIndexOf('/') + 1));
         }
 
         private static T GetOrAdd<T>(GameObject root)

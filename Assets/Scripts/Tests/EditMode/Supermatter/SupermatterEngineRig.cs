@@ -38,7 +38,8 @@ namespace EditorTests.Supermatter
         private readonly AtmosLedgerSite _cells;
         private float _pendingCrystalSeconds;
 
-        internal SupermatterEngineRig(List<GameObject> instantiated, int heatExchangeSegments, float chamberNitrogen, float loopNitrogen)
+        internal SupermatterEngineRig(List<GameObject> instantiated, int heatExchangeSegments, float chamberNitrogen, float loopNitrogen,
+            bool coolInSpace = true)
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(instantiated);
             Turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, ChamberSize, out int mapId);
@@ -65,6 +66,9 @@ namespace EditorTests.Supermatter
             LoopId = loopId;
             Loop = loop;
             Assert.AreEqual(heatExchangeSegments, Loop.HeatExchangeSegments.Count, "the loop is one run");
+            // The same volume, as if the loop were laid with plain pipes or the exchangers were cut off.
+            if (!coolInSpace)
+                Loop.HeatExchangeSegments.Clear();
             Loop.Moles[AtmosConstants.Nitrogen.Value] = loopNitrogen;
             Loop.Temperature = AtmosConstants.StandardTemperature;
             LoopCharge = loopNitrogen;
@@ -95,6 +99,9 @@ namespace EditorTests.Supermatter
         internal float EmitterHoldMeV { get; set; }
 
         internal bool PumpOn { get; set; } = true;
+
+        /// <summary>The vent that returns the loop's gas; off, what the pump takes in stays in the loop.</summary>
+        internal bool ReturnOn { get; set; } = true;
 
         internal bool FilterOn { get; set; } = true;
 
@@ -148,7 +155,7 @@ namespace EditorTests.Supermatter
 
             Pipes.Tick(dt);
 
-            if (PumpOn)
+            if (PumpOn && ReturnOn)
                 VentFromLoop(dt);
 
             // The matter tick's reactions stage: hot waste burns in the line too.

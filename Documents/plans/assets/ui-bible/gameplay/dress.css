@@ -301,7 +301,17 @@
 .gp .comms-subtitle__name.gp-icontext,
 .gp .comms-subtitle__line.gp-icontext { justify-content: center !important; }
 .gp .comms-feed__announce-title { justify-content: center !important; }
-.gp .comms-feed__announce-title .gp-icon { width: 18px; height: 18px; }
+
+/* The radio card's names column and the banner's badges and signature (dress.js commsFeed). */
+.gp .comms-feed__radio-names { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.gp .comms-feed__announce-main { display: flex; flex-direction: column; align-items: center; flex: 1 1 auto; min-width: 0; }
+.gp .comms-feed__announce-badge { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 46px; height: 46px; }
+.gp .comms-feed__announce-badge .gp-icon { width: 30px; height: 30px; }
+.gp .comms-feed__announce-badge--right { transform: scaleX(-1); }
+.gp .comms-feed__announce-from { display: flex; flex-direction: row; align-items: center; column-gap: 6px; margin-top: 4px; }
+.gp .comms-feed__announce-chevrons { display: flex; flex-direction: row; align-items: center; column-gap: 1px; margin: 0 12px; }
+.gp .comms-feed__announce-chevron { width: 13px; height: 13px; }
+.gp .comms-feed__announce-chevrons--right { transform: scaleX(-1); }
 
 .gp [data-name="respawn-prompt-label"] .gp-icon { width: 16px; height: 16px; color: var(--ui-danger); }
 .gp [data-name="respawn-prompt-button"] { column-gap: 5px; }

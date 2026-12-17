@@ -106,6 +106,53 @@ namespace EditorTests
         }
     }
 
+    public class LineOfSightIgnoringTests
+    {
+        [Test]
+        public void HasLineOfSightIgnoring_PassesBothBodiesAndTriggers_ButNotAWallBetween()
+        {
+            Vector3 far = new(600f, 1.6f, 600f);
+            GameObject listener = new("listener");
+            GameObject listenerHead = new("listener head", typeof(BoxCollider));
+            GameObject speaker = new("speaker");
+            GameObject speakerHead = new("speaker head", typeof(BoxCollider));
+            GameObject doorway = new("airlock trigger", typeof(BoxCollider));
+            GameObject wall = new("wall", typeof(BoxCollider));
+            try
+            {
+                listenerHead.transform.SetParent(listener.transform);
+                speakerHead.transform.SetParent(speaker.transform);
+
+                // Both face away: the ray leaves through the back of one head and enters the back of the other.
+                Vector3 from = far;
+                Vector3 to = far + new Vector3(0f, 0f, 6f);
+                listenerHead.transform.position = from + new Vector3(0f, 0f, 0.6f);
+                speakerHead.transform.position = to - new Vector3(0f, 0f, 0.6f);
+                doorway.transform.position = far + new Vector3(0f, 0f, 3f);
+                doorway.transform.localScale = new Vector3(2f, 3f, 2f);
+                doorway.GetComponent<BoxCollider>().isTrigger = true;
+                wall.transform.position = far + new Vector3(50f, 0f, 0f);
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(LineOfSight.HasLineOfSightIgnoring(from, to, ~0, listener.transform, speaker.transform),
+                    "turned backs and an open airlock's volume don't muffle speech");
+                Assert.IsFalse(LineOfSight.HasLineOfSight(from, to, ~0, out _), "the plain test is stopped by them");
+
+                wall.transform.position = far + new Vector3(0f, 0f, 3f);
+                Physics.SyncTransforms();
+                Assert.IsFalse(LineOfSight.HasLineOfSightIgnoring(from, to, ~0, listener.transform, speaker.transform),
+                    "a wall between still does");
+            }
+            finally
+            {
+                Object.DestroyImmediate(listener);
+                Object.DestroyImmediate(speaker);
+                Object.DestroyImmediate(doorway);
+                Object.DestroyImmediate(wall);
+            }
+        }
+    }
+
     public class RangedWeaponProfileTests
     {
         [Test]

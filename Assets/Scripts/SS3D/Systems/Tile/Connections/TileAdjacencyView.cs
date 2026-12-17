@@ -31,6 +31,9 @@ namespace SS3D.Systems.Tile.Connections
             }
         }
 
+        /// <summary>Puts back the mesh and turn of the last connections, after something else drew the object for a while.</summary>
+        public void Refresh() => UpdateMeshAndDirection();
+
         private void EnsureInitialized()
         {
             if (_adjacencyMap != null)
