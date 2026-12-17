@@ -9,8 +9,11 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     public interface IAimedTool
     {
-        /// <summary>The end that points, in the item's own space; it points along the item's forward.</summary>
-        Vector3 MuzzleInItem { get; }
+        /// <summary>
+        /// The end that points, in the item's own space, its forward the way it points. The item also needs a one-handed
+        /// pose in <c>HeldItemPoses</c> that sits it in the hand as a pistol sits, or the aim wrings the wrist.
+        /// </summary>
+        Pose MuzzleInItem { get; }
 
         /// <summary>Owner: the right button started or stopped holding it aimed.</summary>
         void SetAimed(bool aimed);

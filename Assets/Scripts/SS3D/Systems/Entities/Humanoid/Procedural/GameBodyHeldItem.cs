@@ -170,7 +170,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             {
                 _muzzle = new GameObject("Procedural Muzzle").transform;
                 _muzzle.SetParent(itemObject.transform, false);
-                _muzzle.localPosition = tool.MuzzleInItem;
+                Pose muzzle = tool.MuzzleInItem;
+                _muzzle.SetLocalPositionAndRotation(muzzle.position, muzzle.rotation);
             }
 
             if (itemObject.TryGetComponent(out RangedWeaponItemExtension weapon))
