@@ -381,7 +381,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 item.SetHolder(ItemHolder.Transit);
             }
 
-            // A tagged parcel takes the whole load with it, unless a body is in it (/tg/ hasmob).
+            // One flush, one destination: the last parcel put in decides for the whole load, tagged or not. A load with a
+            // body in it follows no tag (/tg/ hasmob).
             DisposalDestination destination = DisposalDestination.Disposals;
             bool wrapped = false;
             foreach (Item item in items)
@@ -389,7 +390,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (item.TryGetComponent(out IDisposalDelivery parcel))
                 {
                     wrapped = true;
-                    if (riders.Count == 0 && parcel.Destination != DisposalDestination.None)
+                    if (riders.Count == 0)
                     {
                         destination = parcel.Destination;
                     }

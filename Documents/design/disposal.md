@@ -72,7 +72,7 @@ Only a wrapped parcel carries a destination, as in /tg/. Loose things go whereve
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
 - **Unwrapping.** Use the parcel in hand; the paper rips off.
 
-A flush takes its whole load where its parcel is tagged for — except a load with a person in it, which follows no tag.
+**One flush is one load with one destination**, as in /tg/: the last parcel put in decides for everything, and an untagged one leaves the load untagged. A load with a person in it follows no tag. To send parcels to different places, flush them one at a time, or feed a delivery chute one every couple of seconds; what goes in within a second and a half of the first leaves with it.
 
 ## 5. Transit
 
