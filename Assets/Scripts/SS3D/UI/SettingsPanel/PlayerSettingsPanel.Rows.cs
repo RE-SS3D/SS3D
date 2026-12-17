@@ -105,7 +105,8 @@ namespace SS3D.UI.SettingsPanel
             VisualElement ui = Group("Interface");
             PercentSlider(ui, "uiScale", "UI scale", Mathf.RoundToInt(PlayerDisplaySettings.MinUiScale * 100f),
                 Mathf.RoundToInt(PlayerDisplaySettings.MaxUiScale * 100f), () => Mathf.RoundToInt(Display.UiScale * 100f),
-                Mathf.RoundToInt(DisplayDefaults.UiScale * 100f), v => _settings.SetUiScale(v / 100f), "Applies as you drag.");
+                Mathf.RoundToInt(DisplayDefaults.UiScale * 100f), v => _settings.SetUiScale(v / 100f), "Applies when you let go.",
+                applyOnRelease: true);
             Segmented(ui, "showFps", "Show FPS counter", OffOn, () => Display.ShowFps ? 1 : 0, DisplayDefaults.ShowFps ? 1 : 0,
                 i => _settings.SetShowFps(i == 1));
             Segmented(ui, "showPing", "Show ping", OffOn, () => Display.ShowPing ? 1 : 0, DisplayDefaults.ShowPing ? 1 : 0,
@@ -255,8 +256,12 @@ namespace SS3D.UI.SettingsPanel
         }
 
         /// <summary>A whole-percent slider with its value beside it; applies on every step of a drag.</summary>
+        /// <param name="applyOnRelease">
+        /// A drag shows its number as it goes and applies once the pointer lets go; a click or a key applies at once. For
+        /// the UI scale, which rescales the panel the slider sits in (owner, 2026-12-16).
+        /// </param>
         private void PercentSlider(VisualElement group, string key, string label, int min, int max, Func<int> current,
-            int defaultValue, Action<int> changed, string note = null, Func<bool> dimmed = null)
+            int defaultValue, Action<int> changed, string note = null, Func<bool> dimmed = null, bool applyOnRelease = false)
         {
             SettingRow row = Row(group, key, label);
             row.Control.AddToClassList("settings-panel__slider-control");
@@ -275,15 +280,38 @@ namespace SS3D.UI.SettingsPanel
                 fill.style.width = Length.Percent((v - min) * 100f / (max - min));
             }
 
+            bool held = false;
+
+            void Apply(int v)
+            {
+                if (v != current()) changed(v);
+            }
+
+            void Release()
+            {
+                if (!held) return;
+                held = false;
+                Apply(slider.value);
+            }
+
             slider.RegisterValueChangedCallback(evt =>
             {
                 Show(evt.newValue);
-                if (evt.newValue != current()) changed(evt.newValue);
+                if (!held) Apply(evt.newValue);
             });
+
+            if (applyOnRelease)
+            {
+                // Trickle-down: the slider's dragger captures the pointer, so the press and release reach it first.
+                slider.RegisterCallback<PointerDownEvent>(_ => held = true, TrickleDown.TrickleDown);
+                slider.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
+                slider.RegisterCallback<PointerCaptureOutEvent>(_ => Release(), TrickleDown.TrickleDown);
+            }
 
             _refreshers.Add(() =>
             {
-                int v = current();
+                // Mid-drag the slider shows where it is, not the setting it hasn't applied yet.
+                int v = held ? slider.value : current();
                 if (slider.value != v) slider.SetValueWithoutNotify(v);
                 Show(v);
                 value.EnableInClassList("settings-panel__slider-value--dim", dimmed?.Invoke() == true);

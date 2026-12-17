@@ -2441,7 +2441,7 @@
                     { key: 'aa', label: 'Anti-aliasing', seg: ['Off', 'FXAA', 'SMAA', 'TAA'] },
                 ]],
                 ['Interface', [
-                    { key: 'uiScale', label: 'UI scale', slider: [75, 150, ' %'], note: () => 'Applies as you drag.' },
+                    { key: 'uiScale', label: 'UI scale', slider: [75, 150, ' %'], note: () => 'Applies when you let go.' },
                     { key: 'showFps', label: 'Show FPS counter', seg: MM_OFF_ON },
                     { key: 'showLog', label: 'Show log indicator', seg: MM_OFF_ON,
                         note: () => 'On-screen error and warning count, for bug reports.' },
