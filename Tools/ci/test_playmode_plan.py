@@ -56,8 +56,8 @@ class PlayModePlanTests(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)
 
-    def plan(self, files, messages=()):
-        return playmode_plan.plan(self.root, files, list(messages), self.costs)
+    def plan(self, files, messages=(), body=None):
+        return playmode_plan.plan(self.root, files, list(messages), self.costs, body)
 
     def test_plain_code_and_content_need_no_playmode(self):
         result = self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    float volume = 1f;"),
@@ -73,14 +73,19 @@ class PlayModePlanTests(unittest.TestCase):
 
     def test_an_explicit_fixture_is_never_selected(self):
         # A filter naming it would run it; VisionShots then hung a planned run until the job timed out.
-        self.assertNotIn("ShotsScenarios", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [Server]")])["fixtures"])
+        self.assertNotIn("ShotsScenarios", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [ServerRpc]")])["fixtures"])
         self.assertNotIn("ShotsScenarios", self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/ShotsScenarios.cs", "+  int x;")])["fixtures"])
 
-    def test_host_and_client_checks_count_as_networked(self):
-        for line in ("+    if (!IsClientStarted) return;", "-    if (!IsClientInitialized) return;",
-                     "+        case SyncListOperation.RemoveAt:", "+    if (IsServerInitialized)", "+    if (!IsOwner) return;"):
+    def test_sync_collection_changes_count_as_networked(self):
+        self.assertEqual("selected", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs",
+                                                   "+        case SyncListOperation.RemoveAt:")])["tier"])
+
+    def test_side_and_ownership_guards_alone_are_not_networked(self):
+        # They are in most gameplay code and sent nearly every PR to the full suite (owner, 2026-12-17).
+        for line in ("+    if (!IsClientStarted) return;", "-    if (!IsClientInitialized) return;", "+    [Server]",
+                     "+    [Client]", "+    if (IsServerInitialized)", "+    if (!IsOwner) return;"):
             with self.subTest(line=line):
-                self.assertEqual("selected", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", line)])["tier"])
+                self.assertEqual("none", self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", line)])["tier"])
 
     def test_comments_tests_and_tools_do_not_count_as_networked(self):
         for entry in (cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    /// Fed by a SyncVar on the server."),
@@ -111,20 +116,67 @@ class PlayModePlanTests(unittest.TestCase):
         self.assertIn("AudioScenarios", new_part["fixtures"], "A new part runs the fixture it belongs to")
         self.assertNotIn("AudioScenarios.Jukebox", new_part["fixtures"])
 
-    def test_core_networking_fishnet_packages_and_the_fixture_base_run_everything(self):
+    def test_core_networking_fishnet_and_packages_run_the_core_and_point_at_the_label(self):
         for name in ("Assets/FishNet/Runtime/Object/Synchronizing/SyncList.cs", "Packages/manifest.json",
                      "Assets/Scripts/SS3D/Networking/ProtocolVersion.cs", "Assets/Scripts/SS3D/Core/Behaviours/NetworkActor.cs",
                      "Assets/Scripts/SS3D/Systems/Session/SessionSubSystem.cs",
                      "Assets/Scripts/Tests/PlayMode/Framework/ScenarioFixture.cs"):
             with self.subTest(name=name):
                 result = self.plan([{"filename": name, "patch": "+x"}])
-                self.assertEqual("full", result["tier"])
-                self.assertEqual([], result["fixtures"])
+                self.assertEqual("selected", result["tier"], "A PR never runs the whole suite on its own")
+                self.assertIn("PlayModePrerequisites", result["fixtures"])
+                self.assertIn("test:multiplayer", result["reasons"][0])
 
-    def test_a_selection_over_the_limit_runs_everything(self):
+    def test_a_rule_selection_over_the_cap_is_cut_to_the_core_and_the_prs_own(self):
         result = self.plan([cs("Assets/Scripts/SS3D/Systems/Doors/Door.cs", "+    [ServerRpc]")])
-        self.assertEqual("full", result["tier"])
-        self.assertIn("over 10 min", result["reasons"][-1])
+        self.assertEqual("selected", result["tier"])
+        self.assertEqual(["PlayModePrerequisites"], result["fixtures"], "SlowScenarios (11 min) is cut")
+        self.assertIn("over the 6-min cap", result["reasons"][-1])
+
+    def test_declared_fixtures_run_instead_of_the_rule(self):
+        body = "# Testing\n- **PlayMode:** `DoorScenarios`, AudioScenarios.Works (doors sync their lock)\n"
+        result = self.plan([cs("Assets/Scripts/SS3D/Systems/Doors/Door.cs", "+    [ServerRpc]")], body=body)
+        self.assertEqual("selected", result["tier"])
+        self.assertEqual(["AudioScenarios", "DoorScenarios"], result["fixtures"])
+        self.assertTrue(playmode_plan.summary(result).startswith("2 fixtures, ~1 min: declared in the PR"))
+
+    def test_declared_none_skips_playmode_even_for_networked_code(self):
+        for line in ("none", "None: it only renames a SyncVar's field", "none \u2014 docs"):
+            with self.subTest(line=line):
+                result = self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [ObserversRpc]")],
+                                   body=f"- **PlayMode:** {line}")
+                self.assertEqual("none", result["tier"])
+                self.assertEqual("Not needed: the PR declares none", playmode_plan.summary(result))
+
+    def test_the_prs_own_fixtures_run_even_when_it_declares_none(self):
+        result = self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/AudioScenarios.cs", "+    int x;")],
+                           body="- **PlayMode:** none")
+        self.assertEqual(["AudioScenarios"], result["fixtures"])
+
+    def test_the_templates_untouched_line_declares_nothing(self):
+        body = "- **PlayMode:** <!-- Fixtures to run, e.g. `LockerScenarios, DragScenarios`, or \"none\" and why. -->\n"
+        self.assertEqual("none", self.plan([], body=body)["tier"])
+        result = self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [ObserversRpc]")], body=body)
+        self.assertIn("PlayModePrerequisites", result["fixtures"], "Nothing declared: the rule chooses")
+        self.assertNotIn("DragScenarios", result["fixtures"], "The comment's example isn't a declaration")
+
+    def test_a_line_naming_no_fixture_declares_nothing(self):
+        body = "- **PlayMode:** CI failed four tests on dd0059148; #1858 fails the same four."
+        result = self.plan([cs("Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs", "+    [ObserversRpc]")], body=body)
+        self.assertIn("AudioScenarios", result["fixtures"], "The rule chooses")
+
+    def test_a_declared_list_over_the_cap_runs_nothing(self):
+        result = self.plan([], body="**PlayMode:** SlowScenarios, DoorScenarios")
+        self.assertEqual("over", result["tier"])
+        self.assertTrue(playmode_plan.summary(result).startswith("Over budget: the declared fixtures take ~11 min"))
+
+    def test_a_declared_name_develop_does_not_have_is_unknown(self):
+        result = self.plan([], body="**PlayMode:** DorScenarios")
+        self.assertEqual("unknown", result["tier"])
+        self.assertIn("DorScenarios", playmode_plan.summary(result))
+        new = self.plan([cs("Assets/Scripts/Tests/PlayMode/Scenarios/NewScenarios.cs", "+    int x;")],
+                        body="**PlayMode:** NewScenarios")
+        self.assertEqual(["NewScenarios"], new["fixtures"], "A fixture the PR adds may be declared")
 
     def test_a_diff_too_large_to_show_counts_as_networked(self):
         self.assertEqual("selected", self.plan([{"filename": "Assets/Scripts/SS3D/Systems/Audio/Jukebox.cs"}])["tier"])
