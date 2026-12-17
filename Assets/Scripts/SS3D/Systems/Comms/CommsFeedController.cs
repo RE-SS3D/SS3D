@@ -33,7 +33,7 @@ namespace SS3D.Systems.Comms
         private InputSubSystem _input;
         private bool _attached;
         private AudioSource _announceSource;
-        private readonly Queue<(string Title, string Body, string FollowUpSoundId)> _pendingAnnouncements = new();
+        private readonly Queue<(string Title, CommsMessage Message)> _pendingAnnouncements = new();
         private bool _announceSequenceRunning;
 
         protected override void OnAwake()
@@ -109,7 +109,7 @@ namespace SS3D.Systems.Comms
                 || (channel != null && channel.Kind == CommsChannelKind.Announcement))
             {
                 string title = channel != null ? channel.ResolveAnnouncementTitle() : "ALL-STATION";
-                EnqueueAnnouncement(title, message.Text, message.SoundId);
+                EnqueueAnnouncement(title, message);
                 return;
             }
 
@@ -129,9 +129,9 @@ namespace SS3D.Systems.Comms
         /// <summary>A station cue plays at once on the announcement source, with no banner.</summary>
         private void HandleStationCue(string soundId) => PlayAnnounceCue(soundId);
 
-        private void EnqueueAnnouncement(string title, string body, string followUpSoundId)
+        private void EnqueueAnnouncement(string title, CommsMessage message)
         {
-            _pendingAnnouncements.Enqueue((title, body ?? string.Empty, followUpSoundId ?? string.Empty));
+            _pendingAnnouncements.Enqueue((title, message));
             if (!_announceSequenceRunning)
             {
                 StartCoroutine(PlayAnnouncementSequence());
@@ -144,7 +144,8 @@ namespace SS3D.Systems.Comms
 
             while (_pendingAnnouncements.Count > 0)
             {
-                (string title, string body, string followUpSoundId) = _pendingAnnouncements.Dequeue();
+                (string title, CommsMessage message) = _pendingAnnouncements.Dequeue();
+                string followUpSoundId = message.SoundId ?? string.Empty;
 
                 float delay = PlayAnnounceCue(CommsAudioTrackIds.StationAnnounce);
                 if (delay > 0f)
@@ -161,7 +162,8 @@ namespace SS3D.Systems.Comms
 
                 if (_view != null)
                 {
-                    _view.ShowAnnouncement(title, body);
+                    _view.ShowAnnouncement(title, message.Text, AnnouncementSignature.SignerOf(message), message.SenderJob,
+                        message.SenderDepartment);
                 }
             }
 

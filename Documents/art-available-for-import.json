@@ -7492,6 +7492,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/SupermaterCrystal.blend"
     },
     {
+      "name": "TeslaGroundRod.blend",
+      "stem": "teslagroundrod",
+      "extension": "blend",
+      "category": "Models/Furniture/Machines/Engineering",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend"
+    },
+    {
       "name": "ThermalElectricGenerator.blend",
       "stem": "thermalelectricgenerator",
       "extension": "blend",

@@ -74,7 +74,9 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public static void ServerDelete(Item item)
         {
-            if (item == null || item.Deleting)
+            // In no scene, Unity is destroying it already: a quit or Play Mode exit drops the DontDestroyOnLoad scene
+            // the station hangs in before its holder's OnStopServer runs, and FishNet refuses a Despawn then.
+            if (item == null || item.Deleting || !item.IsSceneInstance)
             {
                 return;
             }

@@ -10,6 +10,10 @@ $script:downloadFails = $false
 $script:failMove = $false
 $script:downloads = 0
 $script:startDuringDownload = $false
+$script:lockedMoves = 0
+$script:restoreFails = $false
+$script:folderPrograms = @()
+$MoveRetrySeconds = 1
 
 function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
@@ -18,6 +22,13 @@ function Write-Fixture([string]$Root, [string]$Name, [string]$Value) {
     $path = Join-Path $Root $Name
     New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
     [IO.File]::WriteAllText($path, $Value)
+}
+$script:lockedName = 'Game'
+function Get-Staging([string]$Root) {
+    return Get-ChildItem -LiteralPath $Root -Directory -Force -Filter '.ss3d-update-*'
+}
+function Get-GameFiles([string]$Root) {
+    return (Get-ChildItem -LiteralPath (Join-Path $Root 'Game') -Recurse -Force | ForEach-Object { $_.FullName } | Sort-Object) -join '|'
 }
 function Read-Fixture([string]$Root, [string]$Name) {
     return [IO.File]::ReadAllText((Join-Path $Root $Name))
@@ -29,9 +40,16 @@ function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
     }
     throw "Expected a failure matching $Pattern"
 }
+function Write-Host {
+    param($Object, $ForegroundColor)
+    $script:output += "$Object`n"
+    Microsoft.PowerShell.Utility\Write-Host $Object
+}
+$script:output = ''
 function Get-Process {
     param($Name, $Id, $ErrorAction)
     if ($Id) { return $script:gameProcess }
+    if (-not $Name) { return $script:folderPrograms }
     if ($script:running) { return 'fake SS3D process' }
 }
 $script:gameProcess = $null
@@ -44,13 +62,19 @@ function Invoke-WebRequest {
     Copy-Item -LiteralPath $script:zip -Destination $OutFile
     if ($script:startDuringDownload) { $script:running = $true }
 }
-function Move-Item {
-    param($LiteralPath, $Destination)
+$realMove = ${function:Move-SS3DPath}
+function Move-SS3DPath([string]$LiteralPath, [string]$Destination) {
     if ($script:failMove -and $LiteralPath -like '*.ss3d-update-*README.txt') {
         $script:failMove = $false
         throw 'Simulated disk failure'
     }
-    Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+    if ($script:restoreFails -and $LiteralPath -like '*.ss3d-backups*Game') { throw 'Simulated restore failure' }
+    # What Windows reports while another program has something inside the folder open.
+    if ($script:lockedMoves -gt 0 -and (Split-Path $LiteralPath -Leaf) -eq $script:lockedName) {
+        $script:lockedMoves--
+        throw (New-Object IO.IOException "Access to the path '$LiteralPath' is denied.", 0x80070005)
+    }
+    & $realMove $LiteralPath $Destination
 }
 
 try {
@@ -59,7 +83,7 @@ try {
     foreach ($name in @('Game/SS3D.exe', 'Game/UnityPlayer.dll', 'Game/SS3D_Data/globalgamemanagers',
         'Game/Config/permissions.txt', 'Game/Config/network.json', 'README.txt', 'TESTERS.md', 'Update_SS3D.ps1',
         'Game/Data/StationTemplates/ministation.json',
-        'Game/Data/StationTemplates/edited.json')) { Write-Fixture $new $name 'new release' }
+        'Game/Data/StationTemplates/edited.json', 'Game/Data/StationTemplates/matching.json')) { Write-Fixture $new $name 'new release' }
     $script:zip = Join-Path $testRoot 'release.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, $script:zip)
     $digest = 'sha256:' + (Get-FileHash $script:zip -Algorithm SHA256).Hash
@@ -89,6 +113,8 @@ try {
         'Update_SS3D.ps1', 'Update_SS3D.bat', 'Game/Data/StationTemplates/ministation.json', 'Game/Data/StationTemplates/edited.json',
         'Game/Data/StationTemplates/my station.json', 'Game/Data/Exports/map.zip', 'Game/Data/ServerMeta/permissions.json',
         'Game/Logs/player.log', 'Game/Config/network.json')) { Write-Fixture $install $name 'local data' }
+    Write-Fixture $install 'Game/Data/StationTemplates/edited (local copy).json' 'earlier copy'
+    Write-Fixture $install 'Game/Data/StationTemplates/matching.json' 'new release'
     $hash = (Get-FileHash (Join-Path $install 'Game/Data/StationTemplates/ministation.json')).Hash
     @{ tag = 'v0.2.0'; defaults = @{ 'Game/Data/StationTemplates/ministation.json' = $hash
         'Game/Data/StationTemplates/edited.json' = 'original default hash' } } | ConvertTo-Json -Depth 4 |
@@ -127,12 +153,67 @@ try {
     Assert ((Read-Fixture $install 'README.txt') -eq 'local data') 'Swap failure restores launch files'
     Assert ((Read-Fixture $install 'Start_SS3D_Host.bat') -eq 'local data') 'Swap failure restores retired launch scripts'
     Assert ((Get-Content (Join-Path $install '.ss3d-release.json') -Raw | ConvertFrom-Json).tag -eq 'v0.2.0') 'Swap failure restores version'
+    Assert (@(Get-Staging $install).Count -eq 0) 'Restored swap failure removes its staging folder'
+    Assert (@(Get-ChildItem (Join-Path $install '.ss3d-backups') -Directory).Count -eq 0) 'Restored swap failure removes its empty backup'
+
+    # Playtest report: "Access to the path '...\Game' is denied" while another program was using the folder.
+    $script:lockedMoves = 1000
+    $script:folderPrograms = @(
+        [pscustomobject]@{ ProcessName = 'UnityCrashHandler64'; Path = (Join-Path $install 'Game/UnityCrashHandler64.exe') },
+        [pscustomobject]@{ ProcessName = 'Unrelated'; Path = (Join-Path $testRoot 'Unrelated.exe') },
+        [pscustomobject]@{ ProcessName = 'Protected'; Path = $null })
+    Expect-Failure { Update-SS3D $install } "'Game'.*Still running from it: UnityCrashHandler64\..*File Explorer.*is denied.*has not been changed"
+    $script:folderPrograms = @()
+    Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'Locked folder leaves the game intact'
+    Assert ((Read-Fixture $install 'Start_SS3D_Host.bat') -eq 'local data') 'Locked folder restores retired launch scripts'
+    Assert (@(Get-Staging $install).Count -eq 0) 'Locked folder leaves no staging folder'
+    $script:lockedMoves = 0
+    if ($env:OS -eq 'Windows_NT') {
+        # The real thing: Windows itself refuses to move Game while a file inside it is open. The file
+        # is the last one, so a file-by-file move would have taken the rest away already.
+        Write-Fixture $install 'Game/zz/last.txt' 'local data'
+        $gameFiles = Get-GameFiles $install
+        $open = [IO.File]::Open((Join-Path $install 'Game/zz/last.txt'), 'Open', 'Read', 'Read')
+        try { Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed" } finally { $open.Dispose() }
+        Assert ((Get-GameFiles $install) -ceq $gameFiles) 'Open game file leaves every game file in place'
+        Assert (@(Get-Staging $install).Count -eq 0) 'Open game file leaves no staging folder'
+        # A program that merely has Game as its working folder, like a terminal opened there.
+        $worker = Start-Process -FilePath "$env:SystemRoot\System32\ping.exe" -ArgumentList '-n 60 127.0.0.1' `
+            -WorkingDirectory (Join-Path $install 'Game') -WindowStyle Hidden -PassThru
+        try {
+            Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed"
+        } finally {
+            $worker.Kill()
+            $worker.WaitForExit()
+        }
+        Assert ((Get-GameFiles $install) -ceq $gameFiles) 'A program working in Game leaves every game file in place'
+    }
+    # Restoring fails as well: everything needed for manual recovery stays.
+    $stuck = Join-Path $testRoot 'stuck'
+    Write-Fixture $stuck 'Game/SS3D.exe' 'local data'
+    Write-Fixture $stuck 'Start_SS3D_Host.bat' 'local data'
+    $script:lockedMoves = 1000
+    $script:lockedName = 'README.txt'
+    Write-Fixture $stuck 'README.txt' 'local data'
+    $script:restoreFails = $true
+    Expect-Failure { Update-SS3D $stuck } "Simulated restore failure.*could not be put back.*move everything in '.*ss3d-backups.*' back into"
+    $script:restoreFails = $false
+    $script:lockedName = 'Game'
+    Assert (@(Get-Staging $stuck).Count -eq 1) 'Failed restore keeps staging'
+    Assert (@(Get-ChildItem (Join-Path $stuck '.ss3d-backups') -Recurse -File -Filter 'SS3D.exe').Count -eq 1) 'Failed restore keeps the old game in the backup'
+    # A brief lock only delays the update, which also clears staging left by earlier updaters.
+    $script:lockedMoves = 1
+    Write-Fixture $install '.ss3d-update-0123abcd/release.zip' 'left by an earlier failure'
+    Write-Fixture $install '.ss3d-update-notes/mine.txt' 'local data'
 
     foreach ($old in @('20260101-000000-aaaaaaaa', '20260201-000000-bbbbbbbb')) {
         Write-Fixture (Join-Path $install ".ss3d-backups/$old") 'Game/SS3D.exe' 'older install'
     }
     Update-SS3D $install
+    Assert ($script:lockedMoves -eq 0 -and $script:output.Contains("Waiting for another program to stop using 'Game'")) 'Retries a briefly locked folder'
     Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'new release') 'Installs game'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install '.ss3d-update-0123abcd'))) 'Removes staging left by an earlier failure'
+    Assert ((Read-Fixture $install '.ss3d-update-notes/mine.txt') -eq 'local data') 'Leaves folders the updater did not make'
     Assert ((Read-Fixture $install 'Update_SS3D.ps1') -eq 'new release') 'Updater script replaces itself'
     Assert ((Read-Fixture $install 'Update_SS3D.bat') -eq 'local data') 'Running batch launcher is left alone'
     foreach ($name in @('Start_SS3D_Host.bat', 'Start_SS3D_Client.bat')) {
@@ -140,7 +221,12 @@ try {
     }
     Assert (@(Get-ChildItem (Join-Path $install '.ss3d-backups') -Directory).Count -eq 1) 'Only the previous installation is kept'
     Assert ((Read-Fixture $install 'Game/Data/StationTemplates/ministation.json') -eq 'new release') 'Refreshes unchanged shipped map'
-    foreach ($name in @('Game/Data/StationTemplates/edited.json', 'Game/Data/StationTemplates/my station.json',
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/edited.json') -eq 'new release') 'Edited shipped map gets the new release under its own name'
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/edited (local copy).json') -eq 'earlier copy') 'Never overwrites an earlier local copy'
+    Assert ($script:output.Contains('kept as Game/Data/StationTemplates/edited (local copy 2).json')) 'Reports the map moved aside'
+    Assert (-not $script:output.Contains('matching.json')) 'A map that already matches the release is not reported'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/StationTemplates/matching (local copy).json'))) 'A map that already matches the release gets no copy'
+    foreach ($name in @('Game/Data/StationTemplates/edited (local copy 2).json', 'Game/Data/StationTemplates/my station.json',
         'Game/Data/Exports/map.zip', 'Game/Data/ServerMeta/permissions.json', 'Game/Logs/player.log', 'Game/Config/network.json')) {
         Assert ((Read-Fixture $install $name) -eq 'local data') "Preserves $name"
     }
@@ -159,12 +245,13 @@ try {
     Update-SS3D $install
     Assert ($script:downloads -eq $count) 'Does not downgrade a newer installation'
 
-    # Older downloads lack a manifest: conservatively keep every local map.
+    # Older downloads lack a manifest: conservatively keep a copy of every colliding local map.
     $legacy = Join-Path $testRoot 'legacy'
     Write-Fixture $legacy 'Game/SS3D.exe' 'old'
     Write-Fixture $legacy 'Game/Data/StationTemplates/ministation.json' 'my edited ministation'
     Update-SS3D $legacy
-    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation.json') -eq 'my edited ministation') 'Legacy map collision is preserved'
+    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation.json') -eq 'new release') 'Legacy install gets the shipped map'
+    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation (local copy).json') -eq 'my edited ministation') 'Legacy map collision is preserved'
 
     # MAX_PATH (playtest report: "Could not find a part of the path" from a deep Downloads folder).
     # Boundaries: a file path may be 259 characters, a folder path 247.
@@ -210,5 +297,5 @@ try {
     $script:gameProcess.Exited = $false
     Expect-Failure { Wait-SS3DExit 4242 1 } 'did not close'
     $script:gameProcess = $null
-    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
+    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, locked folder retry/advice, staging cleanup, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
 } finally { Remove-Item -LiteralPath $testRoot -Recurse -Force }

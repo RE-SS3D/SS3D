@@ -14,10 +14,10 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Systems/Furniture/Disposal/DisposalPipeRouting.cs` — the piece kinds, which ways each is open and where it sends a load, as plain C#
 - `Tile/Connections/DisposalPipeAdjacencyConnector.cs` — a placed piece: kind, ends, sort filter, mesh; how a segment shapes itself; saved setup `disposal.pipe`
 - `Disposal/DisposalSubSystem.cs` — capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
-- `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, replicated state; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
+- `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, power (unpowered: no pump, dark window and lamps), replicated state; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
 - `Furniture/DisposalOutlet.cs` — buzz, then throws arrivals out; multitool throw setting (`disposal.outlet`)
 - `Disposal/Parcel.cs`, `PackageWrapper.cs`, `DestinationTagger.cs`, `DisposalDestination.cs` — wrapping and tags; `WrappableBox.cs` marks the only storage the wrapper takes
-- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
+- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md))
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
@@ -45,8 +45,10 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **A junction drawn wrong still routes right:** its mesh is fixed and only the root turns (`UpdateMeshAndDirection` knows which way each prefab's marking is drawn, and the recipe turns the arrow child to match). Check a new mesh by rendering it.
 - **Nothing flows after a map load:** a trunk is either the `DisposalTrunk` piece, facing its run, or a segment under an `IDisposalElement` with at most one side joined. Building in a round takes the piece, or a map-placed segment that ends there. `DisposalUnit.Update` also waits for `DisposalSubSystem.IsReady`; the subsystem lives on `NetworkSystemsHub` (spawned Online), not Game.unity.
 - **Examine reads wrong for a remote player:** examine lines are built on each client, so whatever they read (a parcel's tag, a tagger's and an outlet's setting) needs a `SyncVar`.
-- **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
-- **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
+- **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (the movement step, its controller, `Ragdoll`, station bounds, wind, breathing).
+- **Never write a stowed body's root from a subsystem:** the movement step is its one writer (TECH_DEBT §1.40). The owner and the server each take `IBodyStow.Position` in their own step; watchers take the server's root from the body timeline; a lying rider's hips are moved by `StowRegistry.Carry`.
+- **A late joiner sees a rider's worn or held items floating:** items can be placed after the stow is heard, so `StowRegistry.Refresh` hides newcomers every frame.
+- **A rider stays in the pipes for good:** anything holding a load must let it out when it goes: the unit in `OnStopServer`, the outlet in `OnStopServer`.
 - **Items visible mid-pipe:** an item in a pipe has the `Transit` holder, which hides it on every peer, late joiners included. Visible travel through glass sections is later work.
 - **A welded pipe doesn't join its neighbour:** a pipe built in a round keeps exactly the ends its piece had (`fixedShape` in `disposal.pipe`), unlike a map-placed segment.
 - **A machine can't be clicked or pulled:** the cursor picks the nearest `Selectable`, and interactions are read from that object alone. A prefab copied from another model may carry one on a child, which then hides everything on the root; remove it in the recipe.
@@ -62,7 +64,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 
 ## Tests
 
-- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, locks), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling); `AdjacencyEngineTests` covers bulk placing.
+- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling); `AdjacencyEngineTests` covers bulk placing.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
 - Not covered: wrapping, tagging, unwrapping, sorting a live load, the tagger window, the outlet's throw setting, the delivery chute, building, cutting and breaking, the dispenser, the trash bag's gathering.

@@ -506,7 +506,9 @@ namespace SS3D.Systems.Furniture.Disposal
         public bool ServerTryTakeIn(GameObject body)
         {
             // Open while a flush starts too: whatever is inside when it leaves goes with it (/tg/).
-            if (!IsServerInitialized || body == null || !SubSystems.TryGet(out DisposalSubSystem disposal))
+            // Refused before anything is done to it: a body stowed already keeps its seat and its drag.
+            if (!IsServerInitialized || body == null || StowRegistry.IsStowed(body)
+                || !SubSystems.TryGet(out DisposalSubSystem disposal))
             {
                 return false;
             }

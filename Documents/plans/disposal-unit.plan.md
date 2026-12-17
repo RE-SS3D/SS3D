@@ -107,7 +107,7 @@ All answered by the owner on 2026-12-16.
 | 19 | Three lamps: status (amber, green, dark), contents, handle | tg | `bin.dm` `update_overlays` |
 | 20 | The status lamp blinks while pressurizing (Q4) | taste | `vision.md` §3 |
 | 21 | Lamps sit on top of the unit, status lamp largest, so every camera side reads them | adaptation | `vision.md` §3; `bin.dm` `update_overlays` |
-| 22 | The lids play on insert, eject and flush | tg | `bin.dm` `flushAnimation` |
+| 22 | The lids play for a flush only; putting something in or out is a rustle | taste | owner, 2026-12-16 |
 | 23 | With no pipe, a flush tosses the contents in random directions | tg | `holder.dm` `start`; `bin.dm` `expel`; `eject.dm` `pipe_eject` |
 | 24 | With a pipe but no reachable outlet, contents go to the nearest open end and are thrown out there; pipes here have no direction, so \"nearest\" stands for /tg/'s \"follow the pipe\" | adaptation | `pipe.dm` `expel`; owner, 2026-12-16 |
 | 25 | One capsule per item, each to its own tag; one flush sound | SS3D | `disposal.md` §4, §5 |
@@ -126,7 +126,12 @@ All answered by the owner on 2026-12-16.
 | 38 | Riders carry no tag and go to the main outlet, or the open end | tg | `holder.dm` |
 | 39 | A thrown item drops in 3 times in 4, else bounces off | tg | `bin.dm` `hitby` |
 | 40 | No struggling free of a pipe: nothing stops in one here | adaptation | `holder.dm` `container_resist_act` |
-| 41 | The missing /tg/ sounds (outlet buzzer, hiss, clang) use project sounds until the owner allows the download | taste | `outlet.dm`, `holder.dm` |
+| 41 | The outlet's buzz and hiss and the pipe clang are /tg/'s own sounds | tg | `outlet.dm`, `holder.dm`; owner, 2026-12-16 |
+| 42 | A pulled handle flushes 3.5 s after the unit is ready, and can be lifted in that time | SS3D | owner, 2026-12-16; /tg/ takes up to one machine tick |
+| 43 | Loads and riders travel about 20 tiles a second | tg | `holder.dm`; owner, 2026-12-16 |
+| 44 | Without power the pump stops, the window and status lamps go dark; a pulled handle and the self-flush still work | tg | `bin.dm` `process`, `update_overlays`; review of RE-SS3D/SS3D#1863 |
+| 45 | A stow is a reason the movement step reads; nothing outside the step writes a stowed body's root or walking controller | SS3D | `body-network.md`, TECH_DEBT §1.40; same review |
+| 46 | An outlet removed with a load waiting throws it out at once | SS3D | as a unit does with its riders; same review |
 
 ## 6. Phases
 
@@ -168,7 +173,7 @@ Trailers: `Protocol-Bump: yes` on the commit that adds the network behaviours; `
 
 ## Implementation notes (2026-12-16)
 
-- **`mppm:disposal-unit` passes** (2026-12-16): the remote client inserts, ejects through the window, climbs in and rides to the far end. Still unchecked: a late joiner (no step), the line, lamps and examine as the client sees them, and the lamps in a dark room.
+- **`mppm:disposal-unit` passed** (2026-12-16, before the handle countdown and pipe speed changed): the remote client inserts, ejects through the window, climbs in and rides to the far end. Still unchecked: a late joiner (no step), the line, lamps and examine as the client sees them, and the lamps in a dark room.
 - **PlayMode covers less than the todo listed:** tagged routing stays with the EditMode pipe tests, and the refusal lines have no case that current content reaches (no locked unit, nothing too big).
 - **A thrown item enters on the frame after it reaches the mouth:** a container can't take an item inside a physics callback.
-- **Art is a stand-in:** the Trash Bag is a generated mesh. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.
+- **The Trash Bag is the art's model**, showing its empty shape; the model's fuller shapes are not used yet. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.

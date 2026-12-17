@@ -55,7 +55,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 string name = "AtmosPipesSurface" + paint.Name;
                 Shapes shapes = PaintShapes(baseShapes, paint, PaintFolder + name + "Meshes.asset");
                 string path = PaintFolder + name + ".prefab";
-                BuildPrefab(name, path, shapes);
+                BuildPrefab(name, path, shapes, PaintMesh(PipeRuptureSetup.Stub(basePrefab), paint, PaintFolder + name + "Meshes.asset"));
 
                 TileObjectSo tile = AtmosInlineDeviceSetup.RegisterTileObject(name, path, TileLayer.PipeSurface, FamilyFolder);
                 tile.genericType = baseTile.genericType;
@@ -64,6 +64,23 @@ namespace SS3D.Systems.Atmospherics.Editor
                 tile.height = baseTile.height;
                 tile.placementYOffset = baseTile.placementYOffset;
                 EditorUtility.SetDirty(tile);
+            }
+
+            DB.SaveAssets();
+        }
+
+        /// <summary>
+        /// Gives each painted pipe its torn stub in its own paint, without rebuilding the prefabs: <see cref="Run"/> copies
+        /// the grey pipe over them, its asset id and FishNet path hash included, which then need regenerating.
+        /// </summary>
+        public static void WireStubs()
+        {
+            Mesh stub = PipeRuptureSetup.Stub(DB.LoadAssetAtPath<GameObject>(SurfacePipePrefab));
+            foreach (Paint paint in Paints)
+            {
+                string name = "AtmosPipesSurface" + paint.Name;
+                Mesh painted = PaintMesh(stub, paint, PaintFolder + name + "Meshes.asset");
+                PipeRuptureSetup.WirePrefab(PaintFolder + name + ".prefab", painted, null);
             }
 
             DB.SaveAssets();
@@ -159,7 +176,7 @@ namespace SS3D.Systems.Atmospherics.Editor
             return null;
         }
 
-        private static void BuildPrefab(string name, string path, Shapes shapes)
+        private static void BuildPrefab(string name, string path, Shapes shapes, Mesh stub)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(SurfacePipePrefab);
             try
@@ -176,6 +193,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 property.FindPropertyRelative("t").objectReferenceValue = shapes.t;
                 property.FindPropertyRelative("x").objectReferenceValue = shapes.x;
                 connector.ApplyModifiedPropertiesWithoutUndo();
+                PipeRuptureSetup.Wire(root, stub, null);
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }

@@ -42,25 +42,34 @@ namespace SS3D.Systems.Comms
                 _radios.AddRange(radios);
             }
 
-            _ooc.Clear();
-            if (ghost)
-            {
-                _ooc.Add(OocChannel.Dead);
-            }
-
-            _ooc.Add(OocChannel.Ooc);
-            if (!ghost)
-            {
-                _ooc.Add(OocChannel.Looc);
-            }
-
-            // Admins answer admin help with /pm (or by clicking the line), so only players get AHELP in the cycle.
-            _ooc.Add(admin ? OocChannel.Admin : OocChannel.Help);
+            OocTargets(ghost, admin, _ooc);
 
             if (Index >= Count)
             {
                 Index = 0;
             }
+        }
+
+        /// <summary>
+        /// The out-of-character channels this player can write in, in cycle order: dead chat first for a ghost, OOC,
+        /// LOOC for the living, then AHELP, or ADMIN for an admin. The compose box and the OOC column's field share it.
+        /// </summary>
+        public static void OocTargets(bool ghost, bool admin, List<OocChannel> into)
+        {
+            into.Clear();
+            if (ghost)
+            {
+                into.Add(OocChannel.Dead);
+            }
+
+            into.Add(OocChannel.Ooc);
+            if (!ghost)
+            {
+                into.Add(OocChannel.Looc);
+            }
+
+            // Admins answer admin help with /pm (or by clicking the line), so only players get AHELP in the cycle.
+            into.Add(admin ? OocChannel.Admin : OocChannel.Help);
         }
 
         /// <summary>Starts on <paramref name="channel"/> if this player has it, else on the first target.</summary>

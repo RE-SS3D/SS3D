@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using SS3D.Core;
-using SS3D.Systems.Abilities;
 using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -43,8 +42,7 @@ namespace SS3D.UI.MainHud
                 cameraYaw = cameras.PlayerCamera.transform.eulerAngles.y;
             }
 
-            bool overAbilityBar = SubSystems.TryGet(out AbilitySubSystem abilities) && abilities.Slots.IsVisible;
-            view.SetPinpointer(reading, cameraYaw, overAbilityBar);
+            view.SetPinpointer(reading, cameraYaw);
         }
     }
 }
