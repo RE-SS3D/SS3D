@@ -31,6 +31,11 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string LargeParcelAbout = "examine.disposal.large_parcel_about";
         public const string LargeParcelAboutFallback = "A large wrapped parcel.";
 
+        public const string TaggerMounted = "examine.disposal.tagger_mounted";
+        public const string TaggerMountedFallback = "A destination tagger is hanging on the side.";
+        public const string TaggerMountEmpty = "examine.disposal.tagger_mount_empty";
+        public const string TaggerMountEmptyFallback = "The destination tagger mount is empty.";
+
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
@@ -38,7 +43,8 @@ namespace SS3D.Systems.Furniture.Disposal
             (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (SortsThese, SortsTheseFallback),
             (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
             (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
-            (LargeParcelAbout, LargeParcelAboutFallback),
+            (LargeParcelAbout, LargeParcelAboutFallback), (TaggerMounted, TaggerMountedFallback),
+            (TaggerMountEmpty, TaggerMountEmptyFallback),
         };
     }
 }

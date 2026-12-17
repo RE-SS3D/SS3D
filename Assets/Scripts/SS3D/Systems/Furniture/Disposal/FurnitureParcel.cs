@@ -14,6 +14,7 @@ using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,7 +22,7 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// A crate or locker's side of disposals (design disposal.md §4, /tg/ <c>obj/item/delivery/big</c>). A package wrapper
+    /// A crate's, locker's or gas canister's side of disposals (design disposal.md §4, /tg/ <c>obj/item/delivery/big</c>). A package wrapper
     /// seals it shut into a large parcel that is tagged and unwrapped like any; wrapped or not, a delivery chute takes it
     /// and the pipes carry it. The object stays itself under the paper, so what it holds and its lock come through as
     /// they were.
@@ -67,7 +68,8 @@ namespace SS3D.Systems.Furniture.Disposal
         string IObjectCover.CoverDescription =>
             ExamineText.Get(DisposalExamineKeys.LargeParcelAbout, DisposalExamineKeys.LargeParcelAboutFallback);
 
-        bool IObjectCover.Keeps(IInteractionTarget target) => ReferenceEquals(target, this) || target is Draggable;
+        bool IObjectCover.Keeps(IInteractionTarget target) =>
+            ReferenceEquals(target, this) || target is Draggable || target is PaperMounts;
 
         protected override void OnAwake()
         {
@@ -83,6 +85,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
         void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
+            // Wrapped, only the paper is examined, so its note is mentioned from here.
+            if (Wrapped && TryGetComponent(out PaperMounts notes))
+            {
+                notes.AppendSections(examinable, sections);
+            }
+
             if (Wrapped && Destination != DisposalDestination.None)
             {
                 sections?.Add(new ExamineSection(
@@ -244,6 +252,13 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalEffects.Play(DisposalAudioTrackIds.UnwrapRip, transform.position);
+            Item note = TryGetComponent(out PaperMounts notes) ? notes.ServerRemoveParcelNote() : null;
+            if (note != null)
+            {
+                Vector3 at = actor != null ? actor.transform.position : transform.position;
+                ItemLifecycle.ServerReleaseToWorld(note, at, Quaternion.identity, onSurface: true);
+            }
+
             _wrapped.Value = false;
             _destination.Value = 0;
             ApplyLook();

@@ -1,3 +1,5 @@
+using SS3D.Rendering.URP;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -18,7 +20,13 @@ namespace SS3D.Systems.Paper
         [SerializeField]
         private Transform _display;
 
+        [Tooltip("A parcel's place for its note: usable only while it is a parcel, and the sheet comes off with the paper (PaperMounts).")]
+        [SerializeField]
+        private bool _onParcel;
+
         private AttachedContainer _container;
+
+        public bool OnParcel => _onParcel;
 
         public AttachedContainer Container => _container != null ? _container : _container = GetComponent<AttachedContainer>();
 
@@ -43,10 +51,55 @@ namespace SS3D.Systems.Paper
 
 #if UNITY_EDITOR
         /// <summary>Editor recipes.</summary>
-        public void EditorSet(Transform display) => _display = display;
+        public void EditorSet(Transform display, bool onParcel = false)
+        {
+            _display = display;
+            _onParcel = onParcel;
+        }
 #endif
 
         private void Awake() => PlaceDisplay();
+
+        private void OnEnable()
+        {
+            if (_onParcel)
+            {
+                Container.OnItemAttached += HandleAttached;
+                Container.OnItemDetached += HandleDetached;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_onParcel)
+            {
+                Container.OnItemAttached -= HandleAttached;
+                Container.OnItemDetached -= HandleDetached;
+            }
+        }
+
+        private static void HandleAttached(object sender, Item sheet) => SetPickable(sheet, false);
+
+        private static void HandleDetached(object sender, Item sheet) => SetPickable(sheet, true);
+
+        /// <summary>
+        /// A parcel's note lies on top of it, so to the cursor it is part of the parcel: the click that picks the parcel up,
+        /// and examining it, go through the sheet.
+        /// </summary>
+        private static void SetPickable(Item sheet, bool pickable)
+        {
+            foreach (Renderer renderer in sheet.GetComponentsInChildren<Renderer>(true))
+            {
+                if (InteractionOutlineView.IsOutlineRenderer(renderer))
+                {
+                    continue;
+                }
+
+                renderer.renderingLayerMask = pickable
+                    ? renderer.renderingLayerMask & ~SelectionRenderingLayers.ExcludeFromSelectionPick
+                    : renderer.renderingLayerMask | SelectionRenderingLayers.ExcludeFromSelectionPick;
+            }
+        }
 
         /// <summary>
         /// Turns the display so a flat sheet held at its grip lies on the surface: front (+Y) out along +Z, top edge
@@ -76,8 +129,11 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Whether <paramref name="item"/> is a flat sheet that can be stuck here now.</summary>
-        public bool CanStick(Item item) =>
-            item != null && IsEmpty && item.TryGetComponent(out Paper paper) && paper.IsFlat && !item.TryGetComponent(out PaperStack _);
+        public bool CanStick(Item item) => IsEmpty && IsSheet(item);
+
+        /// <summary>Whether <paramref name="item"/> is one flat sheet, the only thing a mount takes.</summary>
+        public static bool IsSheet(Item item) =>
+            item != null && item.TryGetComponent(out Paper paper) && paper.IsFlat && !item.TryGetComponent(out PaperStack _);
 
         /// <summary>Server: sticks the sheet in <paramref name="hand"/> here.</summary>
         public bool ServerStick(Hand hand, Item sheet)

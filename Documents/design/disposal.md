@@ -38,6 +38,8 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **The delivery chute** is a mouth in the wall of the network with no window, handle or pump. It faces one way and looks like an outlet, doors and all. What is pushed, dragged or thrown into its front goes in, a crate or a locker too, wrapped or not, and is flushed at once, people and loose pipe pieces included, as with /tg/'s. Nothing gets in from behind or beside it, by hand either: a 3D adaptation, since /tg/ lets a hand reach it from any side.
 
+**The tagger's hook.** A unit has a mount on its side for one destination tagger, as /tg/'s bin does: hang the one in hand, take it back with an empty hand, and the unit's examine says whether it is there. It drops when the unit is cut free or broken. A chute has none.
+
 **No lock.** A unit takes and gives back for anyone who can reach it, as /tg/'s does.
 
 ## 3. The pipe network — physical distribution
@@ -65,12 +67,13 @@ Junctions merge and rotators turn; only sorting junctions choose. Pipes join whe
 
 ## 4. Parcels and destination tags
 
-Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped crate or locker. Loose things go wherever the pipes lead.
+Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped crate, locker or gas canister. Loose things go wherever the pipes lead.
 
 - **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
-- **Crates and lockers.** Three sheets wrap a shut one that isn't bolted down into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
+- **Crates, lockers and canisters.** Three sheets wrap a shut one that isn't bolted down, or a gas canister that isn't fastened to a port, into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
 - **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
+- **A note.** One flat sheet of paper used on a parcel is stuck on top of it, and the sheet shows there; a parcel takes one. Examine says there is a note, and it can be read where it is. It can't be taken off: it comes away when the parcel is unwrapped.
 - **Unwrapping.** Use the parcel in hand; the paper rips off.
 
 **One flush is one load with one destination**, as in /tg/: the last parcel put in decides for everything, and an untagged one leaves the load untagged. A load with a person in it follows no tag. To send parcels to different places, flush them one at a time, or feed a delivery chute one every couple of seconds; what goes in within a second and a half of the first leaves with it.
@@ -171,7 +174,6 @@ No new permanent chrome.
 - Exact pipe throughput values (a balancing pass, not a design decision). Travel speed is /tg/'s, about twenty tiles a second.
 - Congestion at a junction under heavy simultaneous traffic — loads pass each other
 - A parcel model for each kind of crate and locker: the largest parcel's, stretched over it, stands in
-- Wrapping gas canisters, which /tg/ takes as it does crates
 - The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
 - Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
 - Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here

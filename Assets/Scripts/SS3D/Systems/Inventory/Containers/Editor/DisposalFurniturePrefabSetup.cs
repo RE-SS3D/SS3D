@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Furniture.Disposal;
 using UnityEditor;
 using UnityEngine;
@@ -7,14 +8,18 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
-    /// Tier-B recipe for wrapping crates and lockers (design disposal.md §4): each one that can be dragged gets a
-    /// <see cref="FurnitureParcel"/> and its paper, the largest parcel's mesh stretched over it. Until a kind has a parcel
-    /// model of its own: give its <c>ParcelCover</c> child that mesh, and this recipe leaves it. Run after the parcel
-    /// recipe. Idempotent. No MenuItem: call <see cref="SetupAll"/>.
+    /// Tier-B recipe for wrapping crates, lockers and gas canisters (design disposal.md §4): each one that can be dragged
+    /// gets a <see cref="FurnitureParcel"/>, its paper (the largest parcel's mesh stretched over it) and a place on top for
+    /// a note. Until a kind has a parcel model of its own: give its <c>ParcelCover</c> child that mesh, and this recipe
+    /// leaves it. Run after the parcel, crate and canister recipes. Idempotent. No MenuItem: call <see cref="SetupAll"/>.
     /// </summary>
     public static class DisposalFurniturePrefabSetup
     {
-        private const string Storage = "Assets/Content/WorldObjects/Furniture/Storage";
+        private static readonly string[] Folders =
+        {
+            "Assets/Content/WorldObjects/Furniture/Storage",
+            "Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters",
+        };
         private const string PaperPrefab = "Assets/Content/WorldObjects/Items/Functional/Tools/Logistics/ParcelHuge.prefab";
         private const string Cover = "ParcelCover";
 
@@ -28,14 +33,15 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Mesh mesh = paper.GetComponent<MeshFilter>().sharedMesh;
             Material[] materials = paper.GetComponent<MeshRenderer>().sharedMaterials;
             int done = 0;
-            foreach (string guid in DB.FindAssets("t:Prefab", new[] { Storage }))
+            foreach (string guid in DB.FindAssets("t:Prefab", Folders))
             {
                 string path = DB.GUIDToAssetPath(guid);
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
                     // What can't be moved is never wrapped (/tg/ anchored).
-                    if (root.TryGetComponent(out Draggable _) && root.GetComponent<IStorageAccessGate>() != null)
+                    bool wrappable = root.GetComponent<IStorageAccessGate>() != null || root.TryGetComponent(out GasCanister _);
+                    if (root.TryGetComponent(out Draggable _) && wrappable)
                     {
                         Setup(root, mesh, materials);
                         PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -62,9 +68,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 return;
             }
 
+            // Switched off, so it isn't measured with what it covers.
             if (cover != null)
             {
-                Object.DestroyImmediate(cover.gameObject);
+                cover.gameObject.SetActive(false);
             }
 
             if (!ParcelShape.TryBounds(root.transform, out Bounds bounds))
@@ -72,21 +79,37 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 return;
             }
 
-            GameObject child = new(Cover) { layer = root.GetComponentInChildren<MeshRenderer>(true).gameObject.layer };
-            child.transform.SetParent(root.transform, false);
+            // Kept where it is there already, so a rerun rewrites nothing.
+            GameObject child = cover != null ? cover.gameObject : new GameObject(Cover);
+            if (cover == null)
+            {
+                child.layer = root.GetComponentInChildren<MeshRenderer>(true).gameObject.layer;
+                child.transform.SetParent(root.transform, false);
+                child.AddComponent<MeshFilter>();
+                child.AddComponent<MeshRenderer>();
+            }
+
             Vector3 size = bounds.size + (Vector3.one * (Margin * 2f));
             Vector3 model = mesh.bounds.size;
             Vector3 scale = new(size.x / model.x, size.y / model.y, size.z / model.z);
             child.transform.localScale = scale;
             child.transform.localPosition = bounds.center - Vector3.Scale(mesh.bounds.center, scale);
-            child.AddComponent<MeshFilter>().sharedMesh = mesh;
-            child.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            child.GetComponent<MeshFilter>().sharedMesh = mesh;
+            child.GetComponent<MeshRenderer>().sharedMaterials = materials;
             child.SetActive(false);
             Reference(root, child);
         }
 
+        /// <summary>Points the parcel at its paper, and puts the note's place on top of it.</summary>
         private static void Reference(GameObject root, GameObject cover)
         {
+            Bounds model = cover.GetComponent<MeshFilter>().sharedMesh.bounds;
+            Vector3 scale = cover.transform.localScale;
+            Vector3 centre = cover.transform.localPosition + Vector3.Scale(model.center, scale);
+            Vector3 size = Vector3.Scale(model.size, scale);
+            // The sheet's long side along the paper's.
+            PaperPrefabSetup.EnsureParcelMount(root, root.transform, centre + (Vector3.up * ((size.y * 0.5f) + 0.002f)),
+                Quaternion.LookRotation(Vector3.up, size.x > size.z ? Vector3.right : Vector3.forward));
             FurnitureParcel parcel = root.TryGetComponent(out FurnitureParcel existing)
                 ? existing
                 : root.AddComponent<FurnitureParcel>();

@@ -338,6 +338,9 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public void ApplyRestScale() => _restScale.Apply(transform);
 
+        /// <summary>A parcel is sized by what is in it: that is the scale it takes back whenever it is let go of.</summary>
+        public void SetRestScale(Vector3 scale) => _restScale.Set(scale);
+
         protected override void OnStart()
         {
             base.OnStart();

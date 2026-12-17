@@ -16,6 +16,18 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private const float Longest = 1.5f;
 
+        /// <summary>A sheet of paper's long and short sides, m.</summary>
+        private const float SheetLength = 0.323f;
+
+        private const float SheetWidth = 0.246f;
+
+        /// <summary>The most of a parcel's top its note covers, so there is still parcel to click.</summary>
+        private const float NoteShare = 0.6f;
+
+        /// <summary>How big the note on a parcel of this size is drawn: a whole sheet on a big one, less on a small one.</summary>
+        public static float NoteScale(Vector3 parcel) =>
+            Mathf.Min(1f, NoteShare * parcel.x / SheetLength, NoteShare * parcel.z / SheetWidth);
+
         /// <summary>A size's sides, longest first.</summary>
         public static Vector3 Sorted(Vector3 size)
         {

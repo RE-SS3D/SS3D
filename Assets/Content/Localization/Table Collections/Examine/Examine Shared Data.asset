@@ -5003,6 +5003,38 @@ MonoBehaviour:
     m_Key: examine.disposal.large_parcel_about
     m_Metadata:
       m_Items: []
+  - m_Id: 311304678790303744
+    m_Key: action.disposal_wrap_fastened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270208
+    m_Key: action.disposal_note_attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270209
+    m_Key: action.disposal_note_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270210
+    m_Key: action.disposal_tagger_hung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270211
+    m_Key: action.disposal_tagger_taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270212
+    m_Key: action.disposal_tagger_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270213
+    m_Key: examine.disposal.tagger_mounted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270214
+    m_Key: examine.disposal.tagger_mount_empty
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

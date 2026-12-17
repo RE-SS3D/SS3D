@@ -13,6 +13,7 @@ using SS3D.Systems.Assembly;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Paper;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +29,9 @@ namespace SS3D.Systems.Furniture.Disposal
     public sealed class Parcel : NetworkActor, IInteractionTarget, IExamineContentProvider, IPersistentSetup, IDisposalDelivery
     {
         [SerializeField] private AttachedContainer _contents;
+
+        [SerializeField, Tooltip("On top, holding the note's mount; rescaled so the sheet keeps its own shape.")]
+        private Transform _noteAnchor;
 
         private readonly SyncVar<byte> _destination = new();
 
@@ -89,9 +93,23 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void ApplyShape()
         {
-            if (_shape.Value != Vector3.zero)
+            Vector3 shape = _shape.Value;
+            if (shape == Vector3.zero)
             {
-                transform.localScale = _shape.Value;
+                return;
+            }
+
+            // Being picked up or put down returns an item to its own scale, so the shape has to become that.
+            if (TryGetComponent(out Item item))
+            {
+                item.SetRestScale(shape);
+                item.ApplyRestScale();
+            }
+
+            if (_noteAnchor != null && TryGetComponent(out MeshFilter paper))
+            {
+                float fit = ParcelShape.NoteScale(Vector3.Scale(paper.sharedMesh.bounds.size, shape));
+                _noteAnchor.localScale = new Vector3(fit / shape.x, fit / shape.y, fit / shape.z);
             }
         }
 
@@ -135,6 +153,13 @@ namespace SS3D.Systems.Furniture.Disposal
             foreach (Item item in inside)
             {
                 _contents.RemoveItem(item);
+            }
+
+            // The note comes away with the paper, after what was inside.
+            Item note = TryGetComponent(out PaperMounts notes) ? notes.ServerRemoveParcelNote() : null;
+            if (note != null)
+            {
+                inside = inside.Append(note).ToArray();
             }
 
             Vector3 at = actor != null ? actor.transform.position : transform.position;

@@ -30,6 +30,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/";
         private const string ContainerChild = "Container";
         private const string GripChild = "Attachment";
+        private const string NoteChild = "NoteAnchor";
         private const int Sheets = 25;
 
         // By name: the window lives in the UI assembly, which references this one.
@@ -69,7 +70,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     container.FindProperty("_saveContents").boolValue = true;
                     container.ApplyModifiedPropertiesWithoutUndo();
 
+                    // The note lies on top. The parcel takes the shape of its contents, so the sheet hangs off an anchor
+                    // that is scaled back (Parcel.ApplyShape).
+                    Transform note = ImportedItemPrefab.EnsureChild(root, NoteChild);
+                    note.localPosition = new Vector3(0f, mesh.bounds.max.y, 0f);
+                    note.localScale = Vector3.one * ParcelShape.NoteScale(mesh.bounds.size);
+                    PaperPrefabSetup.EnsureParcelMount(root, note, new Vector3(0f, 0.002f, 0f),
+                        Quaternion.LookRotation(Vector3.up, Vector3.right));
+
                     SerializedObject parcel = new(GetOrAdd<Parcel>(root));
+                    parcel.FindProperty("_noteAnchor").objectReferenceValue = note;
                     parcel.FindProperty("_contents").objectReferenceValue = contents;
                     parcel.ApplyModifiedPropertiesWithoutUndo();
                 });

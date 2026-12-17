@@ -117,7 +117,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>Server: the paper goes round the crate or locker, or the actor is told why it can't.</summary>
+        /// <summary>Server: the paper goes round the crate, locker or canister, or the actor is told why it can't.</summary>
         private void ServerWrap(FurnitureParcel furniture, NetworkObject actor)
         {
             if (!TryGetComponent(out Item roll) || !SubSystems.TryGet(out ActionMessageSubSystem messages))
@@ -127,7 +127,11 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (furniture.Bolted)
             {
-                messages.Warn(ActionMessageKeys.DisposalWrapBolted, actor, item: furniture.NetworkObject);
+                // A canister is held by its port, not by bolts.
+                string why = furniture.TryGetComponent(out CanisterPortFastener _)
+                    ? ActionMessageKeys.DisposalWrapFastened
+                    : ActionMessageKeys.DisposalWrapBolted;
+                messages.Warn(why, actor, item: furniture.NetworkObject);
                 return;
             }
 
@@ -146,8 +150,9 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>
-        /// Wraps a shut crate or locker. On a bolted one it only shows in the menu, where it says why not, so that a click
-        /// still opens it (/tg/ passes the click on).
+        /// Wraps a shut crate or locker, or a canister. On a bolted crate or locker it only shows in the menu, where it says why
+        /// not, so that a click still opens it (/tg/ passes the click on). A fastened canister answers the click itself:
+        /// what would take it otherwise is its valve.
         /// </summary>
         private sealed class WrapFurnitureInteraction : IInteraction
         {
@@ -160,7 +165,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 _furniture = furniture;
             }
 
-            public int Priority => _furniture != null && _furniture.Bolted ? 5 : 45;
+            public int Priority =>
+                _furniture != null && _furniture.Bolted && !_furniture.TryGetComponent(out CanisterPortFastener _) ? 5 : 45;
 
             public string GetName(InteractionEvent interactionEvent) => "Wrap";
 

@@ -5148,6 +5148,38 @@ MonoBehaviour:
     m_Localized: A large wrapped parcel.
     m_Metadata:
       m_Items: []
+  - m_Id: 311304678790303744
+    m_Localized: Unfasten it from the port first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270208
+    m_Localized: '{0} attaches a note to the parcel.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270209
+    m_Localized: This package already has a note attached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270210
+    m_Localized: '{0} snaps a destination tagger onto the disposal unit.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270211
+    m_Localized: '{0} unhooks the destination tagger from the disposal unit.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270212
+    m_Localized: It already has a tagger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270213
+    m_Localized: A destination tagger is hanging on the side.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270214
+    m_Localized: The destination tagger mount is empty.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

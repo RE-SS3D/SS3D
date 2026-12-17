@@ -240,6 +240,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             ServerEject(actor);
+            ServerDropTagger();
             Vector2Int cell = DisposalBuilding.CellOf(transform.position);
             Direction facing = placed.Direction;
             DisposalPiece piece = _chute ? DisposalPiece.Chute : DisposalPiece.Unit;
@@ -252,9 +253,18 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A destroyed unit leaves its loose piece behind (/tg/ <c>on_deconstruction</c>).</summary>
         void IStructuralBreak.ServerBrokenByDamage()
         {
+            ServerDropTagger();
             Direction facing = TryGetComponent(out PlacedTileObject placed) ? placed.Direction : Direction.North;
             DisposalConstruct.ServerSpawn(_chute ? DisposalPiece.Chute : DisposalPiece.Unit, facing, transform.position,
                 anchored: false);
+        }
+
+        private void ServerDropTagger()
+        {
+            if (TryGetComponent(out DisposalTaggerMount mount))
+            {
+                mount.ServerDrop();
+            }
         }
 
         /// <summary>Server: <paramref name="seconds"/> pass for the unit.</summary>
