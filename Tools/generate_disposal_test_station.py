@@ -327,6 +327,13 @@ def build_items(station):
     station.place("Locker", (-8, -3), SOUTH, setup("disposal.wrapping", destination=MEDBAY))
     station.item("PackageWrapper", -10.0, -2.0)
     station.item("DestinationTagger", -9.4, -2.0)
+    # Canisters to wrap, and sheets for parcel notes.
+    for x in (-7, -6):
+        station.place("CanisterAir", (x, -2), SOUTH)
+    for x in (-8.6, -8.3):
+        station.item("Paper", x, -2.0)
+    for x in (-11.8, -11.5):
+        station.item("Paper", x, 3.6)
 
     junk = ("SodaCanCola", "SodaCanTonic", "SodaCanBeepyLime", "SodaCanCannedAir", "LightTubeBroken",
             "LightBulbBroken", "SodaCanDukePurpleTea", "SodaCanBeepsSoda")
