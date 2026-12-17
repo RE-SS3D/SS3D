@@ -10,7 +10,10 @@ namespace SS3D.Systems.Tile
         /// <summary>Open floor, or space: a room runs on through it.</summary>
         Clear,
 
-        /// <summary>An open door: floor, but the tile view shows what is behind it as a whole room.</summary>
+        /// <summary>An open glass door: lines pass as through the glass, and near enough the room behind shows whole.</summary>
+        GlassDoorway,
+
+        /// <summary>An open solid door: floor, but the tile view shows what is behind it as a whole room.</summary>
         Doorway,
 
         /// <summary>A window, glass door or bare girder: closes a room, but can be looked through.</summary>
@@ -40,14 +43,17 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// What one wall or door does to sight. An open firelock is sunk in the floor and changes nothing, where an open
-        /// airlock is a doorway.
+        /// airlock is a doorway, a glass one still looked through.
         /// </summary>
         internal static SightTileKind KindOf(TileLayer layer, bool open, bool seeThrough)
         {
-            if (open)
-                return layer == TileLayer.Firelock ? SightTileKind.Clear : SightTileKind.Doorway;
+            if (!open)
+                return seeThrough ? SightTileKind.Pane : SightTileKind.Solid;
 
-            return seeThrough ? SightTileKind.Pane : SightTileKind.Solid;
+            if (layer == TileLayer.Firelock)
+                return SightTileKind.Clear;
+
+            return seeThrough ? SightTileKind.GlassDoorway : SightTileKind.Doorway;
         }
 
         /// <summary>

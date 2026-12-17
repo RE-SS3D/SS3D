@@ -190,6 +190,9 @@ namespace SS3D.Systems.Vision
         /// <summary>Floor, an open door's included.</summary>
         private static bool IsOpen(SightTileKind kind) => kind <= SightTileKind.Doorway;
 
+        // Either sort of open door: both have a room behind to show.
+        private static bool IsDoorway(SightTileKind kind) => kind is SightTileKind.GlassDoorway or SightTileKind.Doorway;
+
         private static bool IsClear(SightTileKind[] kinds, int size, Vector2Int cell) =>
             Inside(size, cell) && IsOpen(kinds[cell.x + (cell.y * size)]);
 
@@ -290,7 +293,7 @@ namespace SS3D.Systems.Vision
 
                     int cell = next.x + (next.y * size);
                     // The other half of a double door; else the floor on the far side from the room you're in.
-                    if (kinds[cell] == SightTileKind.Doorway)
+                    if (IsDoorway(kinds[cell]))
                     {
                         _sight[cell] = InLine;
                         Offer(kinds, size, cell, from, range, origin);
@@ -371,7 +374,7 @@ namespace SS3D.Systems.Vision
         /// <summary>Queues a door near enough to show what is behind it, once.</summary>
         private void Offer(SightTileKind[] kinds, int size, int index, Vector2Int from, float range, Vector2Int origin)
         {
-            if (kinds[index] != SightTileKind.Doorway)
+            if (!IsDoorway(kinds[index]))
                 return;
 
             Vector2Int cell = new(index % size, index / size);

@@ -7,7 +7,8 @@ namespace EditorTests
 {
     /// <summary>
     /// The rooms of the field of view (systems/fov.md Rooms): what each tile of a small plan is. A plan is drawn with
-    /// north up: <c>#</c> wall or shut door, <c>w</c> window, <c>d</c> open door, <c>.</c> floor, <c>@</c> the eye.
+    /// north up: <c>#</c> wall or shut door, <c>w</c> window, <c>d</c> open door, <c>g</c> open glass door, <c>.</c> floor,
+    /// <c>@</c> the eye.
     /// </summary>
     public class VisionRoomsTests
     {
@@ -29,7 +30,7 @@ namespace EditorTests
                     int z = plan.Length - 1 - row;
                     char c = plan[row][x];
                     _kinds[x + (z * Size)] = c == '#' ? SightTileKind.Solid : c == 'w' ? SightTileKind.Pane
-                        : c == 'd' ? SightTileKind.Doorway : SightTileKind.Clear;
+                        : c == 'd' ? SightTileKind.Doorway : c == 'g' ? SightTileKind.GlassDoorway : SightTileKind.Clear;
                     if (c == '@')
                         _eye = new Vector2Int(x, z);
                 }
@@ -235,6 +236,32 @@ namespace EditorTests
             Assert.AreEqual(SightTileKind.Doorway, ClientSightTiles.KindOf(TileLayer.Turf, true, false));
             Assert.AreEqual(SightTileKind.Solid, ClientSightTiles.KindOf(TileLayer.Firelock, false, false));
             Assert.AreEqual(SightTileKind.Pane, ClientSightTiles.KindOf(TileLayer.Firelock, false, true));
+            Assert.AreEqual(SightTileKind.GlassDoorway, ClientSightTiles.KindOf(TileLayer.Turf, true, true));
+        }
+
+        [Test]
+        public void AnOpenGlassDoor_IsStillLookedThroughFromFar_AndShowsTheRoomNearby()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "#####g#####",
+                "#.........#",
+                "#.........#",
+                "#.........#",
+                "#....@....#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 2f);
+            Assert.IsTrue(Seen(5, 6) && Seen(5, 7), "Straight through it, four tiles away");
+            Assert.IsFalse(Seen(1, 6), "Only what is in line: not the whole room");
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 0f, 6f);
+            Assert.IsTrue(Seen(1, 6) && Seen(9, 7), "Near enough, the whole room");
         }
 
         [Test]

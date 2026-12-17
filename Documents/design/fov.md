@@ -35,7 +35,7 @@ Sight is all around you, not a cone in front of you, and it runs level across th
 
 **An open door shows the whole room.** When an open door is in sight within six tiles, the room behind it shows whole, as far as ten tiles from the door, and stays shown until you are nine tiles away. Further off, the door shows nothing beyond it. A line through a doorway drew a wedge that swept the room as you walked past. A departure from /tg/, where an open door is a gap like any other.
 
-**Glass is looked through in a line**, at any distance, and shows no room whole: you see what stands straight beyond the pane.
+**Glass is looked through in a line**, at any distance, and shows no room whole: you see what stands straight beyond the pane. An open glass airlock is both a door and glass: you look through it at any distance, and near it the room shows whole.
 
 Furniture never blocks sight: the station reads as rooms and walls, and a vending machine is something you see past. It can still be cover or muffle a voice (§8).
 
