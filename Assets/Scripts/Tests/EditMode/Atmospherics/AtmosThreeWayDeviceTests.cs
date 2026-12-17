@@ -140,17 +140,44 @@ namespace EditorTests.Atmospherics
 
         [TestCase(true, false)]
         [TestCase(false, true)]
-        public void Filter_StallsWhenEitherOutletIsFull(bool outletFull, bool sideFull)
+        public void Filter_WithOneOutletFull_KeepsTheOtherFlowing(bool outletFull, bool sideFull)
+        {
+            var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
+            GasPipeNetworkRecord inlet = Network(1, oxygen: 80f, plasma: 20f);
+            GasPipeNetworkRecord outlet = Network(2, oxygen: outletFull ? FullMoles() : 0f);
+            GasPipeNetworkRecord side = Network(3, oxygen: sideFull ? FullMoles() : 0f);
+            AtmosFilterController filter = CreateFilter(selected: 1UL << AtmosConstants.Plasma.Value);
+
+            filter.Filter(registry, inlet, outlet, side, Tick);
+
+            Assert.IsFalse(filter.LastStalled);
+            Assert.AreEqual(outletFull, Mathf.Approximately(inlet.Moles[AtmosConstants.Oxygen.Value], 80f), "oxygen goes straight on");
+            Assert.AreEqual(sideFull, Mathf.Approximately(inlet.Moles[AtmosConstants.Plasma.Value], 20f), "plasma goes out the side");
+        }
+
+        [Test]
+        public void Filter_StallsWhenNothingCanLeave()
         {
             var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
             GasPipeNetworkRecord inlet = Network(1, oxygen: 100f);
-            GasPipeNetworkRecord outlet = Network(2, oxygen: outletFull ? FullMoles() : 0f);
-            GasPipeNetworkRecord side = Network(3, oxygen: sideFull ? FullMoles() : 0f);
             AtmosFilterController filter = CreateFilter(selected: 0UL);
 
-            Assert.AreEqual(0f, filter.Filter(registry, inlet, outlet, side, Tick));
+            Assert.AreEqual(0f, filter.Filter(registry, inlet, Network(2, oxygen: FullMoles()), Network(3, oxygen: FullMoles()), Tick));
             Assert.IsTrue(filter.LastStalled);
             Assert.AreEqual(100f, Total(inlet));
+        }
+
+        // At 200 L/s a filter passed a fifth of what the pump behind an engine's scrubbers brings it (owner, 2026-12-17).
+        [Test]
+        public void Filter_AtItsHighestRate_KeepsUpWithAPumpOnHotGas()
+        {
+            GasPipeNetworkRecord hot = Network(1);
+            hot.Temperature = 600f;
+            hot.Moles[AtmosConstants.Nitrogen.Value] = AtmosPipeThermo.GetMolesForPressure(500f, 600f, hot.Volume);
+
+            float passed = AtmosFilterController.ComputeFraction(hot, AtmosPortConstants.FilterMaxLitresPerSecond, AtmosConstants.TickInterval) * Total(hot);
+
+            Assert.AreEqual(AtmosPortConstants.PumpRatedFlowMolesPerSecond * AtmosConstants.TickInterval, passed, 0.01f);
         }
 
         [Test]

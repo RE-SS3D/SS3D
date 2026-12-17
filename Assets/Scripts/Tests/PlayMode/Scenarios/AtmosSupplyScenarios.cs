@@ -203,11 +203,25 @@ namespace SS3D.Tests
             scrubber.GetFilterStates(out bool o2, out bool n2, out bool co2, out bool toxins);
             Assert.IsTrue(o2 && n2 && co2 && toxins, "Panic takes every gas");
             Assert.AreEqual(AtmosPortConstants.ScrubberMaxFlowRate, scrubber.FlowRate);
+            Assert.IsTrue(scrubber.Siphons && scrubber.IsWide, "Panic siphons wide");
+            MeshRenderer body = scrubber.GetComponent<MeshRenderer>();
+            yield return WaitFor(() => WideGlow(body) > 1f, "its light blinks on", 5f);
+            yield return WaitFor(() => Mathf.Approximately(WideGlow(body), 0f), "and off", 5f);
 
             scrubber.ServerApplyNormalSettings();
             scrubber.GetFilterStates(out o2, out n2, out co2, out toxins);
             Assert.IsTrue(co2 && !o2 && !n2 && !toxins, "Normal goes back to CO₂");
             Assert.AreEqual(AtmosPortConstants.ScrubberNormalFlowRate, scrubber.FlowRate);
+            Assert.IsFalse(scrubber.Siphons || scrubber.IsWide, "Normal ends the siphon");
+            yield return WaitFor(() => WideGlow(body) < 0f, "the light goes back to the fan's clip", 5f);
+        }
+
+        /// <summary>How bright the wide-mode override on a scrubber's light is, or -1 with none.</summary>
+        private static float WideGlow(MeshRenderer body)
+        {
+            MaterialPropertyBlock block = new();
+            body.GetPropertyBlock(block, 1);
+            return block.isEmpty ? -1f : block.GetColor("_EmissionColor").maxColorComponent;
         }
 
         // Guards: a gas marker survives the real ServerRpc with its gas fractions, draws a pin under the Scripts layer, clears again and undoes (MapEditorSubSystem.RpcExecuteCommands, RpcUndo, MapEditorCommandDto, MapMarkerEditorView) · Not cheaper because: FishNet's generated serializer for the command and the host's editor session need a real spawn, which EditMode has not

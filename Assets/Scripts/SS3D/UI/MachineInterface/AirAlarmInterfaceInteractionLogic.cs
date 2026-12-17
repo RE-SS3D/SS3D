@@ -87,7 +87,7 @@ namespace SS3D.UI.MachineInterface
             AirAlarmConnectedDevice device = GetSelectedDevice(model);
             if (device != null && device.Kind == AirAlarmConnectedDeviceKind.Vent)
             {
-                device.TargetKpa = System.Math.Clamp(device.TargetKpa + delta, 0f, 200f);
+                device.TargetKpa = VentController.StepPressureKpa(UnityEngine.Mathf.RoundToInt(device.TargetKpa), delta);
             }
         }
 

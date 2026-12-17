@@ -9,13 +9,29 @@ using UnityEngine;
 namespace SS3D.Systems.Atmospherics.Pipes
 {
     /// <summary>
-    /// Pulls filtered gases from the turf cell into the connected pipe network.
+    /// Pulls gas from the room into its line (/tg/ <c>vent_scrubber.dm</c>): the gases its filters pick, or everything while
+    /// it siphons. In wide mode it draws on the tiles around it too, each at its full rate.
     /// </summary>
     public sealed class ScrubberController : AtmosPortControllerBase, IAmbientLoopState
     {
         private static readonly int ScrubActiveId = Animator.StringToHash("scrubActive");
 
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
+
+        /// <summary>The light's slot on the scrubber mesh, which the fan's clip blinks a dim blue while gas flows.</summary>
+        private const int LightSlot = 1;
+
+        /// <summary>Seconds lit and seconds dark in wide mode: quicker than the clip's half second.</summary>
+        private const float WideBlinkSeconds = 0.2f;
+
+        // Teal, as /tg/'s scrub_wide sprite.
+        private static readonly Color WideEmission = new(0.2f, 2f, 2.4f, 1f);
+
         private readonly SyncVar<int> _flowRate = new(AtmosPortConstants.ScrubberNormalFlowRate);
+
+        // Synced for its light; the panel reads its snapshot.
+        private readonly SyncVar<bool> _wide = new();
 
         // A chamber intake takes every gas (a chamber's whole contents), where a room scrubber must leave air alone.
         [SerializeField]
@@ -25,6 +41,19 @@ namespace SS3D.Systems.Atmospherics.Pipes
         private bool _filterN2;
         private bool _filterCo2 = true;
         private bool _filterToxins;
+        private bool _siphons;
+
+        private MaterialPropertyBlock _lightBlock;
+        private bool _lightLit;
+
+        // Its own tile and the eight around it.
+        private readonly TileCoord[] _reach = new TileCoord[ScrubberReach.MaxTiles];
+
+        /// <summary>Takes every gas, whatever its filters say.</summary>
+        public bool Siphons => _siphons;
+
+        /// <summary>Draws on the tiles around it as well as its own.</summary>
+        public bool IsWide => _wide.Value;
 
         public int FlowRate => _flowRate.Value;
 
@@ -48,7 +77,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
             [SetupField("Takes toxins")]
             public bool filterToxins;
+
+            [SetupField("Siphons everything")]
+            public bool siphons;
+
+            [SetupField("Wide (3×3 tiles)")]
+            public bool wide;
         }
+
+        // A chamber intake already takes every gas.
+        public override bool ShowsSetupField(string field) => !_isAirIntake || field != nameof(ScrubberSetup.siphons);
 
         /// <summary>The everyday settings <see cref="ServerApplyNormalSettings"/> gives this scrubber.</summary>
         protected override PortSetup DefaultSetup() => new ScrubberSetup
@@ -67,6 +105,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
             filterN2 = _filterN2,
             filterCo2 = _filterCo2,
             filterToxins = _filterToxins,
+            siphons = _siphons,
+            wide = _wide.Value,
         };
 
         protected override void ApplySetup(PortSetup setup)
@@ -77,6 +117,26 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
             ServerSetFlowRate(scrubber.flowRate);
             ServerSetFilters(scrubber.filterO2, scrubber.filterN2, scrubber.filterCo2, scrubber.filterToxins);
+            ServerSetSiphons(scrubber.siphons);
+            ServerSetWide(scrubber.wide);
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            _wide.OnChange += HandleWideChanged;
+        }
+
+        protected override void OnDestroyed()
+        {
+            _wide.OnChange -= HandleWideChanged;
+            base.OnDestroyed();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            RefreshWideLight();
         }
 
         public override void OnStartServer()
@@ -93,16 +153,20 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             _flowRate.Value = AtmosPortConstants.ScrubberNormalFlowRate;
             ServerSetFilters(o2: _isAirIntake, n2: _isAirIntake, co2: true, toxins: _isAirIntake);
+            ServerSetSiphons(false);
+            ServerSetWide(false);
         }
 
         /// <summary>
-        /// Flat out on every gas, to siphon a room.
+        /// Flat out on every gas and wide, to siphon a room (/tg/'s panic siphon).
         /// </summary>
         [Server]
         public void ServerApplyPanicSettings()
         {
             _flowRate.Value = AtmosPortConstants.ScrubberMaxFlowRate;
             ServerSetFilters(o2: true, n2: true, co2: true, toxins: true);
+            ServerSetSiphons(true);
+            ServerSetWide(true);
         }
 
         public static float GetRatedFlowMolesPerSecond(int flowRate)
@@ -110,6 +174,13 @@ namespace SS3D.Systems.Atmospherics.Pipes
             float scale = Mathf.Clamp(flowRate, 1, AtmosPortConstants.ScrubberMaxFlowRate) / (float)AtmosPortConstants.ScrubberMaxFlowRate;
             return AtmosPortConstants.ScrubberRatedFlowMolesPerSecond * scale;
         }
+
+        /// <summary>
+        /// Moles a scrubber may take from one tile this tick. It pumps, so its line can stand up to
+        /// <see cref="AtmosPortConstants.PortMaxDifferentialKpa"/> over the room, with the flow tapering to nothing there.
+        /// </summary>
+        public static float ComputeScrubMoles(float roomKpa, float lineKpa, float ratedMolesPerSecond, float deltaTime) =>
+            ratedMolesPerSecond * deltaTime * Mathf.Clamp01((roomKpa - lineKpa + AtmosPortConstants.PortMaxDifferentialKpa) / AtmosPortConstants.PortMaxDifferentialKpa);
 
         public void GetFilterStates(
             out bool filterO2,
@@ -128,6 +199,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             _flowRate.Value = Mathf.Clamp(flowRate, 1, AtmosPortConstants.ScrubberMaxFlowRate);
         }
+
+        [Server]
+        public void ServerSetSiphons(bool siphons) => _siphons = siphons;
+
+        [Server]
+        public void ServerSetWide(bool wide) => _wide.Value = wide;
 
         [Server]
         public void ServerToggleFilter(int filterIndex)
@@ -178,23 +255,31 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return false;
             }
 
-            TileCoord turfCell = OriginTile;
-            float turfPressure = turfSimulation.GetCellPressure(turfCell);
-            float networkPressure = network.GetPressure(AtmosConstants.DefaultGasCount);
-            // Scrubbers actively pump gas from turf into the connected network; they are not passive valves.
-            // Allow flow at the rated rate, tapering as the connected network pressure approaches/exceeds
-            // the turf pressure within the supported differential.
-            float maxDiff = Mathf.Max(AtmosPortConstants.PortMaxDifferentialKpa, 1e-3f);
-            float differential = turfPressure - networkPressure;
-            if (differential <= -maxDiff)
-            {
-                return false;
-            }
+            int tiles = 1;
+            _reach[0] = OriginTile;
+            if (_wide.Value)
+                tiles = ScrubberReach.Collect(turfSimulation, OriginTile, _reach);
 
-            float pressureFactor = Mathf.Clamp01((differential + maxDiff) / maxDiff);
-            float ratedFlow = _isAirIntake ? AtmosPortConstants.AirIntakeRatedFlowMolesPerSecond : GetRatedFlowMolesPerSecond(_flowRate.Value);
-            float budgetMoles = ratedFlow * pressureFactor * deltaTime;
+            bool movedAny = false;
+            for (int i = 0; i < tiles; i++)
+                movedAny |= ScrubTile(pipeSimulation, turfSimulation, networkId, network, _reach[i], deltaTime);
 
+            return movedAny;
+        }
+
+        private bool ScrubTile(
+            AtmosPipeSimulation pipeSimulation,
+            AtmosSimulation turfSimulation,
+            GasPipeNetworkId networkId,
+            GasPipeNetworkRecord network,
+            TileCoord turfCell,
+            float deltaTime)
+        {
+            float budgetMoles = ComputeScrubMoles(
+                turfSimulation.GetCellPressure(turfCell),
+                network.GetPressure(AtmosConstants.DefaultGasCount),
+                _isAirIntake ? AtmosPortConstants.AirIntakeRatedFlowMolesPerSecond : GetRatedFlowMolesPerSecond(_flowRate.Value),
+                deltaTime);
             if (budgetMoles <= 0f)
                 return false;
 
@@ -230,6 +315,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private ulong SelectedGases(ulong toxicGases)
         {
+            if (_siphons)
+                return ulong.MaxValue;
+
             ulong gases = _filterToxins ? toxicGases : 0UL;
             if (_filterO2)
                 gases |= 1UL << AtmosConstants.Oxygen.Value;
@@ -269,6 +357,44 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
 
             _animator.SetBool(ScrubActiveId, flowing);
+        }
+
+        private void HandleWideChanged(bool previous, bool next, bool asServer)
+        {
+            if (!asServer)
+                RefreshWideLight();
+        }
+
+        /// <summary>Client: blinks the light teal while wide, and hands it back to the fan's clip otherwise.</summary>
+        private void RefreshWideLight()
+        {
+            CancelInvoke(nameof(ToggleWideLight));
+            _lightLit = false;
+            if (_wide.Value)
+                InvokeRepeating(nameof(ToggleWideLight), 0f, WideBlinkSeconds);
+            else if (TryGetComponent(out MeshRenderer body))
+                body.SetPropertyBlock(null, LightSlot);
+        }
+
+        private void ToggleWideLight()
+        {
+            _lightLit = !_lightLit && IsEnabled && IsPowered();
+            PaintWideLight(_lightLit);
+        }
+
+        /// <summary>
+        /// Over whichever material the fan's clip has in the slot: both get a plain white emission map, so the clip's own
+        /// blink doesn't show through. Only wide scrubbers carry a block, which takes them out of the GPU Resident Drawer.
+        /// </summary>
+        private void PaintWideLight(bool lit)
+        {
+            if (!TryGetComponent(out MeshRenderer body) || body.sharedMaterials.Length <= LightSlot)
+                return;
+
+            _lightBlock ??= new MaterialPropertyBlock();
+            _lightBlock.SetTexture(EmissionMapId, Texture2D.whiteTexture);
+            _lightBlock.SetColor(EmissionColorId, lit ? WideEmission : Color.black);
+            body.SetPropertyBlock(_lightBlock, LightSlot);
         }
 
         private bool GetFilterEnabled(int filterIndex)

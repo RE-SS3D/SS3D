@@ -363,6 +363,8 @@ namespace EditorTests
                 FilterN2 = true,
                 FilterCo2 = true,
                 FilterToxins = false,
+                Siphons = true,
+                Wide = true,
             };
 
             PooledWriter writer = WriterPool.Retrieve();
@@ -375,6 +377,33 @@ namespace EditorTests
             Assert.AreEqual(original.FilterO2, roundTripped.FilterO2);
             Assert.AreEqual(original.FilterToxins, roundTripped.FilterToxins);
             Assert.AreEqual(7, roundTripped.FlowRate);
+            Assert.IsTrue(roundTripped.Siphons && roundTripped.Wide);
+
+            reader.Store();
+            writer.Store();
+        }
+
+        [Test]
+        public void VentInterfaceSnapshotSerializer_RoundTripsItsChecks()
+        {
+            VentInterfaceSnapshot original = new()
+            {
+                TargetPressureKpa = 900,
+                LinePressureKpa = 340f,
+                ChecksRoom = false,
+                ChecksLine = true,
+                LineMinimumKpa = 150,
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteVentInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            VentInterfaceSnapshot read = reader.ReadVentInterfaceSnapshot();
+
+            Assert.AreEqual(900, read.TargetPressureKpa);
+            Assert.AreEqual(340f, read.LinePressureKpa);
+            Assert.IsTrue(read.ChecksLine && !read.ChecksRoom);
+            Assert.AreEqual(150, read.LineMinimumKpa);
 
             reader.Store();
             writer.Store();

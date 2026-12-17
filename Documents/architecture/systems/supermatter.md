@@ -82,7 +82,7 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 - `mppm:supermatter` (`Testing/multiplayer/mppm/supermatter-*.txt`, `Systems/Testing/SupermatterAutomation.cs`): a remote client sees glow, arcs and the countdown start and abort, and its body takes an emitter beam's burn
 - `mppm:delam-perf` (`Systems/Testing/DelamPerfAutomation.cs`): Firststation's engine delaminates through its blast and demolition with a remote client watching, without errors, and writes the frames
 - Performance, in a player build: `Testing/performance/delam_perf.py` ([runbook](../../../Testing/performance/README.md), Delamination) measures the engine running hot, the blast frame, the demolition drain and the aftermath on Firststation
-- `Tests/EditMode/Supermatter/SupermatterBalanceTests.cs` with `SupermatterEngineRig`: a real chamber with combustion and an HE loop. The 1500 MeV N₂ engine holds, a blackout doesn't delaminate, a stopped loop or unfiltered waste ends badly. The findings are in the plan's **Balance findings**.
+- `Tests/EditMode/Supermatter/SupermatterBalanceTests.cs` with `SupermatterEngineRig`: a real chamber with combustion and an HE loop. The 1500 MeV N₂ engine holds, a blackout doesn't delaminate, a stopped loop or unfiltered waste ends badly. With `RealDevices` the loop runs on the vents', scrubbers', pump's and filter's own rules: a chamber at 500 kPa recovers once its vents check their pipe, and is lost while they wait for a 200 kPa room. The findings are in the plan's **Balance findings**.
 
 ## Depends on / Used by
 

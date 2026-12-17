@@ -91,6 +91,16 @@ namespace SS3D.UI.MachineInterface
             public const byte InletRatio = 8;
 
             public const byte NextLine = 9;
+
+            public const byte ChecksRoom = 10;
+
+            public const byte ChecksLine = 11;
+
+            public const byte LineMinimum = 12;
+
+            public const byte Siphon = 13;
+
+            public const byte Wide = 14;
         }
     }
 }

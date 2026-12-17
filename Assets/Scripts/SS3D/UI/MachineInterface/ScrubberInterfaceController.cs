@@ -48,7 +48,7 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.Power || !AccessGranted)
+            if (!AccessGranted)
             {
                 return false;
             }
@@ -58,12 +58,26 @@ namespace SS3D.UI.MachineInterface
                 _scrubber = GetComponent<ScrubberController>();
             }
 
-            if (_scrubber == null || _scrubber.GetState() == value)
+            if (_scrubber == null)
             {
-                return _scrubber != null;
+                return false;
             }
 
-            _scrubber.Toggle();
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.Power:
+                    _scrubber.ServerSetEnabled(value);
+                    break;
+                case MachineInterfaceControlIds.Atmos.Siphon:
+                    _scrubber.ServerSetSiphons(value);
+                    break;
+                case MachineInterfaceControlIds.Atmos.Wide:
+                    _scrubber.ServerSetWide(value);
+                    break;
+                default:
+                    return false;
+            }
+
             RefreshAllViewers();
             return true;
         }
@@ -194,6 +208,8 @@ namespace SS3D.UI.MachineInterface
                 FilterN2 = filterN2,
                 FilterCo2 = filterCo2,
                 FilterToxins = filterToxins,
+                Siphons = _scrubber != null && _scrubber.Siphons,
+                Wide = _scrubber != null && _scrubber.IsWide,
             };
         }
     }
