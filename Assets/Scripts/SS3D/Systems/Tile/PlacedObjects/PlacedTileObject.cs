@@ -724,6 +724,7 @@ namespace SS3D.Systems.Tile
         {
             _worldOrigin = cell;
             _origin = new Vector2Int((int)Mathf.Repeat(cell.x, TileChunk.ChunkSize), (int)Mathf.Repeat(cell.y, TileChunk.ChunkSize));
+            ClientSightTiles.Moved();
         }
 
         public void SetDirection(Direction dir)

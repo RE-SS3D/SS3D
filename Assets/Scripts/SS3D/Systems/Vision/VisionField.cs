@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SS3D.Systems.Vision
@@ -17,13 +18,18 @@ namespace SS3D.Systems.Vision
         public static void Write(byte[] tiles, int size, byte[] field)
         {
             int width = size * TexelsPerTile;
+            // Most of the square is out of sight, which is zero: only the rest is worked out, texel by texel.
+            Array.Clear(field, 0, field.Length);
             for (int tile = 0; tile < size * size; tile++)
             {
+                byte state = VisionRooms.State(tiles[tile]);
+                if (state == VisionRooms.Unseen)
+                    continue;
+
                 int x = tile % size;
                 int z = tile / size;
-                byte state = VisionRooms.State(tiles[tile]);
                 // Only a wall, window or shut door in your room or your sight has sides that differ.
-                bool split = (tiles[tile] & VisionRooms.Wall) != 0 && state != VisionRooms.Unseen;
+                bool split = (tiles[tile] & VisionRooms.Wall) != 0;
 
                 for (int texel = 0; texel < TexelsPerTile * TexelsPerTile; texel++)
                 {

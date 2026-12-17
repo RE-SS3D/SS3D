@@ -91,6 +91,7 @@ namespace SS3D.Systems.Vision
         private static readonly ProfilerMarker MapMarker = new("Vision.VisionMap");
         private static readonly ProfilerMarker CullMarker = new("Vision.Cull");
         private static readonly ProfilerMarker RoomsMarker = new("Vision.Rooms");
+        private static readonly ProfilerMarker HistoryMarker = new("Vision.History");
 
         private readonly VisionEntityCuller _culler = new();
         private readonly VisionRooms _rooms = new();
@@ -468,7 +469,8 @@ namespace SS3D.Systems.Vision
             Shader.SetGlobalFloat(WallMinYId, StationBounds.DeckHeight + WallMinHeight);
             Shader.SetGlobalFloat(RoomsId, 1f);
             Shader.SetGlobalFloat(ShadeId, OutOfSightBrightness);
-            _history.Draw(_tileSize, tileOrigin, FadeSeconds, HideSeconds);
+            using (HistoryMarker.Auto())
+                _history.Draw(_tileSize, tileOrigin, FadeSeconds, HideSeconds);
 
             _castCenter = eye;
             _castTileOrigin = tileOrigin;

@@ -59,6 +59,7 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Pitfalls
 
+- **The tile view's work runs on the main thread every frame.** `ClientSightTiles` keeps one flat entry for each tile of every wall and door, and `VisionField.Write` skips tiles out of sight: following every wall object each frame cost 2.3 ms on MetaStation with all 6,277 registered. Measured there on 2026-12-17 (Editor, batchmode): `Vision.Rooms` 0.4–0.5 ms standing still and 1–2 ms on a tile step, `Vision.History` 0.1 ms CPU and about 0.2 ms GPU, against 0.15 ms for the ray cast. The step is over M13's 0.5 ms; Burst jobs for `VisionRooms.Fill` and `VisionField.Write` are the next lever.
 - **Raised viewpoints can miss sight blockers.** A body on furniture can lift its viewpoint above the wall or door boxes. Keep the sight rays and visible-wall height threshold relative to the station deck.
 
 - **Raycasts that hit the occluder boxes:** every query using all layers but the ceiling (`StationBounds.WithoutCeiling(~0)`) can hit a `VisionOccluder` box. Each sits inside the Default collider of the same wall or leaf, so from outside the outer collider is hit first, and the hit's parent is the same object; a `RaycastAll` just gets an extra hit. Keep new boxes inside their object's own collider.
@@ -77,8 +78,8 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 ## Tests
 
 - EditMode `VisionRoomsTests` — the tile view: rooms, lines of sight, doors, glass, firelocks, the half wall; `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
-- PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb.
-- `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings, into `artifacts/ui/vision-shots-<UTC>/`.
+- PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb (these pin `fovmode sight`), and in the default tile view an airlock showing the whole room behind it and hiding it again.
+- `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings standing still and stepping a tile every frame (`Vision.Rooms` is the grid, `Vision.History` the picture pass's CPU side), into `artifacts/ui/vision-shots-<UTC>/`. It needs a windowed Editor: it waits on `WaitForEndOfFrame`, which never fires in batchmode, so `Tools/run_playmode_tests.sh` hangs on the first picture.
 
 ## Depends on / Used by
 

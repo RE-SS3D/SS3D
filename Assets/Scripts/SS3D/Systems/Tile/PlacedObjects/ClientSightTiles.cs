@@ -41,6 +41,12 @@ namespace SS3D.Systems.Tile
 
         private static readonly Dictionary<PlacedTileObject, Member> Members = new(ReferenceComparer<PlacedTileObject>.Instance);
 
+        // One entry for every tile of every wall and door, side by side: a station has thousands, and following each
+        // object's references every frame cost more than all the sight worked out from them. A door's kind is
+        // asked when stamped; a wall's never changes.
+        private static readonly List<(Vector2Int Cell, SightTileKind Wall, Member Door)> Tiles = new();
+        private static bool OutOfDate;
+
         /// <summary>
         /// What one wall or door does to sight. An open firelock is sunk in the floor and changes nothing, where an open
         /// airlock is a doorway, a glass one still looked through.
@@ -63,26 +69,28 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public static void Stamp(SightTileKind[] kinds, int size, Vector2Int origin)
         {
-            foreach (Member member in Members.Values)
+            if (OutOfDate)
+                Gather();
+
+            for (int i = 0; i < Tiles.Count; i++)
             {
-                PlacedTileObject placed = member.Placed;
-                if (placed == null)
+                (Vector2Int cell, SightTileKind kind, Member door) = Tiles[i];
+                int x = cell.x - origin.x;
+                int y = cell.y - origin.y;
+                if (x < 0 || y < 0 || x >= size || y >= size)
                     continue;
 
-                SightTileKind kind = member.Kind;
-                if (kind == SightTileKind.Clear)
-                    continue;
-
-                TileObjectSo tile = placed.tileObjectSO;
-                if (tile.width == 1 && tile.height == 1)
+                if (door != null)
                 {
-                    Stamp(kinds, size, placed.WorldOrigin - origin, kind);
-                    continue;
+                    if (door.Placed == null)
+                        continue;
+
+                    kind = door.Kind;
                 }
 
-                List<Vector2Int> offsets = placed.GridOffsetList;
-                for (int i = 0; i < offsets.Count; i++)
-                    Stamp(kinds, size, placed.WorldOrigin + offsets[i] - origin, kind);
+                int index = x + (y * size);
+                if (kind > kinds[index])
+                    kinds[index] = kind;
             }
         }
 
@@ -99,21 +107,46 @@ namespace SS3D.Systems.Tile
                 Door = tile.genericType == TileObjectGenericType.Door ? placed.GetComponent<IDynamicTileOccupant>() : null,
                 SeeThrough = !tile.blocksVision || TileOccupancyEvaluator.IsWindowName(tile.NameString),
             };
+            OutOfDate = true;
         }
 
-        internal static void Remove(PlacedTileObject placed) => Members.Remove(placed);
+        internal static void Remove(PlacedTileObject placed) => OutOfDate |= Members.Remove(placed);
 
-        private static void Stamp(SightTileKind[] kinds, int size, Vector2Int cell, SightTileKind kind)
+        /// <summary>A placed object stands on another tile now (<see cref="TileRelocation"/>).</summary>
+        internal static void Moved() => OutOfDate = true;
+
+        private static void Gather()
         {
-            if (cell.x < 0 || cell.y < 0 || cell.x >= size || cell.y >= size)
-                return;
+            Tiles.Clear();
+            foreach (Member member in Members.Values)
+            {
+                PlacedTileObject placed = member.Placed;
+                if (placed == null)
+                    continue;
 
-            int index = cell.x + (cell.y * size);
-            if (kind > kinds[index])
-                kinds[index] = kind;
+                Member door = member.Door != null ? member : null;
+                SightTileKind wall = door == null ? member.Kind : SightTileKind.Clear;
+                TileObjectSo tile = placed.tileObjectSO;
+                if (tile.width == 1 && tile.height == 1)
+                {
+                    Tiles.Add((placed.WorldOrigin, wall, door));
+                    continue;
+                }
+
+                List<Vector2Int> offsets = placed.GridOffsetList;
+                for (int i = 0; i < offsets.Count; i++)
+                    Tiles.Add((placed.WorldOrigin + offsets[i], wall, door));
+            }
+
+            OutOfDate = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Members.Clear();
+        private static void ResetStatics()
+        {
+            Members.Clear();
+            Tiles.Clear();
+            OutOfDate = false;
+        }
     }
 }
