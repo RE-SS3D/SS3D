@@ -83,10 +83,10 @@ namespace SS3D.Systems.Selection
         /// provides the selection color immediately under the cursor.
         /// </summary>
         /// <param name="color"></param>
-        public void UpdateColourFromCamera(Color32 color)
+        public void UpdateColourFromCamera(Color32 color, Camera camera = null)
         {
             if (!_initialized) InitializeSelectionSystem();
-            _controller.UpdateColourFromCamera(color);
+            _controller.UpdateColourFromCamera(color, camera);
         }
 
         /// <summary>
