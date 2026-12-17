@@ -8,7 +8,7 @@ Defines field of view: what your character can see right now, what the rest of t
 
 SS13 and SS14 hide everything your character can't see behind solid black, and remember nothing. You stand at a closed airlock and know nothing about the room behind it until it opens. On a station where airlocks are airtight, that is the right feeling: every closed door is a question, and opening one is a small risk. This doc keeps it.
 
-What 3D changes is the camera. In SS13 the camera looks straight down, so black tiles line up with the walls that cause them. Here the camera can tilt and look past a corner your character can't see round. Sight still comes from the character, never the camera, so the black has to read as "behind that wall", not as a shadow floating in the room.
+What 3D changes is the camera. In SS13 the camera looks straight down, so black tiles line up with the walls that cause them. Here the camera looks down at an angle, turns, and can look past a corner your character can't see round. Sight still comes from the character, never the camera, so the black has to read as "behind that wall", not as a shadow floating in the room.
 
 3D also changes how busy the edge of sight looks. /tg/ works sight out tile by tile, and so does this. Where that would make black shapes sweep across the screen as you walk, this view forgives a little instead (§2, §3): you shouldn't notice the field of view working.
 
@@ -67,7 +67,7 @@ How far you can see, and the reaches above (two, six, nine and ten tiles), are b
 
 ## 5. Sight comes from the eyes, not the camera
 
-The camera is free to tilt and turn; sight isn't. What's round the corner stays black even when the camera can see round it. The black lies on the station's floor and walls, so turning the camera moves nothing in it.
+The camera is free to turn and zoom, and its angle changes with the zoom; sight isn't. What's round the corner stays black even when the camera can see round it. The black lies on the station's floor and walls, so turning the camera moves nothing in it.
 
 Ghosts see everything (`observer.md` §2), and authoring the station shows everything (`creative-mode.md`); neither has a field of view.
 
@@ -89,7 +89,7 @@ A room shown whole through an open door is in sight: you can examine what is in 
 | An operative stands behind the jamb of an open door near you | The whole operative: the room shows whole, whichever corner they chose |
 | The same operative shuts the door | The room fades to black, operative and all |
 | A poster hangs on the far side of a wall you're looking at | Your half of the wall; not the poster |
-| You tilt or turn the camera next to a corner | The black stays where it was on the floor and walls |
+| You turn or zoom the camera next to a corner | The black stays where it was on the floor and walls |
 | Crew build a line of bare girders across a corridor | You see through them until they're plated (`construction.md` §6) |
 | A room's door shuts behind you | It goes black; nothing is remembered |
 
