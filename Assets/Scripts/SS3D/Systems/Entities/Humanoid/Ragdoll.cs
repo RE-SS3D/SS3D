@@ -793,7 +793,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 // Non-owners must keep CC off so the body's timeline can drive the server transform.
                 // Enabling CC on remotes leaves them stuck at spawn for proximity (doors, etc.).
-                _characterController.enabled = enable && IsOwner;
+                _characterController.enabled = enable && IsOwner && !this.IsStowed();
             }
         }
         private void ToggleAnimator(bool enable)

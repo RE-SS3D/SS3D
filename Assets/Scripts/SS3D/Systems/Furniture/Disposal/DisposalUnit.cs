@@ -3,6 +3,7 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
@@ -34,6 +35,7 @@ namespace SS3D.Systems.Furniture.Disposal
             Handle = 4,
             Loaded = 8,
             Flushing = 16,
+            NoPower = 64,
         }
 
         /// <summary>A step longer than this is taken in parts, so what it passes happens in order.</summary>
@@ -73,7 +75,13 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pressure gauge, 0 to 100.</summary>
         public int PressurePercent => _pressure.Value;
 
+        /// <summary>No power reaches it: the pump stands still and the window is dark, but a flush still works (/tg/).</summary>
+        public bool Unpowered => Has(State.NoPower);
+
         private bool HasAnything => (_contents != null && _contents.ItemCount > 0) || _riders.Count > 0;
+
+        /// <summary>Server: whether the pump has power.</summary>
+        private bool HasPower => PowerGate.IsPowered(_power, NullConsumerPolicy.Allow);
 
         protected override void OnAwake()
         {
@@ -148,7 +156,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 float step = Mathf.Min(seconds, MaxStepSeconds);
                 seconds -= step;
                 bool flushing = _rules.Flushing;
-                DisposalStep result = _rules.Step(step, HasAnything, _room);
+                DisposalStep result = _rules.Step(step, HasAnything, _room, HasPower);
                 if (!flushing && _rules.Flushing)
                 {
                     Bin.PlayFlushAnimation();
@@ -365,7 +373,9 @@ namespace SS3D.Systems.Furniture.Disposal
         public bool ServerTryTakeIn(GameObject body)
         {
             // Open while a flush starts too: whatever is inside when it leaves goes with it (/tg/).
-            if (!IsServerInitialized || body == null || !SubSystems.TryGet(out DisposalSubSystem disposal))
+            // Refused before anything is done to it: a body stowed already keeps its seat and its drag.
+            if (!IsServerInitialized || body == null || StowRegistry.IsStowed(body)
+                || !SubSystems.TryGet(out DisposalSubSystem disposal))
             {
                 return false;
             }
@@ -487,7 +497,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 | (_rules.Full ? State.Full : State.None)
                 | (_rules.Handle ? State.Handle : State.None)
                 | (HasAnything ? State.Loaded : State.None)
-                | (_rules.Flushing ? State.Flushing : State.None);
+                | (_rules.Flushing ? State.Flushing : State.None)
+                | (HasPower ? State.None : State.NoPower);
             _state.Value = (byte)state;
             _pressure.Value = (byte)Mathf.RoundToInt(_rules.Charge01 * 100f);
             if (_power != null)

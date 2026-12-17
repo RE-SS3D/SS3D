@@ -121,6 +121,18 @@ namespace SS3D.Systems.Furniture
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             new IInteraction[] { new DisposalOutletAdjustInteraction(this) };
 
+        /// <summary>Server: what is waiting to come out does so now, as the outlet is going (/tg/ <c>Destroy</c>).</summary>
+        public override void OnStopServer()
+        {
+            base.OnStopServer();
+            foreach (Arrival arrival in _arrivals)
+            {
+                Throw(arrival);
+            }
+
+            _arrivals.Clear();
+        }
+
         /// <summary>Server: the next throw setting (/tg/ multitool_act).</summary>
         public void ServerCycleThrow() => SetThrowTiles(_throwTiles >= FarThrow ? NearThrow : _throwTiles + ThrowStep);
 

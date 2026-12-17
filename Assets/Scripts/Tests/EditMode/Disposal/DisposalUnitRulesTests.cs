@@ -43,6 +43,33 @@ namespace EditorTests.Disposal
         }
 
         [Test]
+        public void Unpowered_TakesNoAir_ButAReadyUnitStillFlushes()
+        {
+            Room room = new();
+            DisposalUnitRules empty = new();
+            empty.SetPump(true);
+            for (float t = 0f; t < 30f; t += Step)
+            {
+                empty.Step(Step, true, room, false);
+            }
+
+            Assert.That(room.Taken, Is.Zero);
+            Assert.That(empty.Full, Is.False);
+
+            DisposalUnitRules ready = new();
+            ready.StartReady();
+            ready.SetHandle(true);
+            for (float t = 0f; t < DisposalUnitRules.HandleDelaySeconds + DisposalUnitRules.FlushSeconds + 0.5f; t += Step)
+            {
+                ready.Step(Step, true, room, false);
+            }
+
+            Assert.That(ready.Full, Is.False, "The flush spent the pressure it had.");
+            Assert.That(ready.Handle, Is.False);
+            Assert.That(room.Taken, Is.Zero);
+        }
+
+        [Test]
         public void PumpOff_TakesNoAir()
         {
             DisposalUnitRules rules = new();

@@ -26,7 +26,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Flushing needs pressure.** A pulled handle flushes three and a half seconds after the unit is pressurized (owner, 2026-12-16), the lamps flashing meanwhile, and lifting it in that time calls the flush off. Until the flush takes its load, things and people still go in: pull the handle, climb in, and it takes you. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together as one load, with /tg/'s flush sound.
 
-**Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC and works without it, window and lamps included (`electricity.md` §4).
+**Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC. Without it the pump stops and the window goes dark, as /tg/'s does, though a load already under pressure still flushes (`electricity.md` §4).
 
 **What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is only a rustle, and ejecting is silent (owner, 2026-12-16).
 
@@ -120,7 +120,7 @@ No new permanent chrome.
 |---|---|
 | Pipe segment as physical object | Same laying and cutting as cable (`electricity.md` §3); Map Editor placement (`creative-mode.md` §4) |
 | Chute drop-in interaction | Plain drag or use-on (§2) |
-| Unit window and lamps | Machine screens; work without power (`electricity.md` §4) |
+| Unit window and lamps | Machine screens; dark without power (`electricity.md` §4) |
 | Junctions and sorting | Physical connectivity, like the cable network (`electricity.md` §3) |
 | Parcel and destination tag | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
 | Parcel size | The item size classes (`inventory-storage.md` §4) |
