@@ -389,7 +389,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private static bool HoldsCrowbar(InteractionEvent interactionEvent)
         {
-            Hand acting = AssemblyToolCheck.GetActingHand(interactionEvent);
+            Hand acting = HeldItems.GetActingHand(interactionEvent);
             if (acting == null || acting.HandsController == null)
             {
                 return false;
@@ -464,7 +464,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     return false;
                 }
 
-                Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
+                Item held = HeldItems.GetHeldItem(interactionEvent);
                 return held != null && !ConstructionInputs.TryGet(held, out _);
             }
 
@@ -496,7 +496,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
                 _construct != null
-                && AssemblyToolCheck.MatchesTool(AssemblyToolCheck.GetHeldItem(interactionEvent), AssemblyToolKind.Wrench)
+                && AssemblyToolCheck.MatchesTool(HeldItems.GetHeldItem(interactionEvent), AssemblyToolKind.Wrench)
                 && InteractionExtensions.RangeCheck(interactionEvent);
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -534,7 +534,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
                 _construct != null
-                && AssemblyToolCheck.MatchesTool(AssemblyToolCheck.GetHeldItem(interactionEvent), AssemblyToolKind.Welder)
+                && AssemblyToolCheck.MatchesTool(HeldItems.GetHeldItem(interactionEvent), AssemblyToolKind.Welder)
                 && InteractionExtensions.RangeCheck(interactionEvent);
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

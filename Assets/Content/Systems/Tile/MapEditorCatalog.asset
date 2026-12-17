@@ -776,6 +776,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: DeliveryChute
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: DestinationTagger
     Mode: 2
     Subcategory: 300
@@ -801,6 +809,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DisposalConstruct
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: DisposalJunction
     Mode: 1
     Subcategory: 203
@@ -825,7 +842,31 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DisposalPipeDispenser
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: DisposalPipes
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalRotator
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalRotatorFlipped
     Mode: 1
     Subcategory: 203
     Heading: 
@@ -842,6 +883,14 @@ MonoBehaviour:
     SearchTags:
     - disposal pipes
   - AssetName: DisposalSortingFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalTrunk
     Mode: 1
     Subcategory: 203
     Heading: 
