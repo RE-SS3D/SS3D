@@ -29,6 +29,7 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
    - Scene load, despawn and destroy order, hot paths, and each touched map's **Pitfalls**.
    - Old saves and clients: a `Protocol-Bump: yes` commit trailer for wire changes; `PersistenceEnvelope.CurrentSchemaVersion` for save changes.
    - **Tests:** do the tests and CI prove the riskiest changed behaviour? Each gap becomes a test sketch in the cheapest tier that proves it ([testing philosophy](../../../Documents/architecture/2026-11_testing-philosophy.md) § Tiers).
+   - **Test cost:** each new PlayMode fixture, MPPM pair or smoke scenario meets testing philosophy rule 4, high-stakes behaviour no cheaper tier proves; one that doesn't is a noted item naming the cheaper tier or the existing fixture it joins. The **PlayMode:** line covers the diff: a networked change declaring none, or leaving out the fixture its change reaches, is a noted item naming the fixture.
 4. **Scope and size.**
    - Could this review read the PR properly? On the risk route, how much runtime code went unread (bar item 6)? Are there **stray** files?
    - Is this one **delivery**, or several riding together? A bundle of unrelated work is a noted item with the split it suggests, not a blocker on its own: it blocks only through bar item 6, when it makes the PR too large to read. The deliveries list in step 2 feeds both.
@@ -178,7 +179,7 @@ Every reader works from the sources file and its diff file, with [The bar](#the-
 
 Now read the PR body and the commit messages (`git log --format=%B <merge-base>..<head>`).
 
-- **Claims:** list each checkable claim and mark it **confirmed**, **not shown** or **contradicted**, citing the evidence. Claims include behaviour, "handles X", tests run, the **Remote client** and **Server and rejoin** lines, "follows design §N" and docs synced. A contradicted claim becomes a finding in its dimension. Open only the files a claim needs: this pass checks claims, it doesn't re-review.
+- **Claims:** list each checkable claim and mark it **confirmed**, **not shown** or **contradicted**, citing the evidence. Claims include behaviour, "handles X", tests run, the **PlayMode**, **Remote client** and **Server and rejoin** lines, "follows design §N" and docs synced. A contradicted claim becomes a finding in its dimension. Open only the files a claim needs: this pass checks claims, it doesn't re-review.
 - **Decisions:** match the pass-1 decisions against the PR's **Gameplay decisions** and **Code decisions** sections (older PRs: **Decisions**) and the docs.
   - A decision recorded at the merge base, in a design doc, effort or map, is settled; leave it out. One this PR writes into a doc is still a decision: the doc edit is how it gets recorded, not why it fits.
   - Each remaining one keeps its [verdict](#verdicts), marked "listed in the PR" or "not mentioned in the PR".
