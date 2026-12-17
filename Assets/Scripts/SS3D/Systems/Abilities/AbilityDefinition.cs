@@ -5,7 +5,8 @@ namespace SS3D.Systems.Abilities
 {
     /// <summary>
     /// What an ability looks like on the ability bar (<c>main-hud.md</c> §8a): its id, name, one line of description and
-    /// its icon. Behaviour lives on the <see cref="IAbilitySource"/> that grants it.
+    /// its icon, a vector image or a sprite (an item's own glyph, such as the EVA switches'). Behaviour lives on the
+    /// <see cref="IAbilitySource"/> that grants it.
     /// </summary>
     [CreateAssetMenu(menuName = "SS3D/Abilities/Ability Definition", fileName = "AbilityDefinition")]
     public sealed class AbilityDefinition : ScriptableObject

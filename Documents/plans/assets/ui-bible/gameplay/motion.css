@@ -180,8 +180,16 @@
 .gp .comms-draft .unity-text-element:last-child .u-text__run::after { content: "▌"; animation: gp-blink 800ms steps(1) infinite; }
 .gp .comms-feed__radio-card { animation: gp-from-left 260ms ease-out calc(var(--i, 0) * 130ms) both; }
 .gp .comms-feed__radio-icon { animation: gp-blink 1.2s ease-in-out infinite; }
-.gp .comms-feed__announce { animation: gp-from-top 300ms ease-out both; }
-.gp .comms-feed__announce-title .gp-icon { animation: gp-beat 1.2s ease-in-out infinite; }
+/* The megaphones hold still; their squares glow paler and back (owner, 2026-12-16: "not shake, animate the colour"). */
+.gp .comms-feed__announce-badge { animation: gp-badge-glow 1.2s ease-in-out infinite; }
+@keyframes gp-badge-glow { 0%, 100% { background-color: var(--ui-warn); } 50% { background-color: var(--ui-announce-glow); } }
+/* The chevrons chase in toward the title, outer first; the frame and band flash three times as it lands. */
+.gp .comms-feed__announce-chevron { animation: gp-chase 600ms steps(1, end) calc(var(--i, 0) * 150ms) infinite; }
+.gp .comms-feed__announce { animation: gp-from-top 300ms ease-out both, gp-alarm-frame 220ms steps(1, end) 300ms 3; }
+.gp .comms-feed__announce-band { animation: gp-alarm-band 220ms steps(1, end) 300ms 3; }
+@keyframes gp-chase { 0% { opacity: 1; } 25%, 100% { opacity: 0.22; } }
+@keyframes gp-alarm-frame { 0% { border-color: var(--ui-announce-flash); } 50%, 100% { border-color: var(--ui-warn); } }
+@keyframes gp-alarm-band { 0% { background-color: var(--ui-announce-flash); } 50%, 100% { background-color: var(--ui-warn); } }
 .gp [data-name="respawn-prompt"] { animation: gp-fade 220ms ease-out both; }
 .gp [data-name="respawn-prompt-button"]:not(.u-disabled) { animation: gp-halo 1.4s ease-in-out infinite; }
 .gp [data-name="construction-ghost-label"] { animation: gp-bob 1.6s ease-in-out infinite; }

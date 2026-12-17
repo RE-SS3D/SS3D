@@ -78,7 +78,7 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 | Main menu and settings | `MainMenu/MainMenu.uss`, `SettingsPanel/Resources/PlayerSettingsPanel.uss` ([ui-shell-main-menu](../../../architecture/systems/ui-shell-main-menu.md)) |
 | Lobby | `Lobby/Lobby.uss`, `LobbyJoin.uss`, `CharacterSwitcher.uss`, `LobbyPlayers.uss` ([rounds-lobby](../../../architecture/systems/rounds-lobby.md)); Last round is not ported |
 | Character | `Lobby/CharacterWindow.uss` |
-| In-round screens | The radial menu, speech bubbles, side chat, ability bar, ghost jump and wire panel; the rest wait ([gameplay-ui-restyle plan](../../gameplay-ui-restyle.plan.md)) |
+| In-round screens | The radial menu, speech bubbles, side chat, ability bar, ghost jump, wire panel, comms feed and equipment grid; the rest wait ([gameplay-ui-restyle plan](../../gameplay-ui-restyle.plan.md)) |
 
 Paths are under `Assets/Content/Systems/UI/`. `--ui-float` is opaque in the game on purpose, because UI Toolkit blends in linear space. The 2026-11-21 polish went into the game first: `tokens.css` has its colours, and its motion is in USS transitions and `UiMotion`.
 

@@ -71,6 +71,7 @@ namespace SS3D.UI.Lobby
         private float _figureDragged;
         private bool _figureWasDragged;
         private Action _unfit;
+        private LobbyScaler _scaler;
         private VisualElement _roundSection;
         private VisualElement _roundDot;
         private Label _roundStatus;
@@ -247,7 +248,9 @@ namespace SS3D.UI.Lobby
             _root.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
 
             layerRoot.Add(_root);
-            _unfit = UiReferenceScale.Fit(layerRoot, _root, UserScale);
+            // LobbySettings: the whole shell's scale over the player's UI Scale, and each part's own.
+            _scaler = new LobbyScaler(layerRoot, _root, UserScale);
+            _unfit = UiReferenceScale.Fit(layerRoot, _root, () => _scaler.ShellScale);
             RefreshTabs();
             ShowTab(_activeTab);
             ApplyPreviewTexture();
@@ -287,6 +290,8 @@ namespace SS3D.UI.Lobby
             _characterShown = null;
             _unfit?.Invoke();
             _unfit = null;
+            _scaler?.Stop();
+            _scaler = null;
             _root?.RemoveFromHierarchy();
             _root = null;
         }

@@ -244,24 +244,31 @@
 }
 
 /* The corner mark of an item that holds things, which is also the button that opens and closes its panel: the icon
-   alone, no box (2026-12-11, owner). It lights under the pointer and while its panel is open. */
+   alone, 2 px in from the cell's edge. Under the pointer a faint white plate with a thin white line comes up behind it,
+   just hugging it and rounded like the icon's squares; the icon lights under the pointer and while its panel is open
+   (owner, 2026-12-11 and 2026-12-16). */
 .storage-slot .inventory-slot__open-button {
-    top: 0;
-    right: 0;
-    width: 14px;
-    height: 14px;
-    border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
+    top: 2px;
+    right: 2px;
+    width: 12.5px;
+    height: 12.5px;
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: rgba(255, 255, 255, 0);
+    background-color: rgba(255, 255, 255, 0);
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
 }
 
 .storage-slot .inventory-slot__open-button:hover {
-    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(255, 255, 255, 0.45);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
-/* 10 px: a tenth over the bible's 9 (owner, 2026-12-15). */
+/* 11 px: the bible's 9, grown and then trimmed (owner, 2026-12-15 and 2026-12-16). */
 .storage-slot .inventory-slot__open-button-icon {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     -unity-background-image-tint-color: var(--ui-text);
     opacity: 0.7;
     transition-property: opacity;

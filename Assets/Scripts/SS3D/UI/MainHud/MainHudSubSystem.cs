@@ -114,6 +114,9 @@ namespace SS3D.UI.MainHud
         /// <summary>Every HUD well with the item it shows, for open buttons and right-click menus.</summary>
         private readonly List<(InventorySlot Slot, Func<Item> Resolve)> _slotItems = new();
 
+        private static readonly HandsGearStrip.GearSlot[] GearSlots =
+            (HandsGearStrip.GearSlot[])Enum.GetValues(typeof(HandsGearStrip.GearSlot));
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -384,18 +387,11 @@ namespace SS3D.UI.MainHud
                     () => TryGetEquipmentContainer(slot, out AttachedContainer container) ? container.Items.FirstOrDefault() : null);
             }
 
-            foreach (HandsGearStrip.GearSlot slot in Enum.GetValues(typeof(HandsGearStrip.GearSlot)))
+            // The pockets too: each is a slot like the belt's, holding one item (owner, 2026-12-16).
+            foreach (HandsGearStrip.GearSlot slot in GearSlots)
             {
-                if (slot != HandsGearStrip.GearSlot.Pocket)
-                {
-                    Wire(_view.HandsGear.GetGearInventorySlot(slot), () => ItemIn(GearSlotToContainerType(slot)));
-                }
+                Wire(_view.HandsGear.GetGearInventorySlot(slot), () => GearSlotContainers.ItemIn(_inventory, slot));
             }
-
-            // The pocket well is the pocket itself, a container on the body, with no corner button (owner, 2026-12-15):
-            // an empty-hand click toggles its panels (HandlePocketClicked), and right-click shows the first item's menu.
-            InventorySlot pocketSlot = _view.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            pocketSlot.ContextRequested += _ => ShowItemInteractions(ItemIn(ContainerType.Pocket), pocketSlot.worldBound);
 
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Left), () => HandItemAt(0));
             Wire(_view.HandsGear.GetHandInventorySlot(HandsGearStrip.HandSlot.Right), () => HandItemAt(1));
@@ -419,62 +415,6 @@ namespace SS3D.UI.MainHud
                 bool hasStorage = _inventory != null && ItemStorage.TryGetStorageOn(resolve(), out storage);
                 slot.ShowOpenButton = hasStorage;
                 slot.OpenButtonActive = hasStorage && panelHost != null && panelHost.IsOpen(storage);
-            }
-        }
-
-        private List<AttachedContainer> PocketContainers()
-        {
-            List<AttachedContainer> pockets = new();
-            for (int i = 0; _inventory != null && _inventory.TryGetTypeContainer(ContainerType.Pocket, i, out AttachedContainer pocket); i++)
-            {
-                pockets.Add(pocket);
-            }
-
-            return pockets;
-        }
-
-        /// <summary>The pocket well's open button: closes the pocket panels if any is open, else opens them.</summary>
-        private void TogglePocketPanels()
-        {
-            if (_inventory?.containerViewer == null || !SubSystems.TryGet(out StoragePanelHost panelHost))
-            {
-                return;
-            }
-
-            List<AttachedContainer> pockets = PocketContainers();
-            if (!pockets.Any(panelHost.IsOpen))
-            {
-                OpenPocketPanelsNearGear();
-                return;
-            }
-
-            foreach (AttachedContainer pocket in pockets.Where(panelHost.IsOpen))
-            {
-                panelHost.RequestClose(_inventory.containerViewer, pocket);
-            }
-        }
-
-        /// <summary>
-        /// Pocket well click: the held item goes into the first pocket it fits. The well shows no item and has no corner
-        /// button (owner, 2026-12-15), so an empty hand opens or closes the pocket panels.
-        /// </summary>
-        private void HandlePocketClicked()
-        {
-            Hand hand = _hands != null ? _hands.SelectedHand : null;
-            Item held = _inventory.HeldAfterPending(hand);
-            if (held == null)
-            {
-                TogglePocketPanels();
-                return;
-            }
-
-            foreach (AttachedContainer pocket in PocketContainers())
-            {
-                if (pocket.TryFindPositionFor(held, out Vector2Int position))
-                {
-                    _inventory.ClientTransferItem(held, position, pocket);
-                    return;
-                }
             }
         }
 
@@ -963,8 +903,8 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Gear strip (belt/ID/pocket/back): equip/unequip vs active hand, or store the held item in a worn bag;
-        /// pocket puts in, or opens with an empty hand. Worn bags open from the well's corner button, not the click.
+        /// Gear strip (belt, ID, pockets, back): equip/unequip vs active hand, or store the held item in a worn bag. A
+        /// pocket is a slot like the belt's, one item (owner, 2026-12-16). Worn bags open from the well's corner button.
         /// </summary>
         private void HandleGearSlotClicked(HandsGearStrip.GearSlot slot)
         {
@@ -973,14 +913,7 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            if (slot == HandsGearStrip.GearSlot.Pocket)
-            {
-                HandlePocketClicked();
-                return;
-            }
-
-            ContainerType type = GearSlotToContainerType(slot);
-            if (!_inventory.TryGetTypeContainer(type, 0, out AttachedContainer container))
+            if (!GearSlotContainers.TryGet(_inventory, slot, out AttachedContainer container))
             {
                 return;
             }
@@ -1068,9 +1001,7 @@ namespace SS3D.UI.MainHud
 
         private void HandleGearDragStarted(HandsGearStrip.GearSlot slot, Vector2 position)
         {
-            ContainerType type = GearSlotToContainerType(slot);
-            if (_inventory == null
-                || !_inventory.TryGetTypeContainer(type, 0, out AttachedContainer container))
+            if (!GearSlotContainers.TryGet(_inventory, slot, out AttachedContainer container))
             {
                 return;
             }
@@ -1152,36 +1083,6 @@ namespace SS3D.UI.MainHud
                 panelHost.EndHudDrag(position);
             }
         }
-
-        /// <summary>Opens all pocket containers as storage panels (replaces ToggleInternalClothing).</summary>
-        public void OpenPocketPanels()
-        {
-            OpenPocketPanelsNearGear();
-        }
-
-        private void OpenPocketPanelsNearGear()
-        {
-            if (_inventory?.containerViewer == null || !SubSystems.TryGet(out StoragePanelHost panelHost))
-            {
-                return;
-            }
-
-            // Every pocket's panel goes over the pocket well; the host moves each clear of the others.
-            VisualElement anchor = _view?.HandsGear.GetGearInventorySlot(HandsGearStrip.GearSlot.Pocket);
-            for (int i = 0; _inventory.TryGetTypeContainer(ContainerType.Pocket, i, out AttachedContainer pocket); i++)
-            {
-                panelHost.RequestOpenNear(_inventory.containerViewer, pocket, anchor);
-            }
-        }
-
-        private static ContainerType GearSlotToContainerType(HandsGearStrip.GearSlot slot) => slot switch
-        {
-            HandsGearStrip.GearSlot.Belt => ContainerType.Belt,
-            HandsGearStrip.GearSlot.Id => ContainerType.Identification,
-            HandsGearStrip.GearSlot.Pocket => ContainerType.Pocket,
-            HandsGearStrip.GearSlot.Back => ContainerType.Bag,
-            _ => ContainerType.None,
-        };
 
         private static ContainerType EquipmentSlotToContainerType(EquipmentGrid.Slot slot) => slot switch
         {
@@ -1293,10 +1194,10 @@ namespace SS3D.UI.MainHud
                 HandNameAt(1));
             RefreshHandMarks();
 
-            SetGear(HandsGearStrip.GearSlot.Belt, ContainerType.Belt);
-            SetGear(HandsGearStrip.GearSlot.Id, ContainerType.Identification);
-            SetGear(HandsGearStrip.GearSlot.Pocket, ContainerType.Pocket);
-            SetGear(HandsGearStrip.GearSlot.Back, ContainerType.Bag);
+            foreach (HandsGearStrip.GearSlot slot in GearSlots)
+            {
+                SetGear(slot);
+            }
 
             RegisterHudDropTargets();
             RefreshOpenButtons();
@@ -1315,9 +1216,9 @@ namespace SS3D.UI.MainHud
                 _view.SetEquipmentContents(slot, item?.GetHudSprite(preferWornShape: true), item?.Name);
             }
 
-            void SetGear(HandsGearStrip.GearSlot slot, ContainerType type)
+            void SetGear(HandsGearStrip.GearSlot slot)
             {
-                Item item = ItemIn(type);
+                Item item = GearSlotContainers.ItemIn(_inventory, slot);
                 // Gear strip holds bags/ID/belt — folded/world form is correct; clothing presentation
                 // is only for body-worn equipment-doll slots above.
                 _view.SetGearContents(slot, item?.ItemSprite, item?.Name);
@@ -1339,10 +1240,10 @@ namespace SS3D.UI.MainHud
         {
             _view.SetHandStackCount(HandsGearStrip.HandSlot.Left, StackCountOf(HandItemAt(0)));
             _view.SetHandStackCount(HandsGearStrip.HandSlot.Right, StackCountOf(HandItemAt(1)));
-            _view.SetGearStackCount(HandsGearStrip.GearSlot.Belt, StackCountOf(ItemIn(ContainerType.Belt)));
-            _view.SetGearStackCount(HandsGearStrip.GearSlot.Id, StackCountOf(ItemIn(ContainerType.Identification)));
-            _view.SetGearStackCount(HandsGearStrip.GearSlot.Pocket, StackCountOf(ItemIn(ContainerType.Pocket)));
-            _view.SetGearStackCount(HandsGearStrip.GearSlot.Back, StackCountOf(ItemIn(ContainerType.Bag)));
+            foreach (HandsGearStrip.GearSlot slot in GearSlots)
+            {
+                _view.SetGearStackCount(slot, StackCountOf(GearSlotContainers.ItemIn(_inventory, slot)));
+            }
         }
 
         private static int StackCountOf(Item item) => item != null && item.IsStackable ? item.StackCount : 0;
@@ -1411,8 +1312,7 @@ namespace SS3D.UI.MainHud
                 // Always register the visual well so hover reject works even if the body is briefly
                 // missing that ContainerType during bind.
                 InventorySlot element = _view.HandsGear.GetGearInventorySlot(slot);
-                ContainerType type = GearSlotToContainerType(slot);
-                _inventory.TryGetTypeContainer(type, 0, out AttachedContainer container);
+                GearSlotContainers.TryGet(_inventory, slot, out AttachedContainer container);
                 AttachedContainer captured = container;
                 targets.Add(new HudDropTarget(
                     element,
@@ -1421,10 +1321,10 @@ namespace SS3D.UI.MainHud
                     () => captured != null ? captured.Items.FirstOrDefault() : null));
             }
 
-            AddGear(HandsGearStrip.GearSlot.Belt);
-            AddGear(HandsGearStrip.GearSlot.Id);
-            AddGear(HandsGearStrip.GearSlot.Pocket);
-            AddGear(HandsGearStrip.GearSlot.Back);
+            foreach (HandsGearStrip.GearSlot slot in GearSlots)
+            {
+                AddGear(slot);
+            }
 
             if (_hands != null)
             {

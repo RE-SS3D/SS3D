@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Settings;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,11 +10,13 @@ namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
     /// The out-of-character column on the HUD layer (comms.md §7): draws what <see cref="OocColumnModel"/> collects.
-    /// Lines stack from a small OOC tab, the one piece always on screen, toward the middle of the screen, so new and
-    /// recalled lines grow the same way and nothing under the pointer jumps. Hovering the tab or a showing line opens
-    /// the panel: the channel chips, the recent history, then the key hints (F5 write in OOC, Tab switch channel), in
-    /// that order wherever the tab sits. The tab can be dragged anywhere and double-clicked back home. The rest of the
-    /// screen stays the world's.
+    /// Lines stack from a small OOC tab, the one piece always on screen, toward the middle of the screen: above the tab
+    /// on the lower half, below it on the upper half, against the tab's outer side. New and recalled lines grow the same
+    /// way, so nothing under the pointer jumps. Hovering the tab or a showing line opens the panel: a frame a little
+    /// apart from the tab, flush with the screen's edge where the tab is docked, with the write key and the channel
+    /// chips on its top line and a field to write in at its foot (its channel picked from a menu, or Tab). The tab drags
+    /// anywhere (it snaps to a side edge it comes near) and double-clicks back home; the open panel's far edge drags to
+    /// resize it and double-clicks back to its full height. The rest of the screen stays the world's.
     /// </summary>
     public sealed class OocColumnView
     {
@@ -20,6 +24,15 @@ namespace SS3D.Systems.Comms.UI
         private const float TabHeight = 56f;
         private const float DragThreshold = 4f;
         private const float EdgeGap = 8f;
+        private const float EdgeSnap = 24f;
+        private const float MinBodyHeight = 120f;
+        private const float Line = 2f;
+        private const float BodyRadius = 8f;
+        private const float TabRadius = 6f;
+        private const float TabGap = 6f;
+
+        // The open panel's width (OocColumn.uss), for what above it it must stay under.
+        private const float PanelWidth = 472f;
 
         private static readonly (OocColumnFilter Channel, string Tag, string Suffix)[] FilterChips =
         {
@@ -43,22 +56,49 @@ namespace SS3D.Systems.Comms.UI
         private VisualElement _panel;
         private VisualElement _body;
         private VisualElement _lines;
-        private VisualElement _options;
+        private VisualElement _top;
         private VisualElement _hint;
+        private VisualElement _grip;
         private VisualElement _tab;
+        private VisualElement _compose;
+        private Button _channelButton;
+        private VisualElement _channelIcon;
+        private Label _channelLabel;
+        private VisualElement _channelMenu;
+        private TextField _field;
+        private readonly List<OocChannel> _channels = new();
+        private readonly InputTextEntryScope _textEntry = new();
+        private OocChannel _channel = OocChannel.Ooc;
+        private bool _channelsGhost;
+        private bool _channelsAdmin;
+        private bool _channelsSet;
+        private bool _composing;
         private Label _empty;
         private Label _writeKey;
-        private Label _writeLabel;
-        private Button _alwaysShowChip;
         private bool _open;
         private bool _hovered;
         private Vector2 _tabPosition = PlayerDisplaySettings.DefaultOocColumnTabPosition;
+        private float _heightFraction;
+        private bool _lowerHalf = true;
         private bool _dragging;
         private bool _dragMoved;
         private Vector2 _dragStart;
+        private bool _resizing;
+        private float _resizeStartY;
+        private float _resizeStartHeight;
+        private float _shownHeight;
+        private HudFrame _frame;
 
-        /// <summary>The pointer is over the tab, a line or the open panel, or is dragging the tab.</summary>
-        public bool Hovered => _hovered || _dragging;
+        // How far the frame's move (off the vitals, say) takes the tab down, in the column's own pixels; up is negative.
+        private float _moveY;
+
+        /// <summary>
+        /// The pointer is over the tab, a line or the open panel, or is dragging the tab or the panel's edge, or the player
+        /// is writing in the panel's field or picking its channel.
+        /// </summary>
+        public bool Hovered => _hovered || _dragging || _resizing || _composing || IsMenuOpen;
+
+        private bool IsMenuOpen => _channelMenu != null && _channelMenu.style.display == DisplayStyle.Flex;
 
         /// <summary>Whether a line offers "Click to reply"; set by the controller, which knows who the player is.</summary>
         public Func<OocChatMessage, bool> CanReply { get; set; }
@@ -72,11 +112,14 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>A channel chip was clicked: show that channel in the column, or hide it.</summary>
         public event Action<OocColumnFilter> FilterToggled;
 
-        /// <summary>The "Always show" chip was clicked.</summary>
-        public event Action AlwaysShowToggled;
-
         /// <summary>The tab was dropped somewhere new (or double-clicked home): its centre as a fraction of the screen.</summary>
         public event Action<Vector2> TabMoved;
+
+        /// <summary>The panel's far edge was dropped (or double-clicked back): its height as a fraction of the screen, 0 for full.</summary>
+        public event Action<float> HeightChanged;
+
+        /// <summary>The player sent a line from the panel's field: the channel picked there and the text, trimmed.</summary>
+        public event Action<OocChannel, string> Submitted;
 
         public OocColumnView(StyleSheet styleSheet) => _styleSheet = styleSheet;
 
@@ -97,9 +140,9 @@ namespace SS3D.Systems.Comms.UI
             _body = new VisualElement { pickingMode = PickingMode.Ignore };
             _body.AddToClassList("ooc-column__body");
 
-            // Top to bottom: the channel chips, the lines, the key hints. Always this order: the upper half of the
+            // Top to bottom: the write key and channel chips, then the lines. Always this order: the upper half of the
             // screen turns only the lines' own order (OocColumn.uss), so the newest stays next to the tab.
-            _body.Add(BuildOptions());
+            _body.Add(BuildTop());
 
             _lines = new VisualElement { name = "ooc-column-lines", pickingMode = PickingMode.Ignore };
             _lines.AddToClassList("ooc-column__lines");
@@ -107,58 +150,87 @@ namespace SS3D.Systems.Comms.UI
 
             _empty = Text("No out-of-character chat yet.", "ooc-column__empty");
             _body.Add(_empty);
+            _body.Add(BuildCompose());
+            _body.Add(BuildGrip());
 
-            _body.Add(BuildHint());
             _panel.Add(_body);
             _panel.Add(BuildTab());
             _root.Add(_panel);
-            layerRoot.Add(_root);
+
+            // Scaled as one surface (HudSettings OOC column), so the tab's saved place still maps to the same spot. The
+            // tab moves up off the vitals and the other static HUD elements when they meet (HudLayout).
+            _frame = HudFrame.Screen(layerRoot, HudElement.OocColumn, HudPush.Up);
+            _frame.Footprint = _tab;
+            _frame.Moved += OnFrameMoved;
+            HudLayout.Changed += Place;
+            _frame.Add(_root);
             _open = false;
-            _options.style.display = DisplayStyle.None;
-            _hint.style.display = DisplayStyle.None;
+            _top.style.display = DisplayStyle.None;
+            _compose.style.display = DisplayStyle.None;
         }
 
         public void Detach()
         {
+            if (_frame != null) _frame.Moved -= OnFrameMoved;
+            HudLayout.Changed -= Place;
+            _frame = null;
+            _moveY = 0f;
+            _textEntry.Exit();
+            _composing = false;
             _root?.RemoveFromHierarchy();
             _root = null;
             _panel = null;
             _body = null;
             _lines = null;
-            _options = null;
+            _top = null;
             _hint = null;
+            _grip = null;
             _tab = null;
+            _compose = null;
+            _channelButton = null;
+            _channelIcon = null;
+            _channelLabel = null;
+            _channelMenu = null;
+            _field = null;
+            _channelsSet = false;
             _empty = null;
             _writeKey = null;
-            _writeLabel = null;
-            _alwaysShowChip = null;
             _rows.Clear();
             _order.Clear();
             _chips.Clear();
             _hovered = false;
             _dragging = false;
+            _resizing = false;
         }
 
         public void SetShown(bool shown)
         {
             if (_root == null) return;
             _root.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!shown) _hovered = false;
+            if (shown) return;
+            _hovered = false;
+            // Hidden under the Escape menu or on death: the field lets the keyboard go.
+            CloseMenu();
+            _field?.Blur();
+            _textEntry.Exit();
+            _composing = false;
         }
 
-        /// <summary>Open: the panel shows its history frame, the channel filters above the lines and the key hints under them.</summary>
+        /// <summary>Open: the panel shows its history frame joined to the tab, the write key and channel filters on top.</summary>
         public void SetOpen(bool open)
         {
             if (_panel == null || _open == open) return;
             _open = open;
             _panel.EnableInClassList("ooc-column__panel--open", open);
-            _options.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-            _hint.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            _top.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            _compose.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!open) CloseMenu();
+            Place();
         }
 
         /// <summary>
-        /// The key that writes in OOC, as the hint row names it (the rebindable "OOC Chat" action's own display string:
-        /// "F5" by default). Empty when the player has unbound it, which hides that half of the hint.
+        /// The key that writes in OOC, as the top line names it (the rebindable "OOC Chat" action's own display string:
+        /// "F5" by default). Empty when the player has unbound it, which hides the hint.
         /// </summary>
         public void SetWriteKey(string key)
         {
@@ -166,9 +238,7 @@ namespace SS3D.Systems.Comms.UI
             key ??= string.Empty;
             if (_writeKey.text == key) return;
             _writeKey.text = key;
-            DisplayStyle display = key.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            _writeKey.style.display = display;
-            _writeLabel.style.display = display;
+            _hint.style.display = key.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>The saved tab position (its centre, as a fraction of the screen); ignored mid-drag.</summary>
@@ -179,18 +249,52 @@ namespace SS3D.Systems.Comms.UI
             Place();
         }
 
-        /// <summary>Marks each chip on (shown) or off (filtered out); the ADMIN chip only for admins.</summary>
-        public void SetOptions(OocColumnFilter hidden, bool alwaysShow, bool admin)
+        /// <summary>The saved panel height (a fraction of the screen, 0 for all the room there is); ignored mid-drag.</summary>
+        public void SetHeight(float fraction)
         {
-            if (_options == null) return;
+            if (_resizing || Mathf.Approximately(fraction, _heightFraction)) return;
+            _heightFraction = fraction;
+            Place();
+        }
+
+        /// <summary>
+        /// Which channels the field can write in (<see cref="ComposeTargets.OocTargets"/>): a ghost's dead chat, LOOC for
+        /// the living, AHELP or, for an admin, ADMIN. Rebuilt only when that changes; a channel no longer there falls back
+        /// to the first.
+        /// </summary>
+        public void SetComposeChannels(bool ghost, bool admin)
+        {
+            if (_channelMenu == null || (_channelsSet && ghost == _channelsGhost && admin == _channelsAdmin)) return;
+            _channelsSet = true;
+            _channelsGhost = ghost;
+            _channelsAdmin = admin;
+            ComposeTargets.OocTargets(ghost, admin, _channels);
+            _channelMenu.Clear();
+            foreach (OocChannel channel in _channels)
+            {
+                OocChannel each = channel;
+                string tag = OocChatFormat.Tag(channel);
+                Button option = new(() => PickChannel(each)) { tooltip = Placeholder(channel), userData = channel };
+                option.AddToClassList("ooc-compose__option");
+                option.AddToClassList("ooc-chip--" + OocChatFormat.ClassSuffix(channel));
+                option.Add(Icon(ChannelIcon(channel)));
+                option.Add(Text(tag, "ooc-chip__label"));
+                _channelMenu.Add(option);
+            }
+
+            ShowChannel(_channels.Contains(_channel) ? _channel : _channels[0]);
+        }
+
+        /// <summary>Marks each chip on (shown) or off (filtered out); the ADMIN chip only for admins.</summary>
+        public void SetOptions(OocColumnFilter hidden, bool admin)
+        {
+            if (_top == null) return;
             foreach (KeyValuePair<OocColumnFilter, Button> chip in _chips)
             {
                 chip.Value.EnableInClassList("ooc-chip--off", (hidden & chip.Key) != 0);
                 if (chip.Key == OocColumnFilter.Admin)
                     chip.Value.style.display = admin ? DisplayStyle.Flex : DisplayStyle.None;
             }
-
-            _alwaysShowChip.EnableInClassList("ooc-chip--off", !alwaysShow);
         }
 
         /// <summary>Draws <paramref name="shown"/> in order; rows are rebuilt only when the set of lines changes.</summary>
@@ -219,15 +323,41 @@ namespace SS3D.Systems.Comms.UI
             }
 
             for (int i = 0; i < shown.Count; i++) _rows[RowKey(shown[i])].style.opacity = shown[i].Opacity;
+            // Closed with nothing to show, the body goes, so its padding blocks no world clicks over the tab.
+            _body.style.display = _open || shown.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _empty.style.display = _open && shown.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // A pinned line and the same message as history are drawn differently, so they're different rows.
         private static long RowKey(OocColumnModel.Shown line) => line.Pinned ? -line.Message.Id : line.Message.Id;
 
+        // From the panel's bottom (column pixels) up to the lowest HUD element over its span, the alerts say.
+        private float RoomUnderHud(float left, float bottom)
+        {
+            if (_root?.panel == null) return float.PositiveInfinity;
+            Vector2 leftBottom = _root.LocalToWorld(new Vector2(left, bottom));
+            Vector2 right = _root.LocalToWorld(new Vector2(left + PanelWidth, bottom));
+            float limit = HudLayout.TopLimit(_frame, leftBottom.x, right.x, leftBottom.y);
+            if (float.IsNegativeInfinity(limit)) return float.PositiveInfinity;
+            return bottom - _root.WorldToLocal(new Vector2(leftBottom.x, limit)).y;
+        }
+
+        // The frame moved the tab (off the vitals, say): the open panel fits the room from where it's drawn now.
+        private void OnFrameMoved(Vector2 move)
+        {
+            float scale = _frame != null ? _frame.resolvedStyle.scale.value.y : 1f;
+            float moveY = move.y / (scale > 0.0001f && !float.IsNaN(scale) ? scale : 1f);
+            if (Mathf.Approximately(moveY, _moveY)) return;
+            _moveY = moveY;
+            Place();
+        }
+
         /// <summary>
-        /// Puts the panel against the tab. The lines open toward the middle of the screen: to the tab's left on the
-        /// right half, to its right on the left half; upward from it on the lower half, downward on the upper half.
+        /// Puts the tab at its place and the lines against it, toward the middle of the screen: above it on the lower
+        /// half, below it on the upper half, lined up with its outer side (the screen's edge when docked). The open
+        /// panel takes the saved height, or all the room up to the screen's edge from where the tab is drawn: on a short
+        /// screen the tab moves up off the vitals (<see cref="HudLayout"/>), and the panel shrinks to stay on screen.
+        /// Growing up, it also stops under the HUD above it, the alert chips in the top right (owner, 2026-12-16).
         /// </summary>
         private void Place()
         {
@@ -239,15 +369,15 @@ namespace SS3D.Systems.Comms.UI
             float x = Mathf.Clamp(_tabPosition.x * width, TabWidth / 2f, width - (TabWidth / 2f));
             float y = Mathf.Clamp(_tabPosition.y * height, TabHeight / 2f, height - (TabHeight / 2f));
             bool rightSide = x >= width / 2f;
-            bool lowerHalf = y >= height / 2f;
+            _lowerHalf = y >= height / 2f;
 
             _root.EnableInClassList("ooc-column--left", !rightSide);
-            // Against its side of the screen the tab is a pull-tab, open on the edge; anywhere else it's rounded all round.
+            // Against its side of the screen the tab is a pull-tab, open on the edge; anywhere else it's framed all round.
             bool docked = rightSide ? x + (TabWidth / 2f) >= width - 1f : x - (TabWidth / 2f) <= 1f;
             _root.EnableInClassList("ooc-column--floating", !docked);
-            _root.EnableInClassList("ooc-column--top", !lowerHalf);
-            _panel.style.flexDirection = rightSide ? FlexDirection.Row : FlexDirection.RowReverse;
-            _panel.style.alignItems = lowerHalf ? Align.FlexEnd : Align.FlexStart;
+            _root.EnableInClassList("ooc-column--top", !_lowerHalf);
+            _panel.style.flexDirection = _lowerHalf ? FlexDirection.Column : FlexDirection.ColumnReverse;
+            _panel.style.alignItems = rightSide ? Align.FlexEnd : Align.FlexStart;
 
             if (rightSide)
             {
@@ -260,18 +390,69 @@ namespace SS3D.Systems.Comms.UI
                 _panel.style.right = StyleKeyword.Auto;
             }
 
-            if (lowerHalf)
+            float room;
+            float drawnY = y + _moveY;
+            if (_lowerHalf)
             {
                 _panel.style.bottom = height - (y + (TabHeight / 2f));
                 _panel.style.top = StyleKeyword.Auto;
-                _body.style.maxHeight = Mathf.Max(TabHeight, y + (TabHeight / 2f) - EdgeGap);
+                room = drawnY - (TabHeight / 2f) - TabGap - EdgeGap;
+                float panelLeft = rightSide ? x + (TabWidth / 2f) - PanelWidth : x - (TabWidth / 2f);
+                room = Mathf.Min(room, RoomUnderHud(panelLeft, y - (TabHeight / 2f) - TabGap));
             }
             else
             {
                 _panel.style.top = y - (TabHeight / 2f);
                 _panel.style.bottom = StyleKeyword.Auto;
-                _body.style.maxHeight = Mathf.Max(TabHeight, height - (y - (TabHeight / 2f)) - EdgeGap);
+                room = height - (drawnY + (TabHeight / 2f)) - TabGap - EdgeGap;
             }
+
+            room = Mathf.Max(MinBodyHeight, room);
+            float chosen = _heightFraction > 0f ? Mathf.Clamp(_heightFraction * height, MinBodyHeight, room) : room;
+            _shownHeight = chosen;
+            _body.style.maxHeight = chosen;
+            _body.style.height = _open && _heightFraction > 0f ? chosen : StyleKeyword.Auto;
+            ApplyEdges(rightSide, _lowerHalf, docked);
+        }
+
+        /// <summary>
+        /// The frame's and the tab's lines and corners, which follow where the tab is. Docked, neither has a line or round
+        /// corners on the screen's edge, so the panel sits flush with it as the tab does; a small gap keeps the panel off
+        /// the tab (owner, 2026-12-16: the tab stays its own button).
+        /// </summary>
+        private void ApplyEdges(bool rightSide, bool lowerHalf, bool docked)
+        {
+            float outer = docked ? 0f : Line;
+
+            IStyle body = _body.style;
+            body.borderLeftWidth = rightSide ? Line : outer;
+            body.borderRightWidth = rightSide ? outer : Line;
+            body.marginBottom = lowerHalf ? TabGap : 0f;
+            body.marginTop = lowerHalf ? 0f : TabGap;
+            float bodyOuter = docked ? 0f : BodyRadius;
+            SetCorners(body, rightSide, lowerHalf, bodyOuter, bodyOuter, BodyRadius, BodyRadius);
+
+            IStyle tab = _tab.style;
+            tab.borderLeftWidth = rightSide ? Line : outer;
+            tab.borderRightWidth = rightSide ? outer : Line;
+            float tabOuter = docked ? 0f : TabRadius;
+            SetCorners(tab, rightSide, lowerHalf, tabOuter, tabOuter, TabRadius, TabRadius);
+        }
+
+        /// <summary>
+        /// Sets four corner radii by role: on the outer side the corner on the near side and the far one, then the inner
+        /// side's two. Near is the bottom when <paramref name="nearIsBottom"/>, else the top.
+        /// </summary>
+        private static void SetCorners(IStyle style, bool rightSide, bool nearIsBottom, float outerNear, float outerFar, float innerNear, float innerFar)
+        {
+            float topOuter = nearIsBottom ? outerFar : outerNear;
+            float bottomOuter = nearIsBottom ? outerNear : outerFar;
+            float topInner = nearIsBottom ? innerFar : innerNear;
+            float bottomInner = nearIsBottom ? innerNear : innerFar;
+            style.borderTopRightRadius = rightSide ? topOuter : topInner;
+            style.borderBottomRightRadius = rightSide ? bottomOuter : bottomInner;
+            style.borderTopLeftRadius = rightSide ? topInner : topOuter;
+            style.borderBottomLeftRadius = rightSide ? bottomInner : bottomOuter;
         }
 
         private VisualElement BuildTab()
@@ -312,9 +493,12 @@ namespace SS3D.Systems.Comms.UI
             if (!_dragMoved && Vector2.Distance(evt.position, _dragStart) < DragThreshold) return;
             _dragMoved = true;
             Vector2 local = _root.WorldToLocal(evt.position);
-            _tabPosition = new Vector2(
-                Mathf.Clamp01(local.x / Mathf.Max(1f, _root.layout.width)),
-                Mathf.Clamp01(local.y / Mathf.Max(1f, _root.layout.height)));
+            float width = Mathf.Max(1f, _root.layout.width);
+            float x = Mathf.Clamp01(local.x / width);
+            // Near a side edge it docks there, as a pull tab.
+            if (local.x - (TabWidth / 2f) <= EdgeSnap) x = 0f;
+            else if (local.x + (TabWidth / 2f) >= width - EdgeSnap) x = 1f;
+            _tabPosition = new Vector2(x, Mathf.Clamp01(local.y / Mathf.Max(1f, _root.layout.height)));
             Place();
             evt.StopPropagation();
         }
@@ -328,41 +512,224 @@ namespace SS3D.Systems.Comms.UI
             evt.StopPropagation();
         }
 
-        private VisualElement BuildOptions()
+        // The open panel's far edge (its top on the lower half): drag to make the panel shorter or taller.
+        private VisualElement BuildGrip()
         {
-            _options = new VisualElement { name = "ooc-column-options" };
-            _options.AddToClassList("ooc-column__options");
+            _grip = new VisualElement { name = "ooc-column-grip", tooltip = "Drag to resize; double-click for full height" };
+            _grip.AddToClassList("ooc-column__grip");
+            VisualElement bar = new() { pickingMode = PickingMode.Ignore };
+            bar.AddToClassList("ooc-column__grip-bar");
+            _grip.Add(bar);
+            _grip.RegisterCallback<PointerDownEvent>(OnGripPointerDown);
+            _grip.RegisterCallback<PointerMoveEvent>(OnGripPointerMove);
+            _grip.RegisterCallback<PointerUpEvent>(OnGripPointerUp);
+            _grip.RegisterCallback<PointerCaptureOutEvent>(_ => _resizing = false);
+            return _grip;
+        }
+
+        private void OnGripPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button != 0) return;
+            evt.StopPropagation();
+            if (evt.clickCount >= 2)
+            {
+                _heightFraction = 0f;
+                Place();
+                HeightChanged?.Invoke(0f);
+                return;
+            }
+
+            _resizing = true;
+            _resizeStartY = _root.WorldToLocal(evt.position).y;
+            _resizeStartHeight = _body.layout.height;
+            _grip.CapturePointer(evt.pointerId);
+        }
+
+        private void OnGripPointerMove(PointerMoveEvent evt)
+        {
+            if (!_resizing || !_grip.HasPointerCapture(evt.pointerId)) return;
+            float y = _root.WorldToLocal(evt.position).y;
+            float grown = _lowerHalf ? _resizeStartY - y : y - _resizeStartY;
+            _heightFraction = Mathf.Max(MinBodyHeight, _resizeStartHeight + grown) / Mathf.Max(1f, _root.layout.height);
+            Place();
+            evt.StopPropagation();
+        }
+
+        private void OnGripPointerUp(PointerUpEvent evt)
+        {
+            if (!_resizing) return;
+            _resizing = false;
+            if (_grip.HasPointerCapture(evt.pointerId)) _grip.ReleasePointer(evt.pointerId);
+            // Saved as what it shows: a drag past the room there is keeps the room, not the overshoot.
+            _heightFraction = _shownHeight / Mathf.Max(1f, _root.layout.height);
+            HeightChanged?.Invoke(_heightFraction);
+            evt.StopPropagation();
+        }
+
+        // The open panel's top line: the write key on the inner side, the channel chips on the outer side.
+        private VisualElement BuildTop()
+        {
+            _top = new VisualElement { name = "ooc-column-top" };
+            _top.AddToClassList("ooc-column__top");
+
+            _hint = new VisualElement { name = "ooc-column-hint", pickingMode = PickingMode.Ignore };
+            _hint.AddToClassList("ooc-column__hint");
+            _writeKey = Text(string.Empty, "ooc-column__key");
+            _hint.Add(_writeKey);
+            _hint.Add(Text("OOC", "ooc-column__hint-text"));
+            _hint.style.display = DisplayStyle.None;
+            _top.Add(_hint);
+
+            VisualElement chips = new() { name = "ooc-column-options" };
+            chips.AddToClassList("ooc-column__options");
             foreach ((OocColumnFilter channel, string tag, string suffix) in FilterChips)
             {
                 OocColumnFilter each = channel;
                 Button chip = Chip(() => FilterToggled?.Invoke(each), ChannelIcons[suffix], tag, $"Show or hide {tag} in this column");
                 chip.AddToClassList("ooc-chip--" + suffix);
                 _chips[channel] = chip;
-                _options.Add(chip);
+                chips.Add(chip);
             }
 
-            _alwaysShowChip = Chip(() => AlwaysShowToggled?.Invoke(), "pause", "Always show", "Keep recent lines up instead of letting them fade");
-            _alwaysShowChip.AddToClassList("ooc-chip--setting");
-            _options.Add(_alwaysShowChip);
-            return _options;
+            _top.Add(chips);
+            return _top;
         }
 
-        // The panel's last line: key caps and what they do. Tab is the compose box's channel switch (not rebindable);
-        // the write key follows the "OOC Chat" action and stays hidden until SetWriteKey names it.
-        private VisualElement BuildHint()
+        // The open panel's foot: the channel (a menu of the ones this player can write in) and the field. Enter sends and
+        // lets go of the keyboard, Escape lets go and keeps the draft, Tab steps the channel as the compose box's does.
+        private VisualElement BuildCompose()
         {
-            _hint = new VisualElement { name = "ooc-column-hint", pickingMode = PickingMode.Ignore };
-            _hint.AddToClassList("ooc-column__hint");
-            _writeKey = Text(string.Empty, "ooc-column__key");
-            _writeLabel = Text("write in OOC", "ooc-column__hint-text");
-            _writeKey.style.display = DisplayStyle.None;
-            _writeLabel.style.display = DisplayStyle.None;
-            _hint.Add(_writeKey);
-            _hint.Add(_writeLabel);
-            _hint.Add(Text("Tab", "ooc-column__key"));
-            _hint.Add(Text("switch channel", "ooc-column__hint-text"));
-            return _hint;
+            _compose = new VisualElement { name = "ooc-compose" };
+            _compose.AddToClassList("ooc-compose");
+
+            _channelButton = new Button(ToggleMenu) { tooltip = "Pick the channel (Tab)" };
+            _channelButton.AddToClassList("ooc-compose__channel");
+            _channelIcon = Icon("chat");
+            _channelLabel = Text("OOC", "ooc-chip__label");
+            VisualElement caret = Icon("caret");
+            caret.AddToClassList("ooc-compose__caret");
+            _channelButton.Add(_channelIcon);
+            _channelButton.Add(_channelLabel);
+            _channelButton.Add(caret);
+            _compose.Add(_channelButton);
+
+            _field = new TextField { maxLength = OocChatRules.MaxLength, value = string.Empty };
+            _field.AddToClassList("ooc-compose__field");
+            _field.RegisterCallback<FocusInEvent>(_ =>
+            {
+                _composing = true;
+                CloseMenu();
+                // The editor's HUD preview has no input system to hold.
+                if (UnityEngine.Application.isPlaying) _textEntry.Enter();
+            });
+            _field.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                _composing = false;
+                _textEntry.Exit();
+            });
+            _field.RegisterCallback<KeyDownEvent>(OnFieldKeyDown, TrickleDown.TrickleDown);
+            _field.RegisterCallback<NavigationMoveEvent>(OnFieldNavigationMove, TrickleDown.TrickleDown);
+            _compose.Add(_field);
+
+            _channelMenu = new VisualElement { name = "ooc-compose-menu" };
+            _channelMenu.AddToClassList("ooc-compose__menu");
+            _channelMenu.style.display = DisplayStyle.None;
+            _compose.Add(_channelMenu);
+            SetComposeChannels(false, false);
+            return _compose;
         }
+
+        private void OnFieldKeyDown(KeyDownEvent evt)
+        {
+            if (evt.keyCode == KeyCode.Tab || evt.character == '\t')
+            {
+                ComposeKeys.Suppress(evt);
+                StepChannel(evt.shiftKey ? -1 : 1);
+                return;
+            }
+
+            if (evt.keyCode is KeyCode.Return or KeyCode.KeypadEnter || evt.character is '\n' or '\r')
+            {
+                ComposeKeys.Suppress(evt);
+                string text = (_field.value ?? string.Empty).Trim();
+                if (text.Length > 0) Submitted?.Invoke(_channel, text);
+                _field.value = string.Empty;
+                _field.Blur();
+                return;
+            }
+
+            if (evt.keyCode == KeyCode.Escape)
+            {
+                ComposeKeys.Suppress(evt);
+                _field.Blur();
+            }
+        }
+
+        // UI Toolkit sends Tab and Shift+Tab as focus moves, not always as a key.
+        private void OnFieldNavigationMove(NavigationMoveEvent evt)
+        {
+            if (evt.direction is not (NavigationMoveEvent.Direction.Next or NavigationMoveEvent.Direction.Previous)) return;
+            ComposeKeys.Suppress(evt);
+            StepChannel(evt.direction == NavigationMoveEvent.Direction.Next ? 1 : -1);
+        }
+
+        private void StepChannel(int delta)
+        {
+            if (_channels.Count == 0) return;
+            int index = Mathf.Max(0, _channels.IndexOf(_channel));
+            ShowChannel(_channels[((index + delta) % _channels.Count + _channels.Count) % _channels.Count]);
+        }
+
+        private void ToggleMenu()
+        {
+            if (IsMenuOpen)
+            {
+                CloseMenu();
+                return;
+            }
+
+            foreach (VisualElement option in _channelMenu.Children())
+                option.EnableInClassList("ooc-compose__option--current", option.userData is OocChannel each && each == _channel);
+            _channelMenu.style.display = DisplayStyle.Flex;
+        }
+
+        private void CloseMenu()
+        {
+            if (_channelMenu != null) _channelMenu.style.display = DisplayStyle.None;
+        }
+
+        private void PickChannel(OocChannel channel)
+        {
+            ShowChannel(channel);
+            CloseMenu();
+            _field.Focus();
+        }
+
+        // The channel button wears the channel's tag and wash; the field says where a line goes before it's sent.
+        private void ShowChannel(OocChannel channel)
+        {
+            _channel = channel;
+            foreach (OocChannel each in _channels)
+                _channelButton.EnableInClassList("ooc-chip--" + OocChatFormat.ClassSuffix(each), each == channel);
+            _channelIcon.ClearClassList();
+            _channelIcon.AddToClassList("ooc-icon");
+            _channelIcon.AddToClassList("ooc-icon--" + ChannelIcon(channel));
+            _channelLabel.text = OocChatFormat.Tag(channel);
+            _field.textEdition.placeholder = Placeholder(channel);
+        }
+
+        private static string Placeholder(OocChannel channel) => channel switch
+        {
+            OocChannel.Looc => "Write in LOOC, to the people near you",
+            OocChannel.Dead => "Write in dead chat",
+            OocChannel.Admin => "Write in admin chat",
+            OocChannel.Help => "Ask the admins for help",
+            _ => "Write in OOC",
+        };
+
+        private static string ChannelIcon(OocChannel channel) => channel == OocChannel.Help
+            ? "megaphone"
+            : ChannelIcons.TryGetValue(OocChatFormat.ClassSuffix(channel), out string icon) ? icon : "chat";
 
         private VisualElement BuildRow(OocChatMessage message, bool pinned)
         {
@@ -373,12 +740,14 @@ namespace SS3D.Systems.Comms.UI
             // Dismissed, an admin's message to you stays marked as yours in the history.
             row.EnableInClassList("ooc-line--direct", !pinned && message.Persistent);
 
-            string tag = message.IsSystem ? "SERVER" : OocChatFormat.Tag(message);
-            row.Add(Group("ooc-line__tag", Icon(IconFor(message, tag)), Text(tag, "ooc-line__tag-label")));
+            // The channel and who said it on one line, the words under them.
             VisualElement content = new() { pickingMode = PickingMode.Ignore };
             content.AddToClassList("ooc-line__content");
+            string tag = message.IsSystem ? "SERVER" : OocChatFormat.Tag(message);
+            VisualElement header = Group("ooc-line__header", Group("ooc-line__tag", Icon(IconFor(message, tag)), Text(tag, "ooc-line__tag-label")));
             string name = OocChatFormat.SenderName(message);
-            if (name.Length > 0) content.Add(Text(name, "ooc-line__name"));
+            if (name.Length > 0) header.Add(Text(name, "ooc-line__name"));
+            content.Add(header);
             content.Add(Text(message.Text, "ooc-line__text"));
 
             if (CanReply != null && CanReply(message))

@@ -4948,6 +4948,14 @@ MonoBehaviour:
     m_Localized: Its handle is pulled.
     m_Metadata:
       m_Items: []
+  - m_Id: 310969075591520256
+    m_Localized: It <k=danger>creaks</k> under the pressure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075612491776
+    m_Localized: It has <k=danger>burst open</k>. A welder could close it.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

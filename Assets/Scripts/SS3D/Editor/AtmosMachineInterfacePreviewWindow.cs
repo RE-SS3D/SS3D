@@ -192,6 +192,7 @@ namespace SS3D.Editor
                 PreviewPanel.Meter => new[]
                 {
                     CreateScenarioButton("Nominal", () => SetMeterScenario(MeterScenario.Nominal)),
+                    CreateScenarioButton("High", () => SetMeterScenario(MeterScenario.NearRating)),
                     CreateScenarioButton("Over", () => SetMeterScenario(MeterScenario.Overpressure)),
                     CreateScenarioButton("Toxic", () => SetMeterScenario(MeterScenario.Contaminated)),
                     CreateScenarioButton("Vacuum", () => SetMeterScenario(MeterScenario.Vacuum)),

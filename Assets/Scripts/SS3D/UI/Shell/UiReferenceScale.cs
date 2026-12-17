@@ -16,6 +16,17 @@ namespace SS3D.UI.Shell
         public const float Width = 1200f;
         public const float Height = 675f;
 
+        /// <summary>
+        /// The screen size's factor the shell panels carry on top of the player's UI Scale (HUD settings' screen sizes;
+        /// <c>PlayerDisplayApplier</c> sets it as it scales them). A surface fitted here already follows the screen, so its
+        /// user scale is the panel's scale divided by this (<see cref="UserScaleOf"/>).
+        /// </summary>
+        public static float ScreenFactor { get; set; } = 1f;
+
+        /// <summary>The player's UI Scale on a shell panel: its scale less the screen size's factor.</summary>
+        public static float UserScaleOf(PanelSettings panel) =>
+            panel != null ? panel.scale / Mathf.Max(0.01f, ScreenFactor) : 1f;
+
         /// <summary>Panel px per reference px for a host of <paramref name="hostSize"/> panel px.</summary>
         /// <param name="userScale">The player's UI scale (the shell PanelSettings' scale); 1 leaves the fit as is.</param>
         public static float Factor(Vector2 hostSize, float userScale) =>

@@ -105,8 +105,10 @@ each one. Addressables names its built-in and monoscript bundles with the custom
 because the default 32-hex project hash pushed them to 145 characters.
 Launch scripts left by releases before the main menu replaced them move into the backup.
 `Game/Config`, local data and logs carry forward. `.ss3d-release.json` records tag and shipped
-map hashes so unchanged bundled maps refresh while custom/edited maps survive, including name
-collisions. Older downloads without metadata conservatively preserve every local map.
+map hashes so unchanged bundled maps refresh while custom maps survive. A bundled name always
+ends up holding the new release's map: a local map that differs from it is kept beside it as
+`<map> (local copy).json` and named in the updater output. Leaving the local map in place hid the
+new Firststation from v0.26.0 installs. Older downloads without metadata follow the same rule.
 Player settings in Unity's persistent-data directory are untouched. `Update_SS3D.ps1` is
 swapped along with the game, so updater fixes reach existing installs; `Update_SS3D.bat` is
 never replaced, because cmd reads a running batch file line by line.

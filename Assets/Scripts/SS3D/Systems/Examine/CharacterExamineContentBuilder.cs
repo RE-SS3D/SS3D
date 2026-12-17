@@ -53,19 +53,20 @@ namespace SS3D.Systems.Examine
             CharacterExamineSlot.Feet,
             CharacterExamineSlot.Belt,
             CharacterExamineSlot.IdCard,
-            CharacterExamineSlot.Pocket,
+            CharacterExamineSlot.PocketLeft,
+            CharacterExamineSlot.PocketRight,
             CharacterExamineSlot.SuitStorage,
         };
 
         /// <summary>
-        /// Builds all 15 paperdoll slots (13 container-backed + 2 hands). Unless
+        /// Builds all 16 paperdoll slots (14 container-backed + 2 hands). Unless
         /// <paramref name="revealHidden"/> (the target is dead, unconscious or restrained), pockets and
         /// suit storage show only occupied or empty (examine.md §5). Clothing covering other slots is
         /// not modelled: no item data says what an outer layer hides.
         /// </summary>
         public static IReadOnlyList<CharacterExamineSlotContent> BuildSlots(HumanInventory inventory, bool revealHidden = true)
         {
-            List<CharacterExamineSlotContent> slots = new(14);
+            List<CharacterExamineSlotContent> slots = new(16);
 
             foreach (CharacterExamineSlot slot in ContainerBackedSlots)
             {
@@ -82,7 +83,7 @@ namespace SS3D.Systems.Examine
 
         /// <summary>Slots whose contents a look can't see on a conscious character (examine.md §5).</summary>
         public static bool IsHiddenWhileAlert(CharacterExamineSlot slot) =>
-            slot == CharacterExamineSlot.Pocket || slot == CharacterExamineSlot.SuitStorage;
+            slot is CharacterExamineSlot.PocketLeft or CharacterExamineSlot.PocketRight or CharacterExamineSlot.SuitStorage;
 
         /// <summary>
         /// Resolves the item currently shown in a paperdoll slot (container-backed or hand).
@@ -112,10 +113,10 @@ namespace SS3D.Systems.Examine
                 return false;
             }
 
-            item = ItemIn(inventory, primary);
+            item = ItemIn(inventory, primary, CharacterExamineSlotContainerMap.ContainerIndex(slot));
             if (item == null && secondary != ContainerType.None)
             {
-                item = ItemIn(inventory, secondary);
+                item = ItemIn(inventory, secondary, 0);
             }
 
             return item != null;
@@ -145,9 +146,9 @@ namespace SS3D.Systems.Examine
             return hand?.ItemInHand;
         }
 
-        private static Item ItemIn(HumanInventory inventory, ContainerType type)
+        private static Item ItemIn(HumanInventory inventory, ContainerType type, int index)
         {
-            return inventory.TryGetTypeContainer(type, 0, out AttachedContainer container)
+            return inventory.TryGetTypeContainer(type, index, out AttachedContainer container)
                 ? container.Items.FirstOrDefault()
                 : null;
         }

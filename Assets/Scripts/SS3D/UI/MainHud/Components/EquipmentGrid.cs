@@ -1,5 +1,6 @@
 using System;
 using SS3D.UI.MachineInterface.Components;
+using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +12,8 @@ namespace SS3D.UI.MainHud.Components
     /// so your own gear and another player's read the same: head on top, eyes/face/ears, suit/shirt/gloves, then
     /// feet with suit storage beside them while a suit is worn. Gloves and feet are one slot each, covering both the
     /// left and right containers.
-    /// Click transfers with the active hand; drag participates in storage-panel cross-surface DnD.
+    /// Click transfers with the active hand; drag participates in storage-panel cross-surface DnD. Opening it, the panel
+    /// rises and the slots pop in one after another (UI bible #gameplay/equipment; the looks in EquipmentGrid.uss).
     /// </summary>
     public class EquipmentGrid : VisualElement
     {
@@ -30,6 +32,9 @@ namespace SS3D.UI.MainHud.Components
 
         /// <summary>Same well size as the examine window's paperdoll.</summary>
         public const float SlotSize = 64f;
+
+        // The slots' pop-in, one after another, top row first (the bible's 22 ms).
+        private const long SlotStaggerMs = 22;
 
         public event Action<Slot> SlotClicked;
         public event Action<Slot, Vector2> SlotDragStarted;
@@ -109,8 +114,12 @@ namespace SS3D.UI.MainHud.Components
                 ExpandedChanged?.Invoke(_expanded);
             });
 
+            VisualElement footer = new() { pickingMode = PickingMode.Ignore };
+            footer.AddToClassList("equipment-grid__footer");
+            footer.Add(_toggle);
+
             Add(_panel);
-            Add(_toggle);
+            Add(footer);
             SetExpanded(false);
         }
 
@@ -119,10 +128,27 @@ namespace SS3D.UI.MainHud.Components
         /// <summary>Shows or hides the doll; only the toggle stays on screen while collapsed.</summary>
         public void SetExpanded(bool expanded)
         {
+            bool opening = expanded && !_expanded;
             _expanded = expanded;
             _panel.style.display = expanded ? DisplayStyle.Flex : DisplayStyle.None;
             _toggle.EnableInClassList("equipment-grid__toggle--open", expanded);
             _toggleLabel.text = expanded ? "Hide equipment" : "Show equipment";
+            if (opening) PlayOpen();
+        }
+
+        private void PlayOpen()
+        {
+            UiMotion.Enter(_panel);
+            long delay = 0;
+            foreach (VisualElement row in _panel.Children())
+            {
+                foreach (VisualElement child in row.Children())
+                {
+                    if (child is not InventorySlot) continue;
+                    UiMotion.Enter(child, delay);
+                    delay += SlotStaggerMs;
+                }
+            }
         }
 
         /// <summary>Suit storage exists only while a suit is worn; the slot keeps its place in the grid.</summary>
