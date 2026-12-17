@@ -35,7 +35,7 @@ namespace SS3D.Systems.Comms
                 return AudibilityTier.Inaudible;
             }
 
-            bool blocked = IsBlocked(origin, target, distance);
+            bool blocked = IsBlocked(origin, target, viewer, speaker);
 
             if (!blocked)
             {
@@ -78,11 +78,13 @@ namespace SS3D.Systems.Comms
         /// <summary>
         /// Raycasts from the viewer's ViewPoint toward the speaker's via shared
         /// <see cref="LineOfSight"/>. v1 treats all solid geometry the same
-        /// (comms.md §13) — a single occlusion mask, not material-aware.
+        /// (comms.md §13) — a single occlusion mask, not material-aware. Neither body blocks its own
+        /// speech or hearing (a head on the Default layer did, whenever either faced away), and
+        /// triggers don't block it (an open airlock's opening volume did).
         /// </summary>
-        private bool IsBlocked(Vector3 origin, Vector3 target, float distance)
+        private bool IsBlocked(Vector3 origin, Vector3 target, Entity viewer, Entity speaker)
         {
-            return !LineOfSight.HasLineOfSight(origin, target, _config.OcclusionMask, out _);
+            return !LineOfSight.HasLineOfSightIgnoring(origin, target, _config.OcclusionMask, viewer.transform, speaker.transform);
         }
     }
 }

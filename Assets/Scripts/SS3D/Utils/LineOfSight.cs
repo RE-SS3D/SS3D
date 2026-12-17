@@ -106,6 +106,33 @@ namespace SS3D.Utils
             return true;
         }
 
+        /// <summary>
+        /// <see cref="HasLineOfSight(Vector3, Vector3, LayerMask, out RaycastHit, QueryTriggerInteraction)"/> between two
+        /// bodies: colliders under <paramref name="ignoreA"/> or <paramref name="ignoreB"/> don't block it (a head the ray
+        /// leaves or enters when someone faces away), and neither do triggers (an airlock's opening volume).
+        /// </summary>
+        public static bool HasLineOfSightIgnoring(Vector3 origin, Vector3 end, LayerMask mask, Transform ignoreA, Transform ignoreB)
+        {
+            Vector3 delta = end - origin;
+            float distance = delta.magnitude;
+            if (distance <= 0f)
+            {
+                return true;
+            }
+
+            int count = Physics.RaycastNonAlloc(origin, delta / distance, HitBuffer, distance, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Transform hit = HitBuffer[i].collider.transform;
+                if ((ignoreA == null || !hit.IsChildOf(ignoreA)) && (ignoreB == null || !hit.IsChildOf(ignoreB)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>Whether the point lies in the collider. A non-convex mesh can't be asked, so it never does.</summary>
         private static bool Contains(Collider collider, Vector3 point)
         {
