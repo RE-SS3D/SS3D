@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-17T15:20:34.218209+00:00",
+  "generated_at": "2026-12-17T16:42:22.280261+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1911,
+  "count": 1910,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9920,15 +9920,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend"
-    },
-    {
-      "name": "RapidPipingDeviceRPD.blend",
-      "stem": "rapidpipingdevicerpd",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Engineering",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend"
     },
     {
       "name": "TRayScanner.blend",

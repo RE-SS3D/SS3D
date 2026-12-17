@@ -13,20 +13,24 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </summary>
     public sealed class DisposalCapsule
     {
-        public IReadOnlyList<Item> Items { get; }
+        private readonly List<Item> _items;
+        private readonly List<GameObject> _riders;
+        private readonly List<FurnitureParcel> _freight;
 
-        public IReadOnlyList<GameObject> Riders { get; }
+        public IReadOnlyList<Item> Items => _items;
+
+        public IReadOnlyList<GameObject> Riders => _riders;
 
         /// <summary>Crates and lockers, wrapped or not.</summary>
-        public IReadOnlyList<FurnitureParcel> Freight { get; }
+        public IReadOnlyList<FurnitureParcel> Freight => _freight;
 
         public DisposalAir Air { get; }
 
         /// <summary>What sort junctions read: a tagged parcel's destination, else <see cref="DisposalDestination.Disposals"/>.</summary>
-        public DisposalDestination Destination { get; }
+        public DisposalDestination Destination { get; private set; }
 
         /// <summary>There is a parcel in it, which a wrap sorter takes aside.</summary>
-        public bool Wrapped { get; }
+        public bool Wrapped { get; private set; }
 
         /// <summary>The tile of the pipe it is in, or is leaving.</summary>
         public Vector2Int Cell { get; set; }
@@ -44,14 +48,32 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading,
             IReadOnlyList<FurnitureParcel> freight = null)
         {
-            Freight = freight?.ToArray() ?? Array.Empty<FurnitureParcel>();
-            Items = items?.ToArray() ?? Array.Empty<Item>();
-            Riders = riders?.ToArray() ?? Array.Empty<GameObject>();
+            _freight = freight?.ToList() ?? new List<FurnitureParcel>();
+            _items = items?.ToList() ?? new List<Item>();
+            _riders = riders?.ToList() ?? new List<GameObject>();
             Air = air;
             Destination = destination;
             Wrapped = wrapped;
             Cell = cell;
             Heading = heading;
+        }
+
+        /// <summary>
+        /// Everything in <paramref name="other"/> travels with this load from now on (/tg/ <c>holder/merge</c>): a load
+        /// meeting a stopped one.
+        /// </summary>
+        public void Absorb(DisposalCapsule other)
+        {
+            _items.AddRange(other._items);
+            _riders.AddRange(other._riders);
+            _freight.AddRange(other._freight);
+            Air.Add(other.Air);
+            if (Destination == DisposalDestination.Disposals)
+            {
+                Destination = other.Destination;
+            }
+
+            Wrapped |= other.Wrapped;
         }
 
         public Vector3 CurrentPosition => Vector3.Lerp(World(Cell), World(Step(Cell, Heading)), Mathf.Clamp01(Progress));

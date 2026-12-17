@@ -21,6 +21,12 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/station <c>sound/items/box_cut.ogg</c>, a box cutter going through a parcel.</summary>
         public const string BoxCut = "f6bc36249d21f6542b547305dcd2d8fa";
 
+        /// <summary>/tg/station <c>sound/items/deconstruct.ogg</c>, the rapid pipe dispenser laying or scrapping.</summary>
+        public const string Dispense = "d237423420138414983ec9310ade0f60";
+
+        /// <summary>/tg/station <c>sound/machines/airlock/airlock_alien_prying.ogg</c>, a rider forcing a way out.</summary>
+        public const string Pry = "a16204b6ee31f1143b956553e1f9fa3d";
+
         /// <summary>/tg/station <c>sound/effects/clang.ogg</c>, a rider knocking about in the pipes.</summary>
         public const string Clang = "9b05554d202efd04baabc1f031d8f37e";
     }

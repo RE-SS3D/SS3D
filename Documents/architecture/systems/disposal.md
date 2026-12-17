@@ -1,19 +1,19 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, DisposalDoors.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
 > Entry points: DisposalSubSystem, DisposalPipeAdjacencyConnector, DisposalPipeRouting, DisposalUnit, DisposalOutlet, Parcel
 > Status: partial
-> Verified: d28a378c3 — 2026-12-17
+> Verified: 3f2131058 — 2026-12-17
 
 # Disposal
 
 ## Overview
 
-Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pipes and machines are built from loose **constructs** and taken apart into them. A **unit** (or delivery chute) holds what is put in it, pumps itself up with air from its tile and flushes the lot into the pipes as one load (a **capsule**). The capsule moves tile by tile and each piece of pipe says where it goes next; there is no network object and no planned route. A body inside a unit or the pipes is **stowed**: hidden, out of reach, carried where the server says. Crates, lockers and gas canisters can be wrapped, and a chute takes them, wrapped or not. A wrapped thing carries one note, shows a label once tagged, and leaves shreds when torn open; a box cutter opens it without. A unit has a hook for a destination tagger. The sequencer item is not built; `IEmaggable` is its seam.
+Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pipes and machines are built from loose **constructs** and taken apart into them. A **unit** (or delivery chute) holds what is put in it, pumps itself up with air from its tile and flushes the lot into the pipes as one load (a **capsule**). The capsule moves tile by tile and each piece of pipe says where it goes next; there is no network object and no planned route. A body inside a unit or the pipes is **stowed**: hidden, out of reach, carried where the server says. Crates, lockers and gas canisters can be wrapped, and a chute takes them, wrapped or not. A wrapped thing carries one note, shows a label once tagged, and leaves shreds when torn open; a box cutter opens it without. A wrapper roll used up leaves its cardboard tube. A unit has a hook for a destination tagger. The sequencer item is not built; `IEmaggable` is its seam.
 
 ## Start here
 
 - `Systems/Furniture/Disposal/DisposalPipeRouting.cs` — the piece kinds, which ways each is open and where it sends a load, as plain C#
 - `Tile/Connections/DisposalPipeAdjacencyConnector.cs` — a placed piece: kind, ends, sort filter, mesh; how a segment shapes itself; saved setup `disposal.pipe`
-- `Disposal/DisposalSubSystem.cs` — capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
+- `Disposal/DisposalSubSystem.cs` — capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC, and loads stopped in a loop (merging with the next one, a rider forcing a way out)
 - `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, replicated state; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
 - `Furniture/DisposalOutlet.cs` — buzz, then throws arrivals out; multitool throw setting (`disposal.outlet`)
 - `Furniture/DisposalDoors.cs` — the outlet's and chute's doors: when to play `DisposalOutletOpen.anim` and from where. Its times mirror the clip's keys, which must keep the doors open past the outlet's throw
@@ -28,9 +28,10 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
 - `Disposal/DisposalConstruct.cs`, `DisposalPiece.cs`, `DisposalBuilding.cs` — the loose piece (wrench, turn, weld; also the broken stub), which kind it is, and what stops it going down
 - `Disposal/DisposalPipeDispenser.cs`, `DisposalSliceInteraction.cs`, `DisposalPanelInteraction.cs` — handing pieces out and cutting them back off
+- `Disposal/RapidPipeDispenser.cs` — the handheld one: lays the chosen piece wrenched down, scraps loose ones; shares the dispenser's piece menu
 - `Disposal/DisposalChuteMouth.cs` — what the delivery chute takes from its front: walking and pushing by overlap, throws by their hit (they arrive from above the overlap box). `DisposalUnit.OpenTo` keeps hands to the front too
 - Windows: `UI/MachineInterface/DisposalUnitInterfaceController.cs`, `DestinationTaggerInterfaceController.cs` ([machine-interface](machine-interface.md))
-- Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper, parcels and their labels, tagger, box cutter, shreds), `DisposalFurniturePrefabSetup` (crates, lockers and canisters, after the parcels and their own recipes), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
+- Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper and its tube, parcels and their labels, tagger, box cutter, shreds, rapid pipe dispenser), `DisposalFurniturePrefabSetup` (crates, lockers and canisters, after the parcels and their own recipes), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
 - `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall
 - DMM import: `Tile/MapImport/MapImportDisposalResolver.cs`
 
@@ -54,6 +55,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **Examine reads wrong for a remote player:** examine lines are built on each client, so whatever they read (a parcel's tag, a tagger's and an outlet's setting) needs a `SyncVar`.
 - **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
 - **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
+- **A new item from `DisposalParcelPrefabSetup` carries a box's parts:** its template is the survival box, so the recipe strips what only a box has (`WrappableBox`, its contents); check a new one's components.
 - **A new crate, locker or canister can't be wrapped, and no chute takes it:** it lacks `FurnitureParcel` and its `ParcelCover`; run `DisposalFurniturePrefabSetup`. It takes what has `Draggable` and either `IStorageAccessGate` or `GasCanister`, under the storage furniture and canister folders.
 - **A parcel loses its shape when picked up or put down:** letting go of an item restores its rest scale, so anything sized at runtime must also call `Item.SetRestScale` (`Parcel.ApplyShape`).
 - **A wrapped canister can still be worked from a window left open:** covering only hides interactions; a controller behind a window has to ask `IObjectCover.Covering` itself (`CanisterInterfaceController`).
@@ -77,7 +79,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, locks), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling); `AdjacencyEngineTests` covers bulk placing.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
-- Not covered: wrapping (items, crates and lockers), a crate in the pipes, parcel shapes, filling a parcel in the map editor, parcel notes, the tagger's hook, tagging and its label, unwrapping and its shreds, the box cutter, sorting a live load, the tagger window, the outlet's throw setting, the delivery chute, building, cutting and breaking, the dispenser, the trash bag's gathering.
+- Not covered: wrapping (items, crates and lockers), a crate in the pipes, parcel shapes, filling a parcel in the map editor, parcel notes, the tagger's hook, tagging and its label, unwrapping and its shreds, the box cutter, sorting a live load, the tagger window, the outlet's throw setting, the delivery chute, building, cutting and breaking, both dispensers, a load stopping in a loop and a rider breaking out, the roll's tube, the trash bag's gathering.
 
 ## Depends on / Used by
 

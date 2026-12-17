@@ -66,6 +66,9 @@ ITEMS = {
     'TrashBag': ('Items/Functional/Tools/Custodial/Trashbag', 'Trashbag', [], []),
     'HandLabeler': ('Items/Functional/Generic/HandLabeler', 'HandLabeler', [], []),
     'ToiletPaper': ('Items/Functional/Tools/Custodial/ToiletPaper', 'ToiletPaper', [], []),
+    # A tape roll's bare core: the cardboard tube a used-up package wrapper leaves.
+    'CardboardTube': ('Items/Functional/Tools/Generic/Tape', 'TapeLargeRoll', [], []),
+    'RapidPipingDeviceRPD': ('Items/Functional/Tools/Engineering/RapidPipingDeviceRPD', 'RapidPipingDeviceRPD', [], []),
 }
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the

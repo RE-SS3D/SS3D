@@ -46,6 +46,8 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, trunk, junction, Y junction, sort junction, rotator, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a trunk under it, laid first as in /tg/, and once wrenched down a unit, outlet or chute piece is solid. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
 
+**The rapid pipe dispenser** is the same job in one hand, as /tg/'s. Its menu in hand picks the piece and, with Rotate and Flip, which way it lies; examining it up close says both. Using it on a floor or bare plating takes half a second and leaves that piece there, already wrenched down (with the same crowbar and obstacle rules, and left loose if they stop it). Using it on a loose piece or a broken stub scraps it. Welding is still the welder's. It has no atmospherics or transit tube modes.
+
 **Taking it apart.** A welder cuts a pipe out, or a unit, outlet or chute off, back into a loose piece. A unit opens only with its panel unscrewed, which takes its pump switched off and no full pressure; a chute's panel opens whenever it isn't flushing. A welder or screwdriver used too early says why, instead of going in as /tg/'s would. A unit or chute wrenched down but not yet welded looks like the finished one, so a click on it with something in hand says it isn't welded, where /tg/ says nothing. Pipes and machines can also be broken: a broken pipe leaves a stub on each end, which a welder removes, and a broken machine drops back to a loose piece.
 
 **Under the floor.** As in /tg/, pipes run under floor tiles and show where the plating is bare. A load that spills out lifts the floor tile over it.
@@ -69,7 +71,7 @@ Junctions merge and rotators turn; only sorting junctions choose. Pipes join whe
 
 Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped crate, locker or gas canister. Loose things go wherever the pipes lead.
 
-- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
+- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five, and using up the last leaves its cardboard tube at your feet.
 - **Crates, lockers and canisters.** Three sheets wrap a shut one that isn't bolted down, or a gas canister that isn't fastened to a port, into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
 - **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. A tagged parcel shows a barcode label on its side. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
@@ -89,7 +91,7 @@ A load rides the pipes piece by piece at /tg/'s pace — not a physics simulatio
 
 **Loads travel independently and simultaneously.** Nothing queues behind anything else.
 
-A load that goes round a loop eventually comes out where it is.
+**A load that goes round a loop stops.** After a thousand pieces it stays in the pipe it is in, as /tg/'s does. The next load to come along pushes it on with it; if someone is in it, it takes the newcomer in and stays.
 
 ## 6. The outlet
 
@@ -112,6 +114,8 @@ People fit in a unit and travel the pipes, as in /tg/ (owner, 2026-12-16). Nothi
 **Inside.** It works like a seat you can't be seen in: you get out the way you get up from a chair, or just by moving, any time but during a flush. You can't use your hands, and you breathe the air around the unit and see only a little round you. The flush takes you with it, the periodic one included, so hiding in one buys about a minute.
 
 **In the pipes.** You move at the pipes' pace (/tg/'s), unseen, with your view following. The air and fire of the tiles you pass don't reach you; a blast on your tile does. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out. A rider goes through junctions as any load does, but no parcel's tag steers a load with a person in it.
+
+**Stuck.** A rider whose load has stopped is told so, and trying to move starts them forcing a way out: twenty seconds, anyone near hears the pipe being pried at, and getting knocked down gives it up. Getting through bruises everyone in the load and breaks the pipe, which leaves its stubs and spills what it held. A load still moving gives nothing to push from.
 
 **Coming out.** The outlet buzzes, hisses and throws the rider out with everything else (§6).
 
@@ -178,7 +182,6 @@ No new permanent chrome.
 - Gift wrap: /tg/'s festive paper round a parcel
 - The box cutter's own model and sliding blade
 - The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
-- Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
-- Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here
+- Pipes between floors and two pipes on one tile
 - Full server-side logging of disposal contents beyond what security can physically discover by searching or cutting — server logging, cross-cutting infra
 

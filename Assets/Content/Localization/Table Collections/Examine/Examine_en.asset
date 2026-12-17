@@ -5196,6 +5196,47 @@ MonoBehaviour:
     m_Localized: A tool for cutting boxes, or throats.
     m_Metadata:
       m_Items: []
+  - m_Id: 311333219426799616
+    m_Localized: Cardboard Tube
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219556823040
+    m_Localized: A tube... of cardboard.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238080
+    m_Localized: Rapid Pipe Dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238081
+    m_Localized: A device used to rapidly pipe things.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500992
+    m_Localized: Your movement has slowed to a stop. If you tried, you could probably
+      struggle free.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500993
+    m_Localized: You push against the thin pipe walls...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500994
+    m_Localized: You slide past and are unable to keep your grip!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500995
+    m_Localized: There's not enough room for that here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500996
+    m_Localized: The pipe dispenser is set to {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500997
+    m_Localized: It is set to lay a {0}.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -6,10 +6,13 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
+using SS3D.Interactions;
 using SS3D.Logging;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Tile;
@@ -29,8 +32,14 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </summary>
     public sealed class DisposalSubSystem : NetworkSubSystem, IWorldReady
     {
-        /// <summary>Pipes a load may pass before it gives up on finding a way out (/tg/ <c>count</c>): a loop.</summary>
+        /// <summary>Pipes a load may pass before it stops where it is (/tg/ <c>count</c>): a loop.</summary>
         private const int MaxPipes = 1000;
+
+        /// <summary>How long forcing a way out of a stopped load takes, and the bruises each body in it gets (/tg/
+        /// <c>struggle_free</c>).</summary>
+        private const float StruggleSeconds = 20f;
+        private const float StruggleBruteMin = 5f;
+        private const float StruggleBruteMax = 15f;
 
         /// <summary>How far things are thrown, tiles: out of a broken pipe, and out of a unit (/tg/ <c>pipe.dm</c>, <c>eject.dm</c>).</summary>
         private const float PipeThrow = 10f;
@@ -48,6 +57,12 @@ namespace SS3D.Systems.Furniture.Disposal
         private const float ClearOfEnd = 0.75f;
 
         private readonly List<DisposalCapsule> _activeCapsules = new();
+
+        /// <summary>Server: loads that stopped, lying in their pipe until something moves them.</summary>
+        private readonly List<DisposalCapsule> _stoppedCapsules = new();
+
+        /// <summary>Server: when each rider forcing a way out gets there, by network object id.</summary>
+        private readonly Dictionary<int, float> _struggleEnds = new();
 
         /// <summary>Every body inside a unit or the pipes, by its network object id.</summary>
         // Every tick: a rider covers metres between the default sends.
@@ -72,7 +87,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             base.OnStartServer();
 
-            _activeCapsules.Clear();
+            ForgetLoads();
             _rides.Clear();
             _unitOf.Clear();
 
@@ -92,10 +107,17 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             IsReady = false;
-            _activeCapsules.Clear();
+            ForgetLoads();
             _rides.Clear();
             _unitOf.Clear();
             InitializeWhenMapReady().Forget();
+        }
+
+        private void ForgetLoads()
+        {
+            _activeCapsules.Clear();
+            _stoppedCapsules.Clear();
+            _struggleEnds.Clear();
         }
 
         private async UniTaskVoid InitializeWhenMapReady()
@@ -156,6 +178,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
 
             TickCapsules(Time.deltaTime);
+            TickStruggles();
             DropGoneRiders();
         }
 
@@ -244,10 +267,25 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             capsule.Cell = next;
+            DisposalCapsule stopped = _stoppedCapsules.Find(load => load.Cell == next);
+            if (stopped != null)
+            {
+                // /tg/ transfer_to_dir: one with a body in it takes the newcomer and stays; anything else is pushed along.
+                if (stopped.Riders.Count > 0)
+                {
+                    stopped.Absorb(capsule);
+                    Carry(stopped);
+                    return true;
+                }
+
+                _stoppedCapsules.Remove(stopped);
+                capsule.Absorb(stopped);
+            }
+
             return PassThrough(capsule, pipe);
         }
 
-        /// <summary>Picks the way on from the piece the load is in. True when there is none and it came out.</summary>
+        /// <summary>Picks the way on from the piece the load is in. True when it leaves the moving loads there.</summary>
         private bool PassThrough(DisposalCapsule capsule, DisposalPipeAdjacencyConnector pipe)
         {
             if (pipe.VerticalConnection
@@ -258,8 +296,13 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             capsule.Passed++;
-            if (capsule.Passed > MaxPipes
-                || !DisposalPipeRouting.TryExit(pipe.Kind, pipe.FacingDirection, pipe.Ends, capsule.Heading,
+            if (capsule.Passed > MaxPipes)
+            {
+                Stop(capsule);
+                return true;
+            }
+
+            if (!DisposalPipeRouting.TryExit(pipe.Kind, pipe.FacingDirection, pipe.Ends, capsule.Heading,
                     pipe.TakesAside(capsule.Destination, capsule.Wrapped), UnityEngine.Random.value < 0.5f, out Direction exit))
             {
                 Spill(capsule, capsule.Cell, capsule.Heading);
@@ -272,6 +315,108 @@ namespace SS3D.Systems.Furniture.Disposal
 
             Spill(capsule, capsule.Cell, exit);
             return true;
+        }
+
+        /// <summary>A load that has run too far stays in the pipe it is in (/tg/ <c>movement_stop</c>).</summary>
+        private void Stop(DisposalCapsule capsule)
+        {
+            capsule.Progress = 0f;
+            _stoppedCapsules.Add(capsule);
+            Carry(capsule);
+            foreach (GameObject rider in capsule.Riders)
+            {
+                if (rider != null && rider.TryGetComponent(out NetworkObject body))
+                {
+                    DisposalBuilding.Tell(ActionMessageKeys.DisposalStopped, body);
+                }
+            }
+        }
+
+        private DisposalCapsule StoppedLoadOf(GameObject rider) =>
+            _stoppedCapsules.Find(load => Holds(load, rider));
+
+        private static bool Holds(DisposalCapsule load, GameObject rider)
+        {
+            foreach (GameObject held in load.Riders)
+            {
+                if (held == rider)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void ServerStartStruggle(NetworkObject body, Vector3 at)
+        {
+            if (_struggleEnds.ContainsKey(body.ObjectId))
+                return;
+
+            _struggleEnds[body.ObjectId] = Time.time + StruggleSeconds;
+            DisposalEffects.Play(DisposalAudioTrackIds.Pry, at);
+            DisposalBuilding.Tell(ActionMessageKeys.DisposalStruggle, body);
+            if (body.Owner.IsActive)
+                TargetStruggle(body.Owner, at, StruggleSeconds);
+        }
+
+        /// <summary>One struggle that is over is dealt with each frame: given up, or through.</summary>
+        private void TickStruggles()
+        {
+            foreach (KeyValuePair<int, float> pair in _struggleEnds)
+            {
+                NetworkObject body = ServerManager.Objects.Spawned.TryGetValue(pair.Key, out NetworkObject spawned) ? spawned : null;
+                DisposalCapsule load = body != null ? StoppedLoadOf(body.gameObject) : null;
+                bool down = body != null && body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown;
+                bool givenUp = load == null || down;
+                if (!givenUp && Time.time < pair.Value)
+                    continue;
+
+                _struggleEnds.Remove(pair.Key);
+                if (body != null && body.Owner.IsActive)
+                    TargetStruggleOver(body.Owner, !givenUp);
+
+                if (!givenUp)
+                    ServerBreakOut(load);
+
+                // The list changed under the loop: the rest wait a frame.
+                return;
+            }
+        }
+
+        /// <summary>
+        /// /tg/ <c>struggle_free</c>: everyone in the load is bruised and the pipe gives way, leaving its stubs and spilling
+        /// what it held.
+        /// </summary>
+        private void ServerBreakOut(DisposalCapsule load)
+        {
+            foreach (GameObject rider in load.Riders)
+            {
+                if (rider != null && rider.TryGetComponent(out HumanHealthController health))
+                    health.ApplyDamage(BodyZone.Chest, UnityEngine.Random.Range(StruggleBruteMin, StruggleBruteMax), 0f);
+            }
+
+            if (!TryGetPipe(load.Cell, out DisposalPipeAdjacencyConnector pipe))
+                return;
+
+            Direction placed = pipe.PlacedObject.Direction;
+            ((IStructuralBreak)pipe).ServerBrokenByDamage();
+            // Taking the pipe off the map spills the load (OnSegmentCut).
+            SubSystems.Get<TileSubSystem>().Construction.TryClearTile(DisposalCapsule.World(load.Cell), TileLayer.Disposal, placed);
+        }
+
+        [TargetRpc]
+        private void TargetStruggle(NetworkConnection owner, Vector3 at, float seconds) =>
+            DelayedProgressFeedback.Begin(DelayedProgressFeedback.KeyFor(transform), null, at, seconds);
+
+        [TargetRpc]
+        private void TargetStruggleOver(NetworkConnection owner, bool through)
+        {
+            int key = DelayedProgressFeedback.KeyFor(transform);
+            if (through && DelayedProgressFeedback.TryGetRunning(key, out int ring))
+                DelayedProgressFeedback.Complete(ring);
+            else
+                DelayedProgressFeedback.Clear(key);
         }
 
         private bool Joins(Vector2Int cell, Direction heading) =>
@@ -530,11 +675,20 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (ride.InPipe)
             {
-                if (!_clangedAt.TryGetValue(body.ObjectId, out float at) || Time.time >= at + ClangEverySeconds)
+                bool stopped = StoppedLoadOf(body.gameObject) != null;
+                bool first = !_clangedAt.TryGetValue(body.ObjectId, out float at);
+                if (first || Time.time >= at + ClangEverySeconds)
                 {
+                    // Once a ride, while it is still moving: no grip to push from.
+                    if (first && !stopped)
+                        DisposalBuilding.Warn(ActionMessageKeys.DisposalSlid, body);
+
                     _clangedAt[body.ObjectId] = Time.time;
                     DisposalEffects.Play(DisposalAudioTrackIds.Clang, ride.Position);
                 }
+
+                if (stopped)
+                    ServerStartStruggle(body, ride.Position);
 
                 return;
             }
@@ -651,6 +805,17 @@ namespace SS3D.Systems.Furniture.Disposal
 
                 _activeCapsules.RemoveAt(i);
                 Spill(capsule, cell, capsule.Heading);
+            }
+
+            for (int i = _stoppedCapsules.Count - 1; i >= 0; i--)
+            {
+                DisposalCapsule capsule = _stoppedCapsules[i];
+                if (capsule.Cell != cell)
+                    continue;
+
+                _stoppedCapsules.RemoveAt(i);
+                // It has no way it was going any more (/tg/ spew_forth: any direction).
+                Spill(capsule, cell, DisposalPipeRouting.Cardinals[UnityEngine.Random.Range(0, DisposalPipeRouting.Cardinals.Length)]);
             }
         }
     }

@@ -88,6 +88,26 @@ namespace SS3D.Systems.Furniture.Disposal
             return construct;
         }
 
+        /// <summary>
+        /// Server: whether a unit, outlet or chute, loose or wrenched down, is already on <paramref name="cell"/>
+        /// (/tg/ <c>can_place</c>).
+        /// </summary>
+        internal static bool HasMachine(Vector2Int cell)
+        {
+            Vector3 centre = DisposalBuilding.World(cell) + (Vector3.up * 0.25f);
+            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f)))
+            {
+                DisposalConstruct other = found.GetComponentInParent<DisposalConstruct>();
+                if (other != null && DisposalPieces.IsMachine(other.Piece)
+                    && DisposalBuilding.CellOf(other.transform.position) == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -261,7 +281,8 @@ namespace SS3D.Systems.Furniture.Disposal
             _solid.Value = DisposalPieces.IsMachine(Piece);
         }
 
-        private void ServerWrench(InteractionEvent interactionEvent)
+        /// <summary>Server: wrenches it down where it lies, or back up.</summary>
+        internal void ServerWrench(InteractionEvent interactionEvent)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
             if (Anchored)

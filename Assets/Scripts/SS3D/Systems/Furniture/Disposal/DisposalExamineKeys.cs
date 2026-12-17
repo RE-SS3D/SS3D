@@ -36,6 +36,9 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string TaggerMountEmpty = "examine.disposal.tagger_mount_empty";
         public const string TaggerMountEmptyFallback = "The destination tagger mount is empty.";
 
+        public const string DispenserSet = "examine.disposal.dispenser";
+        public const string DispenserSetFallback = "It is set to lay a {0}.";
+
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
@@ -44,7 +47,7 @@ namespace SS3D.Systems.Furniture.Disposal
             (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
             (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
             (LargeParcelAbout, LargeParcelAboutFallback), (TaggerMounted, TaggerMountedFallback),
-            (TaggerMountEmpty, TaggerMountEmptyFallback),
+            (TaggerMountEmpty, TaggerMountEmptyFallback), (DispenserSet, DispenserSetFallback),
         };
     }
 }

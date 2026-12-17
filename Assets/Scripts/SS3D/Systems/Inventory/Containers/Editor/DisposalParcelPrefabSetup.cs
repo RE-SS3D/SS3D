@@ -17,9 +17,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe for wrapped parcels (design disposal.md §4): a parcel per size, the package wrapper that makes them,
-    /// the destination tagger that labels them, the box cutter that opens them and the shreds that tearing one leaves. The
-    /// art's cardboard box stands for a parcel, its paper roll for the wrapper, its hand labeler for the tagger and, until
-    /// it has one, the kitchen knife for the box cutter. Idempotent. No MenuItem: call <see cref="SetupAll"/>, or <c>-executeMethod
+    /// the destination tagger that labels them, the box cutter that opens them, the shreds that tearing one leaves and the
+    /// tube a used-up roll leaves; also the rapid pipe dispenser. The art's cardboard box stands for a parcel, its paper roll
+    /// for the wrapper, a tape roll's core for the tube, its hand labeler for the tagger and, until it has one, the kitchen
+    /// knife for the box cutter. Idempotent. No MenuItem: call <see cref="SetupAll"/>, or <c>-executeMethod
     /// SS3D.Systems.Inventory.Containers.Editor.DisposalParcelPrefabSetup.SetupAll</c>.
     /// </summary>
     public static class DisposalParcelPrefabSetup
@@ -30,6 +31,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string BoxModel = "Assets/Art/Models/Items/Functional/Storage/Objects/SurvivalBox.fbx";
         private const string RollModel = "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx";
         private const string LabelerModel = "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx";
+        private const string TubeModel = "Assets/Art/Models/Items/Functional/Tools/Generic/CardboardTube.fbx";
+        private const string DispenserModel = "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx";
         private const string Template = "Assets/Content/WorldObjects/Items/Functional/Storage/Objects/SurvivalBox.prefab";
         private const string MapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Tools";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/";
@@ -59,8 +62,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ObjectAssetReference huge = BuildParcel("ParcelHuge", 0.68f, shreds);
 
             // By size class: tiny and small things make the same parcel.
-            BuildBoxCutter(BuildWrapper(new[] { small, small, normal, bulky, huge }));
+            BuildBoxCutter(BuildWrapper(new[] { small, small, normal, bulky, huge }, BuildTube()));
             BuildTagger();
+            BuildDispenser();
             DB.SaveAssets();
         }
 
@@ -113,7 +117,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 });
         }
 
-        private static ObjectAssetReference BuildWrapper(IReadOnlyList<ObjectAssetReference> parcels)
+        private static ObjectAssetReference BuildWrapper(IReadOnlyList<ObjectAssetReference> parcels, ObjectAssetReference tube)
         {
             Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.22f, out Material[] materials, out _);
             return Build("PackageWrapper", "Package Wrapper", "items.tools.package_wrapper",
@@ -134,8 +138,24 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                         list.GetArrayElementAtIndex(i).objectReferenceValue = parcels[i];
                     }
 
+                    wrapper.FindProperty("_core").objectReferenceValue = tube;
                     wrapper.ApplyModifiedPropertiesWithoutUndo();
                 });
+        }
+
+        private static ObjectAssetReference BuildTube()
+        {
+            Mesh mesh = Fitted(TubeModel, "CardboardTube", 0.11f, out Material[] materials, out _);
+            return Build("CardboardTube", "Cardboard Tube", "items.tools.cardboard_tube", "A tube... of cardboard.", mesh,
+                materials, keepContainer: false, (root, reference) => { });
+        }
+
+        private static void BuildDispenser()
+        {
+            Mesh mesh = Fitted(DispenserModel, "RapidPipeDispenser", 0.45f, out Material[] materials, out _);
+            Build("RapidPipeDispenser", "Rapid Pipe Dispenser", "items.tools.rapid_pipe_dispenser",
+                "A device used to rapidly pipe things.", mesh, materials, keepContainer: false,
+                (root, reference) => GetOrAdd<RapidPipeDispenser>(root));
         }
 
         private static void BuildTagger()
@@ -174,6 +194,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 if (root.TryGetComponent(out ContainerInteractive interactive))
                 {
                     UnityEngine.Object.DestroyImmediate(interactive, true);
+                }
+
+                // The template is a box; nothing built from it is one.
+                if (root.TryGetComponent(out WrappableBox box))
+                {
+                    UnityEngine.Object.DestroyImmediate(box, true);
                 }
 
                 Transform grip = ImportedItemPrefab.EnsureChild(root, GripChild);

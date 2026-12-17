@@ -27,6 +27,10 @@ namespace SS3D.Systems.Furniture.Disposal
         [Tooltip("The parcel for each size class, smallest first.")]
         private ObjectAssetReference[] _parcels;
 
+        [SerializeField]
+        [Tooltip("The cardboard tube a used-up roll leaves.")]
+        private ObjectAssetReference _core;
+
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             WrapInteraction wrap = new(this);
@@ -101,7 +105,28 @@ namespace SS3D.Systems.Furniture.Disposal
                 messages.Narrate(ActionMessageKeys.DisposalWrapped, actor, parcel.NetworkObject, null, ActionVisibility.Public);
             }
 
-            roll.TryConsume(1);
+            ServerUse(roll, 1, actor);
+        }
+
+        /// <summary>
+        /// Server: takes <paramref name="sheets"/> off <paramref name="roll"/>, false when it hasn't that many. The last leaves
+        /// the roll's cardboard tube where <paramref name="actor"/> stands (/tg/ <c>c_tube</c>).
+        /// </summary>
+        private bool ServerUse(Item roll, int sheets, NetworkObject actor)
+        {
+            bool last = roll.StackCount == sheets;
+            Vector3 at = actor != null ? actor.transform.position : roll.transform.position;
+            if (!roll.TryConsume(sheets))
+            {
+                return false;
+            }
+
+            if (last && SubSystems.TryGet(out ItemSubSystem items))
+            {
+                items.SpawnItemAtRest(_core.Id, at, Random.value * 360f);
+            }
+
+            return true;
         }
 
         /// <summary>Server: <paramref name="parcel"/> off the floor into a free hand; with none it stays where it is.</summary>
@@ -135,7 +160,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            if (!roll.TryConsume(FurnitureParcel.Sheets))
+            if (!ServerUse(roll, FurnitureParcel.Sheets, actor))
             {
                 messages.Warn(ActionMessageKeys.DisposalWrapPaper, actor, item: furniture.NetworkObject);
                 return;

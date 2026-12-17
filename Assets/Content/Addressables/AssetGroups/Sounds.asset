@@ -850,6 +850,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a16204b6ee31f1143b956553e1f9fa3d
+    m_Address: DisposalPry
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2173ea454db21a5283c7cf0029cc435
     m_Address: DogBark1
     m_ReadOnly: 0
@@ -1082,6 +1087,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d09e08afb836d944a865ccb0f20177b8
     m_Address: PistolMagIn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d237423420138414983ec9310ade0f60
+    m_Address: DisposalDispense
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

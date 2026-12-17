@@ -10,10 +10,11 @@ The hall, north up:
               are each sorted off; everything else comes out at the far end. Filled parcels of several shapes, and
               before the chute crates and lockers, wrapped and not
   north       a unit through both rotators: right turn, then left
+  north, west of it  a unit feeding a junction and a ring back into it: whatever goes in goes round until it stops
   north-east  a unit feeding a Y-junction that splits at random
   south-east  two units merging through a mirrored junction
   outer ring  one long run, for riding
-  south       bare plating, the pipe dispenser, loose pieces and tools for building
+  south       bare plating, the pipe dispenser, rapid pipe dispensers, loose pieces and tools for building
 Pipes run over bare plating so they can be seen and clicked.
 """
 
@@ -263,6 +264,12 @@ def build_disposals(station):
     station.run(path((-2, 4), (-2, 3)), head=NORTH)
     station.outlet((-2, 3), EAST)
 
+    # A pipe loop: in from the unit, then round the ring and back into the junction's side for good.
+    station.run(path((-9, 5), (-8, 5)), tail=EAST)
+    station.unit((-9, 5))
+    station.fitting("DisposalJunction", (-7, 5), EAST)
+    station.run(path((-6, 5), (-5, 5), (-5, 4), (-7, 4)), head=WEST, tail=NORTH)
+
     # North-east: a Y-junction splitting at random.
     station.run(path((7, 7), (7, 5)), tail=SOUTH)
     station.unit((7, 7))
@@ -306,6 +313,8 @@ def build_items(station):
     station.item("DestinationTagger", 6.5, 1.0)
     station.item("DestinationTagger", 6.5, 2.0)
     station.item("BoxCutter", 7.0, 1.0)
+    for x, z in ((7.8, -0.2), (-1.2, -3.0)):
+        station.item("RapidPipeDispenser", x, z)
 
     for spot, base in (((5.0, -0.2), 0.0), ((-4.0, -3.0), 0.0)):
         for index, tool in enumerate(("Wrench", "Welder", "Crowbar", "ScrewdriverBlue", "Multitool")):

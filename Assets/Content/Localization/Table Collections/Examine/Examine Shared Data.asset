@@ -5051,6 +5051,46 @@ MonoBehaviour:
     m_Key: items.tools.box_cutter.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 311333219426799616
+    m_Key: items.tools.cardboard_tube.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219556823040
+    m_Key: items.tools.cardboard_tube.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238080
+    m_Key: items.tools.rapid_pipe_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238081
+    m_Key: items.tools.rapid_pipe_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500992
+    m_Key: action.disposal_stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500993
+    m_Key: action.disposal_struggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500994
+    m_Key: action.disposal_slid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500995
+    m_Key: action.disposal_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500996
+    m_Key: action.disposal_dispenser_set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500997
+    m_Key: examine.disposal.dispenser
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
