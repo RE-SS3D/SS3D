@@ -137,7 +137,10 @@ class Station:
         self.place("DisposalBin", cell, facing)
 
     def lay_trunks(self):
-        """The segment under each machine becomes a trunk, facing the run it came from."""
+        """
+        The segment under each machine becomes a trunk, facing the run it came from. Every other segment must have two
+        ends, as in /tg/: one end draws as a straight pipe and lets nothing in from the other side.
+        """
         pipe_layer = self.assets.get("DisposalPipes")[1]
         machines = [(x, z) for (_, x, z), placed in self.tiles.items()
                     if any(o["tileObjectSOName"] in MACHINES for o in placed)]
@@ -149,6 +152,12 @@ class Station:
                 raise SystemExit(f"the pipe under the machine at {cell} has {len(ends)} ends, a trunk has one")
             del self.tiles[(pipe_layer, *cell)]
             self.place("DisposalTrunk", cell, ends[0])
+        for (layer, *cell), placed in self.tiles.items():
+            for record in placed:
+                if record["tileObjectSOName"] == "DisposalPipes":
+                    bits = json.loads(record["setup"][0]["json"])["ends"]
+                    if bin(bits).count("1") != 2:
+                        raise SystemExit(f"the pipe at {tuple(cell)} has only one end")
 
     def outlet(self, cell, facing, tiles=None):
         entries = [] if tiles is None else [setup("disposal.outlet", tiles=tiles)]
@@ -269,7 +278,7 @@ def build_disposals(station):
     station.outlet((3, 8), WEST, tiles=6)
 
     # Something to build onto: a short run over the bare plating.
-    station.run(path((-3, -4), (0, -4)))
+    station.run(path((-3, -4), (0, -4)), head=WEST)
     station.outlet((0, -4), EAST)
 
     station.place("DisposalPipeDispenser", (-6, -5), EAST)
