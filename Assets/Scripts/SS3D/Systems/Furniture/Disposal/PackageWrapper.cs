@@ -39,7 +39,7 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         private bool CanWrap(Item item, InteractionEvent interactionEvent) =>
-            item != null && item.gameObject != gameObject && !item.TryGetComponent(out Parcel _)
+            item != null && item.gameObject != gameObject && !item.TryGetComponent(out IDisposalDelivery _)
             && !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi)
             && (item.Container == null || AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, item));
 

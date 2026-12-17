@@ -930,6 +930,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55218c293ba68a14b8eca3a512bf8039
+    m_Address: DisposalPipeDispenser
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 557a8504c19a16746bebbcac71ffe5f5
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/Megacell.prefab
     m_ReadOnly: 0
@@ -1890,6 +1895,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9397907f043e4947a499b39a8e7fc6e
+    m_Address: DisposalConstruct
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9c224febb4233f4e912745553097652
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelWindow.prefab
     m_ReadOnly: 0
@@ -2572,6 +2582,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fe6ca9a708a379d4ebfbd117f2a40468
     m_Address: ShoeGaloshes
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fe9ad59f08d941644abcf5168ef88b16
+    m_Address: DeliveryChute
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

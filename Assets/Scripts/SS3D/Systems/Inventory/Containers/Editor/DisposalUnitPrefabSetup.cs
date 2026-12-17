@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Furniture.Disposal;
@@ -15,6 +14,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// <summary>
     /// Tier-B recipe for the disposal unit (design disposal.md §2) and the trash bag that empties into it (cleaning.md §5).
     /// The unit: the bin prefab gets a hidden container, <see cref="DisposalUnit"/>, its power draw, its lamps and its window.
+    /// The delivery chute: a copy of that unit, in chute mode, with the chemical dispenser's model until it has its own.
     /// The bag: a copy of the survival box with its own mesh, material and container. Idempotent. No MenuItem: call
     /// <see cref="SetupAll"/>, or <c>-executeMethod SS3D.Systems.Inventory.Containers.Editor.DisposalUnitPrefabSetup.SetupAll</c>.
     /// Its examine lines are seeded by <c>ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c>.
@@ -23,6 +23,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     {
         private const string UnitPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBin.prefab";
         private const string ContainerChild = "Contents";
+
+        private const string ChuteName = "DeliveryChute";
+        private const string ChutePath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChute.prefab";
+        private const string DispenserPath = "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab";
+        private const string UnitTiles = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Disposal/";
+        private const string ChuteExamine = "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset";
 
         private const string AnimatorPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBin.controller";
         private const string FlushClipPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalBinOpen.anim";
@@ -37,11 +43,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string BagExamine = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Custodial/TrashBag.asset";
         private const string BagMapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Tools";
         private const string BagContainerChild = "Container";
+        private const string BagModel = BagArt + "TrashBag.fbx";
+
+        // Empty, holding some, more than ten things, twenty or more (TrashBag.FillOf), as exported from the art's shape keys.
+        private static readonly string[] BagShapes = { "TrashBagEmpty", "TrashBag", "TrashBagHalf", "TrashBagFull" };
 
         public static void SetupAll()
         {
             SetUpUnit();
             SetUpAnimator();
+            BuildChute();
             BuildBag();
             DB.SaveAssets();
         }
@@ -131,16 +142,75 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             EditorUtility.SetDirty(flushState);
         }
 
+        private static void BuildChute()
+        {
+            ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(UnitPath, ChutePath, ChuteName);
+            GameObject dispenser = DB.LoadAssetAtPath<GameObject>(DispenserPath);
+            MeshFilter model = dispenser.GetComponentsInChildren<MeshFilter>(true)
+                .First(filter => filter.sharedMesh != null && filter.sharedMesh.name == "ChemicalDispenser");
+
+            GameObject root = PrefabUtility.LoadPrefabContents(ChutePath);
+            try
+            {
+                root.name = ChuteName;
+                foreach (string lid in new[] { "LidLeft", "LidRight" })
+                {
+                    Transform found = root.transform.Find(lid);
+                    if (found != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(found.gameObject);
+                    }
+                }
+
+                // Nothing of the pump, the handle or the lids: a chute has no window, lamps or power draw, and nothing moves.
+                Type window = Type.GetType(WindowType) ?? throw new InvalidOperationException("Missing " + WindowType);
+                Remove(root, window);
+                Remove(root, typeof(DisposalUnitLampView));
+                Remove(root, typeof(DisposalPowerConsumer));
+                Remove(root, typeof(FishNet.Component.Animating.NetworkAnimator));
+                Remove(root, typeof(Animator));
+
+                root.GetComponent<MeshFilter>().sharedMesh = model.sharedMesh;
+                root.GetComponent<MeshRenderer>().sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
+                BoxCollider box = root.GetComponent<BoxCollider>();
+                box.center = model.sharedMesh.bounds.center;
+                box.size = model.sharedMesh.bounds.size;
+
+                SerializedObject unit = new(root.GetComponent<DisposalUnit>());
+                unit.FindProperty("_chute").boolValue = true;
+                unit.ApplyModifiedPropertiesWithoutUndo();
+
+                ImportedItemPrefab.WireExamine(root, "furniture.delivery_chute", ChuteExamine, "Delivery Chute",
+                    "Whatever goes into its front leaves through the disposal pipes at once.");
+                PrefabUtility.SaveAsPrefabAsset(root, ChutePath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            DisposalPipePrefabSetup.RegisterTile(reference, ChutePath, ChuteName, UnitTiles + "DisposalBin.asset",
+                UnitTiles + ChuteName + ".asset");
+        }
+
+        private static void Remove(GameObject root, Type type)
+        {
+            if (root.TryGetComponent(type, out Component component))
+            {
+                UnityEngine.Object.DestroyImmediate(component, true);
+            }
+        }
+
         private static void BuildBag()
         {
-            Mesh mesh = BagMesh();
-            Material material = BagMaterial();
+            Mesh[] shapes = BagMeshes(out Material[] materials);
+            Mesh mesh = shapes[0];
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(BagTemplate, BagPath, BagName);
             GameObject root = PrefabUtility.LoadPrefabContents(BagPath);
             try
             {
                 root.name = BagName;
-                ImportedItemPrefab.ReplaceVisual(root, mesh, new[] { material }, "Attachment", BagContainerChild);
+                ImportedItemPrefab.ReplaceVisual(root, mesh, materials, "Attachment", BagContainerChild);
                 if (root.TryGetComponent(out ContainerStartingContents starting))
                 {
                     UnityEngine.Object.DestroyImmediate(starting, true);
@@ -167,8 +237,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 container.FindProperty("_saveContents").boolValue = true;
                 container.ApplyModifiedPropertiesWithoutUndo();
 
+                GetOrAdd<TrashBagContents>(contents.gameObject);
                 SerializedObject bag = new(GetOrAdd<TrashBag>(root));
                 bag.FindProperty("_contents").objectReferenceValue = contents;
+                SerializedProperty fills = bag.FindProperty("_fillMeshes");
+                fills.arraySize = shapes.Length;
+                for (int i = 0; i < shapes.Length; i++)
+                {
+                    fills.GetArrayElementAtIndex(i).objectReferenceValue = shapes[i];
+                }
+
                 bag.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.SetItem(root, reference, "Trash Bag",
@@ -185,89 +263,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ImportedItemPrefab.Register(reference, BagPath, BagName, BagMapFolder);
         }
 
-        /// <summary>A stand-in until there is art: a sagging sack, tied at the neck, turned on a lathe.</summary>
-        private static Mesh BagMesh()
+        private static Mesh[] BagMeshes(out Material[] materials)
         {
-            const int Sides = 10;
-
-            // Radius and height, bottom to knot, m.
-            (float radius, float height)[] profile =
+            Mesh[] meshes = new Mesh[BagShapes.Length];
+            Material[] source = null;
+            for (int i = 0; i < meshes.Length; i++)
             {
-                (0f, 0f), (0.13f, 0.005f), (0.175f, 0.07f), (0.165f, 0.16f), (0.11f, 0.25f), (0.035f, 0.3f),
-                (0.065f, 0.35f), (0f, 0.34f),
-            };
-
-            List<Vector3> vertices = new();
-            List<int> triangles = new();
-            for (int ring = 0; ring < profile.Length - 1; ring++)
-            {
-                for (int side = 0; side < Sides; side++)
-                {
-                    // Own corners per face, for flat shading like the station's other props.
-                    int first = vertices.Count;
-                    vertices.Add(Point(ring, side));
-                    vertices.Add(Point(ring + 1, side));
-                    vertices.Add(Point(ring + 1, side + 1));
-                    vertices.Add(Point(ring, side + 1));
-                    triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
-                }
+                meshes[i] = ImportedItemPrefab.BakeMesh(BagModel, BagShapes[i], BagArt + BagShapes[i] + "Mesh.asset", false,
+                    out _, out source);
             }
 
-            Mesh mesh = new() { name = BagName };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, new Vector2[vertices.Count]);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-
-            string path = BagArt + BagName + "Mesh.asset";
-            EnsureFolder(BagArt.TrimEnd('/'));
-            Mesh existing = DB.LoadAssetAtPath<Mesh>(path);
-            if (existing == null)
-            {
-                DB.CreateAsset(mesh, path);
-                return mesh;
-            }
-
-            EditorUtility.CopySerialized(mesh, existing);
-            return existing;
-
-            Vector3 Point(int ring, int side)
-            {
-                float angle = side % Sides * Mathf.PI * 2f / Sides;
-                // Creased plastic: every other fold sits a little in.
-                float radius = profile[ring].radius * (side % 2 == 0 ? 1f : 0.88f);
-                return new Vector3(Mathf.Cos(angle) * radius, profile[ring].height, Mathf.Sin(angle) * radius);
-            }
-        }
-
-        private static Material BagMaterial()
-        {
-            string path = BagArt + BagName + ".mat";
-            Material material = DB.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                DB.CreateAsset(material, path);
-            }
-
-            material.SetColor("_BaseColor", new Color(0.045f, 0.047f, 0.055f));
-            material.SetFloat("_Smoothness", 0.55f);
-            material.enableInstancing = true;
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (DB.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            string parent = folder.Substring(0, folder.LastIndexOf('/'));
-            EnsureFolder(parent);
-            DB.CreateFolder(parent, folder.Substring(folder.LastIndexOf('/') + 1));
+            materials = ImportedItemPrefab.PaletteMaterials(source);
+            return meshes;
         }
 
         private static T GetOrAdd<T>(GameObject root)

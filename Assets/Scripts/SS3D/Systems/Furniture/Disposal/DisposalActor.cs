@@ -18,5 +18,12 @@ namespace SS3D.Systems.Furniture.Disposal
             HumanoidBodyStateMachine body = provider.GameObject.GetComponentInParent<HumanoidBodyStateMachine>();
             return body != null ? body.NetworkObject : null;
         }
+
+        /// <summary>Where whoever is doing it stands; <paramref name="fallback"/> when there is no body.</summary>
+        public static UnityEngine.Vector3 PositionOf(InteractionEvent interactionEvent, UnityEngine.Vector3 fallback)
+        {
+            NetworkObject actor = Of(interactionEvent);
+            return actor != null ? actor.transform.position : fallback;
+        }
     }
 }

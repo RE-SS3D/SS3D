@@ -11,6 +11,9 @@ todos:
   - id: parcels
     content: "Package wrapper, parcels by size, destination tagger and its window; loose-item tags removed"
     status: completed
+  - id: building
+    content: "Loose constructs, pipe dispenser, wrench and weld, slicing and breaking with stubs and popped floor tiles, unit panel, delivery chute, tagger sets sort junctions, /tg/ import keeps mail-sorter filters, trash bag, no ID lock, disposaltest station"
+    status: completed
   - id: play
     content: "Play it and run the tests: compile is the only check this change has had (owner, 2026-12-16: no local runs until asked)"
     status: pending
@@ -20,23 +23,21 @@ todos:
 
 ## 1. Implements
 
-- Design: [disposal.md](../design/disposal.md) §3 to §7.
+- Design: [disposal.md](../design/disposal.md) §2 to §7.
 - System map: [disposal](../architecture/systems/disposal.md).
 
 ## 2. Still missing against /tg/
 
 | Missing | Notes |
 |---|---|
-| Building pipe in a round | /tg/ uses a pipe dispenser, wrench and welder. Design §3 still says a stack and a cutter |
-| Building, unanchoring and breaking units and outlets | No wrench, weld or damage |
-| Delivery chute | No model |
-| Wrapping closets and crates | /tg/'s big parcels |
-| Setting a sorting junction's filter with the tagger | Only the map editor's settings panel does it |
-| Broken pipe | /tg/ lifts the floor tiles where a load bursts out |
-| Emag | No emag |
-| Rotator and multi-level pipes | No levels to join |
-| Mail-sorter filters on /tg/ maps | The DMM import keeps wrapped-parcel sorting and drops the rest |
+| Wrapping closets and crates | /tg/'s big parcels. `IDisposalDelivery` is what the tagger and sorting read |
+| The emag item | Outlets implement `IEmaggable`; nothing calls it |
+| Rotator, up and down turns, the handheld pipe dispenser | No art, and no levels to join |
+| Two pipes crossing on one tile | One disposal object per tile |
+| Loose unit, outlet and chute pieces blocking the way | They are dragged items; bodies pass them as they pass any item |
+| Taking things back out of a trash bag after a delay | It opens at once |
+| Importing /tg/ map pipe dispensers | The DMM import brings in no machines of this kind |
 
 ## 3. Art
 
-Parcels, the wrapper and the tagger are stand-in meshes: SS3D-Art has none, though its unimported `HandLabeler.blend` could stand in for the tagger. The sorting junction is the junction's model with its arrow tinted amber. The unit's model stays (owner, 2026-12-16).
+The delivery chute wears the chemical dispenser's model and the pipe dispenser the table drink dispenser's. Parcels are a cardboard box, the wrapper a toilet paper roll and the tagger the hand labeler. The unit's model stays (owner, 2026-12-16). No code-made models (owner).

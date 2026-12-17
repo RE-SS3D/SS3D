@@ -24,7 +24,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// A wrapped parcel (design disposal.md §4, /tg/ <c>obj/item/delivery</c>): one item sealed in paper, carrying the
     /// destination a destination tagger stuck on it. Sort junctions read that, and nothing else.
     /// </summary>
-    public sealed class Parcel : NetworkActor, IInteractionTarget, IExamineContentProvider, IPersistentSetup
+    public sealed class Parcel : NetworkActor, IInteractionTarget, IExamineContentProvider, IPersistentSetup, IDisposalDelivery
     {
         [SerializeField] private AttachedContainer _contents;
 
@@ -94,9 +94,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A destination tagger on a parcel sets its tag (/tg/ <c>delivery/item_interaction</c>).</summary>
         private sealed class TagInteraction : IInteraction
         {
-            private readonly Parcel _parcel;
+            private readonly IDisposalDelivery _parcel;
 
-            public TagInteraction(Parcel parcel) => _parcel = parcel;
+            public TagInteraction(IDisposalDelivery parcel) => _parcel = parcel;
 
             public int Priority => 35;
 
@@ -108,12 +108,13 @@ namespace SS3D.Systems.Furniture.Disposal
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
-                _parcel != null && InteractionExtensions.RangeCheck(interactionEvent) && Tagger(interactionEvent) != null;
+                _parcel is UnityEngine.Object thing && thing != null && InteractionExtensions.RangeCheck(interactionEvent)
+                && Tagger(interactionEvent) != null;
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
                 DestinationTagger tagger = Tagger(interactionEvent);
-                if (tagger == null || _parcel == null)
+                if (tagger == null || _parcel is not UnityEngine.Object tagged || tagged == null)
                 {
                     return false;
                 }

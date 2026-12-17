@@ -69,8 +69,27 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPut = "action.disposal_put";
         public const string DisposalShoved = "action.disposal_shoved";
         public const string DisposalWontFit = "action.disposal_wont_fit";
-        public const string DisposalLocked = "action.disposal_locked";
         public const string DisposalStuck = "action.disposal_stuck";
+        public const string DisposalFilterAdded = "action.disposal_filter_added";
+        public const string DisposalFilterRemoved = "action.disposal_filter_removed";
+        public const string DisposalAttached = "action.disposal_attached";
+        public const string DisposalDetached = "action.disposal_detached";
+        public const string DisposalAttachFirst = "action.disposal_attach_first";
+        public const string DisposalRemovePlating = "action.disposal_remove_plating";
+        public const string DisposalNoPlating = "action.disposal_no_plating";
+        public const string DisposalNotOnWalls = "action.disposal_not_on_walls";
+        public const string DisposalPipeThere = "action.disposal_pipe_there";
+        public const string DisposalNeedsTrunk = "action.disposal_needs_trunk";
+        public const string DisposalMachineThere = "action.disposal_machine_there";
+        public const string DisposalMachineAbove = "action.disposal_machine_above";
+        public const string DisposalWelded = "action.disposal_welded";
+        public const string DisposalPanelOpened = "action.disposal_panel_opened";
+        public const string DisposalPanelClosed = "action.disposal_panel_closed";
+        public const string TrashBagGathered = "action.trash_bag_gathered";
+        public const string TrashBagNoRoom = "action.trash_bag_no_room";
+        public const string TrashBagModeAll = "action.trash_bag_mode_all";
+        public const string TrashBagModeSame = "action.trash_bag_mode_same";
+        public const string TrashBagModeOne = "action.trash_bag_mode_one";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -134,8 +153,27 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPut, "{0} puts {1} into the {2}!" },
             { DisposalShoved, "{0} shoves {1} into the {2}!" },
             { DisposalWontFit, "The {2} won't fit." },
-            { DisposalLocked, "Access denied." },
             { DisposalStuck, "You can't let go of the {2}." },
+            { DisposalFilterAdded, "Added \"{0}\" filter." },
+            { DisposalFilterRemoved, "Removed \"{0}\" filter." },
+            { DisposalAttached, "You attach the {2} to the underfloor." },
+            { DisposalDetached, "You detach the {2} from the underfloor." },
+            { DisposalAttachFirst, "You need to attach it to the plating first!" },
+            { DisposalRemovePlating, "You can only attach the {2} if the floor plating is removed!" },
+            { DisposalNoPlating, "There is no plating to attach the {2} to." },
+            { DisposalNotOnWalls, "You can't build machines on walls, only disposal pipes!" },
+            { DisposalPipeThere, "There is already a disposal pipe at that location!" },
+            { DisposalNeedsTrunk, "The {2} requires a trunk underneath it in order to work!" },
+            { DisposalMachineThere, "There is already a machine there!" },
+            { DisposalMachineAbove, "You need to deconstruct disposal machinery above this pipe!" },
+            { DisposalWelded, "The piece has been welded in place." },
+            { DisposalPanelOpened, "{0} removes the screws around the {1}'s power connection." },
+            { DisposalPanelClosed, "{0} attaches the screws around the {1}'s power connection." },
+            { TrashBagGathered, "You pick it up into the {2}." },
+            { TrashBagNoRoom, "There's no room in the {2}." },
+            { TrashBagModeAll, "The {2} will now pick up everything." },
+            { TrashBagModeSame, "The {2} will now only pick up a single type." },
+            { TrashBagModeOne, "The {2} will now pick up one at a time." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

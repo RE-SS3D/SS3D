@@ -4920,10 +4920,6 @@ MonoBehaviour:
     m_Localized: The {2} won't fit.
     m_Metadata:
       m_Items: []
-  - m_Id: 311001229922045965
-    m_Localized: Access denied.
-    m_Metadata:
-      m_Items: []
   - m_Id: 311001229922045966
     m_Localized: You can't let go of the {2}.
     m_Metadata:
@@ -4977,7 +4973,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311056606059466753
-    m_Localized: A roll of brown paper for wrapping things to send through the disposal
+    m_Localized: A roll of paper for wrapping things to send through the disposal
       pipes.
     m_Metadata:
       m_Items: []
@@ -5003,6 +4999,144 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311060490811248640
     m_Localized: It is set to {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726492934144
+    m_Localized: Delivery Chute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726694260736
+    m_Localized: Whatever goes into its front leaves through the disposal pipes at
+      once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837504
+    m_Localized: Added "{0}" filter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837505
+    m_Localized: Removed "{0}" filter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837506
+    m_Localized: You pick it up into the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837507
+    m_Localized: There's no room in the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837508
+    m_Localized: The {2} will now pick up everything.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837509
+    m_Localized: The {2} will now only pick up a single type.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837510
+    m_Localized: The {2} will now pick up one at a time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837511
+    m_Localized: 'It is tagged with: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837512
+    m_Localized: It has no sorting tags set.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837513
+    m_Localized: It sorts wrapped parcels.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902627209216
+    m_Localized: Disposal Pipe Segment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902656569344
+    m_Localized: A piece for building disposal pipes and machines. Wrench it to bare
+      plating, then weld it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217280
+    m_Localized: Disposal Pipe Dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217281
+    m_Localized: Hands out loose pieces of disposal pipe, units, outlets and chutes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403648
+    m_Localized: You attach the {2} to the underfloor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403649
+    m_Localized: You detach the {2} from the underfloor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403650
+    m_Localized: You need to attach it to the plating first!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403651
+    m_Localized: You can only attach the {2} if the floor plating is removed!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403652
+    m_Localized: There is no plating to attach the {2} to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403653
+    m_Localized: You can't build machines on walls, only disposal pipes!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403654
+    m_Localized: There is already a disposal pipe at that location!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403655
+    m_Localized: The {2} requires a trunk underneath it in order to work!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403656
+    m_Localized: There is already a machine there!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403657
+    m_Localized: You need to deconstruct disposal machinery above this pipe!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403658
+    m_Localized: The piece has been welded in place.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403659
+    m_Localized: '{0} removes the screws around the {1}''s power connection.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403660
+    m_Localized: '{0} attaches the screws around the {1}''s power connection.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403661
+    m_Localized: It is a loose {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403662
+    m_Localized: It faces {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403663
+    m_Localized: It is attached to the underfloor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403664
+    m_Localized: The screws around its power connection are out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311082964030492672
+    m_Localized: Its light shows a string of swear symbols.
     m_Metadata:
       m_Items: []
   references:

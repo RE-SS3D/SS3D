@@ -7,7 +7,7 @@
 
 ## Overview
 
-Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A **unit** holds what is put in it, pumps itself up with air from its tile and flushes the lot into the pipes as one load (a **capsule**). The capsule moves tile by tile and each piece of pipe says where it goes next; there is no network object and no planned route. A body inside a unit or the pipes is **stowed**: hidden, out of reach, carried where the server says. Player pipe construction, the delivery chute and emag are deferred.
+Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pipes and machines are built from loose **constructs** and taken apart into them. A **unit** (or delivery chute) holds what is put in it, pumps itself up with air from its tile and flushes the lot into the pipes as one load (a **capsule**). The capsule moves tile by tile and each piece of pipe says where it goes next; there is no network object and no planned route. A body inside a unit or the pipes is **stowed**: hidden, out of reach, carried where the server says. Wrapping big things and the sequencer item are not built; `IDisposalDelivery` and `IEmaggable` are their seams.
 
 ## Start here
 
@@ -20,14 +20,19 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 - `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
-- `Furniture/DisposalBin.cs` — the unit prefab's size ceiling, access lock and animation
+- `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
+- `Disposal/DisposalConstruct.cs`, `DisposalPiece.cs`, `DisposalBuilding.cs` — the loose piece (wrench, turn, weld; also the broken stub), which kind it is, and what stops it going down
+- `Disposal/DisposalPipeDispenser.cs`, `DisposalSliceInteraction.cs`, `DisposalPanelInteraction.cs` — handing pieces out and cutting them back off
+- `Disposal/DisposalChuteMouth.cs` — what the delivery chute takes from its front
 - Windows: `UI/MachineInterface/DisposalUnitInterfaceController.cs`, `DestinationTaggerInterfaceController.cs` ([machine-interface](machine-interface.md))
-- Recipes, in `Systems/Inventory/Containers/Editor/`: `DisposalUnitPrefabSetup` (unit, Trash Bag), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalParcelPrefabSetup` (wrapper, parcels, tagger; stand-in meshes)
+- Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper, parcels, tagger), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
+- `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall
 - DMM import: `Tile/MapImport/MapImportDisposalResolver.cs`
 
 ## Extension points
 
-- A new piece of pipe: a `DisposalPipeKind`, its ends and exit in `DisposalPipeRouting`, a prefab from `DisposalPipePrefabSetup`.
+- A new piece of pipe: a `DisposalPipeKind`, its ends and exit in `DisposalPipeRouting`, a prefab from `DisposalPipePrefabSetup`, a `DisposalPiece` and its look in `DisposalBuildingPrefabSetup`.
+- Something else the tagger marks and sorting reads: implement `IDisposalDelivery`.
 - A new tag destination: append to `DisposalDestination` (numbers are saved and sent; never reorder; a sort filter is one bit each of a `long`).
 - Something else that takes a load: implement `IDisposalElement`; a trunk forms under it and `DisposalSubSystem.Deliver` decides what it does.
 - Something that takes a shoved body: implement `IShoveReceiver`. Something an item can be dragged onto off the HUD: `IItemDropReceiver`.
@@ -42,11 +47,13 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 - **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
 - **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
 - **Items visible mid-pipe:** an item in a pipe has the `Transit` holder, which hides it on every peer, late joiners included. Visible travel through glass sections is later work.
+- **A welded pipe doesn't join its neighbour:** a pipe built in a round keeps exactly the ends its piece had (`fixedShape` in `disposal.pipe`), unlike a map-placed segment.
+- **A loose piece looks wrong:** its meshes are copied from the pipe and machine prefabs into `DisposalConstruct._looks` by the recipe; run it again after changing one.
 - **A destroyed unit loses its contents:** it must stay on `FurnitureBase`; structural destruction and teardown release container contents there, and `OnStopServer` lets riders out.
 - **Outlet arrivals spawn inside the mesh:** they are thrown from `MouthDistance` along `transform.forward`, not from the outlet origin.
 - **Lid/door anim never plays:** controllers need an Idle default. Drive `NetworkAnimator.Play` (`_clientAuthoritative: 0`), not raw `Animator.Play`, if clients should see it. The unit's lids move for a flush and nothing else.
 - **A test or repro loses a rider mid-pipe:** at `DisposalConstants.TransitSpeed` a short pipe is crossed in a fifth of a second. Step the unit with `ServerAdvance` and act on the capsule in the same frame.
-- **A pipe-less unit looks broken:** it starts with its pump off and a flush throws the load straight back. Two of classic-ministation's units have no pipe under them.
+- **A pipe-less unit looks broken:** placed by a map it starts with its pump off (one welded in a round pumps), and a flush throws the load straight back. Two of classic-ministation's units have no pipe under them.
 - **`Object.Destroy` on items:** Coimbra forbids it; use `Item.Delete`, or `gameObject.Dispose(true)` (`using Coimbra`).
 
 ## Tests
@@ -54,11 +61,11 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 - EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, locks), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling); `AdjacencyEngineTests` covers bulk placing.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
-- Not covered: wrapping, tagging, unwrapping, sorting a live load, the tagger window, the outlet's throw setting.
+- Not covered: wrapping, tagging, unwrapping, sorting a live load, the tagger window, the outlet's throw setting, the delivery chute, building, cutting and breaking, the dispenser, the trash bag's gathering.
 
 ## Depends on / Used by
 
-- **Depends on:** [tile](tile.md), [inventory](inventory.md) (containers, `Item.SizeClass`, hands), [interactions-framework](interactions-framework.md), [atmospherics](atmospherics.md), [electricity](electricity.md), [machine-interface](machine-interface.md), [entities](entities.md) (body state, ragdoll, shove), [examine](examine.md), [persistence](persistence.md) (pipe, outlet and parcel setup), [id-access](id-access.md) (optional unit lock)
+- **Depends on:** [tile](tile.md), [inventory](inventory.md) (containers, `Item.SizeClass`, hands), [interactions-framework](interactions-framework.md), [atmospherics](atmospherics.md), [electricity](electricity.md), [machine-interface](machine-interface.md), [entities](entities.md) (body state, ragdoll, shove), [examine](examine.md), [persistence](persistence.md) (pipe, outlet, parcel and construct setup), [structural-destruction](structural-destruction.md) (`IStructuralBreak`), [construction](construction.md) (tools, floor tiles)
 - **Used by:** station maps with disposal furniture
 
 ## Related docs

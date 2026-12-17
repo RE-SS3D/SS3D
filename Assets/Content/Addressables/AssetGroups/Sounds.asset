@@ -670,6 +670,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7dab0203485b3125bd7c51219b8e7a95
+    m_Address: DisposalTaggerBeep
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7e9aecbdf7aa4d3c9820a020ecdba92d
     m_Address: FootstepWood3
     m_ReadOnly: 0

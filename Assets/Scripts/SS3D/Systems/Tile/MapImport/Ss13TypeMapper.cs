@@ -106,6 +106,12 @@ namespace SS3D.Systems.Tile.MapImport
                 return true;
             }
 
+            if (path.StartsWith("/obj/machinery/disposal/delivery_chute", StringComparison.Ordinal))
+            {
+                match = new Ss13TypeMatch(MapImportKind.DisposalTerminal, "DeliveryChute", "(default delivery chute)");
+                return true;
+            }
+
             if (path.StartsWith("/obj/machinery/disposal", StringComparison.Ordinal))
             {
                 match = new Ss13TypeMatch(MapImportKind.DisposalTerminal, "DisposalBin", "(default disposal bin)");

@@ -34,6 +34,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Build(MapImportDisposalResolver.YJunction, DisposalPipeKind.YJunction, "DisposalPipeTArrowSouth", false);
             Build(MapImportDisposalResolver.Sorting, DisposalPipeKind.Sorting, "DisposalPipeTArrowEast", true);
             Build(MapImportDisposalResolver.SortingFlipped, DisposalPipeKind.SortingFlipped, "DisposalPipeTArrowWest", true);
+            ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Furniture/Disposal/TG/DisposalTaggerBeep.ogg");
             DB.SaveAssets();
         }
 
@@ -76,15 +77,23 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 PrefabUtility.UnloadPrefabContents(root);
             }
 
-            // As ImportedItemPrefab.Register, with a tile object in place of the item's.
+            RegisterTile(reference, path, name, TileFolder + "DisposalPipes.asset", TileFolder + name + ".asset");
+        }
+
+        /// <summary>
+        /// As <see cref="ImportedItemPrefab.Register"/>, with a tile object in place of an item's: the prefab goes into the
+        /// Items database and gets a <see cref="TileObjectSo"/> copied from <paramref name="templateTile"/>.
+        /// </summary>
+        internal static TileObjectSo RegisterTile(ObjectAssetReference reference, string path, string name, string templateTile,
+            string tilePath)
+        {
             SS3D.Data.AssetDatabases.AssetDatabase items =
                 DB.LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>("Assets/Content/Data/Databases/Items.asset");
             AddressableAssetSettingsDefaultObject.Settings.CreateOrMoveEntry(reference.Id, items.AssetGroup).address = name;
             items.Assets[reference.Id] = DB.LoadAssetAtPath<GameObject>(path);
             EditorUtility.SetDirty(items);
 
-            string tilePath = TileFolder + name + ".asset";
-            if (DB.LoadAssetAtPath<TileObjectSo>(tilePath) == null && !DB.CopyAsset(TileFolder + "DisposalPipes.asset", tilePath))
+            if (DB.LoadAssetAtPath<TileObjectSo>(tilePath) == null && !DB.CopyAsset(templateTile, tilePath))
             {
                 throw new InvalidOperationException("Cannot create " + tilePath);
             }
@@ -93,6 +102,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             tile.name = name;
             tile.PrefabAsset = reference;
             EditorUtility.SetDirty(tile);
+            return tile;
         }
 
         private static Mesh MeshNamed(string name)

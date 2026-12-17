@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using FishNet;
@@ -10,6 +11,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -19,7 +21,8 @@ namespace SS3D.Systems.Furniture
     /// Where a disposal run comes out (design disposal.md §5, /tg/ <c>outlet.dm</c>): it buzzes, and throws what arrived a
     /// couple of seconds later, as far as a multitool set it.
     /// </summary>
-    public class DisposalOutlet : NetworkActor, IDisposalElement, IInteractionTarget, IEditableSetup, IExamineContentProvider
+    public class DisposalOutlet : NetworkActor, IDisposalElement, IInteractionTarget, IEditableSetup, IExamineContentProvider,
+        IEmaggable
     {
         /// <summary>/tg/'s settings, turtle, bumblebee and bullet: tiles thrown.</summary>
         private const int NearThrow = 2;
@@ -28,6 +31,9 @@ namespace SS3D.Systems.Furniture
 
         private const int ThrowStep = 2;
 
+        /// <summary>/tg/ <c>EJECT_RANGE_YEET</c>, an emagged outlet's.</summary>
+        private const int EmaggedThrow = 10;
+
         private const float ThrowAfterSeconds = 2f;
 
         /// <summary>Arrivals closer together than this share one buzz and one hiss.</summary>
@@ -35,6 +41,9 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>How far in front of the outlet's middle things come out, m.</summary>
         private const float MouthDistance = 0.85f;
+
+        /// <summary>/tg/ <c>use_tool(src, user, 20)</c>.</summary>
+        private const float SliceSeconds = 2f;
 
         private static readonly int OpenStateHash = Animator.StringToHash("DisposalOutletOpen");
 
@@ -47,6 +56,20 @@ namespace SS3D.Systems.Furniture
 
         // Examine lines are written on each client.
         private readonly SyncVar<int> _syncedThrowTiles = new();
+
+        public bool Emagged => ThrowTiles >= EmaggedThrow;
+
+        /// <summary>Server: maximum ejection force, and it stays there.</summary>
+        public bool ServerEmag()
+        {
+            if (Emagged)
+            {
+                return false;
+            }
+
+            SetThrowTiles(EmaggedThrow);
+            return true;
+        }
 
         public GameObject GameObject => this != null ? gameObject : null;
 
@@ -119,10 +142,48 @@ namespace SS3D.Systems.Furniture
         }
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            new IInteraction[] { new DisposalOutletAdjustInteraction(this) };
+            new IInteraction[]
+            {
+                new DisposalOutletAdjustInteraction(this),
+                new DisposalSliceInteraction(this, SliceSeconds, _ => true, ServerSlice),
+            };
+
+        /// <summary>Server: what is waiting to come out does so now, as the outlet is going (/tg/ <c>Destroy</c>).</summary>
+        public override void OnStopServer()
+        {
+            base.OnStopServer();
+            foreach (Arrival arrival in _arrivals)
+            {
+                Throw(arrival);
+            }
+
+            _arrivals.Clear();
+        }
+
+        /// <summary>Server: the welder takes it off the floor as a piece still attached there (/tg/).</summary>
+        private void ServerSlice(InteractionEvent interactionEvent)
+        {
+            if (!IsServerInitialized || !TryGetComponent(out PlacedTileObject placed) || !SubSystems.TryGet(out TileSubSystem tiles))
+            {
+                return;
+            }
+
+            Vector3 world = new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
+            Direction facing = placed.Direction;
+            if (tiles.Construction.TryClearTile(world, TileLayer.FurnitureBase, facing).Success)
+            {
+                DisposalConstruct.ServerSpawn(DisposalPiece.Outlet, facing, world, anchored: true);
+            }
+        }
 
         /// <summary>Server: the next throw setting (/tg/ multitool_act).</summary>
-        public void ServerCycleThrow() => SetThrowTiles(_throwTiles >= FarThrow ? NearThrow : _throwTiles + ThrowStep);
+        public void ServerCycleThrow()
+        {
+            if (!Emagged)
+            {
+                SetThrowTiles(_throwTiles >= FarThrow ? NearThrow : _throwTiles + ThrowStep);
+            }
+        }
 
         private void SetThrowTiles(int tiles)
         {
@@ -167,7 +228,8 @@ namespace SS3D.Systems.Furniture
 
         void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            (string key, string fallback) = ThrowTiles <= NearThrow
+            (string key, string fallback) = Emagged ? (DisposalExamineKeys.ThrowEmagged, DisposalExamineKeys.ThrowEmaggedFallback)
+                : ThrowTiles <= NearThrow
                     ? (DisposalExamineKeys.ThrowNear, DisposalExamineKeys.ThrowNearFallback)
                 : ThrowTiles >= FarThrow ? (DisposalExamineKeys.ThrowFar, DisposalExamineKeys.ThrowFarFallback)
                 : (DisposalExamineKeys.ThrowMiddle, DisposalExamineKeys.ThrowMiddleFallback);

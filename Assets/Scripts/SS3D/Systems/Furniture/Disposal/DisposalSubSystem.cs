@@ -296,6 +296,8 @@ namespace SS3D.Systems.Furniture.Disposal
             Vector3 way = (DisposalCapsule.World(DisposalCapsule.Step(cell, heading)) - DisposalCapsule.World(cell)).normalized;
             Vector3 origin = DisposalCapsule.World(cell);
             DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, origin);
+            // /tg/ pops the floor tile over the pipe the load bursts out of.
+            DisposalBuilding.TryPopFloor(cell);
             ServerLetOut(capsule.Items, capsule.Riders, capsule.Air, origin, way, PipeThrow);
         }
 
@@ -376,7 +378,7 @@ namespace SS3D.Systems.Furniture.Disposal
             bool wrapped = false;
             foreach (Item item in items)
             {
-                if (item.TryGetComponent(out Parcel parcel))
+                if (item.TryGetComponent(out IDisposalDelivery parcel))
                 {
                     wrapped = true;
                     if (riders.Count == 0 && parcel.Destination != DisposalDestination.None)

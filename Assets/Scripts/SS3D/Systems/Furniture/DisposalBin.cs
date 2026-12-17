@@ -9,17 +9,13 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// The fixture side of a disposal unit: what it offers, the size it accepts, its lock and its lids. What it holds and
+    /// The fixture side of a disposal unit: what it offers, the size it accepts and its lids. What it holds and
     /// when it flushes is <see cref="DisposalUnit"/> (design disposal.md §2).
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     public class DisposalBin : MonoBehaviour, IDisposalElement, IInteractionTarget
     {
         private static readonly int FlushStateHash = Animator.StringToHash("DisposalBinFlush");
-
-        [SerializeField]
-        [Tooltip("Optional. If present, dropping an item in requires matching access, same pattern as AirLockAccessGate.")]
-        private AirLockAccessGate _accessGate;
 
         [SerializeField]
         [Tooltip("Largest item SizeClass this chute accepts. Mirrors AttachedContainer MaxSizeClass (inventory-storage.md §4).")]
@@ -29,8 +25,6 @@ namespace SS3D.Systems.Furniture
         private NetworkAnimator _networkAnimator;
 
         public GameObject GameObject => this != null ? gameObject : null;
-
-        public AirLockAccessGate AccessGate => _accessGate;
 
         public SizeClass MaxSizeClass => _maxSizeClass;
 
@@ -51,6 +45,9 @@ namespace SS3D.Systems.Furniture
                 new DisposalDropInInteraction(unit),
                 new DisposalStuffInteraction(unit, dragged: true),
                 new DisposalStuffInteraction(unit, dragged: false),
+                new DisposalPanelInteraction(unit),
+                new DisposalSliceInteraction(unit, DisposalUnit.SliceSeconds,
+                    e => unit.PanelOpen && unit.CanOpenUp, e => unit.ServerSlice(DisposalActor.Of(e))),
             };
         }
 

@@ -302,6 +302,9 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
+            if (placed.TryGetComponent(out IStructuralBreak leaves))
+                leaves.ServerBrokenByDamage();
+
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
             if (!clear.Success)
             {

@@ -474,7 +474,8 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>Server: sets or lets go of <paramref name="hold"/>; physics follows at once. Only the hold's owner calls it.</summary>
         [Server]
         [SingleWriter("SS3D.Systems.StructuralDamage.TimedCharge", "SS3D.Systems.StructuralDamage.SyndicateBomb",
-            "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle")]
+            "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle",
+            "SS3D.Systems.Furniture.Disposal.DisposalConstruct")]
         public void ServerSetHold(ItemHolds hold, bool held)
         {
             if (_physics.SetHold(hold, held))

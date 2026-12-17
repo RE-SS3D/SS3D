@@ -16,8 +16,53 @@ namespace SS3D.Systems.Tile.MapImport
         public const string Sorting = "DisposalSorting";
         public const string SortingFlipped = "DisposalSortingFlipped";
 
-        /// <summary><paramref name="soName"/> is what the type table chose; a table that chose something else keeps it.</summary>
-        public static MapImportPlacement Resolve(string soName, DmmAtom atom)
+        /// <summary>/tg/ names a mail sorter's destinations with markers on its tile, under this path.</summary>
+        private const string MailSortingHelpers = "/obj/effect/mapping_helpers/mail_sorting/";
+
+        // /tg/ modules/mapping/mail_sorting_helpers.dm, by the path under the one above.
+        private static readonly Dictionary<string, DisposalDestination> MailSorting = new(StringComparer.Ordinal)
+        {
+            { "supply/disposals", DisposalDestination.Disposals },
+            { "supply/cargo_bay", DisposalDestination.CargoBay },
+            { "supply/qm_office", DisposalDestination.QmOffice },
+            { "engineering/general", DisposalDestination.Engineering },
+            { "engineering/ce_office", DisposalDestination.CeOffice },
+            { "engineering/atmospherics", DisposalDestination.Atmospherics },
+            { "security/general", DisposalDestination.Security },
+            { "security/hos_office", DisposalDestination.HosOffice },
+            { "security/detectives_office", DisposalDestination.DetectivesOffice },
+            { "medbay/general", DisposalDestination.Medbay },
+            { "medbay/cmo_office", DisposalDestination.CmoOffice },
+            { "medbay/chemistry", DisposalDestination.Chemistry },
+            { "medbay/virology", DisposalDestination.Virology },
+            { "science/research", DisposalDestination.Research },
+            { "science/rd_office", DisposalDestination.RdOffice },
+            { "science/robotics", DisposalDestination.Robotics },
+            { "science/genetics", DisposalDestination.Genetics },
+            { "science/experimentor_lab", DisposalDestination.ExperimentorLab },
+            { "science/ordnance", DisposalDestination.Ordnance },
+            { "science/xenobiology", DisposalDestination.Xenobiology },
+            { "service/hop_office", DisposalDestination.HopOffice },
+            { "service/library", DisposalDestination.Library },
+            { "service/chapel", DisposalDestination.Chapel },
+            { "service/theater", DisposalDestination.Theatre },
+            { "service/bar", DisposalDestination.Bar },
+            { "service/kitchen", DisposalDestination.Kitchen },
+            { "service/hydroponics", DisposalDestination.Hydroponics },
+            { "service/janitor_closet", DisposalDestination.JanitorCloset },
+            { "service/dormitories", DisposalDestination.Dormitories },
+            { "service/law_office", DisposalDestination.LawOffice },
+        };
+
+        /// <summary>Whether <paramref name="path"/> is one of /tg/'s mail sorting markers, which only a pipe reads.</summary>
+        public static bool IsMailSortingHelper(string path) =>
+            path != null && path.StartsWith(MailSortingHelpers, StringComparison.Ordinal);
+
+        /// <summary>
+        /// <paramref name="soName"/> is what the type table chose; a table that chose something else keeps it.
+        /// <paramref name="helpers"/> are the mail sorting markers on the pipe's tile.
+        /// </summary>
+        public static MapImportPlacement Resolve(string soName, DmmAtom atom, IReadOnlyList<string> helpers = null)
         {
             MapImportPlacement placement = new() { SoName = soName, Direction = Direction.North };
             if (soName != Pipe || atom?.Path == null)
@@ -34,9 +79,14 @@ namespace SS3D.Systems.Tile.MapImport
                 else
                     placement.SoName = Has(path, "/yjunction") ? YJunction : flipped ? JunctionFlipped : Junction;
 
-                // The mail sorters' destinations come from mapping helpers, left for the map editor.
                 if (Has(path, "/sorting/wrap"))
                     placement.Setup = PipeSetup("{\"sorts\":1}");
+                else if (Has(path, "/sorting"))
+                {
+                    long sorts = Sorts(atom, helpers);
+                    if (sorts != 0)
+                        placement.Setup = PipeSetup("{\"sorts\":" + sorts + "}");
+                }
 
                 return placement;
             }
@@ -47,6 +97,31 @@ namespace SS3D.Systems.Tile.MapImport
             placement.Direction = trunk ? direction : DisposalPipeRouting.First(ends, Direction.North);
             placement.Setup = PipeSetup("{\"ends\":" + ends + "}");
             return placement;
+        }
+
+        /// <summary>A mail sorter's destinations: its own <c>sortType</c> ("2" or "1;2") and the markers on its tile.</summary>
+        private static long Sorts(DmmAtom atom, IReadOnlyList<string> helpers)
+        {
+            long sorts = 0;
+            if (atom.Vars.TryGetValue("sortType", out string own))
+            {
+                foreach (string part in own.Trim().Trim('"').Split(';'))
+                {
+                    if (int.TryParse(part, out int type) && type > 0 && type < DisposalDestinations.Count)
+                        sorts |= DisposalDestinations.Bit((DisposalDestination)type);
+                }
+            }
+
+            for (int i = 0; helpers != null && i < helpers.Count; i++)
+            {
+                if (IsMailSortingHelper(helpers[i])
+                    && MailSorting.TryGetValue(helpers[i].Substring(MailSortingHelpers.Length), out DisposalDestination destination))
+                {
+                    sorts |= DisposalDestinations.Bit(destination);
+                }
+            }
+
+            return sorts;
         }
 
         /// <summary>A BYOND diagonal is a bend between its two ways; a cardinal is a straight along it.</summary>

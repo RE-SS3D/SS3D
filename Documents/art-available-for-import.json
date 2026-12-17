@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-16T12:27:01.404524+00:00",
+  "generated_at": "2026-12-17T00:06:57.922573+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1914,
+  "count": 1911,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9193,15 +9193,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/FloppyDisk.blend"
     },
     {
-      "name": "HandLabeler.blend",
-      "stem": "handlabeler",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Generic",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Generic/HandLabeler.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/HandLabeler.blend"
-    },
-    {
       "name": "LaserPointer.blend",
       "stem": "laserpointer",
       "extension": "blend",
@@ -9911,24 +9902,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Sponges.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Sponges.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Sponges.blend"
-    },
-    {
-      "name": "ToiletPaper.blend",
-      "stem": "toiletpaper",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend"
-    },
-    {
-      "name": "Trashbag.blend",
-      "stem": "trashbag",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Trashbag.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend"
     },
     {
       "name": "WetFloorSign.blend",

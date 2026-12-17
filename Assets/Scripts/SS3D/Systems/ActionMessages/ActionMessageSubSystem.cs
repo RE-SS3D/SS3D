@@ -102,6 +102,27 @@ namespace SS3D.Systems.ActionMessages
         }
 
         /// <summary>
+        /// Server: a line to <paramref name="actor"/> alone with a word no networked object carries (the filter a tagger
+        /// set), as <c>{0}</c>.
+        /// </summary>
+        [Server]
+        public void Tell(string key, NetworkObject actor, string word)
+        {
+            if (!string.IsNullOrEmpty(key) && actor != null && actor.Owner != null && actor.Owner.IsActive)
+            {
+                TargetWord(actor.Owner, key, actor, word);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetWord(NetworkConnection connection, string key, NetworkObject actor, string word)
+        {
+            Entity actorEntity = actor != null ? actor.GetComponent<Entity>() : null;
+            string text = ExamineText.Get(key, ActionMessageKeys.EnglishFor(key) ?? key, word ?? string.Empty);
+            ClientLineReceived?.Invoke(new ActionLine(text, actorEntity, ActionVisibility.TargetOnly, false, false, false));
+        }
+
+        /// <summary>
         /// Client: the local player began holding examine on <paramref name="target"/> (examine.md §4).
         /// The server decides whether they were close enough to be noticed.
         /// </summary>
