@@ -35,8 +35,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             new Subcommand("gas", "Add moles of a gas, spread over your room or on your tile", PerformGas,
                 P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour"), P.Float("moles"),
                 P.Choice("where", Room, OwnTile).Default(Room)),
-            new Subcommand("pipe", "Fill the pipes on your tile up to a pressure", PerformPipe, P.Float("kpa"),
-                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour").Default("nitrogen")),
+            new Subcommand("pipe", "Fill the pipes on your tile up to a pressure, and heat their gas", PerformPipe, P.Float("kpa"),
+                P.Choice("gas", "oxygen", "nitrogen", "carbondioxide", "plasma", "watervapour").Default("nitrogen"),
+                P.Float("kelvin").Range(3, 10000).Optional()),
             new Subcommand("wake", "Wake atmos cells around your tile", PerformWake, P.Int("radius")),
         };
 
@@ -82,7 +83,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             }
 
             float kpa = args.Float("kpa");
-            int lines = atmos.PipeFaultSync?.DebugFill(coord, GasFromName(args.Text("gas")), kpa) ?? 0;
+            int lines = atmos.PipeFaultSync?.DebugFill(coord, GasFromName(args.Text("gas")), kpa,
+                args.Has("kelvin") ? args.Float("kelvin") : null) ?? 0;
             return lines > 0
                 ? CommandResult.Success($"Filled {lines} line(s) at {coord.Grid.x},{coord.Grid.y} up to {kpa:F0} kPa")
                 : CommandResult.Error("no pipes on your tile");

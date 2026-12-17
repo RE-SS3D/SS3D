@@ -62,9 +62,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>
         /// Adds <paramref name="gas"/> to each line on this tile until it is at <paramref name="kpa"/> (console command
-        /// and automation). Returns how many lines are there.
+        /// and automation), at <paramref name="kelvin"/> if that is given. Returns how many lines are there.
         /// </summary>
-        public int DebugFill(TileCoord coord, GasId gas, float kpa)
+        public int DebugFill(TileCoord coord, GasId gas, float kpa, float? kelvin = null)
         {
             int lines = 0;
             foreach (TileLayer layer in AtmosPipeConnectivity.GasPipeLayers)
@@ -76,12 +76,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 }
 
                 lines++;
+                _pipes.SetKelvin(line, kelvin ?? line.Temperature, MatterAccount.Admin);
                 float moles = AtmosPipeThermo.GetMolesForPressure(
-                    kpa - line.GetPressure(_pipes.GasTypeCount), line.Temperature, line.Volume);
+                    kpa - line.GetPressure(_pipes.GasTypeCount), kelvin ?? line.Temperature, line.Volume);
                 if (moles > 0f)
                 {
                     _pipes.Ledger.TransferNow(MatterSite.External(MatterAccount.Admin), PipeReservoirs.Network(id),
                         _cells.ReagentOf(gas.Value), moles);
+                    _pipes.SetKelvin(line, kelvin ?? line.Temperature, MatterAccount.Admin);
                 }
             }
 
