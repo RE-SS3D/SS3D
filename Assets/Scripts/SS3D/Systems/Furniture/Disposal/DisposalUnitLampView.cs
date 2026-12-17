@@ -7,7 +7,8 @@ namespace SS3D.Systems.Furniture.Disposal
     /// Client: the three lamps on a disposal unit, for whoever walks past (/tg/'s <c>dispover</c> overlays). The wide one in
     /// the middle blinks amber while the unit pressurizes and shows steady green when it is ready; one beside it lights
     /// while something is inside, the other while the handle is pulled. From a pull on a ready unit until the flush is
-    /// done, the middle and handle lamps flash amber together: get in now, or lift the handle.
+    /// done, the middle and handle lamps flash amber together: get in now, or lift the handle. With no power, only the
+    /// handle lamp shows (/tg/).
     /// </summary>
     [RequireComponent(typeof(DisposalUnit))]
     public sealed class DisposalUnitLampView : MonoBehaviour
@@ -70,6 +71,17 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (_status == null)
             {
+                return;
+            }
+
+            if (_unit.Unpowered)
+            {
+                _blinking = false;
+                _flashing = false;
+                enabled = false;
+                _status.Show(false, false);
+                _contents.Show(false, false);
+                _handle.Show(_unit.HandleDown, false);
                 return;
             }
 

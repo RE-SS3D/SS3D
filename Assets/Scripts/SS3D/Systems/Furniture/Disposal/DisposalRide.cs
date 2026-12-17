@@ -31,6 +31,8 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public bool InPipe { get; set; }
 
+        public Vector3 Position { get; set; }
+
         public void OwnerInput(bool moving, bool runHeld, float deltaTime)
         {
             _runHeldFor = runHeld ? _runHeldFor + deltaTime : 0f;

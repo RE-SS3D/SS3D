@@ -11,10 +11,10 @@ Server-authoritative disposal network for items and bodies. Pipe segments on `Ti
 
 ## Start here
 
-- `Systems/Furniture/Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch, flush, replicated state, examine
+- `Systems/Furniture/Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch, flush, power (unpowered: no pump, dark window and lamps), replicated state, examine
 - `Disposal/DisposalUnitRules.cs` — pump, handle, auto flush and flush timing as plain C#; numbers live here
 - `Disposal/DisposalSubSystem.cs` — topology owner (`IWorldReady`), capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
-- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
+- `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body; `Entities/Humanoid/StowedStep.cs` is the movement step's part ([body network](body-network.md))
 - `Disposal/DisposalPipeConnectivity.cs` — BFS walk, `TryFindRoute`, `TryFindOpenEnd`
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
@@ -35,8 +35,10 @@ Server-authoritative disposal network for items and bodies. Pipe segments on `Ti
 - **A unit without `DisposalSubSystem` never starts:** `DisposalUnit.Update` waits for `IsReady`. The subsystem lives on `NetworkSystemsHub` (spawned Online), not Game.unity.
 - **Bin or outlet never joins the network:** a terminal placed after its pipes only registers because `DisposalPipeObserver` also rebuilds on `FurnitureBase`/`FurnitureTop` place/clear. `ServerFlush` rebuilds round the entry too.
 - **Chute click drops instead of disposing:** keep `DisposalDropInInteraction.Priority` (40) and the tagger (20) above Drop (5).
-- **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (prediction, the controller, `Ragdoll`, station bounds, wind, breathing).
-- **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
+- **A stowed body shows, collides or falls through the floor:** hiding goes through `RendererHiding.Reason.Stowed` (writing `forceRenderingOff` directly is an analyzer error), and whatever moves or ragdolls a body must ask `StowRegistry.IsStowed` first (the movement step, its controller, `Ragdoll`, station bounds, wind, breathing).
+- **Never write a stowed body's root from a subsystem:** the movement step is its one writer (TECH_DEBT §1.40). The owner and the server each take `IBodyStow.Position` in their own step; watchers take the server's root from the body timeline; a lying rider's hips are moved by `StowRegistry.Carry`.
+- **A late joiner sees a rider's worn or held items floating:** items can be placed after the stow is heard, so `StowRegistry.Refresh` hides newcomers every frame.
+- **A rider stays in the pipes for good:** anything holding a load must let it out when it goes: the unit in `OnStopServer`, the outlet in `OnDisable`.
 - **Items visible mid-pipe:** an item in a pipe has the `Transit` holder, which hides it on every peer, late joiners included. Visible travel through glass sections is later work.
 - **A destroyed unit loses its contents:** it must stay on `FurnitureBase`; structural destruction and teardown release container contents there, and `OnStopServer` lets riders out.
 - **Outlet arrivals spawn inside the mesh:** arrivals are spat along `transform.forward` by `_spitDistance` (0.85 m), not at the outlet origin.
@@ -51,7 +53,7 @@ Server-authoritative disposal network for items and bodies. Pipe segments on `Ti
 
 ## Tests
 
-- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, locks), `Disposal/DisposalPipeTests` (split/join, terminal routing, open end, size ceiling, main-outlet grace); `AdjacencyEngineTests` covers the bulk-place connection rule.
+- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPipeTests` (split/join, terminal routing, open end, size ceiling, main-outlet grace); `AdjacencyEngineTests` covers the bulk-place connection rule.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
 

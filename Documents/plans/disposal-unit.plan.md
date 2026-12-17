@@ -127,6 +127,11 @@ All answered by the owner on 2026-12-16.
 | 39 | A thrown item drops in 3 times in 4, else bounces off | tg | `bin.dm` `hitby` |
 | 40 | No struggling free of a pipe: nothing stops in one here | adaptation | `holder.dm` `container_resist_act` |
 | 41 | The outlet's buzz and hiss and the pipe clang are /tg/'s own sounds | tg | `outlet.dm`, `holder.dm`; owner, 2026-12-16 |
+| 42 | A pulled handle flushes 3.5 s after the unit is ready, and can be lifted in that time | SS3D | owner, 2026-12-16; /tg/ takes up to one machine tick |
+| 43 | Loads and riders travel about 20 tiles a second | tg | `holder.dm`; owner, 2026-12-16 |
+| 44 | Without power the pump stops, the window and status lamps go dark; a pulled handle and the self-flush still work | tg | `bin.dm` `process`, `update_overlays`; review of RE-SS3D/SS3D#1863 |
+| 45 | A stow is a reason the movement step reads; nothing outside the step writes a stowed body's root or walking controller | SS3D | `body-network.md`, TECH_DEBT §1.40; same review |
+| 46 | An outlet removed with a load waiting throws it out at once | SS3D | as a unit does with its riders; same review |
 
 ## 6. Phases
 

@@ -5,8 +5,8 @@ using SS3D.Systems.Examine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// A disposal unit's draw on its area (/tg/ <c>use_power</c>): a little always, twice that while pumping. The unit works
-    /// without power (electricity.md §4), so examine says nothing about it.
+    /// A disposal unit's draw on its area (/tg/ <c>use_power</c>): a little always, twice that while pumping. Without it the
+    /// pump stops and the window goes dark; /tg/ examine says nothing about it, so neither does this.
     /// </summary>
     public sealed class DisposalPowerConsumer : MachinePowerConsumer
     {

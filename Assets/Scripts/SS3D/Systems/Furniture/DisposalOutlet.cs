@@ -69,6 +69,23 @@ namespace SS3D.Systems.Furniture
             TickGraceWindow();
         }
 
+        // Removed or blown up with a load still waiting: it comes out now. Nothing else holds it, so a rider would stay stowed
+        // for good. A scene being unloaded takes the load with it.
+        private void OnDisable()
+        {
+            if (!InstanceFinder.IsServerStarted || !gameObject.scene.isLoaded)
+            {
+                return;
+            }
+
+            while (_pendingSpits.Count > 0)
+            {
+                PendingSpit pending = _pendingSpits[^1];
+                _pendingSpits.RemoveAt(_pendingSpits.Count - 1);
+                FinishArrival(pending);
+            }
+        }
+
         private void TickPendingSpits()
         {
             for (int i = _pendingSpits.Count - 1; i >= 0; i--)

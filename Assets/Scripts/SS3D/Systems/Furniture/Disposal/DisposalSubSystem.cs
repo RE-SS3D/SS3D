@@ -189,8 +189,10 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
 
             ApplyStows();
-            if (!IsServerInitialized)
-                FollowRides(Time.deltaTime);
+            foreach ((GameObject body, DisposalStow _) in _stows.Values)
+            {
+                StowRegistry.Refresh(body);
+            }
         }
 
         public override void OnStopNetwork()
@@ -221,7 +223,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
                 if (capsule.Rider != null && TryGetId(capsule.Rider, out int id))
                 {
-                    StowRegistry.Place(capsule.Rider, position);
+                    StowRegistry.Carry(capsule.Rider, position);
                     _rides[id] = new DisposalRide { Position = position, InPipe = true };
                 }
 
@@ -495,6 +497,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (_stows.TryGetValue(pair.Key, out (GameObject Body, DisposalStow Stow) held) && held.Body != null)
                 {
                     held.Stow.InPipe = pair.Value.InPipe;
+                    held.Stow.Position = pair.Value.Position;
                     continue;
                 }
 
@@ -504,7 +507,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 if (!spawned.TryGetValue(pair.Key, out NetworkObject body) || body == null)
                     continue;
 
-                DisposalStow stow = new(this, body) { InPipe = pair.Value.InPipe };
+                DisposalStow stow = new(this, body) { InPipe = pair.Value.InPipe, Position = pair.Value.Position };
                 _stows[pair.Key] = (body.gameObject, stow);
                 StowRegistry.Set(body.gameObject, stow);
             }
@@ -520,27 +523,6 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 StowRegistry.Clear(_stows[id].Body);
                 _stows.Remove(id);
-            }
-        }
-
-        /// <summary>A client: each held body follows where the server says it is.</summary>
-        private void FollowRides(float deltaTime)
-        {
-            foreach (KeyValuePair<int, (GameObject Body, DisposalStow Stow)> pair in _stows)
-            {
-                GameObject body = pair.Value.Body;
-                if (body == null || !_rides.TryGetValue(pair.Key, out DisposalRide ride))
-                    continue;
-
-                // A ragdolled body's bones come from its own replicated timeline.
-                if (body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
-                    continue;
-
-                Vector3 at = body.transform.position;
-                Vector3 next = (ride.Position - at).sqrMagnitude > 4f
-                    ? ride.Position
-                    : Vector3.MoveTowards(at, ride.Position, DisposalConstants.TransitSpeed * 1.5f * deltaTime);
-                StowRegistry.Place(body, next);
             }
         }
 

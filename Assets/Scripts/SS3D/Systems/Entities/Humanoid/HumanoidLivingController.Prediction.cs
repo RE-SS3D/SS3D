@@ -28,6 +28,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private Ragdoll _ragdoll;
         private TickHandlers _ticks;
 
+        private bool _carried; // this step put a stowed body where its holder is
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
 
@@ -168,6 +169,8 @@ namespace SS3D.Systems.Entities.Humanoid
             if (!StepsHere)
             {
                 _rootSmoother.Stop(transform);
+                // Nobody owns it, so nothing steps it: the server still carries it where it is stowed.
+                if (IsServerInitialized && !Owner.IsValid) StowedStep.Take(transform, BodyRagdoll, ref _move);
                 return;
             }
 
@@ -178,7 +181,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             Move(input);
-            if (!StepMovesRoot)
+            if (!StepMovesRoot && !_carried)
             {
                 _rootSmoother.Stop(transform);
             }
@@ -328,6 +331,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             float deltaTime = (float)TimeManager.TickDelta;
+            _carried = StowedStep.Take(transform, BodyRagdoll, ref _move); // before start: being carried isn't walking
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
@@ -549,7 +553,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Whether another walker drifts away from this body: it stands (a lying body is walked over).</summary>
-        internal bool StandsForContact => isActiveAndEnabled
+        internal bool StandsForContact => isActiveAndEnabled && !StowRegistry.IsStowed(gameObject)
             && (BodyRagdoll == null || BodyRagdoll.Presentation == BodyPresentationState.Locomotion);
 
         private void RememberStepped()

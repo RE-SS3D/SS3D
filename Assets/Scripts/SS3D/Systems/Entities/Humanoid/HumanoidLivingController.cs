@@ -151,7 +151,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// must keep it disabled so the body's timeline can move the transform (BodyTimeline.Motion);
         /// an enabled CC ignores teleports and freezes server-side proximity (airlocks, etc.).
         /// </summary>
-        private void ApplyCharacterControllerOwnership()
+        internal void ApplyCharacterControllerOwnership()
         {
             if (_characterController == null)
             {
@@ -163,7 +163,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            if (!IsOwner)
+            if (!IsOwner || StowRegistry.IsStowed(gameObject)) // a stowed body touches nothing
             {
                 _characterController.enabled = false;
                 return;

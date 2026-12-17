@@ -9,7 +9,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// <summary>
     /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. Entering one hides the body and takes it out of
     /// reach: its renderers stop drawing, its colliders and lights go off and its ragdoll holds still. Leaving puts back
-    /// exactly what was switched off.
+    /// exactly what was switched off. The registry writes neither the root nor a walking body's controller: the movement
+    /// step reads the stow for both (body-network.md).
     /// </summary>
     public static class StowRegistry
     {
@@ -42,6 +43,19 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             Bodies.Add(body, stowed);
             stowed.Hide(body);
             RefreshRagdoll(body);
+            RefreshController(body);
+        }
+
+        /// <summary>
+        /// Every frame a body is stowed: hides what has come to it since, such as the worn and held items a late joiner
+        /// places after it hears of the stow.
+        /// </summary>
+        public static void Refresh(GameObject body)
+        {
+            if (body != null && Bodies.TryGetValue(body, out Stowed stowed))
+            {
+                stowed.HideNewcomers(body);
+            }
         }
 
         public static void Clear(GameObject body)
@@ -56,11 +70,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             if (body != null)
             {
                 RefreshRagdoll(body);
-                stowed.Show(body);
+                stowed.Show();
+                RefreshController(body);
             }
         }
 
-        /// <summary>Puts a stowed body's root (its hips, when it lies ragdolled) at <paramref name="position"/>.</summary>
+        /// <summary>
+        /// Server: puts a body at <paramref name="position"/> at once, its hips when it lies ragdolled, else through
+        /// <see cref="BodyMover.ServerTeleport"/>.
+        /// </summary>
         public static void Place(GameObject body, Vector3 position)
         {
             if (body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
@@ -69,7 +87,29 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 return;
             }
 
-            BodyMover.Place(body.transform, position, body.transform.rotation);
+            BodyMover.ServerTeleport(body, position, body.transform.rotation);
+        }
+
+        /// <summary>
+        /// Server, each frame a stowed body travels. A lying one's hips are moved here; a standing humanoid's movement step
+        /// takes the holder's position itself (<see cref="StowedStep"/>).
+        /// </summary>
+        public static void Carry(GameObject body, Vector3 position)
+        {
+            bool lying = body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown;
+            if (lying || !body.TryGetComponent(out HumanoidLivingController _))
+            {
+                Place(body, position);
+            }
+        }
+
+        /// <summary>A walking body's controller follows the stow: its movement controller decides.</summary>
+        private static void RefreshController(GameObject body)
+        {
+            if (body.TryGetComponent(out HumanoidLivingController living))
+            {
+                living.ApplyCharacterControllerOwnership();
+            }
         }
 
         private static void RefreshRagdoll(GameObject body)
@@ -86,27 +126,18 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         private sealed class Stowed
         {
             public IBodyStow Stow;
-            private readonly List<Renderer> _renderers = new();
+            private readonly HashSet<Renderer> _renderers = new();
+            private readonly List<Renderer> _found = new();
             private readonly List<Collider> _colliders = new();
             private readonly List<Light> _lights = new();
 
             public void Hide(GameObject body)
             {
-                HideRenderers(body);
-                foreach (AttachedContainer container in body.GetComponentsInChildren<AttachedContainer>(true))
-                {
-                    foreach (Item item in container.Items)
-                    {
-                        if (item != null && !item.transform.IsChildOf(body.transform))
-                        {
-                            HideRenderers(item.gameObject);
-                        }
-                    }
-                }
-
+                HideNewcomers(body);
+                bool walks = body.TryGetComponent(out HumanoidLivingController _);
                 foreach (Collider collider in body.GetComponentsInChildren<Collider>(true))
                 {
-                    if (collider.enabled)
+                    if (collider.enabled && !(walks && collider is CharacterController))
                     {
                         collider.enabled = false;
                         _colliders.Add(collider);
@@ -123,18 +154,32 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 }
             }
 
-            public void Show(GameObject body)
+            /// <summary>Stops drawing the body and what it holds; what is hidden already is left as it is.</summary>
+            public void HideNewcomers(GameObject body)
+            {
+                HideRenderers(body);
+                foreach (AttachedContainer container in body.GetComponentsInChildren<AttachedContainer>(true))
+                {
+                    foreach (Item item in container.Items)
+                    {
+                        if (item != null && !item.transform.IsChildOf(body.transform))
+                        {
+                            HideRenderers(item.gameObject);
+                        }
+                    }
+                }
+            }
+
+            public void Show()
             {
                 foreach (Renderer renderer in _renderers)
                 {
                     RendererHiding.Set(renderer, RendererHiding.Reason.Stowed, false);
                 }
 
-                bool lying = body.TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown;
                 foreach (Collider collider in _colliders)
                 {
-                    // A body that fell while stowed keeps its walking collider off.
-                    if (collider != null && !(lying && collider is CharacterController))
+                    if (collider != null)
                     {
                         collider.enabled = true;
                     }
@@ -151,10 +196,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             private void HideRenderers(GameObject root)
             {
-                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                root.GetComponentsInChildren(true, _found);
+                foreach (Renderer renderer in _found)
                 {
-                    RendererHiding.Set(renderer, RendererHiding.Reason.Stowed, true);
-                    _renderers.Add(renderer);
+                    if (_renderers.Add(renderer))
+                    {
+                        RendererHiding.Set(renderer, RendererHiding.Reason.Stowed, true);
+                    }
                 }
             }
         }
