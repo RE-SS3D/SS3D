@@ -6,6 +6,7 @@
 import importlib.util
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -57,7 +58,7 @@ class NightlyFailuresTests(unittest.TestCase):
         text = nightly_failures.report(current, None, None, None, with_smoke=False)
         self.assertIn("**PlayMode:** 1 failed", text)
         self.assertNotIn("previous night", text)
-        self.assertIn("`A.B` — boom", text)
+        self.assertIn("Failed:\n- `A.B` — boom", text)
 
     def test_tests_passing_again_are_named(self):
         previous = self.write("prev.xml", results_xml([("A.Fixed", "Failed", "x")]))
@@ -114,6 +115,14 @@ class NightlyFailuresTests(unittest.TestCase):
         cases = [(f"T.N{i:03}", "Failed", "x") for i in range(nightly_failures.LIST_LIMIT + 5)]
         text = nightly_failures.report(self.write("cur.xml", results_xml(cases)), None, None, None, with_smoke=False)
         self.assertIn("… and 5 more", text)
+
+    def test_editmode_results_report_under_their_own_title(self):
+        results = self.write("editmode.xml", results_xml([("Edit.Fixture.Case", "Failed", "boom")]))
+        with unittest.mock.patch("builtins.print") as printed:
+            nightly_failures.main(["--no-smoke", "--title", "EditMode", "--playmode", results])
+        text = printed.call_args.args[0]
+        self.assertIn("**EditMode:** 1 failed", text)
+        self.assertNotIn("PlayMode", text)
 
 
 if __name__ == "__main__":

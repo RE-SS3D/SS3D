@@ -5,10 +5,12 @@
                                                [--smoke <smoke-set-failed.txt>] [--previous-smoke <...>]
     python3 -I -B Tools/ci/nightly_failures.py --no-smoke --playmode <pr.xml> --previous-playmode <nightly.xml>
                                                --previous-label "develop's last nightly" --fail-on-new
+    python3 -I -B Tools/ci/nightly_failures.py --no-smoke --title EditMode --playmode <editmode-results.xml>
 
 The PlayMode inputs are NUnit XML from Tools/run_playmode_tests.sh; the smoke inputs are the one-scenario-per-line
-lists run_smoke_set.sh writes. A missing or unreadable file means "no result", never "no failures": the job that
-should have written it failed earlier, and the report says so. Without a previous night every failure counts as new.
+lists run_smoke_set.sh writes; EditMode results are the same NUnit XML, passed as --playmode with --title EditMode.
+A missing or unreadable file means "no result", never "no failures": the job that should have written it failed
+earlier, and the report says so. Without a previous night every failure counts as new.
 
 A PR's PlayMode run uses --fail-on-new against develop's last nightly: it exits 1 only for a failure develop didn't
 already have (or no result), so one test broken on develop doesn't turn every open PR red.
@@ -65,8 +67,9 @@ def section(title, current, previous, previous_label="the previous night"):
     still = sorted(name for name in current if name not in new)
     lines = [f"**{title}:** {len(current)} failed"
              + (f", {len(new)} new since {previous_label}" if previous is not None else "")]
-    for label, names in (("New", new), (f"Also failing in {previous_label}" if previous_label != "the previous night"
-                                         else "Still failing", still)):
+    # Without a previous run there is nothing to be new against, so the list is just the failures.
+    still_label = f"Also failing in {previous_label}" if previous_label != "the previous night" else "Still failing"
+    for label, names in (("New" if previous is not None else "Failed", new), (still_label, still)):
         if not names:
             continue
         lines.append(f"\n{label}:")
@@ -82,8 +85,9 @@ def section(title, current, previous, previous_label="the previous night"):
     return lines
 
 
-def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke, previous_label="the previous night"):
-    lines = section("PlayMode", playmode_failures(playmode), playmode_failures(previous_playmode), previous_label)
+def report(playmode, previous_playmode, smoke, previous_smoke, with_smoke, previous_label="the previous night",
+           title="PlayMode"):
+    lines = section(title, playmode_failures(playmode), playmode_failures(previous_playmode), previous_label)
     if with_smoke:
         lines += [""] + section("Multiplayer smoke", smoke_failures(smoke), smoke_failures(previous_smoke))
     return "\n".join(lines)
@@ -96,12 +100,13 @@ def main(argv):
     parser.add_argument("--smoke")
     parser.add_argument("--previous-smoke")
     parser.add_argument("--no-smoke", action="store_true", help="PlayMode only (the PlayMode job's own summary)")
+    parser.add_argument("--title", default="PlayMode", help="the suite's name in the report (EditMode reads the same)")
     parser.add_argument("--previous-label", default="the previous night", help="what --previous-playmode is, in the report")
     parser.add_argument("--fail-on-new", action="store_true",
                         help="exit 1 when PlayMode has no result or a failure --previous-playmode doesn't have")
     args = parser.parse_args(argv)
     print(report(args.playmode, args.previous_playmode, args.smoke, args.previous_smoke, not args.no_smoke,
-                 args.previous_label))
+                 args.previous_label, args.title))
     if args.fail_on_new:
         current = playmode_failures(args.playmode)
         if current is None or new_failures(current, playmode_failures(args.previous_playmode)):
