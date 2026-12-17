@@ -1,7 +1,9 @@
 using System.Collections;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -112,6 +114,27 @@ namespace SS3D.Tests
             {
                 permissions.ChangeUserPermission(ServerHelpers.LocalCkey, original);
             }
+        }
+
+        // Playtest 2026-12-16: changeperms rewrote Config/permissions.txt, which the dedicated server mounts read-only, so
+        // the command threw after the role had already saved to the server-meta envelope.
+        [UnityTest]
+        public IEnumerator ChangePerms_LeavesTheLegacyConfigFileAlone()
+        {
+            PermissionSubSystem permissions = SubSystems.Get<PermissionSubSystem>();
+            Assert.IsTrue(permissions.TryGetUserRole(ServerHelpers.LocalCkey, out ServerRoleTypes original), "The host has a role");
+            string legacy = Path.Combine(Paths.GetPath(GamePaths.Config, true), "permissions.txt");
+            bool existed = File.Exists(legacy);
+            System.DateTime written = existed ? File.GetLastWriteTimeUtc(legacy) : default;
+
+            // The host's own role again: nothing changes but the write the command used to make.
+            yield return Console.Expect($"changeperms {ServerHelpers.LocalCkey} {original}", $"changed to {original}");
+
+            Assert.IsTrue(permissions.TryGetUserRole(ServerHelpers.LocalCkey, out ServerRoleTypes after) && after == original,
+                "The role is set");
+            Assert.AreEqual(existed, File.Exists(legacy), "The command neither creates nor deletes the legacy file");
+            if (existed)
+                Assert.AreEqual(written, File.GetLastWriteTimeUtc(legacy), "The command leaves the legacy file unwritten");
         }
 
         [UnityTest]
