@@ -9,7 +9,8 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
-Prefab Recipes (pinpointer, banana, banana peel, mop, bucket).
+Prefab Recipes (pinpointer, banana, banana peel, mop, bucket) and SS3D -> NPC -> Run Cleanbot Recipes
+(proximity sensor, robot arm).
 """
 import sys
 from math import radians

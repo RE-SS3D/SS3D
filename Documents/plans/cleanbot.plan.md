@@ -4,25 +4,25 @@ overview: The first bot. A server-run robot that finds mess, rolls to it, mops i
 todos:
   - id: mess-query
     content: "blind, PR A — Liquids: a pure mess rule (FloorLiquidTraits: Drying != DriesUp && Slip != Lube); a query for mess cells near a point over pools and marks (films included), skipping burning cells and cells where water + lube exceed FloorLiquidCatalog.FilmLitres; ServerWipeClean(point, yaw) reusing TryWipe to MatterAccount.Structure with no film, raising ObserversMopped. EditMode"
-    status: pending
+    status: completed
   - id: npc-mind-seam
     content: "blind, PR A — Npc: INpcMind; NpcActor hands think, death and examine damage lines to a mind component and skips the creature brain, bite, perception, petting, bark and corpse; NpcSubSystem's sleep check asks the mind; NpcProfile.Stuns (default true) honoured by NpcHealth; a catalog entry gets an optional palette label (the label is the profile's DisplayName today, which is also the in-world name). Carp, Ian and rats unchanged. EditMode"
-    status: pending
+    status: completed
   - id: door-walking
     content: "blind, PR A — TileNavGrid takes a caller-passed door test, like extraBlocked, so Navigation stays Tile-only; NpcNavigator offers a walker grid for a mind that opens doors; the mover waits at a shut door until it opens. Bolted, welded, unpowered, live, sealed (firelock) and OpensOnApproach=false doors are impassable. EditMode (GridPathfinderTests)"
-    status: pending
+    status: completed
   - id: door-passers
     content: "blind, PR A — Furniture: a registry of non-player door passers (position + AccessMask); AirLockProximityService also collects doors around them, AirLockOpener authorizes them through AirLockAccessGate by mask and tracks them apart from its HumanInventory occupants. Player behaviour unchanged. EditMode (AirLockProximityServiceTests, AirLockAreaAccessTests)"
-    status: pending
+    status: completed
   - id: bot-brain
     content: "blind, PR A — new Systems/Bots: BotBrain (plain C#: wait, go to mess, clean 2 s, patrol, 3 min ignore list, shared claims, one look every 3 s) and BotMind : INpcMind. Depends on Npc, Liquids, IdAccess, Furniture; nothing depends on it. No using of Systems.Cleaning. EditMode (BotBrainTests)"
-    status: pending
+    status: completed
   - id: bot-controls
     content: "blind, PR A — on/off, locked and patrol SyncVars (on and locked at spawn, patrol off); access rule Service or Science; radial verbs and empty-hand switch, no petting; welder repair (16 health, 1 s, anyone); refusal line; examine lines (on/off, lock, /tg/'s three damage lines), each read from synced state (NpcHealthBand splits at 50 % and can't carry the 30 % line). EditMode"
-    status: pending
+    status: completed
   - id: bot-death-parts
     content: "blind, PR A — proximity sensor and robot arm item definitions and their editor recipe code (run in bot-prefab-art); on death drop an empty bucket, a sensor, the arm at 50 %, then despawn. EditMode for the drop rule"
-    status: pending
+    status: completed
   - id: bot-prefab-art
     content: "rig, PR A — export CleanBot.blend, ProximitySensor.blend and the arm mesh; CleanBotPrefabRecipe on NpcPrefabBuilder (health 40, 1.5 m/s, walker, not solid, no Draggable, regen 0, atmos damage 0, Stuns false, CountsTowardCap false); NpcCatalog entries Cleanbot and Cleanbot (patrolling); item prefabs; light lit only while on; brush spin, clean and drive clips, sounds"
     status: pending
@@ -31,16 +31,16 @@ todos:
     status: pending
   - id: assembly-steps
     content: "blind, PR B — AssemblyCraftingRecipes: sensor on an empty bucket gives the incomplete assembly (a new empty-container requirement); arm on it gives the bot through a spawn hook Assembly owns and Bots registers; assembly node names and editor recipe. EditMode (AssemblyGraphTests)"
-    status: pending
+    status: completed
   - id: cargo-pack
     content: "blind, PR B — SupplyCatalogSetup: Cleanbot parts (4 proximity sensors, 2 robot arms), Supplies, 600, locked to Science. AssetAudit (SupplyCatalogAssetTests)"
-    status: pending
+    status: completed
   - id: assembly-prefab
     content: "rig, PR B — incomplete cleanbot assembly item prefab (bucket and sensor meshes); run the assembly and supply catalog recipes; scenario that builds a Cleanbot and refuses a filled bucket"
     status: pending
   - id: system-map
     content: "blind, PR A and B — Documents/architecture/systems/bots.md and the INDEX row (update-system-docs)"
-    status: pending
+    status: completed
 ---
 
 # Cleanbot
@@ -161,3 +161,14 @@ None blocks the build.
 | Bots share the one path search per network tick with hunting carp | carp react late with several bots on the map |
 | Door work is the largest part and could hold up PR A | `door-walking` and `door-passers` still open when the rest of A is done; they can ship as their own PR, patrol staying room-bound meanwhile |
 | The Beepsky-named clips don't suit the body | seen at import; the brush spin is code-driven either way |
+
+## 9. Implementation notes
+
+- **One branch.** A and B were built together on `feature/cleanbot-build`, as asked (chat, 2026-12-17), not as two PRs.
+- **Not yet run:** the prefab recipe (`bot-prefab-art`, `assembly-prefab`), the scenarios and MPPM check (`bot-scenarios`), and every test. **SS3D → NPC → Run Cleanbot Recipes** covers both prefab todos.
+- **Mess search** is `FloorMessSearch` beside `FloorLiquidSubSystem`, which is at the class-size cap. The wipe is `ServerMop` with no mop rather than a new `ServerWipeClean`.
+- **No palette label:** the two catalog entries show the Cleanbot's one name.
+- **Building** ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`.
+- **Controls** want an empty hand, so a held tool or weapon keeps its own click.
+- **Arm mesh** (Q1): the engineering borg's arm and hand. To swap it, change `RobotArm` in `Tools/export_item_meshes.py`.
+- **Clips:** the source's actions hold the arm at rest height, so `Tools/export_cleanbot.py` lays their movement over the saved pose, with the brush on the floor.
