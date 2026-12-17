@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MainHud.Abilities
 {
     /// <summary>
-    /// The ghost jump picker (<c>observer.md</c> §3; UI bible <c>ghost-jump</c>): a non-modal list above the bar, grouped
+    /// The ghost jump picker (<c>observer.md</c> §3; UI bible <c>ghost-jump</c>): a non-modal list under the bar, grouped
     /// as the server sent it, with a search over name and job. The search takes keys only once clicked (no autofocus);
     /// while it has focus, gameplay input is off. Escape leaves the field first. Also draws the one-line result after a
     /// pick, where the picker was.

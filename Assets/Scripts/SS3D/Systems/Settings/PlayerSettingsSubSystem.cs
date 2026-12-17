@@ -234,14 +234,6 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
-        /// <summary>Storage panels without their header; StoragePanelHost reads it each frame, so open panels follow.</summary>
-        public void SetCompactStoragePanels(bool on)
-        {
-            Settings.Display.CompactStoragePanels = on;
-            ScheduleSave();
-            Changed?.Invoke();
-        }
-
         /// <summary>Display-only overlay toggle, like <see cref="SetShowFps"/>; the corner readout polls it.</summary>
         public void SetShowPing(bool on)
         {
@@ -272,6 +264,14 @@ namespace SS3D.Systems.Settings
         public void SetOocColumnTabPosition(UnityEngine.Vector2 position)
         {
             Settings.Display.OocColumnTabPosition = new UnityEngine.Vector2(Mathf.Clamp01(position.x), Mathf.Clamp01(position.y));
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
+        /// <summary>How tall the OOC column's open panel is (a fraction of the screen, 0 for all the room); saved when a drag ends.</summary>
+        public void SetOocColumnHeight(float fraction)
+        {
+            Settings.Display.OocColumnHeight = float.IsNaN(fraction) ? 0f : Mathf.Clamp01(fraction);
             ScheduleSave();
             Changed?.Invoke();
         }
@@ -521,6 +521,7 @@ namespace SS3D.Systems.Settings
         {
             if (_windowConfirmation.ShouldRevert(Time.unscaledTime)) RevertDisplayChange();
             if (_saveDueTime >= 0f && Time.unscaledTime >= _saveDueTime) SaveNow();
+            _display.RefreshScreenScale();
         }
     }
 }

@@ -157,7 +157,6 @@ namespace EditorTests
             settings.Display.AntiAliasing = PlayerAntiAliasing.Taa;
             settings.Display.UiScale = 1.25f;
             settings.Display.ShowFps = true;
-            settings.Display.CompactStoragePanels = false;
             settings.Display.ShowPing = true;
             settings.Display.ShowLogIndicator = true;
             settings.Display.ClassicWalls = true;
@@ -176,7 +175,6 @@ namespace EditorTests
             Assert.That(loaded.AntiAliasing, Is.EqualTo(PlayerAntiAliasing.Taa));
             Assert.That(loaded.UiScale, Is.EqualTo(1.25f));
             Assert.That(loaded.ShowFps, Is.True);
-            Assert.That(loaded.CompactStoragePanels, Is.False, "the opposite of the first-launch default, so the round trip shows");
             Assert.That(loaded.ShowPing, Is.True);
             Assert.That(loaded.ShowLogIndicator, Is.True);
             Assert.That(loaded.ClassicWalls, Is.True);
@@ -195,7 +193,6 @@ namespace EditorTests
             Assert.That(display.ShowFps, Is.True);
             Assert.That(display.ShowHoverHints, Is.False, "a key the file lacks takes its first-launch default");
             Assert.That(display.AlternativeCamera, Is.True);
-            Assert.That(display.CompactStoragePanels, Is.True, "a file from before the setting gets compact panels");
         }
 
         [Test]
@@ -213,7 +210,6 @@ namespace EditorTests
             Assert.That(display.AntiAliasing, Is.EqualTo(PlayerAntiAliasing.Smaa));
             Assert.That(display.UiScale, Is.EqualTo(1f));
             Assert.That(display.ShowFps, Is.False);
-            Assert.That(display.CompactStoragePanels, Is.True, "compact storage panels are the default (owner, 2026-12-14)");
             Assert.That(display.ShowPing, Is.False);
             Assert.That(display.ShowLogIndicator, Is.False);
             Assert.That(display.ClassicWalls, Is.False);

@@ -31,7 +31,8 @@ namespace SS3D.Systems.Furniture
         {
             PlacedTileObject pipe = GetComponent<PlacedTileObject>();
             return SubSystems.TryGet(out AtmosSubSystem atmos)
-                && atmos.ServerRepairPipe(new TileCoord(pipe.MapId, pipe.WorldOrigin), pipe.Layer);
+                && atmos.PipeFaultSync != null
+                && atmos.PipeFaultSync.Repair(new TileCoord(pipe.MapId, pipe.WorldOrigin), pipe.Layer);
         }
 
         /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>

@@ -15,7 +15,7 @@ namespace SS3D.Systems.Comms
     {
         public const float ShowSeconds = 8f;
         public const float FadeSeconds = 1.5f;
-        public const int RecallLines = 12;
+        public const int RecallLines = 30;
         /// <summary>Fresh lines shown at once; older ones drop off the top early.</summary>
         public const int MaxFresh = 6;
 

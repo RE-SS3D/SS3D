@@ -192,7 +192,10 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             from.AppliedItems.Remove(item);
-            if (from != null && from.Presenter != null)
+
+            // A scene going away (quit, Play Mode exit) takes the item with its holder: Unity refuses to move it then.
+            // A body's scene still reads as valid there, so IsSceneInstance isn't enough.
+            if (from != null && from.Presenter != null && item.gameObject.scene.isLoaded)
             {
                 from.Presenter.Release(item, null);
             }
