@@ -867,13 +867,7 @@ namespace SS3D.Systems.Health
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
                 || !SubSystems.TryGet(out AtmosSubSystem atmos)
-                || atmos.Simulation == null)
-            {
-                return HealthEnvironmentState.SafeDefault;
-            }
-
-            // Riding the disposal pipes, nothing outside them reaches the body (disposal.md §8).
-            if (StowRegistry.IsInPipe(gameObject))
+                || atmos.Simulation == null || StowRegistry.IsInPipe(gameObject)) // in a disposal pipe, disposal.md §8
             {
                 return HealthEnvironmentState.SafeDefault;
             }
@@ -980,8 +974,7 @@ namespace SS3D.Systems.Health
         private void ApplyBreathExchange(HealthEnvironmentState env)
         {
             // Internals breathe from the tank and exhale nothing into the room, so atmos cells stay asleep.
-            if (!env.HasSample || env.IsVacuum || env.OnInternals || env.AtmosphereBreathability <= 0f
-                || StowRegistry.IsInPipe(gameObject))
+            if (!env.HasSample || env.IsVacuum || env.OnInternals || env.AtmosphereBreathability <= 0f)
             {
                 return;
             }
