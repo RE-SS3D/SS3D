@@ -27,9 +27,6 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.DisposalUnit;
 
-        /// <summary>The window works without power (electricity.md §4).</summary>
-        public override bool ScreenPowered => true;
-
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             new IInteraction[] { new OpenMachineInterfaceInteraction(OpenPriority) };
 
@@ -141,6 +138,7 @@ namespace SS3D.UI.MachineInterface
                 Loaded = unit.Loaded,
                 Flushing = unit.Flushing,
                 PressurePercent = (byte)unit.PressurePercent,
+                PanelOpen = unit.PanelOpen,
             };
         }
     }

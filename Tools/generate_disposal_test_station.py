@@ -265,6 +265,8 @@ def build_items(station):
 
     for x, name in enumerate(("TrashBag", "TrashBag")):
         station.item(name, 5.0 + x * 0.6, 1.0)
+    # The one kind of storage the package wrapper takes.
+    station.item("SurvivalBox", 5.0, 3.0)
     station.item("PackageWrapper", 5.0, 2.0)
     station.item("PackageWrapper", 5.6, 2.0)
     station.item("DestinationTagger", 6.5, 1.0)

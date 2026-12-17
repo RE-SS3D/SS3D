@@ -30,7 +30,8 @@ namespace SS3D.Systems.Tile.Connections
     /// </para>
     /// </summary>
     public class DisposalPipeAdjacencyConnector : InteractionTargetNetworkBehaviour, IAdjacencyConnector, ICustomAdjacencyRecompute,
-        IEditableSetup, IExamineContentProvider, IStructuralBreak
+        IEditableSetup, IExamineContentProvider, IExamineDescriptionProvider,
+        IStructuralBreak
     {
         /// <summary>/tg/ <c>use_tool(src, user, 30)</c> to slice a pipe.</summary>
         private const float SliceSeconds = 3f;
@@ -227,6 +228,12 @@ namespace SS3D.Systems.Tile.Connections
 
             sections.Add(new ExamineSection(line, ExamineBand.Close));
         }
+
+        /// <summary>/tg/ describes a sorting pipe by what it does.</summary>
+        string IExamineDescriptionProvider.Describe(string staticDescription) =>
+            !DisposalPipeRouting.IsSorting(_kind) ? staticDescription
+            : SortsWrapped ? ExamineText.Get(DisposalExamineKeys.WrapSortingPipe, DisposalExamineKeys.WrapSortingPipeFallback)
+            : ExamineText.Get(DisposalExamineKeys.SortingPipe, DisposalExamineKeys.SortingPipeFallback);
 
         /// <summary>Server: the tagger's destination joins the filter, or leaves it.</summary>
         private void ServerToggleFilter(DisposalDestination destination, NetworkObject actor)

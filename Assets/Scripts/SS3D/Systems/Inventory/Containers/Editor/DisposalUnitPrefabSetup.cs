@@ -181,7 +181,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 unit.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, "furniture.delivery_chute", ChuteExamine, "Delivery Chute",
-                    "Whatever goes into its front leaves through the disposal pipes at once.");
+                    "A chute for big and small packages alike!");
                 PrefabUtility.SaveAsPrefabAsset(root, ChutePath);
             }
             finally
@@ -252,7 +252,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 ImportedItemPrefab.SetItem(root, reference, "Trash Bag",
                     ItemSizeWeightTable.WeightOf("Functional/Tools/Custodial/" + BagName), grip, Vector3.zero, true, null);
                 ImportedItemPrefab.WireExamine(root, "items.tools.trash_bag", BagExamine, "Trash Bag",
-                    "A black bag for the station's rubbish. Empties into a disposal unit.");
+                    "It's the heavy-duty black polymer kind. Time to take out the trash!");
                 PrefabUtility.SaveAsPrefabAsset(root, BagPath);
             }
             finally

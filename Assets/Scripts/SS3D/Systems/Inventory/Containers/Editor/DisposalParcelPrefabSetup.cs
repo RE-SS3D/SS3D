@@ -51,7 +51,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static ObjectAssetReference BuildParcel(string name, float length)
         {
             Mesh mesh = Fitted(BoxModel, name, length, out Material[] materials);
-            return Build(name, "Parcel", "items.tools.parcel", "A wrapped parcel.", mesh, materials, keepContainer: true,
+            return Build(name, "Parcel", "items.tools.parcel", "A brown paper delivery parcel.", mesh, materials, keepContainer: true,
                 (root, reference) =>
                 {
                     AttachedContainer contents = root.transform.Find(ContainerChild).GetComponent<AttachedContainer>();
@@ -79,7 +79,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             Mesh mesh = Fitted(RollModel, "PackageWrapper", 0.22f, out Material[] materials);
             Build("PackageWrapper", "Package Wrapper", "items.tools.package_wrapper",
-                "A roll of paper for wrapping things to send through the disposal pipes.", mesh, materials,
+                "You can use this to wrap items in.", mesh, materials,
                 keepContainer: false, (root, reference) =>
                 {
                     SerializedObject item = new(root.GetComponent<Item>());
@@ -104,7 +104,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             Mesh mesh = Fitted(LabelerModel, "DestinationTagger", 0.26f, out Material[] materials);
             Build("DestinationTagger", "Destination Tagger", "items.tools.destination_tagger",
-                "Sets where a wrapped parcel is bound.", mesh, materials, keepContainer: false,
+                "Used to set the destination of properly wrapped packages.", mesh, materials, keepContainer: false,
                 (root, reference) =>
                 {
                     GetOrAdd<DestinationTagger>(root);

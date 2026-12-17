@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
 > Entry points: DisposalSubSystem, DisposalPipeAdjacencyConnector, DisposalPipeRouting, DisposalUnit, DisposalOutlet, Parcel
 > Status: partial
-> Verified: c060fffdb — 2026-12-16
+> Verified: 77ddbf160 — 2026-12-16
 
 # Disposal
 
@@ -14,9 +14,9 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Systems/Furniture/Disposal/DisposalPipeRouting.cs` — the piece kinds, which ways each is open and where it sends a load, as plain C#
 - `Tile/Connections/DisposalPipeAdjacencyConnector.cs` — a placed piece: kind, ends, sort filter, mesh; how a segment shapes itself; saved setup `disposal.pipe`
 - `Disposal/DisposalSubSystem.cs` — capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
-- `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, replicated state, examine; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
+- `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, replicated state; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
 - `Furniture/DisposalOutlet.cs` — buzz, then throws arrivals out; multitool throw setting (`disposal.outlet`)
-- `Disposal/Parcel.cs`, `PackageWrapper.cs`, `DestinationTagger.cs`, `DisposalDestination.cs` — wrapping and tags
+- `Disposal/Parcel.cs`, `PackageWrapper.cs`, `DestinationTagger.cs`, `DisposalDestination.cs` — wrapping and tags; `WrappableBox.cs` marks the only storage the wrapper takes
 - `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
@@ -56,6 +56,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **Outlet arrivals spawn inside the mesh:** they are thrown from `MouthDistance` along `transform.forward`, not from the outlet origin.
 - **Lid/door anim never plays:** controllers need an Idle default. Drive `NetworkAnimator.Play` (`_clientAuthoritative: 0`), not raw `Animator.Play`, if clients should see it. The unit's lids move for a flush and nothing else.
 - **A test or repro loses a rider mid-pipe:** at `DisposalConstants.TransitSpeed` a short pipe is crossed in a fifth of a second. Step the unit with `ServerAdvance` and act on the capsule in the same frame.
+- **A unit never pressurizes:** its area's APC isn't powering it (`DisposalPowerConsumer`). A scenario whose room may have no power sets the consumer's `PowerStatus` before stepping the pump.
 - **A pipe-less unit looks broken:** placed by a map it starts with its pump off (one welded in a round pumps), and a flush throws the load straight back. Two of classic-ministation's units have no pipe under them.
 - **`Object.Destroy` on items:** Coimbra forbids it; use `Item.Delete`, or `gameObject.Dispose(true)` (`using Coimbra`).
 

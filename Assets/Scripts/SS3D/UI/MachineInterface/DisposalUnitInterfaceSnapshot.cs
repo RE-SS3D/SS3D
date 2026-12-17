@@ -20,5 +20,7 @@ namespace SS3D.UI.MachineInterface
         public bool Flushing;
 
         public byte PressurePercent;
+
+        public bool PanelOpen;
     }
 }

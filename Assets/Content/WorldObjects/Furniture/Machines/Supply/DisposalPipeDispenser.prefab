@@ -298,6 +298,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: 0}
   _boltedByDefault: 1
+  _wrenchSeconds: 4
 --- !u!1 &2266423437352020777
 GameObject:
   m_ObjectHideFlags: 0

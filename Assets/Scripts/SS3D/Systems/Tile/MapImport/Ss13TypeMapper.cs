@@ -94,6 +94,13 @@ namespace SS3D.Systems.Tile.MapImport
                 return true;
             }
 
+            // Debris that joins nothing (/tg/ disposalpipe/broken), so no working pipe stands in for it.
+            if (path.StartsWith("/obj/structure/disposalpipe/broken", StringComparison.Ordinal))
+            {
+                match = new Ss13TypeMatch(MapImportKind.Skip, null, "/obj/structure/disposalpipe/broken");
+                return true;
+            }
+
             if (path.StartsWith("/obj/structure/disposalpipe", StringComparison.Ordinal))
             {
                 match = new Ss13TypeMatch(MapImportKind.Disposal, "DisposalPipes", "(default disposal pipe)");

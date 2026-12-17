@@ -60,7 +60,6 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalEject = "action.disposal_eject";
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
         public const string DisposalWrapped = "action.disposal_wrapped";
-        public const string DisposalTagged = "action.disposal_tagged";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
@@ -85,6 +84,9 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalWelded = "action.disposal_welded";
         public const string DisposalPanelOpened = "action.disposal_panel_opened";
         public const string DisposalPanelClosed = "action.disposal_panel_closed";
+        public const string DisposalLanded = "action.disposal_landed";
+        public const string DisposalBounced = "action.disposal_bounced";
+        public const string DisposalTagShown = "action.disposal_tag_shown";
         public const string TrashBagGathered = "action.trash_bag_gathered";
         public const string TrashBagNoRoom = "action.trash_bag_no_room";
         public const string TrashBagModeAll = "action.trash_bag_mode_all";
@@ -144,7 +146,6 @@ namespace SS3D.Systems.ActionMessages
             { DisposalEject, "{0} ejects what is in the {1}." },
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
             { DisposalWrapped, "{0} wraps a {1}." },
-            { DisposalTagged, "{0} tags the {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
@@ -169,6 +170,9 @@ namespace SS3D.Systems.ActionMessages
             { DisposalWelded, "The piece has been welded in place." },
             { DisposalPanelOpened, "{0} removes the screws around the {1}'s power connection." },
             { DisposalPanelClosed, "{0} attaches the screws around the {1}'s power connection." },
+            { DisposalLanded, "The {2} lands in the disposal unit." },
+            { DisposalBounced, "The {2} bounces off of the disposal unit's rim!" },
+            { DisposalTagShown, "*{0}*" },
             { TrashBagGathered, "You pick it up into the {2}." },
             { TrashBagNoRoom, "There's no room in the {2}." },
             { TrashBagModeAll, "The {2} will now pick up everything." },

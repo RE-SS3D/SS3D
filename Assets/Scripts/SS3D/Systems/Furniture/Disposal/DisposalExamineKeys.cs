@@ -1,18 +1,8 @@
 namespace SS3D.Systems.Furniture.Disposal
 {
-    /// <summary>The disposal unit's, outlet's, parcel's and tagger's examine lines in the Examine string table, with their English text.</summary>
+    /// <summary>The outlet's, parcel's, tagger's and sorting pipe's examine lines in the Examine string table, with their English text.</summary>
     public static class DisposalExamineKeys
     {
-        public const string Ready = "examine.disposal.ready";
-        public const string ReadyFallback = "It is pressurized.";
-        public const string Pressurizing = "examine.disposal.pressurizing";
-        public const string PressurizingFallback = "It is pressurizing.";
-        public const string Off = "examine.disposal.off";
-        public const string OffFallback = "Its pump is off.";
-        public const string Loaded = "examine.disposal.loaded";
-        public const string LoadedFallback = "Something is inside.";
-        public const string Handle = "examine.disposal.handle";
-        public const string HandleFallback = "Its handle is pulled.";
         public const string ThrowNear = "examine.disposal.throw_near";
         public const string ThrowNearFallback = "Its light shows a turtle.";
         public const string ThrowMiddle = "examine.disposal.throw_middle";
@@ -31,24 +21,18 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string SortsNothingFallback = "It has no sorting tags set.";
         public const string SortsWrapped = "examine.disposal.sorts_wrapped";
         public const string SortsWrappedFallback = "It sorts wrapped parcels.";
-        public const string ConstructIs = "examine.disposal.construct_is";
-        public const string ConstructIsFallback = "It is a loose {0}.";
-        public const string ConstructFaces = "examine.disposal.construct_faces";
-        public const string ConstructFacesFallback = "It faces {0}.";
-        public const string ConstructAttached = "examine.disposal.construct_attached";
-        public const string ConstructAttachedFallback = "It is attached to the underfloor.";
-        public const string PanelOpen = "examine.disposal.panel_open";
-        public const string PanelOpenFallback = "The screws around its power connection are out.";
+        public const string SortingPipe = "examine.disposal.sorting_pipe";
+        public const string SortingPipeFallback = "An underfloor disposal pipe with a sorting mechanism.";
+        public const string WrapSortingPipe = "examine.disposal.wrap_sorting_pipe";
+        public const string WrapSortingPipeFallback = "An underfloor disposal pipe which sorts wrapped and unwrapped objects.";
 
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
-            (Ready, ReadyFallback), (Pressurizing, PressurizingFallback), (Off, OffFallback), (Loaded, LoadedFallback),
-            (Handle, HandleFallback), (ThrowNear, ThrowNearFallback), (ThrowMiddle, ThrowMiddleFallback),
+            (ThrowNear, ThrowNearFallback), (ThrowMiddle, ThrowMiddleFallback),
             (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (SortsThese, SortsTheseFallback),
-            (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback),
-            (ConstructIs, ConstructIsFallback), (ConstructFaces, ConstructFacesFallback),
-            (ConstructAttached, ConstructAttachedFallback), (PanelOpen, PanelOpenFallback),
+            (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
+            (WrapSortingPipe, WrapSortingPipeFallback),
         };
     }
 }

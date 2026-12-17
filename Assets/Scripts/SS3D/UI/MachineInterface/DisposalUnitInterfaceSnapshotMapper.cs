@@ -11,7 +11,7 @@ namespace SS3D.UI.MachineInterface
                 HandleDown = snapshot.HandleDown,
                 PumpOn = snapshot.Charging,
                 PumpLocked = snapshot.Full || snapshot.Flushing,
-                HandleLocked = snapshot.Flushing,
+                HandleLocked = snapshot.Flushing || (snapshot.PanelOpen && !snapshot.HandleDown),
                 Loaded = snapshot.Loaded,
                 ContentsText = snapshot.Loaded ? "Something inside" : "Nothing inside",
             };

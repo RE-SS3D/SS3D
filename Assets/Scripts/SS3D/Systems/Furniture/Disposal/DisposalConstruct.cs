@@ -27,7 +27,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// dragged where it is wanted, turned, wrenched down to bare plating and welded into the real thing. A broken stub is
     /// one too, which only a welder removes.
     /// </summary>
-    public sealed class DisposalConstruct : InteractionTargetNetworkBehaviour, IExamineContentProvider, IExamineNameProvider, IPersistentSetup
+    public sealed class DisposalConstruct : InteractionTargetNetworkBehaviour, IExamineNameProvider, IPersistentSetup
     {
         /// <summary>The item it is spawned as.</summary>
         public const string ItemName = "DisposalConstruct";
@@ -128,29 +128,6 @@ namespace SS3D.Systems.Furniture.Disposal
                 };
 
         string IExamineNameProvider.ExamineName(string name) => DisposalPieces.Title(Piece);
-
-        void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
-        {
-            if (sections == null)
-            {
-                return;
-            }
-
-            sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.ConstructIs,
-                DisposalExamineKeys.ConstructIsFallback, DisposalPieces.Name(Piece))));
-            if (Piece == DisposalPiece.Broken)
-            {
-                return;
-            }
-
-            sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.ConstructFaces,
-                DisposalExamineKeys.ConstructFacesFallback, Facing.ToString().ToLowerInvariant()), ExamineBand.Close));
-            if (Anchored)
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.ConstructAttached,
-                    DisposalExamineKeys.ConstructAttachedFallback), ExamineBand.Close));
-            }
-        }
 
         string IPersistentSetup.SetupKey => "disposal.construct";
 

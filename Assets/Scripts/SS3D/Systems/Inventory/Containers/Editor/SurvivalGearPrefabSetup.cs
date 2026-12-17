@@ -106,6 +106,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     Object.DestroyImmediate(antitoxin, true);
                 root.GetComponent<Animator>().runtimeAnimatorController = null;
 
+                // The one kind of storage package wrapper takes.
+                if (!root.TryGetComponent(out SS3D.Systems.Furniture.Disposal.WrappableBox _))
+                    root.AddComponent<SS3D.Systems.Furniture.Disposal.WrappableBox>();
+
                 AttachedContainer container = root.transform.Find(ContainerChild).GetComponent<AttachedContainer>();
                 SerializedObject settings = new(container);
                 settings.FindProperty("_isOpenable").boolValue = false;

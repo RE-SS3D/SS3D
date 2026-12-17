@@ -302,11 +302,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239813
-    m_Localized: Disposal Bin
+    m_Localized: Disposal Unit
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239814
-    m_Localized: Basically an automated trash can.
+    m_Localized: A pneumatic waste disposal unit.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239815
@@ -314,7 +314,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239816
-    m_Localized: Ejects the contents of connected disposal pipes.
+    m_Localized: An outlet for the pneumatic disposal system.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239817
@@ -1046,7 +1046,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239997
-    m_Localized: A disposal pipe.
+    m_Localized: An underfloor disposal pipe.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239998
@@ -4861,7 +4861,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311001115530792960
-    m_Localized: A black bag for the station's rubbish. Empties into a disposal unit.
+    m_Localized: It's the heavy-duty black polymer kind. Time to take out the trash!
     m_Metadata:
       m_Items: []
   - m_Id: 311001229842354176
@@ -4924,26 +4924,6 @@ MonoBehaviour:
     m_Localized: You can't let go of the {2}.
     m_Metadata:
       m_Items: []
-  - m_Id: 311001229922045967
-    m_Localized: It is pressurized.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045968
-    m_Localized: It is pressurizing.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045969
-    m_Localized: Its pump is off.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045970
-    m_Localized: Something is inside.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045971
-    m_Localized: Its handle is pulled.
-    m_Metadata:
-      m_Items: []
   - m_Id: 311053253258678272
     m_Localized: You adjust the ejection force on the {1}.
     m_Metadata:
@@ -4965,7 +4945,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311056537235132416
-    m_Localized: A wrapped parcel.
+    m_Localized: A brown paper delivery parcel.
     m_Metadata:
       m_Items: []
   - m_Id: 311056606059466752
@@ -4973,8 +4953,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311056606059466753
-    m_Localized: A roll of paper for wrapping things to send through the disposal
-      pipes.
+    m_Localized: You can use this to wrap items in.
     m_Metadata:
       m_Items: []
   - m_Id: 311056617627357184
@@ -4982,15 +4961,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311056617627357185
-    m_Localized: Sets where a wrapped parcel is bound.
+    m_Localized: Used to set the destination of properly wrapped packages.
     m_Metadata:
       m_Items: []
   - m_Id: 311056626842243072
     m_Localized: '{0} wraps a {1}.'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311056626842243073
-    m_Localized: '{0} tags the {1}.'
     m_Metadata:
       m_Items: []
   - m_Id: 311056626842243074
@@ -5006,8 +4981,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311074726694260736
-    m_Localized: Whatever goes into its front leaves through the disposal pipes at
-      once.
+    m_Localized: A chute for big and small packages alike!
     m_Metadata:
       m_Items: []
   - m_Id: 311074756754837504
@@ -5055,8 +5029,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311078902656569344
-    m_Localized: A piece for building disposal pipes and machines. Wrench it to bare
-      plating, then weld it.
+    m_Localized: A huge pipe segment used for constructing disposal systems.
     m_Metadata:
       m_Items: []
   - m_Id: 311078912341217280
@@ -5064,7 +5037,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311078912341217281
-    m_Localized: Hands out loose pieces of disposal pipe, units, outlets and chutes.
+    m_Localized: Dispenses pipes that will ultimately be used to move trash around.
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403648
@@ -5119,24 +5092,28 @@ MonoBehaviour:
     m_Localized: '{0} attaches the screws around the {1}''s power connection.'
     m_Metadata:
       m_Items: []
-  - m_Id: 311078918389403661
-    m_Localized: It is a loose {0}.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403662
-    m_Localized: It faces {0}.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403663
-    m_Localized: It is attached to the underfloor.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403664
-    m_Localized: The screws around its power connection are out.
-    m_Metadata:
-      m_Items: []
   - m_Id: 311082964030492672
     m_Localized: Its light shows a string of swear symbols.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239183433728
+    m_Localized: The {2} lands in the disposal unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622976
+    m_Localized: The {2} bounces off of the disposal unit's rim!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622977
+    m_Localized: '*{0}*'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622978
+    m_Localized: An underfloor disposal pipe with a sorting mechanism.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622979
+    m_Localized: An underfloor disposal pipe which sorts wrapped and unwrapped objects.
     m_Metadata:
       m_Items: []
   references:

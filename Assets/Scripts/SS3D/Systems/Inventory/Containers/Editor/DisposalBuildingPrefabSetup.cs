@@ -128,7 +128,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 // A pipe piece is dragged and turned by hand; it doesn't tumble.
                 root.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation;
                 ImportedItemPrefab.WireExamine(root, "items.tools.disposal_construct", ItemExamine, "Disposal Pipe Segment",
-                    "A piece for building disposal pipes and machines. Wrench it to bare plating, then weld it.");
+                    "A huge pipe segment used for constructing disposal systems.");
                 PrefabUtility.SaveAsPrefabAsset(root, ItemPath);
             }
             finally
@@ -325,9 +325,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     GetOrAdd<FloorBolts>(root);
                 }
 
+                // /tg/ pipedispenser/wrench_act takes twice as long as furniture.
+                SerializedObject bolts = new(root.GetComponent<FloorBolts>());
+                bolts.FindProperty("_wrenchSeconds").floatValue = 4f;
+                bolts.ApplyModifiedPropertiesWithoutUndo();
+
                 ImportedItemPrefab.WireExamine(root, "furniture.disposal_pipe_dispenser",
                     "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DisposalPipeDispenser.asset",
-                    "Disposal Pipe Dispenser", "Hands out loose pieces of disposal pipe, units, outlets and chutes.");
+                    "Disposal Pipe Dispenser", "Dispenses pipes that will ultimately be used to move trash around.");
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally

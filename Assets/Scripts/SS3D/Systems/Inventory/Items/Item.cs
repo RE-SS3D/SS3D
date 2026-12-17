@@ -238,6 +238,9 @@ namespace SS3D.Systems.Inventory.Items
 
         // IDragTarget: a loose item is dragged on a rope (ItemDrag); the dragger and its hand are set by ItemDrag on the server.
         public bool Dragged => _draggerObject.Value != null;
+
+        /// <summary>Server: the body that last threw it, for what it lands in to name; null if none did.</summary>
+        public NetworkObject ThrownBy { get; set; }
         public NetworkObject DraggerObject { get => _draggerObject.Value; internal set => _draggerObject.Value = value; }
         public HandSide DraggerHand { get => _draggerHand.Value; internal set => _draggerHand.Value = value; }
         public GameObject GetGameObject() => gameObject;

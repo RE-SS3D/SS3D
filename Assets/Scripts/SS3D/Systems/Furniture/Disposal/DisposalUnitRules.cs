@@ -103,9 +103,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>
         /// Moves on by <paramref name="seconds"/> (half a second at most for the order of things to hold). <paramref name="loaded"/>
-        /// is whether anything is inside, which is what makes the unit flush itself.
+        /// is whether anything is inside, which is what makes the unit flush itself. Without power only the pump stops (/tg/).
         /// </summary>
-        public DisposalStep Step(float seconds, bool loaded, IDisposalRoom room)
+        public DisposalStep Step(float seconds, bool loaded, IDisposalRoom room, bool powered = true)
         {
             _tickClock += seconds;
             bool tick = _tickClock >= TickSeconds;
@@ -149,7 +149,11 @@ namespace SS3D.Systems.Furniture.Disposal
                 return DisposalStep.None;
             }
 
-            Pump(room);
+            if (powered)
+            {
+                Pump(room);
+            }
+
             return DisposalStep.None;
         }
 

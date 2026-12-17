@@ -11,6 +11,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.WorldReadiness;
@@ -54,6 +55,8 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>This peer's holds on those bodies (<see cref="StowRegistry"/>).</summary>
         private readonly Dictionary<int, (GameObject Body, DisposalStow Stow)> _stows = new();
+
+        private bool _enclosed;
 
         /// <summary>Server: the unit each rider not yet flushed is in.</summary>
         private readonly Dictionary<int, DisposalUnit> _unitOf = new();
@@ -175,6 +178,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             _stows.Clear();
+            ShowEnclosure();
         }
 
         private void TickCapsules(float deltaTime)
@@ -340,6 +344,10 @@ namespace SS3D.Systems.Furniture.Disposal
             cell = new Vector2Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
             return TryGetPipe(cell, out trunk) && trunk.VerticalConnection;
         }
+
+        /// <summary>Server: hides an item a chute holds that fits no container, until it goes down the pipes.</summary>
+        [Server]
+        public void ServerHold(Item item) => item.SetHolder(ItemHolder.Transit);
 
         /// <summary>
         /// Server: a unit's flush. Everything leaves together down the pipe (/tg/ one holder for one flush), or comes
@@ -551,6 +559,25 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 StowRegistry.Clear(_stows[id].Body);
                 _stows.Remove(id);
+            }
+
+            ShowEnclosure();
+        }
+
+        /// <summary>This peer's own body shut in a unit sees only a little round it (/tg/).</summary>
+        private void ShowEnclosure()
+        {
+            bool enclosed = false;
+            foreach ((GameObject body, DisposalStow stow) in _stows.Values)
+            {
+                enclosed |= !stow.InPipe && body != null && body.TryGetComponent(out NetworkObject networkObject)
+                    && networkObject.IsOwner;
+            }
+
+            if (enclosed != _enclosed && SubSystems.TryGet(out ScreenEffectsSubSystem effects))
+            {
+                _enclosed = enclosed;
+                effects.SetEffect(ScreenEffectType.Enclosed, enclosed ? 1f : 0f);
             }
         }
 

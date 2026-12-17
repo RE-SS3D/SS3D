@@ -3,10 +3,10 @@ using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
-using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -27,7 +27,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// </para>
     /// </summary>
     [RequireComponent(typeof(DisposalBin))]
-    public sealed class DisposalUnit : NetworkActor, IShoveReceiver, IItemDropReceiver, IExamineContentProvider, IStructuralBreak
+    public sealed class DisposalUnit : NetworkActor, IShoveReceiver, IItemDropReceiver, IStructuralBreak
     {
         [Flags]
         private enum State : byte
@@ -39,6 +39,7 @@ namespace SS3D.Systems.Furniture.Disposal
             Loaded = 8,
             Flushing = 16,
             Panel = 32,
+            NoPower = 64,
         }
 
         /// <summary>A step longer than this is taken in parts, so what it passes happens in order.</summary>
@@ -59,6 +60,9 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly SyncVar<byte> _pressure = new();
         private readonly DisposalUnitRules _rules = new();
         private readonly List<GameObject> _riders = new();
+
+        /// <summary>Server: what a chute holds that fits no container, loose disposal pieces pushed into it.</summary>
+        private readonly List<Item> _bulk = new();
         private IDisposalRoom _room;
         private DisposalBin _bin;
         private DisposalPowerConsumer _power;
@@ -88,13 +92,23 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The screws around the power connection are out, so a welder can cut it loose.</summary>
         public bool PanelOpen => Has(State.Panel);
 
+        /// <summary>No power reaches it: the pump stands still and the window is dark, but a flush still works (/tg/).</summary>
+        public bool Unpowered => Has(State.NoPower);
+
         /// <summary>/tg/ lets the panel move only while it neither pumps, holds pressure nor flushes; a chute only not mid-flush.</summary>
         public bool CanOpenUp => _chute ? !Flushing : !Charging && !Full && !Flushing;
 
         /// <summary>The pressure gauge, 0 to 100.</summary>
         public int PressurePercent => _pressure.Value;
 
-        private bool HasAnything => (_contents != null && _contents.ItemCount > 0) || _riders.Count > 0;
+        private bool HasAnything => (_contents != null && _contents.ItemCount > 0) || _bulk.Count > 0 || _riders.Count > 0;
+
+        /// <summary>Server: every item inside.</summary>
+        private Item[] Held => (_contents != null ? _contents.Items : Enumerable.Empty<Item>()).Concat(_bulk)
+            .Where(item => item != null).ToArray();
+
+        /// <summary>Server: whether the pump has power. A chute needs none (/tg/).</summary>
+        private bool HasPower => _chute || PowerGate.IsPowered(_power, NullConsumerPolicy.Allow);
 
         protected override void OnAwake()
         {
@@ -131,6 +145,13 @@ namespace SS3D.Systems.Furniture.Disposal
                 LetOut(rider);
             }
 
+            // What no container holds wouldn't go with the placed object, and would stay hidden.
+            foreach (Item item in _bulk)
+            {
+                ItemLifecycle.ServerReleaseToWorld(item, transform.position, Quaternion.identity, onSurface: true);
+            }
+
+            _bulk.Clear();
             DisposalTileAir.Release(transform.position, _rules.Air);
         }
 
@@ -219,12 +240,13 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             _riders.RemoveAll(rider => rider == null);
+            _bulk.RemoveAll(item => item == null);
             while (seconds > 0f)
             {
                 float step = Mathf.Min(seconds, MaxStepSeconds);
                 seconds -= step;
                 bool flushing = _rules.Flushing;
-                DisposalStep result = _rules.Step(step, HasAnything, _room);
+                DisposalStep result = _rules.Step(step, HasAnything, _room, HasPower);
                 if (!flushing && _rules.Flushing)
                 {
                     Bin.PlayFlushAnimation();
@@ -249,8 +271,9 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>
-        /// Server: <paramref name="item"/> goes in, from the hand or slot it is in. A trash bag empties into the unit and
-        /// stays where it is (cleaning.md §5). On a refusal nothing moves, and <paramref name="actor"/> is told why.
+        /// Server: <paramref name="item"/> goes in, from the hand or slot it is in. A trash bag, empty or not, empties into a
+        /// unit and stays where it is (cleaning.md §5); a chute takes the bag itself. On a refusal nothing moves, and
+        /// <paramref name="actor"/> is told why.
         /// </summary>
         public bool ServerTryInsert(Item item, NetworkObject actor)
         {
@@ -259,7 +282,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            if (item.TryGetComponent(out TrashBag bag) && bag.Contents != null && !bag.Contents.Empty)
+            if (!_chute && item.TryGetComponent(out TrashBag bag) && bag.Contents != null)
             {
                 Dump(bag.Contents, item, actor);
                 return true;
@@ -331,11 +354,30 @@ namespace SS3D.Systems.Furniture.Disposal
             TookIn();
         }
 
-        /// <summary>Server: a thrown item dropped into the unit's mouth.</summary>
+        /// <summary>Server: an item that was thrown or pushed in off the floor.</summary>
         public bool ServerCatch(Item item)
         {
-            if (!IsServerInitialized || item == null || _contents == null || item.Container != null
-                || !Bin.AcceptsSize(item.SizeClass) || !_contents.AddItem(item))
+            if (!IsServerInitialized || item == null || _contents == null || item.Container != null)
+            {
+                return false;
+            }
+
+            // /tg/'s chute takes whatever moves into it; a loose piece fits no container, so the chute holds it as it is.
+            if (_chute && item.TryGetComponent(out DisposalConstruct piece) && !piece.Anchored && !_bulk.Contains(item)
+                && SubSystems.TryGet(out DisposalSubSystem disposal))
+            {
+                if (item.Dragged)
+                {
+                    item.ServerSetDrag(false, null);
+                }
+
+                disposal.ServerHold(item);
+                _bulk.Add(item);
+                TookIn();
+                return true;
+            }
+
+            if (!Bin.AcceptsSize(item.SizeClass) || !_contents.AddItem(item))
             {
                 return false;
             }
@@ -344,10 +386,26 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
-        /// <summary>Server: the handle.</summary>
+        /// <summary>
+        /// Server: what became of an item <paramref name="thrower"/> threw at it, for whoever is near and for them
+        /// (/tg/ <c>hitby</c>).
+        /// </summary>
+        public void ServerSayThrown(string key, NetworkObject thrower, Item item)
+        {
+            if (thrower == null || !SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                return;
+            }
+
+            messages.Narrate(key, thrower, NetworkObject, item.NetworkObject, ActionVisibility.Public);
+            // A public line never reaches its actor.
+            messages.Narrate(key, null, thrower, item.NetworkObject, ActionVisibility.TargetOnly);
+        }
+
+        /// <summary>Server: the handle. It can't be pulled while the panel is open (/tg/).</summary>
         public void ServerSetHandle(bool down, NetworkObject actor)
         {
-            if (!IsServerInitialized || Flushing || HandleDown == down)
+            if (!IsServerInitialized || Flushing || HandleDown == down || (down && _panelOpen))
             {
                 return;
             }
@@ -383,7 +441,7 @@ namespace SS3D.Systems.Furniture.Disposal
             way = way.sqrMagnitude > 0.01f ? way.normalized : Vector3.forward;
             Vector3 side = Vector3.Cross(Vector3.up, way);
 
-            foreach (Item item in _contents.Items.Where(item => item != null).ToArray())
+            foreach (Item item in Held)
             {
                 Vector3 spot = transform.position + (way * ExitDistance)
                     + (side * UnityEngine.Random.Range(-0.3f, 0.3f)) + (way * UnityEngine.Random.Range(-0.1f, 0.15f));
@@ -391,6 +449,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     Quaternion.Euler(0f, UnityEngine.Random.value * 360f, 0f), onSurface: true);
             }
 
+            _bulk.Clear();
             foreach (GameObject rider in _riders.ToArray())
             {
                 LetOut(rider);
@@ -451,6 +510,12 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
+            // /tg/ trash_living: shoved in, a body lands floored, and can't climb straight back out.
+            if (shover != null && body.TryGetComponent(out Ragdoll ragdoll))
+            {
+                ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.transform.position);
+            }
+
             if (shover != null && shover.TryGetComponent(out NetworkObject actor) && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(ActionMessageKeys.DisposalShoved, actor, body.GetComponent<NetworkObject>(), NetworkObject,
@@ -460,10 +525,9 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
-        /// <summary>Something went in: the sound of it, and a chute sends it on at once.</summary>
+        /// <summary>Something went in, silently (/tg/): a chute sends it on at once.</summary>
         private void TookIn()
         {
-            DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
             if (_chute)
             {
                 _rules.FlushNow();
@@ -517,12 +581,16 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Flush()
         {
-            Item[] items = _contents != null ? _contents.Items.Where(item => item != null).ToArray() : Array.Empty<Item>();
+            Item[] items = Held;
             foreach (Item item in items)
             {
-                _contents.ServerForceRemoveItem(item);
+                if (!_bulk.Contains(item))
+                {
+                    _contents.ServerForceRemoveItem(item);
+                }
             }
 
+            _bulk.Clear();
             GameObject[] riders = _riders.ToArray();
             _riders.Clear();
             if (SubSystems.TryGet(out DisposalSubSystem disposal))
@@ -538,7 +606,8 @@ namespace SS3D.Systems.Furniture.Disposal
                 | (_rules.Handle ? State.Handle : State.None)
                 | (HasAnything ? State.Loaded : State.None)
                 | (_rules.Flushing ? State.Flushing : State.None)
-                | (_panelOpen ? State.Panel : State.None);
+                | (_panelOpen ? State.Panel : State.None)
+                | (HasPower ? State.None : State.NoPower);
             _state.Value = (byte)state;
             _pressure.Value = (byte)Mathf.RoundToInt(_rules.Charge01 * 100f);
             if (_power != null)
@@ -569,35 +638,5 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void HandleSynced(byte previous, byte next, bool asServer) => StateChanged?.Invoke();
 
-        void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
-        {
-            if (sections == null)
-            {
-                return;
-            }
-
-            if (!_chute)
-            {
-                (string key, string fallback) = Full ? (DisposalExamineKeys.Ready, DisposalExamineKeys.ReadyFallback)
-                    : Charging ? (DisposalExamineKeys.Pressurizing, DisposalExamineKeys.PressurizingFallback)
-                    : (DisposalExamineKeys.Off, DisposalExamineKeys.OffFallback);
-                sections.Add(new ExamineSection(ExamineText.Get(key, fallback)));
-            }
-            if (Loaded)
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.Loaded, DisposalExamineKeys.LoadedFallback)));
-            }
-
-            if (HandleDown)
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.Handle, DisposalExamineKeys.HandleFallback)));
-            }
-
-            if (PanelOpen)
-            {
-                sections.Add(new ExamineSection(ExamineText.Get(DisposalExamineKeys.PanelOpen,
-                    DisposalExamineKeys.PanelOpenFallback), ExamineBand.Close));
-            }
-        }
     }
 }

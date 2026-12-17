@@ -84,6 +84,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 messages.Narrate(ActionMessageKeys.DisposalUnwrapped, actor, actor, null, ActionVisibility.Public);
             }
 
+            DisposalEffects.Play(DisposalAudioTrackIds.UnwrapRip, at);
             parcel.Delete();
             if (inside != null && !from.AddItem(inside))
             {
@@ -119,12 +120,19 @@ namespace SS3D.Systems.Furniture.Disposal
                     return false;
                 }
 
+                // /tg/: a parcel already bound there takes no notice.
+                if (_parcel.Destination == tagger.Destination)
+                {
+                    return false;
+                }
+
                 _parcel.ServerSetDestination(tagger.Destination);
+                DisposalEffects.Play(DisposalAudioTrackIds.TaggerBeep, _parcel.NetworkObject.transform.position);
                 NetworkObject actor = DisposalActor.Of(interactionEvent);
                 if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
-                    messages.Narrate(ActionMessageKeys.DisposalTagged, actor, _parcel.NetworkObject, null,
-                        ActionVisibility.Public);
+                    messages.Tell(ActionMessageKeys.DisposalTagShown, actor,
+                        DisposalDestinations.NameOf(tagger.Destination).ToUpperInvariant());
                 }
 
                 return false;

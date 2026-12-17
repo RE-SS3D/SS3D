@@ -4779,26 +4779,6 @@ MonoBehaviour:
     m_Key: action.disposal_stuck
     m_Metadata:
       m_Items: []
-  - m_Id: 311001229922045967
-    m_Key: examine.disposal.ready
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045968
-    m_Key: examine.disposal.pressurizing
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045969
-    m_Key: examine.disposal.off
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045970
-    m_Key: examine.disposal.loaded
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045971
-    m_Key: examine.disposal.handle
-    m_Metadata:
-      m_Items: []
   - m_Id: 311053253258678272
     m_Key: action.disposal_outlet_adjusted
     m_Metadata:
@@ -4841,10 +4821,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311056626842243072
     m_Key: action.disposal_wrapped
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311056626842243073
-    m_Key: action.disposal_tagged
     m_Metadata:
       m_Items: []
   - m_Id: 311056626842243074
@@ -4971,24 +4947,28 @@ MonoBehaviour:
     m_Key: action.disposal_panel_closed
     m_Metadata:
       m_Items: []
-  - m_Id: 311078918389403661
-    m_Key: examine.disposal.construct_is
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403662
-    m_Key: examine.disposal.construct_faces
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403663
-    m_Key: examine.disposal.construct_attached
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311078918389403664
-    m_Key: examine.disposal.panel_open
-    m_Metadata:
-      m_Items: []
   - m_Id: 311082964030492672
     m_Key: examine.disposal.throw_emagged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239183433728
+    m_Key: action.disposal_landed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622976
+    m_Key: action.disposal_bounced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622977
+    m_Key: action.disposal_tag_shown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622978
+    m_Key: examine.disposal.sorting_pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622979
+    m_Key: examine.disposal.wrap_sorting_pipe
     m_Metadata:
       m_Items: []
   m_Metadata:
