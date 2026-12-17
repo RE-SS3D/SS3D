@@ -26,7 +26,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private const string ChuteName = "DeliveryChute";
         private const string ChutePath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DeliveryChute.prefab";
-        private const string DispenserPath = "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab";
+        private const string OutletPath = "Assets/Content/WorldObjects/Furniture/Machines/Supply/DisposalOutlet.prefab";
         private const string UnitTiles = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/Disposal/";
         private const string ChuteExamine = "Assets/Content/Data/Examine/String/Furniture/Machines/Supply/DeliveryChute.asset";
 
@@ -145,9 +145,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static void BuildChute()
         {
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(UnitPath, ChutePath, ChuteName);
-            GameObject dispenser = DB.LoadAssetAtPath<GameObject>(DispenserPath);
-            MeshFilter model = dispenser.GetComponentsInChildren<MeshFilter>(true)
-                .First(filter => filter.sharedMesh != null && filter.sharedMesh.name == "ChemicalDispenser");
+            // It wears the outlet's body and doors, which show which way it faces.
+            GameObject outlet = DB.LoadAssetAtPath<GameObject>(OutletPath);
 
             GameObject root = PrefabUtility.LoadPrefabContents(ChutePath);
             try
@@ -162,19 +161,21 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     }
                 }
 
-                // Nothing of the pump, the handle or the lids: a chute has no window, lamps or power draw, and nothing moves.
+                // Nothing of the pump, the handle or the lids: a chute has no window, lamps or power draw.
                 Type window = Type.GetType(WindowType) ?? throw new InvalidOperationException("Missing " + WindowType);
                 Remove(root, window);
                 Remove(root, typeof(DisposalUnitLampView));
                 Remove(root, typeof(DisposalPowerConsumer));
-                Remove(root, typeof(FishNet.Component.Animating.NetworkAnimator));
-                Remove(root, typeof(Animator));
 
-                root.GetComponent<MeshFilter>().sharedMesh = model.sharedMesh;
-                root.GetComponent<MeshRenderer>().sharedMaterials = model.GetComponent<MeshRenderer>().sharedMaterials;
+                root.GetComponent<MeshFilter>().sharedMesh = outlet.GetComponent<MeshFilter>().sharedMesh;
+                root.GetComponent<MeshRenderer>().sharedMaterials = outlet.GetComponent<MeshRenderer>().sharedMaterials;
                 BoxCollider box = root.GetComponent<BoxCollider>();
-                box.center = model.sharedMesh.bounds.center;
-                box.size = model.sharedMesh.bounds.size;
+                BoxCollider shape = outlet.GetComponent<BoxCollider>();
+                box.center = shape.center;
+                box.size = shape.size;
+                CopyPart(root, outlet.transform.Find("DoorLeft"));
+                CopyPart(root, outlet.transform.Find("DoorRight"));
+                CopyDoorAnimation(root, outlet);
 
                 SerializedObject unit = new(root.GetComponent<DisposalUnit>());
                 unit.FindProperty("_chute").boolValue = true;
@@ -191,6 +192,55 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
             DisposalPipePrefabSetup.RegisterTile(reference, ChutePath, ChuteName, UnitTiles + "DisposalBin.asset",
                 UnitTiles + ChuteName + ".asset");
+        }
+
+        /// <summary>A child of <paramref name="root"/> looking and sitting as <paramref name="source"/> does.</summary>
+        private static void CopyPart(GameObject root, Transform source)
+        {
+            Transform part = ImportedItemPrefab.EnsureChild(root, source.name);
+            part.gameObject.layer = source.gameObject.layer;
+            part.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
+            part.localScale = source.localScale;
+            if (!part.TryGetComponent(out MeshFilter filter))
+            {
+                filter = part.gameObject.AddComponent<MeshFilter>();
+            }
+
+            if (!part.TryGetComponent(out MeshRenderer renderer))
+            {
+                renderer = part.gameObject.AddComponent<MeshRenderer>();
+            }
+
+            filter.sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+            MeshRenderer from = source.GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = from.sharedMaterials;
+            renderer.lightProbeUsage = from.lightProbeUsage;
+            renderer.reflectionProbeUsage = from.reflectionProbeUsage;
+        }
+
+        /// <summary>The outlet's animator, so the doors slide, and what tells clients to.</summary>
+        private static void CopyDoorAnimation(GameObject root, GameObject outlet)
+        {
+            if (!root.TryGetComponent(out Animator animator))
+            {
+                animator = root.AddComponent<Animator>();
+            }
+
+            EditorUtility.CopySerialized(outlet.GetComponent<Animator>(), animator);
+            if (!root.TryGetComponent(out FishNet.Component.Animating.NetworkAnimator networked))
+            {
+                UnityEditorInternal.ComponentUtility.CopyComponent(outlet.GetComponent<FishNet.Component.Animating.NetworkAnimator>());
+                UnityEditorInternal.ComponentUtility.PasteComponentAsNew(root);
+                networked = root.GetComponent<FishNet.Component.Animating.NetworkAnimator>();
+            }
+
+            SerializedObject sync = new(networked);
+            sync.FindProperty("_animator").objectReferenceValue = animator;
+            // The pasted component still names the outlet's network object.
+            UnityEngine.Object own = root.GetComponent<FishNet.Object.NetworkObject>();
+            sync.FindProperty("_addedNetworkObject").objectReferenceValue = own;
+            sync.FindProperty("_networkObjectCache").objectReferenceValue = own;
+            sync.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Remove(GameObject root, Type type)

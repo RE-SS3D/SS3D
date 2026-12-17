@@ -23,7 +23,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Furniture/DisposalBin.cs` — the unit and chute prefabs' size ceiling, interactions and animation
 - `Disposal/DisposalConstruct.cs`, `DisposalPiece.cs`, `DisposalBuilding.cs` — the loose piece (wrench, turn, weld; also the broken stub), which kind it is, and what stops it going down
 - `Disposal/DisposalPipeDispenser.cs`, `DisposalSliceInteraction.cs`, `DisposalPanelInteraction.cs` — handing pieces out and cutting them back off
-- `Disposal/DisposalChuteMouth.cs` — what the delivery chute takes from its front
+- `Disposal/DisposalChuteMouth.cs` — what the delivery chute takes from its front: walking and pushing by overlap, throws by their hit (they arrive from above the overlap box). `DisposalUnit.OpenTo` keeps hands to the front too
 - Windows: `UI/MachineInterface/DisposalUnitInterfaceController.cs`, `DestinationTaggerInterfaceController.cs` ([machine-interface](machine-interface.md))
 - Recipes, in `Systems/Inventory/Containers/Editor/`, run in this order: `DisposalUnitPrefabSetup` (unit, chute, trash bag), `DisposalParcelPrefabSetup` (wrapper, parcels, tagger), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalBuildingPrefabSetup` (construct, dispenser)
 - `Tools/generate_disposal_test_station.py` — writes the `disposaltest` station: every piece, machine and item in one lit hall

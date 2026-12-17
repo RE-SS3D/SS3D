@@ -17,6 +17,9 @@ namespace SS3D.Systems.Furniture
     {
         private static readonly int FlushStateHash = Animator.StringToHash("DisposalBinFlush");
 
+        /// <summary>A delivery chute wears the outlet's doors, and its animator.</summary>
+        private static readonly int ChuteStateHash = Animator.StringToHash("DisposalOutletOpen");
+
         [SerializeField]
         [Tooltip("Largest item SizeClass this chute accepts. Mirrors AttachedContainer MaxSizeClass (inventory-storage.md §4).")]
         private SizeClass _maxSizeClass = SizeClass.Huge;
@@ -51,9 +54,13 @@ namespace SS3D.Systems.Furniture
             };
         }
 
-        /// <summary>The lids close over the load and pull it down: a flush, and nothing else moves them.</summary>
+        /// <summary>
+        /// A flush: a unit's lids close over the load and pull it down, a chute's doors slide open for it. Nothing else
+        /// moves them.
+        /// </summary>
         public void PlayFlushAnimation()
         {
+            int state = TryGetComponent(out DisposalUnit unit) && unit.IsChute ? ChuteStateHash : FlushStateHash;
             if (_networkAnimator == null)
             {
                 _networkAnimator = GetComponent<NetworkAnimator>();
@@ -61,13 +68,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(FlushStateHash, 0, 0f);
+                _networkAnimator.Play(state, 0, 0f);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(FlushStateHash, 0, 0f);
+                animator.Play(state, 0, 0f);
             }
         }
     }

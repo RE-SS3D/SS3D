@@ -20,6 +20,9 @@ todos:
   - id: trunk
     content: "The trunk is its own piece in the dispenser and a machine built in a round needs one; the /tg/ import lays it, and a map-placed pipe under a machine still becomes one"
     status: completed
+  - id: chute-front
+    content: "The delivery chute wears the outlet's body and doors, takes things only from the front, and takes what is thrown at it from there"
+    status: completed
   - id: play
     content: "Play it and run the tests: compile is the only check this change has had (owner, 2026-12-16: no local runs until asked)"
     status: pending

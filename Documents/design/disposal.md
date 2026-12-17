@@ -36,7 +36,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Sized by size class, not by an "item" flag.** The unit's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. A body is the largest thing that goes through (§8).
 
-**The delivery chute** is a mouth in the wall of the network with no window, handle or pump. What is pushed, dragged or thrown into its front goes in and is flushed at once, people and loose pipe pieces included, as with /tg/'s.
+**The delivery chute** is a mouth in the wall of the network with no window, handle or pump. It faces one way and looks like an outlet, doors and all. What is pushed, dragged or thrown into its front goes in and is flushed at once, people and loose pipe pieces included, as with /tg/'s. Nothing gets in from behind or beside it, by hand either: a 3D adaptation, since /tg/ lets a hand reach it from any side.
 
 **No lock.** A unit takes and gives back for anyone who can reach it, as /tg/'s does.
 

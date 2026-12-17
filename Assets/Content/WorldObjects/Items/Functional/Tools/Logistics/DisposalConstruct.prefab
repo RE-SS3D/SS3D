@@ -340,7 +340,7 @@ GameObject:
   - component: {fileID: -594752012234974818}
   - component: {fileID: 4912498753241042264}
   - component: {fileID: 4631680114062617107}
-  - component: {fileID: 567782445502883959}
+  - component: {fileID: 4234517197735697639}
   m_Layer: 10
   m_Name: DisposalConstruct
   m_TagString: Untagged
@@ -709,15 +709,27 @@ MonoBehaviour:
     centre: {x: -0.04718235, y: 0.5705253, z: 0.03357765}
     size: {x: 0.8757315, y: 1.1346686, z: 0.84064585}
   - parts:
-    - mesh: {fileID: -1005316270281485511, guid: 416959c8e47122c45b33563e33f3d9ae, type: 3}
+    - mesh: {fileID: -8182422163741849255, guid: 64cb13c7bb51c884da538e36681f19a7, type: 3}
       materials:
       - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
       - {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
       position: {x: 0, y: 0, z: 0}
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
-    centre: {x: 0.0032488108, y: 0.65211236, z: -0.0008251667}
-    size: {x: 0.98617816, y: 1.3042231, z: 0.7520081}
+    - mesh: {fileID: 2470389488070140872, guid: 64cb13c7bb51c884da538e36681f19a7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+      position: {x: -0.328, y: 0.54, z: 0.39}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - mesh: {fileID: 4216649647405481377, guid: 64cb13c7bb51c884da538e36681f19a7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+      position: {x: 0.32, y: 0.54, z: 0.39}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    centre: {x: -0.04718235, y: 0.5705253, z: 0.03357765}
+    size: {x: 0.8757315, y: 1.1346686, z: 0.84064585}
   - parts:
     - mesh: {fileID: -4079771541821625575, guid: 8fa7941da6a6a8d4da717a97b11b2621, type: 3}
       materials:
@@ -771,9 +783,9 @@ MonoBehaviour:
   - {fileID: 355680615939800815}
   - {fileID: 6710756855151743756}
   - {fileID: 7186436973771453921}
-  _box: {fileID: 567782445502883959}
+  _box: {fileID: 4234517197735697639}
   _blocker: {fileID: 5668022312627775972}
---- !u!65 &567782445502883959
+--- !u!65 &4234517197735697639
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

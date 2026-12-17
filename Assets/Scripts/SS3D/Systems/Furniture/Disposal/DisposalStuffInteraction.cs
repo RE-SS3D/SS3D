@@ -73,6 +73,11 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            if (_unit.ServerRefusesSide(DisposalActor.Of(interactionEvent)))
+            {
+                return false;
+            }
+
             Say(_dragged ? ActionMessageKeys.DisposalPutStart : ActionMessageKeys.DisposalClimbStart, interactionEvent);
             return base.Start(interactionEvent, reference);
         }
@@ -80,7 +85,8 @@ namespace SS3D.Systems.Furniture.Disposal
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
-            if (actor == null || _unit == null)
+            // They may have walked round it while the bar ran.
+            if (actor == null || _unit == null || _unit.ServerRefusesSide(actor))
             {
                 return;
             }

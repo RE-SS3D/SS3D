@@ -51,6 +51,9 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>How far in front of the unit's middle things and bodies come out, m.</summary>
         private const float ExitDistance = 0.8f;
 
+        /// <summary>How far ahead of a chute's middle counts as in front of it, m.</summary>
+        private const float FrontMargin = 0.2f;
+
         [SerializeField] private AttachedContainer _contents;
 
         [SerializeField]
@@ -277,7 +280,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// </summary>
         public bool ServerTryInsert(Item item, NetworkObject actor)
         {
-            if (!IsServerInitialized || item == null || _contents == null)
+            if (!IsServerInitialized || item == null || _contents == null || ServerRefusesSide(actor, item))
             {
                 return false;
             }
@@ -333,7 +336,10 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Dump(storage, item, actor);
+            if (!ServerRefusesSide(actor, item))
+            {
+                Dump(storage, item, actor);
+            }
         }
 
         private void Dump(AttachedContainer from, Item holder, NetworkObject actor)
@@ -352,6 +358,25 @@ namespace SS3D.Systems.Furniture.Disposal
 
             Say(ActionMessageKeys.DisposalEmptyBag, actor, holder.NetworkObject);
             TookIn();
+        }
+
+        /// <summary>Whether something at <paramref name="from"/> is on a side it takes things from: a chute only its front.</summary>
+        public bool OpenTo(Vector3 from)
+        {
+            Vector3 front = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+            return !_chute || Vector3.Dot(from - transform.position, front) > FrontMargin;
+        }
+
+        /// <summary>Server: true when <paramref name="actor"/> is behind or beside a chute, and tells them.</summary>
+        public bool ServerRefusesSide(NetworkObject actor, Item item = null)
+        {
+            if (actor == null || OpenTo(actor.transform.position))
+            {
+                return false;
+            }
+
+            Warn(ActionMessageKeys.DisposalFrontOnly, actor, item);
+            return true;
         }
 
         /// <summary>Server: an item that was thrown or pushed in off the floor.</summary>
