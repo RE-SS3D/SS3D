@@ -58,10 +58,14 @@ ITEMS = {
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
+    'ProximitySensor': ('Items/Functional/Tools/Science/ProximitySensor', 'ProximitySensor', [], []),
+    # The Cleanbot's arm: SS3D-Art has no loose robot arm yet, so the engineering borg's right arm and hand stand in.
+    'RobotArm': ('Entities/Sillicon/Cyborgs/EngineeringCyborg', 'EngineerBorgArmR', [], ['EngineerBorgHandR']),
 }
 
-# Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it.
-TURNED = {'BucketHandle': -90}
+# Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it,
+# and the borg's hanging arm lies flat.
+TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])

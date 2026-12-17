@@ -37,6 +37,9 @@ namespace SS3D.Systems.Cargo.Editor
             return Reseed();
         }
 
+        [MenuItem("SS3D/Cargo/Reseed Supply Catalog")]
+        public static void ReseedFromMenu() => Reseed();
+
         /// <summary>Overwrites the catalog asset with this table (GUID and references to it survive).</summary>
         public static SupplyCatalog Reseed()
         {
