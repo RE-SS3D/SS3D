@@ -107,6 +107,7 @@ namespace EditorTests
         [TestCase(0f, 0f, true, TestName = "A tile level with the item is a floor")]
         [TestCase(-0.014f, 0f, true, TestName = "The plenum under the tiles is")]
         [TestCase(0.004f, 0f, true, TestName = "A tile the item has sunk a hair into is")]
+        [TestCase(0.008f, -0.025f, true, TestName = "A floor tile reached from bare lattice is")]
         [TestCase(0.04f, 0f, false, TestName = "A thing it must climb is not")]
         [TestCase(2.6f, 0f, false, TestName = "A wall is not")]
         public void OnlyWhatIsNoHigherThanTheItemsUndersideIsALevelFloor(float top, float underside, bool expected)
