@@ -5,8 +5,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>Rated vent throughput under ideal differential (moles/s total mixture).</summary>
         public const float VentRatedFlowMolesPerSecond = 100f;
 
-        /// <summary>Gap between line and tile above which a vent runs at its rated flow (kPa).</summary>
-        public const float VentFullFlowDifferentialKpa = 20f;
+        /// <summary>
+        /// Highest pressure a vent can be set to, and the room pressure it can't push against (kPa): /tg/'s
+        /// <c>ATMOS_PUMP_MAX_PRESSURE</c>, 50 atm. It was 200 with no source, which shut every vent of an overheated engine.
+        /// </summary>
+        public const int VentMaxPressureKpa = 5066;
+
+        /// <summary>One step of a vent's pressure settings (kPa), as in /tg/'s vent panel; a typed number can be any.</summary>
+        public const int VentStepKpa = 10;
 
         /// <summary>Rated scrubber throughput for filtered gases (moles/s).</summary>
         public const float ScrubberRatedFlowMolesPerSecond = 60f;
@@ -39,10 +45,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public const int VolumePumpMaxLitresPerSecond = 2000;
 
         /// <summary>Starting flow rate of a filter (L/s).</summary>
-        public const int FilterDefaultLitresPerSecond = 50;
+        public const int FilterDefaultLitresPerSecond = 500;
 
-        /// <summary>Highest flow rate of a filter (L/s).</summary>
-        public const int FilterMaxLitresPerSecond = 200;
+        /// <summary>
+        /// Highest flow rate of a filter (L/s), a volume pump's, as in /tg/ where both share <c>MAX_TRANSFER_RATE</c>. At
+        /// /tg/'s own 200 a filter passed a fifth of a pump's flow of hot gas, because a pipe here holds 500 L to /tg/'s 70.
+        /// </summary>
+        public const int FilterMaxLitresPerSecond = VolumePumpMaxLitresPerSecond;
+
+        /// <summary>One step of a filter's flow rate (L/s).</summary>
+        public const int FilterStepLitresPerSecond = 50;
 
         /// <summary>Most moles a filter passes a second, whatever its flow rate.</summary>
         public const float FilterRatedFlowMolesPerSecond = 100f;

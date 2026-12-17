@@ -1162,6 +1162,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
+  - AssetName: GasSensor
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: Gauze
     Mode: 2
     Subcategory: 303

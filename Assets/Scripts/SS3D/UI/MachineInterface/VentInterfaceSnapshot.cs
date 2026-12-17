@@ -33,5 +33,11 @@ namespace SS3D.UI.MachineInterface
     public float RoomPressureKpa;
 
     public float LinePressureKpa;
+
+    public bool ChecksRoom;
+
+    public bool ChecksLine;
+
+    public int LineMinimumKpa;
   }
 }

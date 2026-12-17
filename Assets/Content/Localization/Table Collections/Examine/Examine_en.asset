@@ -4956,6 +4956,15 @@ MonoBehaviour:
     m_Localized: It has <k=danger>burst open</k>. A welder could close it.
     m_Metadata:
       m_Items: []
+  - m_Id: 311287809027842048
+    m_Localized: Gas Sensor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809048813568
+    m_Localized: It reads the air in front of it for the air alarm of the same room,
+      wherever that alarm hangs.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

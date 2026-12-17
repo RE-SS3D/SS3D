@@ -33,6 +33,16 @@ namespace SS3D.Systems.Area
             return new TileCoord(origin.MapId, origin.Grid.x + offset.x, origin.Grid.y + offset.y);
         }
 
+        /// <summary>The tile whose air a device reads: in front of it, or its own where that is a wall and its own is floor.</summary>
+        public static TileCoord GetAirTile(PlacedTileObject tileObject, ITileQueryService query)
+        {
+            TileCoord front = GetTileInFront(tileObject);
+            TileCoord origin = GetOriginTile(tileObject);
+            return query != null && !AreaBoundaryEvaluator.IsWalkable(query, front) && AreaBoundaryEvaluator.IsWalkable(query, origin)
+                ? origin
+                : front;
+        }
+
         /// <summary>
         /// Resolves area membership from a client floor-cache snapshot using the same tile
         /// selection rules as <see cref="AreaSubSystem.TryGetAreaForDevice"/>.

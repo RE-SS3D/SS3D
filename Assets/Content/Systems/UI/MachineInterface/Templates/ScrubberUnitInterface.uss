@@ -69,3 +69,8 @@
     flex-direction: row;
     flex-wrap: wrap;
 }
+
+.scrubber-mode-toggle {
+    margin-left: 16px;
+    margin-right: 0;
+}

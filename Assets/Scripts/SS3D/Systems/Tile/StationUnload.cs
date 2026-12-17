@@ -7,8 +7,9 @@ using SS3D.Logging;
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// Server, at a round reset: clears the current station over frames (<see cref="TileMap.ClearRoutine"/>), then
-    /// syncs the emptied floor decals and logs <c>Station unloaded in … ms over … frames</c>. Cancelling it (a round
+    /// Server, at a round reset: clears the current station over frames (<see cref="TileMap.ClearRoutine"/>), sweeps the
+    /// loose items the map doesn't track (<see cref="UntrackedItemSweep"/>: a gibbed body's parts), then syncs the
+    /// emptied floor decals and logs <c>Station unloaded in … ms over … frames</c>. Cancelling it (a round
     /// operation superseding the stop) leaves the rest to the next station load, which clears the map first.
     /// </summary>
     public static class StationUnload
@@ -28,6 +29,7 @@ namespace SS3D.Systems.Tile
                 await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
+            UntrackedItemSweep.Run(tiles.CurrentMap);
             tiles.SyncFloorDecalsToClients();
             Log.Information(tiles, "Station unloaded in {totalMs} ms over {frames} frames", Logs.ServerOnly,
                 timer.ElapsedMilliseconds, UnityEngine.Time.frameCount - startFrame + 1);

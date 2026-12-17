@@ -59,6 +59,10 @@ namespace SS3D.UI.MachineInterface
 
         public int FlowRate { get; set; } = 5;
 
+        public bool Siphons { get; set; }
+
+        public bool Wide { get; set; }
+
         public static ScrubberInterfaceViewModel CreateFiltering()
         {
             return new ScrubberInterfaceViewModel

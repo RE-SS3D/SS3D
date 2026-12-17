@@ -82,9 +82,7 @@
 
 .air-alarm-device-detail__vent-controls {
     flex-grow: 1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
+    flex-direction: column;
 }
 
 .air-alarm-device-detail__pressures {
@@ -101,41 +99,33 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.air-alarm-device-detail__vent-hint {
-    font-size: 11px;
-    color: var(--ss3d-text-tertiary);
-    margin-right: 10px;
-    padding: 0;
-    white-space: normal;
-    background-color: rgba(0, 0, 0, 0);
-}
-
 .air-alarm-device-detail__scrubber-controls {
     flex-grow: 1;
     flex-direction: column;
-    align-items: flex-end;
 }
 
-.air-alarm-device-detail__scrubber-hint {
+.air-alarm-device-detail .numeric-stepper {
+    margin-bottom: 6px;
+}
+
+.air-alarm-device-detail__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.air-alarm-device-detail__row-title {
     font-size: 11px;
     color: var(--ss3d-text-tertiary);
-    margin-bottom: 8px;
+    margin-right: auto;
     padding: 0;
-    -unity-text-align: middle-right;
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.air-alarm-device-detail__filters {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-end;
 }
 
 .panel-section__content .air-alarm-device-detail__name,
 .panel-section__content .air-alarm-device-detail__type,
 .panel-section__content .air-alarm-device-detail__power-caption,
-.panel-section__content .air-alarm-device-detail__vent-hint,
-.panel-section__content .air-alarm-device-detail__scrubber-hint,
+.panel-section__content .air-alarm-device-detail__row-title,
 .panel-section__content .air-alarm-device-detail__pressure {
     background-color: rgba(0, 0, 0, 0);
 }
