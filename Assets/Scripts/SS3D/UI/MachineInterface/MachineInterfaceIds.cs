@@ -31,6 +31,8 @@ namespace SS3D.UI.MachineInterface
 
         public const string CargoConsole = "cargo.ordering-console";
 
+        public const string SupermatterMonitor = "power.supermatter-monitor";
+
         /// <summary>The wires behind a machine's maintenance hatch (airlocks, vending machines).</summary>
         public const string WirePanel = "engineering.wire-panel";
     }

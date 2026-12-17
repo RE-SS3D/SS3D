@@ -56,6 +56,7 @@ window.GpDress = (() => {
         sliders: hero('Adjustments'), list: hero('ClipboardList'), checklist: hero('ClipboardCheck'), chip: hero('Chip'),
         click: hero('CursorClick'), bag: hero('ShoppingBag'), pie: hero('ChartPie'), verified: hero('BadgeCheck'), beaker: hero('Beaker'),
         grid4: hero('ViewGrid'), cake: hero('Cake'), power: game('lord-berandas/power-button'),
+        chevronDown: hero('ChevronDown'), chevronUp: hero('ChevronUp'), radioactive: game('lorc/radioactive'),
         coins: game('delapouite/coins'), truck: game('delapouite/hand-truck'), crate: game('delapouite/cargo-crate'),
         mortar: game('delapouite/mortar'), dna: game('lorc/dna1'), reactor: game('sbed/reactor'), wheel: game('delapouite/ship-wheel'),
         robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
@@ -262,7 +263,7 @@ window.GpDress = (() => {
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
         chem: ['beaker', 'medical'], grinder: ['mortar', 'medical'], press: ['pills', 'medical'], fab: ['gears', 'access'],
-        clone: ['dna', 'medical'], reactor: ['reactor', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
+        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
     };
     const TITLES = {
         Room: ['gauge', 'atmos'], 'Room gas': ['gas', 'atmos'], Controls: ['sliders', 'atmos'], ID: ['card', 'access'], Mode: ['sliders', 'atmos'],

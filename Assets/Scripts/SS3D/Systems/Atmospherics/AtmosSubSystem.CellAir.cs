@@ -3,24 +3,19 @@ using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.Atmospherics
 {
-    /// <summary>Atmos as the air containers trade heat, gas and flame with (<see cref="AtmosCellAir"/>).</summary>
+    /// <summary>Atmos as the air containers read (<see cref="AtmosCellAir"/>) and its cells as the ledger's (<see cref="AtmosLedgerSite"/>).</summary>
     public sealed partial class AtmosSubSystem
     {
         private AtmosCellAir _cellAir;
 
-        /// <summary>Hands substances the simulation's air once it is up, and takes it back (and drops it) when it goes.</summary>
-        private void BindCellAir(bool bind)
-        {
-            if (SubSystems.TryGet(out SubstancesSubSystem substances) && (bind || ReferenceEquals(substances.CellAir, _cellAir)))
-                substances.CellAir = bind ? _cellAir : null;
-            _cellAir = bind ? _cellAir : null;
-        }
+        /// <summary>The cells as ledger reservoirs; null until the simulation is up.</summary>
+        public AtmosLedgerSite LedgerSite => _cellAir?.Site;
 
-        /// <summary>The matter tick's exchange stage for containers (Decision 9): after atmos has moved its heat.</summary>
-        private void TickContainerHeat()
+        private void BindCellAir(AtmosCellAir air)
         {
-            if (_cellAir != null && SubSystems.TryGet(out SubstancesSubSystem substances))
-                substances.TickContainerHeat(AtmosConstants.TickInterval);
+            if (SubSystems.TryGet(out SubstancesSubSystem substances))
+                substances.BindAir(air, air?.Site, _cellAir);
+            _cellAir = air;
         }
     }
 }

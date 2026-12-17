@@ -86,13 +86,13 @@ namespace SS3D.Systems.Inventory.Items
         /// Use this for anything put down on the floor; <see cref="SpawnItem"/> takes a raw world rotation.
         /// </summary>
         [Server]
-        public Item SpawnItemAtRest(string id, Vector3 position, float yawDegrees = 0f)
+        public Item SpawnItemAtRest(string id, Vector3 position, float yawDegrees = 0f, bool isLogged = true)
         {
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
             Quaternion rotation = itemPrefab != null
                 ? ItemPlacement.WorldRotation(itemPrefab, yawDegrees)
                 : Quaternion.Euler(0f, yawDegrees, 0f);
-            return SpawnItem(id, position, rotation);
+            return SpawnItem(id, position, rotation, isLogged);
         }
 
         /// <summary>

@@ -16,6 +16,8 @@ TEXTURE2D(_AtmosFlow);
 SAMPLER(sampler_AtmosFlow);
 TEXTURE2D(_AtmosMask);
 SAMPLER(sampler_AtmosMask);
+TEXTURE2D(_AtmosVapour);
+SAMPLER(sampler_AtmosVapour);
 
 float4 _AtmosAtlasBounds;
 float _AtmosVolumeHeight;
@@ -118,6 +120,22 @@ float4 AtmosSampleComposition(float2 worldXZ)
 
     return SAMPLE_TEXTURE2D_LOD(_AtmosComposition, sampler_AtmosComposition, atlasUV, 0);
 }
+
+// Water vapour in moles (2026-12_matter-model.md Decision 74): R8 in steps of 0.1 mol (AtmosCellVisualEncoding).
+float AtmosSampleVapour(float2 worldXZ)
+{
+    float2 atlasUV = AtmosWorldToAtlasUV(worldXZ);
+    if (!AtmosIsAtlasUVValid(atlasUV))
+        return 0.0;
+
+    return SAMPLE_TEXTURE2D_LOD(_AtmosVapour, sampler_AtmosVapour, atlasUV, 0).r * 25.5;
+}
+
+// Vapour shows as a pale haze from a quarter mole in a tile (/tg/'s steam), full at five.
+#define ATMOS_VAPOUR_HAZE_MOLES 0.25
+#define ATMOS_VAPOUR_FULL_MOLES 5.0
+#define ATMOS_VAPOUR_STRENGTH 0.6
+static const float3 AtmosVapourColor = float3(0.69, 0.77, 0.87);
 
 float AtmosDistortionHash(float2 p)
 {
@@ -557,6 +575,16 @@ void AtmosSampleCompositionScatter(
 
         weightedDensity += channelWeight;
         weightedColor += lerp(channelColor, _AtmosFireCoreColor.rgb, heat) * channelWeight;
+    }
+
+    // Steam: its own texture, outside the composition's four shares; it rises, so thinner near the floor.
+    float vapour = AtmosSampleVapour(worldXZ);
+    if (vapour > ATMOS_VAPOUR_HAZE_MOLES)
+    {
+        float vapourWeight = ATMOS_VAPOUR_STRENGTH * smoothstep(ATMOS_VAPOUR_HAZE_MOLES, ATMOS_VAPOUR_FULL_MOLES, vapour)
+            * lerp(0.6, 1.0, saturate(heightNorm * 1.5));
+        weightedDensity += vapourWeight;
+        weightedColor += AtmosVapourColor * poolLight * vapourWeight;
     }
 
     if (weightedDensity <= 0.001)

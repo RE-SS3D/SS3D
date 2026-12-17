@@ -28,6 +28,7 @@ namespace SS3D.Systems.Electricity
         private static readonly ProfilerMarker TickPerformanceMarker = new("SS3D.Electricity.Tick");
         private static readonly ProfilerMarker CircuitsTickPerformanceMarker = new("SS3D.Electricity.CircuitsTick");
         private static readonly ProfilerMarker AreaPowerPerformanceMarker = new("SS3D.Electricity.AreaPower");
+        private static readonly ProfilerMarker LightsPerformanceMarker = new("SS3D.Electricity.Lights");
         private static readonly ProfilerMarker OnTickPerformanceMarker = new("SS3D.Electricity.OnTick");
 
         public event Action WhenReady;
@@ -47,6 +48,7 @@ namespace SS3D.Systems.Electricity
         private bool _apcConsumerIndexDirty = true;
         private List<Circuit> _circuits;
         private readonly Dictionary<IElectricDevice, Circuit> _circuitByDevice = new();
+        private readonly LightFixtureTicker _lightFixtures = new();
         private readonly List<IPowerConsumer> _registeredConsumers = new();
         private readonly List<IElectricDevice> _registeredDevices = new();
         private readonly Dictionary<IApcChannelSource, List<IPowerConsumer>> _consumersByApc = new();
@@ -278,6 +280,13 @@ namespace SS3D.Systems.Electricity
                 {
                     OnTick?.Invoke();
                 }
+
+                // After the areas worked out their lighting on OnTick.
+                if (IsServerInitialized)
+                {
+                    using ProfilerMarker.AutoScope lights = LightsPerformanceMarker.Auto();
+                    _lightFixtures.Tick();
+                }
             }
         }
 
@@ -454,6 +463,13 @@ namespace SS3D.Systems.Electricity
         {
             return TryGetCircuitForDevice(apcDevice)?.GetAvailableGridSupplyForArea(_tickRate) ?? 0f;
         }
+
+        /// <summary>
+        /// Server: <paramref name="device"/> is cabled into a circuit that takes power (/tg/'s <c>powernet</c> check,
+        /// e.g. a tesla coil keeps arc energy only on one).
+        /// </summary>
+        [Server]
+        public bool IsOnGrid(IElectricDevice device) => TryGetCircuitForDevice(device)?.HasLoadOrStorage ?? false;
 
         [Server]
         internal Circuit TryGetCircuitForDevice(IElectricDevice device)

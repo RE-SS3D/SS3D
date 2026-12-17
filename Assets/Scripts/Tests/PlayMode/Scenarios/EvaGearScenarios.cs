@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Abilities;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -12,6 +13,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -102,7 +104,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.Snapshot.Environment.OnInternals, "the breath comes from the tank");
             yield return WaitFor(() => supply.Fill < 1f, "breathing draws on the tank");
 
-            supply.ServerDraw(supply.Contents.TotalMoles);
+            supply.ServerDraw(supply.Contents.TotalMoles, MatterAccount.Admin);
             yield return WaitFor(() => health.Snapshot.Environment.TankFill <= 0f, "the snapshot sees the empty tank");
             AtmosAlertStackMapper.AtmosAlertSignals alerts = AtmosAlertStackMapper.Compute(health.Snapshot.Environment);
             Assert.AreEqual(AtmosAlertStackMapper.Severity.Critical, alerts.LowOxygen, "An empty tank is not room air");
@@ -149,7 +151,7 @@ namespace SS3D.Tests
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => tank.Fill < 1f, "the treatment draws on the tank");
 
-            tank.ServerDraw(tank.Contents.TotalMoles);
+            tank.ServerDraw(tank.Contents.TotalMoles, MatterAccount.Admin);
             yield return null;
             Assert.IsNotNull(
                 interactions.RunInteractionForTesting(Body.gameObject, head, "Apply oxygen", IntentType.Help),
@@ -196,6 +198,38 @@ namespace SS3D.Tests
             ItemLifecycle.ServerReleaseInPlace(boots);
             yield return WaitFor(() => !gear.MagbootsOn, "taking the pair off turns them off");
             Assert.IsFalse(gear.MagbootsAvailable);
+        }
+
+        [UnityTest]
+        public IEnumerator WornGear_PutsItsSwitchesOnTheAbilityBar()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            EvaGearAbilities switches = Body.GetComponent<EvaGearAbilities>();
+            AbilitySlotModel bar = SubSystems.Get<AbilitySubSystem>().Slots;
+            IAbilitySource Slot(AbilityDefinition definition) => bar.Sources.FirstOrDefault(source => source.Definition == definition);
+
+            ClearSlot(ContainerType.Head);
+            Body.GetComponent<HumanInventory>().Containers.Single(worn => worn.ContainerType == ContainerType.Pocket).Dump();
+            Worn(ContainerType.ShoeLeft).Dump();
+
+            Item boots = Wear(Magboots, ContainerType.ShoeLeft);
+            yield return WaitFor(() => Slot(switches.Magboots) != null, "the pair puts Magboots on the bar");
+
+            Wear(Hardsuit, ContainerType.ExoSuit);
+            yield return WaitFor(() => Slot(switches.Helmet) != null, "the suit puts Helmet on the bar");
+            Slot(switches.Helmet).Activate();
+            yield return WaitFor(() => gear.HelmetOn && Slot(switches.Helmet).IsActive, "the slot deploys the helmet");
+
+            Worn(ContainerType.SuitStorage).AddItem(SubSystems.Get<ItemSubSystem>().SpawnItem(OxygenTank, Vector3.up, Quaternion.identity));
+            yield return WaitFor(() => Slot(switches.Internals) != null, "the helmet and tank put Internals on the bar");
+            Slot(switches.Internals).Activate();
+            yield return WaitFor(() => gear.InternalsOn && Slot(switches.Internals).IsActive, "the slot opens internals");
+
+            Slot(switches.Magboots).Activate();
+            yield return WaitFor(() => gear.MagbootsOn && Slot(switches.Magboots).IsActive, "the slot switches the boots on");
+
+            ItemLifecycle.ServerReleaseInPlace(boots);
+            yield return WaitFor(() => Slot(switches.Magboots) == null, "the slot leaves with the boots");
         }
 
         [UnityTest]

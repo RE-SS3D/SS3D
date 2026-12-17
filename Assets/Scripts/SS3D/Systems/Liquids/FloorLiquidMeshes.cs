@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Jobs.LowLevel.Unsafe;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
@@ -83,6 +84,9 @@ namespace SS3D.Systems.Liquids
         private static NativeArray<FloorLiquidVertex> Collapsed;
 
         private static NativeList<float> Ground;
+
+        // The mesh job's working cells, every worker's (FloorLiquidMeshJob.Scratch), kept between builds.
+        private static NativeArray<FloorLiquidMeshJob.Cell> Scratch;
         private static int SlotCount;
         private static float SinceBuilt;
 
@@ -187,6 +191,11 @@ namespace SS3D.Systems.Liquids
             if (Ground.IsCreated)
             {
                 Ground.Dispose();
+            }
+
+            if (Scratch.IsCreated)
+            {
+                Scratch.Dispose();
             }
 
             if (Collapsed.IsCreated)
@@ -536,6 +545,12 @@ namespace SS3D.Systems.Liquids
                 FillBlobs(i, chunk.Tile, catalog, cutAt, blobs, allowed);
             }
 
+            if (!Scratch.IsCreated)
+            {
+                Scratch = new NativeArray<FloorLiquidMeshJob.Cell>(JobsUtility.ThreadIndexCount * FloorLiquidMeshJob.ScratchCells,
+                    Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            }
+
             Job = new FloorLiquidMeshJob
             {
                 Around = around,
@@ -547,6 +562,7 @@ namespace SS3D.Systems.Liquids
                 Ground = Ground.AsArray(),
                 Vertices = vertices,
                 Extents = extents,
+                Scratch = Scratch,
                 PeakDepth = peak,
                 // Past where the wobbled edge may be cut, so the outline is the thin mounds' and a level never floats.
                 LevelFrom = edgeDepth * (1f + edgeNoise) / peak,

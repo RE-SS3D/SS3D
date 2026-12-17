@@ -42,10 +42,11 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         private bool _hasPendingNeighbourKinds;
         private byte _connections;
         private ushort _panelKey;
+        private WallConnectionRule _rule;
 
         public DualGridWallKit Kit => _kit;
 
-        public override IConnectionRule ConnectionRule => new WallConnectionRule(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap);
+        public override IConnectionRule ConnectionRule => WallConnectionRule.For(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, ref _rule);
 
         protected override IMeshAndDirectionResolver AdjacencyResolver => _resolver;
 

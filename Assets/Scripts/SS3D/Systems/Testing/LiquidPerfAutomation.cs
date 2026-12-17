@@ -24,6 +24,7 @@ namespace SS3D.Systems.Testing
     /// and once settled; <c>liquid_churn</c> floods and clears over and over, recording what stays behind. Each writes JSON for
     /// Testing/performance/liquid_perf.py after every step, so a run that dies keeps what it measured.
     /// </summary>
+    [ReagentIdBoundary("its mix list names the liquids by id, resolved once a sample")]
     internal static class LiquidPerfAutomation
     {
         // Floor tiles this near the host's body are flooded, nearest first.
@@ -194,7 +195,7 @@ namespace SS3D.Systems.Testing
                 yield return PerfWindows.Measure(recorders, BaselineSeconds, null, window => baseline = window);
                 long sent = FloorLiquidSubSystem.SentTiles;
                 PerfWindow after = null;
-                yield return PerfWindows.Measure(recorders, seconds, () => liquids.ServerPour(spot, ReagentIds.Water, litres), window => after = window);
+                yield return PerfWindows.Measure(recorders, seconds, () => liquids.Moves.Pour(spot, MatterSite.External(MatterAccount.Admin), CoreReagents.Water, litres), window => after = window);
                 Errors.End();
                 Result.floods.Add(new FloodSample
                 {
@@ -213,7 +214,7 @@ namespace SS3D.Systems.Testing
 
             // One more, unmeasured: a Profiler capture of the spill spreading, to see what its frames are spent on.
             yield return Clear();
-            yield return PerfWindows.Capture(OutputPath, "flood.raw", () => liquids.ServerPour(spot, ReagentIds.Water, litres));
+            yield return PerfWindows.Capture(OutputPath, "flood.raw", () => liquids.Moves.Pour(spot, MatterSite.External(MatterAccount.Admin), CoreReagents.Water, litres));
             yield return Clear();
         }
 
@@ -302,6 +303,7 @@ namespace SS3D.Systems.Testing
                 double pourMs = 0;
                 long sent = FloorLiquidSubSystem.SentTiles;
                 PerfWindow spreading = null;
+                ushort[] reagents = System.Array.ConvertAll(MixReagents, SubstancesSubSystem.IndexOf);
                 yield return PerfWindows.Measure(recorders, seconds, () =>
                 {
                     Stopwatch watch = Stopwatch.StartNew();
@@ -309,7 +311,7 @@ namespace SS3D.Systems.Testing
                     {
                         for (int kind = 0; kind < each; kind++)
                         {
-                            liquids.ServerPour(Floor[i], MixReagents[(i + kind) % MixReagents.Length], litres / each);
+                            liquids.Moves.Pour(Floor[i], MatterSite.External(MatterAccount.Admin), reagents[(i + kind) % reagents.Length], litres / each);
                         }
                     }
 
@@ -438,7 +440,7 @@ namespace SS3D.Systems.Testing
             int poured = Mathf.Min(count, Floor.Count);
             for (int i = 0; i < poured; i++)
             {
-                liquids.ServerPour(Floor[i], i % BloodEvery == BloodEvery - 1 ? ReagentIds.Blood : ReagentIds.Water, litres);
+                liquids.Moves.Pour(Floor[i], MatterSite.External(MatterAccount.Admin), i % BloodEvery == BloodEvery - 1 ? CoreReagents.Blood : CoreReagents.Water, litres);
             }
 
             return poured;

@@ -1,4 +1,7 @@
 using SS3D.Systems.Atmospherics.Pipes;
+using System.Globalization;
+using UnityEngine;
+
 namespace SS3D.UI.MachineInterface
 {
     public enum PumpScenario
@@ -66,10 +69,24 @@ namespace SS3D.UI.MachineInterface
 
         public int TargetLitresPerSecond { get; set; }
 
-        public string TargetTitle => Regulation == PumpRegulation.Volume ? "Set flow rate" : "Target outlet pressure";
+        public string TargetTitle => Regulation switch
+        {
+            PumpRegulation.Volume => "Set flow rate",
+            PumpRegulation.Temperature => "Target temperature",
+            _ => "Target outlet pressure",
+        };
 
-        public string TargetValueText =>
-            Regulation == PumpRegulation.Volume ? $"{TargetLitresPerSecond} L/s" : $"{TargetOutletPressureKpa} kPa";
+        public string TargetValueText => Regulation switch
+        {
+            PumpRegulation.Volume => $"{TargetLitresPerSecond} L/s",
+            // A thermomachine's target (K) rides in the pressure field.
+            PumpRegulation.Temperature => TemperatureText(TargetOutletPressureKpa, 0),
+            _ => $"{TargetOutletPressureKpa} kPa",
+        };
+
+        /// <summary>A thermomachine reading: kelvin, as /tg/ sets it, with Celsius beside it for the rest of us.</summary>
+        public static string TemperatureText(float kelvin, int decimals) =>
+            $"{kelvin.ToString("F" + decimals, CultureInfo.InvariantCulture)} K ({Mathf.RoundToInt(kelvin - 273.15f)} °C)";
 
         public static PumpInterfaceViewModel CreateIdle()
         {

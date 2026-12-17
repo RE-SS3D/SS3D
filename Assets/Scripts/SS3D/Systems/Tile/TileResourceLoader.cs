@@ -25,6 +25,8 @@ namespace SS3D.Systems.Tile
         public TileAssetCatalog Catalog { get; } = new();
 
         private readonly Dictionary<string, GenericObjectSo> _assetsById = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, GenericObjectSo> _assetsByName = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<ObjectAssetReference, GenericObjectSo> _assetsByPrefab = new();
 
         public void Awake()
         {
@@ -42,8 +44,21 @@ namespace SS3D.Systems.Tile
                 Assets.Add(asset);
 
             _assetsById.Clear();
+            _assetsByName.Clear();
+            _assetsByPrefab.Clear();
             foreach (GenericObjectSo asset in Assets)
             {
+                if (asset == null)
+                    continue;
+
+                if (asset.PrefabAsset != null)
+                {
+                    _assetsByPrefab.TryAdd(asset.PrefabAsset, asset);
+                    string assetName = asset.NameString;
+                    if (!string.IsNullOrEmpty(assetName))
+                        _assetsByName.TryAdd(assetName, asset);
+                }
+
                 string id = SavedAssetLookup.IdOf(asset);
                 if (string.IsNullOrEmpty(id))
                     continue;
@@ -121,7 +136,12 @@ namespace SS3D.Systems.Tile
         [CanBeNull]
         public GenericObjectSo GetAsset(string assetName)
         {
-            GenericObjectSo genericObjectSo = Assets.FirstOrDefault(tileObject =>  tileObject.NameString.Equals(assetName, StringComparison.OrdinalIgnoreCase));
+            GenericObjectSo genericObjectSo = null;
+            if (!string.IsNullOrEmpty(assetName) && !_assetsByName.TryGetValue(assetName, out genericObjectSo))
+            {
+                genericObjectSo = Assets.FirstOrDefault(tileObject => tileObject != null && tileObject.PrefabAsset != null
+                    && tileObject.NameString.Equals(assetName, StringComparison.OrdinalIgnoreCase));
+            }
             
             if (genericObjectSo == null)
             {
@@ -148,7 +168,11 @@ namespace SS3D.Systems.Tile
         [CanBeNull]
         public GenericObjectSo GetAsset(ObjectAssetReference asset)
         {
-            GenericObjectSo genericObjectSo = Assets.FirstOrDefault(tileObject => tileObject.PrefabAsset.Equals(asset));
+            GenericObjectSo genericObjectSo = null;
+            if (asset != null && !_assetsByPrefab.TryGetValue(asset, out genericObjectSo))
+            {
+                genericObjectSo = Assets.FirstOrDefault(tileObject => tileObject != null && tileObject.PrefabAsset.Equals(asset));
+            }
 
             if (!genericObjectSo)
             {

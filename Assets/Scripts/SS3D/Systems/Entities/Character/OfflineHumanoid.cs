@@ -5,6 +5,7 @@ using FishNet.Observing;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -47,11 +48,13 @@ namespace SS3D.Systems.Entities.Character
         private static void StripNetworking(GameObject root)
         {
             // Remove RequireComponent dependents before their providers. Prefab component
-            // order is not dependency order, and the body bridge is not a NetworkBehaviour.
+            // order is not dependency order, and not every dependent is a NetworkBehaviour (the body bridge, the
+            // gear switches).
             DestroyAll<CombatInteractionNetwork>(root);
             DestroyAll<LocalSpeechEmitter>(root);
             DestroyAll<HumanoidCombatController>(root);
             DestroyAll<HumanoidBodyStateBridge>(root);
+            DestroyAll<EvaGearAbilities>(root);
             DestroyAll<RagdollPart>(root);
             // Asserts its AttachedContainer (a NetworkBehaviour) in Awake, which still runs when disabled.
             DestroyAll<ContainerItemDisplay>(root);

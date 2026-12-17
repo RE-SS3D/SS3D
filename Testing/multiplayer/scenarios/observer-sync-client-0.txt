@@ -13,7 +13,7 @@ wait_seconds 3
 console hurt {ckey} Chest 30 0
 console door open
 console lights off
-console atmos heat 500
+console atmos heat 500 tile
 console playerlist
 wait_seconds 30
 disconnect

@@ -5,6 +5,7 @@ using SS3D.Data.Generated;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.IdAccess;
 using SS3D.Systems.IngameConsoleSystem;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -16,6 +17,7 @@ using SS3D.Systems.Engineering;
 using SS3D.Systems.Entities;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
+using SS3D.Utils;
 using UnityEngine;
 using UnityEngine.Serialization;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -23,6 +25,10 @@ using Random = UnityEngine.Random;
 
 namespace SS3D.UI.MachineInterface
 {
+    /// <summary>
+    /// A vending machine. Each viewer has their ID read before they can vend or take from the tray, and the ID needs
+    /// this machine's access; both are checked again on every purchase, against the ID presented then.
+    /// </summary>
     [RequireComponent(typeof(Selectable))]
     [RequireComponent(typeof(MachinePowerConsumer))]
     public sealed class VendingMachineController : MachineInterfaceBehaviour, IAmbientLoopState, IWiredVendor
@@ -50,13 +56,14 @@ namespace SS3D.UI.MachineInterface
 
         private readonly List<string> _actionLog = new();
 
-        private bool _idScanned;
+        /// <summary>Server: each viewer's ID read since they opened the screen; absent means not read.</summary>
+        private readonly Dictionary<NetworkConnection, VendingIdState> _idStates = new();
 
-        private bool _scanning;
+        private readonly Dictionary<NetworkConnection, Coroutine> _idScans = new();
+
+        private readonly List<NetworkConnection> _viewerScratch = new();
 
         private int _vendingProductIndex = -1;
-
-        private Coroutine _scanCoroutine;
 
         private Coroutine _vendCoroutine;
 
@@ -65,6 +72,10 @@ namespace SS3D.UI.MachineInterface
 
         [SerializeField]
         private VendingMachineProductStock[] _productsToDispense;
+
+        [SerializeField]
+        [Tooltip("AccessLevel bits the ID needs to buy here. None (0): any crew member's ID.")]
+        private ulong _requiredAccessBits;
 
         [SerializeField]
         private Transform _dispensingTransform;
@@ -87,10 +98,32 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.Vending;
 
+        public AccessMask RequiredAccess => new(_requiredAccessBits);
+
+        /// <summary>Server: units of one product still in the machine (not counting the tray).</summary>
+        public int StockOf(int productIndex) => _productsToDispense[productIndex].Stock;
+
+        /// <summary>Server: items vended and waiting to be taken.</summary>
+        public int TrayCount => _trayItems.Count;
+
         bool IWiredMachine.WiringPowered => IsPowered();
 
         /// <summary>Looked up on first use: the map spawns placed machines before their Awake has run.</summary>
         private MachineWiring Wiring => _wiring != null ? _wiring : _wiring = GetComponent<MachineWiring>();
+
+        /// <summary>The ID-check wire cut (or pulsed off) lets anyone buy (/tg/ WIRE_IDSCAN).</summary>
+        private bool ChecksId => Wiring == null || Wiring.IdScanEnabled;
+
+        /// <summary>Server: what <paramref name="viewer"/> may do here right now, as their screen shows it.</summary>
+        public VendingIdState ServerIdStateFor(NetworkConnection viewer)
+        {
+            if (!ChecksId)
+            {
+                return VendingIdState.CheckOff;
+            }
+
+            return viewer != null && _idStates.TryGetValue(viewer, out VendingIdState state) ? state : VendingIdState.Locked;
+        }
 
         /// <summary>An electrified vendor shocks whoever reaches for its buttons (/tg/ vending shock on interact).</summary>
         protected override bool ServerAllowOpen(InteractionEvent interactionEvent)
@@ -133,18 +166,20 @@ namespace SS3D.UI.MachineInterface
                     Random.insideUnitSphere * 8f);
             }
 
-            PushLog($"{stock.Product.NameString} flung from the slot");
+            PushLog($"{DisplayName(stock)} flung from the slot");
             RefreshAllViewers();
             return true;
         }
 
+        public override void OnStopServer()
+        {
+            ForgetAllIds();
+            base.OnStopServer();
+        }
+
         protected override void OnDestroyed()
         {
-            if (_scanCoroutine != null)
-            {
-                StopCoroutine(_scanCoroutine);
-                _scanCoroutine = null;
-            }
+            ForgetAllIds();
 
             if (_vendCoroutine != null)
             {
@@ -157,12 +192,34 @@ namespace SS3D.UI.MachineInterface
 
         protected override void SendOpenToViewer(NetworkConnection conn)
         {
-            TargetOpenInterface(conn, BuildSnapshot());
+            // Each opening starts locked: an ID read never outlives the screen it was read at.
+            ForgetId(conn);
+            TargetOpenInterface(conn, BuildSnapshot(conn));
         }
 
         protected override void SendRefreshToViewer(NetworkConnection conn)
         {
-            TargetRefreshInterface(conn, BuildSnapshot());
+            TargetRefreshInterface(conn, BuildSnapshot(conn));
+        }
+
+        /// <summary>A read ends with the screen it was made at, a scan still running included.</summary>
+        protected override void OnViewerRemoved(NetworkConnection conn) => ForgetId(conn);
+
+        /// <summary>Closes the screen for anyone who walked off or lost their body.</summary>
+        [Server]
+        protected override void OnInterfaceTick()
+        {
+            _viewerScratch.Clear();
+            _viewerScratch.AddRange(Viewers);
+            foreach (NetworkConnection conn in _viewerScratch)
+            {
+                if (!InReach(conn))
+                {
+                    ServerCloseForViewer(conn);
+                }
+            }
+
+            base.OnInterfaceTick();
         }
 
         protected override bool ApplyControl(byte controlId, bool value)
@@ -176,7 +233,7 @@ namespace SS3D.UI.MachineInterface
             {
                 case MachineInterfaceControlIds.Vending.SelectProduct:
                 {
-                    return TryVendToTray(value);
+                    return TryVendToTray(value, LastControlConnection);
                 }
 
                 case MachineInterfaceControlIds.Vending.TakeTrayItem:
@@ -186,7 +243,7 @@ namespace SS3D.UI.MachineInterface
 
                 case MachineInterfaceControlIds.Vending.ReadId:
                 {
-                    return TryReadId();
+                    return TryReadId(LastControlConnection);
                 }
 
                 default:
@@ -346,47 +403,139 @@ namespace SS3D.UI.MachineInterface
             DispatchClientRefresh(conn, snapshot);
         }
 
-        private bool TryReadId()
+        private bool TryReadId(NetworkConnection conn)
         {
-            if (_scanning)
+            if (conn == null || !ChecksId)
+            {
+                return false;
+            }
+
+            VendingIdState state = ServerIdStateFor(conn);
+            if (state == VendingIdState.Scanning)
             {
                 return true;
             }
 
-            if (_idScanned)
+            if (state == VendingIdState.Granted)
             {
-                _idScanned = false;
-                PushLog("Terminal locked — Medical access revoked");
+                _idStates.Remove(conn);
+                PushLog("Terminal locked");
                 RefreshAllViewers();
                 return true;
             }
 
-            _scanning = true;
+            _idStates[conn] = VendingIdState.Scanning;
             RefreshAllViewers();
-
-            if (_scanCoroutine != null)
-            {
-                StopCoroutine(_scanCoroutine);
-            }
-
-            _scanCoroutine = StartCoroutine(CompleteIdScan());
+            _idScans[conn] = StartCoroutine(CompleteIdScan(conn));
             return true;
         }
 
-        private IEnumerator CompleteIdScan()
+        private IEnumerator CompleteIdScan(NetworkConnection conn)
         {
             yield return new WaitForSeconds(IdScanDelaySeconds);
 
-            _scanCoroutine = null;
-            _scanning = false;
-            _idScanned = true;
-            PushLog("ID card read — Medical access confirmed");
+            _idScans.Remove(conn);
+            VendingIdState result = CheckPresentedId(conn);
+            _idStates[conn] = result;
+            if (result == VendingIdState.Granted)
+            {
+                PushLog("ID read — access granted");
+            }
+            else
+            {
+                Refuse(result);
+            }
+
             RefreshAllViewers();
         }
 
-        private bool TryVendToTray(int productIndex)
+        /// <summary>
+        /// The one access check (id-access.md §6) on the ID <paramref name="conn"/>'s body presents now. A machine open
+        /// to everyone still wants an ID bound to a crew record.
+        /// </summary>
+        private VendingIdState CheckPresentedId(NetworkConnection conn)
         {
-            if (!IsPowered() || productIndex < 0 || productIndex >= _productsToDispense.Length)
+            if (!MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory)
+                || !SubSystems.TryGet(out IdAccessSubSystem idAccess)
+                || !AccessCredentialResolver.TryResolveBoundRecord(inventory, out CrewRecordId recordId, out _)
+                || !idAccess.TryGetRecordView(recordId, out _))
+            {
+                return VendingIdState.NoCard;
+            }
+
+            return idAccess.CheckAccess(inventory, RequiredAccess, null).Passed ? VendingIdState.Granted : VendingIdState.Denied;
+        }
+
+        /// <summary>
+        /// Gate on every vend and take: the viewer has had an ID read, and the ID they present now still passes. A card
+        /// put away or revoked since the read locks their screen again.
+        /// </summary>
+        private bool Authorize(NetworkConnection conn)
+        {
+            if (!ChecksId)
+            {
+                return true;
+            }
+
+            if (ServerIdStateFor(conn) != VendingIdState.Granted)
+            {
+                return false;
+            }
+
+            VendingIdState now = CheckPresentedId(conn);
+            if (now == VendingIdState.Granted)
+            {
+                return true;
+            }
+
+            _idStates[conn] = now;
+            Refuse(now);
+            RefreshAllViewers();
+            return false;
+        }
+
+        private void Refuse(VendingIdState reason)
+        {
+            PushLog(reason == VendingIdState.NoCard ? "No ID card presented" : "Access denied");
+            ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, Position);
+        }
+
+        private void ForgetId(NetworkConnection conn)
+        {
+            if (_idScans.Remove(conn, out Coroutine scan) && scan != null)
+            {
+                StopCoroutine(scan);
+            }
+
+            _idStates.Remove(conn);
+        }
+
+        private void ForgetAllIds()
+        {
+            foreach (Coroutine scan in _idScans.Values)
+            {
+                if (scan != null)
+                {
+                    StopCoroutine(scan);
+                }
+            }
+
+            _idScans.Clear();
+            _idStates.Clear();
+        }
+
+        /// <summary>The viewer's body can still reach the machine with its selected hand.</summary>
+        private bool InReach(NetworkConnection conn)
+        {
+            return MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory)
+                && inventory.Hands != null
+                && inventory.Hands.SelectedHand != null
+                && inventory.Hands.SelectedHand.CanInteract(gameObject);
+        }
+
+        private bool TryVendToTray(int productIndex, NetworkConnection buyer)
+        {
+            if (!IsPowered() || productIndex < 0 || productIndex >= _productsToDispense.Length || !Authorize(buyer))
             {
                 return false;
             }
@@ -407,13 +556,6 @@ namespace SS3D.UI.MachineInterface
             if (productStock.Product == null || productStock.Stock <= 0)
             {
                 PlayOutOfStockSound();
-                return false;
-            }
-
-            // The ID-check wire cut (or pulsed off): restricted stock vends to anyone (/tg/ WIRE_IDSCAN).
-            bool idChecked = Wiring == null || Wiring.IdScanEnabled;
-            if (productStock.RequiresId && !_idScanned && idChecked)
-            {
                 return false;
             }
 
@@ -439,7 +581,7 @@ namespace SS3D.UI.MachineInterface
             VendingMachineProductStock productStock = _productsToDispense[productIndex];
             _powerConsumer.UseMachineOnce();
             productStock.Stock--;
-            string productName = productStock.Product.NameString;
+            string productName = DisplayName(productStock);
             _trayItems.Add(new TrayEntry(productIndex, productName));
             PlayVendSound();
             PushLog($"{productName} dispensed to tray");
@@ -448,7 +590,7 @@ namespace SS3D.UI.MachineInterface
 
         private bool TryTakeFromTray(int trayIndex, NetworkConnection taker)
         {
-            if (!IsPowered() || trayIndex < 0 || trayIndex >= _trayItems.Count)
+            if (!IsPowered() || trayIndex < 0 || trayIndex >= _trayItems.Count || !Authorize(taker))
             {
                 return false;
             }
@@ -501,7 +643,26 @@ namespace SS3D.UI.MachineInterface
                 && items.SpawnItemInContainer(prefab.GameObject, target.Container) != null;
         }
 
-        private VendingInterfaceSnapshot BuildSnapshot()
+        /// <summary>The item's own name, spaced out where only the prefab's is set ("SodaCanCola" → "Soda Can Cola").</summary>
+        private static string DisplayName(VendingMachineProductStock stock)
+        {
+            if (stock.Product == null)
+            {
+                return "Unknown";
+            }
+
+            return stock.Product.PrefabAsset != null
+                && CommandResolver.TryResolveItemAsset(stock.Product.PrefabAsset.Id, out Item prefab, out _)
+                ? prefab.Name.SpaceWords()
+                : stock.Product.NameString.SpaceWords();
+        }
+
+        private static string ItemId(VendingMachineProductStock stock)
+        {
+            return stock.Product != null && stock.Product.PrefabAsset != null ? stock.Product.PrefabAsset.Id : string.Empty;
+        }
+
+        private VendingInterfaceSnapshot BuildSnapshot(NetworkConnection viewer)
         {
             int inStockCount = 0;
             for (int i = 0; i < _productsToDispense.Length; i++)
@@ -520,10 +681,10 @@ namespace SS3D.UI.MachineInterface
                 Subtitle = MachineAreaLabel.ComposeForDevice(this, _deviceKind),
                 ModelLabel = _modelLabel,
                 ConnectionStatus = MachineStatusLine.Power(IsPowered()),
-                StockedReadout = $"{inStockCount} of {_productsToDispense.Length} items stocked",
+                StockedReadout = $"{inStockCount}/{_productsToDispense.Length}",
                 PowerOk = IsPowered(),
-                IdScanned = _idScanned,
-                Scanning = _scanning,
+                IdState = ServerIdStateFor(viewer),
+                RequiredAccess = _requiredAccessBits,
                 VendingProductIndex = _vendingProductIndex < 0
                     ? VendingInterfaceSnapshot.NoVendingProduct
                     : (byte)_vendingProductIndex,
@@ -537,9 +698,9 @@ namespace SS3D.UI.MachineInterface
                 VendingMachineProductStock stock = _productsToDispense[i];
                 SetProduct(ref snapshot, i, new VendingProductSnapshot
                 {
-                    Name = stock.Product != null ? stock.Product.NameString : "Unknown",
+                    Name = DisplayName(stock),
+                    ItemId = ItemId(stock),
                     Stock = stock.Stock,
-                    RequiresId = stock.RequiresId,
                 });
             }
 
@@ -549,6 +710,7 @@ namespace SS3D.UI.MachineInterface
                 SetTrayItem(ref snapshot, i, new VendingTrayItemSnapshot
                 {
                     Name = trayEntry.Name,
+                    ItemId = ItemId(_productsToDispense[trayEntry.ProductIndex]),
                 });
             }
 

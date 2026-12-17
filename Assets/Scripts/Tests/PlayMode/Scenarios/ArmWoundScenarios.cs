@@ -53,6 +53,8 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator DownedDummy_KeepsItsGun_WhenTheArmGoesSevere()
         {
+            // The blood it spills warms the room's air.
+            ChangesRoom = true;
             Entity dummy = SpawnDummy();
             yield return Undress(dummy);
             HumanHealthController health = dummy.GetComponentInChildren<HumanHealthController>();

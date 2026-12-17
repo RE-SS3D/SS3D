@@ -1,0 +1,303 @@
+/* The supermatter monitor, from the UI bible's approved card (#gameplay/reactor, gameplay/new.css n-sm-*). */
+
+.diegetic-device-shell--supermatter {
+    width: 880px;
+}
+
+.sm-title-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.sm-title-row #identity {
+    flex-shrink: 0;
+    margin-right: 16px;
+}
+
+.sm-title-row__status {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+/* Countdown banner */
+.sm-count {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border-width: 2px;
+    border-color: var(--ss3d-feedback-danger);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-feedback-danger-bg);
+}
+
+.sm-count__icon {
+    width: 34px;
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    color: var(--ss3d-feedback-danger);
+    margin-right: 12px;
+    padding: 0;
+}
+
+.sm-count__body {
+    flex-grow: 1;
+}
+
+.sm-count__title {
+    font-size: 16px;
+    color: var(--ss3d-feedback-danger);
+    padding: 0;
+}
+
+.sm-count__words {
+    font-size: 11px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+    margin-bottom: 4px;
+}
+
+/* No power */
+.sm-gate {
+    align-items: center;
+    padding: 48px 0;
+}
+
+.sm-gate__title {
+    font-size: 16px;
+    color: var(--ss3d-feedback-danger);
+    padding: 0;
+    margin-bottom: 6px;
+}
+
+.sm-gate__words {
+    font-size: 12px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+/* Columns */
+.sm-columns {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.sm-columns__main {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 14px;
+}
+
+.sm-columns__side {
+    width: 270px;
+    flex-shrink: 0;
+}
+
+/* Bars: painted track, clip, fill (no radius with overflow on one element). */
+.sm-bar {
+    height: 6px;
+    flex-shrink: 0;
+    background-color: var(--ss3d-diegetic-screen-bg);
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    border-radius: 3px;
+}
+
+.sm-bar__clip {
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+.sm-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-width: 0;
+}
+
+.sm-bar__limit {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--ss3d-text-primary);
+}
+
+/* Headline rows */
+.sm-metric {
+    flex-direction: column;
+    padding: 5px 8px 7px 8px;
+    margin-bottom: 4px;
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+}
+
+.sm-metric--open {
+    background-color: var(--ss3d-diegetic-panel-raised);
+}
+
+.sm-metric__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.sm-metric__name {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: 12px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+.sm-metric__sub {
+    font-size: 10px;
+    color: var(--ss3d-text-tertiary);
+    padding: 0;
+    margin-right: 8px;
+}
+
+.sm-metric__value {
+    min-width: 92px;
+    font-size: 13px;
+    -unity-text-align: middle-right;
+    padding: 0;
+}
+
+.sm-chevron {
+    width: 16px;
+    font-size: 9px;
+    -unity-text-align: middle-right;
+    color: var(--ss3d-text-tertiary);
+    padding: 0;
+}
+
+.sm-factors {
+    flex-direction: column;
+    margin-top: 6px;
+    padding: 4px 0 0 12px;
+    border-top-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+}
+
+.sm-factor {
+    flex-direction: row;
+    align-items: center;
+    min-height: 18px;
+}
+
+.sm-factor__name {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: 11px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+.sm-factor__value {
+    font-size: 11px;
+    padding: 0;
+}
+
+.sm-factor__value.tone-neutral {
+    color: var(--ss3d-text-primary);
+}
+
+/* Gas */
+.sm-mix {
+    margin-bottom: 8px;
+}
+
+.sm-gas {
+    flex-direction: column;
+    padding: 0 6px;
+    border-radius: var(--ss3d-radius-sm);
+}
+
+.sm-gas--open {
+    padding-bottom: 6px;
+    background-color: var(--ss3d-diegetic-panel-raised);
+}
+
+.sm-gas__head {
+    flex-direction: row;
+    align-items: center;
+    min-height: 26px;
+}
+
+.sm-gas__swatch {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    margin-right: 8px;
+}
+
+.sm-gas__symbol {
+    width: 44px;
+    font-size: 11px;
+    color: var(--ss3d-text-primary);
+    padding: 0;
+}
+
+.sm-gas__name {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: 11px;
+    color: var(--ss3d-text-secondary);
+    padding: 0;
+}
+
+.sm-gas__pct {
+    font-size: 11px;
+    color: var(--ss3d-text-primary);
+    padding: 0;
+}
+
+.sm-gas__words {
+    font-size: 11px;
+    color: var(--ss3d-text-secondary);
+    white-space: normal;
+    padding: 0;
+}
+
+.sm-gas__at {
+    font-size: 9px;
+    color: var(--ss3d-text-tertiary);
+    margin-top: 3px;
+    padding: 0;
+}
+
+.sm-gas-summary {
+    font-size: 10px;
+    color: var(--ss3d-text-tertiary);
+    margin-top: 8px;
+    padding: 0;
+}
+
+/* Solid bar fills by tone (the tone-bg classes are soft backgrounds, too pale for a bar). */
+.sm-fill--info {
+    background-color: var(--ss3d-feedback-info);
+}
+
+.sm-fill--success {
+    background-color: var(--ss3d-feedback-success);
+}
+
+.sm-fill--warning {
+    background-color: var(--ss3d-feedback-warning);
+}
+
+.sm-fill--danger {
+    background-color: var(--ss3d-feedback-danger);
+}
+
+.sm-fill--neutral {
+    background-color: var(--ss3d-text-tertiary);
+}

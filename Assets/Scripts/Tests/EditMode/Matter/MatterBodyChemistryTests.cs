@@ -232,7 +232,8 @@ namespace SS3D.Tests.EditMode.Matter
                 for (int i = 0; i < seconds; i++)
                 {
                     OrganSimulation.TickOrganFunction(Pools, _organs);
-                    Pools = HealthSimulation.TickPools(Pools, _zones, _organs);
+                    Pools = HealthSimulation.TickPools(Pools, _zones, _organs,
+                        toxinRecoveryStopped: BodyChemistry.StopsToxinRecovery(Blood, Registry));
                     BodyChemistry.Absorb(Stomach, Blood, HealthConstants.TickIntervalSeconds);
                     float liver = HealthSimulation.GetOrganFunction(_organs, OrganType.Liver, Pools.BloodVolumeRatio) / 100f;
                     Pools = BodyChemistry.Metabolise(Blood, Registry, liver, HealthConstants.TickIntervalSeconds, Pools);

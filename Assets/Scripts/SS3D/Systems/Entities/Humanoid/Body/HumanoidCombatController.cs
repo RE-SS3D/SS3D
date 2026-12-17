@@ -73,7 +73,10 @@ namespace SS3D.Systems.Entities.Humanoid
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
-            if (IsOwner)
+
+            // Not while switched off (a dead body its player is put into): no OnDisabled would follow to let the keys go, and
+            // they outlive the body. OnEnabled takes them when it comes back.
+            if (IsOwner && isActiveAndEnabled)
             {
                 SubscribeKeys();
             }

@@ -5,9 +5,11 @@ using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -198,7 +200,7 @@ namespace SS3D.Tests
             SubstanceContainer emptyContainer = emptyFuel.GetComponentInChildren<SubstanceContainer>(true);
             LiquidContainerDamageLink emptyLink = emptyFuel.GetComponent<LiquidContainerDamageLink>();
             LeakableLiquidContainer emptyLeak = emptyFuel.GetComponentInChildren<LeakableLiquidContainer>(true);
-            emptyContainer.Empty();
+            emptyContainer.Empty(MatterAccount.Admin);
 
             Atmos.ServerExposeHeat(emptyPos, 1000f);
             yield return Hold(0.2f);
@@ -259,7 +261,7 @@ namespace SS3D.Tests
 
             // 2. Taser (non-damaging) shooting a welding fuel puddle does NOT ignite it.
             Vector3 fuelPuddlePos = new(-1f, 0f, 1f);
-            Assert.IsTrue(Liquids.ServerPour(fuelPuddlePos, ReagentIds.WeldingFuel, 1.5f), "pour welding fuel puddle");
+            Assert.IsTrue(PourPuddle(fuelPuddlePos, ReagentIds.WeldingFuel), "pour welding fuel puddle");
             yield return Hold(0.25f);
 
             EmptyHands(Body);
@@ -291,7 +293,7 @@ namespace SS3D.Tests
 
             // 4. Damaging rifle shot into an oil puddle also ignites floor liquid fire (explicit SS3D /tg/ fuel_pool parity).
             Vector3 oilPuddlePos = new(1f, 0f, 1f);
-            Assert.IsTrue(Liquids.ServerPour(oilPuddlePos, ReagentIds.Oil, 1.5f), "pour oil puddle");
+            Assert.IsTrue(PourPuddle(oilPuddlePos, ReagentIds.Oil), "pour oil puddle");
             yield return Hold(0.25f);
 
             for (int shot = 0; shot < 3 && !FloorLiquidFlames.ServerIsInFire(oilPuddlePos); shot++)
@@ -323,7 +325,45 @@ namespace SS3D.Tests
                 "shooting a fuel tank directly still detonates it cleanly");
         }
 
+        // Guards: a full canister standing in hot air warms through the live atmos tick, strains, wears its casing until it bursts into its tile, and a burst canister lets go of its connector port (GasCanister, CanisterStress, CanisterDamageLink, CanisterPortFastener) · Not cheaper because: the stress rides the registered turf device, the damage bridge and the fastener's server-start hook on spawned prefabs
+        [UnityTest]
+        public IEnumerator FullCanister_InAHotRoom_StrainsThenBursts_AndABurstOneLeavesItsPort()
+        {
+            ChangesRoom = true;
+            MakeCritical(Body);
+            Vector3 at = new(1f, 0f, 1f);
+            Place("AtmosConnectorPort", at, Direction.North);
+            GasCanister canister = Place("CanisterNitrogen", at, Direction.North).GetComponent<GasCanister>();
+            CanisterPortFastener fastener = canister.GetComponent<CanisterPortFastener>();
+            yield return Hold(0.25f);
+            TileCoord tile = Tiles.QueryService.WorldToTile(at, Atmos.Simulation.MapId);
+            // Most of the way there already: the last stretch is the room's.
+            canister.Contents.Temperature = 642f;
+
+            bool strained = false;
+            float since = Time.time;
+            while (!canister.IsBurst)
+            {
+                Assert.Less(Time.time - since, 60f, $"it bursts ({canister.Contents.Temperature:F0} K, {canister.Contents.PressureKpa:F0} of {canister.ServerLimitKpa:F0} kPa)");
+                Atmos.LedgerSite.SetKelvinNow(tile, 1200f, MatterAccount.Admin);
+                if (canister.IsStraining && !strained)
+                {
+                    strained = true;
+                    Assert.IsTrue(fastener.ServerSetFastened(Tiles.CurrentMap, true), "it fastens to the port under it");
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(strained, "it strains before it bursts");
+            Assert.IsFalse(fastener.Fastened, "/tg/: a burst canister is off its port");
+            yield return WaitFor(() => canister.Contents.TotalMoles < 0.01f, "everything left goes into the room", 2f);
+        }
+
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        private static bool PourPuddle(Vector3 at, string reagentId) =>
+            Liquids.Moves.Pour(at, MatterSite.External(MatterAccount.Admin), SubstancesSubSystem.IndexOf(reagentId), 1.5f);
 
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {

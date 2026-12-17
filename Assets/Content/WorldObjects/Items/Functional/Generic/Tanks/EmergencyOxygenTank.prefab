@@ -47,8 +47,6 @@ GameObject:
   - component: {fileID: 2717170585512287581}
   - component: {fileID: 8767567404870203102}
   - component: {fileID: 2885876316184551953}
-  - component: {fileID: -4941992892754288966}
-  - component: {fileID: 137723762221124747}
   - component: {fileID: 1034747657592807112}
   - component: {fileID: -11363172995805795}
   - component: {fileID: 9182736450123456792}
@@ -322,40 +320,6 @@ MonoBehaviour:
   _restsUpright: 1
   _overrideIconRotation: 1
   _iconRotation: {x: 352.28, y: 24.62, z: 32.79}
---- !u!114 &-4941992892754288966
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _componentIndexCache: 2
-  _addedNetworkObject: {fileID: 8767567404870203102}
-  _networkObjectCache: {fileID: 8767567404870203102}
-  _initialMixture:
-  - ReagentId: oxygen
-    VolumeMl: 1000
-  _defaultVolumeMl: 1000
-  _poursByHand: 1
---- !u!114 &137723762221124747
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe0cfc84237a41ed880792eefddebdc1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 0}
-  _container: {fileID: -4941992892754288966}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -411,8 +375,8 @@ MonoBehaviour:
   _contents:
     OxygenMoles: 36
     PlasmaMoles: 0
+    Kelvin: 0
   _volume: 0.0866
-  _initialTemperatureK: 293.15
 --- !u!114 &3007660521356417662
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,6 +423,7 @@ MonoBehaviour:
   _maxIntegrity: 10
   _emissiveRenderers: []
   _sparksOnBreak: 0
+  _throwsHardware: 0
   _ownerDescribesDamage: 1
   _debrisKind: 0
 --- !u!114 &237190856489033759

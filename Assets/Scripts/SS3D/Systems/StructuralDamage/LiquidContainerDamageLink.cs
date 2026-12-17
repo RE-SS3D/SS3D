@@ -207,7 +207,7 @@ namespace SS3D.Systems.StructuralDamage
 
             // Drain contents once (zero duplication): splash a small conserved fraction onto the floor around the
             // blast while consuming the rest in the explosion.
-            _leak.ServerRupture(splashShare: LiquidLeakRules.BlastSplashFuelShare);
+            _leak.ServerRupture(splashShare: LiquidLeakRules.BlastSplashFuelShare, rest: MatterAccount.Fire);
 
             if (_device != null && !_device.IsBroken)
                 _device.ServerForceBreak();

@@ -1067,7 +1067,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             MapEditorSubcategory subcategory = _mapEditor.CurrentSubcategory;
 
-            if (MapEditorDeleteTargeting.ScopeOf(subcategory) == MapEditorDeleteScope.ItemUnderCursor)
+            if (MapEditorDeleteTargeting.TargetsItem(subcategory, _selectedObject))
             {
                 FindAndDeleteItem();
                 return;
@@ -1191,7 +1191,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (tileSystem == null || _mapEditor == null)
                 return;
 
-            if (MapEditorDeleteTargeting.ScopeOf(_mapEditor.CurrentSubcategory) == MapEditorDeleteScope.ItemUnderCursor)
+            if (MapEditorDeleteTargeting.TargetsItem(_mapEditor.CurrentSubcategory, _selectedObject))
             {
                 FindAndDeleteItem();
                 return;
@@ -1408,7 +1408,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private bool IsItemDeleteMode() =>
             _mapEditor != null
             && IsDeleting
-            && MapEditorDeleteTargeting.ScopeOf(_mapEditor.CurrentSubcategory) == MapEditorDeleteScope.ItemUnderCursor;
+            && MapEditorDeleteTargeting.TargetsItem(_mapEditor.CurrentSubcategory, _selectedObject);
 
         private void RefreshItemDeleteCursor()
         {

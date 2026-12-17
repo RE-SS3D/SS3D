@@ -14,6 +14,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
@@ -39,7 +40,8 @@ namespace SS3D.Systems.Inventory.Items
     [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Selectable))]
     [RequiredLayer("Items")]
-    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot, IDragTarget
+    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot, IDragTarget, IMatterStowable,
+        IFreeObject
     {
         [SerializeField]
 #if UNITY_EDITOR
@@ -183,6 +185,9 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>On this peer, the container the item is presented in now (parented, frozen, hidden as it keeps items).</summary>
         public AttachedContainer AppliedHolder => Placement.Applied;
+
+        /// <summary>In storage, not in a hand: an open container it is doesn't boil off (matter model Decision 71).</summary>
+        bool IMatterStowable.IsStowed => Container != null && Container.Type != ContainerType.Hand;
 
         /// <summary>On this peer, whether the item is in plain view: not stored out of sight, pending or in a pipe.</summary>
         public bool IsShown => Placement.Shown;

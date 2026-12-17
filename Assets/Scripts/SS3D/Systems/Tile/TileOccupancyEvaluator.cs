@@ -9,6 +9,14 @@ namespace SS3D.Systems.Tile
     {
         private const byte AllCardinalEdges = 0b1111;
 
+        // /tg/ rad_insulation (code/__DEFINES/radiation.dm, walls, windows, airlocks, girders).
+        public const float WallRadiationInsulation = 0.7f;
+        public const float ReinforcedWallRadiationInsulation = 0.6f;
+        public const float WindowRadiationInsulation = 0.9f;
+        public const float ReinforcedWindowRadiationInsulation = 0.8f;
+        public const float DoorRadiationInsulation = 0.7f;
+        public const float GirderRadiationInsulation = 0.9f;
+
         public static void Evaluate(TileMap map, ITileLocation[] locations, ref TileOccupancy occupancy)
         {
             EvaluateTurf(map, locations, ref occupancy);
@@ -49,6 +57,7 @@ namespace SS3D.Systems.Tile
             occupancy.BlocksVision = true;
             occupancy.BlockedEdges = AllCardinalEdges;
             occupancy.IsAirtight |= integrity != StructuralIntegrityStage.Cracked && integrity != StructuralIntegrityStage.Destroyed;
+            occupancy.RadiationAbsorption = 1f - occupancy.RadiationInsulation * DoorRadiationInsulation;
         }
 
         private static void EvaluateTurf(TileMap map, ITileLocation[] locations, ref TileOccupancy occupancy)
@@ -75,6 +84,8 @@ namespace SS3D.Systems.Tile
                         occupancy.BlocksVision = false;
                         occupancy.BlockedEdges = glazed ? ComputeWallBlockedEdges(placed, map) : (byte)0;
                         occupancy.IsAirtight = glazed && !leaks;
+                        occupancy.RadiationAbsorption = 1f - (!glazed ? GirderRadiationInsulation
+                            : IsReinforced(placed) ? ReinforcedWindowRadiationInsulation : WindowRadiationInsulation);
                     }
                     else if (placed.tileObjectSO != null && !placed.tileObjectSO.airtight)
                     {
@@ -84,6 +95,7 @@ namespace SS3D.Systems.Tile
                         occupancy.BlocksVision = placed.tileObjectSO.blocksVision;
                         occupancy.BlockedEdges = 0;
                         occupancy.IsAirtight = false;
+                        occupancy.RadiationAbsorption = 1f - GirderRadiationInsulation;
                     }
                     else
                     {
@@ -91,6 +103,8 @@ namespace SS3D.Systems.Tile
                         occupancy.BlocksVision = true;
                         occupancy.BlockedEdges = ComputeWallBlockedEdges(placed, map);
                         occupancy.IsAirtight = !leaks;
+                        occupancy.RadiationAbsorption = 1f - (IsReinforced(placed)
+                            ? ReinforcedWallRadiationInsulation : WallRadiationInsulation);
                     }
 
                     break;
@@ -102,14 +116,18 @@ namespace SS3D.Systems.Tile
                     occupancy.BlocksVision = !open;
                     occupancy.BlockedEdges = open ? (byte)0 : AllCardinalEdges;
                     occupancy.IsAirtight = !open && !leaks;
+                    occupancy.RadiationAbsorption = open ? 0f : 1f - DoorRadiationInsulation;
                     break;
             }
         }
 
         public static bool IsWindow(PlacedTileObject placed)
         {
-            return placed != null && IsWindowName(placed.NameString);
+            return placed != null && placed.tileObjectSO != null && placed.tileObjectSO.IsWindow;
         }
+
+        private static bool IsReinforced(PlacedTileObject placed) =>
+            placed != null && placed.tileObjectSO != null && placed.tileObjectSO.reinforced;
 
         public static bool IsWindowName(string nameString)
         {
@@ -121,27 +139,10 @@ namespace SS3D.Systems.Tile
             if (map == null || wall.Layer != TileLayer.Turf || wall.GenericType != TileObjectGenericType.Wall)
                 return AllCardinalEdges;
 
-            AdjacencyMap adjacencyMap = ResolveAdjacencyMap(wall, map);
-            byte blockedEdges = 0;
-            int edgeIndex = 0;
+            if (wall.Connector is not IEngineDrivenAdjacency engineDriven || engineDriven.ConnectionRule == null)
+                return AllCardinalEdges;
 
-            foreach (Direction direction in TileHelper.CardinalDirections())
-            {
-                if (!adjacencyMap.HasConnection(direction))
-                    blockedEdges |= (byte)(1 << edgeIndex);
-
-                edgeIndex++;
-            }
-
-            return blockedEdges;
-        }
-
-        private static AdjacencyMap ResolveAdjacencyMap(PlacedTileObject wall, TileMap map)
-        {
-            if (wall.Connector is IEngineDrivenAdjacency engineDriven && engineDriven.ConnectionRule != null)
-                return AdjacencyEngine.ComputeAdjacencyMap(wall, engineDriven.ConnectionRule, map);
-
-            return new AdjacencyMap();
+            return (byte)(AllCardinalEdges & ~AdjacencyEngine.CardinalConnections(wall, engineDriven.ConnectionRule, map));
         }
     }
 }

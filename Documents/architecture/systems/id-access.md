@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/IdAccess/
 > Entry points: IdAccessSubSystem, AccessCredentialResolver
 > Status: partial
-> Verified: e2f86cf20 — 2026-11-05
+> Verified: 7e404aaf1 — 2026-12-16
 
 # ID / access
 
@@ -31,13 +31,20 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 **Machine UI gate:** subclass `AccessGatedMachineInterfaceBehaviour`, set `ReadIdControlId` and `RequiredAccess`; sync `AccessGranted`, `AccessScanning`, `AccessDenied` in snapshots.
 
+**Per-viewer gate:** `VendingMachineController` keeps its own read for each viewer and checks again at each vend and take, instead of the shared scan session.
+
 **Department colour:** `DepartmentColors.Get(department)` (sRGB; the shipped defaults until the asset loads). Subscribe to `DepartmentColors.Changed` to redraw when a colour is edited. The lobby's `LobbyTokens.uss` `--dept-*` tokens hold the same values by hand, since USS can't read the asset.
 
 **Dev testing:** use in-game console commands or `IdAccessDevSettings.AllowConsoleAccessEditing` to bypass Change ID on the ID console.
 
+## Pitfalls
+
+- **An empty required mask passes with no card at all:** `CheckAccess` with `AccessMask.None` succeeds for a bare body. A consumer that wants any crew ID must resolve the bound record first (`AccessCredentialResolver.TryResolveBoundRecord`, then `TryGetRecordView`), as the vendor does.
+
 ## Tests
 
 - EditMode: `Assets/Scripts/Tests/EditMode/IdAccessTests/`.
+- PlayMode `VendingScenarios` (`scenarios:Access`): the SecTech refuses an Engineering card and a revoked one.
 - `Testing/ui/validate.sh --steps compile,scenarios:Access` (`AccessScenarios`): the test room's Security door refuses a body with no ID and one with an unprivileged ID, by click and by proximity, and opens once `accessgrant Security` updates the card's record.
 
 ## Depends on / Used by

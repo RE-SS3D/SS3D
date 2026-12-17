@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Atmospherics.Pipes
@@ -5,11 +6,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// <summary>
     /// One connected gas pipe network with a well-mixed mole pool (design §6).
     /// </summary>
+    [MatterReservoir]
     public sealed class GasPipeNetworkRecord
     {
         public GasPipeNetworkId Id { get; }
         public HashSet<GasPipeSegmentKey> Segments { get; }
+
+        /// <summary>The segments that trade heat with their tile (<see cref="HeatExchangePipe"/>); rebuilt with the network.</summary>
+        public List<GasPipeSegmentKey> HeatExchangeSegments { get; } = new();
+        [SingleWriter("SS3D.Systems.Atmospherics.Pipes.GasPipeNetworkRegistry", "SS3D.Systems.Atmospherics.Pipes.PipeReservoirs", "SS3D.Systems.Atmospherics.Pipes.AtmosPipeSimulation")]
         public float[] Moles { get; }
+        [SingleWriter("SS3D.Systems.Atmospherics.Pipes.GasPipeNetworkRegistry", "SS3D.Systems.Atmospherics.Pipes.PipeReservoirs", "SS3D.Systems.Atmospherics.Pipes.AtmosPipeSimulation")]
         public float Temperature { get; set; }
         public float Volume { get; set; }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -77,13 +78,16 @@ namespace SS3D.Systems.Firefighting
         public static float Cooled(float temperature) =>
             temperature <= CoolestAir ? temperature : Mathf.Max(CoolestAir, temperature * HeatLeft);
 
-        /// <summary>Server: cools the cell at <paramref name="coord"/>. The fuel stays, so a tile left hot enough catches again.</summary>
-        public static void Cool(AtmosSimulation simulation, TileCoord coord)
+        /// <summary>
+        /// Server: cools the cell at <paramref name="coord"/>, its heat going to the structure through the ledger (Decision 67).
+        /// The fuel stays, so a tile left hot enough catches again.
+        /// </summary>
+        public static void Cool(AtmosLedgerSite cells, TileCoord coord)
         {
-            if (simulation == null || !simulation.TryGetCellTemperature(coord, out float temperature) || temperature <= CoolestAir)
+            if (cells?.Simulation == null || !cells.Simulation.TryGetCellTemperature(coord, out float temperature) || temperature <= CoolestAir)
                 return;
 
-            simulation.SetTemperature(coord, Cooled(temperature));
+            cells.SetKelvinNow(coord, Cooled(temperature), MatterAccount.Structure);
         }
     }
 }

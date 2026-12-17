@@ -64,6 +64,11 @@ namespace SS3D.Systems.Health.Interactions
             }
 
             health.ApplyAntitoxin();
+            if (health.TryGetComponent(out BodyRadiation radiation))
+            {
+                radiation.ServerApplyAntitoxin();
+            }
+
             return false;
         }
     }

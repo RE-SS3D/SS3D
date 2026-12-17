@@ -286,7 +286,14 @@ namespace SS3D.UI.MachineInterface
                 && pump.AccessGranted)
             {
                 int step = (int)MathF.Round(delta * 100f);
-                if (pump.Regulation == PumpRegulation.Volume)
+                if (pump.Regulation == PumpRegulation.Temperature)
+                {
+                    pump.TargetOutletPressureKpa = (int)Math.Clamp(
+                        pump.TargetOutletPressureKpa + (step / 10),
+                        AtmosThermomachine.MinTargetTemperature,
+                        AtmosThermomachine.MaxTargetTemperature);
+                }
+                else if (pump.Regulation == PumpRegulation.Volume)
                 {
                     pump.TargetLitresPerSecond = Math.Clamp(
                         pump.TargetLitresPerSecond + step,

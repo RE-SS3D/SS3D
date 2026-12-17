@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using SS3D.Data.AssetDatabases;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -51,8 +52,14 @@ namespace SS3D.Systems.Tile
         [Tooltip("Reinforced walls and windows: repairable, never deconstructed or built (construction.md §9, D10).")]
         public bool reinforced;
 
+        [Tooltip("No wall, window or door may be built on this furniture's tile, e.g. the supermatter crystal (electricity.md §2).")]
+        public bool blocksWalls;
+
         [Tooltip("Sound and debris material when this differs from what genericType and specificType imply, e.g. a window typed as a steel wall.")]
         public StructuralMaterialOverride impactMaterial;
+
+        [Tooltip("A machine: working, hitting or breaking it throws bolts, nuts, gears and springs as well as sheet scraps. Leave off for plain steel (walls, tables, lockers, chairs, tanks). Doors count without it (StructuralMaterials.HasMechanism).")]
+        public bool hasMechanism;
 
         [Tooltip("What a floor sounds like underfoot (Turf and Plenum layers). Set it on the floor asset; FootstepSounds picks the clips.")]
         public FootstepSurface footstepSurface;
@@ -100,6 +107,28 @@ namespace SS3D.Systems.Tile
                 }
             }
             return gridOffsetList;
+        }
+
+        // Reading a Unity object's name builds a new string each time, and every look at a wall's tile asks this.
+        [System.NonSerialized]
+        private ObjectAssetReference _windowKnownFor;
+
+        [System.NonSerialized]
+        private bool _isWindow;
+
+        /// <summary>A window or its frame, by its name (<see cref="TileOccupancyEvaluator.IsWindowName"/>).</summary>
+        public bool IsWindow
+        {
+            get
+            {
+                if (_windowKnownFor is null || !ReferenceEquals(_windowKnownFor, PrefabAsset))
+                {
+                    _isWindow = TileOccupancyEvaluator.IsWindowName(NameString);
+                    _windowKnownFor = PrefabAsset;
+                }
+
+                return _isWindow;
+            }
         }
     }
 }

@@ -188,6 +188,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
                 SerializedObject casing = new(FireSafetySetup.Ensure<BreakableDevice>(root));
                 casing.FindProperty("_maxIntegrity").floatValue = CabinetMaxIntegrity;
                 casing.FindProperty("_sparksOnBreak").boolValue = false;
+                casing.FindProperty("_throwsHardware").boolValue = false;
                 casing.ApplyModifiedPropertiesWithoutUndo();
             });
             FireSafetySetup.RegisterTile("WallMounts/FireExtinguisherCabinet", CabinetPrefab, tile => tile.layer = TileLayer.WallMountHigh);

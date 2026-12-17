@@ -25,7 +25,8 @@ namespace SS3D.Tests.EditMode.Matter
             ("plasma", 78f, 22.4f, 400f, 100f, 350f),
             ("water", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("blood", 18f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
-            ("welding_fuel", 200f, 1f, 520f, 230f, 330f),
+            // Phase 4 (owner, 2026-12-15): 250 mL a mole, a fuel's density; #1786's 1 made a litre 1,000 mol and 27 times water's heat.
+            ("welding_fuel", 200f, 250f, 520f, 230f, 330f),
             ("space_cola", 20f, 18f, 373.15f, 273.15f, float.PositiveInfinity),
             ("precursor_a", 30f, 20f, 400f, 250f, float.PositiveInfinity),
             ("precursor_b", 30f, 20f, 400f, 250f, float.PositiveInfinity),

@@ -1,7 +1,7 @@
 fileFormatVersion: 2
 guid: 2a30be4c78c286b4e89636ae631df4d0
 ModelImporter:
-  serializedVersion: 24300
+  serializedVersion: 24200
   internalIDToNameTable:
   - first:
       74: 2116230413520390826
@@ -98,22 +98,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Palette05 Emission
     second: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Pump Status Emission
-    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: PumpVolume Status Emission
-    second: {fileID: 2100000, guid: ddefe71421330d36ca284fb8759f477f, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
-    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0

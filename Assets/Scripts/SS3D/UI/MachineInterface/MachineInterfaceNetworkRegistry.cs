@@ -57,6 +57,9 @@ namespace SS3D.UI.MachineInterface
             Register<WirePanelSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 WirePanelSnapshotMapper.ToViewModel);
+            Register<SupermatterMonitorSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                SupermatterMonitorSnapshotMapper.ToViewModel);
         }
 
         public static void DispatchOpen<TSnapshot>(

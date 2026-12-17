@@ -45,6 +45,23 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void ChunkPatchBuilder_SendsACellsVapour_OutsideTheComposition()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
+
+            var coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
+            var builder = new AtmosChunkPatchBuilder();
+            Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
+            Color32 before = builder.Build(simulation, chunkIndex, Vector2Int.zero).Composition[LocalIndex(coord)];
+            simulation.DebugAddMoles(coord, AtmosConstants.WaterVapour, 2f);
+            AtmosChunkPatch patch = builder.Build(simulation, chunkIndex, Vector2Int.zero);
+
+            Assert.AreEqual(20, patch.Vapour[LocalIndex(coord)], "2 mol in 0.1 mol steps");
+            Assert.AreEqual(before, patch.Composition[LocalIndex(coord)], "the core four's shares");
+        }
+
+        [Test]
         public void ChunkPatchBuilder_FireMatchesSimulationBurnIntensity()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

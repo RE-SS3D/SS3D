@@ -61,7 +61,16 @@ namespace SS3D.Systems.Electricity
         public FixtureVisual Visual => _fixtureVisual.Value;
 
         /// <summary>Server: the fixture's own battery, under the APC's cell.</summary>
-        public FixtureEmergencyCell EmergencyCell => _cell ??= new FixtureEmergencyCell(_cellRunSeconds, _cellRechargeSeconds);
+        public FixtureEmergencyCell EmergencyCell
+        {
+            get
+            {
+                SettleCell();
+                return Cell;
+            }
+        }
+
+        private FixtureEmergencyCell Cell => _cell ??= new FixtureEmergencyCell(_cellRunSeconds, _cellRechargeSeconds);
 
         /// <summary>
         /// Server: the APC would light it, whatever the bulb (/tg/ <c>has_power()</c>, which a broken light's sparks
@@ -90,8 +99,11 @@ namespace SS3D.Systems.Electricity
         private bool _hasArea;
         private bool _areaLightingSubscribed;
         private bool _lightProfilesSubscribed;
-        private bool _electricityTickSubscribed;
         private bool _baselineCached;
+
+        /// <summary>What the lights were last set to, and for which room; null before the first time.</summary>
+        private FixtureVisual? _shownVisual;
+        private AreaId _shownArea;
 
         protected override void OnAwake()
         {
@@ -153,7 +165,7 @@ namespace SS3D.Systems.Electricity
             }
 
             // SubSystems may register after OnStartServer.
-            if (!_areaLightingSubscribed || !_electricityTickSubscribed)
+            if (!_areaLightingSubscribed)
             {
                 SubscribeServerDrivers();
             }
@@ -229,14 +241,12 @@ namespace SS3D.Systems.Electricity
             }
 
             TrySubscribeAreaLighting();
-            TrySubscribeElectricityTick();
             TrySubscribeLightProfiles();
         }
 
         private void UnsubscribeServerDrivers()
         {
             UnsubscribeAreaLighting();
-            UnsubscribeElectricityTick();
         }
 
         private void CacheAreaId()
@@ -270,6 +280,8 @@ namespace SS3D.Systems.Electricity
             }
 
             areaSubSystem.OnAreaLightingStateChanged += HandleAreaLightingStateChanged;
+            areaSubSystem.OnAreaLightingSwitchChanged += HandleAreaLightingSwitchChanged;
+            AreaCrisis.Changed += ServerRefreshIn;
             _areaLightingSubscribed = true;
             CacheAreaId();
         }
@@ -307,19 +319,22 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
-            // Membership may have changed (repaint, reflood): find the room again, then re-apply colour only.
+            // Membership may have changed (repaint, reflood): find the room again. On the server that can change whether it
+            // is lit; a client re-applies the colour only.
             CacheAreaId();
-            ApplyFixtureVisual(_fixtureVisual.Value);
+            RefreshVisuals();
         }
 
         private void UnsubscribeAreaLighting()
         {
+            AreaCrisis.Changed -= ServerRefreshIn;
             if (!_areaLightingSubscribed || !SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
                 return;
             }
 
             areaSubSystem.OnAreaLightingStateChanged -= HandleAreaLightingStateChanged;
+            areaSubSystem.OnAreaLightingSwitchChanged -= HandleAreaLightingSwitchChanged;
             _areaLightingSubscribed = false;
         }
 
@@ -331,7 +346,12 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        private void HandleAreaLightingStateChanged(AreaId areaId, AreaLightingState state)
+        private void HandleAreaLightingStateChanged(AreaId areaId, AreaLightingState state) => ServerRefreshIn(areaId);
+
+        // Off at the wall, its own cell must not take over: a dark room's state doesn't change with the switch.
+        private void HandleAreaLightingSwitchChanged(AreaId areaId, bool on) => ServerRefreshIn(areaId);
+
+        private void ServerRefreshIn(AreaId areaId)
         {
             if (!IsServerInitialized)
             {
@@ -349,58 +369,52 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        private void TrySubscribeElectricityTick()
+        /// <summary>Server, each electricity tick while <see cref="IsOnEmergencyCell"/>: goes dark once its cell is flat.</summary>
+        internal void ServerRunOnCell()
         {
-            if (_electricityTickSubscribed || !SubSystems.TryGet(out ElectricitySubSystem electricitySubSystem))
+            SettleCell();
+            if (!Cell.CanLight)
             {
-                return;
+                RefreshVisuals();
             }
-
-            electricitySubSystem.OnTick += HandleElectricityTick;
-            _electricityTickSubscribed = true;
         }
 
-        private void UnsubscribeElectricityTick()
+        /// <summary>
+        /// Server: works the light out again without being told of a change (<see cref="LightFixtureTicker"/>). True when it
+        /// was out of date, so something changed it and didn't say.
+        /// </summary>
+        internal bool ServerRecheck()
         {
-            if (!_electricityTickSubscribed || !SubSystems.TryGet(out ElectricitySubSystem electricitySubSystem))
+            bool wasOnCell = _onCell;
+            FixtureVisual next = ServerSyncFixtureVisual();
+            if (_shownVisual == next && _shownArea == _areaId && _onCell == wasOnCell)
             {
-                return;
+                return false;
             }
 
-            electricitySubSystem.OnTick -= HandleElectricityTick;
-            _electricityTickSubscribed = false;
+            ApplyFixtureVisual(next);
+            return true;
         }
 
-        private void HandleElectricityTick()
+        // Books the time since the last call to the cell, by what lit the fixture over it: mains fill it, running on it drains
+        // it. Called before anything changes what lights it, and before the cell is read.
+        private void SettleCell()
         {
             if (!IsServerInitialized)
             {
                 return;
             }
 
-            if (!_hasArea)
-            {
-                CacheAreaId();
-            }
-
-            UpdateEmergencyCell();
-            RefreshVisuals();
-        }
-
-        /// <summary>Server, each electricity tick: charge the cell on mains, drain it while it carries the light.</summary>
-        private void UpdateEmergencyCell()
-        {
             float now = Time.time;
             float seconds = _lastCellTime < 0f ? 0f : now - _lastCellTime;
             _lastCellTime = now;
-
             if (_onCell)
             {
-                EmergencyCell.Drain(seconds);
+                Cell.Drain(seconds);
             }
             else if (_fixtureVisual.Value == FixtureVisual.Normal || _dimmedForCrisis)
             {
-                EmergencyCell.OnMains(seconds);
+                Cell.OnMains(seconds);
             }
         }
 
@@ -425,13 +439,19 @@ namespace SS3D.Systems.Electricity
                 return;
             }
 
+            ApplyFixtureVisual(ServerSyncFixtureVisual());
+        }
+
+        private FixtureVisual ServerSyncFixtureVisual()
+        {
+            SettleCell();
             FixtureVisual next = ComputeFixtureVisual();
             if (_fixtureVisual.Value != next)
             {
                 _fixtureVisual.Value = next;
             }
 
-            ApplyFixtureVisual(next);
+            return next;
         }
 
         private void SyncFixtureVisual(FixtureVisual _, FixtureVisual next, bool asServer)
@@ -468,13 +488,15 @@ namespace SS3D.Systems.Electricity
             // The APC can't light it (cell flat, lighting shed or switched off at the APC, APC broken or gone):
             // the fixture's own cell takes over until it runs down. The wall switch is a choice, not a power cut.
             _onCell = _fixtureCapability == LightFixtureCapability.EmergencyCapable
-                && EmergencyCell.CanLight
+                && Cell.CanLight
                 && !IsSwitchedOffAtWall();
             return _onCell ? FixtureVisual.Emergency : FixtureVisual.Off;
         }
 
         private void ApplyFixtureVisual(FixtureVisual visual)
         {
+            _shownVisual = visual;
+            _shownArea = _areaId;
             switch (visual)
             {
                 case FixtureVisual.Normal:

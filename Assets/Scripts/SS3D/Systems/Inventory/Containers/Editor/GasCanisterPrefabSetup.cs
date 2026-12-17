@@ -40,6 +40,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         private const string OpenIcon = "Assets/Art/Graphics/UI/Interactions/InteractionIcons/ValveOpen.png";
         private const string ClosedIcon = "Assets/Art/Graphics/UI/Interactions/InteractionIcons/ValveClose.png";
         private const string SoundFolder = "Assets/Art/Sound/World/Atmospherics/SS14/";
+        private const string StrainSoundFolder = "Assets/Art/Sound/World/Atmospherics/TG/";
         private const string NozzleName = "ValveNozzle";
 
         /// <summary>/tg/: a canister bursts on about the twelfth rifle round (owner call, 2026-12-08).</summary>
@@ -101,6 +102,7 @@ namespace SS3D.Systems.Atmospherics.Editor
         {
             ImportedItemPrefab.RegisterSound(SoundFolder + "GasHiss.ogg");
             ImportedItemPrefab.RegisterSound(SoundFolder + "CanisterBurst.ogg");
+            RegisterStrainSounds();
             AudioImporter hiss = (AudioImporter)AssetImporter.GetAtPath(SoundFolder + "GasHiss.ogg");
             hiss.loadInBackground = true;
             hiss.SaveAndReimport();
@@ -132,6 +134,16 @@ namespace SS3D.Systems.Atmospherics.Editor
             EditorUtility.SetDirty(catalog);
             DB.SaveAssets();
             Debug.Log($"[GasCanisterPrefabSetup] Built {Variants.Length} canisters and tanks.");
+        }
+
+        /// <summary>The groans and pops of a casing over its limit (<see cref="CanisterAudioTrackIds"/>).</summary>
+        public static void RegisterStrainSounds()
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                ImportedItemPrefab.RegisterSound($"{StrainSoundFolder}CasingGroan{i}.ogg");
+                ImportedItemPrefab.RegisterSound($"{StrainSoundFolder}CasingPop{i}.ogg");
+            }
         }
 
         private static string Build(Variant variant, out string examinePath)
@@ -174,6 +186,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 device.FindProperty("_ownerDescribesDamage").boolValue = true;
                 // /tg/ canister_break() doesn't spark; a plasma canister shot open would light itself.
                 device.FindProperty("_sparksOnBreak").boolValue = false;
+                device.FindProperty("_throwsHardware").boolValue = false;
                 SerializedProperty emissive = device.FindProperty("_emissiveRenderers");
                 emissive.arraySize = 1;
                 emissive.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
@@ -183,7 +196,7 @@ namespace SS3D.Systems.Atmospherics.Editor
                 var canister = new SerializedObject(root.AddComponent<GasCanister>());
                 canister.FindProperty("_volume").floatValue = variant.Large ? AtmosConstants.CellVolume : 2f;
                 canister.FindProperty("_fillPressureKpa").floatValue = variant.Large
-                    ? 46000f * 0.5f // /tg/ tank max_pressure × fill_to_pressure's 0.5 safety margin
+                    ? CanisterStress.TankLimitKpa * 0.5f // /tg/ tank max_pressure × fill_to_pressure's 0.5 safety margin
                     : CanisterRelease.AtmosphereKpa * 45f; // /tg/ 90 atm × filled 0.5
                 SerializedProperty shares = canister.FindProperty("_fillShares");
                 shares.arraySize = AtmosConstants.DefaultGasCount;
@@ -192,6 +205,8 @@ namespace SS3D.Systems.Atmospherics.Editor
                 canister.FindProperty("_leakRate").floatValue = variant.Large ? CanisterRelease.TankLeakRate : CanisterRelease.CanisterLeakRate;
                 canister.FindProperty("_failureIntegrity").floatValue =
                     variant.Large ? CanisterRelease.TankFailureIntegrity : CanisterRelease.CanisterFailureIntegrity;
+                canister.FindProperty("_pressureLimitKpa").floatValue =
+                    variant.Large ? CanisterStress.TankLimitKpa : CanisterStress.CanisterLimitKpa;
                 canister.FindProperty("_valveNozzle").objectReferenceValue = nozzle;
                 canister.FindProperty("_valveOpenIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(OpenIcon);
                 canister.FindProperty("_valveClosedIcon").objectReferenceValue = DB.LoadAssetAtPath<Sprite>(ClosedIcon);
@@ -210,7 +225,11 @@ namespace SS3D.Systems.Atmospherics.Editor
 
                 // /tg/ canisters start unanchored; the large tanks are stationary.
                 if (!variant.Large)
+                {
                     FurnitureDragPrefabSetup.Apply(root);
+                    // A wrench fastens it to a connector port under it (atmospherics.md §6).
+                    root.AddComponent<SS3D.Systems.Furniture.CanisterPortFastener>();
+                }
 
                 var placed = new SerializedObject(root.GetComponent<PlacedTileObject>());
                 placed.FindProperty("_asset").objectReferenceValue = null;

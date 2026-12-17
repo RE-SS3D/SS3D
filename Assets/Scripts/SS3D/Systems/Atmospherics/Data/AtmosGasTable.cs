@@ -5,15 +5,15 @@ namespace SS3D.Systems.Atmospherics
 {
     /// <summary>
     /// Atmos's per-gas arrays, read from the reagents with a gas form (2026-12_matter-model.md Decision 5): a gas's slot is its
-    /// gas index in the <see cref="ReagentRegistry"/>. The core four keep the slots <see cref="AtmosConstants"/> names, so
+    /// gas index in the <see cref="ReagentRegistry"/>. The core five keep the slots <see cref="AtmosConstants"/> names, so
     /// the registry lists them first, in that order.
     /// </summary>
     public static class AtmosGasTable
     {
-        /// <summary>The reagent ids of <see cref="AtmosConstants.Oxygen"/> to <see cref="AtmosConstants.Plasma"/>, by slot.</summary>
-        public static readonly string[] CoreReagentIds = { "oxygen", "nitrogen", "carbon_dioxide", "plasma" };
+        /// <summary>The reagent ids of <see cref="AtmosConstants.Oxygen"/> to <see cref="AtmosConstants.WaterVapour"/>, by slot.</summary>
+        public static readonly string[] CoreReagentIds = { "oxygen", "nitrogen", "carbon_dioxide", "plasma", "water" };
 
-        /// <summary>The slots the simulation iterates: every gas, and at least the core four.</summary>
+        /// <summary>The slots the simulation iterates: every gas, and at least the core five.</summary>
         public static int SlotCount(ReagentRegistry registry) =>
             Mathf.Clamp(Mathf.Max(GasDefaults.CoreGasCount, registry.Gases.Count), 1, AtmosConstants.MaxGasTypes);
 
@@ -63,6 +63,19 @@ namespace SS3D.Systems.Atmospherics
             }
 
             return toxic;
+        }
+
+        /// <summary>A bit per slot of a gas that turns back into its liquid (Decision 74).</summary>
+        public static ulong CondensingGases(ReagentRegistry registry)
+        {
+            ulong condenses = 0UL;
+            for (int slot = 0; slot < registry.Gases.Count; slot++)
+            {
+                if (registry.Gases[slot].GasForm.Condenses)
+                    condenses |= 1UL << slot;
+            }
+
+            return condenses;
         }
 
         /// <summary>A gas's short name on panels and views, or null for an empty slot.</summary>

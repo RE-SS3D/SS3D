@@ -81,6 +81,24 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(away.CanBuild, string.Join(", ", away.Failures));
         }
 
+        // The supply crate takes the upper furniture slot so it can stand on a cargo pad; it never goes into a locker.
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        public void Preview_CrateOverFurniture_OnlyGoesOverSomethingFlat(bool solidUnder, bool allowed)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, CellA);
+            TileObjectSo under = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureBase, "Under");
+            under.blocksWalkers = solidUnder;
+            Assert.IsTrue(context.Construction.TryPlaceTile(under, CellA, Direction.North, replaceExisting: false).Success);
+            TileObjectSo crate = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureTop, "Crate");
+            crate.blocksWalkers = true;
+
+            PreviewResult preview = context.Construction.TryPreviewTile(crate, CellA, Direction.North, replaceExisting: false);
+
+            Assert.AreEqual(allowed, preview.CanBuild, string.Join(", ", preview.Failures));
+        }
+
         // Playtest bug "Noclipping doors": a door or wall built on the builder's own tile spawned its
         // colliders on the body, which got pushed into the next wall and could walk out anywhere.
         [TestCase(TileObjectGenericType.Wall)]
@@ -97,6 +115,26 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsFalse(preview.CanBuild);
             CollectionAssert.Contains(preview.Failures, BuildFailReason.BodyInTheWay);
+        }
+
+        // The supermatter crystal: /tg/ melts it on a closed turf; here nothing closed builds on it (electricity.md §2).
+        [TestCase(TileObjectGenericType.Wall, false)]
+        [TestCase(TileObjectGenericType.Door, false)]
+        [TestCase(TileObjectGenericType.Floor, true)]
+        public void Evaluate_OnFurnitureThatBlocksWalls_RefusesWallsAndDoorsOnly(TileObjectGenericType type, bool allowed)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            ITileLocation[] locations = CreateEmptyLocations();
+            SetPlaced(locations, TileLayer.Plenum, "Plenum");
+            SetPlaced(locations, TileLayer.FurnitureBase, "Crystal");
+            ((SingleTileLocation)locations[(int)TileLayer.FurnitureBase]).PlacedObject.tileObjectSO.blocksWalls = true;
+
+            TileObjectSo turf = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "SolidOnCrystal");
+            turf.genericType = type;
+            BuildFailReason[] failures = BuildChecker.Evaluate(
+                locations, turf, Direction.North, Vector3.zero, new PlacedTileObject[8], replaceExisting: false, context.Map);
+
+            Assert.AreEqual(!allowed, System.Array.IndexOf(failures, BuildFailReason.TileBlocksWalls) >= 0, string.Join(", ", failures));
         }
 
         [Test]

@@ -13,7 +13,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private const float VisibleProfile = 0.001f;
         private const float DistortionTemperature = 294.15f;
 
-        public static bool IsCalm(float[] temperature, Color32[] composition, float[] fire, GasVisualProfileBuilder.GpuSet profiles)
+        public static bool IsCalm(float[] temperature, Color32[] composition, byte[] vapour, float[] fire, GasVisualProfileBuilder.GpuSet profiles)
         {
             if (profiles.Scatter == null || profiles.Emission == null || profiles.Misc == null) return false;
 
@@ -21,6 +21,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             {
                 if (fire[i] > VisibleFire || temperature[i] >= DistortionTemperature) return false;
                 Color32 gas = composition[i];
+                if (vapour != null && vapour[i] >= AtmosCellVisualEncoding.VapourHazeByte) return false;
                 if (IsVisible(gas.r, 0, profiles) || IsVisible(gas.g, 1, profiles) || IsVisible(gas.b, 2, profiles) || IsVisible(gas.a, 3, profiles)) return false;
             }
 

@@ -21,8 +21,8 @@ using UnityEngine.Rendering;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// The crate an approved order arrives in (cargo.md §5): an <see cref="Item"/> too heavy to lift, dragged
-    /// where it is wanted, that holds the pack's contents in its storage. Its pack picks its style (one of Eiko's
+    /// The crate an approved order arrives in (cargo.md §5): furniture, solid to walk into and never picked up,
+    /// dragged where it is wanted, that holds the pack's contents in its storage. Its pack picks its style (one of Eiko's
     /// crate models) and whether it ships ID-locked. It starts closed, and its storage is shut while it is:
     /// <list type="bullet">
     /// <item>an ordinary crate's lid comes off by hand;</item>

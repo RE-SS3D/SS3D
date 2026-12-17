@@ -51,7 +51,7 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipe), out GasPipeNetworkId networkId, out _));
 
             var observer = new AtmosPipeObserver(context.Map, registry);
-            var pipeSimulation = new AtmosPipeSimulation(registry, turf, null, AtmosConstants.DefaultGasCount, observer);
+            var pipeSimulation = new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, observer);
 
             ScrubberController scrubber = CreateScrubberAt(new Vector2Int(5, 5));
             // Only toxins filter enabled.
@@ -93,8 +93,7 @@ namespace EditorTests.Atmospherics
             // CO₂ marked toxic here and plasma not, so only the flag decides.
             var pipeSimulation = new AtmosPipeSimulation(
                 registry,
-                turf,
-                null,
+                AtmosTestFixtures.Ledgered(turf),
                 AtmosConstants.DefaultGasCount,
                 observer,
                 1UL << AtmosConstants.CarbonDioxide.Value);

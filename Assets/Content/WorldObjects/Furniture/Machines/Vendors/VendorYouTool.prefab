@@ -210,22 +210,17 @@ MonoBehaviour:
   _productsToDispense:
   - Product: {fileID: 11400000, guid: 4d5800940a547b2419e83ec0ccd555d4, type: 2}
     Stock: 5
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 4b6f5ee7c28256e4783f03f8d96872b7, type: 2}
     Stock: 5
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 4c4f968211b927b4aa55e22fc7adcb2b, type: 2}
     Stock: 5
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 58b1ed19ea55c074cb719ae4c4791cf1, type: 2}
     Stock: 5
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 50bec7028c69ea616890b5ff68db7a5c, type: 2}
     Stock: 10
-    RequiresId: 0
   - Product: {fileID: 11400000, guid: 10ea99af9a6adff2e88f2641f248ffbe, type: 2}
     Stock: 10
-    RequiresId: 0
+  _requiredAccessBits: 0
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: YOUTOOL VENDOMAT
   _deviceKind: Tool Dispenser

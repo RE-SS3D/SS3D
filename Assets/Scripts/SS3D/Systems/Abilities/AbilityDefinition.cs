@@ -38,10 +38,10 @@ namespace SS3D.Systems.Abilities
         /// <summary>The slot's glyph (an SVG imported as a UI Toolkit vector image).</summary>
         public VectorImage Icon => _icon;
 
-        /// <summary>The slot's glyph when it has no <see cref="Icon"/>: a sprite, tinted like one.</summary>
+        /// <summary>The slot's glyph when it is drawn from a sprite instead; used when <see cref="Icon"/> is null.</summary>
         public Sprite Sprite => _sprite;
 
-        /// <summary>Fills a definition made in code: the prefab recipe, the EVA switches and tests.</summary>
+        /// <summary>Fills a definition made in code: the prefab recipe and tests.</summary>
         public void Configure(string id, string displayName, string description, VectorImage icon, Sprite sprite = null)
         {
             _id = id;

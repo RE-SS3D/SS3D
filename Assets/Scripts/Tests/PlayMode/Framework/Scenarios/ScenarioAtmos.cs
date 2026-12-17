@@ -11,7 +11,8 @@ namespace SS3D.Tests
 {
     /// <summary>
     /// Air in the test room's two rooms. A fresh room must hold standard station air (guards round
-    /// start/stop atmos reset); between scenarios, breathing may add a little CO₂, anything else is a leak.
+    /// start/stop atmos reset); between scenarios, breathing may add a little CO₂ and a wound's blood a little warmth,
+    /// anything else is a leak.
     /// </summary>
     public static class ScenarioAtmos
     {
@@ -56,8 +57,9 @@ namespace SS3D.Tests
         }
 
         /// <summary>
-        /// After a scenario that did not declare it changes the room: fails on anything breathing cannot
-        /// explain, and returns true when breathing has added enough CO₂ that the room should be reloaded.
+        /// After a scenario that did not declare it changes the room: fails on anything breathing and a few
+        /// drops of blood cannot explain, and returns true when they have added enough CO₂ or warmth that the room should be
+        /// reloaded, before it adds up to a failure over several scenarios.
         /// </summary>
         public static bool CheckUnchanged(string scenario)
         {
@@ -65,7 +67,7 @@ namespace SS3D.Tests
             Assert.IsTrue(air.MaxPressureDeviationKpa <= 2f && air.MaxTemperatureDeviationK <= 2f
                 && air.MaxOxygenDeviation <= 0.02f && air.MaxPlasma <= 0.0001f,
                 $"{scenario} changed the room's air without setting ChangesRoom: {air}");
-            return air.MaxCarbonDioxide > 0.005f;
+            return air.MaxCarbonDioxide > 0.005f || air.MaxTemperatureDeviationK > 0.5f;
         }
 
         /// <summary>Worst deviation from standard station air over every interior cell of both rooms.</summary>

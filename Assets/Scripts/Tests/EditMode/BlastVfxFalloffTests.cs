@@ -37,6 +37,25 @@ namespace EditorTests
         }
 
         [Test]
+        public void FarShake_ADelaminationIsFeltAcrossTheStation()
+        {
+            // A cool N2 crystal's blast: 272 yield, 30 falloff.
+            float reach = 272f / 30f;
+            Assert.AreEqual(BlastVfxFalloff.DevastatingShakeShare, BlastVfxFalloff.FarShake(60f, reach));
+            Assert.AreEqual(BlastVfxFalloff.QuakeShakeShare, BlastVfxFalloff.FarShake(500f, reach));
+        }
+
+        [Test]
+        public void FarShake_AChargeFadesAndIsNotFeltAcrossTheStation()
+        {
+            // X4: 240 yield, 60 falloff.
+            float reach = 4f;
+            Assert.Greater(BlastVfxFalloff.FarShake(30f, reach), BlastVfxFalloff.FarShake(60f, reach));
+            Assert.Less(BlastVfxFalloff.FarShake(30f, reach), BlastVfxFalloff.FarShakeShare);
+            Assert.AreEqual(0f, BlastVfxFalloff.FarShake(100f, reach));
+        }
+
+        [Test]
         public void YieldScale_ClampsAroundReference()
         {
             Assert.AreEqual(1f, BlastVfxFalloff.YieldScale(120f), 0.001f);

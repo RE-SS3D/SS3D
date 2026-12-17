@@ -131,11 +131,12 @@ namespace SS3D.Systems.Firefighting
         public bool ServerRefill(SubstanceContainer tank)
         {
             float wanted = ExtinguisherSpray.MaxWater - _water.Value;
-            int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(WaterId))) : 0;
+            int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(CoreReagents.Water))) : 0;
             if (taken <= 0)
                 return false;
 
-            tank.Remove(WaterId, taken);
+            // Its charge is a count, not a reservoir: the water goes to the fire account as it's taken.
+            tank.Remove(MatterAccount.Fire, CoreReagents.Water, taken);
             _water.Value += taken;
             ServerPlay(FirefightingAudioTrackIds.Refill, 0.6f, 12f);
             return true;
@@ -188,7 +189,7 @@ namespace SS3D.Systems.Firefighting
 
             PlacedTileObject placed = provider.GameObject.GetComponentInParent<PlacedTileObject>();
             tank = placed != null ? placed.GetComponentInChildren<SubstanceContainer>() : null;
-            return tank != null && tank.GetVolume(WaterId) > 0f;
+            return tank != null && tank.GetVolume(CoreReagents.Water) > 0f;
         }
 
         private bool TryFindHolder(out Hands hands, out Hand hand)
@@ -241,7 +242,7 @@ namespace SS3D.Systems.Firefighting
                 foreach (Vector2Int tile in _tiles)
                 {
                     if (!IsSheltered(origin, new Vector3(tile.x, origin.y, tile.y), cover))
-                        ExtinguisherSpray.Cool(atmos.Simulation, new TileCoord(atmos.Simulation.MapId, tile));
+                        ExtinguisherSpray.Cool(atmos.LedgerSite, new TileCoord(atmos.Simulation.MapId, tile));
                 }
             }
 

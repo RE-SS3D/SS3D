@@ -449,6 +449,53 @@ class Sample : MonoBehaviour
         }
     }
 
+    public sealed class ReagentIdTests
+    {
+        private static string[] Run(string members, string path = Harness.RuntimePath, string assembly = "SS3D.Systems") =>
+            Harness.Run(new ReagentIdAnalyzer(), @"
+using SS3D.Systems.Substances;
+using UnityEngine;
+class Sample : MonoBehaviour
+{
+" + members + @"
+}", path, assembly);
+
+        [Fact]
+        public void FlagsALiteralAndAField() =>
+            Assert.Equal(new[] { "SS3D0010:6", "SS3D0010:7" }, Run(
+                "void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }\nvoid Fill(SubstanceContainer c) { c.Add(_id, 5f); }\n[SerializeField] private string _id;"));
+
+        [Fact]
+        public void FlagsAConstructor() =>
+            Assert.Equal(new[] { "SS3D0010:6" }, Run("object Make() => new SubstanceContainer(\"water\");"));
+
+        [Fact]
+        public void AllowsTheIndex() =>
+            Assert.Empty(Run("void Pour(SubstanceContainer c, ushort water) { c.Add(water, 5f); }"));
+
+        [Fact]
+        public void AllowsPassingOnItsOwnReagentId() =>
+            Assert.Empty(Run("float Pour(SubstanceContainer c, string reagentId) => c.Add(reagentId, 5f);"));
+
+        [Fact]
+        public void AllowsABoundaryMemberOrType()
+        {
+            Assert.Empty(Run("[ReagentIdBoundary(\"load\")] void Load(SubstanceContainer c) { System.Action a = () => c.Add(\"water\", 5f); }"));
+            Assert.Empty(Run("[ReagentIdBoundary(\"load\")] float Water => new SubstanceContainer().Add(\"water\", 5f);"));
+            Assert.Empty(Harness.Run(new ReagentIdAnalyzer(), @"
+using SS3D.Systems.Substances;
+[ReagentIdBoundary(""save"")]
+class Save { class Row { float Load(SubstanceContainer c) => c.Add(""water"", 5f); } }"));
+        }
+
+        [Fact]
+        public void IgnoresEditorAndTests()
+        {
+            Assert.Empty(Run("void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }", Harness.EditorPath));
+            Assert.Empty(Run("void Pour(SubstanceContainer c) { c.Add(\"water\", 5f); }", Harness.TestPath, "SS3D.Tests.EditMode"));
+        }
+    }
+
     public sealed class SingleWriterTests
     {
         private const string Owned = @"
@@ -503,6 +550,77 @@ namespace Game
     {
         int M(Holder h) { foreach (int i in h.Items) { } return h.Applied + h.Synced.Value + h.Items.Count; }
     }"));
+
+        private const string Elements = @"
+using SS3D.Attributes;
+namespace Game
+{
+    interface IStock { [SingleWriter(""Game.Ledger"")] float Take(int site); }
+    class Mix
+    {
+        [SingleWriter(""Game.Solver"")] public float[] Moles = new float[4];
+    }
+    class Stock : IStock { public float Take(int site) => site; float Self() => Take(2); }
+    class Ledger { float M(IStock s, Stock t, Mix m) { return s.Take(0) + t.Take(0) + m.Moles[0]; } }
+    class Solver { void M(Mix m) { m.Moles[1] = 2f; m.Moles[2] += 1f; } }
+    class Intruder
+    {
+        float M(IStock s, Stock t, Mix m)
+        {
+            m.Moles[0] = 1f;
+            m.Moles[1] += 1f;
+            m.Moles[2]++;
+            return s.Take(1) + t.Take(1) + m.Moles[3];
+        }
+    }
+}";
+
+        // Matter model Decision 81 (2): an element write through a marked array is a write, and an interface member's mark
+        // reaches every call through the interface and on a type that implements it.
+        [Fact]
+        public void FlagsElementWrites_AndCallsThroughAMarkedInterface() =>
+            Assert.Equal(new[] { "SS3D0009:17", "SS3D0009:18", "SS3D0009:19", "SS3D0009:20", "SS3D0009:20" },
+                Harness.Run(new SingleWriterAnalyzer(), Elements));
+
+        private const string Reservoirs = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+using Unity.Collections;
+namespace SS3D.Systems.Sample
+{
+    [MatterState] public struct Mix { public float Litres; public void Add(float l) { Litres += l; } }
+    [MatterReservoir]
+    public sealed class Store
+    {
+        private readonly List<Mix> _mixes = new();
+        private NativeArray<Mix> _cells;
+        private float _flag;
+        public NativeArray<Mix> Cells => _cells;
+        public NativeArray<Mix>.ReadOnly Read => _cells.AsReadOnly();
+        [SingleWriter(""SS3D.Systems.Sample.Solver"")] public NativeArray<Mix> Writable => _cells;
+        public void Pour(Mix mix) { _mixes.Add(mix); }
+        public void Flag() { _flag = 1f; }
+        public void Launder() { Spill(); }
+        [SingleWriter(""SS3D.Systems.Sample.Solver"")] public void Step() { Spill(); }
+        private void Spill() { _cells[0] = default; }
+        internal void Grow(int i) { Mix m = _cells[i]; m.Add(1f); _cells[i] = m; }
+        public float Total() { Mirror(); return _mixes.Count; }
+        [MatterCopy(""the synced list's mirror"")] private void Mirror() { _mixes.Clear(); }
+    }
+    public sealed class Stash { private Mix _mine; [MatterCopy(""the view's copy"")] private Mix _shown; }
+    public struct Job : Unity.Jobs.IJob { public NativeArray<Mix> Cells; public void Execute() { } }
+}";
+
+        // Matter model Decision 81 (1): a mix outside a reservoir, a writable view handed out, an unmarked mutator (directly or
+        // through a helper of its own type) are flagged; a read-only view, marked members, a stated copy and a job are not.
+        [Fact]
+        public void FlagsMatterOutsideAReservoir_AWritableView_AndAnUnmarkedMutator() =>
+            Assert.Equal(new[] { "SS3D0011:14", "SS3D0011:17", "SS3D0011:19", "SS3D0011:22", "SS3D0011:26" },
+                Harness.Run(new MatterReservoirAnalyzer(), Reservoirs).OrderBy(d => int.Parse(d.Split(':')[1])).ToArray());
+
+        [Fact]
+        public void LeavesTestsAlone() =>
+            Assert.Empty(Harness.Run(new MatterReservoirAnalyzer(), Reservoirs, Harness.TestPath));
 
         private const string Despawns = @"
 using SS3D.Systems.Inventory.Items;

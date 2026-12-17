@@ -49,7 +49,7 @@ namespace SS3D.UI.MainHud
     /// The alert icon stack is live for health hazards (Bleeding, Dying, CardiacArrest, LowOxygen) via
     /// <see cref="HumanHealthController.SnapshotChanged"/> + <see cref="HealthAlertStackMapper"/>, and for
     /// turf exposure (Hot/Cold/pressure/Fire + turf LowOxygen) via <see cref="AtmosAlertStackMapper"/>.
-    /// Hunger / thirst / pulling / restrained / radiation stay all-clear until those systems exist —
+    /// Radiation reads <see cref="BodyRadiation.LocalPlayerIrradiated"/>. Hunger / thirst / pulling / restrained stay all-clear —
     /// F4 / <c>alertstack</c> remain a full-stack debug override when set.
     /// </para>
     /// <para>
@@ -66,6 +66,11 @@ namespace SS3D.UI.MainHud
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            // Dedicated-server player builds have no local UI, and they have no shader for UI Toolkit's
+            // filter: blur(): styling the HUD there threw at boot and failed every multiplayer smoke run.
+#if UNITY_SERVER
+            return;
+#endif
             if (SubSystems.TryGet(out MainHudSubSystem _))
             {
                 return;
@@ -252,7 +257,6 @@ namespace SS3D.UI.MainHud
             RefreshZoneReticle();
             RefreshStackCounts();
             PendingMoveHighlight.Refresh(_view, _inventory, _hands);
-            _evaGearHud.Refresh();
             _pinpointerHud.Refresh(_hands, _view);
         }
 
@@ -361,7 +365,7 @@ namespace SS3D.UI.MainHud
             _view.GearDragStarted += HandleGearDragStarted;
             _view.GearDragMoved += HandleHudDragMoved;
             _view.GearDragEnded += HandleHudDragEnded;
-            _evaGearHud.AttachView(_view, _alertIcons, _icons);
+            _evaGearHud.AttachView(_view);
             _view.HandDragStarted += HandleHandDragStarted;
             _view.HandDragMoved += HandleHudDragMoved;
             _view.HandDragEnded += HandleHudDragEnded;
@@ -1453,8 +1457,6 @@ namespace SS3D.UI.MainHud
                     SealBreach = LoadAlertSprite("seal-breach"),
                     TankLow = LoadAlertSprite("tank-low"),
                     Shock = LoadAlertSprite("shock"),
-                    Internals = LoadAlertSprite("internals"),
-                    Magboots = LoadAlertSprite("magboots"),
                 };
             }
 

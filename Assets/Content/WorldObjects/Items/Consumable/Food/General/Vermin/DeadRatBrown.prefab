@@ -276,7 +276,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 6810177589324280848}
   _networkObjectCache: {fileID: 6810177589324280848}
   _asset: {fileID: 11400000, guid: beea98a1b5e1a9f8c9a1373da3dbd7a8, type: 2}
-  _name: dead rat
+  _name: Dead Rat
   _weight: 0.2
   _sizeClass: 0
   _tooHeavyToLift: 0

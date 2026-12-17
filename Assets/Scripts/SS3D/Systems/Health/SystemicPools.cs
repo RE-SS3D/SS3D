@@ -2,6 +2,7 @@ using System;
 
 namespace SS3D.Systems.Health
 {
+    /// <summary>Sent to clients in <see cref="HealthSnapshot"/>: a new field changes the network protocol, so server-only state goes elsewhere.</summary>
     [Serializable]
     public struct SystemicPools
     {

@@ -16,8 +16,6 @@ GameObject:
   - component: {fileID: 2717170585512287581}
   - component: {fileID: 8767567404870203102}
   - component: {fileID: 2885876316184551953}
-  - component: {fileID: -4941992892754288966}
-  - component: {fileID: 474999666510061020}
   - component: {fileID: 1034747657592807112}
   - component: {fileID: -773726277121776347}
   - component: {fileID: 4222792056967195300}
@@ -288,40 +286,6 @@ MonoBehaviour:
   _restsUpright: 1
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
---- !u!114 &-4941992892754288966
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a85f26fb7523bc4fadefb445dc09f8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _componentIndexCache: 2
-  _addedNetworkObject: {fileID: 8767567404870203102}
-  _networkObjectCache: {fileID: 8767567404870203102}
-  _initialMixture:
-  - ReagentId: plasma
-    VolumeMl: 1000
-  _defaultVolumeMl: 1000
-  _poursByHand: 1
---- !u!114 &474999666510061020
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7125681683583715523}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe0cfc84237a41ed880792eefddebdc1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  key: {fileID: 0}
-  _container: {fileID: -4941992892754288966}
 --- !u!114 &1034747657592807112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -365,8 +329,8 @@ MonoBehaviour:
   _contents:
     OxygenMoles: 0
     PlasmaMoles: 45
+    Kelvin: 0
   _volume: 0.361
-  _initialTemperatureK: 293.15
 --- !u!114 &5576167570157325932
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -398,6 +362,7 @@ MonoBehaviour:
   _maxIntegrity: 16
   _emissiveRenderers: []
   _sparksOnBreak: 0
+  _throwsHardware: 0
   _ownerDescribesDamage: 1
   _debrisKind: 0
 --- !u!114 &2461598235066896904

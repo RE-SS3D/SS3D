@@ -30,6 +30,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator GibbedPlayer_IsAGhost_AndTheBodyIsGone()
         {
+            ChangesRoom = true; // The blood is warm, and warms the room.
             Entity body = HostEntity;
             Mind mind = body.Mind;
             yield return Console.Expect($"gib {ServerHelpers.LocalCkey}", "Gibbed");
@@ -77,6 +78,7 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator BurstBody_IsHeard()
         {
+            ChangesRoom = true; // The blood is warm, and warms the room.
             Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
                 Body.transform.position + (Vector3.right * 2f), Quaternion.identity);
             yield return WaitFor(() => dummy.NetworkObject.IsClientInitialized && !Plays(GibAudio.Burst), "a whole dummy, in silence");

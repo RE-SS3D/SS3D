@@ -120,6 +120,8 @@ namespace SS3D.Systems.StructuralDamage
                 StructuralPiece.Glass => StructuralMaterial.Glass,
                 _ => StructuralMaterials.Resolve(placed.tileObjectSO),
             };
+            // A window's frame is plain steel. Read before the hit, which can destroy the piece.
+            bool mechanism = frame == null && StructuralMaterials.HasMechanism(placed.tileObjectSO);
             StructuralIntegrityStage before = frame != null ? frame.Stage : placed.IntegrityStage;
             Vector3 point = hasSurface ? impactPoint : placed.transform.position + Vector3.up;
 
@@ -132,7 +134,8 @@ namespace SS3D.Systems.StructuralDamage
             if ((showParticles || cue != StructuralImpactCue.None)
                 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
             {
-                tiles.ServerNotifyStructuralImpact(point, showParticles ? impactNormal : Vector3.zero, material, cue);
+                tiles.ServerNotifyStructuralImpact(point, showParticles ? impactNormal : Vector3.zero, material, cue,
+                    mechanism);
             }
 
             return true;
@@ -210,7 +213,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(epicenter, yield);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
                     BlastFlameTiles.Pack(epicenter, _lastBlastForces));
                 DemolishWithin(start);
             }
@@ -243,7 +246,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(target, 240f);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
                 DemolishWithin(start);
             }
             finally

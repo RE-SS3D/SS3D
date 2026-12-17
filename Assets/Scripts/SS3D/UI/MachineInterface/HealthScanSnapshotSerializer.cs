@@ -42,6 +42,7 @@ namespace SS3D.UI.MachineInterface
                 writer.WriteUInt8Unpacked((byte)snapshot.ZoneSeverity[i]);
             }
 
+            writer.WriteBoolean(snapshot.Irradiated);
             int reagentCount = snapshot.BloodReagentNames?.Length ?? 0;
             writer.WriteUInt8Unpacked((byte)reagentCount);
             for (int i = 0; i < reagentCount; i++)
@@ -89,6 +90,7 @@ namespace SS3D.UI.MachineInterface
                 snapshot.ZoneSeverity[i] = (WoundSeverity)reader.ReadUInt8Unpacked();
             }
 
+            snapshot.Irradiated = reader.ReadBoolean();
             int reagentCount = reader.ReadUInt8Unpacked();
             snapshot.BloodReagentNames = new string[reagentCount];
             snapshot.BloodReagentMl = new float[reagentCount];

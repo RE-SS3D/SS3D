@@ -301,7 +301,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1773710978803455870}
   _networkObjectCache: {fileID: 1773710978803455870}
   _asset: {fileID: 11400000, guid: 3f647cba5228eee4c96dcb4d68c089af, type: 2}
-  _name: Steel sheet
+  _name: Steel Rod
   _weight: 0.5
   _sizeClass: 1
   _tooHeavyToLift: 0

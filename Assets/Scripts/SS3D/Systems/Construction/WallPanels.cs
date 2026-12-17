@@ -19,7 +19,8 @@ namespace SS3D.Systems.Construction
     /// <summary>
     /// Wall panelling, a layer of its own on a wall or window like a floor tile on plating. Each side of the wall that
     /// faces a room can carry a panel: use a floor tile on it (grey for metal, dark, white for light, or wood), and a
-    /// crowbar pries it off and hands the tile back. The radial menu also offers split panelling.
+    /// crowbar used on the wall, from any side, pries it off and hands the tile back. The radial menu also offers split
+    /// panelling.
     /// <para>
     /// The pieces follow the wall's shape, ported from Deluxe's WallTrim: a straight face, the outside of a corner, the
     /// end of a wall, a pillar, and on windows the run under the glass with its end posts. Inside corners get a small
@@ -281,28 +282,39 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>The open side of the wall facing <paramref name="from"/>, or -1 when every side joins another wall.</summary>
-        public int SideToward(Vector3 from)
+        public int SideToward(Vector3 from) => Facing(OpenSides(), from);
+
+        /// <summary>
+        /// The side a crowbar pries from <paramref name="from"/>: any panelled side, the one facing it first, so the
+        /// player needn't turn the camera to reach a panel on another face. A side another wall has since joined comes
+        /// last, so its panel doesn't stay stuck behind the neighbour. -1 when nothing is panelled.
+        /// </summary>
+        public int PrySide(Vector3 from)
         {
-            Vector2 delta = new(from.x - transform.position.x, from.z - transform.position.z);
-            int best = -1;
-            float bestDot = float.NegativeInfinity;
+            int panelled = 0;
             for (int side = 0; side < 4; side++)
             {
-                if (Connected(side))
-                {
-                    continue;
-                }
-
-                float dot = Vector2.Dot(delta, Dir[side]);
-                if (dot > bestDot)
-                {
-                    bestDot = dot;
-                    best = side;
-                }
+                panelled |= Get(side) == WallPanelKind.None ? 0 : 1 << side;
             }
 
-            return best;
+            int open = panelled & OpenSides();
+            return Facing(open != 0 ? open : panelled, from);
         }
+
+        /// <summary>A bit per side that joins no other wall.</summary>
+        private int OpenSides()
+        {
+            int open = 0;
+            for (int side = 0; side < 4; side++)
+            {
+                open |= Connected(side) ? 0 : 1 << side;
+            }
+
+            return open;
+        }
+
+        private int Facing(int sideMask, Vector3 from) => WallPanelSides.Facing(sideMask,
+            new Vector2(from.x - transform.position.x, from.z - transform.position.z));
 
         /// <summary>Server: sets every side in <paramref name="sides"/> to <paramref name="kind"/>.</summary>
         public void ServerSet(IEnumerable<int> sides, WallPanelKind kind)
@@ -796,7 +808,7 @@ namespace SS3D.Systems.Construction
                 ConstructionWorkCuePlayer.EndInteractionCue(ref _cueId);
         }
 
-        /// <summary>A crowbar on a panelled side pries the panel off and hands its tile back.</summary>
+        /// <summary>A crowbar on a panelled wall pries a panel off and hands its tile back (<see cref="PrySide"/>).</summary>
         private sealed class PryInteraction : DelayedInteraction, IInteraction, IToolInteraction
         {
             private readonly WallPanels _panels;
@@ -830,8 +842,8 @@ namespace SS3D.Systems.Construction
                     return false;
                 }
 
-                side = _panels.SideToward(From(interactionEvent, hand));
-                return side >= 0 && _panels.Get(side) != WallPanelKind.None && InteractionExtensions.RangeCheck(interactionEvent);
+                side = _panels.PrySide(From(interactionEvent, hand));
+                return side >= 0 && InteractionExtensions.RangeCheck(interactionEvent);
             }
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

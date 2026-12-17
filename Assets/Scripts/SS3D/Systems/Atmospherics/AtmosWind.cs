@@ -1,5 +1,6 @@
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Tile;
+using Unity.Collections;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics
@@ -200,20 +201,29 @@ namespace SS3D.Systems.Atmospherics
         /// Wind at a tile centre: the mean flow through opposite edges, per mole held here, scaled by
         /// <see cref="AirSpeedGain"/>.
         /// </summary>
-        public static Vector3 SampleCell(AtmosSimulation simulation, int index)
+        public static Vector3 SampleCell(AtmosSimulation simulation, int index) =>
+            SampleCell(simulation.CellMeta, simulation.EdgeFlow, simulation.Neighbours, simulation.MolesRead, simulation.GasTypeCount, index);
+
+        /// <summary>As <see cref="SampleCell(AtmosSimulation, int)"/>, over the simulation's arrays, for a Burst job.</summary>
+        public static Vector3 SampleCell(NativeArray<AtmosCellMeta>.ReadOnly cells, NativeArray<AtmosEdgeFlow>.ReadOnly flows,
+            NativeArray<AtmosNeighbours>.ReadOnly links, NativeArray<float>.ReadOnly molesRead, int gasTypes, int index)
         {
-            AtmosCellMeta cell = simulation.CellMeta[index];
-            if (cell.State == AtmosCellState.Blocked || cell.State == AtmosCellState.Vacuum)
+            AtmosCellState state = cells[index].State;
+            if (state == AtmosCellState.Blocked || state == AtmosCellState.Vacuum)
                 return Vector3.zero;
 
-            AtmosEdgeFlow own = simulation.EdgeFlow[index];
-            AtmosNeighbours neighbours = simulation.Neighbours[index];
+            AtmosEdgeFlow own = flows[index];
+            AtmosNeighbours neighbours = links[index];
             int south = neighbours.Get(2);
             int west = neighbours.Get(3);
-            float north = own.North + (south >= 0 ? simulation.EdgeFlow[south].North : 0f);
-            float east = own.East + (west >= 0 ? simulation.EdgeFlow[west].East : 0f);
+            float north = own.North + (south >= 0 ? flows[south].North : 0f);
+            float east = own.East + (west >= 0 ? flows[west].East : 0f);
 
-            float moles = simulation.GetCellMoles(index);
+            float moles = 0f;
+            int first = index * AtmosConstants.MaxGasTypes;
+            for (int gas = 0; gas < gasTypes; gas++)
+                moles += molesRead[first + gas];
+
             float density = Mathf.Max(moles, MinDensityMoles);
             float push = Mathf.Sqrt(Mathf.Min(moles / StationCellMoles, 1f));
             return Vector3.ClampMagnitude(new Vector3(east, 0f, north) * (0.5f * AirSpeedGain * push / density), MaxSpeed);

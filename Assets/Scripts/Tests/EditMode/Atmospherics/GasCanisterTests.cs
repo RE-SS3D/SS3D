@@ -33,6 +33,79 @@ namespace EditorTests.Atmospherics
             _instantiated.Clear();
         }
 
+        [TestCase(5000f, CanisterLevelLamps.Level.Full)]
+        [TestCase(3000f, CanisterLevelLamps.Level.Half)]
+        [TestCase(600f, CanisterLevelLamps.Level.Low)]
+        [TestCase(5f, CanisterLevelLamps.Level.Empty)]
+        public void LevelLamps_LightAtTgPressures(float kpa, CanisterLevelLamps.Level expected) =>
+            Assert.AreEqual(expected, CanisterLevelLamps.LevelOf(kpa));
+
+        // Guards the mesh's slot order and palette rows, which a re-export could move.
+        [Test]
+        public void LevelLamps_LightOneFaceOfEveryPortableCanister([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            GameObject canister = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab"));
+            _instantiated.Add(canister);
+            Mesh mesh = canister.GetComponent<MeshFilter>().sharedMesh;
+            float[] kpaOf = { 0f, 600f, 3000f, 5000f };
+            float lastHeight = float.NegativeInfinity;
+            for (int level = 0; level < kpaOf.Length; level++)
+            {
+                CanisterLevelLamps.Show(canister, CanisterLevelLamps.LevelOf(kpaOf[level]));
+                Texture2D glow = (Texture2D)canister.GetComponent<MeshRenderer>().sharedMaterials[1].GetTexture("_EmissionMap");
+                HashSet<float> litRows = new();
+                Color lamp = default;
+                float height = 0f;
+                foreach (int vertex in mesh.GetIndices(1))
+                {
+                    Vector2 uv = mesh.uv[vertex];
+                    if (glow.GetPixelBilinear(uv.x, uv.y).maxColorComponent < 0.2f)
+                        continue;
+
+                    litRows.Add(uv.y);
+                    lamp = glow.GetPixelBilinear(uv.x, uv.y);
+                    height = canister.transform.TransformPoint(mesh.vertices[vertex]).y;
+                }
+
+                Assert.AreEqual(level == 0 ? 0 : 1, litRows.Count, $"{prefab}: one lamp at {kpaOf[level]} kPa, none when empty");
+                if (level == 0)
+                    continue;
+
+                Assert.Greater(height, lastHeight, "a fuller canister lights a higher lamp");
+                Assert.AreEqual(level == 1, lamp.g > lamp.r, "only the low lamp is green");
+                Assert.AreEqual(level == 3, lamp.r > lamp.g * 3f, "only the full lamp is red");
+                lastHeight = height;
+            }
+        }
+
+        // Guards the mesh: the lit faces once lay 0.3 mm behind the dark ones, so no lamp ever showed.
+        [Test]
+        public void LevelLamps_LieInFrontOfTheirDarkFaces([Values(
+            "CanisterAir", "CanisterCarbonDioxide", "CanisterGeneric", "CanisterNitrogen", "CanisterOxygen", "CanisterPlasma")] string prefab)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + prefab + ".prefab").GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            int[] casing = mesh.GetIndices(0);
+            foreach (int lamp in mesh.GetIndices(1))
+            {
+                float nearest = float.PositiveInfinity;
+                float inFront = 0f;
+                foreach (int dark in casing)
+                {
+                    Vector3 offset = vertices[lamp] - vertices[dark];
+                    if (Vector3.Dot(normals[lamp], normals[dark]) < 0.99f || offset.sqrMagnitude >= nearest)
+                        continue;
+
+                    nearest = offset.sqrMagnitude;
+                    inFront = Vector3.Dot(offset, normals[lamp]);
+                }
+
+                Assert.Greater(inFront, 0.001f, $"{prefab}: a lamp's lit face needs to clear its dark face by over 1 mm");
+            }
+        }
+
         [Test]
         public void Release_StopsAtTheTarget_AndNeedsTenKpaOfFriction()
         {
@@ -78,17 +151,12 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
-        public void Contents_FillToPressure_AndRemoveEvenly()
+        public void Contents_FillToPressure()
         {
             var contents = new CanisterContents(2f);
             contents.Fill(4559.6f, new[] { 1f, 3f, 0f, 0f });
             Assert.AreEqual(4559.6f, contents.PressureKpa, 0.5f);
             Assert.AreEqual(0.25f, contents.Moles[0] / contents.TotalMoles, 0.001f);
-            float[] removed = new float[AtmosConstants.DefaultGasCount];
-            float total = contents.TotalMoles;
-            Assert.AreEqual(100f, contents.Remove(100f, removed), 0.001f);
-            Assert.AreEqual(25f, removed[0], 0.01f);
-            Assert.AreEqual(total - 100f, contents.TotalMoles, 0.01f);
             Assert.AreEqual(1, contents.DominantGas());
         }
 
@@ -109,14 +177,15 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterOxygen", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 float room = turf.GetCellPressure(cell);
                 canister.ServerSetReleasePressure(300f);
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.AreEqual(room, turf.GetCellPressure(cell), 0.001f, "a closed valve holds");
 
                 canister.ServerSetValveOpen(true);
                 for (int i = 0; i < 8; i++)
-                    canister.ServerTick(turf, AtmosConstants.TickInterval);
+                    canister.ServerTick(cells, AtmosConstants.TickInterval);
 
                 Assert.Greater(turf.GetCellPressure(cell), 280f);
                 Assert.LessOrEqual(turf.GetCellPressure(cell), 300f + 0.5f, "never past the release pressure");
@@ -131,11 +200,12 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterPlasma", out TileCoord placedOn, out AtmosSimulation turf, new Vector3(6, 0, 5));
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 TileCoord draggedTo = new(placedOn.MapId, 6, 5);
                 canister.transform.position = new Vector3(6.2f, 0f, 4.9f);
                 canister.ServerSetReleasePressure(300f);
                 canister.ServerSetValveOpen(true);
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
 
                 Assert.Greater(turf.GetMoles(draggedTo, AtmosConstants.Plasma), 0f, "it vents where it stands");
                 Assert.AreEqual(0f, turf.GetMoles(placedOn, AtmosConstants.Plasma), "not where it was placed");
@@ -148,6 +218,7 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterAir", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 BreakableDevice device = canister.GetComponent<BreakableDevice>();
                 Vector3 point = canister.transform.position + new Vector3(0.3f, 0.5f, 0f);
                 Assert.IsTrue(device.ServerApplyDamage(9f, StructuralDamageSource.Ranged, point, Vector3.right,
@@ -156,7 +227,7 @@ namespace EditorTests.Atmospherics
                 Assert.AreEqual(Vector3.right, canister.Holes[0].LocalNormal);
 
                 float before = canister.Contents.TotalMoles;
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.Less(canister.Contents.TotalMoles, before);
                 Assert.Greater(turf.GetCellPressure(cell), 0f);
                 Assert.Greater(canister.LeakFlow, 0f);
@@ -181,13 +252,14 @@ namespace EditorTests.Atmospherics
             GasCanister canister = Spawn("CanisterPlasma", out TileCoord cell, out AtmosSimulation turf);
             using (turf)
             {
+                AtmosLedgerSite cells = AtmosTestFixtures.Ledgered(turf);
                 float moles = canister.Contents.TotalMoles;
                 BreakableDevice device = canister.GetComponent<BreakableDevice>();
                 device.ServerApplyDamage(device.MaxIntegrity * 2f, StructuralDamageSource.Blast);
                 Assert.IsTrue(canister.IsBurst);
                 Assert.IsFalse(canister.IsLoopRunning);
 
-                canister.ServerTick(turf, AtmosConstants.TickInterval);
+                canister.ServerTick(cells, AtmosConstants.TickInterval);
                 Assert.AreEqual(0f, canister.Contents.TotalMoles, 0.01f);
                 Assert.AreEqual(moles, turf.GetMoles(cell, AtmosConstants.Plasma), moles * 0.001f);
 
@@ -288,6 +360,7 @@ namespace EditorTests.Atmospherics
                 ValveOpen = false,
                 ReleasePressureKpa = 250f,
                 TankPressureKpa = 0f,
+                LimitKpa = 7500f,
                 RoomPressureKpa = 180f,
                 Holes = 3,
                 Contents = string.Empty,
@@ -309,6 +382,16 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual("BURST", model.StatusBadgeText);
             Assert.AreEqual("Empty", model.ContentsText);
             Assert.AreEqual("250 kPa", model.ReleaseValueText);
+
+            read.Scenario = (byte)CanisterScenario.Straining;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.IsFalse(model.ControlsLocked, "opening the valve is the way out");
+            Assert.AreEqual(StatusTone.Danger, model.StatusTone);
+            StringAssert.Contains("7500", model.TankLabel, "the panel names what the casing holds now");
+
+            read.Scenario = (byte)CanisterScenario.NearLimit;
+            model = CanisterInterfaceSnapshotMapper.ToViewModel(read);
+            Assert.AreEqual(StatusTone.Warning, model.StatusTone, "a warning before the danger");
         }
 
         [Test]

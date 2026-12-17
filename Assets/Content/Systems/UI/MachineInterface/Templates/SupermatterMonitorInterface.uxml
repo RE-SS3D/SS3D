@@ -1,0 +1,74 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GasMixBar.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/SupermatterMonitorInterface.uss" />
+
+    <!-- The UI bible's approved card: Documents/plans/assets/ui-bible, #gameplay/reactor. -->
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="diegetic-device-shell--supermatter"
+        model-label="SM-1 · supermatter monitor"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+
+        <ui:VisualElement class="sm-title-row">
+            <ss3d:DeviceIdentityBlock name="identity"
+                title="Supermatter"
+                subtitle="Supermatter Monitor" />
+            <ss3d:GlanceableStatusChip name="status-chip" class="sm-title-row__status" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="countdown" class="sm-count" style="display: none;">
+            <ui:Label text="!" class="sm-count__icon font-titling" />
+            <ui:VisualElement class="sm-count__body">
+                <ui:Label name="countdown-title" text="Delamination in 15 s" class="sm-count__title font-titling" />
+                <ui:Label name="countdown-words" text="" class="sm-count__words font-body" />
+                <ui:VisualElement class="sm-bar">
+                    <ui:VisualElement class="sm-bar__clip">
+                        <ui:VisualElement name="countdown-fill" class="sm-bar__fill sm-fill--danger" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="no-power" class="sm-gate" style="display: none;">
+            <ui:Label name="gate-title" text="Area has no power" class="sm-gate__title font-titling" />
+            <ui:Label name="gate-words" text="The crystal runs on; only the screen is dark" class="sm-gate__words font-body" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="columns" class="sm-columns">
+            <ui:VisualElement class="panel-section sm-columns__main">
+                <ui:VisualElement class="panel-section__clip">
+                    <ui:VisualElement class="panel-section__header">
+                        <ui:Label class="panel-section__header-title font-titling" text="Crystal" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="metrics" class="panel-section__content sm-metrics" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="panel-section sm-columns__side">
+                <ui:VisualElement class="panel-section__clip">
+                    <ui:VisualElement class="panel-section__header">
+                        <ui:Label class="panel-section__header-title font-titling" text="Gas" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="panel-section__content">
+                        <ss3d:GasMixBar name="mix-bar" class="sm-mix" />
+                        <ui:VisualElement name="gas-list" class="sm-gases" />
+                        <ui:Label name="gas-summary" text="No gas absorbed" class="sm-gas-summary font-terminal" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ss3d:DeviceFooter name="footer" text="SS3D Engineering — Supermatter Monitor SM-1" />
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

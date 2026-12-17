@@ -185,6 +185,10 @@ namespace SS3D.Systems.Tile
         [ServerOrClient]
         public GenericObjectSo GetAsset(ObjectAssetReference asset) => Loader.GetAsset(asset);
 
+        /// <summary>The asset whose prefab has this id, or null without a warning: for what may well have none (a severed limb).</summary>
+        [ServerOrClient]
+        public GenericObjectSo GetAssetById(string id) => Loader?.GetAssetById(id);
+
         [Server]
         private bool PlaceObject(GenericObjectSo genericObjectSo, Vector3 placePosition, Direction dir, bool replaceExisting,
             bool skipBuildCheck = false)
@@ -326,38 +330,39 @@ namespace SS3D.Systems.Tile
 
         /// <summary>
         /// Server entry for blast detonation VFX, after the blast resolved. <paramref name="flameTiles"/> are the tiles
-        /// it reached (<see cref="BlastFlameTiles.Pack"/>). One-shot — do not BufferLast.
+        /// it reached (<see cref="BlastFlameTiles.Pack"/>); <paramref name="reach"/> how many tiles it reaches, which sets
+        /// how far away it is felt. One-shot — do not BufferLast.
         /// </summary>
         [Server]
-        public void ServerNotifyBlastDetonated(Vector3 worldPosition, float yield, bool smallSound = false,
+        public void ServerNotifyBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound = false,
             byte[] flameTiles = null)
         {
-            RpcBlastDetonated(worldPosition, yield, smallSound, flameTiles ?? Array.Empty<byte>());
+            RpcBlastDetonated(worldPosition, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
         }
 
         [ObserversRpc(RunLocally = true)]
-        private void RpcBlastDetonated(Vector3 worldPosition, float yield, bool smallSound, byte[] flameTiles)
+        private void RpcBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound, byte[] flameTiles)
         {
             // Client presentation only. RunLocally ran it on a dedicated server too, which built bursts, flame fronts
             // and scorch decals for nobody; the decals outlived the round reset (2026-12-10 playtest).
             if (!IsClientInitialized)
                 return;
 
-            BlastVfxPresenter.Play(worldPosition, yield, flameTiles);
+            BlastVfxPresenter.Play(worldPosition, yield, reach, flameTiles);
             if (_structuralAudio != null)
-                _structuralAudio.OnBlast(worldPosition, yield, smallSound);
+                _structuralAudio.OnBlast(worldPosition, yield, reach, smallSound);
         }
 
         [Server]
         public void ServerNotifyStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
-            StructuralImpactCue cue)
+            StructuralImpactCue cue, bool mechanism = false)
         {
-            RpcStructuralImpact(point, normal, material, cue);
+            RpcStructuralImpact(point, normal, material, cue, mechanism);
         }
 
         [ObserversRpc(RunLocally = true)]
         private void RpcStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
-            StructuralImpactCue cue)
+            StructuralImpactCue cue, bool mechanism)
         {
             if (!IsClientInitialized)
                 return;
@@ -365,9 +370,9 @@ namespace SS3D.Systems.Tile
             // A zero normal means no measured surface: no contact particles. A break without a surface is a
             // window, table or door that just came apart, so it bursts into fragments on every side.
             if (normal.sqrMagnitude > 0.0001f)
-                SteelWallDamageVfx.PlayImpact(point, normal, (byte)material);
-            else if (cue == StructuralImpactCue.Break)
-                DebrisSpriteVfx.PlayBreak(point, material);
+                SteelWallDamageVfx.PlayImpact(point, normal, (byte)material, mechanism: mechanism);
+            else if (cue is StructuralImpactCue.Break or StructuralImpactCue.BlastBreak)
+                DebrisSpriteVfx.PlayBreak(point, material, mechanism);
 
             if (_structuralAudio != null)
                 _structuralAudio.OnImpact(point, material, cue);

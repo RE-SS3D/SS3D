@@ -17,7 +17,7 @@ namespace SS3D.UI.MainHud.Abilities
         public const string DockClass = "ability-dock";
 
         /// <summary>On the dock while examine (Shift) is held: the slot under the pointer shows its name.</summary>
-        public const string ExamineClass = "ability-dock--examine";
+        public const string NamesClass = "ability-dock--names";
 
         private readonly List<IAbilitySource> _drawn = new();
         private HudFrame _frame;
@@ -87,7 +87,7 @@ namespace SS3D.UI.MainHud.Abilities
         /// Lets the slot under the pointer show its name, only while examine (Shift) is held, like the HUD slots' names
         /// (owner, 2026-12-16; <c>MainHudView.ShowSlotNames</c>).
         /// </summary>
-        public void ShowNames(bool show) => _root?.EnableInClassList(ExamineClass, show);
+        public void ShowNames(bool show) => _root?.EnableInClassList(NamesClass, show);
 
         /// <summary>
         /// Draws the slots from <paramref name="slots"/>: rebuilt when the abilities change, else only their state, so a
@@ -167,7 +167,7 @@ namespace SS3D.UI.MainHud.Abilities
         private static void UpdateSlot(VisualElement slot, IAbilitySource source, string key)
         {
             slot.EnableInClassList("ability-slot--on", source.IsActive);
-            slot.EnableInClassList("ability-slot--locked", source is IAbilitySwitch { IsLocked: true });
+            slot.EnableInClassList("ability-slot--locked", source.IsLocked);
             slot.Q<Label>(className: "ability-slot__key").text = key;
             slot.Q<Label>(className: "ability-slot__tipname").text = TipText(source);
         }

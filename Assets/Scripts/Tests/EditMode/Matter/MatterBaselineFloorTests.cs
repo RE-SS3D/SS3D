@@ -57,8 +57,11 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_catalog, Is.Not.Null);
             _kinds = new FloorLiquidKinds(_registry.Definitions);
             _terrain = new FakeFloorTerrain();
-            _tiles = new FloorLiquidTiles(_terrain, _kinds.Traits, _catalog.FilmLitres, _catalog.Flow, _catalog.WindFrom, _catalog.WindPull);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain), _kinds.Traits, _catalog.FilmLitres, _catalog.Flow, _catalog.WindFrom, _catalog.WindPull);
         }
+
+        [TearDown]
+        public void TearDown() => _tiles.Dispose();
 
         [Test]
         public void TheCatalog_KeepsItsTunedNumbers()
@@ -138,9 +141,9 @@ namespace SS3D.Tests.EditMode.Matter
                     }
                 }
 
-                // Today each kind drifts by up to 0.2 % as tiles mix, while the total holds: phase 4 must do no worse.
+                // Today each kind drifts by up to 0.21 % as tiles mix, while the total holds: phase 4 must do no worse.
                 TestContext.WriteLine($"[matter-pin] floor.{_kinds.Reagent(kind.Key).Id}={left:R} of {kind.Value}");
-                Assert.That(left, Is.EqualTo(kind.Value).Within(0.5f).Percent, _kinds.Reagent(kind.Key).Id);
+                Assert.That(left, Is.EqualTo(kind.Value).Within(0.25f).Percent, _kinds.Reagent(kind.Key).Id);
                 total += kind.Value;
             }
 

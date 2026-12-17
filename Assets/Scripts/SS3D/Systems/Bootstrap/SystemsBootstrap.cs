@@ -1,3 +1,5 @@
+using Coimbra.Services;
+using Coimbra.Services.PlayerLoopEvents;
 using SS3D.Application;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -87,6 +89,13 @@ namespace SS3D.Systems.Bootstrap
 
         public static void EnsureProcessWideServices()
         {
+            // SS3D0008 bans these events, as a release build never fires them. Elsewhere they cost about 1 MB of garbage a
+            // second with nobody listening.
+            if (ServiceLocator.TryGet(out IPlayerLoopService playerLoop))
+            {
+                playerLoop.CurrentInjectedTimings = PlayerLoopInjectedTimings.None;
+            }
+
             // Listeners for ApplicationPreInitializing / ApplicationInitializing must Awake before
             // ApplicationInitializerSubSystem.OnStart. Create ApplicationInitializer last in this batch.
             EnsureSubSystem<NetworkSessionSubSystem>();

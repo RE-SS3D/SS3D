@@ -1,58 +1,103 @@
+/* A thing a vending machine sells (UI bible gameplay "Vending": products as cells). Colours are ui-tokens.uss; washes
+   are written thinner than the bible's, since UI Toolkit blends in linear space. */
 
 .product-card {
-    width: 31%;
-    margin-right: 2%;
-    margin-bottom: 10px;
+    width: 31.6%;
+    margin: 0 0.85% 6px 0.85%;
+    padding: 8px 6px 5px 6px;
     align-items: center;
-    background-color: var(--ss3d-diegetic-inset);
-    border-radius: 2px;
-    padding: 12px 8px 10px;
+    flex-shrink: 0;
+    background-color: var(--ui-menu-field);
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(240, 158, 90, 0.5);
+    border-radius: var(--ui-cell-radius);
+}
+
+.product-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.product-card--disabled:hover {
+    border-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(240, 158, 90, 0.5);
 }
 
 .product-card__slot-wrap {
-    position: relative;
     width: 48px;
     height: 48px;
 }
 
+.product-card .inventory-slot__well {
+    background-color: rgba(240, 158, 90, 0.035);
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+}
+
+.product-card .inventory-slot__line-shadow {
+    display: none;
+}
+
+.product-card .inventory-slot__icon {
+    width: 84%;
+    height: 84%;
+}
+
 .product-card__name {
-    font-size: 12.5px;
-    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--ui-text);
+    margin: 4px 0 0 0;
+    padding: 0;
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
 .product-card__qty {
-    font-size: 12px;
-    margin-top: 3px;
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
     -unity-text-align: middle-center;
 }
 
-.product-card__qty--out-of-stock {
-    opacity: 0.55;
-    color: var(--ss3d-text-tertiary);
-}
-
 .product-card--disabled {
-    opacity: 0.45;
+    opacity: 0.6;
 }
 
 .product-card--out-of-stock {
     opacity: 0.45;
 }
 
+.product-card--out-of-stock .product-card__name {
+    color: var(--ui-text-faint);
+}
+
+.product-card--out-of-stock .product-card__qty {
+    color: var(--ui-danger);
+}
+
 .product-card__lock-badge {
     position: absolute;
+    right: -6px;
     bottom: -4px;
-    right: -4px;
     width: 18px;
     height: 18px;
-    padding: 3px;
-    background-color: var(--ss3d-diegetic-panel-raised);
-    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ui-float);
+    border-radius: 9px;
+}
+
+.product-card__lock-glyph {
+    width: 11px;
+    height: 11px;
     background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/LockClosed.png");
     -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--ss3d-text-tertiary);
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.product-card--vending {
+    border-color: var(--ui-info);
 }
 
 .product-card__vend-overlay {
@@ -63,13 +108,13 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(10, 10, 10, 0.55);
-    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: var(--ui-cell-radius);
 }
 
 .product-card__vend-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background-color: var(--ss3d-feedback-info);
+    border-radius: 4px;
+    background-color: var(--ui-info);
 }

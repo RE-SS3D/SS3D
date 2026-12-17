@@ -69,6 +69,24 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void SupplyCrate_IsSolidFurniture()
+        {
+            TileObjectSo crate = AssetDatabase.LoadAssetAtPath<TileObjectSo>(Res + "Furniture/Storage/Crates/SupplyCrate.asset");
+            MapEditorCatalogEntry entry = MapEditorCatalogHeuristics.Infer(crate, AssetDatabase.GetAssetPath(crate));
+            Assert.AreEqual(MapEditorMode.Upper, entry.Mode);
+            Assert.AreEqual(MapEditorSubcategory.Furniture, entry.Subcategory);
+            Assert.AreEqual("Crates", entry.Heading);
+            Assert.AreEqual(TileLayer.FurnitureTop, crate.layer, "it stands on a cargo pad");
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Storage/Crates/SupplyCrate.prefab");
+            BoxCollider solid = prefab.GetComponent<BoxCollider>();
+            Assert.IsTrue(solid.enabled && !solid.isTrigger);
+            Assert.AreEqual(LayerMask.NameToLayer("Default"), prefab.layer, "characters collide with it, as with a locker");
+            Assert.IsTrue(prefab.GetComponent<Rigidbody>().isKinematic);
+            Assert.IsNull(prefab.GetComponent<SS3D.Systems.Inventory.Items.Item>(), "it is not an item");
+        }
+
+        [Test]
         public void Infer_Item_WithoutPath_IsMisc()
         {
             ItemObjectSo item = ScriptableObject.CreateInstance<ItemObjectSo>();
@@ -279,7 +297,7 @@ namespace SS3D.Tests.EditMode
 
             string[] headings = MapEditorCatalog.GroupByHeading(machines, entries).Select(group => group.Heading).ToArray();
 
-            CollectionAssert.AreEqual(new[] { "Atmos", "Disposal", "Kitchen", "Medical", "Power", "Supply", "Vendors", "General" }, headings);
+            CollectionAssert.AreEqual(new[] { "Atmos", "Disposal", "Engineering", "Kitchen", "Medical", "Power", "Supply", "Vendors", "General" }, headings);
         }
 
         [Test]

@@ -21,6 +21,9 @@ namespace SS3D.UI.MachineInterface
 
         public float TankPressureKpa;
 
+        /// <summary>The pressure the casing can hold now; damage lowers it.</summary>
+        public float LimitKpa;
+
         public float RoomPressureKpa;
 
         public float ReleaseFlow;

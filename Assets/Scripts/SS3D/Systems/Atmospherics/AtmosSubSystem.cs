@@ -43,7 +43,7 @@ namespace SS3D.Systems.Atmospherics
         private readonly AtmosAreaPortIndex _areaPortIndex = new();
         private AtmosVisualizationBridge _visualizationBridge;
         private AtmosClientVisualizationBridge _clientVisualizationBridge;
-        private AtmosDirtyChunkTracker _dirtyChunkTracker;
+        private readonly AtmosDirtyChunkTracker _dirtyChunkTracker = new();
         private AtmosChunkPatchBuilder _patchBuilder;
         private readonly List<Vector2Int> _dirtyChunkBuffer = new();
         private CancellationTokenSource _readinessCts;
@@ -69,14 +69,10 @@ namespace SS3D.Systems.Atmospherics
         /// The atmos channel of <see cref="SimulationClock"/>: the simulation and anything that samples it per tick
         /// (air alarms). World suspension pauses it.
         /// </summary>
-        public static SimulationChannel Channel => SimulationClock.GetOrCreate("atmos", AtmosConstants.TickInterval, pausedByWorldSuspension: true);
+        public static SimulationChannel Channel => MatterTick.Atmos;
 
-        /// <summary>The debug pause: holds the atmos channel, so no ticks build up while it's set.</summary>
-        public bool SimulationPaused
-        {
-            get => Channel.Paused;
-            set => Channel.Paused = value;
-        }
+        /// <summary>The debug pause (<see cref="MatterTick.AirPaused"/>).</summary>
+        public bool SimulationPaused { get => MatterTick.AirPaused; set => MatterTick.AirPaused = value; }
 
         public float LastTickMilliseconds { get; private set; }
 
@@ -101,7 +97,6 @@ namespace SS3D.Systems.Atmospherics
             else
                 _visualizationBridge = GetComponent<AtmosVisualizationBridge>();
 
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
             _patchBuilder = new AtmosChunkPatchBuilder();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
@@ -142,7 +137,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             DisposeSimulation();
-            _dirtyChunkTracker = new AtmosDirtyChunkTracker();
+            _dirtyChunkTracker.Dispose();
             _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
         }
@@ -170,7 +165,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 // Already initialized this epoch — still ensure gate is set after restore.
                 readiness.NotifyAtmosReady();
-                BindCellAir(true);
+                BindCellAir(_cellAir);
                 if (!IsReady)
                 {
                     IsReady = true;
@@ -203,7 +198,8 @@ namespace SS3D.Systems.Atmospherics
                 tileSubSystem.CurrentMap.MapId,
                 gasTypeCount,
                 specificHeats,
-                molarMasses);
+                molarMasses,
+                AtmosGasReactions.ForServer(reagents));
             LooseBodies = new AtmosLooseBodies();
             _tileObserver = new AtmosTileObserver(_simulation);
             tileSubSystem.RegisterTileMutationObserver(_tileObserver);
@@ -214,10 +210,10 @@ namespace SS3D.Systems.Atmospherics
             _gasMarkers.FillLines(_pipeRegistry);
             _pipeObserver = new AtmosPipeObserver(tileSubSystem.CurrentMap, _pipeRegistry);
             tileSubSystem.RegisterTileMutationObserver(_pipeObserver);
+            var cells = new AtmosLedgerSite(_simulation, specificHeats, AtmosLedgerSite.GasSlots(reagents));
             _pipeSimulation = new AtmosPipeSimulation(
                 _pipeRegistry,
-                _simulation,
-                specificHeats,
+                cells,
                 gasTypeCount,
                 _pipeObserver,
                 reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
@@ -230,8 +226,7 @@ namespace SS3D.Systems.Atmospherics
 
             _visualizationBridge?.PublishSnapshot();
 
-            _cellAir = new AtmosCellAir(_simulation, tileSubSystem.QueryService, reagents, specificHeats);
-            BindCellAir(true);
+            BindCellAir(new AtmosCellAir(cells, tileSubSystem.QueryService));
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyAtmosReady();
@@ -255,7 +250,7 @@ namespace SS3D.Systems.Atmospherics
             DisposeSimulation();
             _visualizationBridge = null;
             _clientVisualizationBridge = null;
-            _dirtyChunkTracker = null;
+            _dirtyChunkTracker.Dispose();
             _patchBuilder = null;
             AtmosScorchView.Clear();
             base.OnDestroyed();
@@ -276,7 +271,7 @@ namespace SS3D.Systems.Atmospherics
 
             _gasMarkers?.Dispose();
             _gasMarkers = null;
-            BindCellAir(false);
+            BindCellAir(null);
             _simulation?.Dispose();
             _simulation = null;
             ResetScorch();
@@ -306,7 +301,7 @@ namespace SS3D.Systems.Atmospherics
             if (!IsServerInitialized || _simulation == null)
                 return;
 
-            Channel.Step();
+            MatterTick.StepAir();
         }
 
         public void DebugWakeRegion(TileCoord coord, int radius)
@@ -319,36 +314,35 @@ namespace SS3D.Systems.Atmospherics
 
         public void DebugAddGas(TileCoord coord, GasId gasId, float moles)
         {
-            if (!IsServerInitialized || _simulation == null)
-                return;
-
-            _simulation.DebugAddMoles(coord, gasId, moles);
+            if (IsServerInitialized && LedgerSite != null)
+                LedgerSite.GiveGasNow(coord, gasId, moles, 0f, MatterAccount.Admin);
         }
 
         public void DebugAddHeat(TileCoord coord, float deltaKelvin)
         {
-            if (!IsServerInitialized || _simulation == null)
-                return;
-
-            _simulation.DebugAddHeat(coord, deltaKelvin);
+            if (IsServerInitialized && LedgerSite != null && _simulation.TryGetCellTemperature(coord, out float kelvin))
+                LedgerSite.SetKelvinNow(coord, Mathf.Max(0f, kelvin + deltaKelvin), MatterAccount.Admin);
         }
 
         private void SimTick()
         {
+            bool audited = MatterAudit.Begin("SS3D.Atmos.Tick", LedgerSite?.Ledger);
             float started = Time.realtimeSinceStartup;
 
             using (SimPerformanceMarker.Auto())
             {
                 _simulation.Tick(AtmosConstants.TickInterval);
+                LedgerSite?.BookOutstanding();
                 LastSimulationMilliseconds = (Time.realtimeSinceStartup - started) * 1000f;
                 _pipeSimulation?.Tick(AtmosConstants.TickInterval);
                 _portRegistry.TickDevices(_pipeSimulation, _simulation, AtmosConstants.TickInterval);
                 TickTurfDevices();
-                _gasMarkers?.HoldSources(_simulation);
+                if (LedgerSite != null) _gasMarkers?.HoldSources(LedgerSite);
                 TickWind();
                 TickScorch();
-                TickContainerHeat();
             }
+
+            if (audited) MatterAudit.End();
 
             using (UploadPerformanceMarker.Auto())
             {
@@ -375,7 +369,7 @@ namespace SS3D.Systems.Atmospherics
         private void BroadcastDirtyChunks()
         {
             LastPatchChunks = 0;
-            if (_dirtyChunkTracker == null || _patchBuilder == null)
+            if (_patchBuilder == null)
                 return;
 
             if (!HasRemoteAtmosClients())

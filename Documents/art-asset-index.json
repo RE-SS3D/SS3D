@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-15T20:43:04.244833+00:00",
+  "generated_at": "2026-12-16T12:27:01.404524+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 5979
+      "file_count": 6013
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2522
+      "file_count": 2521
     }
   },
   "summary": {
-    "in_game_files": 5979,
-    "ss3d_art_files": 2522,
-    "unique_assets": 8123,
-    "imported": 378,
-    "in_game_only": 5611,
-    "ss3d_art_only": 2134,
-    "available_for_import": 1919,
+    "in_game_files": 6013,
+    "ss3d_art_files": 2521,
+    "unique_assets": 8152,
+    "imported": 382,
+    "in_game_only": 5641,
+    "ss3d_art_only": 2129,
+    "available_for_import": 1914,
     "artwork_only": 215
   },
   "categories": [
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 205,
-      "ss3d_art": 753,
-      "imported": 103,
-      "in_game_only": 102,
-      "ss3d_art_only": 650
+      "in_game": 214,
+      "ss3d_art": 752,
+      "imported": 107,
+      "in_game_only": 107,
+      "ss3d_art_only": 645
     },
     {
       "path": "Sound",
-      "in_game": 411,
+      "in_game": 436,
       "ss3d_art": 256,
       "imported": 89,
-      "in_game_only": 322,
+      "in_game_only": 347,
       "ss3d_art_only": 167
     },
     {
@@ -1459,11 +1459,11 @@
     },
     {
       "path": "Models/Furniture/Machines/Engineering",
-      "in_game": 4,
+      "in_game": 7,
       "ss3d_art": 20,
-      "imported": 4,
-      "in_game_only": 0,
-      "ss3d_art_only": 16
+      "imported": 6,
+      "in_game_only": 1,
+      "ss3d_art_only": 14
     },
     {
       "path": "Models/Furniture/Machines/Generic",
@@ -1571,10 +1571,10 @@
     },
     {
       "path": "Models/Items/Clothing/Jobs",
-      "in_game": 5,
+      "in_game": 6,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 5,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -1771,11 +1771,11 @@
     },
     {
       "path": "Models/Items/Cosmetic/Debris",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 3,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Items/Cosmetic/Plushies",
@@ -1828,9 +1828,9 @@
     {
       "path": "Models/Items/Functional/Parts",
       "in_game": 4,
-      "ss3d_art": 4,
-      "imported": 4,
-      "in_game_only": 0,
+      "ss3d_art": 3,
+      "imported": 3,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -1883,11 +1883,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
-      "in_game": 6,
+      "in_game": 7,
       "ss3d_art": 11,
-      "imported": 6,
+      "imported": 7,
       "in_game_only": 0,
-      "ss3d_art_only": 5
+      "ss3d_art_only": 4
     },
     {
       "path": "Models/Items/Functional/Tools/Generic",
@@ -2123,11 +2123,11 @@
     },
     {
       "path": "Models/Structures/Pipes",
-      "in_game": 3,
+      "in_game": 6,
       "ss3d_art": 6,
-      "imported": 3,
-      "in_game_only": 0,
-      "ss3d_art_only": 3
+      "imported": 4,
+      "in_game_only": 2,
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Structures/WallMounts",
@@ -2394,6 +2394,14 @@
       "ss3d_art_only": 4
     },
     {
+      "path": "Sound/Furniture/Machines/Supermatter",
+      "in_game": 9,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 9,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Furniture/Machines/Supply",
       "in_game": 0,
       "ss3d_art": 1,
@@ -2511,6 +2519,14 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 5,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/Items/Tools/GeigerCounter",
+      "in_game": 16,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 16,
       "ss3d_art_only": 0
     },
     {
@@ -3421,9 +3437,9 @@
   "extensions": {
     "svg": 4258,
     "png": 2160,
-    "blend": 655,
-    "fbx": 395,
-    "ogg": 360,
+    "blend": 650,
+    "fbx": 404,
+    "ogg": 385,
     "wav": 200,
     "ttf": 31,
     "mp3": 18,
@@ -72011,15 +72027,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Emitter.blend",
+      "name": "Emitter.fbx",
       "stem": "emitter",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Engineering/Emitter.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/Emitter.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/Emitter.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/Emitter.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "EmitterReflectors.blend",
@@ -72209,15 +72225,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "TeslaCoil.blend",
-      "stem": "teslacoil",
-      "extension": "blend",
+      "name": "SupermatterCrystal.fbx",
+      "stem": "supermattercrystal",
+      "extension": "fbx",
       "category": "Models/Furniture/Machines/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Engineering/SupermatterCrystal.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "TeslaCoil.fbx",
+      "stem": "teslacoil",
+      "extension": "fbx",
+      "category": "Models/Furniture/Machines/Engineering",
+      "in_game_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaCoil.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaCoil.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "ThermalElectricGenerator.blend",
@@ -73061,6 +73088,17 @@
       "extension": "fbx",
       "category": "Models/Items/Clothing/Jobs",
       "in_game_path": "Assets/Art/Models/Items/Clothing/Jobs/Medical.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "RadiationGear.fbx",
+      "stem": "radiationgear",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Jobs",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Jobs/RadiationGear.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -74508,15 +74546,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "AshPile.blend",
+      "name": "AshPile.fbx",
       "stem": "ashpile",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Cosmetic/Debris",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Cosmetic/Debris/AshPile.fbx",
       "ss3d_art_path": "Assets/Models/Items/Cosmetic/Debris/AshPile.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Cosmetic/Debris/AshPile.blend",
       "import_target_path": "Assets/Art/Models/Items/Cosmetic/Debris/AshPile.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Cocoons.blend",
@@ -75415,10 +75453,10 @@
       "extension": "fbx",
       "category": "Models/Items/Functional/Parts",
       "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "status": "imported"
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "PowerCells.fbx",
@@ -76037,15 +76075,15 @@
       "status": "imported"
     },
     {
-      "name": "GeigerCounter.blend",
+      "name": "GeigerCounter.fbx",
       "stem": "geigercounter",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/GeigerCounter.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/GeigerCounter.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/GeigerCounter.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/GeigerCounter.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Multitool.fbx",
@@ -78611,15 +78649,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HEPipes.blend",
-      "stem": "hepipes",
-      "extension": "blend",
+      "name": "HEPipeMerger.fbx",
+      "stem": "hepipemerger",
+      "extension": "fbx",
       "category": "Models/Structures/Pipes",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Structures/Pipes/HEPipeMerger.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "HEPipes.fbx",
+      "stem": "hepipes",
+      "extension": "fbx",
+      "category": "Models/Structures/Pipes",
+      "in_game_path": "Assets/Art/Models/Structures/Pipes/HEPipes.fbx",
       "ss3d_art_path": "Assets/Models/Structures/Pipes/HEPipes.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/HEPipes.blend",
       "import_target_path": "Assets/Art/Models/Structures/Pipes/HEPipes.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "PipeMachinery.fbx",
@@ -78631,6 +78680,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/PipeMachinery.blend",
       "import_target_path": "Assets/Art/Models/Structures/Pipes/PipeMachinery.fbx",
       "status": "imported"
+    },
+    {
+      "name": "ThermoMachines.fbx",
+      "stem": "thermomachines",
+      "extension": "fbx",
+      "category": "Models/Structures/Pipes",
+      "in_game_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "TransitTubes.blend",
@@ -81295,6 +81355,105 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "EmitterShot.ogg",
+      "stem": "emittershot",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/EmitterShot.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterAlarmDanger.ogg",
+      "stem": "supermatteralarmdanger",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterAlarmDanger.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterAlarmDelaminating.ogg",
+      "stem": "supermatteralarmdelaminating",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterAlarmDelaminating.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterAlarmEmergency.ogg",
+      "stem": "supermatteralarmemergency",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterAlarmEmergency.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterAlarmWarning.ogg",
+      "stem": "supermatteralarmwarning",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterAlarmWarning.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterConsume.ogg",
+      "stem": "supermatterconsume",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterConsume.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterHum.ogg",
+      "stem": "supermatterhum",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterHum.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterHumDelamming.ogg",
+      "stem": "supermatterhumdelamming",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterHumDelamming.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "SupermatterZap.ogg",
+      "stem": "supermatterzap",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Machines/Supermatter",
+      "in_game_path": "Assets/Art/Sound/Furniture/Machines/Supermatter/SupermatterZap.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "DisposalFlush.ogg",
       "stem": "disposalflush",
       "extension": "ogg",
@@ -81949,6 +82108,182 @@
       "extension": "ogg",
       "category": "Sound/Items/Storage/TG",
       "in_game_path": "Assets/Art/Sound/Items/Storage/TG/Rustle5.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerExt1.ogg",
+      "stem": "geigerext1",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerExt1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerExt2.ogg",
+      "stem": "geigerext2",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerExt2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerExt3.ogg",
+      "stem": "geigerext3",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerExt3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerExt4.ogg",
+      "stem": "geigerext4",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerExt4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerHigh1.ogg",
+      "stem": "geigerhigh1",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerHigh1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerHigh2.ogg",
+      "stem": "geigerhigh2",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerHigh2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerHigh3.ogg",
+      "stem": "geigerhigh3",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerHigh3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerHigh4.ogg",
+      "stem": "geigerhigh4",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerHigh4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerLow1.ogg",
+      "stem": "geigerlow1",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerLow1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerLow2.ogg",
+      "stem": "geigerlow2",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerLow2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerLow3.ogg",
+      "stem": "geigerlow3",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerLow3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerLow4.ogg",
+      "stem": "geigerlow4",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerLow4.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerMed1.ogg",
+      "stem": "geigermed1",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerMed1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerMed2.ogg",
+      "stem": "geigermed2",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerMed2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerMed3.ogg",
+      "stem": "geigermed3",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerMed3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "GeigerMed4.ogg",
+      "stem": "geigermed4",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/GeigerCounter",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/GeigerCounter/GeigerMed4.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

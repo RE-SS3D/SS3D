@@ -20,58 +20,66 @@ namespace EditorTests.Atmospherics
         [Test]
         public void RoomAir_IsCalm()
         {
-            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, new[] { 0f }, Profiles()));
+            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, null, new[] { 0f }, Profiles()));
         }
 
         [Test]
         public void EmptyTile_IsCalm()
         {
-            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 0f }, new[] { new Color32(0, 0, 0, 0) }, new[] { 0f }, Profiles()));
+            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 0f }, new[] { new Color32(0, 0, 0, 0) }, null, new[] { 0f }, Profiles()));
         }
 
         [Test]
         public void Fire_IsNotCalm()
         {
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, new[] { 0.5f }, Profiles()));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, null, new[] { 0.5f }, Profiles()));
         }
 
         [Test]
         public void AirWarmEnoughToShimmer_IsNotCalm()
         {
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 294.15f }, new[] { Air }, new[] { 0f }, Profiles()));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 294.15f }, new[] { Air }, null, new[] { 0f }, Profiles()));
         }
 
         [Test]
         public void TraceOfScatteringGas_IsNotCalm()
         {
             Color32 smoke = new(53, 201, 1, 0);
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { smoke }, new[] { 0f }, Profiles(visibleChannel: 2)));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { smoke }, null, new[] { 0f }, Profiles(visibleChannel: 2)));
         }
 
         [Test]
         public void TraceOfEmissiveGas_IsNotCalm()
         {
             Color32 plasma = new(53, 201, 0, 1);
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { plasma }, new[] { 0f }, Profiles(visibleChannel: 3)));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { plasma }, null, new[] { 0f }, Profiles(visibleChannel: 3)));
+        }
+
+        [Test]
+        public void VapourFromAQuarterMole_IsNotCalm()
+        {
+            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, new byte[] { 1 }, new[] { 0f }, Profiles()), "a trace");
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, new[] { AtmosCellVisualEncoding.EncodeVapour(0.25f) },
+                new[] { 0f }, Profiles()), "steam shows from 0.25 mol (Decision 74)");
         }
 
         [Test]
         public void GasWithoutAVisualProfile_IsCalm()
         {
             Color32 inert = new(53, 201, 1, 0);
-            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { inert }, new[] { 0f }, Profiles()));
+            Assert.IsTrue(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { inert }, null, new[] { 0f }, Profiles()));
         }
 
         [Test]
         public void UnknownProfiles_KeepThePassesRunning()
         {
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, new[] { 0f }, default));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f }, new[] { Air }, null, new[] { 0f }, default));
         }
 
         [Test]
         public void OneActiveTileAmongCalmOnes_IsNotCalm()
         {
-            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f, 293.15f }, new[] { Air, Air }, new[] { 0f, 1f }, Profiles()));
+            Assert.IsFalse(AtmosVisualActivity.IsCalm(new[] { 293.15f, 293.15f }, new[] { Air, Air }, null, new[] { 0f, 1f }, Profiles()));
         }
     }
 }

@@ -246,7 +246,8 @@ namespace SS3D.Editor
             slots.Add(new SampleSwitch(Switch("helmet", "Helmet", "Assets/Art/Icons/Inventory/BeepHead.png"), false));
             AbilityDefinition ghost = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(GhostJump);
             if (ghost != null) slots.Add(new SampleAbility(ghost, false));
-            _abilities.Render(slots, AbilitySlotModel.DefaultKeyLabel);
+            // Internals and magboots print their own keys, as in the game (AbilitySubSystem.KeyLabel).
+            _abilities.Render(slots, slot => slot switch { 0 => "N", 1 => "G", _ => AbilitySlotModel.DefaultKeyLabel(slot) });
             _abilities.SetVisible(true);
         }
 
@@ -448,6 +449,10 @@ namespace SS3D.Editor
 
             public bool IsActive { get; }
 
+            public bool IsLocked => false;
+
+            public UnityEngine.InputSystem.InputAction Hotkey => null;
+
             public void Activate()
             {
             }
@@ -472,6 +477,8 @@ namespace SS3D.Editor
             public bool IsActive { get; }
 
             public bool IsLocked => false;
+
+            public UnityEngine.InputSystem.InputAction Hotkey => null;
 
             public void Activate()
             {

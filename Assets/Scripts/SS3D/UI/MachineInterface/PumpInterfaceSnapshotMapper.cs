@@ -31,6 +31,9 @@ namespace SS3D.UI.MachineInterface
             model.TargetLitresPerSecond = snapshot.TargetLitresPerSecond;
             model.FooterText = $"SS3D Atmospherics — Model {snapshot.DeviceTitle}";
 
+            if (model.Regulation == PumpRegulation.Temperature)
+                return ThermalViewModel(snapshot, model);
+
             model.InletPressureText = $"{snapshot.InletPressureKpa:F1} kPa";
             model.OutletPressureText = $"{snapshot.OutletPressureKpa:F1} kPa";
 
@@ -84,6 +87,45 @@ namespace SS3D.UI.MachineInterface
             {
                 model.StatusSubline = "Outlet at or above target — pump holding.";
                 model.FlowStatusText = "No flow";
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// A freezer or heater on the pump's panel: the line's temperature against the target, both in kelvin (carried in
+        /// the inlet and target pressure fields).
+        /// </summary>
+        private static PumpInterfaceViewModel ThermalViewModel(PumpInterfaceSnapshot snapshot, PumpInterfaceViewModel model)
+        {
+            model.FooterText = $"SS3D Atmospherics — {snapshot.DeviceTitle}";
+            model.InletPressureText = snapshot.Connected ? PumpInterfaceViewModel.TemperatureText(snapshot.InletPressureKpa, 1) : "—";
+            model.OutletPressureText = PumpInterfaceViewModel.TemperatureText(snapshot.TargetOutletPressureKpa, 0);
+            model.StatusHeadline = snapshot.DeviceTitle;
+            if (!snapshot.Powered)
+            {
+                model.StatusSubline = "Powered off.";
+                model.FlowStatusText = "Off";
+            }
+            else if (!snapshot.Connected)
+            {
+                model.ConnectionStatus = "NO PIPE CONNECTION";
+                model.StatusSubline = "Lay a pipe to the port at its back.";
+                model.FlowStatusText = "No line";
+            }
+            else if ((PumpScenario)snapshot.Scenario == PumpScenario.Pumping)
+            {
+                bool heating = snapshot.TargetOutletPressureKpa > snapshot.InletPressureKpa;
+                model.StatusSubline = heating ? "Heating the line." : "Cooling the line.";
+                model.FlowStatusText = heating ? "Heating" : "Cooling";
+                model.FlowStatusTone = StatusTone.Success;
+                model.FlowGlyph = "→";
+                model.FlowTone = StatusTone.Success;
+            }
+            else
+            {
+                model.StatusSubline = "The line is at its target.";
+                model.FlowStatusText = "At target";
             }
 
             return model;

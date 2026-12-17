@@ -49,12 +49,16 @@ namespace SS3D.Tests.EditMode
         {
             _terrain = new Terrain();
             _air = new Air();
-            _tiles = new FloorLiquidTiles(_terrain, Kinds, Film, Flow);
+            _tiles = new FloorLiquidTiles(_terrain, new FakeFloorLiquidGrid(_terrain.Floors, null), Kinds, Film, Flow);
             _heat = new FloorLiquidHeat(_tiles, Kinds, Points, _air);
         }
 
         [TearDown]
-        public void TearDown() => FloorDrain.ServerRemove(Tile(2, 0));
+        public void TearDown()
+        {
+            FloorDrain.ServerRemove(Tile(2, 0));
+            _tiles.Dispose();
+        }
 
         [Test]
         public void Water_InAirBelowFreezing_Freezes_AndStaysWhereItLies()
@@ -62,7 +66,9 @@ namespace SS3D.Tests.EditMode
             _terrain.Floor(0, 0, 4, 0);
             Pour(Tile(0, 0), 3f, Water);
             _air.Temperature = 250f;
-            Feel(10);
+
+            // Three litres poured at room temperature take about three seconds to cool to the air first (Decision 54).
+            Feel(13);
 
             Assert.That(_heat.FrozenShare(Tile(0, 0)), Is.EqualTo(1f).Within(1e-4f), "it froze");
             Steps(50);
@@ -143,14 +149,19 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Water_AtItsBoilingPoint_BoilsAway()
+        public void Water_InAirPastItsBoilingPoint_BoilsAway_AsFastAsTheAirHeatsIt()
         {
             _terrain.Floor(0, 0, 0, 0);
             Pour(Tile(0, 0), 2f, Water);
             _air.Temperature = 400f;
             Feel(15);
 
-            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(0f), "boiled away");
+            // Boiling takes its latent heat (2026-12_matter-model.md Decision 69): held at 373 K, it boils off only as fast as
+            // the air's heat reaches it, not at the old 7 s.
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.GreaterThan(0f).And.LessThan(2f), "boiling");
+            Assert.That(_tiles.KelvinAt(Tile(0, 0)), Is.EqualTo(373.15f).Within(0.5f), "at its boiling point");
+            Feel(60);
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.LessThan(0.1f), "nearly boiled away: the last of it boils slower, as less of it takes the air's heat");
         }
 
         [Test]
@@ -182,7 +193,6 @@ namespace SS3D.Tests.EditMode
             Burn(4);
             Assert.That(_heat.IsBurning(Tile(2, 0)), Is.True, "and on along the fuel");
             Assert.That(_heat.IsBurning(Tile(3, 0)), Is.False, "never onto a dry floor");
-            Assert.That(_air.Burnt, Is.GreaterThan(0f), "it burnt the air's oxygen");
         }
 
         [Test]
@@ -259,7 +269,6 @@ namespace SS3D.Tests.EditMode
         public void ADrain_PullsTheLiquidRoundItIn_AndTakesItAway()
         {
             _terrain.Floor(0, 0, 4, 0);
-            _terrain.PullsToDrains = true;
             FloorDrain.ServerAdd(Tile(2, 0));
             Pour(Tile(0, 0), 2f, Water);
             Pour(Tile(4, 0), 2f, Water);
@@ -310,7 +319,6 @@ namespace SS3D.Tests.EditMode
             public float Oxygen = 20f;
             public float Pressure = 101.325f;
             public Vector2 Wind;
-            public float Burnt;
 
             public float TemperatureAt(TileCoord tile) => Temperatures.TryGetValue(tile.Grid, out float kelvin) ? kelvin : Temperature;
 
@@ -319,15 +327,13 @@ namespace SS3D.Tests.EditMode
             public float PressureAt(TileCoord tile) => Pressure;
 
             public Vector2 WindAt(TileCoord tile) => Wind;
-
-            void IFloorLiquidAir.Burnt(TileCoord tile, float litres) => Burnt += litres;
         }
 
         private sealed class Terrain : IFloorLiquidTerrain
         {
             private readonly HashSet<Vector2Int> _floors = new();
 
-            public bool PullsToDrains;
+            public ICollection<Vector2Int> Floors => _floors;
 
             public void Floor(int minX, int minY, int maxX, int maxY)
             {
@@ -344,8 +350,6 @@ namespace SS3D.Tests.EditMode
                 _floors.Contains(tile.Grid) ? FloorLiquidTileKind.Floor : FloorLiquidTileKind.Wall;
 
             public bool IsOpen(TileCoord tile, int side) => true;
-
-            public Vector2 WindAt(TileCoord tile) => PullsToDrains ? FloorDrain.PullAt(tile, this) : Vector2.zero;
         }
     }
 }

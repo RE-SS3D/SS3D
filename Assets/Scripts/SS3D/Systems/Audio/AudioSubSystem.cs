@@ -221,8 +221,6 @@ namespace SS3D.Systems.Audio
         /// </summary>
         public AudioSource FindAvailableAudioSource(AudioType audioType)
         {
-            AudioSource validSource = null;
-
             AudioSourcesList audioSources = _audioSourcesLists.Find(x => x.AudioType == audioType);
             audioSources.List.RemoveAll(source => source == null);
 
@@ -233,16 +231,7 @@ namespace SS3D.Systems.Audio
             }
 
             //Check the list for an audio source that isn't being used.
-            foreach (AudioSource source in audioSources.List)
-            {
-                if (source != null && !source.isPlaying)
-                {
-                    //If we found one, exit the foreach loop.
-                    validSource = source;
-
-                    break;
-                }
-            }
+            AudioSource validSource = FirstIdle(audioSources.List);
 
             //If we have gone through the list and there's no available ones...
             if (!validSource)
@@ -254,6 +243,24 @@ namespace SS3D.Systems.Audio
             }
 
             return validSource;
+        }
+
+        /// <summary>
+        /// The first source that plays nothing and could, or null. One still parented to an object that is hidden or on its way
+        /// out can't: taken off an object in the frame that is destroyed, it outlives it disabled, and every sound it is
+        /// given after is silent.
+        /// </summary>
+        public static AudioSource FirstIdle(List<AudioSource> sources)
+        {
+            foreach (AudioSource source in sources)
+            {
+                if (source != null && source.isActiveAndEnabled && !source.isPlaying)
+                {
+                    return source;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>

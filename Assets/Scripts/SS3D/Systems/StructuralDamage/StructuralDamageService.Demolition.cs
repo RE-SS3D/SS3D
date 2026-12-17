@@ -33,6 +33,7 @@ namespace SS3D.Systems.StructuralDamage
             public TileCoord Coord;
             public float Force;
             public DemolitionKind Kind;
+            public StructuralDamageSource Source;
             public int Order;
 
             /// <summary>Taken off early, round a body the blast is about to throw (<see cref="DemolishAround"/>).</summary>
@@ -102,6 +103,7 @@ namespace SS3D.Systems.StructuralDamage
             _sortedUpTo = 0;
             _enqueued = 0;
             _remaining = 0;
+            _salvage.ResetBlastBudget();
             _drainFrames = 0;
             _drainMs = 0d;
         }
@@ -142,7 +144,8 @@ namespace SS3D.Systems.StructuralDamage
         /// Queues <paramref name="placed"/>'s removal when deferring. A piece already queued keeps its place; a window
         /// whose glass is queued and whose frame then breaks too goes as a whole instead.
         /// </summary>
-        private bool TryDeferDemolition(PlacedTileObject placed, TileCoord coord, float force, DemolitionKind kind)
+        private bool TryDeferDemolition(PlacedTileObject placed, TileCoord coord, float force, DemolitionKind kind,
+            StructuralDamageSource source = StructuralDamageSource.Blast)
         {
             if (!DefersBlastDemolition)
                 return false;
@@ -156,7 +159,7 @@ namespace SS3D.Systems.StructuralDamage
 
             var pending = new PendingDemolition
             {
-                Placed = placed, Coord = coord, Force = force, Kind = kind, Order = _enqueued++,
+                Placed = placed, Coord = coord, Force = force, Kind = kind, Source = source, Order = _enqueued++,
             };
             _pending.Add(pending);
             _pendingByPlaced[placed] = pending;
@@ -177,6 +180,11 @@ namespace SS3D.Systems.StructuralDamage
             _pendingByPlaced.Count > 0
             && _query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant turf)
             && turf is PlacedTileObject placed && _pendingByPlaced.ContainsKey(placed);
+
+        private bool PlenumAwaitsDemolition(TileCoord coord) =>
+            _pendingByPlaced.Count > 0
+            && _query.TryGetOccupant(coord, TileLayer.Plenum, Direction.North, out ITileOccupant plenum)
+            && plenum is PlacedTileObject placed && _pendingByPlaced.ContainsKey(placed);
 
         /// <summary>Strongest first within what was queued since the last drain; queue order breaks ties.</summary>
         private void SortNewDemolitions()
@@ -212,14 +220,14 @@ namespace SS3D.Systems.StructuralDamage
             switch (pending.Kind)
             {
                 case DemolitionKind.Glass:
-                    if (!BreakGlassNow(placed, pending.Coord))
-                        RemoveDestroyed(placed, pending.Coord);
+                    if (!BreakGlassNow(placed, pending.Coord, pending.Source, pending.Force))
+                        RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);
                     break;
                 case DemolitionKind.Floor:
-                    RemoveDestroyedFloor(placed, pending.Coord);
+                    RemoveDestroyedFloor(placed, pending.Coord, pending.Force);
                     break;
                 default:
-                    RemoveDestroyed(placed, pending.Coord);
+                    RemoveDestroyed(placed, pending.Coord, pending.Source, pending.Force);
                     break;
             }
         }

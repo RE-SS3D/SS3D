@@ -22,6 +22,8 @@ namespace EditorTests
 
             public bool IsLocked { get; private set; }
 
+            public UnityEngine.InputSystem.InputAction Hotkey => null;
+
             public void Set(bool on, bool locked)
             {
                 IsActive = on;
@@ -94,13 +96,13 @@ namespace EditorTests
         [Test]
         public void NamesShowOnlyWhileShiftIsHeld()
         {
-            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.False, "no names until Shift");
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.NamesClass), Is.False, "no names until Shift");
 
             _view.ShowNames(true);
-            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.True);
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.NamesClass), Is.True);
 
             _view.ShowNames(false);
-            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.False);
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.NamesClass), Is.False);
         }
 
         private VisualElement Slot() => _view.Root.Q(className: "ability-slot");

@@ -115,6 +115,37 @@ namespace EditorTests
             Assert.AreEqual(beside, mirrored, 0.05f, "Fog should be even across the pillar's mirrored position");
         }
 
+        [Test]
+        public void BrightThingOnTheFloor_LeavesNoCopiesInTheFog()
+        {
+            CreateBox(new Vector3(0f, -0.5f, 0f), new Vector3(100f, 1f, 100f), Color.gray * 0.3f);
+            AtmosRenderContext.Snapshot pool = CreateGasSnapshot(-20f, 20f, -20f, 20f, pooled: true);
+            Texture2D dark = Render(pool);
+
+            // A vent's lamp: flat on the floor, so it passes for floor, and far brighter than it.
+            CreateBox(Vector3.zero, new Vector3(0.2f, 0.1f, 0.2f), Color.white * 4f);
+            Texture2D lit = Render(pool);
+
+            // The fog once took its light from eight fixed taps, which drew the lamp eight times on this ring.
+            Vector3 lamp = _camera.WorldToViewportPoint(Vector3.zero);
+            float onTaps = 0f;
+            float between = 0f;
+            for (int i = 0; i < 8; i++)
+            {
+                onTaps += RingChange(dark, lit, lamp, (i * Mathf.PI / 4f) + 0.39f) / 8f;
+                between += RingChange(dark, lit, lamp, ((i + 0.5f) * Mathf.PI / 4f) + 0.39f) / 8f;
+            }
+
+            Assert.AreEqual(between, onTaps, 0.02f, "The fog round a lamp should brighten evenly, not in copies of it");
+        }
+
+        private static float RingChange(Texture2D dark, Texture2D lit, Vector3 centre, float angle)
+        {
+            int x = Mathf.RoundToInt((centre.x + (Mathf.Cos(angle) * 0.02f)) * Width);
+            int y = Mathf.RoundToInt((centre.y + (Mathf.Sin(angle) * 0.032f)) * Height);
+            return lit.GetPixel(x, y).r - dark.GetPixel(x, y).r;
+        }
+
         private static float Tint(Texture2D frame, float viewportX, float viewportY)
         {
             Color color = frame.GetPixel((int)(viewportX * Width), (int)(viewportY * Height));
@@ -136,7 +167,8 @@ namespace EditorTests
             return frame;
         }
 
-        private AtmosRenderContext.Snapshot CreateGasSnapshot(float minX, float maxX, float minZ, float maxZ)
+        private AtmosRenderContext.Snapshot CreateGasSnapshot(
+            float minX, float maxX, float minZ, float maxZ, bool pooled = false)
         {
             Texture2D pressure = CreateAtlas(TextureFormat.RFloat, FilterMode.Bilinear);
             Texture2D temperature = CreateAtlas(TextureFormat.RFloat, FilterMode.Bilinear);
@@ -171,6 +203,8 @@ namespace EditorTests
 
             Vector4[] scatter = new Vector4[4];
             scatter[3] = new Vector4(1f, 0f, 1f, 1.5f);
+            Vector4[] misc = new Vector4[4];
+            misc[3] = new Vector4(0f, 0f, pooled ? 1f : 0f, 0f);
             return new AtmosRenderContext.Snapshot
             {
                 Pressure = pressure,
@@ -184,7 +218,7 @@ namespace EditorTests
                 IgnitionTemperature = 1000f,
                 GasScatter = scatter,
                 GasEmission = new Vector4[4],
-                GasMisc = new Vector4[4],
+                GasMisc = misc,
             };
         }
 

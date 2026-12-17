@@ -25,7 +25,6 @@ namespace SS3D.Systems.Audio.Editor
             { "SyndicateMiniBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBombBeacon", ItemCollisionMaterial.Plastic },
-            { "SupplyCrate", ItemCollisionMaterial.HeavyMetal },
             { "OperativeUplink", ItemCollisionMaterial.Plastic },
             { "Paper", ItemCollisionMaterial.Plastic },
             { "PenBlack", ItemCollisionMaterial.Plastic },
@@ -107,6 +106,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FacewearGasMask", ItemCollisionMaterial.Plastic },
             { "Headset", ItemCollisionMaterial.Plastic },
             { "HealthScanner", ItemCollisionMaterial.Plastic },
+            { "GeigerCounter", ItemCollisionMaterial.Plastic },
             { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },
@@ -143,6 +143,8 @@ namespace SS3D.Systems.Audio.Editor
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",
             "CapSecurity", "GloveSyndicate", "JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat",
             "ShoeSyndicateBoots", "ShoeWorkBoots",
+            // Supermatter content (SupermatterContentPrefabRecipes): the radiation suit and hood, and the ash a dusted body leaves.
+            "RadiationSuit", "RadiationHood", "AshPile",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
