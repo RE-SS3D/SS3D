@@ -1,6 +1,6 @@
 ---
 name: Cleanbot
-overview: The first bot. A server-run robot that finds mess, rolls to it, mops it dry and can be switched off or locked. It opens the doors a janitor could. Later it is built from an empty bucket, a proximity sensor and a robot arm, with parts sold by cargo. Delivered in two PRs, A (the bot) and B (building and supply).
+overview: The first bot. A server-run robot that finds mess, rolls to it, mops it dry and can be switched off, locked or welded back together. It opens the doors a janitor could. Later it is built from an empty bucket, a proximity sensor and a robot arm, with parts sold by cargo. Delivered in two PRs, A (the bot) and B (building and supply).
 todos:
   - id: mess-query
     content: "blind, PR A — Liquids: a pure mess rule (FloorLiquidTraits: Drying != DriesUp && Slip != Lube); a query for mess cells near a point over pools and marks (films included), skipping burning cells and cells where water + lube exceed FloorLiquidCatalog.FilmLitres; ServerWipeClean(point, yaw) reusing TryWipe to MatterAccount.Structure with no film, raising ObserversMopped. EditMode"
@@ -18,7 +18,7 @@ todos:
     content: "blind, PR A — new Systems/Bots: BotBrain (plain C#: wait, go to mess, clean 2 s, patrol, 3 min ignore list, shared claims, one look every 3 s) and BotMind : INpcMind. Depends on Npc, Liquids, IdAccess, Furniture; nothing depends on it. No using of Systems.Cleaning. EditMode (BotBrainTests)"
     status: pending
   - id: bot-controls
-    content: "blind, PR A — on/off, locked and patrol SyncVars (on and locked at spawn, patrol off); access rule Service or Science; radial verbs and empty-hand switch, no petting; refusal line; examine lines (on/off, lock, /tg/'s three damage lines), each read from synced state (NpcHealthBand splits at 50 % and can't carry the 30 % line). EditMode"
+    content: "blind, PR A — on/off, locked and patrol SyncVars (on and locked at spawn, patrol off); access rule Service or Science; radial verbs and empty-hand switch, no petting; welder repair (16 health, 1 s, anyone); refusal line; examine lines (on/off, lock, /tg/'s three damage lines), each read from synced state (NpcHealthBand splits at 50 % and can't carry the 30 % line). EditMode"
     status: pending
   - id: bot-death-parts
     content: "blind, PR A — proximity sensor and robot arm item definitions and their editor recipe code (run in bot-prefab-art); on death drop an empty bucket, a sensor, the arm at 50 %, then despawn. EditMode for the drop rule"
@@ -73,7 +73,7 @@ None blocks the build.
 | Q4 | It erases blood trails that Security may want. Accept? | Yes, as /tg/ does. Switching it off keeps the evidence | bot-brain |
 | Q5 | How fast does it roll? | 1.5 m/s, a walking pace | bot-prefab-art |
 | Q6 | Cut dragging from this pass? (/tg/ lets you pull a bot) | Yes: a draggable body blocks other walkers and holds airlocks open, and the bot is never in the way | bot-prefab-art |
-| Q7 | Are the other cuts right (bots.md §7)? | Yes; welding repair and the "ignore blood" switch are the likeliest next | all |
+| Q7 | Are the other cuts right (bots.md §7)? | Yes; the "ignore blood" switch is the likeliest next | all |
 | Q8 | Keep `JAN19` as an MVP3 row, or move it to an earlier gate? | Keep it. Building it doesn't depend on the gate; the row stays "(proposed)" until you say | none (catalog only) |
 
 ## 4. Design changes
@@ -121,9 +121,10 @@ None blocks the build.
 | 27 | Examine uses /tg/'s three damage lines | tg | `_bots.dm` `examine` |
 | 28 | Arm mesh | low-confidence (Q1) | owner's uncommitted art |
 | 29 | Dragging cut | taste (Q6) | npcs system map: a `Draggable` blocks walkers and holds airlocks open |
-| 30 | Other cuts: emag, EMP, PDA, pAI, knife, pests, trash, graffiti, speech, salutes, titles, renaming, blood switch, beacons, welding | taste (Q7) | bots.md §7; SS3D has no emag or EMP |
+| 30 | Other cuts: emag, EMP, PDA, pAI, knife, pests, trash, graffiti, speech, salutes, titles, renaming, blood switch, beacons | taste (Q7) | bots.md §7; SS3D has no emag or EMP |
 | 31 | One root: the bot is an `NpcActor` with a mind from `Systems/Bots` | SS3D | npcs system map "A player-controlled creature would produce an `NpcIntent`"; TECH_DEBT §1.41 |
 | 32 | Reuses `NpcHealth` with a `Stuns` flag; no `Draggable` | SS3D | npcs system map hooks |
+| 33 | A welder gives back 16 health; no panel or unlock first | owner + tg | chat, 2026-12-17; `modules/mob/living/basic/bots/_bots.dm` `welder_act` |
 
 ## 6. Phases
 
@@ -144,6 +145,7 @@ None blocks the build.
 | A: it goes to blood, vomit or oil in sight and removes it, leaving water and no wet film | blind, rig | EditMode, scenario | mess-query, bot-brain, bot-scenarios |
 | A: with patrol on it moves about and opens an allowed airlock, not a restricted one | blind, rig | EditMode, scenario | door-walking, door-passers, bot-scenarios |
 | A: a Service or Science ID switches, locks and unlocks it; without one, locked, it refuses | blind | EditMode | bot-controls |
+| A: a welder repairs a damaged one | blind, rig | EditMode, scenario | bot-controls, bot-scenarios |
 | A: destroyed, it drops a bucket, a sensor and sometimes the arm | blind, rig | EditMode, scenario | bot-death-parts, bot-scenarios |
 | A: a remote client and a late joiner see on/off, the wipe and the door | rig | MPPM | bot-scenarios |
 | A: it looks and sounds like a robot mopping | rig | hand test | bot-prefab-art |

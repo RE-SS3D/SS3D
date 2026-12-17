@@ -12,7 +12,7 @@ Where this doc is silent, /tg/station's bot is the default.
 
 **You can see what it's doing.** Its light says whether it's on, and it visibly works the floor when it cleans. It does nothing hidden.
 
-**A machine.** It needs no air, can't be petted, doesn't heal, and comes apart into what it was built from.
+**A machine.** It needs no air, can't be petted, doesn't heal on its own, and comes apart into what it was built from. You mend it with a welder.
 
 ## 2. What every bot does
 
@@ -24,6 +24,7 @@ Where this doc is silent, /tg/station's bot is the default.
 - **It keeps working with nobody watching**, while it is on (/tg/ `RUN_WHILE_UNWATCHED`). A switched-off bot stands where it is and does nothing.
 - **Patrol** is off at first, and the bot stays put until it sees something to do. With patrol on and nothing to do, it goes to a random spot it can reach within about 10 tiles, then another. /tg/ patrols between navigation beacons, which SS3D doesn't have.
 - **Its body** is walked over, not solid, and it rolls at about a walking pace. It has 40 health (/tg/'s 25, scaled as creatures' are, [npcs.md](npcs.md) §8). Weapons damage it, but stamina and knockdown do nothing to it (/tg/ `_bots.dm`). Vacuum and bad air don't hurt it.
+- **A welder repairs it.** After a moment's work a welder on a damaged bot gives back 16 of its 40 health (/tg/'s 10 of 25, `_bots.dm` `welder_act`). Anyone holding a welder can: /tg/ first makes you unlock the bot and unscrew its maintenance panel, and SS3D's bots have no panel.
 - **Destroyed, it leaves no body**: it drops the parts it was built from.
 - **Nothing limits how many** there are but the parts, and they don't take a hostile creature's place in the station's count.
 
@@ -66,4 +67,4 @@ The times are SS14's (`Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbo
 
 ## 7. Out of scope for this pass
 
-Emag and EMP (SS3D has neither), a player or pAI taking over a bot, a control panel screen and remote control from a PDA, the knife, cleaning up pests, trash and graffiti, speech and radio, saluting and naming officers, renaming, a switch to ignore blood, patrol beacons, welding a bot back to health, dragging a bot, and every other bot (medibot, floorbot, securitron).
+Emag and EMP (SS3D has neither), a player or pAI taking over a bot, a control panel screen and remote control from a PDA, the knife, cleaning up pests, trash and graffiti, speech and radio, saluting and naming officers, renaming, a switch to ignore blood, patrol beacons, dragging a bot, and every other bot (medibot, floorbot, securitron).
