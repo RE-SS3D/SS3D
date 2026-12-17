@@ -28,8 +28,9 @@ namespace SS3D.Systems.Liquids
         // Metres a second it drifts at the most, and seconds one bob takes.
         private const float MostDrift = 0.8f;
         private const float BobSeconds = 3f;
-        // Metres over the surface the search reaches, for an item falling in.
+        // Metres over the surface an item falling in is taken from, and under the floor one sunk into it.
         private const float SearchOver = 0.6f;
+        private const float SearchUnder = 0.1f;
         // Metres round a floating item a wading body is looked for, and pushes it within; metres a second a body must move
         // to push; and how much of its speed it gives a floating item beside it, falling off to none at the edge.
         private const float BodySearch = 1.6f;
@@ -38,24 +39,16 @@ namespace SS3D.Systems.Liquids
         private const float BodyPush = 0.8f;
 
         // Read on first use: the subsystem makes this in a field initializer, where Unity forbids asking for layers.
-        private static int LoadedItemMask = -1;
+        private static int LoadedItemLayer = -1;
 
         private readonly Collider[] _found = new Collider[64];
-        private readonly List<TileCoord> _coords = new();
-        private readonly Dictionary<TileCoord, Surface> _deep = new();
+        private readonly List<Collider> _parts = new();
         private readonly Dictionary<Rigidbody, Floater> _floaters = new();
         private readonly List<Rigidbody> _gone = new();
         private readonly HashSet<Rigidbody> _seen = new();
         private readonly Dictionary<Transform, Mover> _movers = new();
         private readonly HashSet<Transform> _near = new();
         private readonly List<Transform> _left = new();
-
-        private struct Surface
-        {
-            public float FloorY;
-            public float Y;
-            public Vector2 Drift;
-        }
 
         private struct Floater
         {
@@ -75,43 +68,28 @@ namespace SS3D.Systems.Liquids
             public Vector2 Velocity;
         }
 
-        /// <summary>Every liquid step: which loose items lie on deep liquid, and how it stands under each.</summary>
-        internal void Find(FloorLiquidTiles tiles, FloorLiquidHazards hazards)
+        /// <summary>How many items float.</summary>
+        internal int Count => _floaters.Count;
+
+        /// <summary>
+        /// Every liquid step: which loose items lie on deep liquid, and how it stands under each. It goes by the items, not the
+        /// tiles: a flood covers thousands of tiles and a station's loose items are far fewer.
+        /// </summary>
+        internal void Find(FloorLiquidTiles tiles, FloorLiquidHeat heat)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || tiles == null || !SubSystems.TryGet(out TileSubSystem tileSystem) || tileSystem.QueryService == null)
+            if (catalog == null || tiles == null)
             {
                 return;
             }
 
-            ITileQueryService query = tileSystem.QueryService;
-            _deep.Clear();
             _seen.Clear();
-            tiles.CopyCoords(_coords);
-            foreach (TileCoord coord in _coords)
+            if (tiles.Count > 0)
             {
-                if (TryGetSurface(tiles, coord, catalog, out float floorY, out float level) && level >= catalog.FloatFrom)
+                IReadOnlyList<Item> items = SceneRegistry<Item>.All;
+                for (int i = 0; i < items.Count; i++)
                 {
-                    Vector3 middle = query.TileToWorld(coord);
-                    if (hazards == null || hazards.FrozenShareAt(middle) < 0.5f)
-                    {
-                        float surface = floorY + level;
-                        _deep[coord] = new Surface { FloorY = floorY, Y = surface, Drift = DriftOf(tiles, coord, catalog, surface) };
-                    }
-                }
-            }
-
-            foreach (KeyValuePair<TileCoord, Surface> deep in _deep)
-            {
-                Vector3 middle = query.TileToWorld(deep.Key);
-                float bottom = deep.Value.FloorY - 0.1f;
-                float top = deep.Value.Y + SearchOver;
-                Vector3 centre = new(middle.x, (bottom + top) * 0.5f, middle.z);
-                int count = Physics.OverlapBoxNonAlloc(centre, new Vector3(0.5f, (top - bottom) * 0.5f, 0.5f), _found,
-                    Quaternion.identity, ItemMask(), QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < count; i++)
-                {
-                    Consider(_found[i], query, catalog);
+                    Consider(items[i], tiles, heat, catalog);
                 }
             }
 
@@ -182,7 +160,6 @@ namespace SS3D.Systems.Liquids
         internal void Clear()
         {
             _floaters.Clear();
-            _deep.Clear();
             _movers.Clear();
         }
 
@@ -304,40 +281,32 @@ namespace SS3D.Systems.Liquids
             return Vector2.ClampMagnitude(drift * catalog.FloatDrift, MostDrift);
         }
 
-        private void Consider(Collider collider, ITileQueryService query, FloorLiquidCatalog catalog)
+        private void Consider(Item item, FloorLiquidTiles tiles, FloorLiquidHeat heat, FloorLiquidCatalog catalog)
         {
-            Rigidbody body = collider.attachedRigidbody;
-            if (body == null || _seen.Contains(body) || body.isKinematic || !body.useGravity
-                || !body.TryGetComponent(out Item item) || !Floats(item, catalog)
-                || !_deep.TryGetValue(query.WorldToTile(body.position), out Surface surface))
+            if (!Floats(item, catalog) || !item.TryGetComponent(out Rigidbody body) || body.isKinematic || !body.useGravity)
+            {
+                return;
+            }
+
+            TileCoord coord = TileCoord.At(body.position);
+            if (!TryGetSurface(tiles, coord, catalog, out float floorY, out float level) || level < catalog.FloatFrom
+                || (heat != null && heat.FrozenShare(coord) >= 0.5f))
+            {
+                return;
+            }
+
+            float surface = floorY + level;
+            if (!TryGetBounds(body, out Bounds bounds) || bounds.max.y < floorY - SearchUnder || bounds.min.y > surface + SearchOver)
             {
                 return;
             }
 
             _seen.Add(body);
-            Bounds bounds = new(body.position, Vector3.zero);
-            bool any = false;
-            foreach (Collider part in body.GetComponentsInChildren<Collider>())
-            {
-                if (part.enabled && !part.isTrigger)
-                {
-                    if (any)
-                    {
-                        bounds.Encapsulate(part.bounds);
-                    }
-                    else
-                    {
-                        bounds = part.bounds;
-                        any = true;
-                    }
-                }
-            }
-
             float weight = catalog.FloatsUnder > 0f ? Mathf.Clamp01(item.Weight / catalog.FloatsUnder) : 1f;
             _floaters[body] = new Floater
             {
-                SurfaceY = surface.Y,
-                Drift = surface.Drift,
+                SurfaceY = surface,
+                Drift = DriftOf(tiles, coord, catalog, surface),
                 Height = Mathf.Max(bounds.size.y, 0.02f),
                 BottomBelow = body.position.y - bounds.min.y,
                 Draft = Mathf.Lerp(LightestDraft, HeaviestDraft, weight),
@@ -345,14 +314,43 @@ namespace SS3D.Systems.Liquids
             };
         }
 
-        private static int ItemMask()
+        // Round every solid part of a body; false unless one of them is on the items' layer.
+        private bool TryGetBounds(Rigidbody body, out Bounds bounds)
         {
-            if (LoadedItemMask == -1)
+            bounds = default;
+            bool any = false;
+            bool isItem = false;
+            body.GetComponentsInChildren(_parts);
+            foreach (Collider part in _parts)
             {
-                LoadedItemMask = LayerMask.GetMask("Items");
+                if (!part.enabled || part.isTrigger)
+                {
+                    continue;
+                }
+
+                isItem |= part.gameObject.layer == ItemLayer();
+                if (any)
+                {
+                    bounds.Encapsulate(part.bounds);
+                }
+                else
+                {
+                    bounds = part.bounds;
+                    any = true;
+                }
             }
 
-            return LoadedItemMask;
+            return isItem;
+        }
+
+        private static int ItemLayer()
+        {
+            if (LoadedItemLayer == -1)
+            {
+                LoadedItemLayer = LayerMask.NameToLayer("Items");
+            }
+
+            return LoadedItemLayer;
         }
 
         private static bool Floats(Item item, FloorLiquidCatalog catalog) =>

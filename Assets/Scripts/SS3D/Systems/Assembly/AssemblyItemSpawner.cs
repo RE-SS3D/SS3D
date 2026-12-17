@@ -17,8 +17,13 @@ namespace SS3D.Systems.Assembly
     {
         private const float DropLift = 0.15f;
 
-        /// <summary>Server: spawns <paramref name="count"/> units of <paramref name="assetName"/> at rest on the floor, splitting across stack limits.</summary>
-        public static Item SpawnDropped(string assetName, int count, Vector3 worldPosition, float yawDegrees = 0f)
+        /// <summary>
+        /// Server: spawns <paramref name="count"/> units of <paramref name="assetName"/> at rest on the floor, splitting across stack limits.
+        /// Pass <paramref name="snapToSurface"/> = false and <paramref name="isLogged"/> = false for bulk blast salvage to avoid
+        /// per-item <see cref="Physics.SyncTransforms"/> calls, duplicate map tracking, and log spam.
+        /// </summary>
+        public static Item SpawnDropped(string assetName, int count, Vector3 worldPosition, float yawDegrees = 0f,
+            bool isLogged = true, bool snapToSurface = true)
         {
             if (string.IsNullOrEmpty(assetName) || count <= 0)
             {
@@ -35,7 +40,7 @@ namespace SS3D.Systems.Assembly
             Vector3 drop = worldPosition + Vector3.up * DropLift;
             while (remaining > 0)
             {
-                Item spawned = items.SpawnItemAtRest(itemSo.PrefabAsset.Id, drop, yawDegrees);
+                Item spawned = items.SpawnItemAtRest(itemSo.PrefabAsset.Id, drop, yawDegrees, isLogged);
                 if (spawned == null)
                 {
                     break;
@@ -51,7 +56,11 @@ namespace SS3D.Systems.Assembly
                     spawned.SetStackCount(batch);
                 }
 
-                PlaceOnFloor(spawned, drop);
+                if (snapToSurface)
+                {
+                    PlaceOnFloor(spawned, drop);
+                }
+
                 remaining -= batch;
             }
 

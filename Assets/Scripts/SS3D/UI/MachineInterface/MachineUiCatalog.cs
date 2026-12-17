@@ -68,6 +68,8 @@ namespace SS3D.UI.MachineInterface
 
         public VisualTreeAsset WirePanelTemplate { get; init; }
         public StyleSheet WirePanelTemplateStyle { get; init; }
+        public VisualTreeAsset SupermatterMonitorTemplate { get; init; }
+        public StyleSheet SupermatterMonitorTemplateStyle { get; init; }
     }
 
     /// <summary>
@@ -245,6 +247,18 @@ namespace SS3D.UI.MachineInterface
                     TemplateStyle = assets.WirePanelTemplateStyle,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new WirePanelBinder(root),
+                });
+            }
+
+            if (assets.SupermatterMonitorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.SupermatterMonitor,
+                    Template = assets.SupermatterMonitorTemplate,
+                    TemplateStyle = assets.SupermatterMonitorTemplateStyle,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new SupermatterMonitorBinder(root),
                 });
             }
         }

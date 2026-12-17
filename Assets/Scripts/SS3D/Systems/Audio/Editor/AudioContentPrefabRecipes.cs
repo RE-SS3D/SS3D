@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Inventory.Items;
 using UnityEditor;
 using UnityEngine;
@@ -25,7 +26,6 @@ namespace SS3D.Systems.Audio.Editor
             { "SyndicateMiniBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBomb", ItemCollisionMaterial.Metal },
             { "SyndicateBombBeacon", ItemCollisionMaterial.Plastic },
-            { "SupplyCrate", ItemCollisionMaterial.HeavyMetal },
             { "OperativeUplink", ItemCollisionMaterial.Plastic },
             { "Paper", ItemCollisionMaterial.Plastic },
             { "PenBlack", ItemCollisionMaterial.Plastic },
@@ -107,6 +107,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FacewearGasMask", ItemCollisionMaterial.Plastic },
             { "Headset", ItemCollisionMaterial.Plastic },
             { "HealthScanner", ItemCollisionMaterial.Plastic },
+            { "GeigerCounter", ItemCollisionMaterial.Plastic },
             { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },
@@ -143,6 +144,8 @@ namespace SS3D.Systems.Audio.Editor
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",
             "CapSecurity", "GloveSyndicate", "JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat",
             "ShoeSyndicateBoots", "ShoeWorkBoots",
+            // Supermatter content (SupermatterContentPrefabRecipes): the radiation suit and hood, and the ash a dusted body leaves.
+            "RadiationSuit", "RadiationHood", "AshPile",
             // Soft fruit (BananaPrefabSetup): its landing squish comes from Slippery, not a collision sound.
             "Banana", "BananaPeel",
             // A dead rat (RatPrefabRecipe) is soft: it lands with no sound.
@@ -264,7 +267,8 @@ namespace SS3D.Systems.Audio.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) != null && !IsListedMachine(prefab))
+                // Pipes are too many to carry a source each: RupturablePipe adds one while it strains or leaks.
+                if (prefab.GetComponentInChildren<IAmbientLoopState>(true) is not (null or RupturablePipe) && !IsListedMachine(prefab))
                 {
                     drift.Add($"{prefab.name} can run a loop but isn't in {nameof(MachineLoops)}");
                 }

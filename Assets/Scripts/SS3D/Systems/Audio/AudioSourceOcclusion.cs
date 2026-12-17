@@ -58,6 +58,7 @@ namespace SS3D.Systems.Audio
         private AudioLowPassFilter _lowPass;
         private float _baseVolume = 1f;
         private float _heldAir;
+        private bool _throughWallsThisClip;
         private float _cutoffCurrent = AudioOcclusionState.ClearCutoffHz;
         private float _volumeScaleCurrent = 1f;
         private float _nextSampleTime;
@@ -139,6 +140,7 @@ namespace SS3D.Systems.Audio
             CacheComponents();
             _baseVolume = volume;
             _heldAir = 0f;
+            _throughWallsThisClip = false;
             _isOccluded = false;
             _cutoffCurrent = AudioOcclusionState.ClearCutoffHz;
             _volumeScaleCurrent = 1f;
@@ -175,6 +177,18 @@ namespace SS3D.Systems.Audio
         public void HoldStartAir()
         {
             _heldAir = ListenerAir;
+        }
+
+        /// <summary>
+        /// Lets this clip through walls, for the rest of it: a distant blast is felt through the hull, and /tg/ plays its
+        /// far and echo sounds unmuffled. It still needs air. Cleared on the next play.
+        /// </summary>
+        public void HearThroughWalls()
+        {
+            _throughWallsThisClip = true;
+            _isOccluded = false;
+            _cutoffCurrent = AudioOcclusionState.ClearCutoffHz;
+            _volumeScaleCurrent = 1f;
         }
 
         /// <summary>Changes the unoccluded volume of a source that is already playing, as in a fade.</summary>
@@ -229,7 +243,7 @@ namespace SS3D.Systems.Audio
         {
             // Own footsteps / point-blank sources: never occlude (ray length ~0 also false-hits
             // nearby Default colliders on the body/tile).
-            if (IgnoresWalls || distance < 1.5f)
+            if (IgnoresWalls || _throughWallsThisClip || distance < 1.5f)
             {
                 return false;
             }

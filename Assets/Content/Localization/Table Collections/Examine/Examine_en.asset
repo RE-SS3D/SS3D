@@ -3123,7 +3123,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 304566190530072576
-    m_Localized: Supply crate
+    m_Localized: Supply Crate
     m_Metadata:
       m_Items: []
   - m_Id: 304566190609764352
@@ -3884,6 +3884,207 @@ MonoBehaviour:
     m_Localized: A ferocious, fang-bearing creature that resembles a fish.
     m_Metadata:
       m_Items: []
+  - m_Id: 309559156946477056
+    m_Localized: Heat Exchange Pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559156963254272
+    m_Localized: A pipe that trades its gas's heat with the room it runs through,
+      or with space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559159035240448
+    m_Localized: Connector Port
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559159039434752
+    m_Localized: For connecting portables devices related to atmospherics control.
+      Wrench a canister on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559173094547456
+    m_Localized: Supermatter Crystal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559173094547457
+    m_Localized: A strangely translucent and iridescent crystal. Touching it is a
+      very bad idea.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559178182238208
+    m_Localized: Emitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559178182238209
+    m_Localized: A heavy-duty industrial laser, often used in containment fields
+      and power generation. A wrench bolts it down; an engineer's ID locks its controls.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559183072796672
+    m_Localized: Tesla Coil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559183072796673
+    m_Localized: For the union! It catches arcs and puts their power on the wire
+      it stands on, once a wrench bolts it down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559188508614656
+    m_Localized: Supermatter Monitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559188512808960
+    m_Localized: 'A console that reads the engine''s crystal: its integrity, energy,
+      arcs and the gas around it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559216811778048
+    m_Localized: Geiger Counter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559216811778049
+    m_Localized: A handheld device used for detecting and measuring radiation pulses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559221559730176
+    m_Localized: Ashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559221559730177
+    m_Localized: Ashes to ashes, dust to dust, and into space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559227826020352
+    m_Localized: Radiation Suit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559227826020353
+    m_Localized: A suit that protects against radiation. The label reads, 'Made with
+      lead. Please do not consume insulation.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559227826020354
+    m_Localized: Radiation Hood
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559227826020355
+    m_Localized: A hood with radiation protective properties. The label reads, 'Made
+      with lead. Please do not consume insulation.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171008
+    m_Localized: Ambient radiation level count reports that all is well.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171009
+    m_Localized: Ambient radiation levels slightly above average.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171010
+    m_Localized: Ambient radiation levels <k=warn>above average</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171011
+    m_Localized: Ambient radiation levels <k=danger>highly above average</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171012
+    m_Localized: Ambient radiation levels <k=danger>reaching critical level!</k>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171013
+    m_Localized: 'Its display reads: generation at {0}%, {1} stored, putting out
+      {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171014
+    m_Localized: It isn't bolted down, so it catches nothing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171015
+    m_Localized: It is switched off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171016
+    m_Localized: It is <k=warn>firing</k>, one beam every 2 to 10 seconds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171017
+    m_Localized: It is switched on, but its power light is out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171018
+    m_Localized: Its controls are locked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171019
+    m_Localized: It sits dark and still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171020
+    m_Localized: It glows a steady gold and hums softly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171021
+    m_Localized: It <k=warn>blazes</k>, and the hum fills the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171022
+    m_Localized: Heat shimmers around it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171023
+    m_Localized: Hairline <k=warn>cracks</k> run through it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171024
+    m_Localized: Deep <k=danger>fractures</k> split it, shedding sparks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171025
+    m_Localized: It is <k=danger>tearing itself apart</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309559228304171026
+    m_Localized: You get headaches just from looking at it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309625262713315328
+    m_Localized: Grounding Rod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309625262734286848
+    m_Localized: Keeps an area from being fried by Edison's Bolts. Bolt it down near
+      the coils and it catches the arcs they pass on.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859001359900672
+    m_Localized: Freezer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859001389260800
+    m_Localized: Cools the gas in the pipe it ends. Set it on and it pulls its line
+      toward its target, as low as 73 K.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859002018406400
+    m_Localized: Heater
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309859002018406401
+    m_Localized: Heats the gas in the pipe it ends. Set it on and it pulls its line
+      toward its target, as high as 573 K.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309894440800198656
+    m_Localized: Heat Exchange Junction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 309894440829558784
+    m_Localized: 'Joins a heat-exchange run to an insulated pipe: the flat end takes
+      the heat-exchange pipe.'
+    m_Metadata:
+      m_Items: []
   - m_Id: 309135633359642624
     m_Localized: There's a splash of {0} on it.
     m_Metadata:
@@ -4608,6 +4809,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310400172367974400
     m_Localized: A heavy receiving pad for station cargo deliveries.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310436692237557760
     m_Localized: Spent shotgun shell
     m_Metadata:
@@ -4642,6 +4845,32 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310437062737207296
     m_Localized: Broken <k=warn>open</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310944777208307712
+    m_Localized: The casing is <k=danger>groaning</k> under the pressure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310959009844928512
+    m_Localized: The casing <k=warn>creaks</k> now and then. It's close to its pressure
+      limit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075591520256
+    m_Localized: It <k=danger>creaks</k> under the pressure.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310969075612491776
+    m_Localized: It has <k=danger>burst open</k>. A welder could close it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809027842048
+    m_Localized: Gas Sensor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809048813568
+    m_Localized: It reads the air in front of it for the air alarm of the same room,
+      wherever that alarm hangs.
     m_Metadata:
       m_Items: []
   references:

@@ -58,5 +58,24 @@ namespace SS3D.Tests
             Assert.IsNotNull(restored, "Undo puts it back");
             Assert.AreEqual(lifted, restored.transform.position.y, 0.02f, "Undo restores the pose it had");
         }
+
+        // Guards: undoing a placement takes the item it placed, however far that rolled (an undo of spilled items left one behind) · Not cheaper because: needs a live map's items
+        [UnityTest]
+        public IEnumerator UndoOfAPlacement_TakesAnItemThatRolledAway()
+        {
+            TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            MapEditorCommandContext ctx = new(tiles.CurrentMap, null, new ConstructionService(tiles.CurrentMap, new TileQueryService(tiles.CurrentMap)))
+            {
+                AssetResolver = tiles.GetAsset,
+            };
+            PlaceItemCommand place = new("Crowbar", Spot, Direction.North, null, 0f, onSurface: true);
+            place.Apply(ctx);
+            PlacedItemObject placed = tiles.CurrentMap.FindItemObject(Spot, (ItemObjectSo)ctx.ResolveAsset("Crowbar"));
+            Assert.IsNotNull(placed, "The map tracks it");
+            placed.transform.position += Vector3.forward * 1.5f;
+
+            place.Revert(ctx);
+            yield return WaitFor(() => placed == null, "undo takes it away");
+        }
     }
 }

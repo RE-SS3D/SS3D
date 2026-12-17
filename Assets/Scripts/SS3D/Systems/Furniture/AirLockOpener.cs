@@ -606,9 +606,11 @@ namespace SS3D.Systems.Furniture
                 _authorizedOccupants.Add(inventory);
             }
 
-            _deniedOccupants.RemoveWhere(_notInProximity ??= inventory => inventory == null || !_proximityScratch.Contains(inventory));
+            // Kept, not built here: this runs for every door near a player on every physics step.
+            _notInProximity ??= inventory => inventory == null || !_proximityScratch.Contains(inventory);
+            _deniedOccupants.RemoveWhere(_notInProximity);
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
-            _closeHeldOccupants.RemoveWhere(held => held == null || !_proximityScratch.Contains(held));
+            _closeHeldOccupants.RemoveWhere(_notInProximity);
 
             bool isEmpty = _authorizedOccupants.Count == 0;
             if (!isEmpty)

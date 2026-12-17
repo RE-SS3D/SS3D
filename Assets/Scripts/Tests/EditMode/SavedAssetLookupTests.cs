@@ -86,9 +86,9 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsFour()
+        public void SchemaVersion_IsFive()
         {
-            Assert.AreEqual(4, PersistenceEnvelope.CurrentSchemaVersion, "schema 4 adds floor paint");
+            Assert.AreEqual(5, PersistenceEnvelope.CurrentSchemaVersion, "schema 5 makes the supply crate a tile object");
         }
 
         [Test]

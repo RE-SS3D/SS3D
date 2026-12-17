@@ -1,16 +1,23 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems;
 using SS3D.Systems.Construction;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections.DualGrid;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>Upper › Wall Panels: its catalog keys, which kinds each wall set offers, how a stroke sets sides, and how a click widens to the faces a panel covers.</summary>
+    /// <summary>Upper › Wall Panels: its catalog keys, which kinds each wall set offers, how a stroke sets sides, how a click widens to the faces a panel covers, and which side a crowbar takes.</summary>
     public sealed class MapEditorWallPanelTests
     {
         [Test]
@@ -91,6 +98,72 @@ namespace SS3D.Tests.EditMode
                 Object.DestroyImmediate(go);
             }
         }
+
+        // A wall with open faces north (0) and south (2); east (1) is covered by a neighbour.
+        [TestCase(0b0001, 0f, 1f, 0)]
+        [TestCase(0b0101, 0f, -1f, 2)] // both faces panelled: the clicked one
+        [TestCase(0b0001, 0f, -1f, 0)] // the clicked face is bare
+        [TestCase(0b0011, 1f, 0f, 0)] // an open face before a covered one
+        [TestCase(0b0010, 0f, 1f, 1)] // only a covered face, panelled before the neighbour went up
+        [TestCase(0, 0f, 1f, -1)]
+        public void Crowbar_TakesAnyPanelledSide_TheClickedOneFirst(int panelled, float clickX, float clickZ, int expected)
+        {
+            WallPanels wall = Panels(StraightNorthSouthFaces, dualGrid: true, out GameObject go);
+            try
+            {
+                wall.ServerSetSides(WallPanelSides.With(0, panelled, WallPanelKind.Metal));
+
+                Assert.AreEqual(expected, wall.PrySide(new Vector3(clickX, 0f, clickZ)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        // Completing a pry asks the same question as offering it, so a panel gone mid-pry is not handed out twice.
+        [Test]
+        public void Crowbar_RefusesOnceThePanelsAreGone()
+        {
+            WallPanels wall = Panels(StraightNorthSouthFaces, dualGrid: true, out GameObject go);
+            GameObject handObject = new("Hand");
+            GameObject origin = new("InteractionOrigin");
+            GameObject crowbarObject = new("Crowbar");
+            try
+            {
+                AttachedContainer container = handObject.AddComponent<AttachedContainer>();
+                container.Init(new Vector2Int(1, 1), null);
+                SetField(container, "_type", ContainerType.Hand);
+                Hand hand = handObject.AddComponent<Hand>();
+                hand.Container = container;
+                origin.transform.position = new Vector3(0f, 1f, 1.2f);
+                SetField(hand, "_interactionOrigin", origin.transform);
+
+                Item crowbar = crowbarObject.AddComponent<Item>();
+                crowbar.Init("Crowbar", 1f, new List<Trait>());
+                SetField(crowbarObject.AddComponent<ConstructionTool>(), "_kind", ConstructionToolKind.Crowbar);
+                Assert.IsTrue(container.AddItem(crowbar));
+                crowbar.Source = hand;
+
+                InteractionEvent click = new(crowbar, wall, new Vector3(0f, 1f, 0.5f), Vector3.forward);
+                IInteraction pry = Array.Find(wall.CreateTargetInteractions(click), i => i.GetGenericName() == "WallPanelPry");
+                wall.ServerSetSides(WallPanelSides.With(0, 0b0001, WallPanelKind.Metal));
+                Assert.IsTrue(pry.CanInteract(click));
+
+                wall.ServerSetSides(0);
+                Assert.IsFalse(pry.CanInteract(click));
+            }
+            finally
+            {
+                Object.DestroyImmediate(crowbarObject);
+                Object.DestroyImmediate(origin);
+                Object.DestroyImmediate(handObject);
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        private static void SetField(object target, string name, object value) =>
+            target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(target, value);
 
         [Test]
         public void Server_WidensAClickToTheWrapAndDropsJoinedSides()

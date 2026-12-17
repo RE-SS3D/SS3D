@@ -3,12 +3,14 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Data.Generated;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Firefighting;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -16,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a cabinet spawns with its extinguisher, gives it to an empty hand and takes it back through an open door; the safety stops the spray, won't come off with the other hand full, and off takes that hand for the horn until the bottle leaves the hands; a spray cools the tiles ahead and not those behind, costs water, and a water tank refills it (atmospherics.md §5) · Not cheaper because: the cabinet fills itself after spawning on a live server, and take, safety, spray and refill run through the server interaction pipeline with the held item as their source
+    // Guards: a cabinet spawns with its extinguisher, gives it to an empty hand and takes it back through an open door; the safety stops the spray, won't come off with the other hand full, and off takes that hand for the horn until the bottle leaves the hands; a spray cools the tiles ahead and not those behind, costs water, and a water tank refills it (atmospherics.md §5); dropped across the room it can still be clicked · Not cheaper because: the cabinet fills itself after spawning on a live server, and take, safety, spray and refill run through the server interaction pipeline with the held item as their source
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Reach)]
     public class FireExtinguisherScenarios : ScenarioFixture
@@ -113,7 +115,7 @@ namespace SS3D.Tests
 
             GameObject tank = Place("WaterTank", TankCell, Direction.North);
             yield return Hold(0.5f);
-            Assert.Greater(tank.GetComponentInChildren<SubstanceContainer>().GetVolume(FireExtinguisher.WaterId), 1000f, "A water tank holds water");
+            Assert.Greater(tank.GetComponentInChildren<SubstanceContainer>().GetVolume(CoreReagents.Water), 1000f, "A water tank holds water");
             Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
             yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "RefillExtinguisher");
@@ -130,6 +132,31 @@ namespace SS3D.Tests
             yield return WaitFor(() => !extinguisher.SafetyOff && hands.CanSelectHand(other), "out of the hands the safety goes on", 2f);
         }
 
+        /// <summary>
+        /// Taken from its cabinet and dropped across the room, it couldn't be clicked: it had joined the click pick's index inside
+        /// the cabinet, as a tile object that never moves, so the pick only looked for it at the wall.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Dropped_AwayFromTheCabinet_PicksUpAgain()
+        {
+            yield return PlaceCabinet();
+            Item bottle = _cabinet.Stored;
+            Assert.IsNotNull(bottle.GetComponentInParent<PlacedTileObject>(), "It starts inside the cabinet's tile object");
+
+            yield return TakeFromCabinet();
+            Teleport(Body, new Vector3(-2f, Body.transform.position.y, -2f));
+            yield return Hold(0.5f);
+            Hand.CmdDropHeldItem();
+            yield return WaitFor(() => Hand.IsEmpty(), "it leaves the hand");
+            yield return Hold(1f);
+
+            Assert.AreNotEqual(SelectionPickContext.GetPickCell(CabinetWall), SelectionPickContext.GetPickCell(bottle.transform.position),
+                "It lies in another pick cell than the cabinet's");
+            Assert.IsTrue(bottle.GetComponent<Selectable>().CanMove, "The click pick follows it out of the cabinet");
+            yield return Run(bottle.gameObject, bottle.transform.position, "Pickup");
+            yield return WaitFor(() => Hand.ItemInHand == bottle, "a click on the dropped bottle takes it");
+        }
+
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
@@ -140,10 +167,20 @@ namespace SS3D.Tests
 
         private IEnumerator TakeExtinguisher()
         {
+            yield return PlaceCabinet();
+            yield return TakeFromCabinet();
+        }
+
+        private IEnumerator PlaceCabinet()
+        {
             ChangesRoom = true;
             EmptyHands(Body);
             _cabinet = Place("FireExtinguisherCabinet", CabinetWall, Direction.South).GetComponent<ExtinguisherCabinet>();
             yield return WaitFor(() => _cabinet.Stored != null, "the cabinet comes with an extinguisher");
+        }
+
+        private IEnumerator TakeFromCabinet()
+        {
             Teleport(Body, new Vector3(CabinetWall.x, Body.transform.position.y, CabinetWall.z - 1f));
             yield return Hold(0.5f);
             yield return ClickDoor(open: true);

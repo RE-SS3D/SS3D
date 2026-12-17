@@ -273,6 +273,7 @@ MonoBehaviour:
   _maxIntegrity: 24
   _emissiveRenderers: []
   _sparksOnBreak: 0
+  _throwsHardware: 0
   _ownerDescribesDamage: 1
   _debrisKind: 0
 --- !u!114 &2517641828246630891
@@ -460,6 +461,7 @@ MonoBehaviour:
     VolumeMl: 5000
   _defaultVolumeMl: 5000
   _poursByHand: 1
+  _isOpen: 0
 --- !u!114 &808270407970017625
 MonoBehaviour:
   m_ObjectHideFlags: 0

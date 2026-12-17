@@ -125,7 +125,9 @@ namespace EditorTests
         }
 
         [TestCase(101.3f, 0f, MeterScenario.Nominal)]
-        [TestCase(4120f, 0f, MeterScenario.Overpressure)]
+        [TestCase(4500f, 0f, MeterScenario.Nominal)]
+        [TestCase(7300f, 0f, MeterScenario.NearRating)]
+        [TestCase(9100f, 0f, MeterScenario.Overpressure)]
         [TestCase(186.4f, 0.189f, MeterScenario.Contaminated)]
         [TestCase(186.4f, 0.005f, MeterScenario.Nominal)]
         [TestCase(0.4f, 0f, MeterScenario.Vacuum)]

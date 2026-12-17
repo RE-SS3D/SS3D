@@ -29,7 +29,7 @@ namespace EditorTests.Atmospherics
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out _);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
 
             // First update establishes the baseline; everything reads as "changed" from the
@@ -53,7 +53,7 @@ namespace EditorTests.Atmospherics
             simulation.Tick(AtmosConstants.TickInterval);
             Assert.Greater(simulation.ActiveCellCount, 0);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -71,7 +71,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -83,6 +83,32 @@ namespace EditorTests.Atmospherics
             Assert.Contains(Vector2Int.zero, buffer);
         }
 
+        // One gas's share moves and nothing else does: as many moles, at the same temperature, so the same pressure.
+        [TestCase(0.05f, true)]
+        [TestCase(0.001f, false)]
+        public void DirtyChunkTracker_GasSwappedForAnother_MarksTheChunk_OncePastTheThreshold(float share, bool marked)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
+            TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
+            Assert.IsTrue(simulation.TryGetCellIndex(coord, out int cell));
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<Vector2Int>();
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            float pressure = simulation.GetCellPressure(cell);
+            float swapped = simulation.GetCellMoles(cell) * share;
+            simulation.DebugAddMoles(coord, AtmosConstants.Nitrogen, -swapped);
+            simulation.DebugAddMoles(coord, AtmosConstants.CarbonDioxide, swapped);
+            Assert.That(simulation.GetCellPressure(cell), Is.EqualTo(pressure).Within(0.05f), "only the mix changed");
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            Assert.That(buffer, marked ? Does.Contain(Vector2Int.zero) : Is.Empty);
+        }
+
         [Test]
         public void DirtyChunkTracker_MarksChunkDirtyWhenFireIgnites()
         {
@@ -90,7 +116,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 1, out int mapId);
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -111,7 +137,7 @@ namespace EditorTests.Atmospherics
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
             TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer);
@@ -137,7 +163,7 @@ namespace EditorTests.Atmospherics
             TileCoord source = AtmosTestFixtures.InteriorCoord(mapId, 4);
             simulation.DebugAddMoles(source, AtmosConstants.Nitrogen, 200f);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             bool sawWind = false;
             for (int tick = 0; tick < 200; tick++)
@@ -163,7 +189,7 @@ namespace EditorTests.Atmospherics
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
             using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 40, 8, out int mapId);
 
-            var tracker = new AtmosDirtyChunkTracker();
+            using var tracker = new AtmosDirtyChunkTracker();
             var buffer = new List<Vector2Int>();
             tracker.Update(simulation);
             tracker.ConsumeDirtyChunks(buffer, 1);

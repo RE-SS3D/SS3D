@@ -1,7 +1,9 @@
 using System.Collections;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -36,7 +38,8 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.IsNull(disk.Container, "The disk left the hand");
             Assert.IsTrue(hand.IsEmpty(), "The hand is empty");
-            Assert.IsNull(disk.transform.parent, "The disk is back in the world");
+            Assert.IsFalse(disk.transform.IsChildOf(Body.transform), "The disk is back in the world");
+            Assert.IsTrue(disk.TryGetComponent(out PlacedItemObject _), "The map has it, so a save keeps it");
             Assert.Less(Vector3.Distance(disk.transform.position, Body.transform.position), 1.5f, "The disk is at the body's feet");
             Assert.GreaterOrEqual(disk.transform.position.y, -0.05f, "The disk rests on the deck");
             Assert.IsTrue(disk.GetComponentsInChildren<Renderer>().Any(renderer => renderer.enabled), "The disk is visible");
@@ -111,6 +114,27 @@ namespace SS3D.Tests
             {
                 permissions.ChangeUserPermission(ServerHelpers.LocalCkey, original);
             }
+        }
+
+        // Playtest 2026-12-16: changeperms rewrote Config/permissions.txt, which the dedicated server mounts read-only, so
+        // the command threw after the role had already saved to the server-meta envelope.
+        [UnityTest]
+        public IEnumerator ChangePerms_LeavesTheLegacyConfigFileAlone()
+        {
+            PermissionSubSystem permissions = SubSystems.Get<PermissionSubSystem>();
+            Assert.IsTrue(permissions.TryGetUserRole(ServerHelpers.LocalCkey, out ServerRoleTypes original), "The host has a role");
+            string legacy = Path.Combine(Paths.GetPath(GamePaths.Config, true), "permissions.txt");
+            bool existed = File.Exists(legacy);
+            System.DateTime written = existed ? File.GetLastWriteTimeUtc(legacy) : default;
+
+            // The host's own role again: nothing changes but the write the command used to make.
+            yield return Console.Expect($"changeperms {ServerHelpers.LocalCkey} {original}", $"changed to {original}");
+
+            Assert.IsTrue(permissions.TryGetUserRole(ServerHelpers.LocalCkey, out ServerRoleTypes after) && after == original,
+                "The role is set");
+            Assert.AreEqual(existed, File.Exists(legacy), "The command neither creates nor deletes the legacy file");
+            if (existed)
+                Assert.AreEqual(written, File.GetLastWriteTimeUtc(legacy), "The command leaves the legacy file unwritten");
         }
 
         [UnityTest]

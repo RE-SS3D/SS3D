@@ -492,6 +492,7 @@ MonoBehaviour:
   _emissiveRenderers:
   - {fileID: 229591225215732005}
   _sparksOnBreak: 1
+  _throwsHardware: 1
   _ownerDescribesDamage: 0
 --- !u!65 &5022995396698297011
 BoxCollider:

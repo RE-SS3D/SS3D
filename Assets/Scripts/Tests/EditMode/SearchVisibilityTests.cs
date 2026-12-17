@@ -59,7 +59,8 @@ namespace EditorTests
         [Test]
         public void OnlyPocketsAndSuitStorageHide()
         {
-            Assert.IsTrue(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.Pocket));
+            Assert.IsTrue(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.PocketLeft));
+            Assert.IsTrue(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.PocketRight));
             Assert.IsTrue(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.SuitStorage));
             Assert.IsFalse(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.Belt));
             Assert.IsFalse(CharacterExamineContentBuilder.IsHiddenWhileAlert(CharacterExamineSlot.HandLeft));
@@ -77,7 +78,28 @@ namespace EditorTests
                 "an incapacitated body has nothing hidden");
         }
 
+        [Test]
+        public void EachPocketShowsItsOwnItem()
+        {
+            Item coin = new GameObject("Coin").AddComponent<Item>();
+            coin.Init("coin", 0.1f, new List<SS3D.Systems.Trait>());
+            AttachedContainer left = IdAccessTestFixtures.CreateContainer(ContainerType.Pocket);
+            AttachedContainer right = IdAccessTestFixtures.CreateContainer(ContainerType.Pocket);
+            right.AddItem(coin);
+            HumanInventory inventory = IdAccessTestFixtures.CreateInventory(new[] { left, right });
+            try
+            {
+                IReadOnlyList<CharacterExamineSlotContent> slots = CharacterExamineContentBuilder.BuildSlots(inventory, revealHidden: true);
+                Assert.IsFalse(PocketSlot(slots).IsOccupied, "the left pocket is the first one, and empty");
+                Assert.AreEqual("coin", slots.Single(s => s.Slot == CharacterExamineSlot.PocketRight).ItemName);
+            }
+            finally
+            {
+                IdAccessTestFixtures.DestroyObjects(inventory.gameObject, left.gameObject, right.gameObject, coin.gameObject);
+            }
+        }
+
         private static CharacterExamineSlotContent PocketSlot(IReadOnlyList<CharacterExamineSlotContent> slots) =>
-            slots.Single(s => s.Slot == CharacterExamineSlot.Pocket);
+            slots.Single(s => s.Slot == CharacterExamineSlot.PocketLeft);
     }
 }

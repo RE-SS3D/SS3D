@@ -120,7 +120,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Serializable]
         private sealed class PumpSetup : PortSetup
         {
-            [SetupField("Target pressure", Min = 0, Max = 9000, Step = 100, Unit = "kPa")]
+            [SetupField("Target pressure", Min = 0, Max = AtmosPortConstants.MaxTargetPressureKpa, Step = 100, Unit = "kPa")]
             public int targetOutletPressureKpa = AtmosPortConstants.PumpDefaultTargetKpa;
 
             [SetupField("Flow", Min = 0, Max = AtmosPortConstants.VolumePumpMaxLitresPerSecond, Step = 100, Unit = "L/s")]

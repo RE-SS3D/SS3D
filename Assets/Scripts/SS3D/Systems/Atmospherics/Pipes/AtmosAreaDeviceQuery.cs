@@ -12,48 +12,32 @@ namespace SS3D.Systems.Atmospherics.Pipes
         Scrubber = 1,
     }
 
-    public readonly struct AtmosAreaPortRecord
+    /// <summary>One vent or scrubber as its air alarm lists it; the fields of the other kind stay default.</summary>
+    public struct AtmosAreaPortRecord
     {
-        public readonly int ObjectId;
-        public readonly AtmosAreaPortKind Kind;
-        public readonly string Name;
-        public readonly bool Powered;
-        public readonly float TargetKpa;
-        public readonly bool FilterO2;
-        public readonly bool FilterN2;
-        public readonly bool FilterCo2;
-        public readonly bool FilterToxins;
+        public int ObjectId;
+        public AtmosAreaPortKind Kind;
+        public string Name;
+        public bool Powered;
+
+        public int TargetKpa;
+        public bool ChecksRoom;
+        public bool ChecksLine;
+        public int LineMinimumKpa;
+
+        public bool FilterO2;
+        public bool FilterN2;
+        public bool FilterCo2;
+        public bool FilterToxins;
+        public bool Siphons;
+        public bool Wide;
+        public int FlowRate;
 
         /// <summary>Pressure on the device's tile, kPa.</summary>
-        public readonly float RoomKpa;
+        public float RoomKpa;
 
         /// <summary>Pressure in the line it draws on, kPa; NaN with no line.</summary>
-        public readonly float LineKpa;
-
-        public AtmosAreaPortRecord(
-            int objectId,
-            AtmosAreaPortKind kind,
-            string name,
-            bool powered,
-            float targetKpa,
-            bool filterO2,
-            bool filterN2,
-            bool filterCo2,            bool filterToxins,
-            float roomKpa = 0f,
-            float lineKpa = float.NaN)
-        {
-            RoomKpa = roomKpa;
-            LineKpa = lineKpa;
-            ObjectId = objectId;
-            Kind = kind;
-            Name = name;
-            Powered = powered;
-            TargetKpa = targetKpa;
-            FilterO2 = filterO2;
-            FilterN2 = filterN2;
-            FilterCo2 = filterCo2;
-            FilterToxins = filterToxins;
-        }
+        public float LineKpa;
     }
 
     /// <summary>
@@ -188,37 +172,33 @@ namespace SS3D.Systems.Atmospherics.Pipes
             int objectId,
             string areaDisplayName)
         {
-            bool isVent = kind == AtmosAreaPortKind.Vent;
-            float targetKpa = 101f;
-            if (isVent && controller is VentController vent)
-            {
-                targetKpa = vent.TargetPressureKpa;
-            }
-
-            bool filterO2 = false;
-            bool filterN2 = false;
-            bool filterCo2 = true;            bool filterToxins = false;
-            if (!isVent && controller.TryGetComponent(out ScrubberController scrubber))
-            {
-                scrubber.GetFilterStates(
-                    out filterO2,
-                    out filterN2,
-                    out filterCo2,                    out filterToxins);
-            }
-
             bool hasLine = controller.GetPressures(out float roomKpa, out float lineKpa);
-            return new AtmosAreaPortRecord(
-                objectId,
-                kind,
-                FormatDeviceName(isVent, areaDisplayName),
-                controller.IsEnabled,
-                targetKpa,
-                filterO2,
-                filterN2,
-                filterCo2,
-                filterToxins,
-                roomKpa,
-                hasLine ? lineKpa : float.NaN);
+            AtmosAreaPortRecord record = new()
+            {
+                ObjectId = objectId,
+                Kind = kind,
+                Name = FormatDeviceName(kind == AtmosAreaPortKind.Vent, areaDisplayName),
+                Powered = controller.IsEnabled,
+                RoomKpa = roomKpa,
+                LineKpa = hasLine ? lineKpa : float.NaN,
+            };
+
+            if (controller is VentController vent)
+            {
+                record.TargetKpa = vent.TargetPressureKpa;
+                record.ChecksRoom = vent.ChecksRoom;
+                record.ChecksLine = vent.ChecksLine;
+                record.LineMinimumKpa = vent.LineMinimumKpa;
+            }
+            else if (controller is ScrubberController scrubber)
+            {
+                scrubber.GetFilterStates(out record.FilterO2, out record.FilterN2, out record.FilterCo2, out record.FilterToxins);
+                record.Siphons = scrubber.Siphons;
+                record.Wide = scrubber.IsWide;
+                record.FlowRate = scrubber.FlowRate;
+            }
+
+            return record;
         }
 
         private static string FormatDeviceName(bool isVent, string areaDisplayName)

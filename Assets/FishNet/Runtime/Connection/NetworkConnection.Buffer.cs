@@ -106,6 +106,8 @@ namespace FishNet.Connection
                 channel = 0;
 
             _toClientBundles[channel].Write(segment, forceNewBuffer, orderType);
+            // SS3D patch: count every server message by kind and connection (split pieces are counted whole by TransportManager).
+            FishNet.Managing.Statistic.TrafficTap.CountOutbound(segment, this);
             ServerDirty();
         }
 

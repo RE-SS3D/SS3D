@@ -1,0 +1,126 @@
+using System.Collections;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace SS3D.Tests
+{
+    // Guards: the Security vendor sells nothing without an ID read, refuses an ID without Security, checks the ID again on every take, and locks again when the buyer walks off (id-access CheckAccess, VendingMachineController) · Not cheaper because: crosses the vendor prefab's access, a powered placed machine, inventory credential lookup, the per-viewer interface RPCs and the electricity tick in one host
+    [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Access)]
+    public class VendingScenarios : ScenarioFixture
+    {
+        private const int FirstProduct = 0;
+
+        private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
+
+        [UnityTest]
+        public IEnumerator SecurityVendor_SellsOnlyToAReadSecurityId()
+        {
+            ChangesRoom = true;
+            VendingMachineController vendor = PlaceVendor("VendorSecTech", out Vector3 cell);
+            yield return WaitFor(() => ((SS3D.Systems.Engineering.IWiredMachine)vendor).WiringPowered, "the area's APC powers the vendor", 10f);
+
+            HumanInventory inventory = Body.GetComponent<HumanInventory>();
+            while (AccessCredentialResolver.TryResolveBoundRecord(inventory, out _, out IDCard jobCard))
+            {
+                jobCard.Delete();
+                yield return null;
+            }
+
+            EmptyHands(Body);
+            yield return Console.Expect("spawn IDCard hand", "spawned in hand");
+            IDCard card = inventory.Hands.SelectedHand.ItemInHand.GetComponent<IDCard>();
+            IdAccessSubSystem idAccess = SubSystems.Get<IdAccessSubSystem>();
+            CrewRecord record = idAccess.CreateCrewRecord("Scenario", "Engineer", Department.Engineering,
+                new AccessMask(AccessLevel.Engineering));
+            idAccess.BindIdCard(card, record.Id);
+
+            Vector3 beside = new(cell.x, Body.transform.position.y, cell.z - 1f);
+            Teleport(Body, beside);
+            yield return Hold(0.5f);
+            yield return Open(vendor);
+            Assert.AreEqual(VendingIdState.Locked, vendor.ServerIdStateFor(Body.Owner), "Opening the screen reads nothing");
+
+            int stock = vendor.StockOf(FirstProduct);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct);
+            Assert.AreEqual(stock, vendor.StockOf(FirstProduct), "Nothing vends before the ID is read");
+
+            yield return ReadId(vendor, VendingIdState.Denied);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct);
+            Assert.AreEqual(stock, vendor.StockOf(FirstProduct), "An Engineering ID buys nothing from Security");
+
+            yield return Console.Expect("accessgrant me Security", "Granted");
+            yield return ReadId(vendor, VendingIdState.Granted);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct);
+            yield return WaitFor(() => vendor.TrayCount == 1, "the granted ID vends to the tray", 3f);
+            Assert.AreEqual(stock - 1, vendor.StockOf(FirstProduct));
+
+            yield return Console.Expect("accessrevoke me Security", "Revoked");
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            Assert.AreEqual(1, vendor.TrayCount, "Access revoked since the read: the tray keeps its item");
+            Assert.AreEqual(VendingIdState.Denied, vendor.ServerIdStateFor(Body.Owner));
+
+            yield return Console.Expect("accessgrant me Security", "Granted");
+            yield return ReadId(vendor, VendingIdState.Granted);
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
+            Assert.AreEqual(0, vendor.TrayCount, "The granted ID takes it");
+
+            Teleport(Body, new Vector3(beside.x, beside.y, beside.z - 4f));
+            yield return WaitFor(() => vendor.ServerIdStateFor(Body.Owner) == VendingIdState.Locked,
+                "walking off closes the screen and forgets the read", 3f);
+        }
+
+        private static VendingMachineController PlaceVendor(string soName, out Vector3 cell)
+        {
+            TileObjectSo so = (TileObjectSo)Tiles.GetAsset(soName);
+            Assert.IsNotNull(so, soName + " is a registered tile object");
+            RectInt room = ScenarioAtmos.MainRoom;
+            for (int z = room.yMax - 1; z > room.yMin; z--)
+            {
+                for (int x = room.xMin; x < room.xMax; x++)
+                {
+                    cell = new Vector3(x, 0f, z);
+                    if (Tiles.CurrentMap.PlaceTileObject(so, cell, Direction.South, true, false, false, out GameObject placed))
+                    {
+                        return placed.GetComponent<VendingMachineController>();
+                    }
+                }
+            }
+
+            Assert.Fail("No free cell in the main room for " + soName);
+            cell = default;
+            return null;
+        }
+
+        private IEnumerator Open(VendingMachineController vendor)
+        {
+            InteractionController interactions = Body.GetComponent<InteractionController>();
+            string refusal = interactions.RunInteractionForTesting(vendor.gameObject, vendor.transform.position + Vector3.up,
+                "OpenMachineInterface", IntentType.Help);
+            Assert.IsNull(refusal, refusal);
+            yield return Hold(0.3f);
+        }
+
+        /// <summary>Presses a button on the open screen, as the client sends it, and gives the server a moment.</summary>
+        private static IEnumerator Press(VendingMachineController vendor, byte control, int value = 0)
+        {
+            vendor.CmdSetActionControl(control, value);
+            yield return Hold(0.3f);
+        }
+
+        private IEnumerator ReadId(VendingMachineController vendor, VendingIdState expected)
+        {
+            vendor.CmdSetActionControl(MachineInterfaceControlIds.Vending.ReadId, 0);
+            yield return WaitFor(() => vendor.ServerIdStateFor(Body.Owner) == expected, "the reader answers " + expected, 3f);
+        }
+    }
+}

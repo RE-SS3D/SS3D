@@ -24,6 +24,8 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.FilterN2);
             writer.WriteBoolean(snapshot.FilterCo2);
             writer.WriteBoolean(snapshot.FilterToxins);
+            writer.WriteBoolean(snapshot.Siphons);
+            writer.WriteBoolean(snapshot.Wide);
         }
 
         public static ScrubberInterfaceSnapshot ReadScrubberInterfaceSnapshot(this Reader reader)
@@ -48,6 +50,8 @@ namespace SS3D.UI.MachineInterface
                 FilterN2 = reader.ReadBoolean(),
                 FilterCo2 = reader.ReadBoolean(),
                 FilterToxins = reader.ReadBoolean(),
+                Siphons = reader.ReadBoolean(),
+                Wide = reader.ReadBoolean(),
             };
         }
     }

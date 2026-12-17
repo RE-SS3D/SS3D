@@ -1,0 +1,19 @@
+# Guards: a remote client reads its ID and buys at the SecTech while the host, a second viewer, stays locked, and stays locked itself when the host buys (id-access.md §6) · Not cheaper because: a host gets the vendor's per-viewer snapshot unserialized, so only a second process shows what a client is sent
+# Main editor (host) side. Player2 runs vending-client.txt.
+# testroom: its middle room is empty, so the vendor and both bodies have a known floor.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 4
+vending_place
+vending_open
+vending_host_stays_locked
+vending_host_buys
+wait_seconds 4

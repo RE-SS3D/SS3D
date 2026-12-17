@@ -24,9 +24,12 @@ window.GpDress = (() => {
         // atmos
         gauge: game('delapouite/speedometer'), thermo: game('lorc/thermometer-scale'), wind: game('lorc/whirlwind'), fan: game('delapouite/computer-fan'),
         valve: game('delapouite/valve'), pipe: game('delapouite/pipes'), gas: game('lorc/poison-gas'), mask: game('skoll/gas-mask'),
+        // the EVA switches' own sprites, as the game draws them on the ability bar
+        evaInternals: 'Assets/Art/Icons/Alerts/internals.png', evaMagboots: 'Assets/Art/Icons/Alerts/magboots.png',
+        evaHelmet: 'Assets/Art/Icons/Inventory/BeepHead.png',
         molecule: game('skoll/molecule'), cube: hero('Cube'), filter: hero('Filter'),
         // medical
-        heartOrgan: game('delapouite/heart-beats'), heartSolid: SOLID + 'Heart.png', brain: game('lorc/brain'), lungs: game('delapouite/lungs'),
+        heartOrgan: game('delapouite/heart-beats'), heartSolid: SOLID + 'Heart.png', chevronSolid: SOLID + 'ChevronRight.png', brain: game('lorc/brain'), lungs: game('delapouite/lungs'),
         liver: game('delapouite/liver'), blood: game('skoll/blood'), drop: game('lorc/drop'), biohazard: game('lorc/biohazard'),
         medkit: game('sbed/medical-pack'), pills: game('delapouite/medicine-pills'), vial: game('sbed/vial'), brute: game('lorc/punch-blast'),
         burn: game('carl-olsen/flame'),
@@ -53,6 +56,7 @@ window.GpDress = (() => {
         sliders: hero('Adjustments'), list: hero('ClipboardList'), checklist: hero('ClipboardCheck'), chip: hero('Chip'),
         click: hero('CursorClick'), bag: hero('ShoppingBag'), pie: hero('ChartPie'), verified: hero('BadgeCheck'), beaker: hero('Beaker'),
         grid4: hero('ViewGrid'), cake: hero('Cake'), power: game('lord-berandas/power-button'),
+        chevronDown: hero('ChevronDown'), chevronUp: hero('ChevronUp'), radioactive: game('lorc/radioactive'),
         coins: game('delapouite/coins'), truck: game('delapouite/hand-truck'), crate: game('delapouite/cargo-crate'),
         mortar: game('delapouite/mortar'), dna: game('lorc/dna1'), reactor: game('sbed/reactor'), wheel: game('delapouite/ship-wheel'),
         robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
@@ -259,7 +263,7 @@ window.GpDress = (() => {
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
         chem: ['beaker', 'medical'], grinder: ['mortar', 'medical'], press: ['pills', 'medical'], fab: ['gears', 'access'],
-        clone: ['dna', 'medical'], reactor: ['reactor', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
+        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
     };
     const TITLES = {
         Room: ['gauge', 'atmos'], 'Room gas': ['gas', 'atmos'], Controls: ['sliders', 'atmos'], ID: ['card', 'access'], Mode: ['sliders', 'atmos'],
@@ -560,36 +564,51 @@ window.GpDress = (() => {
     }
 
     function hud(root) {
-        // The gear slots by name, in the capture's order. The pocket moves off the hands' right, the EVA switches after
-        // it, and is only its glyph with no corner button (owner, 2026-12-15): the capture shows what was in it, so that
-        // item goes and the pocket's glyph stands in, a placeholder.
+        // The gear slots by name, in the capture's order. The two pockets sit side by side off the hands' right, /tg/'s
+        // left and right pockets: each holds one item, shown in it like the belt's (owner, 2026-12-16: "the item sits in
+        // them as normal slots would do, no container panel"), with no line, and the pocket glyph stays under the item
+        // (owner, 2026-12-16: "remove the slot borders. keep the background icon on when theres items"). The capture
+        // has one pocket, holding an item; the right pocket is its copy, emptied to the pocket glyph.
         all(root, '.hands-gear-strip__gear').forEach(gear => {
             const slots = [...gear.children].filter(e => e.classList.contains('inventory-slot'));
             ['belt', 'id', 'pocket', 'back'].forEach((name, i) => slots[i]?.classList.add('hands-gear-strip__slot--' + name));
             const pocket = slots[2];
             if (!pocket) return;
+            const right = pocket.cloneNode(true);
+            pocket.classList.add('hands-gear-strip__slot--pocketleft');
+            right.classList.add('hands-gear-strip__slot--pocketright');
             const side = document.createElement('div');
             side.className = 'hands-gear-strip__side';
-            side.append(pocket);
-            const toggles = gear.closest('.main-hud__zone--hands-gear')?.querySelector('.gear-toggles');
-            if (toggles) side.append(toggles);
+            side.append(pocket, right);
             gear.parentElement.append(side);
-            all(pocket, '.inventory-slot__open-button').forEach(hide);
-            const iconBox = pocket.querySelector('.inventory-slot__icon');
+            // The capture's corner button was the old pocket container's; the item in it is no storage.
+            [pocket, right].forEach(well => all(well, '.inventory-slot__open-button').forEach(hide));
+            const toGlyph = pic => {
+                pic.className = 'u-pic u-pic--glyph';
+                pic.style.backgroundImage = '';
+                pic.style.opacity = '';
+                pic.style.webkitMaskImage = pic.style.maskImage = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
+                pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
+                pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
+                pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+            };
+            // The glyph under the left pocket's item, as the empty pocket draws it (InventorySlot.EmptyIconUnderItem).
+            const item = pocket.querySelector('.inventory-slot__icon:not(.inventory-slot__icon--placeholder)');
+            if (item) {
+                const under = document.createElement('div');
+                under.className = 'u-Image unity-image inventory-slot__icon inventory-slot__icon--placeholder inventory-slot__icon-under';
+                const underPic = document.createElement('div');
+                toGlyph(underPic);
+                under.append(underPic);
+                item.before(under);
+            }
+            const iconBox = right.querySelector('.inventory-slot__icon');
             if (!iconBox || iconBox.classList.contains('inventory-slot__icon--placeholder')) return;
             iconBox.classList.add('inventory-slot__icon--placeholder');
-            pocket.classList.remove('inventory-slot--filled');
-            all(pocket, '.inventory-slot__stack-count').forEach(hide);
+            right.classList.remove('inventory-slot--filled');
+            all(right, '.inventory-slot__stack-count').forEach(hide);
             const pic = iconBox.querySelector('.u-pic');
-            if (!pic) return;
-            const glyph = 'url("../../../../Assets/Art/Icons/Inventory/BeepPocket.png")';
-            pic.className = 'u-pic u-pic--glyph';
-            pic.style.backgroundImage = '';
-            pic.style.opacity = '';
-            pic.style.webkitMaskImage = pic.style.maskImage = glyph;
-            pic.style.webkitMaskSize = pic.style.maskSize = 'contain';
-            pic.style.webkitMaskRepeat = pic.style.maskRepeat = 'no-repeat';
-            pic.style.webkitMaskPosition = pic.style.maskPosition = 'center';
+            if (pic) toGlyph(pic);
         });
         // One square for the intent there is (owner, 2026-12-15): the captured halves go, both icons stack in the square,
         // and the one not shown waits in its morph look (skin.css). A click flips it, to try the morph.
@@ -629,7 +648,9 @@ window.GpDress = (() => {
         mark(root.querySelector('.examine-detail-image__caption'), 'search');
         mark(root.querySelector('.machine-window__title'), 'user');
         mark(root.querySelector('.character-examine-window__hint'), 'hand');
-        all(root, '.gear-chip__label').forEach(e => mark(e, /internals/i.test(textOf(e)) ? 'mask' : 'bolt'));
+        // The captured EVA chips are gone from the HUD: the switches are on the ability bar now, in the top-left corner
+        // (owner, 2026-12-16; new.js draws them).
+        all(root, '.gear-toggles').forEach(hide);
     }
 
     function overlays(root) {
@@ -673,7 +694,62 @@ window.GpDress = (() => {
         });
         mark(root.querySelector('.comms-overflow-chip__label'), 'chat');
         mark(root.querySelector('.comms-draft__name'), 'pencil');
-        mark(root.querySelector('.comms-feed__announce-title'), 'megaphone');
+        commsFeed(root);
+    }
+
+    // The comms feed (owner, 2026-12-16). A radio card stacks the sender's full name under the channel, in a lighter tone
+    // of the channel's colour (C#: Color.Lerp(accent, white, 0.45)). The all-station banner is a thing apart (owner,
+    // 2026-12-16: "needs to stand out"): its title on an amber band across the top, the line between two solid amber
+    // megaphone badges (their squares glow), the right one mirrored, signed with the sender's name and job, the job in its department's colour
+    // (C#: CommsMessage.SenderJob and SenderDepartment, from the ID they present; a station message has no signature).
+    function commsFeed(root) {
+        const RADIO_NAMES = { WRENCHMAN: 'Tom Wrenchman', VANCE: 'Jon Vance', SANTOS: 'Maria Santos' };
+        all(root, '.comms-feed__radio-card').forEach(card => {
+            const header = card.querySelector('.comms-feed__radio-header');
+            const sender = card.querySelector('.comms-feed__radio-sender');
+            if (!header || !sender || card.querySelector('.comms-feed__radio-names')) return;
+            const names = document.createElement('div');
+            names.className = 'comms-feed__radio-names';
+            header.before(names);
+            names.append(header, sender);
+            const said = textOf(sender);
+            if (RADIO_NAMES[said]) setText(sender, RADIO_NAMES[said]);
+            const tone = header.style.color || getComputedStyle(header).color;
+            sender.style.color = `color-mix(in srgb, ${tone} 55%, white)`;
+        });
+
+        const banner = root.querySelector('.comms-feed__announce');
+        if (!banner || banner.querySelector('.comms-feed__announce-main')) return;
+        const main = document.createElement('div');
+        main.className = 'comms-feed__announce-main';
+        const from = span('comms-feed__announce-from');
+        const job = span('comms-feed__announce-job', 'Captain');
+        job.dataset.dept = 'command';
+        from.append(span('comms-feed__announce-name', 'Lena Grimaldi'), span('comms-feed__announce-dot', '·'), job);
+        // Three chevrons each side of the title chase in toward it (owner, 2026-12-16: "flashing details").
+        const chevrons = side => {
+            const set = span('comms-feed__announce-chevrons comms-feed__announce-chevrons--' + side);
+            [0, 1, 2].forEach(i => {
+                const c = icon('chevronSolid', 'comms-feed__announce-chevron');
+                c.style.setProperty('--i', i);
+                set.append(c);
+            });
+            return set;
+        };
+        const band = document.createElement('div');
+        band.className = 'comms-feed__announce-band';
+        band.append(chevrons('left'), banner.querySelector('.comms-feed__announce-title'), chevrons('right'));
+        main.append(banner.querySelector('.comms-feed__announce-body'), from);
+        const badge = side => {
+            const b = document.createElement('div');
+            b.className = 'comms-feed__announce-badge comms-feed__announce-badge--' + side;
+            b.append(icon('megaphone'));
+            return b;
+        };
+        const row = document.createElement('div');
+        row.className = 'comms-feed__announce-row';
+        row.append(badge('left'), main, badge('right'));
+        banner.append(band, row);
     }
 
     function roundEnd(root) {

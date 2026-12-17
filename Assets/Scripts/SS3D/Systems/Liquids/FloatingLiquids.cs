@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Mathematics;
@@ -18,9 +19,11 @@ namespace SS3D.Systems.Liquids
         public struct Ball
         {
             public Vector2Int Tile;
+            [MatterCopy("authored: the liquid placed on the map, poured as the map's seed when it lands")]
             public FloorLiquidMix Mix;
 
             /// <summary>How much of the mix has spilled on the floor this round.</summary>
+            [MatterCopy("authored: how much of it has landed this round")]
             public FloorLiquidMix Spilled;
 
             public float FloorY;
@@ -37,7 +40,7 @@ namespace SS3D.Systems.Liquids
                     for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
                     {
                         byte kind = (byte)Mix.Kinds[slot];
-                        floating.Add(kind, Mix.Litres[slot] - Spilled.LitresOf(kind));
+                        floating.TryAdd(kind, Mix.Litres[slot] - Spilled.LitresOf(kind));
                     }
 
                     return floating;
@@ -85,13 +88,11 @@ namespace SS3D.Systems.Liquids
 
             float room = MapEditorLiquids.MostLitres - ball.Mix.Total;
             float added = Mathf.Min(litres, room);
-            bool hasPlace = ball.Mix.LitresOf(kind) > 0f || math.any(ball.Mix.Kinds == 0);
-            if (kind == 0 || !hasPlace || !(added >= FloorLiquidTiles.DryLitres))
+            if (kind == 0 || !(added >= FloorLiquidTiles.DryLitres) || !ball.Mix.TryAdd(kind, added))
             {
                 return 0f;
             }
 
-            ball.Mix.Add(kind, added);
             Store(ball);
             return added;
         }

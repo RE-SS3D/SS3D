@@ -47,15 +47,16 @@ namespace SS3D.Systems.Admin.Inspector
             }
 
             AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
+            AtmosLedgerSite cells = SubSystems.Get<AtmosSubSystem>().LedgerSite;
             float pressure = Mathf.Round(info.Pressure * 10f) / 10f;
             float celsius = Mathf.Round((info.Temperature - Kelvin) * 10f) / 10f;
-            section.Number(PressureKey, "Pressure", pressure, 0f, MaxPressure, "kPa", kpa => SetPressure(simulation, coord, kpa));
-            section.Number(TemperatureKey, "Temperature", celsius, -Kelvin, MaxCelsius, "°C", c => simulation.SetTemperature(coord, c + Kelvin));
+            section.Number(PressureKey, "Pressure", pressure, 0f, MaxPressure, "kPa", kpa => SetPressure(cells, coord, kpa));
+            section.Number(TemperatureKey, "Temperature", celsius, -Kelvin, MaxCelsius, "°C", c => cells.SetKelvinNow(coord, c + Kelvin, MatterAccount.Admin));
             section.Meter("Mix", OxygenShare(simulation, coord), MixOf(simulation, coord), "atmos");
-            section.UndoableAction(NormalKey, "Normal air", () => Hold(simulation, coord, StationAir(1f), AtmosConstants.StandardTemperature, "Normal air"))
+            section.UndoableAction(NormalKey, "Normal air", () => Hold(cells, coord, StationAir(1f), AtmosConstants.StandardTemperature, "Normal air"))
                 .WithIcon("wind");
             section.Action(IgniteKey, "Ignite", () => Ignite(coord)).WithIcon("burn");
-            section.UndoableAction(VacuumKey, "Vacuum", () => Hold(simulation, coord, new float[GasCount()], info.Temperature, "Vacuum"), danger: true)
+            section.UndoableAction(VacuumKey, "Vacuum", () => Hold(cells, coord, new float[GasCount()], info.Temperature, "Vacuum"), danger: true)
                 .WithIcon("xCircle");
             if (pressure < 10f)
             {
@@ -67,15 +68,19 @@ namespace SS3D.Systems.Admin.Inspector
             }
         }
 
-        /// <summary>Scales the cell's moles to <paramref name="kpa"/>; an empty cell gets station air at that pressure.</summary>
-        private static void SetPressure(AtmosSimulation simulation, TileCoord coord, float kpa)
+        /// <summary>
+        /// Scales the cell's moles to <paramref name="kpa"/>; an empty cell gets station air at that pressure. Admin edits go
+        /// through the ledger from the admin account (Decision 72).
+        /// </summary>
+        private static void SetPressure(AtmosLedgerSite cells, TileCoord coord, float kpa)
         {
+            AtmosSimulation simulation = cells.Simulation;
             float[] moles = MolesOf(simulation, coord);
             float now = simulation.GetCellPressure(coord);
             simulation.TryGetCellTemperature(coord, out float temperature);
             if (now <= 0.01f)
             {
-                simulation.HoldCell(coord, StationAir(kpa / AtmosConstants.StandardPressure), temperature);
+                cells.HoldNow(coord, StationAir(kpa / AtmosConstants.StandardPressure), temperature, MatterAccount.Admin);
                 return;
             }
 
@@ -85,18 +90,19 @@ namespace SS3D.Systems.Admin.Inspector
                 moles[i] *= scale;
             }
 
-            simulation.HoldCell(coord, moles, temperature);
+            cells.HoldNow(coord, moles, temperature, MatterAccount.Admin);
         }
 
         /// <summary>Holds the cell at a mix once; undo puts back the mix and temperature it had.</summary>
-        private static InspectDone Hold(AtmosSimulation simulation, TileCoord coord, float[] moles, float temperature, string what)
+        private static InspectDone Hold(AtmosLedgerSite cells, TileCoord coord, float[] moles, float temperature, string what)
         {
+            AtmosSimulation simulation = cells.Simulation;
             float[] before = MolesOf(simulation, coord);
             simulation.TryGetCellTemperature(coord, out float beforeTemperature);
-            simulation.HoldCell(coord, moles, temperature);
+            cells.HoldNow(coord, moles, temperature, MatterAccount.Admin);
             return new InspectDone(what, () =>
             {
-                simulation.HoldCell(coord, before, beforeTemperature);
+                cells.HoldNow(coord, before, beforeTemperature, MatterAccount.Admin);
                 return "the air it had";
             });
         }

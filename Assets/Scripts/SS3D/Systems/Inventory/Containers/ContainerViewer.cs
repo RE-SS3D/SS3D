@@ -60,6 +60,22 @@ namespace SS3D.Systems.Inventory.Containers
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
         }
 
+        public override void OnStopServer()
+        {
+            while (_displayedContainers.Count > 0)
+            {
+                int last = _displayedContainers.Count - 1;
+                AttachedContainer container = _displayedContainers[last];
+                _displayedContainers.RemoveAt(last);
+                if (container != null && container.IsServerInitialized && FishNet.InstanceFinder.IsServerStarted)
+                {
+                    SetOpenState(container.gameObject, false);
+                }
+            }
+
+            base.OnStopServer();
+        }
+
         /// <summary>
         /// On containers having OpenWhenContainerViewed set true in AttachedContainer, this set the containers state appropriately.
         /// If the container belongs to another Inventory, it's already opened, and therefore it does nothing.
@@ -71,14 +87,37 @@ namespace SS3D.Systems.Inventory.Containers
         [Server]
         private void SetOpenState(GameObject containerObject, bool state)
         {
-            var container = containerObject.GetComponent<AttachedContainer>();
+            if (containerObject == null || !containerObject.TryGetComponent(out AttachedContainer container))
+            {
+                return;
+            }
 
-            if (!container.OpenWhenContainerViewed)
+            if (!container.OpenWhenContainerViewed || container.ContainerInteractive == null)
+            {
+                return;
+            }
+
+            if (!state && IsViewedByAny(container))
             {
                 return;
             }
 
             container.ContainerInteractive.SetOpenState(state);
+        }
+
+        private static bool IsViewedByAny(AttachedContainer container)
+        {
+            IReadOnlyList<ContainerViewer> viewers = SceneRegistry<ContainerViewer>.All;
+            for (int i = 0; i < viewers.Count; i++)
+            {
+                ContainerViewer viewer = viewers[i];
+                if (viewer != null && viewer.HasContainer(container))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>How many containers this player has open (server).</summary>

@@ -215,31 +215,38 @@ people wading through them are not.
 ## Matter budget
 
 `matter_perf.py` measures the server's side of the [matter model](../../Documents/architecture/2026-12_matter-model.md)
-(Decision 18): what the atmos and floor liquid ticks cost and allocate in a normal round, with 5,000 floor tiles flooded,
-and with a hull breach beside the flood. It runs the player `procedural_perf.py build` makes, as a host playing a round:
+(Decisions 18 and 58): what the atmos and floor liquid ticks cost and allocate in a normal round, with 5,000 floor tiles
+flooded in a room laid in space beside the station, and with that room's wall breached. It runs the player `procedural_perf.py build` makes, as a host playing a round:
 
 ```
 python Testing/performance/matter_perf.py build
 python Testing/performance/matter_perf.py run --gamescope
 ```
 
-- `run` takes about 3 minutes and writes `Logs/perf/matter/<time>/` with `report.md`, `host.json`, the player's log and,
+- `run` takes about 4 minutes and writes `Logs/perf/matter/<time>/` with `report.md`, `host.json`, the player's log and,
   in a development player, a 1.5 s Profiler capture after each sample (`matter_<sample>.raw`).
 - `--gamescope` (Linux) runs the player in a headless gamescope, with no window on the desktop: the budget is the server's
   ticks, which the GPU doesn't change. Without it, leave the window visible.
-- `--tiles`, `--litres`, `--warmup` and `--seconds` change the flood and the samples. `--release` gives tick times only.
+- The development-only `MatterAudit` is off, as in a release server: its census of a 5,000-tile flood takes about 33 ms.
+  `--audit` keeps it on; runs before phase 6's `gate` had it on.
+- `--room` sets the room's side (71: 5,041 floor tiles); `--room 0` floods the station round the host instead, for
+  Decision 58's station number. `--tiles`, `--litres`, `--warmup` and `--seconds` change the flood and the samples. `--release` gives tick times only.
 - `report <folder>` rewrites the report from a folder's JSON.
 
 ### What it measures
 
-The test script's `matter_output`, `matter_sample`, `matter_flood` and `matter_breach` opcodes (`MatterPerfAutomation`) run
-on the host, round its own body.
+The test script's `matter_output`, `matter_sample`, `matter_room`, `matter_flood` and `matter_breach` opcodes
+(`MatterPerfAutomation`, `MatterPerfRoom`) run on the host.
 
 - **normal:** 20 s of the round as it loads.
-- **flood:** the nearest 5,000 floor tiles round the host (within 60 tiles) take 30 L of water each, spread for 8 s, then
-  20 s are sampled. The report says how many tiles there were: Firststation, the default `--station`, has 1,558.
-- **breach:** the hull wall nearest the host is cleared to space, as destruction does, and 20 s are sampled while the air
-  and the flood run out.
+- **room:** `matter_room` lays a walled square of `TileWhite` floor on plenum, 6 tiles east of the station's last built
+  tile, walls first and floor after in one frame, so every cell starts sealed with station air. It waits (at most 30 s)
+  until atmos has no more active cells than before, give or take 2 % of the room. Not sampled.
+- **flood:** the nearest 5,000 floor tiles round the room's centre take 30 L of water each, spread for 8 s, then 20 s are
+  sampled. With `--room 0`, the nearest round the host (within 60 tiles): Firststation, the default `--station`, has
+  1,558.
+- **breach:** the middle of the room's far wall (the hull wall nearest the host, with `--room 0`) is cleared to space, as
+  destruction does, and 20 s are sampled while the air and the flood run out.
 
 Each sample gives the `atmos` and `liquids` `SimulationClock` channels' milliseconds a tick (p50, p95, max; from
 `SimulationChannel.FireMs`, which every build has), the most active atmos cells and wet tiles, and the bytes a frame a tick
@@ -248,12 +255,78 @@ names what allocates: look under the `SS3D.Clock.*` markers.
 
 ### Checks
 
-None yet. Decision 18's numbers are recorded, not enforced, until phase 4 of the effort: the floor liquid's step at most
-1 ms a tick in the normal sample and 2 ms with the flood and breach, and no bytes allocated a tick. The report lists each
-sample over them. Today the step is the floor liquid's alone; the exchange and the reactions join it in phases 5 and 6.
+The report lists each sample over Decision 58: the floor liquid's step at most 1 ms p95 a tick in the normal sample, 1.0 ms
+with the room's flood and breach, 0.5 ms with a station flood (`--room 0`), and no bytes allocated a tick. Phase 4's
+The matter model's phases 4–6 only hold a run to no worse than the last recorded one; its phase 7 makes the budgets
+checks (Decision 59). The exchange and the reactions join the step in phases 5 and 6, within the other 1 ms of Decision
+18's 2. Keep each recorded run's `report.md` numbers in the effort doc, so a later run has something to compare with.
 
 ### What it does not cover
 
 - Only the host, which is also a client: its frames carry the client's drawing, but the ticks measured are the server's.
 - Frames, and with them a tick's allocations, are shared by both channels when they fire together; the capture splits them.
-- One station, one flood of water: mixes, fire and phase changes are not in it yet.
+- One flood of water: mixes, fire and phase changes are not in it yet.
+- The room is bare floor: no doors, machines or pipes, and nobody stands in it.
+
+## Delamination
+
+`delam_perf.py` measures a supermatter delamination in a built player: the engine running hot, the blast's frame, the
+demolition of the wreckage after it, and the station once that is over. It runs the player `procedural_perf.py build`
+makes (`delam_perf.py build` is the same step), as a host playing an Extended round on Firststation, which has the
+supermatter engine: about 8,000 spawned objects. A real station's load is the point:
+the costs it found (FishNet despawns, underfloor reveals, cable and pipe rebuilds) grow with the station, and a test room
+doesn't show them.
+
+```
+python Testing/performance/delam_perf.py build
+python Testing/performance/delam_perf.py run
+```
+
+- `run` takes about 3 minutes and writes `Logs/perf/delam/<time>/` with `report.md`, `host.json` and the player's log.
+  It exits non-zero when a check fails. Leave the window visible, as for the procedural run.
+- `run --capture` also writes a Profiler capture of the blast, `delam.raw`, from 2 s before it until the demolition
+  is over (development player). Recording slows those frames, so judge times from a run without it.
+- `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
+
+There is only one crystal and its blast breaks the engine, so a run has one delamination; compare runs, not repeats.
+
+In the Editor, `Testing/ui/validate.sh --steps mppm:delam-perf` runs the same opcodes with a second player watching
+and writes `Logs/perf/delam/mppm.json`; `delam_perf.py report Logs/perf/delam --json mppm.json` reads it. Editor frames
+are slower and noisier than a player's: compare them only with other Editor runs.
+
+### What it measures
+
+The test script's `delam_run` opcode (`DelamPerfAutomation`) runs on the host. The host's body is stood on open floor
+24 tiles from the crystal (`--distance`), outside the blast's reach of about 20, facing it.
+
+- **Quiet:** the engine as the map left it, 6 s of frames.
+- **Hot:** the crystal's energy held at 6000 MeV (`--hot`), so it arcs every step, 6 s of frames.
+- **The blast:** the crystal is held past the explosion point until its 15 s countdown runs out, and every frame is
+  kept from 3 s before the blast until the demolition queue (`TileRemovalSchedule`) has been empty for 1 s. The blast
+  frame is the one the crystal raised `Delaminated` in. The blast's yield is what the map's engine gas gives
+  (`SupermatterDelamination.BlastYield`): about 270 on the map's N₂ engine, under the 600 of a plasma one.
+- **After:** 6 s of frames once that is over, with the breach's wind still blowing.
+
+The markers are `SS3D.Supermatter.Arcs`, `SS3D.Blast.Spread`, `SS3D.Blast.Crew`, `SS3D.Blast.Floors`,
+`SS3D.Blast.Demolition`, `SS3D.Atmos.Sim` (the crystal ticks inside it, so it holds the blast too) and
+`SS3D.Electricity.Tick`.
+
+### Checks
+
+| Check | Limit |
+|---|---|
+| The crystal delaminated | in the run |
+| The blast frame | 150 ms |
+| The worst frame while the demolition drains, over the mean frame before the blast | 50 ms |
+| The demolition queue drained | within 3 s of the blast |
+| Arcs a frame, running hot | 1 ms |
+| Errors | none |
+
+These are first budgets, set over the Editor's first runs (blast frame 119 ms, worst demolition frame 31 ms over),
+not targets from a design.
+
+### What it does not cover
+
+- Only the host. `mppm:delam-perf` has a client watching, in the Editor; a player client's frames aren't measured.
+- A plasma engine's 600-yield blast: the map runs N₂. Hold a plasma mix in the chamber to measure it.
+- GPU time is not separated: a frame's time includes it while the GPU is the slower side.

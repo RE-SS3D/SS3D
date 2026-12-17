@@ -102,10 +102,11 @@ A window blocks movement and air and lets light and sight through. Plain glass o
 
 ## 8. Wreckage and salvage
 
-A destroyed wall or window leaves wreckage (`explosives-destruction.md` §3).
+Destroyed structures drop real, pickupable salvage rather than procedural rubble (`explosives-destruction.md` §3):
 
-- **Wreckage blocks building.** A girder can't go on a tile with wreckage on it. This is a real physical dependency, not an imposed order.
-- **Crowbar the wreckage to clear it**, and you get back some of the steel sheets that went into it.
+- **Non-devastating hits strip steel walls to a standing girder** and drop their degraded plating (`1 SteelSheet`, or `1 SteelReinforcedSheet` for reinforced walls), matching `/tg/station`'s `dismantle_wall`. Engineers can plate and weld the standing girder straight back into a wall (§6), or cut it apart for steel sheets (§9).
+- **Devastating blasts** (`>= 1.5x` max integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
+- **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into `GlassShard`; violent machine destruction loses circuit boards and delicate stock parts).
 
 Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is the only other source, so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
 
@@ -114,6 +115,8 @@ Materials are finite: a loadout's stacks plus a stocked engineering closet. Salv
 **Repair.** A welder returns a Damaged or Cracked wall, window or plating straight to Intact in one step (`explosives-destruction.md` §3). A Destroyed one is rebuilt (§6, §7), not repaired.
 
 **Deconstruction runs the ladder backwards, from Intact only.** A damaged wall is repaired first; it can't be taken apart while damaged.
+
+**Panelling comes off first.** A wall or window with a floor-tile panel on any side can't be taken apart until every panel is off. A crowbar used on the wall from any side pries one off, the face you click first, and hands its tile back. In SS13's top-down view a wall has no faces to pick between; in 3D, having to turn the camera to the right face hid the action.
 
 | From | Action | To | Returns |
 |---|---|---|---|
@@ -185,7 +188,7 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 - **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of physics items into walls or floor seams; if an owner wants spill-on-weld later, `RequiresEmptyStorage` is a single declarative flag on `AssemblyFurnitureFamilies`.
 - **No free stock or privileged access:** only non-lockable, zero-stock lockers (standard `Locker`, the 10 colored wardrobes, and 8 non-secure utility closets) are craftable from steel sheets. The 29 lockable, access-controlled, reinforced, or syndicate lockers are **deconstruct-only** until electronic lock/access assembly exists; reinforced variants return 2 `SteelReinforcedSheet`.
 - **Carpet tile reuse:** `FancyCarpetRed` is pryable with a crowbar into a stackable `FloorTileCarpet` item (reusing `CarpetFancyRedO` geometry and `Palette05` material) so `TablePoker` uses a real physical carpet ingredient matching `/tg/`.
-- **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed `Item` with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
+- **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed, with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
 
 ## 10. Feel targets
 
@@ -210,7 +213,7 @@ No new permanent chrome. Everything below is temporary or lives on the object.
 - **Valid-target outline** while a tool or material is in the active hand (§3).
 - **Examine** shows a structure's stage and its next step with the tool or material it needs, e.g. "Plated girder. Seams unwelded: a welder would seal it." (`examine.md` §5, §7).
 - **Radial menu verbs and nested build categories:** where a held material offers several constructions on a target (such as steel sheets over clear floor, or in-hand material conversions), the root wheel shows a single **Build** category alongside ordinary actions (Examine, Drop, Drag). Opening **Build** replaces the wheel in place with arbitrary-depth domain categories (e.g. `Furniture` → `Seating` → `Office chairs`, or `Furniture` → `Lockers` → `Wardrobes` → `Classic` / `Bright`, keeping each wheel compact at ≤ 5–6 choices) and leaf items showing their rendered 3D item icons and names; single-option categories flatten automatically so unambiguous steps (like steel rods or wood planks on clear floor) stay one click away. Clicking the central hub steps back up one level (or closes at the root).
-- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (nuts/bolts/gears for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. They are the primary feedback alongside the ring.
+- **Sound, smoke and particles** carry the work: welding hisses and throws sparks, a crowbar pries, and a sheet, tile or pane clunks into place. Active building and assembly steps emit light rising smoke puffs and spinning material particles (plate scraps for steel, shards for glass, splinters for wood, components and wire clippings for electronics/wiring), ending in a crisp completion puff when the stage finishes. Nuts, bolts and gears come only out of something with a mechanism: a machine, its electronics, or a door. The same rule holds when something is hit or broken, so a plain steel wall, table or locker sheds only scraps whether it is being built, shot or blown apart. They are the primary feedback alongside the ring.
 - **Hands stay clear of consumable stacks while working** (3D readability): during timed building and assembly steps that consume a material, tile, cable, board or part, that held item hides in hand until the step completes, cancels, or leaves the hand, so sheets and panels do not clip through the work pose. Tools (welder, crowbar, wrench, wirecutters, screwdriver) always stay visible in hand.
 - **The air alarm on the wall** is the readout for a room refilling after a patch (§5).
 

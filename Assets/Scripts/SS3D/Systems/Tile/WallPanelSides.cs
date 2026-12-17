@@ -106,6 +106,30 @@ namespace SS3D.Systems.Tile
 
         public static WallPanelKind KindOn(uint sides, int side) => (WallPanelKind)((sides >> (side * 8)) & 0xFF);
 
+        /// <summary>
+        /// The side in <paramref name="sideMask"/> (a bit per side, clockwise from north) that faces <paramref name="toward"/>,
+        /// an offset from the wall's centre (x east, y north); -1 when the mask is empty.
+        /// </summary>
+        public static int Facing(int sideMask, Vector2 toward)
+        {
+            int best = -1;
+            float bestDot = float.NegativeInfinity;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((sideMask & (1 << side)) == 0)
+                    continue;
+
+                float dot = side switch { 0 => toward.y, 1 => toward.x, 2 => -toward.y, _ => -toward.x };
+                if (dot > bestDot)
+                {
+                    bestDot = dot;
+                    best = side;
+                }
+            }
+
+            return best;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Registry.Clear();
     }

@@ -3,6 +3,9 @@ using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
@@ -16,19 +19,32 @@ namespace SS3D.Systems.Atmospherics.Visualization
         // flames read longer than a single 0.2s plasma reaction step.
         private const float VisualFireDecayPerTick = AtmosVisualMetrics.VisualFireDecayPerTick;
 
+        private NativeArray<float> _visualFire;
+
         private Texture2D _pressure;
         private Texture2D _temperature;
         private Texture2D _composition;
+        private Texture2D _vapour;
         private Texture2D _flow;
         private Texture2D _fireIntensity;
         private Texture2D _mask;
 
+        // What the job fills. The arrays beside them are the copies a snapshot's readers hold.
+        private NativeArray<float> _pressureTexels;
+        private NativeArray<float> _temperatureTexels;
+        private NativeArray<Color32> _compositionTexels;
+        private NativeArray<byte> _vapourTexels;
+        private NativeArray<Vector2> _flowTexels;
+        private NativeArray<float> _fireTexels;
+        private NativeArray<byte> _maskTexels;
+        private NativeList<Vector3Int> _chunks;
+
         private float[] _pressureScratch;
         private float[] _temperatureScratch;
         private Color32[] _compositionScratch;
+        private byte[] _vapourScratch;
         private float[] _flowScratch;
         private float[] _fireScratch;
-        private float[] _visualFireScratch;
         private byte[] _maskScratch;
 
         private int _atlasWidth;
@@ -37,15 +53,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private int _minTileZ;
         private int _mapId = -1;
         private bool _valid;
-
-        // Cached method-group delegates so Refresh does not allocate closures each tick.
-        private readonly Action<TileCoord, int> _fillCellTexel;
-        private AtmosSimulation _activeSimulation;
-
-        public AtmosGpuUploader()
-        {
-            _fillCellTexel = FillCellTexel;
-        }
 
         public bool IsValid => _valid;
 
@@ -88,39 +95,61 @@ namespace SS3D.Systems.Atmospherics.Visualization
             int atlasHeight = NextPowerOfTwo(dataHeight);
 
             EnsureAtlas(atlasWidth, atlasHeight);
-            ClearScratch(atlasWidth * atlasHeight);
 
             _minTileX = minX;
             _minTileZ = minZ;
             _atlasWidth = atlasWidth;
             _atlasHeight = atlasHeight;
             _mapId = simulation.MapId;
-            _activeSimulation = simulation;
-
-            if (aoiMinX.HasValue)
-                FillWindow(simulation, minX, minZ, maxX, maxZ);
-            else
-                simulation.ForEachCell(_fillCellTexel);
-
-            _activeSimulation = null;
+            Fill(simulation, maxX, maxZ);
             UploadTextures();
             _valid = true;
         }
 
-        private void FillWindow(AtmosSimulation simulation, int minX, int minZ, int maxX, int maxZ)
+        private void Fill(AtmosSimulation simulation, int maxX, int maxZ)
         {
-            int mapId = simulation.MapId;
-            for (int z = minZ; z <= maxZ; z++)
-            {
-                for (int x = minX; x <= maxX; x++)
-                {
-                    TileCoord coord = new TileCoord(mapId, new Vector2Int(x, z));
-                    if (!simulation.TryGetCellIndex(coord, out int cellIndex))
-                        continue;
+            if (!_chunks.IsCreated)
+                _chunks = new NativeList<Vector3Int>(64, Allocator.Persistent);
 
-                    _fillCellTexel(coord, cellIndex);
-                }
+            _chunks.Clear();
+            for (int i = 0; i < simulation.Chunks.Count; i++)
+            {
+                Vector2Int key = simulation.Chunks[i].ChunkKey;
+                int x = key.x * AtmosConstants.ChunkSize;
+                int z = key.y * AtmosConstants.ChunkSize;
+                if (x <= maxX && z <= maxZ && x + AtmosConstants.ChunkSize > _minTileX && z + AtmosConstants.ChunkSize > _minTileZ)
+                    _chunks.Add(new Vector3Int(x - _minTileX, z - _minTileZ, i * AtmosConstants.CellsPerChunk));
             }
+
+            new FillJob
+            {
+                Chunks = _chunks.AsArray(),
+                Meta = simulation.CellMeta,
+                Links = simulation.Neighbours,
+                Flows = simulation.EdgeFlow,
+                Moles = simulation.MolesRead,
+                Burn = simulation.BurnIntensity,
+                GasTypes = simulation.GasTypeCount,
+                Width = _atlasWidth,
+                FilledWidth = maxX - _minTileX + 1,
+                FilledHeight = maxZ - _minTileZ + 1,
+                Pressure = _pressureTexels,
+                Temperature = _temperatureTexels,
+                Composition = _compositionTexels,
+                Vapour = _vapourTexels,
+                Flow = _flowTexels,
+                VisualFire = _visualFire,
+                Fire = _fireTexels,
+                Mask = _maskTexels,
+            }.Run();
+
+            _pressureTexels.CopyTo(_pressureScratch);
+            _temperatureTexels.CopyTo(_temperatureScratch);
+            _compositionTexels.CopyTo(_compositionScratch);
+            _vapourTexels.CopyTo(_vapourScratch);
+            _flowTexels.Reinterpret<float>(sizeof(float) * 2).CopyTo(_flowScratch);
+            _fireTexels.CopyTo(_fireScratch);
+            _maskTexels.CopyTo(_maskScratch);
         }
 
         public AtmosRenderContext.Snapshot BuildSnapshot(GasVisualProfileBuilder.GpuSet gasProfiles)
@@ -130,6 +159,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Pressure = _pressure,
                 Temperature = _temperature,
                 Composition = _composition,
+                Vapour = _vapour,
                 Flow = _flow,
                 FlowData = _flowScratch,
                 FlowVisualGain = AtmosCellVisualEncoding.VisualFlowGain,
@@ -141,7 +171,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 AtlasBounds = new Vector4(_minTileX, _minTileZ, _atlasWidth, _atlasHeight),
                 MapId = _mapId,
                 Valid = _valid,
-                Calm = AtmosVisualActivity.IsCalm(_temperatureScratch, _compositionScratch, _fireScratch, gasProfiles),
+                Calm = AtmosVisualActivity.IsCalm(_temperatureScratch, _compositionScratch, _vapourScratch, _fireScratch, gasProfiles),
                 IgnitionTemperature = AtmosFluxConstants.PlasmaIgnitionTemperature,
                 GasScatter = gasProfiles.Scatter,
                 GasEmission = gasProfiles.Emission,
@@ -154,10 +184,20 @@ namespace SS3D.Systems.Atmospherics.Visualization
             DestroyTexture(ref _pressure);
             DestroyTexture(ref _temperature);
             DestroyTexture(ref _composition);
+            DestroyTexture(ref _vapour);
             DestroyTexture(ref _flow);
             DestroyTexture(ref _fireIntensity);
             DestroyTexture(ref _mask);
-            _activeSimulation = null;
+            Free(ref _pressureTexels);
+            Free(ref _temperatureTexels);
+            Free(ref _compositionTexels);
+            Free(ref _vapourTexels);
+            Free(ref _flowTexels);
+            Free(ref _fireTexels);
+            Free(ref _visualFire);
+            Free(ref _maskTexels);
+            if (_chunks.IsCreated)
+                _chunks.Dispose();
             _valid = false;
         }
 
@@ -189,44 +229,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
             return true;
         }
 
-        private void FillCellTexel(TileCoord coord, int cellIndex)
-        {
-            AtmosSimulation simulation = _activeSimulation;
-            int texel = GetTexelIndex(coord.Grid.x - _minTileX, coord.Grid.y - _minTileZ);
-            if (texel < 0)
-                return;
-
-            AtmosCellMeta meta = simulation.CellMeta[cellIndex];
-            _pressureScratch[texel] = simulation.GetCellPressure(cellIndex);
-            _temperatureScratch[texel] = meta.Temperature;
-            float simFire = simulation.BurnIntensity.IsCreated
-                ? simulation.BurnIntensity[cellIndex]
-                : 0f;
-            float decayedFire = _visualFireScratch[texel] * VisualFireDecayPerTick;
-            float visualFire = Mathf.Max(simFire, decayedFire);
-            _visualFireScratch[texel] = visualFire;
-            _fireScratch[texel] = visualFire;
-            byte mask = AtmosCellVisualEncoding.EncodeMask(simulation, cellIndex);
-            _maskScratch[texel] = mask;
-            _compositionScratch[texel] = AtmosCellVisualEncoding.EncodeComposition(simulation, cellIndex, mask);
-            AtmosCellVisualEncoding.PackFlow(
-                AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(simulation, cellIndex)), _flowScratch, texel);
-        }
-
-        private int GetTexelIndex(int localX, int localZ)
-        {
-            if (localX < 0 || localZ < 0 || localX >= _atlasWidth || localZ >= _atlasHeight)
-                return -1;
-
-            return localZ * _atlasWidth + localX;
-        }
-
         private void EnsureAtlas(int width, int height)
         {
             int pixelCount = width * height;
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _pressure, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _temperature, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _composition, width, height, TextureFormat.RGBA32, FilterMode.Bilinear);
+            AtmosGpuAtlasTextureUtility.EnsureTexture(ref _vapour, width, height, TextureFormat.R8, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _flow, width, height, TextureFormat.RGFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _fireIntensity, width, height, TextureFormat.RFloat, FilterMode.Bilinear);
             AtmosGpuAtlasTextureUtility.EnsureTexture(ref _mask, width, height, TextureFormat.R8, FilterMode.Point);
@@ -234,10 +243,19 @@ namespace SS3D.Systems.Atmospherics.Visualization
             EnsureScratch(ref _pressureScratch, pixelCount);
             EnsureScratch(ref _temperatureScratch, pixelCount);
             EnsureScratch(ref _compositionScratch, pixelCount);
+            EnsureScratch(ref _vapourScratch, pixelCount);
             EnsureScratch(ref _flowScratch, pixelCount * 2);
             EnsureScratch(ref _fireScratch, pixelCount);
-            EnsureScratch(ref _visualFireScratch, pixelCount);
             EnsureScratch(ref _maskScratch, pixelCount);
+
+            EnsureTexels(ref _pressureTexels, pixelCount);
+            EnsureTexels(ref _temperatureTexels, pixelCount);
+            EnsureTexels(ref _compositionTexels, pixelCount);
+            EnsureTexels(ref _vapourTexels, pixelCount);
+            EnsureTexels(ref _flowTexels, pixelCount);
+            EnsureTexels(ref _fireTexels, pixelCount);
+            EnsureTexels(ref _visualFire, pixelCount);
+            EnsureTexels(ref _maskTexels, pixelCount);
         }
 
         private static void EnsureScratch<T>(ref T[] scratch, int length)
@@ -246,22 +264,23 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 scratch = new T[length];
         }
 
-        private void ClearScratch(int pixelCount)
+        private static void EnsureTexels<T>(ref NativeArray<T> texels, int length)
+            where T : struct
         {
-            Array.Clear(_pressureScratch, 0, pixelCount);
-            Array.Clear(_temperatureScratch, 0, pixelCount);
-            Array.Clear(_fireScratch, 0, pixelCount);
-            Array.Clear(_maskScratch, 0, pixelCount);
+            if (texels.IsCreated && texels.Length == length)
+                return;
 
-            var clearComposition = new Color32(0, 0, 0, 0);
-            for (int i = 0; i < pixelCount; i++)
-                _compositionScratch[i] = clearComposition;
+            Free(ref texels);
+            texels = new NativeArray<T>(length, Allocator.Persistent);
+        }
 
-            for (int i = 0; i < pixelCount * 2; i += 2)
-            {
-                _flowScratch[i] = 0.5f;
-                _flowScratch[i + 1] = 0.5f;
-            }
+        private static void Free<T>(ref NativeArray<T> texels)
+            where T : struct
+        {
+            if (texels.IsCreated)
+                texels.Dispose();
+
+            texels = default;
         }
 
         private void UploadTextures()
@@ -274,6 +293,9 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             _composition.SetPixelData(_compositionScratch, 0);
             _composition.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+
+            _vapour.SetPixelData(_vapourScratch, 0);
+            _vapour.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 
             _flow.SetPixelData(_flowScratch, 0);
             _flow.Apply(updateMipmaps: false, makeNoLongerReadable: false);
@@ -288,5 +310,81 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private static int NextPowerOfTwo(int value) => AtmosGpuAtlasTextureUtility.NextPowerOfTwo(value);
 
         private static void DestroyTexture(ref Texture2D texture) => AtmosGpuAtlasTextureUtility.DestroyTexture(ref texture);
+
+        // Empties the atlas and writes each texel of the window that has a cell. The window takes 6,400 tiles round a host, every tick.
+        [BurstCompile]
+        private struct FillJob : IJob
+        {
+            /// <summary>Each chunk touching the window: its first tile's texel, which may lie outside it, and its first cell.</summary>
+            [ReadOnly] public NativeArray<Vector3Int> Chunks;
+            public NativeArray<AtmosCellMeta>.ReadOnly Meta;
+            public NativeArray<AtmosNeighbours>.ReadOnly Links;
+            public NativeArray<AtmosEdgeFlow>.ReadOnly Flows;
+            public NativeArray<float>.ReadOnly Moles;
+            public NativeArray<float>.ReadOnly Burn;
+            public int GasTypes;
+            public int Width;
+            public int FilledWidth;
+            public int FilledHeight;
+            public NativeArray<float> Pressure;
+            public NativeArray<float> Temperature;
+            public NativeArray<Color32> Composition;
+            public NativeArray<byte> Vapour;
+            public NativeArray<Vector2> Flow;
+            public NativeArray<float> VisualFire;
+            public NativeArray<float> Fire;
+            public NativeArray<byte> Mask;
+
+            public void Execute()
+            {
+                for (int i = 0; i < Pressure.Length; i++)
+                {
+                    Pressure[i] = 0f;
+                    Temperature[i] = 0f;
+                    Composition[i] = default;
+                    Vapour[i] = 0;
+                    Flow[i] = new Vector2(0.5f, 0.5f);
+                    Fire[i] = 0f;
+                    Mask[i] = 0;
+                }
+
+                foreach (Vector3Int chunk in Chunks)
+                {
+                    for (int local = 0; local < AtmosConstants.CellsPerChunk; local++)
+                    {
+                        int x = chunk.x + (local % AtmosConstants.ChunkSize);
+                        int z = chunk.y + (local / AtmosConstants.ChunkSize);
+                        if (x >= 0 && z >= 0 && x < FilledWidth && z < FilledHeight)
+                            Write((z * Width) + x, chunk.z + local);
+                    }
+                }
+            }
+
+            private void Write(int texel, int cell)
+            {
+                AtmosCellMeta meta = Meta[cell];
+                float moles = 0f;
+                for (int gas = 0; gas < GasTypes; gas++)
+                    moles += Moles[(cell * AtmosConstants.MaxGasTypes) + gas];
+
+                Pressure[texel] = AtmosFluxConstants.PressureKpa(moles, meta.Temperature, meta.Volume);
+                Temperature[texel] = meta.Temperature;
+                float fire = Mathf.Max(Burn[cell], VisualFire[texel] * VisualFireDecayPerTick);
+                VisualFire[texel] = fire;
+                Fire[texel] = fire;
+                byte mask = AtmosCellVisualEncoding.EncodeMask(meta.State, Links[cell]);
+                Mask[texel] = mask;
+                if (mask != AtmosCellVisualEncoding.MaskBlocked)
+                {
+                    Composition[texel] = AtmosCellVisualEncoding.EncodeComposition(Moles, cell);
+                    Vapour[texel] = GasTypes <= AtmosConstants.WaterVapour.Value
+                        ? (byte)0
+                        : AtmosCellVisualEncoding.EncodeVapour(Moles[GasMixture.GetMoleIndex(cell, AtmosConstants.WaterVapour)]);
+                }
+
+                Vector2 flow = AtmosCellVisualEncoding.EncodeFlow(AtmosWind.SampleCell(Meta, Flows, Links, Moles, GasTypes, cell));
+                Flow[texel] = (flow * 0.5f) + new Vector2(0.5f, 0.5f);
+            }
+        }
     }
 }

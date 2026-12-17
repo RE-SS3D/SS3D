@@ -12,11 +12,19 @@ namespace SS3D.Systems.Construction
     public static class ConstructionFloorTiles
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void RegisterFloorTileMatcher() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+        private static void RegisterFloorTileMatcher()
+        {
+            AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+            AssemblyToolCheck.FloorTileItemForTurfResolver = ItemFor;
+        }
 
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
-        private static void RegisterFloorTileMatcherEditor() => AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+        private static void RegisterFloorTileMatcherEditor()
+        {
+            AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;
+            AssemblyToolCheck.FloorTileItemForTurfResolver = ItemFor;
+        }
 #endif
 
         /// <summary>True when <paramref name="itemName"/> is one of the floor tile items in <see cref="Kinds"/>.</summary>

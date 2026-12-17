@@ -19,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamped and handed back at the console it is graded onto the ledger, naming no one · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
+    // Guards: cargo's first pass end to end (cargo.md §2–§5): an order under the threshold is paid and arrives as a crate in its pack's style on the cargo pad, its manifest matches the pack, its lid comes off by hand and the open crate shows some of its contents; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or the department's and not for anyone else's, with its lock lights following; an order over the threshold is refused approval without an ID and approved with a Command one, then delivered; each crate carries a printed packing slip, and stamped and handed back at the console it is graded onto the ledger, naming no one; a crate stops a walking body, and dragged off its pad it leaves the pad free for the next · Not cheaper because: the crate is a networked item spawned by the console's server tick, filled through the inventory system, and opened through the server interaction pipeline with held tools and IDs, in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class CargoScenarios : ScenarioFixture
@@ -376,6 +376,104 @@ namespace SS3D.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator Crate_StopsAWalkingBody_AndDraggedOffItsPad_LeavesItFree()
+        {
+            ChangesRoom = true;
+            Place("CargoPad", out Vector3 padCell);
+            ObjectAssetReference reference = ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate));
+            SupplyCrate crate = SupplyCrateSpawner.ServerDeliver(reference, padCell, padCell, 0f);
+            Assert.IsNotNull(crate, "A crate stands on the pad");
+            Assert.Less(Vector2.Distance(Flat(crate.transform.position), Flat(padCell)), 0.1f, "In the middle of it");
+
+            // Walking straight at it gets to its side and no further.
+            CharacterController walker = Body.GetComponent<CharacterController>();
+            Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z - 1.5f));
+            yield return null;
+            for (int i = 0; i < 30; i++)
+            {
+                walker.Move(Vector3.forward * 0.1f);
+                yield return null;
+            }
+
+            Assert.That(crate.transform.position.z - Body.transform.position.z, Is.InRange(0.5f, 1.2f), "The crate stops a walking body");
+
+            // Dragged onto the next tile and let go, it is registered there and the pad takes the next one.
+            Draggable drag = crate.GetComponent<Draggable>();
+            PlacedTileObject placed = crate.GetComponent<PlacedTileObject>();
+            Vector3 aside = new[] { Vector3.right, Vector3.left, Vector3.back }.Select(step => padCell + step)
+                .First(cell => TileRelocation.CanStandOn(Tiles.CurrentMap, placed, TileRelocation.CellAt(cell)));
+            drag.ServerSetDrag(true, Body.transform);
+            Assert.IsTrue(drag.Dragged, "It drags");
+            crate.transform.position = aside;
+            drag.ServerSetDrag(false, Body.transform);
+            Assert.AreEqual(TileRelocation.CellAt(aside), placed.WorldOrigin, "It is registered where it was left");
+
+            SupplyCrate next = SupplyCrateSpawner.ServerDeliver(reference, padCell, padCell, 0f);
+            Assert.IsNotNull(next, "The pad is free again");
+            Assert.Less(Vector2.Distance(Flat(next.transform.position), Flat(padCell)), 0.1f, "The next crate takes the pad");
+
+            // A map saved when the crate was an item: it loads as furniture, beside the one already on that tile.
+            SavedPlacedItemObject saved = new()
+            {
+                id = reference.Id,
+                itemName = "SupplyCrate",
+                worldPosition = padCell,
+                rotation = Quaternion.Euler(0f, 90f, 0f),
+            };
+            int before = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None).Length;
+            Assert.IsTrue(ItemToFurnitureMigration.TryPlace(Tiles.CurrentMap, Tiles, saved,
+                skipped => Assert.Fail("Skipped " + skipped)), "The old entry is placed");
+            SupplyCrate[] crates = Object.FindObjectsByType<SupplyCrate>(FindObjectsSortMode.None);
+            Assert.AreEqual(before + 1, crates.Length, "As one more crate");
+            PlacedTileObject loaded = crates.Select(c => c.GetComponent<PlacedTileObject>())
+                .First(p => p != placed && p.gameObject != next.gameObject && p.Direction == Direction.East);
+            Assert.Less(Vector2.Distance(Flat(loaded.transform.position), Flat(padCell)), 1.5f, "Next to where it lay");
+        }
+
+        [UnityTest]
+        public IEnumerator Delivery_DoesNotLandOnSomeoneStandingOnThePad()
+        {
+            ChangesRoom = true;
+            Place("CargoPad", out Vector3 padCell);
+            Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z));
+            yield return null;
+
+            SupplyCrate crate = SupplyCrateSpawner.ServerDeliver(
+                ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), padCell, padCell, 0f);
+
+            Assert.IsNotNull(crate, "It still arrives");
+            Assert.AreNotEqual(TileRelocation.CellAt(padCell), crate.GetComponent<PlacedTileObject>().WorldOrigin,
+                "Beside the pad, not on the body");
+        }
+
+        [UnityTest]
+        public IEnumerator BodyThatStartsInsideACrate_WalksOutOfIt()
+        {
+            ChangesRoom = true;
+            Place("CargoPad", out Vector3 padCell);
+            SupplyCrate crate = SupplyCrateSpawner.ServerDeliver(
+                ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), padCell, padCell, 0f);
+            Assert.IsNotNull(crate, "A crate stands on the pad");
+
+            // As a body spawned on a marker the crate was dragged onto. The pad is in a corner, so walls are close.
+            CharacterController walker = Body.GetComponent<CharacterController>();
+            Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z));
+            yield return null;
+            Vector2 middle = ScenarioAtmos.MainRoom.center;
+            Vector3 inward = new Vector3(middle.x - padCell.x, 0f, middle.y - padCell.z).normalized;
+            for (int i = 0; i < 20; i++)
+            {
+                walker.Move((inward * 0.1f) + (Vector3.down * 0.05f));
+                yield return null;
+            }
+
+            Vector3 end = Body.transform.position;
+            Assert.Greater(Vector2.Distance(Flat(end), Flat(crate.transform.position)), 0.6f, "It is out of the crate");
+            Assert.Less(end.y, crate.transform.position.y + 0.4f, "On the floor, not on top");
+            Assert.IsTrue(ScenarioAtmos.MainRoom.Contains(Vector2Int.RoundToInt(Flat(end))), "Still in the room");
+        }
+
         /// <summary>Places tile object <paramref name="soName"/> on the first free floor cell in the main room.</summary>
         private static GameObject Place(string soName, out Vector3 cell, Vector3? avoid = null)
         {
@@ -405,13 +503,15 @@ namespace SS3D.Tests
             return null;
         }
 
-        /// <summary>A small crate spawned in front of the body and packed with <paramref name="pack"/>, as the console delivers one.</summary>
+        /// <summary>A crate stood by the body and packed with <paramref name="pack"/>, as the console delivers one.</summary>
         private SupplyCrate SpawnPacked(SupplyPack pack, string orderedBy = null, CrewRecordId orderer = default)
         {
             Vector3 point = Body.transform.position + (Body.transform.forward * 1.3f);
-            Item item = SubSystems.Get<ItemSubSystem>().SpawnItemAtRest(SS3D.Data.Generated.Items.SupplyCrate, point, 0f);
-            Assert.IsNotNull(item, "The supply crate spawns");
-            SupplyCrate crate = item.GetComponent<SupplyCrate>();
+            SupplyCrate crate = SupplyCrateSpawner.ServerSpawn(ItemReference(nameof(SS3D.Data.Generated.Items.SupplyCrate)), point);
+            Assert.IsNotNull(crate, "The supply crate spawns");
+            // It takes a tile's middle, so the body comes to it.
+            Teleport(Body, new Vector3(crate.transform.position.x, Body.transform.position.y, crate.transform.position.z)
+                - (Body.transform.forward * 1.1f));
             // Packed as ordered: these scenarios are about the crate, not the paperwork's deliberate mistakes.
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f;

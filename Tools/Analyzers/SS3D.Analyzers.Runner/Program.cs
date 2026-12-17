@@ -64,7 +64,9 @@ namespace SS3D.Analyzers.Runner
         {
             string dag = Directory.GetDirectories(Path.Combine(root, "Library", "Bee", "artifacts"), "*.dag")
                 .Where(d => File.Exists(Path.Combine(d, "SS3D.Core.rsp")))
-                .OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "SS3D.Core.rsp")))
+                // The newest compile: Unity rewrites an assembly's rsp only when its files change, so SS3D.Core.rsp alone can
+                // name an old player build's folder over the editor's current one.
+                .OrderByDescending(d => Directory.GetFiles(d, "*.rsp").Max(File.GetLastWriteTimeUtc))
                 .First();
 
             var parsed = new Dictionary<string, CSharpCommandLineArguments>();

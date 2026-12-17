@@ -227,7 +227,7 @@ namespace SS3D.Systems.Assembly
         {
             string heldName = AssemblyToolCheck.ResolveAssetName(held);
             string targetName = (interactionEvent?.Target as PlacedTileObject)?.tileObjectSO?.NameString;
-            return AssemblyWorkCueClassifier.ClassifyVfx(_step, heldName, targetName);
+            return AssemblyWorkCueClassifier.ClassifyVfx(_step, heldName, targetName, _host.HasMechanism);
         }
 
         private void PlayStartCue()

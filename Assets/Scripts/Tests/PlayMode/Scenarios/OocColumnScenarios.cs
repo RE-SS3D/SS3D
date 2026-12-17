@@ -33,13 +33,14 @@ namespace SS3D.Tests
             Assert.IsTrue(comms.SendAdminMessageTo(Body.Mind.player.Value.Owner, Body.Mind.player.Value.Ckey, "henk", "Please stop bolting the bridge doors."));
 
             VisualElement lines = null;
-            yield return WaitFor(() => (lines = ColumnLines()) != null && lines.childCount >= 6, "six lines in the column");
+            // Not a count: rounds started by earlier scenarios leave notices here, and ours go by the server and back.
+            string[] ours = { "OOC", "LOOC", "ADMIN", "DEAD", "SERVER", "PM" };
+            yield return WaitFor(() => (lines = ColumnLines()) != null && ours.All(Tags(lines).Contains), "our six lines in the column");
 
-            string[] tags = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__tag-label").text).ToArray();
+            string[] tags = Tags(lines);
             string[] texts = lines.Children().Select(row => row.Q<Label>(className: "ooc-line__text").text).ToArray();
             Debug.Log("[OocColumn] lines: " + string.Join(" | ", tags.Zip(texts, (tag, text) => $"{tag} {text}")));
             // The round's own server notices may show too; each of ours shows once.
-            CollectionAssert.IsSubsetOf(new[] { "OOC", "LOOC", "ADMIN", "DEAD", "SERVER", "PM" }, tags);
             Assert.AreEqual(1, tags.Count(tag => tag == "PM"), "the admin's message to you reads PM");
             Assert.AreEqual(1, texts.Count(text => text == "The round ends in 5 minutes."), "the server notice shows once");
             Assert.IsTrue(lines[0].ClassListContains("ooc-line--persistent"), "the admin's message sits on top");
@@ -79,6 +80,9 @@ namespace SS3D.Tests
             typeof(LocalSpeechBubbleController).GetMethod("EndCompose", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(compose, new object[] { true });
         }
+
+        private static string[] Tags(VisualElement lines) =>
+            lines.Children().Select(row => row.Q<Label>(className: "ooc-line__tag-label").text).ToArray();
 
         private static VisualElement ColumnLines() =>
             SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement hud)

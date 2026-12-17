@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System;
 
 namespace SS3D.Systems.Substances
@@ -7,6 +8,7 @@ namespace SS3D.Systems.Substances
     /// runtime. Authored contents are <see cref="AuthoredMixtureEntry"/>, by string id.
     /// </summary>
     [Serializable]
+    [MatterState]
     public struct MixtureEntry
     {
         public ushort Reagent;

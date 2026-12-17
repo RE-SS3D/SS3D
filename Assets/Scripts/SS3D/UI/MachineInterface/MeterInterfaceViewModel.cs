@@ -9,6 +9,7 @@ namespace SS3D.UI.MachineInterface
         Overpressure = 1,
         Contaminated = 2,
         Vacuum = 3,
+        NearRating = 4,
     }
 
     public sealed class MeterInterfaceViewModel : IMachineInterfaceViewModel
@@ -52,6 +53,9 @@ namespace SS3D.UI.MachineInterface
 
         public string ScaleMaxText { get; set; } = string.Empty;
 
+        /// <summary>Where on the bar a pipe starts to strain.</summary>
+        public float RatingPercent { get; set; }
+
         public float SafeStartPercent { get; set; }
 
         public float SafeWidthPercent { get; set; }
@@ -78,7 +82,8 @@ namespace SS3D.UI.MachineInterface
         {
             float pressure = scenario switch
             {
-                MeterScenario.Overpressure => 4120f,
+                MeterScenario.Overpressure => 9350f,
+                MeterScenario.NearRating => 7800f,
                 MeterScenario.Contaminated => 186.4f,
                 MeterScenario.Vacuum => 0.4f,
                 _ => 101.3f,

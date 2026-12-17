@@ -4,8 +4,9 @@ namespace SS3D.UI.MachineInterface
     {
         public string Name;
 
-        public int Stock;
+        /// <summary>Item asset id, for the card's icon.</summary>
+        public string ItemId;
 
-        public bool RequiresId;
+        public int Stock;
     }
 }

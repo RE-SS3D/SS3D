@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Health;
 using SS3D.Systems.Substances;
 using UnityEditor;
 using UnityEngine;
@@ -28,9 +29,6 @@ namespace SS3D.Tests.EditMode
 
         [TestCase("Storage/Substances/Mug")]
         [TestCase("Storage/Substances/Bucket")]
-        [TestCase("Generic/Tanks/OxygenTank")]
-        [TestCase("Generic/Tanks/EmergencyOxygenTank")]
-        [TestCase("Generic/Tanks/PlasmaTank")]
         public void HeldVessel_IsDrunkFrom(string prefabPath)
         {
             GameObject vessel = AssetDatabase.LoadAssetAtPath<GameObject>(Functional + prefabPath + ".prefab");

@@ -17,9 +17,10 @@ namespace SS3D.Systems.Testing
     /// <summary>
     /// The matter model's server budget run (2026-12_matter-model.md, Decision 18; Testing/performance/README.md, Matter
     /// budget), on a host playing a round. <c>matter_sample</c> measures the atmos and floor liquid ticks and what the frames
-    /// they fire in allocate over the frames they don't; <c>matter_flood</c> floods the floor round the host;
-    /// <c>matter_breach</c> opens the hull wall nearest it to space. Writes JSON for Testing/performance/matter_perf.py after
-    /// every sample.
+    /// they fire in allocate over the frames they don't; <c>matter_room</c> lays the big room beside the station
+    /// (<see cref="MatterPerfRoom"/>) and waits for its air; <c>matter_flood</c> floods the floor round the room's centre, or
+    /// round the host with no room; <c>matter_breach</c> opens the room's far wall, or the hull wall nearest the host, to
+    /// space. Writes JSON for Testing/performance/matter_perf.py after every sample.
     /// </summary>
     internal static class MatterPerfAutomation
     {
@@ -30,7 +31,7 @@ namespace SS3D.Systems.Testing
         private static readonly PerfErrors Errors = new();
         private static string OutputPath;
 
-        public static bool Handles(string opcode) => opcode is "matter_output" or "matter_sample" or "matter_flood" or "matter_breach";
+        public static bool Handles(string opcode) => opcode is "matter_output" or "matter_audit" or "matter_sample" or "matter_room" or "matter_flood" or "matter_breach";
 
         /// <summary>Runs one of the test script's matter budget opcodes, and signals it done.</summary>
         public static IEnumerator Run(object sender, AutomationInstruction instruction)
@@ -41,15 +42,29 @@ namespace SS3D.Systems.Testing
                 // Where the samples write their JSON.
                 case "matter_output":
                     OutputPath = instruction.ArgsJoined;
+                    MatterPerfRoom.Floor.Clear();
                     Describe();
                     break;
 
-                // <tiles> <litres a tile>: the nearest floor tiles round the host flooded with water.
+                // on or off: the development-only census, which a release server doesn't run, in or out of the ticks' times.
+                case "matter_audit":
+                    MatterAudit.Enabled = args[0] == "on";
+                    break;
+
+                // <side>: a side × side floor walled in space beside the station, its air settled.
+                case "matter_room":
+                    int activeBefore = SubSystems.Get<AtmosSubSystem>().Simulation.ActiveCellCount;
+                    Result.roomTiles = MatterPerfRoom.Build(int.Parse(args[0]));
+                    yield return MatterPerfRoom.Settle(activeBefore, took => Result.roomSettleSeconds = took);
+                    TestSignal.Emit(sender, "MatterRoomBuilt", Result.roomTiles.ToString(CultureInfo.InvariantCulture));
+                    break;
+
+                // <tiles> <litres a tile>: the nearest floor tiles round the room's centre, or the host's, flooded with water.
                 case "matter_flood":
                     TestSignal.Emit(sender, "MatterFlooded", Flood(int.Parse(args[0]), Number(args[1])).ToString(CultureInfo.InvariantCulture));
                     break;
 
-                // The hull wall nearest the host opened to space, as destruction does.
+                // The room's far wall, or the hull wall nearest the host, opened to space, as destruction does.
                 case "matter_breach":
                     TestSignal.Emit(sender, "MatterBreached", Breach());
                     break;
@@ -86,6 +101,22 @@ namespace SS3D.Systems.Testing
 
         private static int Flood(int count, float litres)
         {
+            List<Vector3> floor = MatterPerfRoom.IsBuilt ? MatterPerfRoom.Floor : FloorRoundHost();
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            int poured = Mathf.Min(count, floor.Count);
+            for (int i = 0; i < poured; i++)
+            {
+                liquids.Moves.Pour(floor[i], MatterSite.External(MatterAccount.Admin), CoreReagents.Water, litres);
+            }
+
+            Result.floodedTiles = poured;
+            Debug.Log($"[matter-perf] flooded {poured} of {count} tiles asked for, {litres} L each");
+            return poured;
+        }
+
+        // The host's surrounding floor, nearest first.
+        private static List<Vector3> FloorRoundHost()
+        {
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
             ITileQueryService query = tiles.QueryService;
             int map = tiles.CurrentMap.MapId;
@@ -107,22 +138,25 @@ namespace SS3D.Systems.Testing
             }
 
             floor.Sort((a, b) => (a - centre).sqrMagnitude.CompareTo((b - centre).sqrMagnitude));
-            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
-            int poured = Mathf.Min(count, floor.Count);
-            for (int i = 0; i < poured; i++)
-            {
-                liquids.ServerPour(floor[i], ReagentIds.Water, litres);
-            }
-
-            Result.floodedTiles = poured;
-            Debug.Log($"[matter-perf] flooded {poured} of {count} tiles asked for, {litres} L each");
-            return poured;
+            return floor;
         }
 
         private static string Breach()
         {
-            AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
             TileSubSystem tiles = SubSystems.Get<TileSubSystem>();
+            if (MatterPerfRoom.IsBuilt)
+            {
+                if (!tiles.Construction.TryClearTile(MatterPerfRoom.FarWall, TileLayer.Turf, Direction.North).Success)
+                {
+                    throw new InvalidOperationException($"matter_breach: the room's far wall at {MatterPerfRoom.FarWall} could not be cleared");
+                }
+
+                Result.breachMetres = Vector3.Distance(MatterPerfRoom.FarWall, MatterPerfRoom.Centre);
+                Debug.Log($"[matter-perf] breached the room's far wall at {MatterPerfRoom.FarWall}");
+                return MatterPerfRoom.FarWall.ToString();
+            }
+
+            AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
             Vector3 centre = HostPosition();
             Vector3 nearest = default;
             float best = float.MaxValue;
@@ -159,16 +193,24 @@ namespace SS3D.Systems.Testing
         private static IEnumerator Sample(string label, float seconds)
         {
             SimulationChannel atmos = AtmosSubSystem.Channel;
-            SimulationChannel liquids = SimulationClock.GetOrCreate("liquids", FloorLiquidTiles.StepSeconds, true);
+            SimulationChannel liquids = MatterTick.Liquids;
+            SimulationChannel exchange = MatterTick.Exchange;
+            SimulationChannel reactions = MatterTick.Reactions;
             using ProfilerRecorder allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             var atmosMs = new List<float>();
             var liquidMs = new List<float>();
+            var exchangeMs = new List<float>();
+            var reactionMs = new List<float>();
             var tickFrameBytes = new List<float>();
             var quietFrameBytes = new List<float>();
             long atmosTicks = atmos.TickCount;
             long liquidTicks = liquids.TickCount;
+            long exchangeTicks = exchange.TickCount;
+            long reactionTicks = reactions.TickCount;
             double atmosFire = atmos.FireMs;
             double liquidFire = liquids.FireMs;
+            double exchangeFire = exchange.FireMs;
+            double reactionFire = reactions.FireMs;
             bool? lastFrameTicked = null;
             int peakActiveCells = 0;
             int peakWetTiles = 0;
@@ -184,7 +226,9 @@ namespace SS3D.Systems.Testing
                     (lastFrameTicked.Value ? tickFrameBytes : quietFrameBytes).Add(allocated.LastValue);
                 }
 
-                bool ticked = Record(atmos, ref atmosTicks, ref atmosFire, atmosMs) | Record(liquids, ref liquidTicks, ref liquidFire, liquidMs);
+                bool ticked = Record(atmos, ref atmosTicks, ref atmosFire, atmosMs) | Record(liquids, ref liquidTicks, ref liquidFire, liquidMs)
+                    | Record(exchange, ref exchangeTicks, ref exchangeFire, exchangeMs)
+                    | Record(reactions, ref reactionTicks, ref reactionFire, reactionMs);
                 lastFrameTicked = ticked;
                 peakActiveCells = Mathf.Max(peakActiveCells, simulation.ActiveCellCount);
                 peakWetTiles = Mathf.Max(peakWetTiles, FloorLiquidView.WetTileCount);
@@ -197,6 +241,8 @@ namespace SS3D.Systems.Testing
                 seconds = seconds,
                 atmos = Stats(atmosMs),
                 liquids = Stats(liquidMs),
+                exchange = Stats(exchangeMs),
+                reactions = Stats(reactionMs),
                 tickFrameBytes = Mean(tickFrameBytes),
                 quietFrameBytes = Mean(quietFrameBytes),
                 tickFrames = tickFrameBytes.Count,
@@ -208,6 +254,7 @@ namespace SS3D.Systems.Testing
             };
             Result.samples.Add(sample);
             Debug.Log($"[matter-perf] {label}: atmos p95 {sample.atmos.p95:F2} ms, liquids p95 {sample.liquids.p95:F2} ms, "
+                + $"exchange p95 {sample.exchange.p95:F2} ms, reactions p95 {sample.reactions.p95:F2} ms, "
                 + $"tick frames {sample.tickFrameBytes:F0} B over quiet {sample.quietFrameBytes:F0} B, errors {Errors.Count}");
             PerfWindows.Save(OutputPath, Result);
             yield return PerfWindows.Capture(OutputPath, $"matter_{label}.raw");
@@ -268,6 +315,8 @@ namespace SS3D.Systems.Testing
             public bool development;
             public string unity;
             public string cpu;
+            public int roomTiles;
+            public float roomSettleSeconds;
             public int floodedTiles;
             public float breachMetres;
             public List<SamplePoint> samples = new();
@@ -280,6 +329,8 @@ namespace SS3D.Systems.Testing
             public float seconds;
             public TickStats atmos;
             public TickStats liquids;
+            public TickStats exchange;
+            public TickStats reactions;
             public float tickFrameBytes;
             public float quietFrameBytes;
             public int tickFrames;

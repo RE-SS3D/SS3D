@@ -300,7 +300,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: -2900402353996906960}
   _networkObjectCache: {fileID: -2900402353996906960}
   _asset: {fileID: 11400000, guid: 8ec2a780fae01344a9431a9cb06d8a7c, type: 2}
-  _name: Brute patch
+  _name: Brute Patch
   _weight: 0.1
   _sizeClass: 0
   _tooHeavyToLift: 0

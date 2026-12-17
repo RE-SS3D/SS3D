@@ -15,6 +15,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.ValveOpen);
             writer.WriteSingle(snapshot.ReleasePressureKpa);
             writer.WriteSingle(snapshot.TankPressureKpa);
+            writer.WriteSingle(snapshot.LimitKpa);
             writer.WriteSingle(snapshot.RoomPressureKpa);
             writer.WriteSingle(snapshot.ReleaseFlow);
             writer.WriteSingle(snapshot.LeakFlow);
@@ -35,6 +36,7 @@ namespace SS3D.UI.MachineInterface
                 ValveOpen = reader.ReadBoolean(),
                 ReleasePressureKpa = reader.ReadSingle(),
                 TankPressureKpa = reader.ReadSingle(),
+                LimitKpa = reader.ReadSingle(),
                 RoomPressureKpa = reader.ReadSingle(),
                 ReleaseFlow = reader.ReadSingle(),
                 LeakFlow = reader.ReadSingle(),

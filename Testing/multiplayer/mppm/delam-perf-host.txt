@@ -1,0 +1,17 @@
+# Guards: a supermatter delamination on the engine map runs through its blast and demolition with a remote client watching, without errors, and the delamination run's opcodes work (Testing/performance/README.md, Delamination) · Not cheaper because: the blast's despawns and the wreckage reaching a client need a real round on a station with an engine
+# Main editor (host) side. Stands the host 24 tiles from the crystal, runs it hot, delaminates it and writes the
+# frames to Logs/perf/delam/mppm.json (editor times: compare runs of this, not with the player's). Player2 runs
+# scenarios/delam-perf-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station Firststation Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 5
+delam_output Logs/perf/delam/mppm.json
+delam_run 24 6000 4 4 0

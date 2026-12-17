@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,9 +11,10 @@ namespace SS3D.UI.StoragePanel
     /// <summary>
     /// Places <see cref="StoragePanelHost"/>'s open panels (Documents/design/inventory-storage.md §6, the UI bible's
     /// <c>#gameplay/storage</c>): a panel opened from a slot centred over it with its tether on the slot, one opened from a
-    /// cell stacked above that whole panel, a new one moved clear of those already open, and one with no slot on screen (a
-    /// locker) cascaded with no tether. A panel the player has dragged stays where it was put; its tether stretches. The
-    /// sums are <see cref="StoragePanelPlacement"/>'s.
+    /// cell stacked above that whole panel, a new one moved clear of those already open, and one with no slot on screen
+    /// (a toolbox, medkit, or locker) placed above the world container in screen space (falling back to a cascade when off
+    /// screen). A panel the player has dragged stays where it was put; its tether stretches. The sums are
+    /// <see cref="StoragePanelPlacement"/>'s.
     /// </summary>
     internal sealed class StoragePanelLayout
     {
@@ -36,8 +41,8 @@ namespace SS3D.UI.StoragePanel
         /// </summary>
         public void Open(StoragePanelView view)
         {
-            // Until it has a size: at the slot, or the next cascade place when there is none on screen.
-            Vector2 start = CascadeOrigin + (CascadeStep * _cascadeIndex);
+            // Until it has a size: at the slot, near the world container, or the next cascade place when off screen.
+            Vector2 start;
             Rect slot = view.Anchor?.panel != null ? _root.WorldToLocal(view.Anchor.worldBound) : default;
             if (slot.width > 0f)
             {
@@ -46,7 +51,15 @@ namespace SS3D.UI.StoragePanel
             else
             {
                 view.Anchor = null;
-                _cascadeIndex = (_cascadeIndex + 1) % CascadeSteps;
+                if (TryGetWorldRect(view.Container, out Rect worldRect))
+                {
+                    start = new Vector2(worldRect.center.x, worldRect.yMin);
+                }
+                else
+                {
+                    start = CascadeOrigin + (CascadeStep * _cascadeIndex);
+                    _cascadeIndex = (_cascadeIndex + 1) % CascadeSteps;
+                }
             }
 
             view.style.left = start.x;
@@ -110,6 +123,10 @@ namespace SS3D.UI.StoragePanel
                 float gap = host != null ? StoragePanelPlacement.NestedGapPx : StoragePanelPlacement.SlotGapPx;
                 position = StoragePanelPlacement.Place(slot.center.x, over, gap, size, screen, OthersThan(view));
             }
+            else if (TryGetWorldRect(view.Container, out Rect worldRect))
+            {
+                position = StoragePanelPlacement.Place(worldRect.center.x, worldRect, StoragePanelPlacement.SlotGapPx, size, screen, OthersThan(view));
+            }
             else
             {
                 position = StoragePanelPlacement.KeepOnScreen(view.layout.position, size, screen);
@@ -118,6 +135,136 @@ namespace SS3D.UI.StoragePanel
             view.style.left = position.x;
             view.style.top = position.y;
             view.Placed = true;
+        }
+
+        /// <summary>
+        /// Projects a world container's rendered bounds into <see cref="_root"/>'s local panel space so its panel can
+        /// spawn centred above it. Returns false when no camera/panel is ready or the object is behind the camera.
+        /// </summary>
+        private bool TryGetWorldRect(AttachedContainer container, out Rect rect)
+        {
+            rect = default;
+            IPanel panel = _root.panel;
+            Camera camera = ResolveGameplayCamera();
+            if (container == null || panel == null || camera == null)
+            {
+                return false;
+            }
+
+            Transform target = container.ContainerInteractive != null ? container.ContainerInteractive.transform : container.transform;
+            if (TryGetWorldBounds(target, out Bounds bounds))
+            {
+                Vector3 min = bounds.min;
+                Vector3 max = bounds.max;
+                float minX = float.PositiveInfinity;
+                float minY = float.PositiveInfinity;
+                float maxX = float.NegativeInfinity;
+                float maxY = float.NegativeInfinity;
+                bool anyInFront = false;
+
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = new(
+                        (i & 1) == 0 ? min.x : max.x,
+                        (i & 2) == 0 ? min.y : max.y,
+                        (i & 4) == 0 ? min.z : max.z);
+                    Vector3 screenPoint = camera.WorldToScreenPoint(corner);
+                    if (screenPoint.z <= 0f)
+                    {
+                        continue;
+                    }
+
+                    Vector2 local = _root.WorldToLocal(InputInterface.ScreenToPanel(panel, new Vector2(screenPoint.x, screenPoint.y)));
+                    minX = Mathf.Min(minX, local.x);
+                    minY = Mathf.Min(minY, local.y);
+                    maxX = Mathf.Max(maxX, local.x);
+                    maxY = Mathf.Max(maxY, local.y);
+                    anyInFront = true;
+                }
+
+                if (!anyInFront)
+                {
+                    return false;
+                }
+
+                rect = Rect.MinMaxRect(minX, minY, maxX, maxY);
+                return true;
+            }
+
+            Vector3 pivotScreen = camera.WorldToScreenPoint(target.position);
+            if (pivotScreen.z <= 0f)
+            {
+                return false;
+            }
+
+            Vector2 pivotLocal = _root.WorldToLocal(InputInterface.ScreenToPanel(panel, new Vector2(pivotScreen.x, pivotScreen.y)));
+            rect = new Rect(pivotLocal, Vector2.zero);
+            return true;
+        }
+
+        private static bool TryGetWorldBounds(Transform target, out Bounds bounds)
+        {
+            bounds = default;
+            bool hasBounds = false;
+
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null || !r.enabled)
+                {
+                    continue;
+                }
+
+                if (!hasBounds)
+                {
+                    bounds = r.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(r.bounds);
+                }
+            }
+
+            if (hasBounds)
+            {
+                return true;
+            }
+
+            Collider[] colliders = target.GetComponentsInChildren<Collider>();
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider c = colliders[i];
+                if (c == null || !c.enabled)
+                {
+                    continue;
+                }
+
+                if (!hasBounds)
+                {
+                    bounds = c.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(c.bounds);
+                }
+            }
+
+            return hasBounds;
+        }
+
+        private static Camera ResolveGameplayCamera()
+        {
+            if (SubSystems.TryGet(out CameraSubSystem cameras)
+                && cameras.PlayerCamera != null
+                && cameras.PlayerCamera.TryGetComponent(out Camera playerCamera))
+            {
+                return playerCamera;
+            }
+
+            return null;
         }
 
         /// <summary>

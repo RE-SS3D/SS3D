@@ -1,17 +1,21 @@
+using SS3D.Attributes;
 using Unity.Mathematics;
 
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// The liquids lying mixed on one floor tile: up to four kinds (<see cref="FloorLiquidKinds"/>) and the litres of each.
-    /// Litres are never lost in it: one kind too many, or a trace of one, counts as more of whatever there is most of.
+    /// It never renames a litre: a fifth kind has no place in it (<see cref="TryAdd"/>) and stays where it came from, or what
+    /// there is least of makes way through the ledger (2026-12_matter-model.md Decision 85). Only a picture of a mix, such as a
+    /// sole's print or what a client is shown, counts one kind too many as more of the main one (<see cref="Blend"/>).
     /// </summary>
+    [MatterState]
     public struct FloorLiquidMix
     {
         public const int Slots = 4;
 
-        // Less of a kind than this is a trace, and gives its place up.
-        private const float Trace = 0.0005f;
+        /// <summary>Less of a kind than this is a trace: it gives its place up to another, and isn't shown.</summary>
+        public const float Trace = 0.0005f;
 
         /// <summary>The kind in each place, 0 for none.</summary>
         public int4 Kinds;
@@ -57,11 +61,12 @@ namespace SS3D.Systems.Liquids
             return litres;
         }
 
-        public void Add(int kind, float litres)
+        /// <summary>Adds litres of a kind. False, with nothing added, for a fifth kind.</summary>
+        public bool TryAdd(int kind, float litres)
         {
             if (kind == 0 || litres <= 0f)
             {
-                return;
+                return true;
             }
 
             int free = -1;
@@ -70,7 +75,7 @@ namespace SS3D.Systems.Liquids
                 if (Kinds[slot] == kind)
                 {
                     Litres[slot] += litres;
-                    return;
+                    return true;
                 }
 
                 if (Kinds[slot] == 0 && free < 0)
@@ -81,20 +86,76 @@ namespace SS3D.Systems.Liquids
 
             if (free < 0)
             {
-                Litres[MainSlot] += litres;
-                return;
+                return false;
             }
 
             Kinds[free] = kind;
             Litres[free] = litres;
+            return true;
         }
 
+        /// <summary>Adds all of another mix that has a place in this one (<see cref="TryAdd"/>).</summary>
         public void Add(in FloorLiquidMix other)
         {
             for (int slot = 0; slot < Slots; slot++)
             {
-                Add(other.Kinds[slot], other.Litres[slot]);
+                TryAdd(other.Kinds[slot], other.Litres[slot]);
             }
+        }
+
+        /// <summary>For a picture of a mix, not matter: as <see cref="TryAdd"/>, a fifth kind counted as more of the main one.</summary>
+        public void Blend(int kind, float litres)
+        {
+            if (!TryAdd(kind, litres))
+            {
+                Litres[MainSlot] += litres;
+            }
+        }
+
+        /// <inheritdoc cref="Blend(int, float)"/>
+        public void Blend(in FloorLiquidMix other)
+        {
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                Blend(other.Kinds[slot], other.Litres[slot]);
+            }
+        }
+
+        public readonly bool Holds(int kind) => math.any(Kinds == kind);
+
+        /// <summary>How many kinds this and <paramref name="other"/> hold between them.</summary>
+        public readonly int KindsWith(in FloorLiquidMix other)
+        {
+            int kinds = math.csum(math.select(int4.zero, new int4(1), Kinds != 0));
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                kinds += other.Kinds[slot] != 0 && !Holds(other.Kinds[slot]) ? 1 : 0;
+            }
+
+            return kinds;
+        }
+
+        /// <summary>
+        /// The slot of the kind that must make way for <paramref name="arriving"/> to fit in: what there is least of that isn't
+        /// arriving too. False if it fits, or nothing can.
+        /// </summary>
+        public readonly bool TryFindCrowded(in FloorLiquidMix arriving, out int least)
+        {
+            least = -1;
+            if (KindsWith(arriving) <= Slots)
+            {
+                return false;
+            }
+
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                if (Kinds[slot] != 0 && !arriving.Holds(Kinds[slot]) && (least < 0 || Litres[slot] < Litres[least]))
+                {
+                    least = slot;
+                }
+            }
+
+            return least >= 0;
         }
 
         /// <summary>The same mix, <paramref name="litres"/> of it.</summary>
@@ -139,8 +200,16 @@ namespace SS3D.Systems.Liquids
             };
         }
 
-        /// <summary>Counts traces as more of the main kind, so they don't keep a place from another.</summary>
-        public void Tidy()
+        /// <summary>Gives up the places of kinds there is nothing left of.</summary>
+        public void DropEmpty()
+        {
+            bool4 held = Litres > 0f;
+            Kinds = math.select(int4.zero, Kinds, held);
+            Litres = math.select(float4.zero, Litres, held);
+        }
+
+        /// <summary>For a picture of a mix, not matter: traces counted as more of the main kind.</summary>
+        public void BlendTraces()
         {
             int main = MainSlot;
             for (int slot = 0; slot < Slots; slot++)

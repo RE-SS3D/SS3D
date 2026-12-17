@@ -16,7 +16,8 @@ namespace SS3D.Systems.Tile.Connections
         }
 
         public bool IsConnected(PlacedTileObject self, PlacedTileObject neighbour) =>
-            _inner.IsConnected(self, neighbour) || IsDevicePortFacing(self, neighbour);
+            (_inner.IsConnected(self, neighbour) && HeatExchangeJunction.Joins(self, neighbour))
+            || IsDevicePortFacing(self, neighbour);
 
         /// <summary>
         /// A manifold sits on its own layer and a floor plate on Surface, so a pipe's same-layer

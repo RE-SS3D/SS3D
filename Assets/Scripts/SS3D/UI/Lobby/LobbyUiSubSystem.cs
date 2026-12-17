@@ -137,7 +137,7 @@ namespace SS3D.UI.Lobby
 
             _shellView = new LobbyView(_catalog);
             PanelSettings shellPanel = uiShell.Document.panelSettings;
-            _shellView.UserScale = () => shellPanel != null ? shellPanel.scale : 1f;
+            _shellView.UserScale = () => UiReferenceScale.UserScaleOf(shellPanel);
             _shellView.Attach(modalLayer);
             _shellView.CharacterCreatorRequested += HandleCharacterCreatorRequested;
             _shellView.CharacterTurned += degrees => _preview?.Turn(degrees);
@@ -280,6 +280,9 @@ namespace SS3D.UI.Lobby
             }
             if (!visible)
             {
+                // Hidden, the view rests: opening it refreshes all of it first. The refresh that hides it still runs through,
+                // as it closes what a spawn ends (the Join picker).
+                if (_inWorld) return;
                 _shellView.SetVisible(false);
                 _window.SetVisible(false);
                 _preview?.SetActive(false);

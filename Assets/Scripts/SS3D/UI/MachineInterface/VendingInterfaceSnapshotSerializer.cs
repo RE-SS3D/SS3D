@@ -14,8 +14,8 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.ConnectionStatus);
             writer.WriteString(snapshot.StockedReadout);
             writer.WriteBoolean(snapshot.PowerOk);
-            writer.WriteBoolean(snapshot.IdScanned);
-            writer.WriteBoolean(snapshot.Scanning);
+            writer.WriteUInt8Unpacked((byte)snapshot.IdState);
+            writer.WriteUInt64(snapshot.RequiredAccess);
             writer.WriteUInt8Unpacked(snapshot.VendingProductIndex);
 
             int productCount = snapshot.ProductCount;
@@ -67,8 +67,8 @@ namespace SS3D.UI.MachineInterface
                 ConnectionStatus = reader.ReadStringAllocated(),
                 StockedReadout = reader.ReadStringAllocated(),
                 PowerOk = reader.ReadBoolean(),
-                IdScanned = reader.ReadBoolean(),
-                Scanning = reader.ReadBoolean(),
+                IdState = (VendingIdState)reader.ReadUInt8Unpacked(),
+                RequiredAccess = reader.ReadUInt64(),
                 VendingProductIndex = reader.ReadUInt8Unpacked(),
                 ProductCount = reader.ReadUInt8Unpacked(),
             };
@@ -114,8 +114,8 @@ namespace SS3D.UI.MachineInterface
         private static void WriteProduct(Writer writer, VendingProductSnapshot product)
         {
             writer.WriteString(product.Name);
+            writer.WriteString(product.ItemId);
             writer.WriteInt32(product.Stock);
-            writer.WriteBoolean(product.RequiresId);
         }
 
         private static VendingProductSnapshot ReadProduct(Reader reader)
@@ -123,14 +123,15 @@ namespace SS3D.UI.MachineInterface
             return new VendingProductSnapshot
             {
                 Name = reader.ReadStringAllocated(),
+                ItemId = reader.ReadStringAllocated(),
                 Stock = reader.ReadInt32(),
-                RequiresId = reader.ReadBoolean(),
             };
         }
 
         private static void WriteTrayItem(Writer writer, VendingTrayItemSnapshot trayItem)
         {
             writer.WriteString(trayItem.Name);
+            writer.WriteString(trayItem.ItemId);
         }
 
         private static VendingTrayItemSnapshot ReadTrayItem(Reader reader)
@@ -138,6 +139,7 @@ namespace SS3D.UI.MachineInterface
             return new VendingTrayItemSnapshot
             {
                 Name = reader.ReadStringAllocated(),
+                ItemId = reader.ReadStringAllocated(),
             };
         }
 

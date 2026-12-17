@@ -54,3 +54,26 @@
     padding: 0;
     background-color: rgba(0, 0, 0, 0);
 }
+
+.vent-line-title {
+    margin-top: 12px;
+    margin-bottom: 6px;
+}
+
+.vent-check-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top-width: 1px;
+    border-top-color: var(--ss3d-border-subtle);
+}
+
+.vent-check-title {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-secondary);
+    margin-right: auto;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}

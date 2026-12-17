@@ -117,7 +117,7 @@ namespace SS3D.Systems.Cleaning
 
             if (sink != null)
             {
-                _container.Empty();
+                _container.Empty(MatterAccount.Supply);
                 ObserversSpill(mouth, velocity, colour, litres, spread, seconds);
                 CleaningSounds.ServerPlay(CleaningSounds.Slosh, sink.transform.position, sink.NetworkObject, 0.6f, 0.85f);
                 return;
@@ -127,11 +127,12 @@ namespace SS3D.Systems.Cleaning
             Vector3 back = across.sqrMagnitude > 1e-4f ? -across.normalized * OffTheWall : Vector3.zero;
             for (int i = 0; i < ThrowReach.Length; i++)
             {
-                List<MixtureEntry> share = _container.Take(i == ThrowReach.Length - 1 ? _container.CurrentVolumeMl : total * ThrowShare[i]);
+                float shareMl = i == ThrowReach.Length - 1 ? _container.CurrentVolumeMl : total * ThrowShare[i];
                 Vector3 going = new(velocity.x * ThrowReach[i], velocity.y, velocity.z * ThrowReach[i]);
-                if (LiquidDrops.Land(mouth, going, out Vector3 landed, out _))
+                if (!LiquidDrops.Land(mouth, going, out Vector3 landed, out _)
+                    || !liquids.Moves.PourOut(landed + back, _container, shareMl))
                 {
-                    liquids.ServerPour(landed + back, share);
+                    _container.RemoveVolume(MatterAccount.Space, shareMl);
                 }
             }
 
@@ -273,22 +274,17 @@ namespace SS3D.Systems.Cleaning
             }
 
             _calmFrom = Time.time + Settle;
-            List<MixtureEntry> spilled = _container.Take(_container.CurrentVolumeMl * share);
+            float spilledMl = _container.CurrentVolumeMl * share;
+            Color colour = LiquidDrops.ColourOf(FloorLiquidKinds.Current, _container.Entries);
             Vector3 mouth = transform.TransformPoint(_mouth);
             Vector3 moving = _rigidbody != null ? _rigidbody.linearVelocity : Vector3.zero;
             Vector3 velocity = moving * 0.8f + shove + transform.up * 1.2f + Vector3.up * 0.4f;
-            float litres = 0f;
-            foreach (MixtureEntry entry in spilled)
+            if (!LiquidDrops.Land(mouth, velocity, out Vector3 landed, out _) || !liquids.Moves.PourOut(landed, _container, spilledMl))
             {
-                litres += entry.VolumeMl * 0.001f;
+                _container.RemoveVolume(MatterAccount.Space, spilledMl);
             }
 
-            if (LiquidDrops.Land(mouth, velocity, out Vector3 landed, out _))
-            {
-                liquids.ServerPour(landed, spilled);
-            }
-
-            ObserversSpill(mouth, velocity, LiquidDrops.ColourOf(FloorLiquidKinds.Current, spilled), litres, 0.9f, 0f);
+            ObserversSpill(mouth, velocity, colour, spilledMl * 0.001f, 0.9f, 0f);
         }
 
         // Each drop flies the given seconds, or until it lands when none are given, and then it splashes down where it lands

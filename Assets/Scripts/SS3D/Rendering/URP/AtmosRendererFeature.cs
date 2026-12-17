@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RenderGraphModule.Util;
@@ -25,9 +26,13 @@ namespace SS3D.Rendering.URP
         /// <summary>Classic wall height: 2.585 m * 0.8 (ClassicWallHeight).</summary>
         private const float ClassicWallTop = 2.068f;
 
+        /// <summary>Rows in the map of light on the floor that gas lying there is lit by: 12 pixels each at 1080p.</summary>
+        private const int FloorLightHeight = 90;
+
         private static readonly int AtmosPressureId = Shader.PropertyToID("_AtmosPressure");
         private static readonly int AtmosTemperatureId = Shader.PropertyToID("_AtmosTemperature");
         private static readonly int AtmosCompositionId = Shader.PropertyToID("_AtmosComposition");
+        private static readonly int AtmosVapourId = Shader.PropertyToID("_AtmosVapour");
         private static readonly int AtmosFireId = Shader.PropertyToID("_AtmosFire");
         private static readonly int AtmosFlowId = Shader.PropertyToID("_AtmosFlow");
         private static readonly int AtmosMaskId = Shader.PropertyToID("_AtmosMask");
@@ -144,7 +149,7 @@ namespace SS3D.Rendering.URP
             if (_distortionShader != null && _distortionMaterial == null)
                 _distortionMaterial = CoreUtils.CreateEngineMaterial(_distortionShader);
 
-            _scatterPass = new AtmosFullscreenPass(_scatterMaterial, "SS3D Atmos Scatter", "SS3D Atmos Copy Scene")
+            _scatterPass = new AtmosFullscreenPass(_scatterMaterial, "SS3D Atmos Scatter", "SS3D Atmos Copy Scene", readsFloorLight: true)
             {
                 renderPassEvent = AtmosPassEvent,
                 requiresIntermediateTexture = true,
@@ -256,6 +261,7 @@ namespace SS3D.Rendering.URP
                     material.SetTexture(AtmosTemperatureId, snapshot.Temperature);
                 if (snapshot.Composition != null)
                     material.SetTexture(AtmosCompositionId, snapshot.Composition);
+                material.SetTexture(AtmosVapourId, snapshot.Vapour != null ? snapshot.Vapour : Texture2D.blackTexture);
                 if (snapshot.FireIntensity != null)
                     material.SetTexture(AtmosFireId, snapshot.FireIntensity);
                 if (snapshot.Flow != null)
@@ -344,15 +350,23 @@ namespace SS3D.Rendering.URP
         {
             static readonly int BlitTextureId = Shader.PropertyToID("_BlitTexture");
             static readonly int BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
+            static readonly int FloorLightId = Shader.PropertyToID("_AtmosFloorLight");
+            static readonly int FloorLightTexelId = Shader.PropertyToID("_AtmosFloorLightTexel");
             static readonly MaterialPropertyBlock PropertyBlock = new();
+
+            // AtmosScatter.shader's passes after the scatter itself.
+            const int FloorLightPass = 1;
+            const int FloorLightBlurPass = 2;
 
             readonly Material _material;
             readonly string _drawPassName;
             readonly string _copyPassName;
+            readonly bool _readsFloorLight;
             AtmosRenderContext.Snapshot _snapshot;
 
-            public AtmosFullscreenPass(Material material, string drawPassName, string copyPassName)
+            public AtmosFullscreenPass(Material material, string drawPassName, string copyPassName, bool readsFloorLight = false)
             {
+                _readsFloorLight = readsFloorLight;
                 _material = material;
                 _drawPassName = drawPassName;
                 _copyPassName = copyPassName;
@@ -372,6 +386,9 @@ namespace SS3D.Rendering.URP
             {
                 public Material Material;
                 public TextureHandle Source;
+                public TextureHandle FloorLight;
+                public Vector4 FloorLightTexel;
+                public int Pass;
             }
 
             public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -400,6 +417,10 @@ namespace SS3D.Rendering.URP
                     Vector2.zero,
                     passName: _copyPassName);
 
+                TextureHandle floorLight = _readsFloorLight
+                    ? RecordFloorLight(renderGraph, resourceData, tempDesc)
+                    : TextureHandle.nullHandle;
+
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>(
                     _drawPassName, out PassData passData, profilingSampler))
                 {
@@ -407,28 +428,83 @@ namespace SS3D.Rendering.URP
                     passData.Source = sceneCopy;
 
                     builder.UseTexture(sceneCopy, AccessFlags.Read);
-                    // The scatter's floor-light taps read the opaque copy, which transparents (a ghost) never reach.
-                    if (resourceData.cameraOpaqueTexture.IsValid())
-                        builder.UseTexture(resourceData.cameraOpaqueTexture, AccessFlags.Read);
+                    passData.FloorLight = floorLight;
+                    passData.Pass = 0;
+                    if (floorLight.IsValid())
+                        builder.UseTexture(floorLight, AccessFlags.Read);
                     builder.SetRenderAttachment(activeColor, 0, AccessFlags.Write);
 
-                    builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
-                    {
-                        PropertyBlock.Clear();
-                        RTHandle source = data.Source;
-                        if (source != null)
-                            PropertyBlock.SetTexture(BlitTextureId, source);
-                        PropertyBlock.SetVector(BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
-                        context.cmd.DrawProcedural(
-                            Matrix4x4.identity,
-                            data.Material,
-                            0,
-                            MeshTopology.Triangles,
-                            3,
-                            1,
-                            PropertyBlock);
-                    });
+                    builder.SetRenderFunc(static (PassData data, RasterGraphContext context) => Draw(data, context));
                 }
+            }
+
+            // Two small passes: the light on the floor (RG = brightness and floor share), then its blur.
+            TextureHandle RecordFloorLight(RenderGraph renderGraph, UniversalResourceData resourceData, in TextureDesc screen)
+            {
+                int width = Mathf.Max(1, Mathf.RoundToInt(FloorLightHeight * (float)screen.width / Mathf.Max(1, screen.height)));
+                TextureDesc desc = screen;
+                desc.width = width;
+                desc.height = FloorLightHeight;
+                desc.format = GraphicsFormat.R16G16_SFloat;
+                desc.filterMode = FilterMode.Bilinear;
+                desc.wrapMode = TextureWrapMode.Clamp;
+                desc.name = "_SS3DAtmosFloorLight";
+                TextureHandle light = renderGraph.CreateTexture(desc);
+                desc.name = "_SS3DAtmosFloorLightBlurred";
+                TextureHandle blurred = renderGraph.CreateTexture(desc);
+                Vector4 texel = new(1f / width, 1f / FloorLightHeight, 0f, 0f);
+
+                using (var builder = renderGraph.AddRasterRenderPass<PassData>(
+                    "SS3D Atmos Floor Light", out PassData passData, profilingSampler))
+                {
+                    passData.Material = _material;
+                    passData.Source = TextureHandle.nullHandle;
+                    passData.FloorLight = TextureHandle.nullHandle;
+                    passData.FloorLightTexel = texel;
+                    passData.Pass = FloorLightPass;
+                    if (resourceData.cameraOpaqueTexture.IsValid())
+                        builder.UseTexture(resourceData.cameraOpaqueTexture, AccessFlags.Read);
+                    if (resourceData.cameraDepthTexture.IsValid())
+                        builder.UseTexture(resourceData.cameraDepthTexture, AccessFlags.Read);
+                    builder.SetRenderAttachment(light, 0, AccessFlags.WriteAll);
+                    builder.SetRenderFunc(static (PassData data, RasterGraphContext context) => Draw(data, context));
+                }
+
+                using (var builder = renderGraph.AddRasterRenderPass<PassData>(
+                    "SS3D Atmos Floor Light Blur", out PassData passData, profilingSampler))
+                {
+                    passData.Material = _material;
+                    passData.Source = light;
+                    passData.FloorLight = TextureHandle.nullHandle;
+                    passData.FloorLightTexel = texel;
+                    passData.Pass = FloorLightBlurPass;
+                    builder.UseTexture(light, AccessFlags.Read);
+                    builder.SetRenderAttachment(blurred, 0, AccessFlags.WriteAll);
+                    builder.SetRenderFunc(static (PassData data, RasterGraphContext context) => Draw(data, context));
+                }
+
+                return blurred;
+            }
+
+            static void Draw(PassData data, RasterGraphContext context)
+            {
+                PropertyBlock.Clear();
+                RTHandle source = data.Source;
+                if (source != null)
+                    PropertyBlock.SetTexture(BlitTextureId, source);
+                RTHandle floorLight = data.FloorLight;
+                if (floorLight != null)
+                    PropertyBlock.SetTexture(FloorLightId, floorLight);
+                PropertyBlock.SetVector(FloorLightTexelId, data.FloorLightTexel);
+                PropertyBlock.SetVector(BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
+                context.cmd.DrawProcedural(
+                    Matrix4x4.identity,
+                    data.Material,
+                    data.Pass,
+                    MeshTopology.Triangles,
+                    3,
+                    1,
+                    PropertyBlock);
             }
         }
     }

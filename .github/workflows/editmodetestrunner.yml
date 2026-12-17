@@ -155,7 +155,7 @@ jobs:
       contents: read
       # game-ci's test runner posts the results as a check run.
       checks: write
-      # The nightly opens or closes its failure issue.
+      # The nightly opens or closes its failure issue; a PR run comments its failed tests.
       issues: write
       # PR runs and `pr` dispatches report the required "EditMode" commit status on the PR head.
       statuses: write
@@ -329,6 +329,13 @@ jobs:
         with:
           name: Test results
           path: artifacts
+      - name: Name the failed tests
+        # The same report as the PlayMode job's; the PR comment below posts it.
+        if: success() || failure()
+        run: |
+          python3 -I -B Tools/ci/nightly_failures.py --no-smoke --title EditMode --playmode artifacts/editmode-results.xml \
+            > "$RUNNER_TEMP/names.md" || true
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/names.md"
       - name: Report the result on the PR head
         if: always() && steps.pr-head.outputs.sha != ''
         env:
@@ -343,6 +350,43 @@ jobs:
           esac
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state="$state" \
             -f context="EditMode" -f description="$description" -f target_url="$RUN_URL" > /dev/null
+      - name: Comment the failed tests on the PR
+        # One comment per suite per PR, edited in place by later runs (EditMode and PlayMode finish far apart). A pass
+        # only edits a comment an earlier failure left, and a cancelled run leaves it alone. Inline, not a script from
+        # the checkout: the checkout is the PR's code, and this step holds a token that can set the PR's statuses.
+        if: "!cancelled() && steps.pr-head.outputs.sha != ''"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
+          SHA: ${{ steps.pr-head.outputs.sha }}
+          PASSED: ${{ job.status == 'success' }}
+          SUITE: EditMode
+          ARTIFACT: Test results
+        run: |
+          set -euo pipefail
+          marker="<!-- ss3d-test-results:$SUITE -->"
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+          if [[ "$PASSED" == true && -z "$id" ]]; then
+            echo "Passed, and no earlier comment to update"
+            exit 0
+          fi
+          if [[ "$PASSED" == true ]]; then headline="✅ $SUITE passed on ${SHA:0:9}"; else headline="❌ $SUITE failed on ${SHA:0:9}"; fi
+          {
+            echo "$marker"
+            echo "### $headline"
+            echo
+            if [[ -s "$RUNNER_TEMP/names.md" ]]; then cat "$RUNNER_TEMP/names.md"; else echo "No test results: the job failed before the tests ran."; fi
+            echo
+            echo "[Run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · logs in its \`$ARTIFACT\` artifact. Each $SUITE run on this PR updates this comment."
+          } > "$RUNNER_TEMP/comment.md"
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
       - name: Open or close the nightly failure issue (D9)
         if: inputs.nightly && (success() || failure())
         env:

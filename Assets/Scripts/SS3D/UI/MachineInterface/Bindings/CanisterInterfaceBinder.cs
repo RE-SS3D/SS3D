@@ -89,7 +89,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_pressureReadout != null)
             {
-                _pressureReadout.ExternalLabel = "Tank";
+                _pressureReadout.ExternalLabel = model.TankLabel;
                 _pressureReadout.InternalLabel = "Room";
                 _pressureReadout.ExternalValue = model.TankPressureText;
                 _pressureReadout.InternalValue = model.RoomPressureText;

@@ -92,6 +92,8 @@ namespace SS3D.Systems.Tile
                     SingleTileLocation turf = (SingleTileLocation)tileLocations[(int)TileLayer.Turf];
                     if (IsWall(turf) && !IsGrilleUnderGlass(placedLayer, tileObjectSo.NameString, turf.PlacedObject.NameString))
                         failures.Add(BuildFailReason.NoFurnitureInWalls);
+                    if (!replaceExisting && SolidFurnitureInTheWay(tileLocations, tileObjectSo))
+                        failures.Add(BuildFailReason.LayerOccupied);
                     break;
                 }
                 case TileLayer.Firelock:
@@ -121,7 +123,33 @@ namespace SS3D.Systems.Tile
                 }
             }
 
+            if (IsSolidTurf(tileObjectSo)
+                && (BlocksWalls(tileLocations[(int)TileLayer.FurnitureBase]) || BlocksWalls(tileLocations[(int)TileLayer.FurnitureTop])))
+            {
+                failures.Add(BuildFailReason.TileBlocksWalls);
+            }
+
             return failures.Count == 0 ? EmptyFailures : failures.ToArray();
+        }
+
+        private static bool BlocksWalls(ITileLocation furniture) =>
+            furniture is SingleTileLocation single
+            && !single.IsEmpty()
+            && single.PlacedObject.tileObjectSO != null
+            && single.PlacedObject.tileObjectSO.blocksWalls;
+
+        /// <summary>
+        /// A tile holds one solid piece of furniture across both furniture layers: a supply crate (the upper one)
+        /// stands on a flat cargo pad, never inside a locker, and nothing solid is built into it.
+        /// </summary>
+        private static bool SolidFurnitureInTheWay(ITileLocation[] tileLocations, TileObjectSo placing)
+        {
+            TileLayer other = placing.layer == TileLayer.FurnitureBase ? TileLayer.FurnitureTop : TileLayer.FurnitureBase;
+            return placing.blocksWalkers
+                && tileLocations[(int)other] is SingleTileLocation { PlacedObject: { } there }
+                && there != null
+                && there.tileObjectSO != null
+                && there.tileObjectSO.blocksWalkers;
         }
 
         /// <summary>

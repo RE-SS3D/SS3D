@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -4296955913176570747, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: key
-      value:
+      value: 
       objectReference: {fileID: 11400000, guid: 6dac8d3d0f48d9945bc53d3042e91487, type: 2}
     - target: {fileID: 1602098408367427586, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
@@ -84,9 +84,17 @@ PrefabInstance:
       propertyPath: _maxChargeRateKw
       value: 1000
       objectReference: {fileID: 0}
+    - target: {fileID: 3970839874824022372, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3970839874824022372, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b35e5d5edbcc63442bf15e5482e4cfe4, type: 2}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -6023539833107504395, guid: 40d80b85ef8116007b2ca935372ce9f2, type: 3}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_AABB.m_Center.x
@@ -98,19 +106,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.00045347214
+      value: -0.00045344234
       objectReference: {fileID: 0}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.075684786
+      value: 0.06754863
       objectReference: {fileID: 0}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.045130156
+      value: 0.038360633
       objectReference: {fileID: 0}
     - target: {fileID: 5042460076280688797, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.12870216
+      value: 0.12462613
       objectReference: {fileID: 0}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _name
@@ -118,7 +126,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _asset
-      value:
+      value: 
       objectReference: {fileID: 11400000, guid: 5688f6b09af9e30419d8dd111b780c86, type: 2}
     - target: {fileID: 7334466325988844659, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_LocalScale.x
@@ -170,7 +178,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8788904099966297929, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: m_Mesh
-      value:
+      value: 
       objectReference: {fileID: -3018141465813442331, guid: 40d80b85ef8116007b2ca935372ce9f2, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

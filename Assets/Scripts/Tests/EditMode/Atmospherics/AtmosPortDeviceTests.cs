@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
 using UnityEngine;
 
@@ -15,6 +16,51 @@ namespace EditorTests.Atmospherics
         {
             Assert.AreEqual(expected, VentController.ShouldVentToTurf(turfPressureKpa, targetKpa));
         }
+
+        [Test]
+        public void Vent_ChecksTheRoom_FillsItFromAWeakerLine_ToItsTargetAndNoFurther()
+        {
+            Assert.AreEqual(20f, Vent(roomKpa: 0f, roomTarget: 101, lineKpa: 40f), 0.001f, "rated flow, whatever the line's pressure");
+            Assert.AreEqual(AtmosPipeThermo.GetMolesForPressure(1f, 293f, AtmosConstants.CellVolume), Vent(roomKpa: 100f, roomTarget: 101, lineKpa: 40f), 0.001f);
+            Assert.AreEqual(0f, Vent(roomKpa: 101f, roomTarget: 101, lineKpa: 4000f));
+        }
+
+        [Test]
+        public void Vent_ChecksItsLine_EmptiesItIntoAnyRoom_DownToItsMinimum()
+        {
+            Assert.AreEqual(20f, Vent(roomKpa: 900f, roomTarget: null, lineKpa: 300f, lineMinimum: 0), 0.001f, "an overheated chamber doesn't shut it");
+            Assert.AreEqual(AtmosPipeThermo.GetMolesForPressure(2f, 293f, 10f), Vent(roomKpa: 900f, roomTarget: null, lineKpa: 152f, lineMinimum: 150), 0.001f);
+            Assert.AreEqual(0f, Vent(roomKpa: 0f, roomTarget: null, lineKpa: 150f, lineMinimum: 150));
+        }
+
+        [Test]
+        public void Vent_WithBothChecks_StopsAtWhicheverComesFirst_AndNeverPushesPast50Atmospheres()
+        {
+            Assert.AreEqual(0f, Vent(roomKpa: 120f, roomTarget: 101, lineKpa: 900f, lineMinimum: 0));
+            Assert.AreEqual(0f, Vent(roomKpa: 20f, roomTarget: 101, lineKpa: 90f, lineMinimum: 100));
+            Assert.AreEqual(20f, Vent(roomKpa: 900f, roomTarget: null, lineKpa: 1f), 0.001f, "with neither it just pumps");
+            Assert.AreEqual(0f, Vent(roomKpa: AtmosPortConstants.VentMaxPressureKpa, roomTarget: null, lineKpa: 9000f));
+        }
+
+        [TestCase(0, 1f, 10)]
+        [TestCase(101, 1f, 110)]
+        [TestCase(101, -1f, 100)]
+        [TestCase(0, 10f, 100)]
+        [TestCase(AtmosPortConstants.VentMaxPressureKpa, -1f, 5060)]
+        [TestCase(10, -10f, 0)]
+        [TestCase(5060, 1f, AtmosPortConstants.VentMaxPressureKpa)]
+        public void VentSettings_StepByTens_OntoRoundNumbers(int from, float delta, int expected) =>
+            Assert.AreEqual(expected, VentController.StepPressureKpa(from, delta));
+
+        [TestCase(500f, 100f, 12f)]
+        [TestCase(100f, 100f, 12f)]
+        [TestCase(0f, AtmosPortConstants.PortMaxDifferentialKpa / 2f, 6f)]
+        [TestCase(100f, 400f, 0f)]
+        public void Scrubber_PumpsUntilItsLineStandsTooFarOverTheRoom(float roomKpa, float lineKpa, float expected) =>
+            Assert.AreEqual(expected, ScrubberController.ComputeScrubMoles(roomKpa, lineKpa, 60f, 0.2f), 0.001f);
+
+        private static float Vent(float roomKpa, int? roomTarget, float lineKpa, int? lineMinimum = null) =>
+            VentController.ComputeVentMoles(roomKpa, roomTarget, lineKpa, lineMinimum, lineKelvin: 293f, lineVolume: 10f, deltaTime: 0.2f);
 
         [TestCase(0f, 0, false)]
         [TestCase(101.3f, 0, false)]

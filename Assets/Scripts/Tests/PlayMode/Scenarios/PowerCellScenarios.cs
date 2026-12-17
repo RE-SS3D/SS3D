@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -49,6 +50,22 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             typeof(ApcController).GetMethod("PackStartingCell", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(first, null);
             Assert.AreEqual(90, first.Cell.Percent, "a placed APC's cell starts at 90%");
+        }
+
+        // ItemLifecycle.ServerDelete skips an item Unity is already destroying; mid-round it must still despawn one.
+        [UnityTest]
+        public IEnumerator DespawningAnApc_DespawnsItsCellWithIt()
+        {
+            ChangesRoom = true;
+            ApcController apc = Object.FindObjectsByType<ApcController>(FindObjectsSortMode.None).First();
+            Item cell = apc.Cell.GetComponent<Item>();
+
+            InstanceFinder.ServerManager.Despawn(apc.gameObject);
+
+            // Read at once: a cell left in the slot would only be destroyed with its parent at the end of the frame.
+            Assert.IsFalse(cell.IsSpawned, "the cell is despawned as its APC goes");
+            yield return Hold(0.3f);
+            Assert.IsTrue(cell == null, "and destroyed");
         }
 
         [UnityTest]

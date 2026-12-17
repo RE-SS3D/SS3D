@@ -28,6 +28,7 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly VisualElement _well;
         private readonly VisualElement _lineShadow;
         private readonly VisualElement _lineShadowRing;
+        private readonly Image _iconUnder;
         private readonly VisualElement _itemShadow;
         private readonly Image _itemShadowImage;
         private readonly VisualElement _openButton;
@@ -46,6 +47,7 @@ namespace SS3D.UI.MachineInterface.Components
         private float _size = 48f;
         private Sprite _emptyIcon;
         private Sprite _itemIcon;
+        private bool _emptyIconUnderItem;
 
         public InventorySlot()
         {
@@ -72,16 +74,29 @@ namespace SS3D.UI.MachineInterface.Components
             // "can be faked"). USS has no box-shadow or drop-shadow, so each is a black copy blurred by a USS filter
             // (InventorySlot.uss), kept on the well's and the icon's layout (FollowWell, FollowIcon). The line's copy is
             // drawn before the well, so the line stays on top; the item's is in the well, over the fill and under the icon.
+            // A dedicated server has no shader for UI Toolkit's filter: blur(), and building a slot styled with it threw
+            // there, so its copies stay unclassed (unblurred and unseen anyway).
             _lineShadow = new VisualElement();
+#if !UNITY_SERVER
             _lineShadow.AddToClassList("inventory-slot__line-shadow");
+#endif
             _lineShadow.pickingMode = PickingMode.Ignore;
             _lineShadowRing = new VisualElement();
             _lineShadowRing.AddToClassList("inventory-slot__line-shadow-ring");
             _lineShadowRing.pickingMode = PickingMode.Ignore;
             _lineShadow.Add(_lineShadowRing);
 
+            // The empty glyph kept under the item, for a host that asks (EmptyIconUnderItem).
+            _iconUnder = new Image { pickingMode = PickingMode.Ignore };
+            _iconUnder.AddToClassList("inventory-slot__icon-under");
+            _iconUnder.AddToClassList("inventory-slot__icon--placeholder");
+            _iconUnder.style.display = DisplayStyle.None;
+            _well.Add(_iconUnder);
+
             _itemShadow = new VisualElement();
+#if !UNITY_SERVER
             _itemShadow.AddToClassList("inventory-slot__item-shadow");
+#endif
             _itemShadow.pickingMode = PickingMode.Ignore;
             _itemShadow.style.display = DisplayStyle.None;
             _itemShadowImage = new Image { tintColor = Color.black, pickingMode = PickingMode.Ignore };
@@ -202,6 +217,20 @@ namespace SS3D.UI.MachineInterface.Components
             set
             {
                 _itemIcon = value;
+                ApplyIcon();
+            }
+        }
+
+        /// <summary>
+        /// Keeps <see cref="EmptyIcon"/> showing, dimmed as while empty, under the item the slot holds (the HUD's pockets,
+        /// owner 2026-12-16). Hosts place it with <c>inventory-slot__icon-under</c>.
+        /// </summary>
+        public bool EmptyIconUnderItem
+        {
+            get => _emptyIconUnderItem;
+            set
+            {
+                _emptyIconUnderItem = value;
                 ApplyIcon();
             }
         }
@@ -441,6 +470,9 @@ namespace SS3D.UI.MachineInterface.Components
             EnableInClassList("inventory-slot--filled", showsItem);
             _itemShadowImage.sprite = showsItem ? _itemIcon : null;
             _itemShadow.style.display = showsItem ? DisplayStyle.Flex : DisplayStyle.None;
+            bool glyphUnder = showsItem && _emptyIconUnderItem && _emptyIcon != null;
+            _iconUnder.sprite = glyphUnder ? _emptyIcon : null;
+            _iconUnder.style.display = glyphUnder ? DisplayStyle.Flex : DisplayStyle.None;
             if (_unknown)
             {
                 _icon.style.display = DisplayStyle.None;

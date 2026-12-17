@@ -1,0 +1,9 @@
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+assert_shared_toolbox
+wait_seconds 2

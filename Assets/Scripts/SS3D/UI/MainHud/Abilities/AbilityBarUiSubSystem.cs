@@ -1,9 +1,9 @@
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Abilities;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.Catalog;
 using UnityEngine;
@@ -73,6 +73,7 @@ namespace SS3D.UI.MainHud.Abilities
                 Refresh();
             }
 
+            _view.ShowNames(SearchClickInput.IsModifierHeld(_input));
             _picker.Tick();
             if (_picker.IsShown && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !_picker.SearchFocused
                 && _picker.EscapeBlurFrame != Time.frameCount)
@@ -109,10 +110,7 @@ namespace SS3D.UI.MainHud.Abilities
 
             BindJump(FindJump(slots));
             if (visible)
-            {
-                _view.SetLiving(!OnAGhost(slots));
                 _view.Render(slots, _abilities.KeyLabel);
-            }
 
             _view.SetVisible(visible);
             bool pickerOpen = visible && _jump != null && _jump.IsActive;
@@ -140,12 +138,6 @@ namespace SS3D.UI.MainHud.Abilities
             }
 
             return null;
-        }
-
-        private static bool OnAGhost(AbilitySlotModel slots)
-        {
-            IAbilitySource first = slots.SourceAt(0);
-            return first is Component component && component != null && component.TryGetComponent(out HumanoidGhostController _);
         }
 
         private void BindJump(GhostJumpAbility jump)
@@ -208,7 +200,7 @@ namespace SS3D.UI.MainHud.Abilities
             _view = new AbilityBarView();
             _view.Attach(layer, _catalog);
             _view.SlotClicked += slot => _abilities.Activate(slot);
-            _picker = new GhostJumpPickerView(_view.Above);
+            _picker = new GhostJumpPickerView(_view.Below);
             _picker.Picked += objectId => _jump?.JumpTo(objectId);
             _picker.CloseRequested += () => _jump?.SetPickerOpen(false);
             _dirty = true;

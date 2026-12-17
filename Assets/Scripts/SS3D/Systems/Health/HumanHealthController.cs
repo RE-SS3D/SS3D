@@ -727,7 +727,7 @@ namespace SS3D.Systems.Health
         public void TickHealth(float atmosphereO2 = 1f, float toxinIntake = HealthConstants.BaseToxinIntake)
         {
             OrganSimulation.TickOrganFunction(_pools, _organs);
-            _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake);
+            _pools = HealthSimulation.TickPools(_pools, _zones, _organs, atmosphereO2, toxinIntake, HealthSimulation.IsToxinRecoveryStopped(_modifiers));
 
             if (_modifiers.Count > 0)
             {
@@ -792,9 +792,8 @@ namespace SS3D.Systems.Health
             ApplyEnvironmentalExposure(_environment);
             ApplyBreathExchange(_environment);
 
-            float toxinIntake = HealthEnvironmentExposure.ToxinIntakeFromPlasma(
-                _environment.PlasmaMoleFraction);
-            TickHealth(_environment.AtmosphereBreathability, toxinIntake);
+            PlasmaBreath.Inhale(_environment, Transform.position, LungFunction01(), _evaGear != null ? _evaGear.ServerBreathingTank() : null, this);
+            TickHealth(_environment.AtmosphereBreathability);
         }
 
         /// <summary>
@@ -997,7 +996,7 @@ namespace SS3D.Systems.Health
             }
 
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
-            HealthEnvironmentExposure.ExchangeBreath(atmos.Simulation, coord, request);
+            HealthEnvironmentExposure.ExchangeBreath(atmos.LedgerSite, coord, request);
         }
 
         [Server]

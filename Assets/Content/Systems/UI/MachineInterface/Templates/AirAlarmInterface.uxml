@@ -38,8 +38,9 @@
 
         <ui:VisualElement class="panel-section" name="room-readouts-section">
             <ui:VisualElement class="panel-section__clip">
-                <ui:VisualElement class="panel-section__header">
+                <ui:VisualElement class="panel-section__header panel-section__header--split">
                     <ui:Label class="panel-section__header-title font-titling" text="Room Readouts" />
+                    <ui:Label name="reading-source" class="air-alarm-mode-locked-hint font-terminal" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement class="panel-section__content">
                     <ui:VisualElement class="air-alarm-metrics-row">
@@ -48,6 +49,10 @@
                     </ui:VisualElement>
                     <ui:Label text="GAS COMPOSITION" class="air-alarm-gas-section-title font-titling" />
                     <ui:VisualElement name="gas-list" class="air-alarm-gas-list" />
+                    <ui:VisualElement class="air-alarm-warnings-row">
+                        <ui:Label text="WARN ON UNSAFE AIR" class="air-alarm-warnings-title font-titling" />
+                        <ss3d:CompactFilterToggle name="warnings" filter-label="Warn" is-on="true" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -70,16 +75,7 @@
                     <ui:Label name="mode-locked-hint" class="air-alarm-mode-locked-hint font-terminal" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement class="panel-section__content">
-                    <ui:VisualElement class="air-alarm-mode-grid">
-                        <ui:VisualElement class="air-alarm-mode-row">
-                            <ss3d:PresetModeButton name="mode-filtering" title="Filtering" description="Normal operation" active="true" accent="Rust" />
-                            <ss3d:PresetModeButton name="mode-panic" title="Panic Siphon" description="Purge all gases" accent="Danger" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="air-alarm-mode-row">
-                            <ss3d:PresetModeButton name="mode-fill" title="Repressurize" description="Vents run full" accent="Info" />
-                            <ss3d:PresetModeButton name="mode-off" title="Off / None" description="Disable control" accent="Steel" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
+                    <ui:VisualElement name="mode-grid" class="air-alarm-mode-grid" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

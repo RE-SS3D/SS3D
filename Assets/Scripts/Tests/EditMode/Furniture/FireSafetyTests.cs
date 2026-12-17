@@ -234,6 +234,30 @@ namespace EditorTests
             Assert.That(AreaCrisis.IsIn(room), Is.False);
         }
 
+        [Test]
+        public void AreaCrisis_TellsTheAreasItChanges_AndOnlyThem()
+        {
+            AreaId room = new(901), next = new(902);
+            object beacon = new();
+            List<AreaId> told = new();
+            AreaCrisis.Changed += told.Add;
+            try
+            {
+                AreaCrisis.Raise(beacon, room);
+                AreaCrisis.Raise(beacon, room);
+                Assert.That(told, Is.EqualTo(new[] { room }), "a beacon that keeps warning says so once");
+                AreaCrisis.Raise(beacon, next);
+                AreaCrisis.Clear(beacon);
+                AreaCrisis.Clear(beacon);
+                Assert.That(told, Is.EqualTo(new[] { room, room, next, next }), "the room it left, the one it warns about, and that one again at the end");
+            }
+            finally
+            {
+                AreaCrisis.Changed -= told.Add;
+                AreaCrisis.Clear(beacon);
+            }
+        }
+
         [TestCase(0.01f, 293f, true)]
         [TestCase(0f, 330f, true)]
         [TestCase(0f, 310f, false)]

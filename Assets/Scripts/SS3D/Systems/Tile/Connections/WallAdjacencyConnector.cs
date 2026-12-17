@@ -13,6 +13,8 @@ namespace SS3D.Systems.Tile.Connections
     {
         [SerializeField] private AdvancedConnector _advancedAdjacency;
 
+        private WallConnectionRule _rule;
+
         protected override IMeshAndDirectionResolver AdjacencyResolver => _advancedAdjacency;
 
         public override IConnectionRule ConnectionRule
@@ -20,7 +22,7 @@ namespace SS3D.Systems.Tile.Connections
             get
             {
                 TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-                return new WallConnectionRule(map);
+                return WallConnectionRule.For(map, ref _rule);
             }
         }
     }

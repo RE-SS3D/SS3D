@@ -26,6 +26,7 @@ MonoBehaviour:
   _bodyEffects:
   - Pool: 0
     PerMlSecond: -0.002
+    StopsToxinRecovery: 0
   _solidHeatCapacity: 38
   _liquidHeatCapacity: 75.3
   _gasHeatCapacity: 33.6

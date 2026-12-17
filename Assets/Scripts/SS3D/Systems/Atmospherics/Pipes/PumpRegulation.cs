@@ -8,5 +8,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         OutletPressure,
         Volume,
         None,
+
+        /// <summary>A freezer or heater: the set point is a target temperature (K), on the pump's panel.</summary>
+        Temperature,
     }
 }

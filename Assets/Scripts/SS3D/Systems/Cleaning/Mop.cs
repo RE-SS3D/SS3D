@@ -71,7 +71,7 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            bool isWater = Container.GetVolume(ReagentIds.Water) > Container.CurrentVolumeMl * 0.5f;
+            bool isWater = Container.GetVolume(CoreReagents.Water) > Container.CurrentVolumeMl * 0.5f;
             (string key, string fallback) = SubstanceContainerExaminable.DescribeColor(Container.GetBlendColor());
             sections.Add(new ExamineSection(isWater
                 ? ExamineText.Get(ExamineLiquidKeys.Wet, ExamineLiquidKeys.WetFallback)

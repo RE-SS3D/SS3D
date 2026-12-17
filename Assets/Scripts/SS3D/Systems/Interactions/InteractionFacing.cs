@@ -7,7 +7,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Substances.Interactions;
+using SS3D.Systems.Health.Interactions;
 using UnityEngine;
 
 namespace SS3D.Systems.Interactions

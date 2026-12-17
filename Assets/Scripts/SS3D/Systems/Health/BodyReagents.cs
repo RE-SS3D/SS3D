@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Systems.Entities;
@@ -10,18 +11,31 @@ namespace SS3D.Systems.Health
     /// A body's stomach and blood reagent mixes (2026-12_matter-model.md phase 3, Decisions 7, 8 and 15). Server-only:
     /// nothing here syncs; the health scanner reads it on the server. Drinking puts a reagent in the stomach, injecting puts it
     /// in the blood. On every health tick (<see cref="IHealthEffectModifier"/>) the stomach passes some on to the blood, the
-    /// blood's reagents move the pools and are metabolised (<see cref="BodyChemistry"/>), and blood lost since the last tick
-    /// takes its share of the blood's reagents, which <see cref="WoundVfx"/> drips on the floor with the blood.
+    /// blood's reagents move the pools and are metabolised (<see cref="BodyChemistry"/>), and blood lost since the last tick is
+    /// shed, with its share of the blood's reagents, for <see cref="WoundVfx"/> to drip on the floor.
+    /// <para>
+    /// On the exchange ledger (Decisions 63 and 65) the body is three sites: its stomach, its blood (the blood pool itself
+    /// and the reagents in it) and what it has shed. A body keeps its own temperature, so what comes in arrives at
+    /// <see cref="BodyKelvin"/> (the difference to metabolism) and what leaves carries body heat.
+    /// </para>
     /// </summary>
+    [MatterReservoir]
     public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier
     {
+        /// <summary>A body's kelvin, what comes in is brought to and what leaves carries.</summary>
+        public const float BodyKelvin = 310.15f;
+
         [SerializeField]
         private HumanHealthController _health;
 
         private readonly List<MixtureEntry> _stomach = new();
         private readonly List<MixtureEntry> _blood = new();
-        private readonly List<MixtureEntry> _bled = new();
+        private readonly List<MixtureEntry> _shed = new();
         private float _lastBloodRatio = 1f;
+        private BodySite _stomachSite;
+        private BodySite _bloodSite;
+        private BodySite _shedSite;
+        private MatterLedger _ledger;
 
         /// <summary>Server: what the stomach holds, by registry index.</summary>
         public IReadOnlyList<MixtureEntry> Stomach => _stomach;
@@ -29,8 +43,14 @@ namespace SS3D.Systems.Health
         /// <summary>Server: the reagents in the blood besides blood itself, by registry index.</summary>
         public IReadOnlyList<MixtureEntry> Blood => _blood;
 
-        private static ReagentRegistry Registry =>
-            SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
+        /// <summary>Server: what the body has shed and not yet dripped: blood and the reagents it carried, mL by registry index.</summary>
+        public IReadOnlyList<MixtureEntry> Shed => _shed;
+
+        private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
+
+        private float BloodPoolMl => _health != null
+            ? _health.Snapshot.Pools.BloodVolumeRatio * HealthConstants.BodyBloodLitres * 1000f
+            : 0f;
 
         private void Awake()
         {
@@ -38,63 +58,121 @@ namespace SS3D.Systems.Health
             {
                 _health = GetComponent<HumanHealthController>();
             }
+
+            _stomachSite = new BodySite(this, BodyPart.Stomach);
+            _bloodSite = new BodySite(this, BodyPart.Blood);
+            _shedSite = new BodySite(this, BodyPart.Shed);
         }
 
         private void OnEnable() => _health?.RegisterModifier(this);
 
-        private void OnDisable() => _health?.UnregisterModifier(this);
+        private void OnDisable()
+        {
+            _health?.UnregisterModifier(this);
+            if (_ledger != null)
+            {
+                MatterHolderReservoirs holders = _ledger.Holders(MatterSiteKind.Body);
+                holders.Unregister(_stomachSite);
+                holders.Unregister(_bloodSite);
+                holders.Unregister(_shedSite);
+                _ledger = null;
+            }
+        }
 
-        /// <summary>Server: drinks or swallows <paramref name="volumeMl"/> of a reagent. Returns the mL the stomach took.</summary>
-        public float ServerIngest(ushort reagent, float volumeMl)
+        private enum BodyPart : byte
+        {
+            Stomach,
+            Blood,
+            Shed,
+        }
+
+        /// <summary>Server: the stomach's ledger site; none before substances are up.</summary>
+        public MatterSite StomachSite => SiteOf(_stomachSite);
+
+        /// <summary>Server: the blood's ledger site (the pool and its reagents); none before substances are up.</summary>
+        public MatterSite BloodSite => SiteOf(_bloodSite);
+
+        /// <summary>Server: the ledger site of what the body has shed; none before substances are up.</summary>
+        public MatterSite ShedSite => SiteOf(_shedSite);
+
+        /// <summary>Server: drinks or swallows <paramref name="volumeMl"/> of a reagent from <paramref name="from"/>. Returns the mL the stomach took.</summary>
+        public float ServerIngest(ushort reagent, float volumeMl, MatterAccount from = MatterAccount.Admin)
         {
             float room = BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach);
-            return MixtureOperations.Add(_stomach, reagent, volumeMl, room);
+            return Receive(StomachSite, reagent, Mathf.Min(volumeMl, room), from);
+        }
+
+        /// <summary>Server: swallows up to <paramref name="volumeMl"/> of <paramref name="from"/>'s mix, no more than the stomach has room for: it arrives at body heat, the difference to metabolism.</summary>
+        public void ServerDrink(SubstanceContainer from, float volumeMl)
+        {
+            float room = BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach);
+            from.TransferVolume(StomachSite, Mathf.Min(volumeMl, room), BodyKelvin, MatterAccount.Metabolism);
         }
 
         /// <summary>
-        /// Server: injects <paramref name="volumeMl"/> of a reagent into the blood. Blood itself refills the blood volume, as a
-        /// transfusion does. Returns the mL the blood took.
+        /// Server: injects <paramref name="volumeMl"/> of a reagent from <paramref name="from"/> into the blood. Blood itself
+        /// refills the blood volume, as a transfusion does. Returns the mL the blood took.
         /// </summary>
-        public float ServerInject(ushort reagent, float volumeMl)
+        public float ServerInject(ushort reagent, float volumeMl, MatterAccount from = MatterAccount.Admin)
         {
-            ReagentRegistry registry = Registry;
-            if (_health != null && registry != null && reagent == registry.IndexOf(ReagentIds.Blood))
-            {
-                float accepted = Mathf.Max(volumeMl, 0f);
-                _health.ApplyBloodTransfusion(accepted / (HealthConstants.BodyBloodLitres * 1000f));
-                _lastBloodRatio = _health.Snapshot.Pools.BloodVolumeRatio;
-                return accepted;
-            }
-
-            float room = BodyChemistry.BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(_blood);
-            return MixtureOperations.Add(_blood, reagent, volumeMl, room);
+            float room = reagent != ReagentRegistry.None && reagent == CoreReagents.Blood
+                ? HealthConstants.BodyBloodLitres * 1000f - BloodPoolMl
+                : BodyChemistry.BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(_blood);
+            return Receive(BloodSite, reagent, Mathf.Min(volumeMl, room), from);
         }
 
-        /// <summary>Server: empties the stomach and blood mixes (an admin full heal).</summary>
+        /// <summary>Server: empties the stomach and blood mixes, and what was shed, to the admin account (an admin full heal).</summary>
         public void ServerClear()
         {
-            _stomach.Clear();
-            _blood.Clear();
-            _bled.Clear();
-        }
-
-        /// <summary>Server: moves the reagents that left with lost blood since the last call into <paramref name="into"/>.</summary>
-        public void TakeBled(List<MixtureEntry> into)
-        {
-            for (int i = 0; i < _bled.Count; i++)
+            MatterLedger ledger = Ledger;
+            if (ledger == null)
             {
-                MixtureOperations.Add(into, _bled[i].Reagent, _bled[i].VolumeMl, float.PositiveInfinity);
+                return;
             }
 
-            _bled.Clear();
+            SendAll(ledger, StomachSite, _stomach, MatterAccount.Admin);
+            SendAll(ledger, BloodSite, _blood, MatterAccount.Admin);
+            SendAll(ledger, ShedSite, _shed, MatterAccount.Admin);
         }
+
+        /// <summary>
+        /// Server: everything the body holds, its blood pool included, leaves to <paramref name="to"/> (a gibbed body's, to
+        /// metabolism, which its pools of blood then come out of).
+        /// </summary>
+        public void ServerRelease(MatterAccount to)
+        {
+            MatterLedger ledger = Ledger;
+            ReagentDefinition blood = Registry?.Get(CoreReagents.Blood);
+            if (ledger == null)
+            {
+                return;
+            }
+
+            SendAll(ledger, StomachSite, _stomach, to);
+            SendAll(ledger, BloodSite, _blood, to);
+            SendAll(ledger, ShedSite, _shed, to);
+            if (blood != null && _health != null)
+            {
+                ledger.TransferNow(BloodSite, MatterSite.External(to), CoreReagents.Blood, blood.VolumeMlToMoles(BloodPoolMl));
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool StopsToxinRecovery => BodyChemistry.StopsToxinRecovery(_blood, Registry);
 
         /// <inheritdoc/>
         public void ApplyTick(ref SystemicPools pools, OrganState[] organs)
         {
             if (_lastBloodRatio > 0f && pools.BloodVolumeRatio < _lastBloodRatio)
             {
-                BodyChemistry.TakeShare(_blood, (_lastBloodRatio - pools.BloodVolumeRatio) / _lastBloodRatio, _bled);
+                // The blood lost leaves the pool for the shed, with its share of the blood's reagents: the body's own move.
+                BodyChemistry.TakeShare(_blood, (_lastBloodRatio - pools.BloodVolumeRatio) / _lastBloodRatio, _shed);
+                ushort blood = CoreReagents.Blood;
+                if (blood != ReagentRegistry.None)
+                {
+                    float lostMl = (_lastBloodRatio - pools.BloodVolumeRatio) * HealthConstants.BodyBloodLitres * 1000f;
+                    MixtureOperations.Add(_shed, blood, lostMl, float.PositiveInfinity);
+                }
             }
 
             float seconds = HealthConstants.TickIntervalSeconds;
@@ -109,6 +187,167 @@ namespace SS3D.Systems.Health
             }
 
             _lastBloodRatio = pools.BloodVolumeRatio;
+        }
+
+        private MatterLedger Ledger
+        {
+            get
+            {
+                MatterLedger ledger = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
+                if (!ReferenceEquals(ledger, _ledger))
+                {
+                    _stomachSite.LedgerSlot = -1;
+                    _bloodSite.LedgerSlot = -1;
+                    _shedSite.LedgerSlot = -1;
+                    _ledger = ledger;
+                }
+
+                return ledger;
+            }
+        }
+
+        private MatterSite SiteOf(BodySite site)
+        {
+            MatterLedger ledger = Ledger;
+            return ledger != null ? MatterSite.Body(ledger.Holders(MatterSiteKind.Body).Register(site)) : default;
+        }
+
+        private float Receive(MatterSite site, ushort reagent, float volumeMl, MatterAccount from)
+        {
+            ReagentDefinition definition = Registry?.Get(reagent);
+            MatterLedger ledger = Ledger;
+            if (definition == null || ledger == null || site.IsNone || volumeMl <= 0f)
+            {
+                return 0f;
+            }
+
+            float moles = ledger.TransferNow(MatterSite.External(from), site, reagent, definition.VolumeMlToMoles(volumeMl), BodyKelvin,
+                MatterAccount.Metabolism);
+            return definition.MolesToVolumeMl(moles);
+        }
+
+        private void SendAll(MatterLedger ledger, MatterSite site, List<MixtureEntry> entries, MatterAccount to)
+        {
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                MixtureEntry entry = entries[i];
+                ReagentDefinition definition = Registry?.Get(entry.Reagent);
+                if (definition != null)
+                {
+                    ledger.TransferNow(site, MatterSite.External(to), entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl));
+                }
+            }
+
+            entries.Clear();
+        }
+
+        private float VolumeOf(BodyPart part, ushort reagent)
+        {
+            if (part == BodyPart.Blood && reagent != ReagentRegistry.None && reagent == CoreReagents.Blood)
+            {
+                return BloodPoolMl;
+            }
+
+            List<MixtureEntry> entries = part == BodyPart.Stomach ? _stomach : part == BodyPart.Blood ? _blood : _shed;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Reagent == reagent)
+                {
+                    return entries[i].VolumeMl;
+                }
+            }
+
+            return 0f;
+        }
+
+        private float RemoveMl(BodyPart part, ushort reagent, float volumeMl)
+        {
+            if (part == BodyPart.Blood && reagent != ReagentRegistry.None && reagent == CoreReagents.Blood)
+            {
+                float taken = Mathf.Min(volumeMl, BloodPoolMl);
+                _health.ApplyBloodTransfusion(-taken / (HealthConstants.BodyBloodLitres * 1000f));
+                _lastBloodRatio = _health.Snapshot.Pools.BloodVolumeRatio;
+                return taken;
+            }
+
+            return MixtureOperations.Remove(part == BodyPart.Stomach ? _stomach : part == BodyPart.Blood ? _blood : _shed, reagent, volumeMl);
+        }
+
+        private void AddMl(BodyPart part, ushort reagent, float volumeMl)
+        {
+            if (part == BodyPart.Blood && reagent != ReagentRegistry.None && reagent == CoreReagents.Blood)
+            {
+                _health.ApplyBloodTransfusion(volumeMl / (HealthConstants.BodyBloodLitres * 1000f));
+                _lastBloodRatio = _health.Snapshot.Pools.BloodVolumeRatio;
+                return;
+            }
+
+            MixtureOperations.Add(part == BodyPart.Stomach ? _stomach : _blood, reagent, volumeMl, float.PositiveInfinity);
+        }
+
+        // One part of the body as a ledger holder, in moles at the ledger and mL inside, at body temperature.
+        private sealed class BodySite : IMatterHolder
+        {
+            private readonly BodyReagents _body;
+            private readonly BodyPart _part;
+
+            public BodySite(BodyReagents body, BodyPart part)
+            {
+                _body = body;
+                _part = part;
+            }
+
+            public int LedgerSlot { get; set; } = -1;
+
+            public float Available(ushort reagent)
+            {
+                ReagentDefinition definition = Registry?.Get(reagent);
+                return definition != null ? definition.VolumeMlToMoles(_body.VolumeOf(_part, reagent)) : 0f;
+            }
+
+            // Nothing goes back into what was shed; blood itself only into a living pool.
+            public bool Accepts(ushort reagent) =>
+                _part != BodyPart.Shed && Registry?.Get(reagent) != null && (_part == BodyPart.Stomach || _body._health != null);
+
+            public float Take(ushort reagent, float moles)
+            {
+                ReagentDefinition definition = Registry?.Get(reagent);
+                if (definition == null)
+                {
+                    return 0f;
+                }
+
+                float taken = _body.RemoveMl(_part, reagent, definition.MolesToVolumeMl(moles));
+                return HeatOf(reagent, definition.VolumeMlToMoles(taken), BodyKelvin);
+            }
+
+            public void Put(ushort reagent, float moles, float joules)
+            {
+                ReagentDefinition definition = Registry?.Get(reagent);
+                if (definition != null && moles > 0f)
+                {
+                    _body.AddMl(_part, reagent, definition.MolesToVolumeMl(moles));
+                }
+            }
+
+            public float HeatOf(ushort reagent, float moles, float kelvin)
+            {
+                ReagentDefinition definition = Registry?.Get(reagent);
+                return definition != null ? ContainerHeat.HeatCapacityOf(Registry, reagent, definition.MolesToVolumeMl(moles)) * kelvin : 0f;
+            }
+
+            // A body keeps its own temperature: nothing links heat to it.
+            public bool TryGetHeat(out float kelvin, out float capacity)
+            {
+                kelvin = 0f;
+                capacity = 0f;
+                return false;
+            }
+
+            public void AddHeat(float joules)
+            {
+                // TryGetHeat is false, so the ledger never calls this.
+            }
         }
     }
 }

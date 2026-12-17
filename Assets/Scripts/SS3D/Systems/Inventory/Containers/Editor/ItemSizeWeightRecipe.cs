@@ -104,7 +104,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     return false;
                 }
 
-                // Only grid, ceiling and readout: these prefabs are openable and keep their other flags.
                 SerializedObject so = new(storage);
                 so.FindProperty("_size").vector2IntValue = entry.Size;
                 so.FindProperty("_maxSizeClass").enumValueIndex = (int)entry.MaxSizeClass;

@@ -298,7 +298,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 6810177589324280848}
   _networkObjectCache: {fileID: 6810177589324280848}
   _asset: {fileID: 11400000, guid: 5ebf0777f77019c469729ac80e12720b, type: 2}
-  _name: DonkPocket
+  _name: Donk Pocket
   _weight: 0.2
   _sizeClass: 0
   _tooHeavyToLift: 0

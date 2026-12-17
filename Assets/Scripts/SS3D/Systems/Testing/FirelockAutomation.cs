@@ -82,9 +82,9 @@ namespace SS3D.Systems.Testing
             (Firelock firelock, FireAlarmController _) = Nearest();
             yield return Wait(() => RemoteClients() == 0, timeoutSeconds, "foul_firelock_for_late_join: the client to leave");
 
-            AtmosSimulation air = SubSystems.Get<AtmosSubSystem>().Simulation;
+            AtmosSubSystem atmos = SubSystems.Get<AtmosSubSystem>();
             foreach (Vector2Int side in new Vector2Int[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
-                air.DebugAddMoles(new TileCoord(firelock.Tile.MapId, firelock.Tile.Grid + side), AtmosConstants.Plasma, FoulPlasmaMoles);
+                atmos.DebugAddGas(new TileCoord(firelock.Tile.MapId, firelock.Tile.Grid + side), AtmosConstants.Plasma, FoulPlasmaMoles);
 
             yield return Wait(() => !firelock.IsOpen, ShowSeconds, "foul_firelock_for_late_join: the plasma to shut the firelock");
             if (RemoteClients() != 0)

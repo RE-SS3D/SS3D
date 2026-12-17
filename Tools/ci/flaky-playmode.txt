@@ -1,0 +1,18 @@
+# Quarantined PlayMode tests: they still run and are still reported, but a failure never fails a PR or the nightly.
+# One test per line, `Fixture.Test` (a parameterized test matches all its cases), then `#` and why.
+#
+# A test goes here when it fails on develop on and off with no related change: the self-hosted runner is slower and
+# busier than the machine the test was written on. A test that fails every run is broken, not flaky: fix or revert it.
+# Remove a line once the test waits on state instead of time and has passed a week of nightlies.
+#
+# Evidence for the first batch: 20 PlayMode runs, 2026-12-16 01:19 to 2026-12-17 15:22 UTC, failing in a scattered
+# pattern (pass, fail, pass on the same develop).
+LockerScenarios.PackedLocker_DraggedOpen_LosesItsItemsAtTheirOwnSize  # 5 of 20
+NestedStorageVisibilityScenarios.ShowingALockerAgain_KeepsItsStoredItemsHidden  # 4 of 20
+InteractionAnimationScenarios.QuickClicks_LandTheFirstMove_AndStartTheSecond  # 4 of 20, timing
+InteractionAnimationScenarios.PuttingBackBeforeItArrives_FreesTheHandForTheNextTake  # 4 of 20, timing
+InteractionAnimationScenarios.PocketTake_LandsWhenTheHandReachesThePocket_AndGrowsIn  # 1 of 20, same timing
+HandheldLightScenarios.UseSwitchesAHeldLight_AndAClickOnADroppedOnePicksItUp  # 7 of 20
+DamageableTankScenarios.ProjectileFloorFuelIgnition_LightsFuelAndOil_NeverIgnitesAirbornePlasma_AndPreservesTankBlast  # 3 of 20
+ArmWoundScenarios.DownedDummy_KeepsItsGun_WhenTheArmGoesSevere  # 3 of 20
+ShockScenarios.HardsuitDummy_TakesMoreRoundsToGoDown  # 2 of 20

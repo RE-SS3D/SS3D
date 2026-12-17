@@ -43,12 +43,14 @@ namespace SS3D.Systems.Entities.Editor
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
+            bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
@@ -66,11 +68,13 @@ namespace SS3D.Systems.Entities.Editor
                 $"Body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}.\n" +
                 $"Predicted walking: {(predictionSet ? "turned on" : "already on")}.\n" +
                 $"Ghost jump ability: {(ghostJumpWired ? "wired" : "already wired")}.\n" +
+                $"Gear switch abilities: {(gearAbilitiesWired ? "wired" : "already wired")}.\n" +
                 $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
                 $"CharacterSoot: {(sootWired ? "wired" : "already wired")}.\n" +
                 $"BodyReagents (stomach and blood): {(bodyReagentsWired ? "wired" : "already wired")}.\n" +
                 $"Body waste (vomit, pee, poop): {(wasteWired ? "wired" : "already wired")}.\n" +
                 $"Body parts drawn by the body: {(bodyPartsSet ? "set" : "already set")}.\n" +
+                $"BodyRadiation: {(radiationAdded ? "added" : "already present")}.\n" +
                 $"Ragdoll limb joint limits: {(jointLimitsSet ? "set" : "already set")}.\n" +
                 "Resynced Human.prefab against its body-part prefabs.",
                 "OK");
@@ -93,12 +97,14 @@ namespace SS3D.Systems.Entities.Editor
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
+            bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
             bool bodyReagentsWired = BodyReagentsPrefabSetup.Wire();
             bool wasteWired = BodyWastePrefabSetup.Wire();
             bool bodyPartsSet = HumanBodyPartsPrefabSetup.Wire();
+            bool radiationAdded = HumanRadiationPrefabSetup.Wire();
             bool jointLimitsSet = RagdollJointLimitsPrefabSetup.Wire();
             HumanPrefabHygiene.ResyncNestedPrefabInstances();
 
@@ -115,11 +121,13 @@ namespace SS3D.Systems.Entities.Editor
                 $"body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}; " +
                 $"predicted walking {(predictionSet ? "turned on" : "already on")}; " +
                 $"ghost jump ability {(ghostJumpWired ? "wired" : "already wired")}; " +
+                $"gear switch abilities {(gearAbilitiesWired ? "wired" : "already wired")}; " +
                 $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
                 $"CharacterSoot {(sootWired ? "wired" : "already wired")}; " +
                 $"BodyReagents {(bodyReagentsWired ? "wired" : "already wired")}; " +
                 $"body waste {(wasteWired ? "wired" : "already wired")}; " +
                 $"body parts drawn by the body {(bodyPartsSet ? "set" : "already set")}; " +
+                $"BodyRadiation {(radiationAdded ? "added" : "already present")}; " +
                 $"ragdoll limb joint limits {(jointLimitsSet ? "set" : "already set")}; " +
                 "resynced Human.prefab against its body-part prefabs.");
 

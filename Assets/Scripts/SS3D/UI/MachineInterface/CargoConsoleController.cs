@@ -275,36 +275,29 @@ namespace SS3D.UI.MachineInterface
             return refusal;
         }
 
-        /// <summary>Server: spawns <paramref name="order"/>'s crate on the nearest cargo pad (else in front of the console).</summary>
+        /// <summary>Server: stands <paramref name="order"/>'s crate on the nearest free cargo pad (else in front of the console).</summary>
         [Server]
         private bool ServerDeliver(CargoOrder order)
         {
             SupplyPack pack = _catalog != null ? _catalog.At(_catalog.IndexOf(order.PackId)) : null;
-            if (pack == null || _crate == null || string.IsNullOrEmpty(_crate.Id) || !SubSystems.TryGet(out ItemSubSystem items))
+            if (pack == null || _crate == null || string.IsNullOrEmpty(_crate.Id))
             {
                 Debug.LogWarning($"Cargo order #{order.Id}: no pack or crate to ship it in", this);
                 return false;
             }
 
-            CargoPad pad = CargoPad.Nearest(transform.position);
-            Vector3 point = pad != null ? pad.DropPoint : transform.position + (transform.forward * 1f);
-            float yaw = pad != null ? pad.transform.eulerAngles.y : transform.eulerAngles.y;
-            Item crate = items.SpawnItemAtRest(_crate.Id, point, yaw);
-            if (crate == null)
+            SupplyCrate supply = SupplyCrateSpawner.ServerDeliver(_crate, transform.position,
+                transform.position + transform.forward, transform.eulerAngles.y);
+            if (supply == null)
             {
                 return false;
             }
 
-            ConsoleAudio.ServerPlay(ConsoleAudio.Ping, point);
+            ConsoleAudio.ServerPlay(ConsoleAudio.Ping, supply.transform.position);
 
-            SupplyCrate supply = crate.GetComponent<SupplyCrate>();
-            if (supply != null)
-            {
-                // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
-                string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
-                supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
-            }
-
+            // The label and slip name the orderer only when the ledger has a name for them, never its "Unknown".
+            string orderedBy = CargoLedger.IsNamed(order.OrderedBy) ? order.OrderedBy : null;
+            supply.ServerPack(pack, order.Id, orderedBy, new CrewRecordId(order.OrderedByRecord), order.DecidedBy);
             return true;
         }
 
