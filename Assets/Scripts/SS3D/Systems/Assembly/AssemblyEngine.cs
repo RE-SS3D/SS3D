@@ -337,6 +337,22 @@ namespace SS3D.Systems.Assembly
                     return true;
                 }
 
+                case AssemblyOutcomeKind.BecomeThing:
+                {
+                    if ((spendCount > 0 && !input.CanSpend(spendCount)) || !host.TryDryRunBecome(step.ResultAssetName)
+                        || !host.TryBecome(step.ResultAssetName, actorHand))
+                    {
+                        return false;
+                    }
+
+                    if (spendCount > 0)
+                    {
+                        input.TrySpend(spendCount);
+                    }
+
+                    return true;
+                }
+
                 case AssemblyOutcomeKind.CraftStack:
                 {
                     int consume = Math.Max(1, step.HostConsumeCount);

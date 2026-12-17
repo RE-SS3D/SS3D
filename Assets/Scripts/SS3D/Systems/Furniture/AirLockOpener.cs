@@ -132,6 +132,7 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         private readonly HashSet<HumanInventory> _closeHeldOccupants = new();
         private readonly HashSet<HumanInventory> _proximityScratch = new();
+        private readonly AirLockPassers _passers = new();
         private System.Predicate<HumanInventory> _notInProximity;
 
         private AirlockDoorLight _doorLight;
@@ -204,7 +205,7 @@ namespace SS3D.Systems.Furniture
 
         /// <summary>True when this door still needs a proximity pass after players leave its HashGrid neighborhood.</summary>
         internal bool NeedsEmptyProximityPass =>
-            _authorizedOccupants.Count > 0 || _deniedOccupants.Count > 0 || _closeHeldOccupants.Count > 0 || _shockTouch.Count > 0;
+            _authorizedOccupants.Count > 0 || _deniedOccupants.Count > 0 || _closeHeldOccupants.Count > 0 || _shockTouch.Count > 0 || _passers.Count > 0;
 
         private void OnEnable() => SceneRegistry<AirLockOpener>.Register(this);
 
@@ -546,6 +547,7 @@ namespace SS3D.Systems.Furniture
                 _authorizedOccupants.Clear();
                 _deniedOccupants.Clear();
                 _closeHeldOccupants.Clear();
+                _passers.Clear();
                 return;
             }
 
@@ -554,7 +556,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            bool wasEmpty = _authorizedOccupants.Count == 0;
+            bool wasEmpty = _authorizedOccupants.Count == 0 && _passers.Count == 0;
             _authorizedOccupants.Clear();
             _proximityScratch.Clear();
 
@@ -612,7 +614,7 @@ namespace SS3D.Systems.Furniture
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(_notInProximity);
 
-            bool isEmpty = _authorizedOccupants.Count == 0;
+            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate) && _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
                 // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).
@@ -623,7 +625,7 @@ namespace SS3D.Systems.Furniture
 
                 // A click Close holds for whoever was in the doorway then; a newcomer still opens it,
                 // or keeps it open if the close is still waiting for the doorway to clear.
-                if (!_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
+                if (_passers.Count > 0 || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
                     if (!_isOpen.Value)
                     {

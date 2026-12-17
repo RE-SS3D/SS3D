@@ -187,7 +187,7 @@ namespace SS3D.Systems.Npc
                     continue;
                 }
 
-                bool awake = npc.IsDead || NpcPerception.AnyoneNear(npc.transform.position, SleepRange);
+                bool awake = npc.IsDead || npc.StaysAwake || NpcPerception.AnyoneNear(npc.transform.position, SleepRange);
                 if (!awake)
                 {
                     continue;

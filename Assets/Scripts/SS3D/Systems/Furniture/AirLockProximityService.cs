@@ -149,6 +149,25 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
+            // Bots open doors as they come to them, with anyone about or not (bots.md §2).
+            IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
+            for (int p = 0; p < passers.Count; p++)
+            {
+                if (!passers[p].Passing)
+                    continue;
+
+                CollectNearby(passers[p].Position, _nearbyScratch);
+                for (int i = 0; i < _nearbyScratch.Count; i++)
+                {
+                    AirLockOpener opener = _nearbyScratch[i];
+                    if (opener == null || !_visitedScratch.Add(opener))
+                        continue;
+
+                    opener.ServerUpdateProximityFromService(players);
+                    RefreshEmptyPassMembership(opener);
+                }
+            }
+
             if (_pendingEmptyPass.Count == 0)
                 return;
 

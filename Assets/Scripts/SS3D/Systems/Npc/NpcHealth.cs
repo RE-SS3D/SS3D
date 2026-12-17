@@ -98,7 +98,11 @@ namespace SS3D.Systems.Npc
             }
 
             float now = SubSystems.TryGet(out NpcSubSystem npcs) ? npcs.Now : Time.time;
-            _stun.ApplyHit(hit.StaminaDamage, hit.KnockdownSeconds, now);
+            if (Profile.Stuns)
+            {
+                _stun.ApplyHit(hit.StaminaDamage, hit.KnockdownSeconds, now);
+            }
+
             if (hit.Brute + hit.Burn > 0f)
             {
                 // Stamina alone doesn't put healing off (/tg/ regenerator ignores STAMINA).
@@ -155,9 +159,26 @@ namespace SS3D.Systems.Npc
             _band.Value = (byte)NpcHealthBands.For(_health, profile.MaxHealth);
         }
 
+        /// <summary>Server: mends up to <paramref name="amount"/> (a welder on a bot). False if dead or unhurt.</summary>
+        public bool ServerRepair(float amount)
+        {
+            if (!IsServerInitialized || IsDead || amount <= 0f || _health >= Profile.MaxHealth)
+            {
+                return false;
+            }
+
+            _health = Mathf.Min(Profile.MaxHealth, _health + amount);
+            _band.Value = (byte)NpcHealthBands.For(_health, Profile.MaxHealth);
+            return true;
+        }
+
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            sections.Add(new ExamineSection(NpcHealthBands.Describe(Band)));
+            // A mind says in its own words how damaged it is.
+            if (GetComponent<INpcMind>() == null)
+            {
+                sections.Add(new ExamineSection(NpcHealthBands.Describe(Band)));
+            }
         }
 
         private void HandleBandChanged(byte previous, byte next, bool asServer)

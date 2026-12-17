@@ -39,6 +39,9 @@ namespace SS3D.Systems.Npc
         public float MaxHealth = 40f;
         public float MaxStamina = 100f;
 
+        [Tooltip("Stamina damage and knockdowns stun it. Off for a machine (bots.md §2).")]
+        public bool Stuns = true;
+
         [Header("Movement (m/s, m)")]
         public float CruiseSpeed = 2.5f;
 

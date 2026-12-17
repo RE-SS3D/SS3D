@@ -51,6 +51,7 @@ namespace SS3D.Systems.ActionMessages
         public const string HitCreatureNamed = "action.hit_creature_named";
         public const string KickCreature = "action.kick_creature";
         public const string KickCreatureNamed = "action.kick_creature_named";
+        public const string BotLocked = "action.bot_locked";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -96,6 +97,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
+            { BotLocked, "The {0}'s controls are locked." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

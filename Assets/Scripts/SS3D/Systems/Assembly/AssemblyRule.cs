@@ -53,6 +53,9 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Consumes <see cref="AssemblyStepRule.HostConsumeCount"/> from an item stack (plus optional held input) and produces <see cref="AssemblyStepRule.ResultCount"/> of <see cref="AssemblyStepRule.ResultAssetName"/>.</summary>
         CraftStack = 11,
+
+        /// <summary>The host is used up and a thing that isn't an item stands where it was (<see cref="AssemblySpawns"/>).</summary>
+        BecomeThing = 12,
     }
 
     /// <summary>One required component on a circuit board's parts list.</summary>

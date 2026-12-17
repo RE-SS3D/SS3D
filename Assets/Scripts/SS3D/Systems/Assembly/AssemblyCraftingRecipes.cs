@@ -153,6 +153,35 @@ namespace SS3D.Systems.Assembly
                 Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
                 ResultAssetName = AssemblyNames.MakeshiftSpear,
             },
+
+            // The Cleanbot (bots.md §4, /tg/ construction.dm): a proximity sensor on an empty bucket, then a robot arm.
+            new AssemblyStepRule
+            {
+                GenericName = "AssemblyCleanbotSensor",
+                Verb = "Add proximity sensor",
+                FromNode = AssemblyNodes.Bucket,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.ProximitySensor,
+                Count = 1,
+                RequiresEmptyStorage = true,
+                Seconds = 2f,
+                Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
+                ResultAssetName = AssemblyNames.CleanbotAssembly,
+                Priority = 36,
+            },
+            new AssemblyStepRule
+            {
+                GenericName = "AssemblyCleanbotArm",
+                Verb = "Add robot arm",
+                FromNode = AssemblyNodes.CleanbotAssembly,
+                Requirement = AssemblyRequirementKind.Item,
+                ItemAssetName = AssemblyNames.RobotArm,
+                Count = 1,
+                Seconds = 2f,
+                Outcome = AssemblyOutcomeKind.BecomeThing,
+                ResultAssetName = AssemblyNames.Cleanbot,
+                Priority = 36,
+            },
         };
     }
 }
