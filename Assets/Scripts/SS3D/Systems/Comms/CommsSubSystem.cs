@@ -345,13 +345,13 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            BroadcastCommsMessage(player.Ckey, new CommsMessage
+            BroadcastCommsMessage(player.Ckey, AnnouncementSignature.Sign(new CommsMessage
             {
                 ChannelId = channel.name,
                 Sender = entity.Mind.DisplayName,
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
-            });
+            }, entity));
         }
 
         /// <summary>
@@ -378,7 +378,7 @@ namespace SS3D.Systems.Comms
             BroadcastCommsMessage(new CommsMessage
             {
                 ChannelId = channelId,
-                Sender = "Server",
+                Sender = AnnouncementSignature.StationSender,
                 Text = text,
                 Kind = CommsChannelKind.Announcement,
                 SoundId = soundId,

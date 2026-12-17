@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using SS3D.Systems.IdAccess;
+using SS3D.UI.Shell;
+using SS3D.UI.Shell.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -6,13 +9,44 @@ namespace SS3D.Systems.Comms.UI
 {
     /// <summary>
     /// Screen-space radio stack (middle-left) and all-station announcement banner (top-middle).
-    /// Radio cards: radio-tower icon + channel header left, sender right on the top row, body below.
+    /// Radio cards: radio-tower icon beside the channel over the sender's name, the line below; the channel's colour on
+    /// the card's edge, header and icon, and a lighter tone of it on the name. The banner stands apart: its title on an
+    /// amber band between chevrons, then the line and the signature (name, then job in its department's colour; none for
+    /// a station message) between two amber megaphone badges; a long line is set smaller. A card slides in from the left
+    /// and the banner drops from the top (<see cref="UiMotion"/>), its frame flashing three times as it lands, its
+    /// chevrons chasing toward the title and its megaphone squares glowing while it shows (<see cref="TickBanner"/>, the
+    /// looks in CommsFeed.uss); both fade out here. It never grows or sits under the OOC column on the right.
     /// </summary>
     public sealed class CommsFeedView
     {
         private const int MaxRadioCards = 6;
         private const float RadioFadeSeconds = 8f;
         private const float AnnounceFadeSeconds = 10f;
+
+        // How far toward white the sender's name is from the channel's colour.
+        private const float SenderLighten = 0.45f;
+
+        // The banner's lights, in ms from when it shows (the bible's motion.css): three flashes as it lands, a chevron
+        // chase stepping inward, and the megaphone squares' glow.
+        private const long BannerStepMs = 30;
+        private const long FlashStartMs = 300;
+        private const long FlashPeriodMs = 220;
+        private const int FlashCount = 3;
+        private const long ChaseStepMs = 150;
+        private const int ChevronsPerSide = 3;
+        private const long BeatHalfMs = 600;
+
+        // Past these many characters the line steps down a size, so even a full message stays a few lines.
+        private const int LongMessage = 70;
+        private const int LongerMessage = 140;
+
+        // The banner keeps this much room each side, so it stays clear of the OOC column (472 px at the right edge),
+        // between its narrowest and widest. On a screen too narrow for that (720p) it moves left of the column instead,
+        // no nearer the left edge than the radio cards.
+        private const float SideColumnReserve = 488f;
+        private const float BannerEdgeGap = 16f;
+        private const float BannerMinWidth = 640f;
+        private const float BannerMaxWidth = 1000f;
 
         private readonly StyleSheet _styleSheet;
         private readonly VectorImage _radioIcon;
@@ -23,7 +57,16 @@ namespace SS3D.Systems.Comms.UI
         private VisualElement _announceBanner;
         private Label _announceTitle;
         private Label _announceBody;
+        private VisualElement _announceFrom;
+        private Label _announceName;
+        private Label _announceDot;
+        private Label _announceJob;
         private float _announceExpiry;
+        private readonly List<VisualElement> _leftChevrons = new();
+        private readonly List<VisualElement> _rightChevrons = new();
+        private IVisualElementScheduledItem _announceLights;
+        private long _announceShownMs = -1;
+        private float _announceMaxWidth = BannerMaxWidth;
 
         private sealed class RadioCard
         {
@@ -61,16 +104,43 @@ namespace SS3D.Systems.Comms.UI
             _announceBanner.pickingMode = PickingMode.Ignore;
             _announceBanner.style.display = DisplayStyle.None;
 
-            _announceTitle = new Label();
+            VisualElement band = Part("comms-feed__announce-band");
+            _announceTitle = new Label { pickingMode = PickingMode.Ignore };
             _announceTitle.AddToClassList("comms-feed__announce-title");
-            _announceBanner.Add(_announceTitle);
+            band.Add(Chevrons("comms-feed__announce-chevrons--left", _leftChevrons));
+            band.Add(_announceTitle);
+            band.Add(Chevrons("comms-feed__announce-chevrons--right", _rightChevrons));
+            _announceBanner.Add(band);
 
-            _announceBody = new Label();
+            VisualElement main = Part("comms-feed__announce-main");
+            _announceBody = new Label { pickingMode = PickingMode.Ignore };
             _announceBody.AddToClassList("comms-feed__announce-body");
-            _announceBanner.Add(_announceBody);
+            main.Add(_announceBody);
+            _announceFrom = Part("comms-feed__announce-from");
+            _announceName = new Label { pickingMode = PickingMode.Ignore };
+            _announceName.AddToClassList("comms-feed__announce-name");
+            _announceDot = new Label("·") { pickingMode = PickingMode.Ignore };
+            _announceDot.AddToClassList("comms-feed__announce-dot");
+            _announceJob = new Label { pickingMode = PickingMode.Ignore };
+            _announceJob.AddToClassList("comms-feed__announce-job");
+            _announceFrom.Add(_announceName);
+            _announceFrom.Add(_announceDot);
+            _announceFrom.Add(_announceJob);
+            main.Add(_announceFrom);
+
+            VisualElement row = Part("comms-feed__announce-row");
+            row.Add(Badge("comms-feed__announce-badge--left"));
+            row.Add(main);
+            row.Add(Badge("comms-feed__announce-badge--right"));
+            _announceBanner.Add(row);
 
             _root.Add(_announceBanner);
-            layerRoot.Add(_root);
+
+            // Scaled as one surface (HudSettings Radio feed). The cards come and go, so nothing is moved for them, and they
+            // draw behind the rest of the HUD: the equipment grid and storage panels open over them (owner, 2026-12-16).
+            HudFrame feedFrame = HudFrame.Screen(layerRoot, HudElement.RadioFeed, HudPush.None);
+            feedFrame.Add(_root);
+            feedFrame.SendToBack();
         }
 
         public void Detach()
@@ -78,7 +148,11 @@ namespace SS3D.Systems.Comms.UI
             if (_announceBanner != null)
             {
                 _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
+                StopBannerLights();
             }
+
+            _leftChevrons.Clear();
+            _rightChevrons.Clear();
 
             _root?.RemoveFromHierarchy();
             _root = null;
@@ -86,6 +160,10 @@ namespace SS3D.Systems.Comms.UI
             _announceBanner = null;
             _announceTitle = null;
             _announceBody = null;
+            _announceFrom = null;
+            _announceName = null;
+            _announceDot = null;
+            _announceJob = null;
             _radioCards.Clear();
         }
 
@@ -98,22 +176,25 @@ namespace SS3D.Systems.Comms.UI
 
             RadioCard card = AcquireRadioCard();
             card.Header.text = header ?? string.Empty;
-            card.Sender.text = string.IsNullOrEmpty(sender) ? string.Empty : sender.ToUpperInvariant();
+            card.Sender.text = sender ?? string.Empty;
             card.Sender.style.display = string.IsNullOrEmpty(card.Sender.text)
                 ? DisplayStyle.None
                 : DisplayStyle.Flex;
             card.Body.text = body ?? string.Empty;
             card.Root.style.borderLeftColor = accent;
             card.Header.style.color = accent;
+            card.Sender.style.color = Color.Lerp(accent, Color.white, SenderLighten);
             if (card.Icon != null)
             {
                 card.Icon.style.unityBackgroundImageTintColor = accent;
             }
 
             card.Expiry = Time.time + RadioFadeSeconds;
-            card.Root.style.opacity = 1f;
+            // The entrance's class looks set the opacity; only the fade-out writes it (Tick).
+            card.Root.style.opacity = StyleKeyword.Null;
             card.Root.style.display = DisplayStyle.Flex;
             _radioStack.Add(card.Root);
+            UiMotion.Enter(card.Root);
 
             while (_radioCards.Count > MaxRadioCards)
             {
@@ -131,7 +212,12 @@ namespace SS3D.Systems.Comms.UI
             }
         }
 
-        public void ShowAnnouncement(string title, string body)
+        /// <summary>
+        /// Shows the banner. <paramref name="signer"/> and <paramref name="job"/> sign it (the job coloured by
+        /// <paramref name="department"/>); with no signer it is the station's own message and unsigned.
+        /// </summary>
+        public void ShowAnnouncement(string title, string body, string signer = null, string job = null,
+            Department department = Department.None)
         {
             if (_announceBanner == null)
             {
@@ -141,9 +227,26 @@ namespace SS3D.Systems.Comms.UI
             _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
             _announceTitle.text = title ?? "ALL-STATION";
             _announceBody.text = body ?? string.Empty;
+            bool signed = !string.IsNullOrEmpty(signer);
+            bool hasJob = !string.IsNullOrEmpty(job);
+            _announceFrom.style.display = signed ? DisplayStyle.Flex : DisplayStyle.None;
+            _announceName.text = signer ?? string.Empty;
+            _announceJob.text = job ?? string.Empty;
+            _announceDot.style.display = hasJob ? DisplayStyle.Flex : DisplayStyle.None;
+            _announceJob.style.display = hasJob ? DisplayStyle.Flex : DisplayStyle.None;
+            _announceJob.ClearClassList();
+            _announceJob.AddToClassList("comms-feed__announce-job");
+            if (department != Department.None)
+                _announceJob.AddToClassList("comms-feed__announce-job--" + department.ToString().ToLowerInvariant());
+            int length = _announceBody.text.Length;
+            _announceBanner.EnableInClassList("comms-feed__announce--long", length > LongMessage && length <= LongerMessage);
+            _announceBanner.EnableInClassList("comms-feed__announce--longer", length > LongerMessage);
             _announceExpiry = Time.time + AnnounceFadeSeconds;
-            _announceBanner.style.opacity = 1f;
+            _announceBanner.style.opacity = StyleKeyword.Null;
             _announceBanner.style.display = DisplayStyle.Flex;
+            UiMotion.Enter(_announceBanner);
+            StopBannerLights();
+            _announceLights = _announceBanner.schedule.Execute(TickBanner).Every(BannerStepMs);
             _announceBanner.RegisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
             CenterAnnounceBanner();
         }
@@ -167,7 +270,16 @@ namespace SS3D.Systems.Comms.UI
                 return;
             }
 
-            _announceBanner.style.left = (panelWidth - bannerWidth) * 0.5f;
+            float maxWidth = Mathf.Clamp(panelWidth - 2f * SideColumnReserve, BannerMinWidth, BannerMaxWidth);
+            if (!Mathf.Approximately(maxWidth, _announceMaxWidth))
+            {
+                _announceMaxWidth = maxWidth;
+                _announceBanner.style.maxWidth = maxWidth;
+            }
+
+            float centred = (panelWidth - bannerWidth) * 0.5f;
+            float clearOfColumn = panelWidth - SideColumnReserve - bannerWidth;
+            _announceBanner.style.left = Mathf.Max(BannerEdgeGap, Mathf.Min(centred, clearOfColumn));
         }
 
         public void Tick()
@@ -198,6 +310,7 @@ namespace SS3D.Systems.Comms.UI
                 {
                     _announceBanner.UnregisterCallback<GeometryChangedEvent>(OnAnnounceGeometryChanged);
                     _announceBanner.style.display = DisplayStyle.None;
+                    StopBannerLights();
                 }
                 else if (remaining < 1.5f)
                 {
@@ -233,15 +346,17 @@ namespace SS3D.Systems.Comms.UI
 
             headerCluster.Add(card.Icon);
 
-            card.Header = new Label();
+            // The channel over the sender's name.
+            VisualElement names = Part("comms-feed__radio-names");
+            card.Header = new Label { pickingMode = PickingMode.Ignore };
             card.Header.AddToClassList("comms-feed__radio-header");
-            headerCluster.Add(card.Header);
+            names.Add(card.Header);
+            card.Sender = new Label { pickingMode = PickingMode.Ignore };
+            card.Sender.AddToClassList("comms-feed__radio-sender");
+            names.Add(card.Sender);
+            headerCluster.Add(names);
 
             topRow.Add(headerCluster);
-
-            card.Sender = new Label();
-            card.Sender.AddToClassList("comms-feed__radio-sender");
-            topRow.Add(card.Sender);
 
             card.Root.Add(topRow);
 
@@ -251,6 +366,70 @@ namespace SS3D.Systems.Comms.UI
 
             _radioCards.Add(card);
             return card;
+        }
+
+        // Lights the banner for the time since it showed: the frame flashes three times as it lands, one chevron a side is
+        // lit, stepping inward with a dark beat after the inner one, and the megaphone squares glow every other beat.
+        private void TickBanner(TimerState timer)
+        {
+            if (_announceShownMs < 0)
+            {
+                _announceShownMs = timer.now;
+            }
+
+            long t = timer.now - _announceShownMs;
+            long flashT = t - FlashStartMs;
+            bool flash = flashT >= 0 && flashT < FlashPeriodMs * FlashCount && flashT % FlashPeriodMs < FlashPeriodMs / 2;
+            _announceBanner.EnableInClassList("comms-feed__announce--flash", flash);
+
+            int lit = (int)(t / ChaseStepMs % (ChevronsPerSide + 1));
+            for (int i = 0; i < _leftChevrons.Count; i++)
+            {
+                _leftChevrons[i].EnableInClassList("comms-feed__announce-chevron--lit", i == lit);
+                _rightChevrons[i].EnableInClassList("comms-feed__announce-chevron--lit", i == lit);
+            }
+
+            _announceBanner.EnableInClassList(UiMotion.PulseClass, t / BeatHalfMs % 2 == 1);
+        }
+
+        private void StopBannerLights()
+        {
+            _announceLights?.Pause();
+            _announceLights = null;
+            _announceShownMs = -1;
+            _announceBanner.RemoveFromClassList("comms-feed__announce--flash");
+            _announceBanner.RemoveFromClassList(UiMotion.PulseClass);
+        }
+
+        private static VisualElement Part(string className)
+        {
+            VisualElement part = new() { pickingMode = PickingMode.Ignore };
+            part.AddToClassList(className);
+            return part;
+        }
+
+        // Three chevrons pointing at the title, outermost first; the right set is mirrored in USS.
+        private static VisualElement Chevrons(string sideClass, List<VisualElement> chevrons)
+        {
+            VisualElement set = Part("comms-feed__announce-chevrons");
+            set.AddToClassList(sideClass);
+            for (int i = 0; i < ChevronsPerSide; i++)
+            {
+                VisualElement chevron = Part("comms-feed__announce-chevron");
+                chevrons.Add(chevron);
+                set.Add(chevron);
+            }
+
+            return set;
+        }
+
+        // A megaphone on an amber square; the right one is mirrored in USS.
+        private static VisualElement Badge(string sideClass)
+        {
+            VisualElement badge = Part("comms-feed__announce-badge");
+            badge.AddToClassList(sideClass);
+            badge.Add(Part("comms-feed__announce-badge-icon"));
+            return badge;
         }
 
         private void ReleaseOldestRadioCard()

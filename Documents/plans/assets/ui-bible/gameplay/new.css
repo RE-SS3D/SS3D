@@ -635,26 +635,33 @@
 .gp .gn.n-prompt__title { --gp-fs: 14px; }
 .gp .gn.n-prompt__words { color: var(--ui-text-dim); }
 
-/* The ability bar (main-hud.md §8a): bottom-centre; a ghost's at the strip's height, the living's 8 px over the strip
-   (the hands' top is 100 px from the bottom of the frame). The slot is the strip's well, line and corner. */
-.gp .gn.n-abar-dock { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; row-gap: 10px; }
-.gp .gn.n-abar-dock--living { bottom: 108px; }
+/* The ability bar (main-hud.md §8a): the top-left corner, 20 px in like the HUD's other edges, for the living and a ghost
+   (owner, 2026-12-16; it was bottom-centre). The slot is the strip's 64 px and corner with no line (owner, 2026-12-16). */
+.gp .gn.n-abar-dock { position: absolute; left: 20px; top: 20px; align-items: flex-start; row-gap: 10px; }
 .gp .gn.n-abar { flex-direction: row; column-gap: 5px; }
 .gp .gn.n-ability { position: relative; width: var(--ui-slot); height: var(--ui-slot); flex: 0 0 auto; }
 .gp .gn.n-ability__well {
     flex: 1 1 0; align-items: center; justify-content: center;
-    border: var(--ui-hairline) solid var(--ui-line-frame); border-radius: var(--ui-slot-radius); background-color: var(--ui-well);
-    transition-property: background-color, border-color; transition-duration: var(--ui-fast);
+    border-radius: var(--ui-slot-radius); background-color: var(--ui-hud-well);
+    transition-property: background-color; transition-duration: var(--ui-fast);
 }
-.gp .gn.n-ability:hover .n-ability__well { background-color: var(--ui-well-hover); border-color: var(--ui-line-frame-hover); }
-.gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { border-color: var(--ui-line-active); }
+.gp .gn.n-ability:hover .n-ability__well, .gp .gn.n-ability.is-hover .n-ability__well { background-color: var(--ui-hud-well-hover); }
+/* A panel ability open: a light fill and a white key. */
+.gp .gn.n-ability.is-on .n-ability__well, .gp .gn.n-ability.is-on:hover .n-ability__well { background-color: rgba(242, 242, 240, 0.18); }
 .gp .gn.n-ability__icon { width: 34px; height: 34px; color: var(--ui-cat-access); }
 .gp .gn.n-ability__key { position: absolute; left: 6px; top: 4px; }
 .gp .gn.n-ability__key .u-text { --gp-fs: 10px; color: var(--ui-text-dim); }
 .gp .gn.n-ability.is-on .n-ability__key .u-text { color: var(--ui-text); }
-/* The hover name, centred over the slot (a 200 px row so the chip can centre without a % translate). */
-.gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; bottom: 70px; flex-direction: row; justify-content: center; }
-.gp .gn.n-ability:hover .n-ability__tip { display: flex; }
+/* A switch: a dim glyph while off; green, the glyph and key dark on it, while on (owner, 2026-12-16: "make the
+   background green when on"); dimmed while the body can't work it. */
+.gp .gn.n-ability--switch .n-ability__icon { color: var(--ui-text-dim); }
+.gp .gn.n-ability--switch.is-on .n-ability__well, .gp .gn.n-ability--switch.is-on:hover .n-ability__well { background-color: var(--ui-ok); }
+.gp .gn.n-ability--switch.is-on .n-ability__icon, .gp .gn.n-ability--switch.is-on .n-ability__key .u-text { color: var(--ui-text-on-light); }
+.gp .gn.n-ability.is-locked { opacity: 0.45; }
+/* The hover name, centred under the slot (a 200 px row so the chip can centre without a % translate). */
+.gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; top: 70px; flex-direction: row; justify-content: center; }
+/* The name only while Shift (examine) is held, like the slots' names (owner, 2026-12-16). */
+.gp .gn.n-abar-dock.is-examine .n-ability:hover .n-ability__tip, .gp .gn.n-abar-dock.is-examine .n-ability.is-hover .n-ability__tip { display: flex; }
 .gp .gn.n-ability__tipchip { padding: 3px 8px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
 .gp .gn.n-ability__tipchip .u-text { --gp-fs: 10px; color: var(--ui-text); }
 
@@ -852,28 +859,41 @@
 .gp .gn.steel-button.is-armed .steel-button__control { background-color: var(--ui-danger) !important; color: #fff !important; animation: n-breathe 1s ease-in-out infinite; }
 .gp .gn.steel-button.is-armed .steel-button__control .gp-icon { color: #fff !important; }
 
-/* The OOC column. The panel hangs off the tab: docked, the tab's centre sits at half the screen's height (owner,
-   2026-12-14: up from 60 %, to clear the vitals; C#: PlayerSettings.DefaultOocColumnTabPosition) and the lines grow up
-   from it. Every outline is 2 px; open is a line (the tab's and the frame's), not a fill. */
-.gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: row; align-items: flex-end; column-gap: 6px; }
+/* The OOC column. The lines stack from the tab, above it (docked: its centre at half the screen's height, owner
+   2026-12-14, to clear the vitals; C#: PlayerSettings.DefaultOocColumnTabPosition), lined up with its outer side. Every
+   outline is 2 px. Open, the panel sits on the container plate 6 px off the tab and runs flush to the screen's edge
+   (owner, 2026-12-16: the tab stays its own button, a joined one showed a seam); C# sets those lines, corners and the gap
+   in OocColumnView.ApplyEdges, since they follow the tab. */
+.gp .gn.n-ooccol { position: absolute; right: 0; bottom: 119px; flex-direction: column; align-items: flex-end; row-gap: 6px; }
 .gp .gn.n-ooccol--float { right: auto; bottom: auto; left: 56px; top: 40px; }
-.gp .gn.n-ooccol--top { align-items: flex-start; }
-/* Sizes raised 2026-12-04 (owner: "gameplay chat is super small"): the words went from 11 to 15 px, the tag and name with
-   them, the tab and chips to match; a line may run 500 px wide, so a sentence takes one or two lines, not four. */
-.gp .gn.n-ooccol__body { align-items: flex-end; row-gap: 8px; max-width: 524px; padding: 0; border: 2px solid transparent; border-radius: 8px; }
-.gp .gn.n-ooccol--open .n-ooccol__body { padding: 8px; border-color: var(--ui-line-frame); }
-.gp .gn.n-ooccol__lines { align-items: flex-end; row-gap: 5px; }
-.gp .gn.n-ooccol__hint { flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; row-gap: 4px; margin-top: 2px; }
-.gp .gn.n-ooccol--left .n-ooccol__hint { justify-content: flex-start; }
-.gp .gn.n-ooccol__hint > .u-text, .gp .gn.n-oocdraft__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
+.gp .gn.n-ooccol--left { align-items: flex-start; }
+/* Sizes: raised 2026-12-04 (owner: "gameplay chat is super small"), down a step on 2026-12-16 for more lines in the
+   history: words 13 px, name 12, tag 11; the panel 472 px wide and a line up to 450 (10 % narrower, owner). */
+.gp .gn.n-ooccol__body { align-items: flex-end; row-gap: 8px; max-width: 472px; padding: 8px; border: 2px solid transparent;
+    border-right-width: 0; border-radius: 8px 0 0 8px; }
+.gp .gn.n-ooccol--open .n-ooccol__body { width: 472px; border-color: var(--ui-line-frame); background-color: var(--ui-hud-panel); }
+/* On the plate a line lifts a little instead of being a darker well. */
+.gp .gn.n-ooccol--open .n-ooc { background-color: rgba(255, 255, 255, 0.06); }
+.gp .gn.n-ooccol--float .n-ooccol__body { border-right-width: 2px; border-radius: 8px; }
+.gp .gn.n-ooccol__lines { align-items: flex-end; row-gap: 4px; }
 .gp .gn.n-ooccol--left .n-ooccol__body, .gp .gn.n-ooccol--left .n-ooccol__lines { align-items: flex-start; }
-/* The channel chips sit at the top of the open panel, the lines under them, the key hints last (owner, 2026-12-04), so the
-   order is the same docked and dragged to the top. */
-.gp .gn.n-ooccol__options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 4px; row-gap: 4px; }
+/* The open panel's top line (owner, 2026-12-16): the write key on the inner side, the channel chips on the outer side.
+   "Always show" is a setting only, and the Tab hint went, to fit. Its far edge carries a short bar to resize it. */
+.gp .gn.n-ooccol__top { align-self: stretch; flex-direction: row; justify-content: space-between; align-items: center; }
+.gp .gn.n-ooccol--left .n-ooccol__top { flex-direction: row-reverse; }
+.gp .gn.n-ooccol__hint { column-gap: 6px; align-items: center; }
+.gp .gn.n-ooccol__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
+.gp .gn.n-oocdraft__hint > .u-text { --gp-fs: 12px; color: var(--ui-text-dim); }
+.gp .gn.n-ooccol__options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 2px; row-gap: 2px; }
 .gp .gn.n-ooccol--left .n-ooccol__options { justify-content: flex-start; }
+.gp .gn.n-ooccol--open .n-ooccol__body::before { content: ''; position: absolute; top: 2px; left: calc(50% - 16px); width: 32px; height: 3px;
+    border-radius: 2px; background-color: var(--ui-line-frame); }
+.gp .gn.n-ooccol--open.n-ooccol--top .n-ooccol__body::before { top: auto; bottom: 2px; }
+.gp .gn.n-ooccol__body { position: relative; }
 
 /* The tab: the one piece always on screen. Docked, its outer side is the screen edge; floating, it's framed all round.
-   No key cap on it (owner, 2026-12-04: keep the UI small, say F5 once): the open panel's last line has the hotkeys. */
+   No key cap
+   on it (owner, 2026-12-04: keep the UI small, say F5 once): the open panel's top line has the key. */
 .gp .gn.n-ooctab { align-items: center; justify-content: center; row-gap: 3px; width: 40px; height: 56px; flex: 0 0 auto;
     border: 2px solid var(--ui-line-frame); border-right-width: 0; border-radius: 6px 0 0 6px; background-color: var(--ui-hud-well); }
 .gp .gn.n-ooctab .gp-icon { width: 17px; height: 17px; color: var(--ui-text-dim); }
@@ -883,22 +903,26 @@
 .gp .gn.n-ooctab--open .gp-icon, .gp .gn.n-ooctab--open .u-text { color: var(--ui-text); }
 
 /* Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn), dead chat the ghost's access blue. */
-.gp .gn.n-ooc--ooc { --tone: var(--ui-text); }
-.gp .gn.n-ooc--looc { --tone: var(--ui-info); }
-.gp .gn.n-ooc--admin, .gp .gn.n-ooc--help { --tone: var(--ui-warn); }
-.gp .gn.n-ooc--dead { --tone: var(--ui-cat-access); }
+.gp .gn.n-ooc--ooc { --tone: var(--ui-text); --name-tone: var(--ui-text); }
+.gp .gn.n-ooc--looc { --tone: var(--ui-info); --name-tone: rgb(162, 218, 255); }
+.gp .gn.n-ooc--admin, .gp .gn.n-ooc--help { --tone: var(--ui-warn); --name-tone: rgb(255, 218, 150); }
+.gp .gn.n-ooc--dead { --tone: var(--ui-cat-access); --name-tone: rgb(193, 203, 255); }
 .gp .gn.n-ooc--system { --tone: var(--ui-text-dim); }
 
-/* A line: the channel's colour on its outer edge, where every in-character surface puts its accent on the left or none. */
-.gp .gn.n-ooc { align-items: flex-start; column-gap: 10px; max-width: 500px; padding: 7px 11px; border-right: 3px solid var(--tone); border-radius: 7px;
+/* A line: the channel's colour on its outer edge, where every in-character surface puts its accent on the left or none.
+   The channel tag and who said it on one line, the words under them (owner, 2026-12-16). */
+.gp .gn.n-ooc { align-items: flex-start; column-gap: 8px; max-width: 450px; padding: 5px 10px; border-right: 3px solid var(--tone); border-radius: 7px;
     background-color: var(--ui-hud-well); animation: n-slide-in 260ms ease-out both; }
 .gp .gn.n-ooccol--left .n-ooc { border-right-width: 0; border-left: 3px solid var(--tone); animation-name: n-slide-in-left; }
-.gp .gn.n-ooc__tag { column-gap: 4px; width: 76px; flex: 0 0 auto; padding-top: 2px; }
-.gp .gn.n-ooc__tag .gp-icon { width: 15px; height: 15px; color: var(--tone); }
-.gp .gn.n-ooc__tag .u-text { --gp-fs: 12px; color: var(--tone); }
+.gp .gn.n-ooc__head { flex-direction: row; align-items: center; column-gap: 7px; }
+.gp .gn.n-ooc__tag { column-gap: 4px; flex: 0 0 auto; }
+.gp .gn.n-ooc__tag .gp-icon { width: 13px; height: 13px; color: var(--tone); }
+.gp .gn.n-ooc__tag .u-text { --gp-fs: 11px; color: var(--tone); }
 .gp .gn.n-ooc .n-col { flex: 0 1 auto; row-gap: 1px; }
-.gp .gn.n-ooc__who { --gp-fs: 13px; }
-.gp .gn.n-ooc__words { --gp-fs: 15px; line-height: 1.3; white-space: normal !important; }
+.gp .gn.n-ooc__who { --gp-fs: 12px; color: var(--name-tone, var(--ui-text)); }
+.gp .gn.n-ooc__words { --gp-fs: 13px; line-height: 1.3; white-space: normal !important; }
+.gp .gn.n-oocdraft .n-ooc__tag .gp-icon { width: 15px; height: 15px; }
+.gp .gn.n-oocdraft .n-ooc__tag .u-text { --gp-fs: 12px; }
 .gp .gn.n-ooc--system .n-ooc__words { color: var(--ui-text-dim); }
 .gp .gn.n-ooc--fading { opacity: 0.45; }
 .gp .gn.n-ooc__reply { column-gap: 5px; margin-top: 4px; }
@@ -909,12 +933,25 @@
 /* Dismissed, it keeps a frame in the history: the outline at rest, the channel's edge as any line. */
 .gp .gn.n-ooc--kept { border: 2px solid var(--ui-line-frame); border-right-color: var(--tone); }
 
-/* Filter chips: on in the channel's colour, off at half strength with the resting outline. */
-.gp .gn.n-oocchip { column-gap: 5px; padding: 3px 9px; border: 2px solid var(--tone); border-radius: 5px; background-color: var(--ui-hud-well); }
-.gp .gn.n-oocchip .gp-icon { width: 13px; height: 13px; color: var(--tone); }
-.gp .gn.n-oocchip .u-text { --gp-fs: 12px; color: var(--tone); }
-.gp .gn.n-oocchip.n-ooc--system { --tone: var(--ui-text); }
-.gp .gn.n-oocchip.is-off { opacity: 0.45; border-color: var(--ui-line-frame); }
+/* Filter chips: no outline (owner, 2026-12-16: more compact); a channel that shows has a wash of its colour behind it,
+   one filtered out has none. Icon and label stay in the channel's colour either way. */
+.gp .gn.n-oocchip { column-gap: 4px; padding: 3px 7px; border: 0; border-radius: 4px; background-color: var(--chip-fill); }
+.gp .gn.n-oocchip.n-ooc--ooc { --chip-fill: rgba(242, 242, 240, 0.16); }
+.gp .gn.n-oocchip.n-ooc--looc { --chip-fill: rgba(86, 178, 255, 0.24); }
+.gp .gn.n-oocchip.n-ooc--admin { --chip-fill: rgba(255, 188, 64, 0.24); }
+.gp .gn.n-oocchip.n-ooc--dead { --chip-fill: rgba(142, 160, 255, 0.24); }
+.gp .gn.n-oocchip .gp-icon { width: 12px; height: 12px; color: var(--tone); }
+.gp .gn.n-oocchip .u-text { --gp-fs: 11px; color: var(--tone); }
+.gp .gn.n-oocchip.is-off { background-color: transparent; }
+.gp .gn.n-oocchip.n-ooc--help { --chip-fill: rgba(255, 188, 64, 0.24); }
+
+/* The field at the open panel's foot (owner, 2026-12-16): its channel, washed like an on chip and opening a menu of the
+   channels the player can write in (Tab steps it too), then what to write. Enter sends, Escape lets go. */
+.gp .gn.n-ooccompose { align-self: stretch; flex-direction: row; align-items: center; column-gap: 6px; }
+.gp .gn.n-ooccompose__channel { padding: 4px 6px 4px 7px; flex: 0 0 auto; }
+.gp .gn.n-ooccompose__channel .gp-icon:last-child { width: 10px; height: 10px; rotate: 180deg; }
+.gp .gn.n-ooccompose__field { flex: 1 1 auto; padding: 4px 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.06); }
+.gp .gn.n-ooccompose__field > .u-text { --gp-fs: 13px; color: var(--ui-text-dim); }
 
 /* The compose box over your character, in the channel's tone. */
 .gp .gn.n-oocwrap { align-items: center; row-gap: 6px; }

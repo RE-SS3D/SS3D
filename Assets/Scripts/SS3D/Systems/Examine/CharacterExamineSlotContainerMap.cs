@@ -66,7 +66,8 @@ namespace SS3D.Systems.Examine
                     primary = ContainerType.Identification;
                     secondary = ContainerType.None;
                     return true;
-                case CharacterExamineSlot.Pocket:
+                case CharacterExamineSlot.PocketLeft:
+                case CharacterExamineSlot.PocketRight:
                     primary = ContainerType.Pocket;
                     secondary = ContainerType.None;
                     return true;
@@ -80,5 +81,11 @@ namespace SS3D.Systems.Examine
                     return false;
             }
         }
+
+        /// <summary>
+        /// Which container of the slot's type it shows: the two pockets are both <see cref="ContainerType.Pocket"/>, the
+        /// left one first on the body, so the right pocket is 1. Every other slot is the type's only container, 0.
+        /// </summary>
+        public static int ContainerIndex(CharacterExamineSlot slot) => slot == CharacterExamineSlot.PocketRight ? 1 : 0;
     }
 }
