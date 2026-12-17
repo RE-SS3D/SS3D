@@ -145,7 +145,7 @@ namespace SS3D.Systems.Bots
         }
 
         public bool HasMess(Vector2Int tile) =>
-            SubSystems.TryGet(out FloorLiquidSubSystem liquids) && liquids.ServerHasMess(_navigator.ToWorld(tile));
+            SubSystems.TryGet(out FloorLiquidSubSystem liquids) && FloorMessSearch.ServerHasMess(liquids, _navigator.ToWorld(tile));
 
         public bool InReach(Vector2Int from, Vector2Int tile)
         {
@@ -196,7 +196,8 @@ namespace SS3D.Systems.Bots
         {
             if (SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.ServerWipeClean(_navigator.ToWorld(tile));
+                // A mop with no water in it: the tile comes up, splatter and all, and no film is left.
+                liquids.ServerMop(_navigator.ToWorld(tile), 0f, null, 0f);
             }
         }
 

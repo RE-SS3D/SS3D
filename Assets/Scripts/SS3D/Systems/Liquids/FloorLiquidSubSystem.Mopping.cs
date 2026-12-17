@@ -48,21 +48,6 @@ namespace SS3D.Systems.Liquids
             return true;
         }
 
-        /// <summary>
-        /// Server: a cleaning bot takes the floor tile under <paramref name="point"/> clean and dry (bots.md §3): its liquid
-        /// soaks away to the structure as under a mop, and no film is left. False where there was nothing.
-        /// </summary>
-        public bool ServerWipeClean(Vector3 point)
-        {
-            if (!TryWipe(point, MatterAccount.Structure, out TileCoord tile, out float floorY, out _, out bool wasWet) || !wasWet)
-            {
-                return false;
-            }
-
-            ObserversMopped(tile.Grid, floorY);
-            return true;
-        }
-
         /// <summary>Client: liquid lies on the floor tile under <paramref name="point"/>: a pool, prints, drips or a wet film.</summary>
         public bool HasFloorLiquidAt(Vector3 point)
         {

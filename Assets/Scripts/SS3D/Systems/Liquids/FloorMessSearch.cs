@@ -6,18 +6,18 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>Where a cleaning bot finds its work (bots.md §3).</summary>
-    public sealed partial class FloorLiquidSubSystem
+    public static class FloorMessSearch
     {
         /// <summary>
         /// Server: true when the floor tile under <paramref name="point"/> has mess a cleaning bot takes (<see cref="FloorMess"/>),
         /// in its pool or in a mark on it, and is neither flooded nor burning.
         /// </summary>
-        public bool ServerHasMess(Vector3 point)
+        public static bool ServerHasMess(FloorLiquidSubSystem liquids, Vector3 point)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
             FloorLiquidKinds kinds = FloorLiquidKinds.Current;
-            if (!IsServerInitialized || catalog == null || kinds == null
-                || !TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
+            if (!liquids.IsServerInitialized || catalog == null || kinds == null
+                || !liquids.TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem))
             {
                 return false;
             }
@@ -30,7 +30,7 @@ namespace SS3D.Systems.Liquids
 
             IReadOnlyList<FloorLiquidTraits> traits = kinds.Traits;
             FloorLiquidMix mix = tiles.MixAt(tile);
-            if (!FloorMess.Any(traits, mix) && (_marks == null || !_marks.HasMess(tile.Grid)))
+            if (!FloorMess.Any(traits, mix) && (liquids.Marks == null || !liquids.Marks.HasMess(tile.Grid)))
             {
                 return false;
             }
