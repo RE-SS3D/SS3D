@@ -27,6 +27,8 @@ namespace SS3D.Systems.Furniture
         [SerializeField]
         private NetworkAnimator _networkAnimator;
 
+        private readonly DisposalDoors _doors = new();
+
         public GameObject GameObject => this != null ? gameObject : null;
 
         public SizeClass MaxSizeClass => _maxSizeClass;
@@ -61,7 +63,18 @@ namespace SS3D.Systems.Furniture
         /// </summary>
         public void PlayFlushAnimation()
         {
-            int state = TryGetComponent(out DisposalUnit unit) && unit.IsChute ? ChuteStateHash : FlushStateHash;
+            int state = FlushStateHash;
+            float from = 0f;
+            if (TryGetComponent(out DisposalUnit unit) && unit.IsChute)
+            {
+                if (!_doors.TryOpen(out from))
+                {
+                    return;
+                }
+
+                state = ChuteStateHash;
+            }
+
             if (_networkAnimator == null)
             {
                 _networkAnimator = GetComponent<NetworkAnimator>();
@@ -69,13 +82,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(state, 0, 0f);
+                _networkAnimator.Play(state, 0, from);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(state, 0, 0f);
+                animator.Play(state, 0, from);
             }
         }
     }

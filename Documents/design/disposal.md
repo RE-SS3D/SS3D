@@ -88,7 +88,7 @@ A load that goes round a loop eventually comes out where it is.
 
 ## 6. The outlet
 
-An outlet buzzes when a load arrives, then a moment later hisses and throws it out in front. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
+An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
 What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An outlet that faces out into space throws into space.
 

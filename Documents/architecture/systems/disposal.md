@@ -1,4 +1,4 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
+> Code paths: Assets/Scripts/SS3D/Systems/Furniture/Disposal/, Assets/Scripts/SS3D/Systems/Furniture/DisposalBin.cs, DisposalOutlet.cs, DisposalDoors.cs, Assets/Scripts/SS3D/Systems/Tile/Connections/Disposal*
 > Entry points: DisposalSubSystem, DisposalPipeAdjacencyConnector, DisposalPipeRouting, DisposalUnit, DisposalOutlet, Parcel
 > Status: partial
 > Verified: 77ddbf160 — 2026-12-16
@@ -16,6 +16,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - `Disposal/DisposalSubSystem.cs` — capsule tick, `ServerFlush` / `ServerLetOut`, the replicated ride list, rider struggle RPC
 - `Disposal/DisposalUnit.cs` — the unit: contents, riders, insert / eject / catch / dump, flush, replicated state; `DisposalUnitRules.cs` holds the pump, handle and timing numbers
 - `Furniture/DisposalOutlet.cs` — buzz, then throws arrivals out; multitool throw setting (`disposal.outlet`)
+- `Furniture/DisposalDoors.cs` — the outlet's and chute's doors: when to play `DisposalOutletOpen.anim` and from where. Its times mirror the clip's keys, which must keep the doors open past the outlet's throw
 - `Disposal/Parcel.cs`, `PackageWrapper.cs`, `DestinationTagger.cs`, `DisposalDestination.cs` — wrapping and tags; `WrappableBox.cs` marks the only storage the wrapper takes
 - `Disposal/DisposalRide.cs` (`DisposalStow : IBodyStow`) with `Entities/Humanoid/Body/StowRegistry.cs` — what being inside does to a body
 - `Disposal/DisposalStuffInteraction.cs`, `DisposalDropInInteraction.cs`, `DisposalMouth.cs` (thrown items), `TrashBag.cs`

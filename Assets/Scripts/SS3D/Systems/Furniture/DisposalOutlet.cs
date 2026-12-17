@@ -51,6 +51,7 @@ namespace SS3D.Systems.Furniture
         private NetworkAnimator _networkAnimator;
 
         private readonly List<Arrival> _arrivals = new();
+        private readonly DisposalDoors _doors = new();
         private float _buzzedAt = float.NegativeInfinity;
         private int _throwTiles = NearThrow;
 
@@ -196,6 +197,11 @@ namespace SS3D.Systems.Furniture
 
         private void PlayOpenAnimation()
         {
+            if (!_doors.TryOpen(out float from))
+            {
+                return;
+            }
+
             if (_networkAnimator == null)
             {
                 _networkAnimator = GetComponent<NetworkAnimator>();
@@ -203,13 +209,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(OpenStateHash, 0, 0f);
+                _networkAnimator.Play(OpenStateHash, 0, from);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(OpenStateHash, 0, 0f);
+                animator.Play(OpenStateHash, 0, from);
             }
         }
 
