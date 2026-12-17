@@ -5458,6 +5458,7 @@
                 'A slot is a 64 px well with no line (owner, 2026-12-16), the ability’s icon and its key in the corner. A switch (internals, magboots, a suit’s helmet) is green while on, a dim glyph while off and dimmed while the arms are out; a panel ability open is a light fill.',
                 'Keys are per slot (the first is J, the rest the digits from 2; 1 and 3 snap the camera, so the third has none; all rebindable) and do nothing while typing or in the map editor.',
                 'Slot order is fixed, by when the ability was granted; no dragging. What an ability opens sits under the bar.',
+                'A slot’s name shows under it only while Shift (examine) is held, as the slots’ names do.',
                 'The bar hides under a machine screen, the map editor and the Escape menu, as the rest of the HUD does.',
             ] },
 
@@ -6552,6 +6553,7 @@
             id: 'ability-bar', rev: '2026-12-16', reviewed: '2026-12-07', area: 'gameplay', surface: 'ability-bar', ported: '2026-12-16',
             title: 'The ability bar in the top-left corner, with the EVA switches on it',
             asked: 'yes lets move them there. lets also remove the border around the button. if the item is an item you activate make the bakground green when on.',
+            then: 'make the ability names show only while Shift is held',
             changed: [
                 ['Where', 'Bottom-centre: over the hands + gear strip for the living, at the strip’s height for a ghost', 'The top-left corner, 20 px in, for both: where /tg/ keeps its action buttons (owner, 2026-12-16)'],
                 ['EVA switches', 'Half-size chips on the equipment toggle’s row, off its right', 'Slots on the bar, each while its gear is worn, in the order it went on: internals, magboots, the suit’s helmet (main-hud.md §8a: an item’s switch goes on the bar)'],
@@ -6559,11 +6561,12 @@
                 ['Switch on', 'Green line, soft fill and glyph, glowing', 'A green slot, the glyph and key dark on it (owner, 2026-12-16: “make the bakground green when on”); off, a dim glyph'],
                 ['Panel open', 'The active hand’s white line', 'A light fill and a white key (the ghost’s jump, while its picker is open)'],
                 ['What it opens', 'Above the bar', 'Under the bar'],
-                ['Hover name', 'Over the slot', 'Under the slot'],
+                ['Hover name', 'Over the slot, on any hover', 'Under the slot, only while Shift is held, like the slots’ and the toggle’s names (owner, 2026-12-16)'],
                 ['Arms out', 'The chips at 45 %', 'The switches at 45 %, and a click does nothing'],
             ],
             shots: [
                 ['ability-bar', 'living', 'living: the EVA switches'],
+                ['ability-bar', 'living-shift', 'living: hover with Shift held'],
                 ['ability-bar', 'living-locked', 'living: arms out'],
                 ['ability-bar', 'ghost-active', 'ghost: the picker under the bar'],
             ],

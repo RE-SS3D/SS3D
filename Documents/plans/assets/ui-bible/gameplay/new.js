@@ -875,7 +875,8 @@
         const roots = [strip && shippedRoot('hands-strip', 'items'), respawn && shippedRoot('respawn', 'countdown'), root].filter(Boolean);
         return { id, label, crop: [x, y, w, h], world: 'world', img: null, note, roots };
     };
-    // One slot: the icon, its key, and the ability's name on hover (the strip's hover name), under it. `sw` makes it a
+    // One slot: the icon, its key, and the ability's name under it while pointed at with Shift held (the dock's
+    // is-examine; the strip's hover name, which shows only with Shift too: owner, 2026-12-16). `sw` makes it a
     // switch, green while `on`; `locked` dims it while the body can't work it (its arms are out).
     const abilitySlot = (icon, key, name, { on, hover, sw, locked } = {}) => col('n-ability' + (sw ? ' n-ability--switch' : '')
         + (on ? ' is-on' : '') + (locked ? ' is-locked' : '') + (hover ? ' is-hover' : ''),
@@ -891,8 +892,9 @@
         evaSwitch('evaInternals', 'J', 'Internals', internals, { hover, locked }),
         evaSwitch('evaMagboots', '', 'Magboots', magboots, { locked }),
         evaSwitch('evaHelmet', '', 'Helmet', helmet, { locked }));
-    // The dock: the bar, then whatever its active ability opens, under it.
+    // The dock: the bar, then whatever its active ability opens, under it. shiftDock is the same with Shift held.
     const dock = (...kids) => box('n-hud', col('n-abar-dock', ...kids));
+    const shiftDock = (...kids) => box('n-hud', col('n-abar-dock is-examine', ...kids));
 
     // The picker's rows: the admin list's player row (department edge, name, job, status glyph).
     const STATUS = {
@@ -950,7 +952,9 @@
         abilityState('living', 'living: EVA switches', abilityCrop(420, 140), dock(evaBar()),
             { note: 'The EVA gear’s switches, each on the bar while its gear is worn, as /tg/ gives the tank, the magboots and the suit their action buttons: internals on (green), magboots and the helmet off. A click or the slot’s key flips it; the old internals and magboots hotkeys still work.' }),
         abilityState('living-hover', 'living: hover', abilityCrop(420, 140), dock(evaBar({ hover: true })),
-            { note: 'Hovering names the switch and its state, under the slot.' }),
+            { note: 'Pointed at, the slot lights; no name, so the bar stays quiet in the corner.' }),
+        abilityState('living-shift', 'living: hover, Shift held', abilityCrop(420, 140), shiftDock(evaBar({ hover: true })),
+            { note: 'With Shift (examine) held, the slot pointed at names its switch and its state, under it: the same rule as the slots’ and the toggle’s names (owner, 2026-12-16).' }),
         abilityState('living-locked', 'living: arms out', abilityCrop(420, 140), dock(evaBar({ locked: true })),
             { note: 'While the body can’t work a switch (its arms are out) the switches dim and a click does nothing, as the old chips did.' }),
         abilityState('ghost', 'ghost: one slot', abilityCrop(420, 140), dock(abilityBar()),

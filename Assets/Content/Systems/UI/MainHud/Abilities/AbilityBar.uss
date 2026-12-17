@@ -110,7 +110,8 @@
     color: var(--ui-text-on-light);
 }
 
-/* The hover name, centred under the slot. */
+/* The name, centred under the slot pointed at, only while examine (Shift) is held, like the HUD slots' names (owner,
+   2026-12-16). AbilityBarView.ShowNames puts ability-dock--examine on the dock. */
 .ability-slot__tip {
     display: none;
     position: absolute;
@@ -121,7 +122,7 @@
     justify-content: center;
 }
 
-.ability-slot:hover .ability-slot__tip {
+.ability-dock--examine .ability-slot:hover .ability-slot__tip {
     display: flex;
 }
 

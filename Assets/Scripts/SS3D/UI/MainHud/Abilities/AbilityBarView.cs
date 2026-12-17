@@ -9,12 +9,15 @@ namespace SS3D.UI.MainHud.Abilities
     /// <summary>
     /// The ability bar (<c>main-hud.md</c> §8a; UI bible <c>ability-bar</c>): one row of slots in the top-left corner,
     /// where /tg/ keeps its action buttons (owner, 2026-12-16), each a well with no line, the ability's icon, its key in
-    /// the corner and its name on hover. A switch (<see cref="IAbilitySwitch"/>) is green while on. What an ability opens
-    /// sits in <see cref="Below"/>, under the bar.
+    /// the corner and its name under it while pointed at with Shift held (<see cref="ShowNames"/>). A switch
+    /// (<see cref="IAbilitySwitch"/>) is green while on. What an ability opens sits in <see cref="Below"/>, under the bar.
     /// </summary>
     public sealed class AbilityBarView
     {
         public const string DockClass = "ability-dock";
+
+        /// <summary>On the dock while examine (Shift) is held: the slot under the pointer shows its name.</summary>
+        public const string ExamineClass = "ability-dock--examine";
 
         private readonly List<IAbilitySource> _drawn = new();
         private HudFrame _frame;
@@ -79,6 +82,12 @@ namespace SS3D.UI.MainHud.Abilities
             if (_root != null)
                 _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
+
+        /// <summary>
+        /// Lets the slot under the pointer show its name, only while examine (Shift) is held, like the HUD slots' names
+        /// (owner, 2026-12-16; <c>MainHudView.ShowSlotNames</c>).
+        /// </summary>
+        public void ShowNames(bool show) => _root?.EnableInClassList(ExamineClass, show);
 
         /// <summary>
         /// Draws the slots from <paramref name="slots"/>: rebuilt when the abilities change, else only their state, so a

@@ -91,6 +91,18 @@ namespace EditorTests
             Assert.That(Slot().ClassListContains("ability-slot--locked"), Is.True);
         }
 
+        [Test]
+        public void NamesShowOnlyWhileShiftIsHeld()
+        {
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.False, "no names until Shift");
+
+            _view.ShowNames(true);
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.True);
+
+            _view.ShowNames(false);
+            Assert.That(_view.Root.ClassListContains(AbilityBarView.ExamineClass), Is.False);
+        }
+
         private VisualElement Slot() => _view.Root.Q(className: "ability-slot");
 
         private static string TipText(VisualElement slot) => slot.Q<Label>(className: "ability-slot__tipname").text;

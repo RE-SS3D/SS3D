@@ -3,6 +3,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Systems.Abilities;
 using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
 using SS3D.UI.Shell;
 using SS3D.UI.Shell.Catalog;
 using UnityEngine;
@@ -72,6 +73,7 @@ namespace SS3D.UI.MainHud.Abilities
                 Refresh();
             }
 
+            _view.ShowNames(SearchClickInput.IsModifierHeld(_input));
             _picker.Tick();
             if (_picker.IsShown && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !_picker.SearchFocused
                 && _picker.EscapeBlurFrame != Time.frameCount)

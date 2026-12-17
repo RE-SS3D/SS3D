@@ -637,7 +637,8 @@
 .gp .gn.n-ability.is-locked { opacity: 0.45; }
 /* The hover name, centred under the slot (a 200 px row so the chip can centre without a % translate). */
 .gp .gn.n-ability__tip { display: none; position: absolute; left: -68px; width: 200px; top: 70px; flex-direction: row; justify-content: center; }
-.gp .gn.n-ability:hover .n-ability__tip, .gp .gn.n-ability.is-hover .n-ability__tip { display: flex; }
+/* The name only while Shift (examine) is held, like the slots' names (owner, 2026-12-16). */
+.gp .gn.n-abar-dock.is-examine .n-ability:hover .n-ability__tip, .gp .gn.n-abar-dock.is-examine .n-ability.is-hover .n-ability__tip { display: flex; }
 .gp .gn.n-ability__tipchip { padding: 3px 8px; border: var(--ui-hairline) solid var(--ui-panel-edge); border-radius: var(--ui-cell-radius); background-color: var(--ui-float); }
 .gp .gn.n-ability__tipchip .u-text { --gp-fs: 10px; color: var(--ui-text); }
 
