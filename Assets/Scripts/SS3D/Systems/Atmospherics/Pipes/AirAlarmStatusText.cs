@@ -68,13 +68,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 "CO2 above 1%. Check the scrubbers."),
         };
 
-        public static AirAlarmStatus Describe(bool powered, bool hasSample, AirAlarmState state, AirAlarmIndicator indicator)
+        public static AirAlarmStatus Describe(bool powered, bool hasSample, AirAlarmState state, AirAlarmIndicator indicator, bool warns = true)
         {
             if (!powered)
                 return new AirAlarmStatus(AirAlarmSeverity.Danger, "NO POWER", "NO POWER", "Alarm unpowered. No readings.");
 
             if (!hasSample)
-                return new AirAlarmStatus(AirAlarmSeverity.Warning, "NO READING", "NO READING", "No room assigned to sample.");
+                return new AirAlarmStatus(AirAlarmSeverity.Warning, "NO READING", "NO READING", "No air to sample. Check its room and gas sensor.");
+
+            if (!warns)
+                return new AirAlarmStatus(AirAlarmSeverity.Normal, "READING ONLY", "WARNINGS OFF", "Shows its readings and never sounds.");
 
             if (indicator == AirAlarmIndicator.Repressurizing)
             {

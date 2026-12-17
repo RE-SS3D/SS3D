@@ -1,4 +1,6 @@
+using SS3D.Systems.Atmospherics.Pipes;
 using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
@@ -8,9 +10,14 @@ namespace SS3D.UI.MachineInterface.Components
     {
         public event Action CloseRequested;
 
-        public event Action<bool> PowerChanged;
+        /// <summary>A switch of the device, by its <see cref="MachineInterfaceControlIds.Atmos"/> id.</summary>
+        public event Action<byte, bool> SettingSwitched;
 
-        public event Action<float> TargetDeltaRequested;
+        /// <summary>Steps taken on one of the device's numbers.</summary>
+        public event Action<byte, float> SettingStepped;
+
+        /// <summary>A number typed into one of the device's numbers.</summary>
+        public event Action<byte, int> SettingEntered;
 
         public event Action<string, bool> FilterChanged;
 
@@ -22,7 +29,13 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly ToggleSwitch _powerToggle;
         private readonly VisualElement _ventControls;
         private readonly NumericStepper _targetStepper;
+        private readonly NumericStepper _lineStepper;
+        private readonly CompactFilterToggle _roomCheck;
+        private readonly CompactFilterToggle _lineCheck;
         private readonly VisualElement _scrubberControls;
+        private readonly NumericStepper _flowStepper;
+        private readonly CompactFilterToggle _siphonMode;
+        private readonly CompactFilterToggle _wideMode;
         private readonly CompactFilterToggle _o2Filter;
         private readonly CompactFilterToggle _n2Filter;
         private readonly CompactFilterToggle _co2Filter;
@@ -76,7 +89,7 @@ namespace SS3D.UI.MachineInterface.Components
             powerColumn.AddToClassList("air-alarm-device-detail__power-column");
 
             _powerToggle = new ToggleSwitch { OnLabel = "ON", OffLabel = "OFF" };
-            _powerToggle.ValueChanged += value => PowerChanged?.Invoke(value);
+            _powerToggle.ValueChanged += value => SettingSwitched?.Invoke(MachineInterfaceControlIds.Atmos.Power, value);
 
             Label powerCaption = new Label("Pwr");
             powerCaption.AddToClassList("air-alarm-device-detail__power-caption");
@@ -85,28 +98,25 @@ namespace SS3D.UI.MachineInterface.Components
             powerColumn.Add(_powerToggle);
             powerColumn.Add(powerCaption);
 
+            _roomCheck = CreateSwitch("Room", MachineInterfaceControlIds.Atmos.ChecksRoom);
+            _lineCheck = CreateSwitch("Pipe", MachineInterfaceControlIds.Atmos.ChecksLine);
+            _siphonMode = CreateSwitch("Siphon", MachineInterfaceControlIds.Atmos.Siphon);
+            _wideMode = CreateSwitch("Wide 3x3", MachineInterfaceControlIds.Atmos.Wide);
+
             _ventControls = new VisualElement();
             _ventControls.AddToClassList("air-alarm-device-detail__vent-controls");
 
-            Label ventHint = new Label("External pressure target");
-            ventHint.AddToClassList("air-alarm-device-detail__vent-hint");
-            ventHint.AddToClassList("font-body");
+            _targetStepper = CreateStepper(MachineInterfaceControlIds.Atmos.TargetPressure, typed: true);
+            _targetStepper.HintText = "Room target";
+            _lineStepper = CreateStepper(MachineInterfaceControlIds.Atmos.LineMinimum, typed: true);
+            _lineStepper.HintText = "Pipe minimum";
 
-            _targetStepper = new NumericStepper();
-            _targetStepper.DeltaRequested += delta => TargetDeltaRequested?.Invoke(delta);
-
-            _ventControls.Add(ventHint);
             _ventControls.Add(_targetStepper);
+            _ventControls.Add(_lineStepper);
+            _ventControls.Add(CreateRow("Checks pressure of", _roomCheck, _lineCheck));
 
             _scrubberControls = new VisualElement();
             _scrubberControls.AddToClassList("air-alarm-device-detail__scrubber-controls");
-
-            Label scrubberHint = new Label("Filtering for");
-            scrubberHint.AddToClassList("air-alarm-device-detail__scrubber-hint");
-            scrubberHint.AddToClassList("font-body");
-
-            VisualElement filterRow = new();
-            filterRow.AddToClassList("air-alarm-device-detail__filters");
 
             _o2Filter = CreateFilter("O2");
             _n2Filter = CreateFilter("N2");
@@ -118,13 +128,11 @@ namespace SS3D.UI.MachineInterface.Components
             WireFilter(_co2Filter, "CO2");
             WireFilter(_toxinsFilter, "Toxins");
 
-            filterRow.Add(_o2Filter);
-            filterRow.Add(_n2Filter);
-            filterRow.Add(_co2Filter);
-            filterRow.Add(_toxinsFilter);
+            _flowStepper = CreateStepper(MachineInterfaceControlIds.Atmos.FlowRate, typed: false);
 
-            _scrubberControls.Add(scrubberHint);
-            _scrubberControls.Add(filterRow);
+            _scrubberControls.Add(_flowStepper);
+            _scrubberControls.Add(CreateRow("Filters", _o2Filter, _n2Filter, _co2Filter, _toxinsFilter));
+            _scrubberControls.Add(CreateRow("Mode", _siphonMode, _wideMode));
 
             body.Add(powerColumn);
             body.Add(_ventControls);
@@ -172,11 +180,34 @@ namespace SS3D.UI.MachineInterface.Components
             set => _powerToggle.IsOn = value;
         }
 
-        [UxmlAttribute]
-        public string TargetText
+        /// <summary>A vent's two pressures; the one it doesn't check can't be set.</summary>
+        public void SetVent(int targetKpa, int lineMinimumKpa, bool checksRoom, bool checksLine)
         {
-            get => _targetStepper.ValueText;
-            set => _targetStepper.ValueText = value;
+            _targetStepper.ValueText = $"{targetKpa} kPa";
+            _targetStepper.Locked = _controlsLocked || !checksRoom;
+            _lineStepper.ValueText = $"{lineMinimumKpa} kPa";
+            _lineStepper.Locked = _controlsLocked || !checksLine;
+            _roomCheck.IsOn = checksRoom;
+            _lineCheck.IsOn = checksLine;
+        }
+
+        /// <summary>A scrubber's filters, speed and modes. A siphon takes every gas, so the filters have no say while it runs.</summary>
+        public void SetScrubber(IReadOnlyDictionary<string, bool> filters, int flowRate, bool siphons, bool wide)
+        {
+            _flowStepper.ValueText = $"{ScrubberController.GetRatedFlowMolesPerSecond(flowRate):0} mol/s";
+            _flowStepper.HintText = $"Flow rate {flowRate}/{AtmosPortConstants.ScrubberMaxFlowRate}";
+            _siphonMode.IsOn = siphons;
+            _wideMode.IsOn = wide;
+            SetFilter(_o2Filter, "O2");
+            SetFilter(_n2Filter, "N2");
+            SetFilter(_co2Filter, "CO2");
+            SetFilter(_toxinsFilter, "Toxins");
+
+            void SetFilter(CompactFilterToggle toggle, string key)
+            {
+                toggle.IsOn = filters != null && filters.TryGetValue(key, out bool on) && on;
+                toggle.Locked = _controlsLocked || siphons;
+            }
         }
 
         [UxmlAttribute]
@@ -188,28 +219,11 @@ namespace SS3D.UI.MachineInterface.Components
                 _controlsLocked = value;
                 EnableInClassList("air-alarm-device-detail--locked", value);
                 _powerToggle.Locked = value;
-                _targetStepper.Locked = value;
-                _o2Filter.Locked = value;
-                _n2Filter.Locked = value;
-                _co2Filter.Locked = value;
-                _toxinsFilter.Locked = value;
-            }
-        }
-
-        public void SetFilterState(string key, bool enabled)
-        {
-            CompactFilterToggle toggle = key switch
-            {
-                "O2" => _o2Filter,
-                "N2" => _n2Filter,
-                "CO2" => _co2Filter,
-                "Toxins" => _toxinsFilter,
-                _ => null,
-            };
-
-            if (toggle != null)
-            {
-                toggle.IsOn = enabled;
+                _flowStepper.Locked = value;
+                foreach (CompactFilterToggle toggle in new[] { _roomCheck, _lineCheck, _siphonMode, _wideMode })
+                {
+                    toggle.Locked = value;
+                }
             }
         }
 
@@ -220,11 +234,37 @@ namespace SS3D.UI.MachineInterface.Components
             DeviceTypeLabel = kind == AirAlarmDeviceKind.Vent ? "Vent unit" : "Scrubber unit";
         }
 
-        private static CompactFilterToggle CreateFilter(string label)
+        private static VisualElement CreateRow(string title, params VisualElement[] controls)
         {
-            CompactFilterToggle toggle = new() { FilterLabel = label };
-            toggle.style.marginRight = 14;
+            VisualElement row = new();
+            row.AddToClassList("air-alarm-device-detail__row");
+            Label label = new(title);
+            label.AddToClassList("air-alarm-device-detail__row-title");
+            label.AddToClassList("font-body");
+            row.Add(label);
+            foreach (VisualElement control in controls)
+            {
+                row.Add(control);
+            }
+
+            return row;
+        }
+
+        private static CompactFilterToggle CreateFilter(string label) => new() { FilterLabel = label };
+
+        private CompactFilterToggle CreateSwitch(string label, byte controlId)
+        {
+            CompactFilterToggle toggle = CreateFilter(label);
+            toggle.ValueChanged += value => SettingSwitched?.Invoke(controlId, value);
             return toggle;
+        }
+
+        private NumericStepper CreateStepper(byte controlId, bool typed)
+        {
+            NumericStepper stepper = new() { Typed = typed };
+            stepper.DeltaRequested += delta => SettingStepped?.Invoke(controlId, delta);
+            stepper.ValueEntered += value => SettingEntered?.Invoke(controlId, value);
+            return stepper;
         }
 
         private void WireFilter(CompactFilterToggle toggle, string key)

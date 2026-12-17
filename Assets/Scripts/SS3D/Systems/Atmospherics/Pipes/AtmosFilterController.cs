@@ -7,7 +7,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 {
     /// <summary>
     /// Splits a stream (design §6): selected gases leave by the side port, the rest carry straight
-    /// on. If either outlet is full it stops.
+    /// on. A full outlet holds back its own gases and lets the others through, as in /tg/; with both full it stops.
     /// </summary>
     public sealed class AtmosFilterController : AtmosThreeWayDeviceBase
     {
@@ -25,11 +25,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         public bool IsSelected(GasId gasId) => (_selectedGases & GasBit(gasId)) != 0UL;
 
         /// <summary>
-        /// Whether either outlet has reached <see cref="AtmosPortConstants.FilterOutletLimitKpa"/>.
+        /// Whether an outlet has reached <see cref="AtmosPortConstants.FilterOutletLimitKpa"/>.
         /// </summary>
-        public static bool IsStalled(float outletPressureKpa, float sidePressureKpa) =>
-            outletPressureKpa >= AtmosPortConstants.FilterOutletLimitKpa
-            || sidePressureKpa >= AtmosPortConstants.FilterOutletLimitKpa;
+        public static bool IsFull(float outletPressureKpa) => outletPressureKpa >= AtmosPortConstants.FilterOutletLimitKpa;
 
         /// <summary>
         /// Share of the inlet's mix to move this tick: the set flow rate, up to the rated moles.
@@ -95,7 +93,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             [SetupField("On")]
             public bool enabled = true;
 
-            [SetupField("Flow", Min = 0, Max = AtmosPortConstants.FilterMaxLitresPerSecond, Step = 5, Unit = "L/s")]
+            [SetupField("Flow", Min = 0, Max = AtmosPortConstants.FilterMaxLitresPerSecond, Step = AtmosPortConstants.FilterStepLitresPerSecond, Unit = "L/s")]
             public int flowLitresPerSecond = AtmosPortConstants.FilterDefaultLitresPerSecond;
 
             [SetupField("Takes O₂")]
@@ -138,16 +136,20 @@ namespace SS3D.Systems.Atmospherics.Pipes
             GasPipeNetworkRecord side,
             float deltaTime)
         {
-            LastStalled = IsStalled(
-                outlet.GetPressure(AtmosConstants.DefaultGasCount),
-                side.GetPressure(AtmosConstants.DefaultGasCount));
-
-            if (LastStalled)
-                return 0f;
-
+            bool outletFull = IsFull(outlet.GetPressure(AtmosConstants.DefaultGasCount));
+            bool sideFull = IsFull(side.GetPressure(AtmosConstants.DefaultGasCount));
             float fraction = ComputeFraction(inlet, _flowLitresPerSecond, deltaTime);
-            return registry.MoveGases(inlet, side, _selectedGases, fraction)
-                + registry.MoveGases(inlet, outlet, AllGases & ~_selectedGases, fraction);
+
+            float moved = 0f;
+            if (!sideFull)
+                moved += registry.MoveGases(inlet, side, _selectedGases, fraction);
+
+            if (!outletFull)
+                moved += registry.MoveGases(inlet, outlet, AllGases & ~_selectedGases, fraction);
+
+            // Stalled only when a full outlet is what stops it: the inlet has gas to give and none of it can leave.
+            LastStalled = (outletFull || sideFull) && fraction > 0f && moved <= 0f;
+            return moved;
         }
 
         protected override bool RunThreeWayTick(

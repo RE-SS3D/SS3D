@@ -126,6 +126,54 @@ namespace EditorTests.Supermatter
             Assert.Less(_rig.Model.IntegrityPercent, 90f, _rig.Describe());
         }
 
+        // Owner, 2026-12-17: an engine that ran hot could never be saved, because its vents shut at 200 kPa.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OverheatedChamber_Recovers_OnceVentsCheckTheirPipe(bool scrubbersWide)
+        {
+            OverheatThenRestoreCooling();
+            _rig.VentLineMinimumKpa = 150;
+            _rig.ScrubbersWide = scrubbersWide;
+
+            RunLogged(600f, rig => rig.Model.PastExplosionPoint);
+
+            Assert.Less(_rig.Model.Gas.Temperature, _rig.Model.TemperatureLimit, _rig.Describe());
+            Assert.Greater(_rig.Model.IntegrityPercent, 90f, _rig.Describe());
+        }
+
+        [Test]
+        public void OverheatedChamber_IsLost_WhileVentsWaitForTheRoomToDropTo200Kpa()
+        {
+            OverheatThenRestoreCooling();
+            _rig.VentRoomTargetKpa = 200;
+
+            RunLogged(1800f, rig => rig.Model.PastExplosionPoint);
+
+            Assert.IsTrue(_rig.Model.PastExplosionPoint, _rig.Describe());
+        }
+
+        /// <summary>Stops the loop until the chamber is at 500 kPa, then turns the emitters off and the cooling back on.</summary>
+        private void OverheatThenRestoreCooling()
+        {
+            _rig = BuildEngine();
+            _rig.EmitterHoldMeV = StandardPower;
+            _rig.Run(60f);
+            SetCooling(false);
+            _rig.Run(600f, rig => rig.ChamberPressure() >= 500f);
+            Assert.GreaterOrEqual(_rig.ChamberPressure(), 500f, _rig.Describe());
+
+            _rig.EmitterHoldMeV = 0f;
+            _rig.RealDevices = true;
+            SetCooling(true);
+        }
+
+        private void SetCooling(bool on)
+        {
+            _rig.PumpOn = on;
+            _rig.FilterOn = on;
+            _rig.FreezerOn = on;
+        }
+
         private SupermatterEngineRig BuildEngine(bool coolInSpace = true) =>
             new(_instantiated, HeatExchangeSegments, ChamberNitrogenPerCell, LoopNitrogen, coolInSpace);
 

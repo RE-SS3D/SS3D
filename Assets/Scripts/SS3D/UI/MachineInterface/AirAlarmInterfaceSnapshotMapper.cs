@@ -33,7 +33,7 @@ namespace SS3D.UI.MachineInterface
 
             // The templates carry preview text ("CO2 RISING"); live status comes from what actually tripped.
             AirAlarmStatus status = AirAlarmStatusText.Describe(
-                snapshot.PowerOk, snapshot.HasSample, (AirAlarmState)snapshot.AlarmState, (AirAlarmIndicator)snapshot.Indicator);
+                snapshot.PowerOk, snapshot.HasSample, (AirAlarmState)snapshot.AlarmState, (AirAlarmIndicator)snapshot.Indicator, snapshot.WarnsOnUnsafeAir);
             model.StatusBadgeText = status.Badge;
             model.StatusHeadline = status.Headline;
             model.AlarmSubline = status.Subline;
@@ -48,6 +48,8 @@ namespace SS3D.UI.MachineInterface
             }
 
             model.ActiveMode = (AirAlarmPresetMode)snapshot.ActiveMode;
+            model.WarnsOnUnsafeAir = snapshot.WarnsOnUnsafeAir;
+            model.ReadsSensor = snapshot.ReadsSensor;
             model.SelectedDeviceId = string.IsNullOrEmpty(snapshot.SelectedDeviceId)
                 ? null
                 : snapshot.SelectedDeviceId;
@@ -74,6 +76,21 @@ namespace SS3D.UI.MachineInterface
             float temperatureC = snapshot.TemperatureKelvin - 273.15f;
             model.TemperatureText = $"{temperatureC:0.0}°C";
             model.TemperatureTone = DeriveTemperatureTone(snapshot.TemperatureKelvin);
+
+            if (!snapshot.WarnsOnUnsafeAir)
+            {
+                // Nothing is out of limits where none are kept.
+                model.PressureTone = StatusTone.Success;
+                model.TemperatureTone = StatusTone.Success;
+                model.GasReadouts = new List<AirAlarmGasReadout>
+                {
+                    CreateGasReadout("O2", snapshot.OxygenFraction),
+                    CreateGasReadout("N2", snapshot.NitrogenFraction),
+                    CreateGasReadout("CO2", snapshot.CarbonDioxideFraction),
+                    CreateGasReadout("Plasma", snapshot.PlasmaFraction),
+                };
+                return;
+            }
 
             model.GasReadouts = new List<AirAlarmGasReadout>
             {

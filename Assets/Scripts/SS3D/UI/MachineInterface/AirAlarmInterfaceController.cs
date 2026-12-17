@@ -107,26 +107,9 @@ namespace SS3D.UI.MachineInterface
                 return true;
             }
 
-            if (controlId == MachineInterfaceControlIds.Atmos.DeviceFilter)
-            {
-                if (!AccessGranted || !int.TryParse(_selectedDeviceId, out int objectId))
-                {
-                    return false;
-                }
-
-                if (_airAlarm == null)
-                {
-                    _airAlarm = GetComponent<AirAlarmController>();
-                }
-
-                _airAlarm?.ServerToggleScrubberFilter(objectId, value);
-                RefreshAllViewers();
-                return true;
-            }
-
             AirAlarmInterfaceViewModel scratch = BuildScratchModel();
             AirAlarmInterfaceInteractionLogic.ApplyAction(scratch, controlId, value);
-            _selectedDeviceId = scratch.SelectedDeviceId;
+            ApplyScratchModel(scratch);
             RefreshAllViewers();
             return true;
         }
@@ -160,6 +143,7 @@ namespace SS3D.UI.MachineInterface
             model.AccessScanning = AccessScanning;
             model.AccessDenied = AccessDenied;
             model.ActiveMode = _airAlarm != null ? _airAlarm.ActiveMode : AirAlarmPresetMode.Filtering;
+            model.WarnsOnUnsafeAir = _airAlarm == null || _airAlarm.WarnsOnUnsafeAir;
             model.SelectedDeviceId = _selectedDeviceId;
             PopulateConnectedDevices(model.ConnectedDevices);
             return model;
@@ -173,29 +157,37 @@ namespace SS3D.UI.MachineInterface
             }
 
             _selectedDeviceId = model.SelectedDeviceId;
-
-            AirAlarmConnectedDevice selected = GetSelectedDevice(model);
-            if (selected == null || !int.TryParse(selected.Id, out int objectId))
+            if (!AccessGranted || _airAlarm == null)
             {
                 return;
             }
 
-            _airAlarm?.ServerSetPortEnabled(objectId, selected.Powered);
-
-            if (selected.Kind == AirAlarmConnectedDeviceKind.Vent)
+            _airAlarm.ServerSetWarnsOnUnsafeAir(model.WarnsOnUnsafeAir);
+            AirAlarmConnectedDevice selected = AirAlarmInterfaceInteractionLogic.GetSelectedDevice(model);
+            if (selected == null
+                || !int.TryParse(selected.Id, out int objectId)
+                || !_airAlarm.ServerTryGetAreaPort(objectId, out AtmosPortControllerBase port))
             {
-                _airAlarm?.ServerSetVentTargetPressure(objectId, selected.TargetKpa);
+                return;
             }
-            else if (selected.Kind == AirAlarmConnectedDeviceKind.Scrubber
-                && AtmosAreaDeviceQuery.TryResolvePort(objectId, out AtmosPortControllerBase controller, out _)
-                && controller is ScrubberController scrubber
-                && selected.Filters != null)
+
+            port.ServerSetEnabled(selected.Powered);
+            if (port is VentController vent)
+            {
+                vent.ServerSetTargetPressureKpa(Mathf.RoundToInt(selected.TargetKpa));
+                vent.ServerSetLineMinimumKpa(selected.LineMinimumKpa);
+                vent.ServerSetChecks(selected.ChecksRoom, selected.ChecksLine);
+            }
+            else if (port is ScrubberController scrubber)
             {
                 scrubber.ServerSetFilters(
                     selected.Filters.TryGetValue("O2", out bool o2) && o2,
                     selected.Filters.TryGetValue("N2", out bool n2) && n2,
                     selected.Filters.TryGetValue("CO2", out bool co2) && co2,
                     selected.Filters.TryGetValue("Toxins", out bool toxins) && toxins);
+                scrubber.ServerSetSiphons(selected.Siphons);
+                scrubber.ServerSetWide(selected.Wide);
+                scrubber.ServerSetFlowRate(selected.FlowRate);
             }
         }
 
@@ -231,7 +223,8 @@ namespace SS3D.UI.MachineInterface
 
             AirAlarmIndicator indicator = _airAlarm != null ? _airAlarm.Indicator : AirAlarmIndicator.Off;
             bool hasSample = _airAlarm != null && _airAlarm.HasSample;
-            AirAlarmScenario scenario = (AirAlarmScenario)AirAlarmStatusText.Describe(powerOk, hasSample, alarmState, indicator).Severity;
+            bool warns = _airAlarm == null || _airAlarm.WarnsOnUnsafeAir;
+            AirAlarmScenario scenario = (AirAlarmScenario)AirAlarmStatusText.Describe(powerOk, hasSample, alarmState, indicator, warns).Severity;
 
             List<AirAlarmDeviceSnapshot> connectedDevices = new();
             PopulateConnectedDevicesFromWorld(connectedDevices);
@@ -261,6 +254,8 @@ namespace SS3D.UI.MachineInterface
                 TemperatureKelvin = _airAlarm != null ? _airAlarm.SampleTemperatureKelvin : 0f,
                 HasSample = hasSample,
                 ActiveMode = (byte)(_airAlarm != null ? _airAlarm.ActiveMode : AirAlarmPresetMode.Filtering),
+                WarnsOnUnsafeAir = warns,
+                ReadsSensor = _airAlarm != null && _airAlarm.ReadsSensor,
                 SelectedDeviceId = _selectedDeviceId ?? string.Empty,
                 ConnectedDevices = connectedDevices,
             };
@@ -280,24 +275,6 @@ namespace SS3D.UI.MachineInterface
                 target.Add(AirAlarmInterfaceSnapshotSerializer.ToDeviceSnapshot(
                     AirAlarmAreaDeviceMapper.ToConnectedDevice(record)));
             }
-        }
-
-        private static AirAlarmConnectedDevice GetSelectedDevice(AirAlarmInterfaceViewModel model)
-        {
-            if (string.IsNullOrEmpty(model.SelectedDeviceId))
-            {
-                return null;
-            }
-
-            foreach (AirAlarmConnectedDevice device in model.ConnectedDevices)
-            {
-                if (device.Id == model.SelectedDeviceId)
-                {
-                    return device;
-                }
-            }
-
-            return null;
         }
     }
 }

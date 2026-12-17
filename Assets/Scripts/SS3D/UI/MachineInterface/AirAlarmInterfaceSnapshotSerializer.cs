@@ -31,6 +31,8 @@ namespace SS3D.UI.MachineInterface
             writer.WriteSingle(snapshot.TemperatureKelvin);
             writer.WriteBoolean(snapshot.HasSample);
             writer.WriteUInt8Unpacked(snapshot.ActiveMode);
+            writer.WriteBoolean(snapshot.WarnsOnUnsafeAir);
+            writer.WriteBoolean(snapshot.ReadsSensor);
             writer.WriteString(snapshot.SelectedDeviceId ?? string.Empty);
             writer.WriteUInt16((ushort)devices.Count);
 
@@ -66,6 +68,8 @@ namespace SS3D.UI.MachineInterface
                 TemperatureKelvin = reader.ReadSingle(),
                 HasSample = reader.ReadBoolean(),
                 ActiveMode = reader.ReadUInt8Unpacked(),
+                WarnsOnUnsafeAir = reader.ReadBoolean(),
+                ReadsSensor = reader.ReadBoolean(),
                 SelectedDeviceId = reader.ReadStringAllocated(),
             };
 
@@ -92,6 +96,12 @@ namespace SS3D.UI.MachineInterface
                 TargetKpa = device.TargetKpa,
                 RoomKpa = device.RoomKpa,
                 LineKpa = device.LineKpa,
+                ChecksRoom = device.ChecksRoom,
+                ChecksLine = device.ChecksLine,
+                LineMinimumKpa = device.LineMinimumKpa,
+                Siphons = device.Siphons,
+                Wide = device.Wide,
+                FlowRate = device.FlowRate,
                 FilterO2 = device.Filters.TryGetValue("O2", out bool o2) && o2,
                 FilterN2 = device.Filters.TryGetValue("N2", out bool n2) && n2,
                 FilterCo2 = device.Filters.TryGetValue("CO2", out bool co2) && co2,
@@ -110,6 +120,12 @@ namespace SS3D.UI.MachineInterface
                 TargetKpa = snapshot.TargetKpa,
                 RoomKpa = snapshot.RoomKpa,
                 LineKpa = snapshot.LineKpa,
+                ChecksRoom = snapshot.ChecksRoom,
+                ChecksLine = snapshot.ChecksLine,
+                LineMinimumKpa = snapshot.LineMinimumKpa,
+                Siphons = snapshot.Siphons,
+                Wide = snapshot.Wide,
+                FlowRate = snapshot.FlowRate,
                 Filters = new Dictionary<string, bool>
                 {
                     ["O2"] = snapshot.FilterO2,
@@ -133,6 +149,12 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(device.FilterN2);
             writer.WriteBoolean(device.FilterCo2);
             writer.WriteBoolean(device.FilterToxins);
+            writer.WriteBoolean(device.ChecksRoom);
+            writer.WriteBoolean(device.ChecksLine);
+            writer.WriteInt32(device.LineMinimumKpa);
+            writer.WriteBoolean(device.Siphons);
+            writer.WriteBoolean(device.Wide);
+            writer.WriteInt32(device.FlowRate);
         }
 
         private static AirAlarmDeviceSnapshot ReadDevice(Reader reader)
@@ -150,6 +172,12 @@ namespace SS3D.UI.MachineInterface
                 FilterN2 = reader.ReadBoolean(),
                 FilterCo2 = reader.ReadBoolean(),
                 FilterToxins = reader.ReadBoolean(),
+                ChecksRoom = reader.ReadBoolean(),
+                ChecksLine = reader.ReadBoolean(),
+                LineMinimumKpa = reader.ReadInt32(),
+                Siphons = reader.ReadBoolean(),
+                Wide = reader.ReadBoolean(),
+                FlowRate = reader.ReadInt32(),
             };
         }
     }
