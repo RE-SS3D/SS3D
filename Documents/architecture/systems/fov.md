@@ -1,7 +1,7 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs
-> Entry points: VisionSubSystem, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe
+> Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Systems/Tile/PlacedObjects/ClientSightTiles.cs, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs
+> Entry points: VisionSubSystem, VisionRooms, ClientSightTiles, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe
 > Status: partial
-> Verified: e1aee56e4 - 2026-12-15
+> Verified: 4cbf796dc - 2026-12-17
 
 # Field of view
 
@@ -19,21 +19,25 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Rooms
 
-**Trial, on by default** (`VisionSubSystem.Mode`, console `fovmode tiles|rooms|sight`, not saved). Sight from the tiles instead of the occluder boxes. The bullets above describe `fovmode sight`. [fov.md](../../design/fov.md) still describes sight by those rays; it changes if the trial stays.
+**The default** (`VisionSubSystem.Mode`, console `fovmode tiles|rooms|sight`, not saved). Sight from the tiles instead of the occluder boxes; [fov.md](../../design/fov.md) describes this view. The bullets above describe `fovmode sight`, the older cast, kept for comparison.
 
 - **`tiles`** (the default) lights what the eye has a line to; everything else is black. `fovshade 0..1` (default 0) dims the unseen part of your own room instead, still with no people, items or wall mounts in it.
 - **`rooms`** lights the whole room you stand in and every room open to it, and what is straight across a window.
-- **What blocks** comes from `ClientSightTiles`, the walls and doors spawned on the client: walls and shut doors are solid; windows, glass doors and bare girders are panes; an open door is a doorway.
+- **What blocks** comes from `ClientSightTiles`, the walls and doors spawned on the client: walls and shut solid doors and firelocks are solid; windows, shut glass doors and bare girders are panes; an open airlock is a doorway; an open firelock is nothing.
 - **Line of sight** (`VisionTileSight`): symmetric shadowcasting over the tiles from all the floor you could walk to within `fovwide` tiles of yours (default 2; 0 is your tile alone). Sight can still slip between two walls that only touch at their corners. It changes only when you step to another tile or a tile changes, and is only worked out then.
-- **Doors and windows** (`fovdoor`, tiles, default 5). Looking through one in a line swept a wedge across the next room on every step, so sight stops at them instead, and the whole room behind each one in sight and within range shows, out to ten tiles from it; beyond range, nothing behind it. A shown one stays for 1.5 tiles more, so pacing at the edge of range doesn't flicker. `fovdoor 0` looks through them in a line.
+- **Open doors** (`fovdoor`, tiles, default 6). Looking through one in a line swept a wedge across the next room on every step, so sight stops at them instead, and the whole room behind each one in sight and within range shows, out to ten tiles from it; beyond range, nothing behind it. A shown one stays for 3 tiles more, so pacing at the edge of range doesn't flicker. `fovdoor 0` looks through them in a line.
+- **Glass** (windows, glass doors, bare girders) is looked through in a line at any distance, and shows no room whole.
 - **Room** (`VisionRooms`): floor spreads from your tile by its four sides, and the walls around it show, corners included. In `rooms` a window is looked through straight across, once (without that limit, space would show every room on the hull that has a window); in `tiles` the room stops at glass. A wall is cut down the middle: each side shows with the floor it faces, so you don't see the far side.
-- **Draw** (`VisionHistory`, `VisionHistory.shader`). `VisionField` writes in sight and in your room, four texels a tile, when a tile's state changes. Every frame one pass over the ground around the player averages that over a disc and cuts it at half, at eight texels a tile, so straight edges stay put and corners come out round (`fovround`, radius in tiles, default 0.45; 0 is square), and moves the last frame's picture toward it: a change fades in 0.15 s where it is (`fovfade`, seconds), and no edge travels across the floor. The mask pass samples the result. People and items are still shown or hidden at once.
+- **Draw** (`VisionHistory`, `VisionHistory.shader`). `VisionField` writes in sight and in your room, four texels a tile, when a tile's state changes. Every frame one pass over the ground around the player averages that over a disc and cuts it at half, at eight texels a tile, so straight edges stay put and corners come out round (`fovround`, radius in tiles, default 0.45; 0 is square), and moves the last frame's picture toward it: what comes into sight lights in 0.2 s and what goes fades in 0.35 s where it is (`fovfade show hide`, seconds), and no edge travels across the floor. The mask pass samples the result. People, items and wall mounts appear at once and stay until the floor has faded.
 - **Gameplay.** `IsVisible` answers from the tiles in both, without the rounding or the fade. A body shows when its middle is in sight.
 - **Eye in a wall tile.** Hugging a wall puts the body inside its tile; sight and the room start from the floor on that side.
 
 ## Start here
 
 - `Systems/Vision/VisionSubSystem.cs` — state, cast scheduling, globals, `IsVisible`, `IsShown`, `IsWithinDepths`, `IsPartOfSeenWall`, `HitTile`
+- `Systems/Tile/PlacedObjects/ClientSightTiles.cs` — what each wall and door does to sight, for the tile view
+- `Systems/Vision/VisionRooms.cs`, `VisionTileSight.cs` — what is in sight: shadowcasting, rooms behind open doors, walls cut down the middle
+- `Systems/Vision/VisionField.cs`, `VisionHistory.cs`, `Content/Resources/Vision/VisionHistory.shader` — the tile view's picture: rounding and fades
 - `Systems/Vision/VisionCastJobs.cs` — `VisionRayCommandsJob`, `VisionHitsJob`
 - `Systems/Vision/VisionEntityCuller.cs` — whole-or-nothing culling and the rendering-layer stamp
 - `Systems/Vision/VisionLineOfSight.cs` — `HasSight`
@@ -72,7 +76,7 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Tests
 
-- EditMode `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
+- EditMode `VisionRoomsTests` — the tile view: rooms, lines of sight, doors, glass, firelocks, the half wall; `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
 - PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb.
 - `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings, into `artifacts/ui/vision-shots-<UTC>/`.
 
