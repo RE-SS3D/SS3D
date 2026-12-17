@@ -71,10 +71,11 @@ Only something wrapped carries a destination, as in /tg/: a parcel, or a wrapped
 
 - **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel drawn to the size and shape of what's in it, so a rod makes a long thin one. Its weight and what it fits in follow the item's size class, as /tg/'s do. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
 - **Crates, lockers and canisters.** Three sheets wrap a shut one that isn't bolted down, or a gas canister that isn't fastened to a port, into a large parcel. It stays where it stands and can still be dragged and shoved, with what it held and its lock inside; nothing else can be done with it until the paper comes off. An empty hand tears it off. Only a delivery chute takes one into the pipes, and only the outlet or the pipe's end lets it out, sliding the way it comes.
-- **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
+- **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. A tagged parcel shows a barcode label on its side. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
 - **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
 - **A note.** One flat sheet of paper used on a parcel is stuck on top of it, and the sheet shows there; a parcel takes one. Examine says there is a note, and it can be read where it is. It can't be taken off: it comes away when the parcel is unwrapped.
-- **Unwrapping.** Use the parcel in hand; the paper rips off.
+- **Unwrapping.** Use the parcel in hand; after a second and a half the paper rips off, leaving wrapping shreds at your feet, which a wet mop takes up (`cleaning.md` §3). A wrapped crate, locker or canister torn open leaves them too.
+- **Box cutter.** It opens a parcel, held or lying, or a wrapped crate, locker or canister, in half a second: no shreds, one sheet of wrapper saved, and a parcel's contents drop at your feet, as /tg/'s. Until it has a model of its own it is a copy of the kitchen knife; /tg/'s has to be slid open first, which waits for that model.
 
 **One flush is one load with one destination**, as in /tg/: the last parcel put in decides for everything, and an untagged one leaves the load untagged. A load with a person in it follows no tag. To send parcels to different places, flush them one at a time, or feed a delivery chute one every couple of seconds; what goes in within a second and a half of the first leaves with it.
 
@@ -174,6 +175,8 @@ No new permanent chrome.
 - Exact pipe throughput values (a balancing pass, not a design decision). Travel speed is /tg/'s, about twenty tiles a second.
 - Congestion at a junction under heavy simultaneous traffic — loads pass each other
 - A parcel model for each kind of crate and locker: the largest parcel's, stretched over it, stands in
+- Gift wrap: /tg/'s festive paper round a parcel
+- The box cutter's own model and sliding blade
 - The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
 - Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
 - Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here
