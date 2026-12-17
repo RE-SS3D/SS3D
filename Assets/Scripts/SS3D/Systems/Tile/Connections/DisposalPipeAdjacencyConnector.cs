@@ -34,6 +34,12 @@ namespace SS3D.Systems.Tile.Connections
         IEditableSetup, IExamineContentProvider, IExamineDescriptionProvider,
         IStructuralBreak
     {
+        /// <summary>
+        /// The height a piece wearing the bend up into a machine is drawn at, so it runs from the other pipes' level up to
+        /// the floor: that mesh's origin is this far under the floor in the model, where every other piece's is on it.
+        /// </summary>
+        public const float VerticalMeshHeight = -0.67f;
+
         /// <summary>/tg/ <c>use_tool(src, user, 30)</c> to slice a pipe.</summary>
         private const float SliceSeconds = 3f;
 
@@ -621,7 +627,7 @@ namespace SS3D.Systems.Tile.Connections
 
             if (info.Item3 == AdjacencyShape.Vertical)
             {
-                transform.position = new Vector3(pos.x, -0.67f, pos.z);
+                transform.position = new Vector3(pos.x, VerticalMeshHeight, pos.z);
                 // verticalMesh opens opposite its connection-facing direction (model south vs world north)
                 Direction meshRotation = TileHelper.GetOpposite(_direction);
                 _filter.transform.localRotation = Quaternion.Euler(

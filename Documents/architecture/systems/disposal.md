@@ -74,6 +74,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **A unit never pressurizes:** its area's APC isn't powering it (`DisposalPowerConsumer`). A scenario whose room may have no power sets the consumer's `PowerStatus` before stepping the pump.
 - **A pipe-less unit looks broken:** placed by a map it starts with its pump off (one welded in a round pumps), and a flush throws the load straight back. Two of classic-ministation's units have no pipe under them.
 - **`Object.Destroy` on items:** Coimbra forbids it; use `Item.Delete`, or `gameObject.Dispose(true)` (`using Coimbra`).
+- **A wrenched or loose trunk sticks up out of the floor, the welded one doesn't:** no error. Cause: the bend's mesh (`DisposalPipeVertical`) has its origin `VerticalMeshHeight` under the floor in the model, unlike every other piece, and using the mesh alone loses that. Anything that draws it must lower it, as `DisposalPipeAdjacencyConnector` does for a laid one and `DisposalBuildingPrefabSetup.Looks` for a construct.
 
 ## Tests
 

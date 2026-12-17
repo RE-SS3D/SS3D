@@ -165,16 +165,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             looks[(int)DisposalPiece.Outlet] = From(Machines + "DisposalOutlet.prefab", 0f);
             looks[(int)DisposalPiece.Chute] = From(Machines + "DeliveryChute.prefab", 0f);
             looks[(int)DisposalPiece.Broken] = Plain(MeshNamed("DisposalPipeBroken"), pipe, 0f);
-            // The trunk's mesh is drawn opening the other way from the one it faces.
-            looks[(int)DisposalPiece.Trunk] = Plain(DisposalPipePrefabSetup.TrunkMesh(segment), pipe, 180f);
+            // The trunk's mesh is drawn opening the other way from the one it faces, and sits lower than it is drawn.
+            looks[(int)DisposalPiece.Trunk] = Plain(DisposalPipePrefabSetup.TrunkMesh(segment), pipe, 180f,
+                DisposalPipeAdjacencyConnector.VerticalMeshHeight);
             return looks;
         }
 
         private static Mesh MeshNamed(string name) =>
             DB.LoadAllAssetsAtPath(Model).OfType<Mesh>().First(mesh => mesh.name == name);
 
-        private static DisposalConstruct.Look Plain(Mesh mesh, Material material, float yaw) =>
-            LookOf(new[] { Part(mesh, new[] { material }, Vector3.zero, Quaternion.Euler(0f, yaw, 0f), Vector3.one) });
+        private static DisposalConstruct.Look Plain(Mesh mesh, Material material, float yaw, float height = 0f) =>
+            LookOf(new[] { Part(mesh, new[] { material }, Vector3.up * height, Quaternion.Euler(0f, yaw, 0f), Vector3.one) });
 
         /// <summary>Every mesh of a prefab, turned <paramref name="yaw"/> about its middle.</summary>
         private static DisposalConstruct.Look From(string path, float yaw)
