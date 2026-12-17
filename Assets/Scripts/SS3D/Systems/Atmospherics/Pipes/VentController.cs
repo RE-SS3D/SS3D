@@ -100,6 +100,14 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _lineMinimumKpa = ClampPressureKpa(minimumKpa);
         }
 
+        /// <summary>Everything an air alarm's mode sets but the switch.</summary>
+        [Server]
+        public void ServerApplyOrder(VentOrder order)
+        {
+            ServerSetTargetPressureKpa(order.TargetKpa);
+            ServerSetChecks(room: true, line: false);
+        }
+
         [Server]
         public void ServerSetChecks(bool room, bool line)
         {

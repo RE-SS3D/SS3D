@@ -149,24 +149,17 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// Back to this scrubber's everyday speed and filters.
         /// </summary>
         [Server]
-        public void ServerApplyNormalSettings()
-        {
-            _flowRate.Value = AtmosPortConstants.ScrubberNormalFlowRate;
-            ServerSetFilters(o2: _isAirIntake, n2: _isAirIntake, co2: true, toxins: _isAirIntake);
-            ServerSetSiphons(false);
-            ServerSetWide(false);
-        }
+        public void ServerApplyNormalSettings() => ServerApplyOrder(AirAlarmModeRules.ScrubbersIn(AirAlarmPresetMode.Filtering));
 
-        /// <summary>
-        /// Flat out on every gas and wide, to siphon a room (/tg/'s panic siphon).
-        /// </summary>
+        /// <summary>Everything an air alarm's mode sets but the switch. A chamber intake's filters always take every gas.</summary>
         [Server]
-        public void ServerApplyPanicSettings()
+        public void ServerApplyOrder(ScrubberOrder order)
         {
-            _flowRate.Value = AtmosPortConstants.ScrubberMaxFlowRate;
-            ServerSetFilters(o2: true, n2: true, co2: true, toxins: true);
-            ServerSetSiphons(true);
-            ServerSetWide(true);
+            _flowRate.Value = order.FlowRate;
+            ServerSetSiphons(order.Siphons);
+            ServerSetWide(order.Wide);
+            if (!order.Siphons)
+                ServerSetFilters(o2: _isAirIntake, n2: _isAirIntake, co2: true, toxins: _isAirIntake || order.TakesToxins);
         }
 
         public static float GetRatedFlowMolesPerSecond(int flowRate)

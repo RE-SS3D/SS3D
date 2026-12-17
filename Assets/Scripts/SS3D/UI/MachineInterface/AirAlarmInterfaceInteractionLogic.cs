@@ -1,5 +1,7 @@
 using SS3D.Systems.Atmospherics.Pipes;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -50,6 +52,18 @@ namespace SS3D.UI.MachineInterface
 
                     break;
                 }
+
+                // A typed pressure carries the number itself.
+                case MachineInterfaceControlIds.Atmos.TargetPressure:
+                case MachineInterfaceControlIds.Atmos.LineMinimum:
+                {
+                    if (model.AccessGranted)
+                    {
+                        SetSelectedVentPressure(model, controlId, _ => VentController.ClampPressureKpa(value));
+                    }
+
+                    break;
+                }
             }
         }
 
@@ -60,15 +74,35 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (controlId != MachineInterfaceControlIds.Atmos.Power)
+            if (controlId == MachineInterfaceControlIds.Atmos.Warnings)
             {
+                model.WarnsOnUnsafeAir = value;
                 return;
             }
 
             AirAlarmConnectedDevice device = GetSelectedDevice(model);
-            if (device != null)
+            if (device == null)
             {
-                device.Powered = value;
+                return;
+            }
+
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.Power:
+                    device.Powered = value;
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksRoom:
+                    device.ChecksRoom = value;
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksLine:
+                    device.ChecksLine = value;
+                    break;
+                case MachineInterfaceControlIds.Atmos.Siphon:
+                    device.Siphons = value;
+                    break;
+                case MachineInterfaceControlIds.Atmos.Wide:
+                    device.Wide = value;
+                    break;
             }
         }
 
@@ -79,100 +113,70 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (controlId != MachineInterfaceControlIds.Atmos.TargetPressure)
+            if (controlId == MachineInterfaceControlIds.Atmos.FlowRate)
             {
+                AirAlarmConnectedDevice device = GetSelectedDevice(model);
+                if (device != null && device.Kind == AirAlarmConnectedDeviceKind.Scrubber)
+                {
+                    device.FlowRate = Mathf.Clamp(
+                        device.FlowRate + Mathf.RoundToInt(delta), 1, AtmosPortConstants.ScrubberMaxFlowRate);
+                }
+
                 return;
             }
 
-            AirAlarmConnectedDevice device = GetSelectedDevice(model);
-            if (device != null && device.Kind == AirAlarmConnectedDeviceKind.Vent)
-            {
-                device.TargetKpa = VentController.StepPressureKpa(UnityEngine.Mathf.RoundToInt(device.TargetKpa), delta);
-            }
+            SetSelectedVentPressure(model, controlId, current => VentController.StepPressureKpa(current, delta));
         }
 
+        /// <summary>Predicts what the server's <see cref="AirAlarmPresetDispatcher"/> does, by the same rules.</summary>
         public static void ApplyPresetMode(AirAlarmInterfaceViewModel model, AirAlarmPresetMode mode)
         {
             model.ActiveMode = mode;
+            VentOrder vents = AirAlarmModeRules.VentsIn(mode);
+            ScrubberOrder scrubbers = AirAlarmModeRules.ScrubbersIn(mode);
 
             foreach (AirAlarmConnectedDevice device in model.ConnectedDevices)
             {
-                switch (mode)
+                bool isVent = device.Kind == AirAlarmConnectedDeviceKind.Vent;
+                device.Powered = isVent ? vents.On : scrubbers.On;
+                if (!device.Powered)
                 {
-                    case AirAlarmPresetMode.Filtering:
-                    {
-                        device.Powered = true;
-                        if (device.Kind != AirAlarmConnectedDeviceKind.Vent)
-                        {
-                            SetScrubberFilters(device, o2: false, n2: false, co2: true, toxins: false);
-                        }
+                    continue;
+                }
 
-                        break;
-                    }
+                if (isVent)
+                {
+                    device.TargetKpa = vents.TargetKpa;
+                    device.ChecksRoom = true;
+                    device.ChecksLine = false;
+                    continue;
+                }
 
-                    case AirAlarmPresetMode.Panic:
-                    {
-                        if (device.Kind == AirAlarmConnectedDeviceKind.Vent)
-                        {
-                            device.Powered = false;
-                        }
-                        else
-                        {
-                            device.Powered = true;
-                            SetScrubberFilters(device, o2: true, n2: true, co2: true, toxins: true);
-                        }
-
-                        break;
-                    }
-
-                    case AirAlarmPresetMode.Fill:
-                    {
-                        device.Powered = device.Kind == AirAlarmConnectedDeviceKind.Vent;
-                        break;
-                    }
-
-                    case AirAlarmPresetMode.Off:
-                    {
-                        device.Powered = false;
-                        break;
-                    }
+                device.Siphons = scrubbers.Siphons;
+                device.Wide = scrubbers.Wide;
+                device.FlowRate = scrubbers.FlowRate;
+                if (!scrubbers.Siphons)
+                {
+                    SetScrubberFilters(device, o2: false, n2: false, co2: true, toxins: scrubbers.TakesToxins);
                 }
             }
         }
 
-        public static AirAlarmConnectedDevice CloneDevice(AirAlarmConnectedDevice source)
+        private static void SetSelectedVentPressure(AirAlarmInterfaceViewModel model, byte controlId, Func<int, int> change)
         {
-            if (source == null)
-            {
-                return null;
-            }
-
-            return new AirAlarmConnectedDevice
-            {
-                Id = source.Id,
-                Kind = source.Kind,
-                Name = source.Name,
-                Powered = source.Powered,
-                TargetKpa = source.TargetKpa,
-                Filters = source.Filters != null
-                    ? new Dictionary<string, bool>(source.Filters)
-                    : new Dictionary<string, bool>(),
-            };
-        }
-
-        public static void CopyDevicesToModel(
-            AirAlarmInterfaceViewModel model,
-            IReadOnlyList<AirAlarmConnectedDevice> devices)
-        {
-            model.ConnectedDevices.Clear();
-            if (devices == null)
+            AirAlarmConnectedDevice device = GetSelectedDevice(model);
+            if (device == null || device.Kind != AirAlarmConnectedDeviceKind.Vent)
             {
                 return;
             }
 
-            foreach (AirAlarmConnectedDevice device in devices)
+            if (controlId == MachineInterfaceControlIds.Atmos.TargetPressure)
             {
-                model.ConnectedDevices.Add(CloneDevice(device));
+                device.TargetKpa = change(Mathf.RoundToInt(device.TargetKpa));
+            }
+            else if (controlId == MachineInterfaceControlIds.Atmos.LineMinimum)
+            {
+                device.LineMinimumKpa = change(device.LineMinimumKpa);
             }
         }
 
@@ -205,7 +209,7 @@ namespace SS3D.UI.MachineInterface
             device.Filters[key] = !current;
         }
 
-        private static AirAlarmConnectedDevice GetSelectedDevice(AirAlarmInterfaceViewModel model)
+        public static AirAlarmConnectedDevice GetSelectedDevice(AirAlarmInterfaceViewModel model)
         {
             if (string.IsNullOrEmpty(model.SelectedDeviceId))
             {

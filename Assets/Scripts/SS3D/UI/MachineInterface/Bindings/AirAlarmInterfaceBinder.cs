@@ -2,6 +2,7 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.UI.MachineInterface.Components;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Bindings
@@ -9,6 +10,21 @@ namespace SS3D.UI.MachineInterface.Bindings
     public class AirAlarmInterfaceBinder : IMachineInterfaceBinder
     {
         private static readonly string[] FilterKeys = { "O2", "N2", "CO2", "Toxins" };
+
+        private const int ModesPerRow = 2;
+
+        /// <summary>/tg/'s modes and what each does, its dangerous ones in red.</summary>
+        private static readonly (AirAlarmPresetMode Mode, string Title, string Description, PresetModeAccent Accent)[] Modes =
+        {
+            (AirAlarmPresetMode.Filtering, "Filtering", "Scrubs out CO2", PresetModeAccent.Rust),
+            (AirAlarmPresetMode.Contaminated, "Contaminated", "Scrubs all contaminants, fast", PresetModeAccent.Info),
+            (AirAlarmPresetMode.Draught, "Draught", "Siphons air while replacing it", PresetModeAccent.Info),
+            (AirAlarmPresetMode.Refill, "Refill", "Triples vent pressure", PresetModeAccent.Danger),
+            (AirAlarmPresetMode.Cycle, "Cycle", "Empties the room, then refills it", PresetModeAccent.Danger),
+            (AirAlarmPresetMode.Siphon, "Siphon", "Siphons air out of the room", PresetModeAccent.Danger),
+            (AirAlarmPresetMode.Panic, "Panic Siphon", "Siphons the room empty, fast", PresetModeAccent.Danger),
+            (AirAlarmPresetMode.Off, "Off", "Shuts off vents and scrubbers", PresetModeAccent.Steel),
+        };
 
         public event Action CloseRequested;
 
@@ -27,10 +43,9 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly VisualElement _gasList;
         private readonly AtmosIdReaderRow _idReader;
         private readonly Label _modeLockedHint;
-        private readonly PresetModeButton _filteringMode;
-        private readonly PresetModeButton _panicMode;
-        private readonly PresetModeButton _fillMode;
-        private readonly PresetModeButton _offMode;
+        private readonly Dictionary<AirAlarmPresetMode, PresetModeButton> _modeButtons = new();
+        private readonly Label _readingSource;
+        private readonly CompactFilterToggle _warnings;
         private readonly VisualElement _deviceList;
         private readonly List<ConnectedDeviceRow> _deviceRows = new();
         private readonly AirAlarmDeviceDetailPanel _deviceDetail;
@@ -49,10 +64,9 @@ namespace SS3D.UI.MachineInterface.Bindings
             _gasList = queryRoot.Q<VisualElement>("gas-list");
             _idReader = queryRoot.Q<AtmosIdReaderRow>("id-reader");
             _modeLockedHint = queryRoot.Q<Label>("mode-locked-hint");
-            _filteringMode = queryRoot.Q<PresetModeButton>("mode-filtering");
-            _panicMode = queryRoot.Q<PresetModeButton>("mode-panic");
-            _fillMode = queryRoot.Q<PresetModeButton>("mode-fill");
-            _offMode = queryRoot.Q<PresetModeButton>("mode-off");
+            BuildModeButtons(queryRoot.Q<VisualElement>("mode-grid"));
+            _readingSource = queryRoot.Q<Label>("reading-source");
+            _warnings = queryRoot.Q<CompactFilterToggle>("warnings");
             _deviceList = queryRoot.Q<VisualElement>("device-list");
             _deviceDetail = queryRoot.Q<AirAlarmDeviceDetailPanel>("device-detail");
             _footer = queryRoot.Q<DeviceFooter>("footer");
@@ -67,33 +81,17 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _idReader.ReadRequested += HandleReadRequested;
             }
 
-            if (_filteringMode != null)
+            if (_warnings != null)
             {
-                _filteringMode.Clicked += OnFilteringModeClicked;
-            }
-
-            if (_panicMode != null)
-            {
-                _panicMode.Clicked += OnPanicModeClicked;
-            }
-
-            if (_fillMode != null)
-            {
-                _fillMode.Clicked += OnFillModeClicked;
-            }
-
-            if (_offMode != null)
-            {
-                _offMode.Clicked += OnOffModeClicked;
+                _warnings.ValueChanged += HandleWarningsChanged;
             }
 
             if (_deviceDetail != null)
             {
                 _deviceDetail.CloseRequested += HandleDeviceDetailCloseRequested;
-                _deviceDetail.PowerChanged += value =>
-                    BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.Power, value);
-                _deviceDetail.TargetDeltaRequested += delta =>
-                    NumericControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.TargetPressure, delta);
+                _deviceDetail.SettingSwitched += HandleSettingSwitched;
+                _deviceDetail.SettingStepped += HandleSettingStepped;
+                _deviceDetail.SettingEntered += HandleSettingEntered;
                 _deviceDetail.FilterChanged += HandleDeviceFilterChanged;
             }
         }
@@ -141,6 +139,17 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _temperatureTile.Tone = model.TemperatureTone;
             }
 
+            if (_readingSource != null)
+            {
+                _readingSource.text = model.ReadsSensor ? "From the room's gas sensor" : string.Empty;
+            }
+
+            if (_warnings != null)
+            {
+                _warnings.IsOn = model.WarnsOnUnsafeAir;
+                _warnings.Locked = !model.AccessGranted;
+            }
+
             BindGasRows(model.GasReadouts);
             BindAccess(model);
             BindModes(model);
@@ -164,29 +173,17 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _idReader.ReadRequested -= HandleReadRequested;
             }
 
-            if (_filteringMode != null)
+            if (_warnings != null)
             {
-                _filteringMode.Clicked -= OnFilteringModeClicked;
-            }
-
-            if (_panicMode != null)
-            {
-                _panicMode.Clicked -= OnPanicModeClicked;
-            }
-
-            if (_fillMode != null)
-            {
-                _fillMode.Clicked -= OnFillModeClicked;
-            }
-
-            if (_offMode != null)
-            {
-                _offMode.Clicked -= OnOffModeClicked;
+                _warnings.ValueChanged -= HandleWarningsChanged;
             }
 
             if (_deviceDetail != null)
             {
                 _deviceDetail.CloseRequested -= HandleDeviceDetailCloseRequested;
+                _deviceDetail.SettingSwitched -= HandleSettingSwitched;
+                _deviceDetail.SettingStepped -= HandleSettingStepped;
+                _deviceDetail.SettingEntered -= HandleSettingEntered;
                 _deviceDetail.FilterChanged -= HandleDeviceFilterChanged;
             }
         }
@@ -196,19 +193,20 @@ namespace SS3D.UI.MachineInterface.Bindings
         private void HandleReadRequested() =>
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.ReadId, 0);
 
-        private void OnFilteringModeClicked() => HandlePresetModeSelected(AirAlarmPresetMode.Filtering);
-
-        private void OnPanicModeClicked() => HandlePresetModeSelected(AirAlarmPresetMode.Panic);
-
-        private void OnFillModeClicked() => HandlePresetModeSelected(AirAlarmPresetMode.Fill);
-
-        private void OnOffModeClicked() => HandlePresetModeSelected(AirAlarmPresetMode.Off);
-
         private void HandlePresetModeSelected(AirAlarmPresetMode mode) =>
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.PresetMode, (int)mode);
 
         private void HandleDeviceDetailCloseRequested() =>
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.CloseDevice, 0);
+
+        private void HandleWarningsChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.Warnings, value);
+
+        private void HandleSettingSwitched(byte controlId, bool value) => BoolControlChanged?.Invoke(controlId, value);
+
+        private void HandleSettingStepped(byte controlId, float delta) => NumericControlChanged?.Invoke(controlId, delta);
+
+        private void HandleSettingEntered(byte controlId, int value) => ActionControlChanged?.Invoke(controlId, value);
 
         private void HandleDeviceRowClicked(int deviceIndex) =>
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.SelectDevice, deviceIndex);
@@ -265,31 +263,37 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _modeLockedHint.text = locked ? "Locked — read ID to change" : string.Empty;
             }
 
-            BindModeButton(_filteringMode, "Filtering", "Normal operation", AirAlarmPresetMode.Filtering, PresetModeAccent.Rust, model, locked);
-            BindModeButton(_panicMode, "Panic Siphon", "Purge all gases", AirAlarmPresetMode.Panic, PresetModeAccent.Danger, model, locked);
-            BindModeButton(_fillMode, "Repressurize", "Vents run full", AirAlarmPresetMode.Fill, PresetModeAccent.Info, model, locked);
-            BindModeButton(_offMode, "Off / None", "Disable control", AirAlarmPresetMode.Off, PresetModeAccent.Steel, model, locked);
+            foreach (KeyValuePair<AirAlarmPresetMode, PresetModeButton> mode in _modeButtons)
+            {
+                mode.Value.Active = model.ActiveMode == mode.Key;
+                mode.Value.Disabled = locked;
+            }
         }
 
-        private static void BindModeButton(
-            PresetModeButton button,
-            string title,
-            string description,
-            AirAlarmPresetMode mode,
-            PresetModeAccent accent,
-            AirAlarmInterfaceViewModel model,
-            bool locked)
+        private void BuildModeButtons(VisualElement grid)
         {
-            if (button == null)
+            if (grid == null)
             {
                 return;
             }
 
-            button.Title = title;
-            button.Description = description;
-            button.Active = model.ActiveMode == mode;
-            button.Disabled = locked;
-            button.Accent = accent;
+            grid.Clear();
+            VisualElement row = null;
+            foreach ((AirAlarmPresetMode mode, string title, string description, PresetModeAccent accent) in Modes)
+            {
+                if (row == null || row.childCount == ModesPerRow)
+                {
+                    row = new VisualElement();
+                    row.AddToClassList("air-alarm-mode-row");
+                    grid.Add(row);
+                }
+
+                PresetModeButton button = new() { name = $"mode-{mode}", Title = title, Description = description, Accent = accent };
+                button.Clicked += () => HandlePresetModeSelected(mode);
+                button.EnableInClassList("air-alarm-mode--left", row.childCount == 0);
+                row.Add(button);
+                _modeButtons[mode] = button;
+            }
         }
 
         private void BindDevices(AirAlarmInterfaceViewModel model)
@@ -355,17 +359,10 @@ namespace SS3D.UI.MachineInterface.Bindings
                 ? AirAlarmDeviceKind.Vent
                 : AirAlarmDeviceKind.Scrubber;
             _deviceDetail.Powered = selected.Powered;
-            _deviceDetail.TargetText = $"{selected.TargetKpa:0} kPa";
             _deviceDetail.SetPressures(selected.RoomKpa, selected.LineKpa);
             _deviceDetail.ControlsLocked = !model.AccessGranted;
-
-            if (selected.Filters != null)
-            {
-                foreach (KeyValuePair<string, bool> filter in selected.Filters)
-                {
-                    _deviceDetail.SetFilterState(filter.Key, filter.Value);
-                }
-            }
+            _deviceDetail.SetVent(Mathf.RoundToInt(selected.TargetKpa), selected.LineMinimumKpa, selected.ChecksRoom, selected.ChecksLine);
+            _deviceDetail.SetScrubber(selected.Filters, selected.FlowRate, selected.Siphons, selected.Wide);
         }
 
         /// <summary>

@@ -40,7 +40,23 @@ The station keeps its own air breathable, room by room.
 
 - **Vents** pump air from the distribution pipe network into a room. Each has /tg/'s two pressure checks, switched separately (`vent_pump.dm`): the **room** check stops it once the room is at its target, and the **pipe** check stops it once its line is down to a minimum. A room's vents check the room. An engine chamber's vents check the pipe instead, so cold gas keeps coming however hot and dense the chamber gets; a vent that waits for an overheated chamber's pressure to fall never opens again (owner, 2026-12-17). Both pressures run up to 5,066 kPa, 50 atmospheres. They step by 10 kPa, and clicking the number lets you type one.
 - **Scrubbers** pull unwanted gases (carbon dioxide and anything toxic, such as plasma) out of a room into a waste network. Gas in a room keeps mixing toward them, so scrubbers clear a whole room, not just their own tile: three scrubbers on normal flow take a heavy plasma leak in a ten-by-ten room under the alarm's limit in a few minutes. A scrubber can also **siphon**, taking every gas whatever its filters say, and run **wide**, pulling from the open tiles around it as well as its own, each at its full rate. Walls and shut doors bound its reach. Its light blinks quick and bright teal while it runs wide, as /tg/'s wide sprite does, against the slow dim blue of an ordinary scrubber (owner, 2026-12-17). /tg/ charges more power for running wide; here it costs the same.
-- **Air alarms** are the room's brain. Each one watches the air in **its area** (`area.md` §4) and drives that area's vents and scrubbers. It has a small set of **presets** — normal operation, siphon the room, refill after a breach, panic — that an engineer switches between on its screen.
+- **Air alarms** are the room's brain. Each one watches the air in **its area** (`area.md` §4) and drives that area's vents and scrubbers. An engineer picks its **mode** on its screen, from /tg/'s (`air_alarm_modes.dm`; Flood and Vent Siphon, which take an emag there, are left for later):
+
+| Mode | Vents | Scrubbers |
+|---|---|---|
+| **Filtering** (normal) | fill to 1 atmosphere | take carbon dioxide |
+| **Contaminated** | fill to 1 atmosphere | take carbon dioxide and anything toxic, wide and fast |
+| **Draught** | fill to 2 atmospheres | siphon |
+| **Refill** | fill to 3 atmospheres | take carbon dioxide |
+| **Cycle** | off | siphon, wide and fast; once the room is under 5% of an atmosphere the alarm goes back to Filtering |
+| **Siphon** | off | siphon |
+| **Panic Siphon** | off | siphon, wide and fast |
+| **Off** | off | off |
+
+  A mode overwrites what was set on single devices, so a room with its own settings (an engine chamber) keeps them only until someone presses one. Scrubber speed is SS3D's own setting: where /tg/ only goes wide, "fast" also means full speed here.
+- **Each vent and scrubber can be set from its room's alarm**, with everything its own panel has: a vent's two pressures and checks, a scrubber's filters, speed, siphon and wide.
+- **A gas sensor lets an alarm hang outside the room it watches.** It is a small wall panel, for a chamber nobody stands in. The alarms of its area read the air in front of it instead of the air in front of themselves; with several, each alarm reads the nearest. /tg/ links alarm and sensor by hand with a multitool; here sharing an area is enough. A sensor with no power, or a smashed one, leaves its alarm with no reading, not with the safe air outside.
+- **Warnings can be switched off** on an alarm (/tg/ `tlv_no_checks`), for a chamber whose ordinary air would set it off, such as a supermatter's pure nitrogen. It still shows its readings, and says its warnings are off.
 - **Every vent and scrubber the alarm drives is listed with its own pressures**: the room's pressure on its tile and the pressure in the line behind it, as /tg/'s air alarm lists each one's external and internal pressure. A vent that can't fill the room because its line is empty shows it at a glance.
 - **Settings step, and run to their ends in one press.** A machine's setting moves one step per click, ten with Shift held, and MIN and MAX set it to the end of its range. A scrubber's rate reads as the moles a second it pulls at full power, not litres.
 

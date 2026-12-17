@@ -72,6 +72,10 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         private readonly SyncVar<byte> _activeMode = new((byte)AirAlarmPresetMode.Filtering);
 
+        private readonly SyncVar<bool> _warnsOnUnsafeAir = new(true);
+
+        private readonly SyncVar<bool> _readsSensor = new();
+
         private PlacedTileObject _tileObject;
         private AreaId _areaId;
         private bool _hasArea;
@@ -100,6 +104,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
             (_indicator.Value == AirAlarmIndicator.Danger || _indicator.Value == AirAlarmIndicator.Depressurizing) && IsPowered();
 
         public AirAlarmPresetMode ActiveMode => (AirAlarmPresetMode)_activeMode.Value;
+
+        /// <summary>
+        /// Off, the alarm only shows its readings: no warnings, lights or siren (/tg/'s <c>tlv_no_checks</c>). For a chamber
+        /// whose ordinary air would set it off, such as a supermatter's nitrogen.
+        /// </summary>
+        public bool WarnsOnUnsafeAir => _warnsOnUnsafeAir.Value;
+
+        /// <summary>Its readings come from a <see cref="GasSensorController"/> in its area, not the tile in front of it.</summary>
+        public bool ReadsSensor => _readsSensor.Value;
 
         public AreaId AreaId => _areaId;
 
@@ -168,24 +181,34 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             [SetupField("Mode", Choices = typeof(AirAlarmPresetMode))]
             public byte preset = (byte)AirAlarmPresetMode.Filtering;
+
+            [SetupField("Warns on unsafe air")]
+            public bool warns = true;
         }
+
+        private AirAlarmSetup CurrentSetup() => new() { preset = _activeMode.Value, warns = _warnsOnUnsafeAir.Value };
 
         public string SetupTitle => "Air alarm";
 
-        public object DescribeSetup() => new AirAlarmSetup { preset = _activeMode.Value };
+        public object DescribeSetup() => CurrentSetup();
 
         public bool ShowsSetupField(string field) => true;
 
         /// <summary>Switches the room's vents and scrubbers too, as the alarm's panel does (the tracker scopes them in).</summary>
         public void ApplyEditedSetup(object setup)
         {
-            if (setup is AirAlarmSetup alarm && System.Enum.IsDefined(typeof(AirAlarmPresetMode), alarm.preset))
+            if (setup is not AirAlarmSetup alarm)
+                return;
+
+            ServerSetWarnsOnUnsafeAir(alarm.warns);
+            // Only a changed mode is sent on, or switching the warnings would undo the settings of single devices.
+            if (alarm.preset != _activeMode.Value && System.Enum.IsDefined(typeof(AirAlarmPresetMode), alarm.preset))
                 ServerSetPresetMode((AirAlarmPresetMode)alarm.preset);
         }
 
         /// <summary>The preset is the alarm's own setup; the vents and scrubbers it switched save their own settings.</summary>
         public string CaptureSetup() =>
-            _activeMode.Value == (byte)AirAlarmPresetMode.Filtering ? null : JsonUtility.ToJson(new AirAlarmSetup { preset = _activeMode.Value });
+            _activeMode.Value == (byte)AirAlarmPresetMode.Filtering && _warnsOnUnsafeAir.Value ? null : JsonUtility.ToJson(CurrentSetup());
 
         /// <summary>Sets the preset without dispatching it: the room's devices restore their own saved settings.</summary>
         public void RestoreSetup(string json)
@@ -194,6 +217,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (!string.IsNullOrEmpty(json))
                 JsonUtility.FromJsonOverwrite(json, setup);
 
+            _warnsOnUnsafeAir.Value = setup.warns;
             _activeMode.Value = System.Enum.IsDefined(typeof(AirAlarmPresetMode), setup.preset)
                 ? setup.preset
                 : (byte)AirAlarmPresetMode.Filtering;
@@ -210,6 +234,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         [Server]
         public void ServerSetPresetMode(AirAlarmPresetMode mode)
         {
+            if (!System.Enum.IsDefined(typeof(AirAlarmPresetMode), mode))
+                return;
+
             _activeMode.Value = (byte)mode;
             ResolveArea();
             if (_hasArea)
@@ -219,54 +246,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         [Server]
-        public void ServerSetPortEnabled(int objectId, bool enabled)
-        {
-            if (!AtmosAreaDeviceQuery.TryResolvePort(objectId, out AtmosPortControllerBase controller, out _))
-            {
-                return;
-            }
+        public void ServerSetWarnsOnUnsafeAir(bool warns) => _warnsOnUnsafeAir.Value = warns;
 
-            if (!IsPortInAlarmArea(controller))
-            {
-                return;
-            }
-
-            controller.ServerSetEnabled(enabled);
-        }
-
+        /// <summary>The vent or scrubber with <paramref name="objectId"/>, if it stands in this alarm's area.</summary>
         [Server]
-        public void ServerSetVentTargetPressure(int objectId, float targetKpa)
-        {
-            if (!AtmosAreaDeviceQuery.TryResolvePort(objectId, out AtmosPortControllerBase controller, out _)
-                || controller is not VentController vent)
-            {
-                return;
-            }
-
-            if (!IsPortInAlarmArea(controller))
-            {
-                return;
-            }
-
-            vent.ServerSetTargetPressureKpa(Mathf.RoundToInt(targetKpa));
-        }
-
-        [Server]
-        public void ServerToggleScrubberFilter(int objectId, int filterIndex)
-        {
-            if (!AtmosAreaDeviceQuery.TryResolvePort(objectId, out AtmosPortControllerBase controller, out _)
-                || controller is not ScrubberController scrubber)
-            {
-                return;
-            }
-
-            if (!IsPortInAlarmArea(controller))
-            {
-                return;
-            }
-
-            scrubber.ServerToggleFilter(filterIndex);
-        }
+        public bool ServerTryGetAreaPort(int objectId, out AtmosPortControllerBase port) =>
+            AtmosAreaDeviceQuery.TryResolvePort(objectId, out port, out _) && IsPortInAlarmArea(port);
 
         [Server]
         private void ServerSampleTick()
@@ -287,15 +272,34 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
             }
 
-            TileCoord sampleCoord = AreaDeviceTileResolver.GetTileInFront(_tileObject);
-            if (tileSubSystem.QueryService != null
-                && !AreaBoundaryEvaluator.IsWalkable(tileSubSystem.QueryService, sampleCoord)
-                && AreaBoundaryEvaluator.IsWalkable(tileSubSystem.QueryService, AreaDeviceTileResolver.GetOriginTile(_tileObject)))
+            PlacedTileObject reader = _tileObject;
+            GasSensorController sensor = SubSystems.TryGet(out AreaSubSystem areaSubSystem)
+                ? GasSensorController.NearestInArea(areaSubSystem, _areaId, transform.position)
+                : null;
+            _readsSensor.Value = sensor != null;
+            if (sensor != null)
             {
-                sampleCoord = AreaDeviceTileResolver.GetOriginTile(_tileObject);
+                // A dead sensor is no reading. Falling back to the air outside would call a burning chamber safe.
+                if (!sensor.IsWorking)
+                {
+                    ClearSample(true);
+                    return;
+                }
+
+                reader = sensor.TileObject;
             }
 
-            if (!AtmosAreaSampler.TrySampleTile(sampleCoord, atmosSubSystem.Simulation, out AtmosAreaSample sample))
+            TileCoord sampleCoord = AreaDeviceTileResolver.GetAirTile(reader, tileSubSystem.QueryService);
+            bool sampled = AtmosAreaSampler.TrySampleTile(sampleCoord, atmosSubSystem.Simulation, out AtmosAreaSample sample);
+
+            // A tile with no gas at all gives no sample, and is as empty as a cycle can make it.
+            if ((sampled || atmosSubSystem.Simulation.TryGetCellIndex(sampleCoord, out int _))
+                && AirAlarmModeRules.CycleHasEmptied(ActiveMode, sampled ? sample.AveragePressureKpa : 0f))
+            {
+                ServerSetPresetMode(AirAlarmPresetMode.Filtering);
+            }
+
+            if (!sampled)
             {
                 ClearSample(true);
                 return;
@@ -309,10 +313,12 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _samplePlasmaFraction.Value = sample.PlasmaMoleFraction;
             _sampleTemperatureKelvin.Value = sample.TemperatureKelvin;
 
-            AirAlarmState next = AirHazard.Evaluate(sample);
+            AirAlarmState next = WarnsOnUnsafeAir ? AirHazard.Evaluate(sample) : AirAlarmState.None;
             _alarmState.Value = next;
             UpdateTrend(sample.AveragePressureKpa);
-            _indicator.Value = AirAlarmIndicatorRules.Resolve(powered: true, next, _trend);
+            _indicator.Value = WarnsOnUnsafeAir
+                ? AirAlarmIndicatorRules.Resolve(powered: true, next, _trend)
+                : AirAlarmIndicator.Nominal;
         }
 
         /// <summary>No reading: no flags, no trend. A powered alarm with nothing to read shows plain green.</summary>
@@ -359,7 +365,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
 
             // Alarm state reads at range (coarse device state); the readings are fine print.
-            AirAlarmStatus described = AirAlarmStatusText.Describe(true, _hasSample.Value, _alarmState.Value, _indicator.Value);
+            AirAlarmStatus described = AirAlarmStatusText.Describe(true, _hasSample.Value, _alarmState.Value, _indicator.Value, WarnsOnUnsafeAir);
             string key = described.Severity switch
             {
                 AirAlarmSeverity.Danger => "danger",
