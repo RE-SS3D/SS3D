@@ -9,7 +9,7 @@
 
 Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls to it, mops it dry, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. A proximity sensor on an empty bucket and then a robot arm builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
 
-**No prefab exists yet.** Code and art are in, but **SS3D → NPC → Run Cleanbot Recipes** has not been run, so nothing in game can spawn or build one.
+**Not yet played.** The prefabs are built (`spawnnpc cleanbot`, `spawnnpc cleanbotpatrolling`, the map editor's Creatures tab, or a sensor on an empty bucket and then an arm), but no one has run one.
 
 A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
@@ -45,7 +45,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 ## Tests
 
-EditMode `Assets/Scripts/Tests/EditMode/Bots/` and `AssemblyGraphTests` (never run yet). No scenario or multiplayer check yet. `AssemblyGraphTests` and `ItemSizeWeightTableTests` need the item prefabs, so they fail until the recipe has run.
+EditMode `Assets/Scripts/Tests/EditMode/Bots/` and `AssemblyGraphTests` (never run yet). No scenario or multiplayer check yet.
 
 ## Depends on / Used by
 

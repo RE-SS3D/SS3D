@@ -25,9 +25,9 @@ todos:
     status: completed
   - id: bot-prefab-art
     content: "rig, PR A — export CleanBot.blend, ProximitySensor.blend and the arm mesh; CleanBotPrefabRecipe on NpcPrefabBuilder (health 40, 1.5 m/s, walker, not solid, no Draggable, regen 0, atmos damage 0, Stuns false, CountsTowardCap false); NpcCatalog entries Cleanbot and Cleanbot (patrolling); item prefabs; light lit only while on; brush spin, clean and drive clips, sounds"
-    status: pending
+    status: completed
   - id: bot-scenarios
-    content: "rig, PR A — CleanbotScenarios (blood and water: blood goes, water stays, no film; patrol through a public door, not the armory; destroyed drops parts) and an mppm check that a remote client and a late joiner see on/off, the wipe and the door"
+    content: "rig, PR A — CleanbotScenarios (blood and water: blood goes, water stays, no film; patrol through a public door, not the armory; destroyed drops parts; built from a sensor, an empty bucket and an arm, a filled one refused) and an mppm check that a remote client and a late joiner see on/off, the wipe and the door"
     status: pending
   - id: assembly-steps
     content: "blind, PR B — AssemblyCraftingRecipes: sensor on an empty bucket gives the incomplete assembly (a new empty-container requirement); arm on it gives the bot through a spawn hook Assembly owns and Bots registers; assembly node names and editor recipe. EditMode (AssemblyGraphTests)"
@@ -36,8 +36,8 @@ todos:
     content: "blind, PR B — SupplyCatalogSetup: Cleanbot parts (4 proximity sensors, 2 robot arms), Supplies, 600, locked to Science. AssetAudit (SupplyCatalogAssetTests)"
     status: completed
   - id: assembly-prefab
-    content: "rig, PR B — incomplete cleanbot assembly item prefab (bucket and sensor meshes); run the assembly and supply catalog recipes; scenario that builds a Cleanbot and refuses a filled bucket"
-    status: pending
+    content: "rig, PR B — incomplete cleanbot assembly item prefab (bucket and sensor meshes); run the assembly and supply catalog recipes"
+    status: completed
   - id: system-map
     content: "blind, PR A and B — Documents/architecture/systems/bots.md and the INDEX row (update-system-docs)"
     status: completed
@@ -165,7 +165,9 @@ None blocks the build.
 ## 9. Implementation notes
 
 - **One branch.** A and B were built together on `feature/cleanbot-build`, as asked (chat, 2026-12-17), not as two PRs.
-- **Not yet run:** the prefab recipe (`bot-prefab-art`, `assembly-prefab`), the scenarios and MPPM check (`bot-scenarios`), and every test. **SS3D → NPC → Run Cleanbot Recipes** covers both prefab todos.
+- **Prefabs** were built by **SS3D → NPC → Run Cleanbot Recipes**, which covers both prefab todos.
+- **Not yet done:** the scenarios and MPPM check (`bot-scenarios`), running any test, and playing it.
+- **Clean sound:** the fire extinguisher's spray.
 - **Mess search** is `FloorMessSearch` beside `FloorLiquidSubSystem`, which is at the class-size cap. The wipe is `ServerMop` with no mop rather than a new `ServerWipeClean`.
 - **No palette label:** the two catalog entries show the Cleanbot's one name.
 - **Building** ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`.
