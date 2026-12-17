@@ -118,7 +118,9 @@ Each update retains a complete previous installation under `.ss3d-backups/<id>/`
 installation. Only that previous installation is kept: after a successful update, older
 backups are deleted (n-1 retention; each is a full player). Each move in the swap retries
 for 15 seconds, because Windows refuses to move a folder another program is using; a lasting lock
-fails with the names of programs running from that folder and what to close. A caught swap failure
+fails with the names of programs running from that folder and what to close. Moves go through
+.NET's all-or-nothing `Directory.Move`, never `Move-Item`, which in PowerShell 5.1 falls back to
+moving files one by one and could leave `Game` split. A caught swap failure
 restores the original and removes its download; an interrupted swap or failed restore leaves
 staging/backup files for manual recovery. A successful update also removes `.ss3d-update-*`
 staging left by earlier failures.

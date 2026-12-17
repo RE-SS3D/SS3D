@@ -176,18 +176,25 @@ function Get-SS3DFolderPrograms([string]$Folder) {
     return @($names | Sort-Object -Unique)
 }
 
+function Move-SS3DPath([string]$From, [string]$To) {
+    # All or nothing. Never use Move-Item for this: when Windows refuses to move a folder, Windows
+    # PowerShell 5.1 moves its files one by one instead, and a busy file leaves Game split in two.
+    if (Test-Path -LiteralPath $From -PathType Container) { [IO.Directory]::Move($From, $To) }
+    else { [IO.File]::Move($From, $To) }
+}
+
 function Move-SS3DItem([string]$From, [string]$To) {
-    # Windows refuses to move a folder while a program runs from it, works in it, or holds a file in it
-    # without sharing. Virus scanners and closing programs let go within seconds, so retry before giving up.
+    # Windows refuses to move a folder while a program works in it or has a file in it open. Virus scanners and closing programs let go within seconds, so retry before giving up.
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $waiting = $false
     while ($true) {
         try {
-            Move-Item -LiteralPath $From -Destination $To
+            Move-SS3DPath $From $To
             return
         } catch {
-            $reason = $_.Exception
-            if ($reason -isnot [IO.IOException] -and $reason -isnot [UnauthorizedAccessException]) { throw }
+            $reason = $_.Exception.GetBaseException()
+            # Access denied, sharing violation, lock violation. Anything else won't clear by waiting.
+            if ($reason.HResult -notin 0x80070005, 0x80070020, 0x80070021) { throw $reason }
         }
         $name = Split-Path $From -Leaf
         if ($timer.Elapsed.TotalSeconds -ge $MoveRetrySeconds) {

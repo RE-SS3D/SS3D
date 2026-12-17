@@ -27,6 +27,9 @@ $script:lockedName = 'Game'
 function Get-Staging([string]$Root) {
     return Get-ChildItem -LiteralPath $Root -Directory -Force -Filter '.ss3d-update-*'
 }
+function Get-GameFiles([string]$Root) {
+    return (Get-ChildItem -LiteralPath (Join-Path $Root 'Game') -Recurse -Force | ForEach-Object { $_.FullName } | Sort-Object) -join '|'
+}
 function Read-Fixture([string]$Root, [string]$Name) {
     return [IO.File]::ReadAllText((Join-Path $Root $Name))
 }
@@ -59,8 +62,8 @@ function Invoke-WebRequest {
     Copy-Item -LiteralPath $script:zip -Destination $OutFile
     if ($script:startDuringDownload) { $script:running = $true }
 }
-function Move-Item {
-    param($LiteralPath, $Destination)
+$realMove = ${function:Move-SS3DPath}
+function Move-SS3DPath([string]$LiteralPath, [string]$Destination) {
     if ($script:failMove -and $LiteralPath -like '*.ss3d-update-*README.txt') {
         $script:failMove = $false
         throw 'Simulated disk failure'
@@ -69,9 +72,9 @@ function Move-Item {
     # What Windows reports while another program has something inside the folder open.
     if ($script:lockedMoves -gt 0 -and (Split-Path $LiteralPath -Leaf) -eq $script:lockedName) {
         $script:lockedMoves--
-        throw (New-Object IO.IOException "Access to the path '$LiteralPath' is denied.")
+        throw (New-Object IO.IOException "Access to the path '$LiteralPath' is denied.", 0x80070005)
     }
-    Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+    & $realMove $LiteralPath $Destination
 }
 
 try {
@@ -166,11 +169,13 @@ try {
     Assert (@(Get-Staging $install).Count -eq 0) 'Locked folder leaves no staging folder'
     $script:lockedMoves = 0
     if ($env:OS -eq 'Windows_NT') {
-        # The real thing: Windows itself refuses to move Game while a file inside it is open (without
-        # delete sharing; a handle that shares delete does not block the move).
-        $open = [IO.File]::Open((Join-Path $install 'Game/SS3D.exe'), 'Open', 'Read', 'Read')
+        # The real thing: Windows itself refuses to move Game while a file inside it is open. The file
+        # is the last one, so a file-by-file move would have taken the rest away already.
+        Write-Fixture $install 'Game/zz/last.txt' 'local data'
+        $gameFiles = Get-GameFiles $install
+        $open = [IO.File]::Open((Join-Path $install 'Game/zz/last.txt'), 'Open', 'Read', 'Read')
         try { Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed" } finally { $open.Dispose() }
-        Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'Open game file leaves the game intact'
+        Assert ((Get-GameFiles $install) -ceq $gameFiles) 'Open game file leaves every game file in place'
         Assert (@(Get-Staging $install).Count -eq 0) 'Open game file leaves no staging folder'
         # A program that merely has Game as its working folder, like a terminal opened there.
         $worker = Start-Process -FilePath "$env:SystemRoot\System32\ping.exe" -ArgumentList '-n 60 127.0.0.1' `
@@ -181,7 +186,7 @@ try {
             $worker.Kill()
             $worker.WaitForExit()
         }
-        Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'A program working in Game leaves the game intact'
+        Assert ((Get-GameFiles $install) -ceq $gameFiles) 'A program working in Game leaves every game file in place'
     }
     # Restoring fails as well: everything needed for manual recovery stays.
     $stuck = Join-Path $testRoot 'stuck'

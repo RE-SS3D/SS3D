@@ -19,9 +19,10 @@ and `develop-<suffix>` cuts stay prereleases. A newer installed version is never
 The script locks out concurrent updates, refuses while any SS3D process is running, verifies
 GitHub's SHA-256 asset digest, validates archive paths and required player files, and stages
 on the same filesystem before swapping files. Windows refuses to move `Game` while a program
-runs from it, has it as working folder (a terminal) or holds a file in it without sharing, so
-each move retries for 15 seconds, then fails with advice and the names of programs running from
-that folder. A caught swap failure restores the original and removes the download.
+has it as working folder (a terminal) or has a file in it open, so each move retries for 15
+seconds, then fails with advice and the names of programs running from that folder. Moves use
+.NET's `Directory.Move`, which is all or nothing: `Move-Item` in Windows PowerShell 5.1 falls back
+to moving files one by one, which could leave `Game` split between the install and the backup. A caught swap failure restores the original and removes the download.
 If restoration itself fails or power is lost, staging and backup directories remain for recovery.
 After a failed restore the error says what to move back; the next successful update removes the
 leftovers.
