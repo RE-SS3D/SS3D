@@ -150,7 +150,7 @@ GameObject:
   - component: {fileID: 5770354489727959231}
   - component: {fileID: 1869466377221690640}
   - component: {fileID: 7297368338259142668}
-  - component: {fileID: 309094828139742594}
+  - component: {fileID: 382356619207021807}
   m_Layer: 10
   m_Name: TrashBag
   m_TagString: Untagged
@@ -446,7 +446,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f8c3ea132ae46144292c8c397c66a65b, type: 2}
+  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -483,7 +483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.Disposal.TrashBag
   _contents: {fileID: 8518940750606334703}
---- !u!65 &309094828139742594
+--- !u!65 &382356619207021807
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -502,8 +502,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.329, y: 0.35, z: 0.33286977}
-  m_Center: {x: 0.010499999, y: 0.175, z: 0.000000007450581}
+  m_Size: {x: 0.16474473, y: 0.5052763, z: 0.1337136}
+  m_Center: {x: -0.011543762, y: 0.06502639, z: 0.0063463524}
 --- !u!1 &8066562249021099569
 GameObject:
   m_ObjectHideFlags: 0
@@ -529,7 +529,7 @@ Transform:
   m_GameObject: {fileID: 8066562249021099569}
   serializedVersion: 2
   m_LocalRotation: {x: -0.52407265, y: -0.47519815, z: -0.524128, w: -0.4741566}
-  m_LocalPosition: {x: 0, y: 0.35, z: 0}
+  m_LocalPosition: {x: 0, y: 0.31766456, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

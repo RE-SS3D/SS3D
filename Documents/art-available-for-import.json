@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T12:27:01.404524+00:00",
+  "generated_at": "2026-12-17T20:10:47.679021+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
   "count": 1914,
   "assets": [
@@ -7492,6 +7492,15 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/SupermaterCrystal.blend"
     },
     {
+      "name": "TeslaGroundRod.blend",
+      "stem": "teslagroundrod",
+      "extension": "blend",
+      "category": "Models/Furniture/Machines/Engineering",
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend"
+    },
+    {
       "name": "ThermalElectricGenerator.blend",
       "stem": "thermalelectricgenerator",
       "extension": "blend",
@@ -9920,15 +9929,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend"
-    },
-    {
-      "name": "Trashbag.blend",
-      "stem": "trashbag",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Trashbag.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend"
     },
     {
       "name": "WetFloorSign.blend",

@@ -171,4 +171,4 @@ Trailers: `Protocol-Bump: yes` on the commit that adds the network behaviours; `
 - **`mppm:disposal-unit` passed** (2026-12-16, before the handle countdown and pipe speed changed): the remote client inserts, ejects through the window, climbs in and rides to the far end. Still unchecked: a late joiner (no step), the line, lamps and examine as the client sees them, and the lamps in a dark room.
 - **PlayMode covers less than the todo listed:** tagged routing stays with the EditMode pipe tests, and the refusal lines have no case that current content reaches (no locked unit, nothing too big).
 - **A thrown item enters on the frame after it reaches the mouth:** a container can't take an item inside a physics callback.
-- **Art is a stand-in:** the Trash Bag is a generated mesh. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.
+- **The Trash Bag is the art's model**, showing its empty shape; the model's fuller shapes are not used yet. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.
