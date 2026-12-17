@@ -32,6 +32,10 @@ namespace SS3D.Systems.Furniture.Disposal
         public static bool IsPipe(DisposalPiece piece) =>
             piece is <= DisposalPiece.SortingFlipped or DisposalPiece.Rotator or DisposalPiece.RotatorFlipped;
 
+        /// <summary>A unit, outlet or chute, which is solid once wrenched down (/tg/ <c>pipe_type.density</c>).</summary>
+        public static bool IsMachine(DisposalPiece piece) =>
+            piece is DisposalPiece.Unit or DisposalPiece.Outlet or DisposalPiece.Chute;
+
         /// <summary>The tile object it is welded into; null for a broken stub, which is nothing but scrap.</summary>
         public static string TileName(DisposalPiece piece) => piece switch
         {

@@ -44,6 +44,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         private const int Slots = 4;
 
+        private const string Blocker = "Blocker";
+
         public static void SetupAll()
         {
             BuildConstruct();
@@ -71,7 +73,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 root.name = name;
                 foreach (Transform child in root.transform.Cast<Transform>().ToArray())
                 {
-                    if (child.name != "Attachment" && !child.name.StartsWith("Part", StringComparison.Ordinal))
+                    if (child.name != "Attachment" && child.name != Blocker && !child.name.StartsWith("Part", StringComparison.Ordinal))
                     {
                         UnityEngine.Object.DestroyImmediate(child.gameObject);
                     }
@@ -111,6 +113,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 item.FindProperty("_sizeClass").enumValueIndex = (int)ItemSizeWeightTable.Get(SizeName).Size;
                 item.FindProperty("_tooHeavyToLift").boolValue = true;
                 item.ApplyModifiedPropertiesWithoutUndo();
+
+                // Items don't stop bodies; this box, in the default layer, does while a machine piece is wrenched down.
+                Transform blocker = ImportedItemPrefab.EnsureChild(root, Blocker);
+                blocker.gameObject.layer = 0;
+                BoxCollider solid = GetOrAdd<BoxCollider>(blocker.gameObject);
+                solid.center = looks[0].centre;
+                solid.size = looks[0].size;
+                blocker.gameObject.SetActive(false);
+                SerializedObject data = new(construct);
+                data.FindProperty("_blocker").objectReferenceValue = solid;
+                data.ApplyModifiedPropertiesWithoutUndo();
 
                 // A pipe piece is dragged and turned by hand; it doesn't tumble.
                 root.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeRotation;

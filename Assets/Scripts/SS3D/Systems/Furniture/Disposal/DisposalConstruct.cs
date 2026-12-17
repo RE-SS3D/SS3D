@@ -44,8 +44,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
         [SerializeField] private BoxCollider _box;
 
+        /// <summary>On a child in a layer that stops bodies, as an item's own doesn't; off until it stands solid.</summary>
+        [SerializeField] private BoxCollider _blocker;
+
         private readonly SyncVar<byte> _piece = new();
         private readonly SyncVar<byte> _facing = new();
+        private readonly SyncVar<bool> _solid = new();
         private Item _body;
 
         /// <summary>A loaded piece that was wrenched down is bolted again once it is on the network.</summary>
@@ -88,6 +92,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             base.OnAwake();
             _piece.OnChange += HandlePieceChanged;
+            _solid.OnChange += HandleSolidChanged;
         }
 
         public override void OnStartServer()
@@ -173,6 +178,16 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void HandlePieceChanged(byte previous, byte next, bool asServer) => Show();
 
+        private void HandleSolidChanged(bool previous, bool next, bool asServer) => ShowSolid();
+
+        private void ShowSolid()
+        {
+            if (_blocker != null)
+            {
+                _blocker.gameObject.SetActive(_solid.Value);
+            }
+        }
+
         /// <summary>The meshes and collider of the piece it is.</summary>
         private void Show()
         {
@@ -204,6 +219,14 @@ namespace SS3D.Systems.Furniture.Disposal
                 _box.center = look.centre;
                 _box.size = look.size;
             }
+
+            if (_blocker != null)
+            {
+                _blocker.center = look.centre;
+                _blocker.size = look.size;
+            }
+
+            ShowSolid();
         }
 
         /// <summary>The height at which its collider stands on the floor.</summary>
@@ -220,6 +243,7 @@ namespace SS3D.Systems.Furniture.Disposal
             transform.SetPositionAndRotation(new Vector3(cell.x, RestHeight(), cell.y),
                 Quaternion.Euler(0f, TileHelper.GetRotationAngle(Facing), 0f));
             Body.ServerSetHold(ItemHolds.Bolted, true);
+            _solid.Value = DisposalPieces.IsMachine(Piece);
         }
 
         private void ServerWrench(InteractionEvent interactionEvent)
@@ -228,6 +252,7 @@ namespace SS3D.Systems.Furniture.Disposal
             if (Anchored)
             {
                 Body.ServerSetHold(ItemHolds.Bolted, false);
+                _solid.Value = false;
                 ConstructionToolAudio.ServerPlayWrench(transform.position);
                 DisposalBuilding.Tell(ActionMessageKeys.DisposalDetached, actor, Body);
                 return;

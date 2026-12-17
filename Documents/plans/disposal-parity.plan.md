@@ -34,7 +34,6 @@ todos:
 | The emag item | Outlets implement `IEmaggable`; nothing calls it |
 | Up and down turns, the handheld pipe dispenser | No levels to join, and no art |
 | Two pipes crossing on one tile | One disposal object per tile |
-| A wrenched-down unit, outlet or chute piece blocking the way | It is an item, so bodies pass it. Loose pieces aren't solid in /tg/ either |
 | Taking things back out of a trash bag after a delay | It opens at once |
 | Importing /tg/ map pipe dispensers | The DMM import brings in no machines of this kind |
 

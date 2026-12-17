@@ -180,6 +180,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1523149414114239257
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1972553889584948721}
+  - component: {fileID: 5668022312627775972}
+  m_Layer: 0
+  m_Name: Blocker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &1972553889584948721
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1523149414114239257}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8833760637642068360}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &5668022312627775972
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1523149414114239257}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.6243425, y: 0.6243422, z: 1.0000007}
+  m_Center: {x: -0.00000017881393, y: -0.68489766, z: 0.000000059604645}
 --- !u!1 &2969247921519956623
 GameObject:
   m_ObjectHideFlags: 0
@@ -287,7 +340,7 @@ GameObject:
   - component: {fileID: -594752012234974818}
   - component: {fileID: 4912498753241042264}
   - component: {fileID: 4631680114062617107}
-  - component: {fileID: 8029945472963783095}
+  - component: {fileID: 5820459079683212939}
   m_Layer: 10
   m_Name: DisposalConstruct
   m_TagString: Untagged
@@ -313,6 +366,7 @@ Transform:
   - {fileID: 4908804151878798439}
   - {fileID: 9138184660466115086}
   - {fileID: 9024546152758425827}
+  - {fileID: 1972553889584948721}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &2081909342595332650
@@ -708,8 +762,9 @@ MonoBehaviour:
   - {fileID: 355680615939800815}
   - {fileID: 6710756855151743756}
   - {fileID: 7186436973771453921}
-  _box: {fileID: 8029945472963783095}
---- !u!65 &8029945472963783095
+  _box: {fileID: 5820459079683212939}
+  _blocker: {fileID: 5668022312627775972}
+--- !u!65 &5820459079683212939
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
