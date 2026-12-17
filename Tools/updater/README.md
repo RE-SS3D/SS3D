@@ -18,8 +18,12 @@ and `develop-<suffix>` cuts stay prereleases. A newer installed version is never
 
 The script locks out concurrent updates, refuses while any SS3D process is running, verifies
 GitHub's SHA-256 asset digest, validates archive paths and required player files, and stages
-on the same filesystem before swapping files. A caught swap failure restores the original.
-If restoration itself fails or power is lost, staging and backup directories remain for recovery.
+on the same filesystem before swapping files. Windows refuses to move `Game` while any program has
+something inside it open (a File Explorer window, a leftover `UnityCrashHandler64`, a virus
+scanner), so each move retries for 15 seconds, then fails with advice and the names of programs
+running from that folder. A caught swap failure restores the original and removes the download.
+If restoration itself fails or power is lost, staging and backup directories remain for recovery;
+the next successful update removes them.
 There is no dependency on Git, Unity, a hosted server, or an administrator account.
 
 Each successful update keeps the previous complete installation in `.ss3d-backups/<id>/`.

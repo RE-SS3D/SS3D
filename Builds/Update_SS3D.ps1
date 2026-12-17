@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 # The project's GitHub repository. Change it with Tools/updater/set_project_repo.py, never by hand.
 $Repo = 'RE-SS3D/SS3D'
+# How long a move keeps retrying while another program has the file or folder open.
+$MoveRetrySeconds = 15
 
 function Get-SS3DRelease {
     # Only owner-promoted stable releases belong on the tester update channel.
@@ -163,6 +165,46 @@ function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
     }
 }
 
+function Get-SS3DFolderPrograms([string]$Folder) {
+    # Names of programs running from inside $Folder, such as a leftover UnityCrashHandler64.
+    $prefix = [IO.Path]::GetFullPath($Folder).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $names = foreach ($process in @(Get-Process)) {
+        # Windows hides the path of protected processes.
+        try { $path = $process.Path } catch { $path = $null }
+        if ($path -and $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { $process.ProcessName }
+    }
+    return @($names | Sort-Object -Unique)
+}
+
+function Move-SS3DItem([string]$From, [string]$To) {
+    # Windows refuses to move a folder while any program has something inside it open. Virus scanners
+    # and closing programs let go within seconds, so retry before giving up.
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $waiting = $false
+    while ($true) {
+        try {
+            Move-Item -LiteralPath $From -Destination $To
+            return
+        } catch {
+            $reason = $_.Exception
+            if ($reason -isnot [IO.IOException] -and $reason -isnot [UnauthorizedAccessException]) { throw }
+        }
+        $name = Split-Path $From -Leaf
+        if ($timer.Elapsed.TotalSeconds -ge $MoveRetrySeconds) {
+            $programs = @(Get-SS3DFolderPrograms $From)
+            $running = if ($programs.Count) { " Still running from it: $($programs -join ', ')." } else { '' }
+            throw ("Windows would not move '$name', most likely because another program is using it.$running " +
+                'Close any File Explorer windows, terminals and editors open in the SS3D folder, then run the updater again. ' +
+                "If it keeps failing, restart the computer first. ($($reason.Message))")
+        }
+        if (-not $waiting) {
+            Write-Host "Waiting for another program to stop using '$name'..."
+            $waiting = $true
+        }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
 function Install-SS3DRelease([string]$Root, [string]$NewRoot, [string]$Backup) {
     # Update_SS3D.ps1 replaces itself so updater fixes reach existing installs; PowerShell has already
     # read it. Update_SS3D.bat is NOT replaced: cmd reads a running batch file line by line.
@@ -176,29 +218,32 @@ function Install-SS3DRelease([string]$Root, [string]$NewRoot, [string]$Backup) {
         foreach ($name in $retired) {
             $old = Join-Path $Root $name
             if (Test-Path -LiteralPath $old) {
-                Move-Item -LiteralPath $old -Destination (Join-Path $Backup $name)
+                Move-SS3DItem $old (Join-Path $Backup $name)
                 $saved += $name
             }
         }
         foreach ($name in $managed) {
             $old = Join-Path $Root $name
             if (Test-Path -LiteralPath $old) {
-                Move-Item -LiteralPath $old -Destination (Join-Path $Backup $name)
+                Move-SS3DItem $old (Join-Path $Backup $name)
                 $saved += $name
             }
-            Move-Item -LiteralPath (Join-Path $NewRoot $name) -Destination $old
+            Move-SS3DItem (Join-Path $NewRoot $name) $old
             $installed += $name
         }
     } catch {
         $failure = $_
         # Keep failed payload in staging; restore the original files without deleting user data.
         foreach ($name in $installed) {
-            Move-Item -LiteralPath (Join-Path $Root $name) -Destination (Join-Path $NewRoot $name)
+            Move-SS3DItem (Join-Path $Root $name) (Join-Path $NewRoot $name)
         }
         foreach ($name in $saved) {
-            Move-Item -LiteralPath (Join-Path $Backup $name) -Destination (Join-Path $Root $name)
+            Move-SS3DItem (Join-Path $Backup $name) (Join-Path $Root $name)
         }
-        throw $failure
+        # Everything is back. Removing the empty backup tells Update-SS3D that staging can go too;
+        # Delete refuses a folder that still holds files.
+        try { [IO.Directory]::Delete($Backup) } catch { Write-Host "Could not remove the empty folder $Backup" }
+        throw "$($failure.Exception.Message) Your installation has not been changed."
     }
 }
 
@@ -216,6 +261,15 @@ function Remove-SS3DOldBackups([string]$Backups, [string]$Keep) {
     return $removed
 }
 
+function Remove-SS3DOldStaging([string]$Root) {
+    # Earlier updaters left the whole download behind when the swap failed.
+    foreach ($old in @(Get-ChildItem -LiteralPath $Root -Directory -Force)) {
+        if ($old.Name -notmatch '^\.ss3d-update-[0-9a-f]{8,32}$' -or
+            ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+        Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Update-SS3D([string]$Root, [switch]$CheckOnly) {
     if (-not (Test-Path -LiteralPath (Join-Path $Root 'Game/SS3D.exe') -PathType Leaf)) {
         throw 'Keep the updater beside the Game folder in an extracted Windows release.'
@@ -223,7 +277,7 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
     Assert-SS3DClosed
     $lock = $null
     $stage = $null
-    $swapStarted = $false
+    $backup = $null
     $complete = $false
     try {
         # The file remains as an inert lock marker; FileShare.None is the actual lock.
@@ -280,9 +334,9 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         $moved = @(Copy-SS3DLocalData $Root $newRoot)
         Assert-SS3DClosed
         $backup = Join-Path $Root ('.ss3d-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-        $swapStarted = $true
         Install-SS3DRelease $Root $newRoot $backup
         $complete = $true
+        Remove-SS3DOldStaging $Root
         $removed = Remove-SS3DOldBackups (Split-Path $backup -Parent) $backup
         Write-Host "Updated to $tag. Start Game\SS3D.exe as usual."
         foreach ($map in $moved) {
@@ -292,8 +346,9 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         if ($removed) { Write-Host "Removed $removed older backup(s); only the previous installation is kept." }
         Write-Host 'To roll back, close SS3D and run Game\SS3D.exe inside that backup folder.'
     } finally {
-        # On a swap/restore failure leave staging available for manual recovery.
-        if ($stage -and (Test-Path -LiteralPath $stage) -and (-not $swapStarted -or $complete)) {
+        # A backup left by a failed swap means restoring failed too: keep staging for manual recovery.
+        $needsRecovery = -not $complete -and $backup -and (Test-Path -LiteralPath $backup)
+        if ($stage -and (Test-Path -LiteralPath $stage) -and -not $needsRecovery) {
             Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
         }
         if ($lock) { $lock.Dispose() }

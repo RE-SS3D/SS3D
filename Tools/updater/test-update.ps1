@@ -10,6 +10,10 @@ $script:downloadFails = $false
 $script:failMove = $false
 $script:downloads = 0
 $script:startDuringDownload = $false
+$script:lockedMoves = 0
+$script:restoreFails = $false
+$script:folderPrograms = @()
+$MoveRetrySeconds = 1
 
 function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
@@ -18,6 +22,10 @@ function Write-Fixture([string]$Root, [string]$Name, [string]$Value) {
     $path = Join-Path $Root $Name
     New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
     [IO.File]::WriteAllText($path, $Value)
+}
+$script:lockedName = 'Game'
+function Get-Staging([string]$Root) {
+    return Get-ChildItem -LiteralPath $Root -Directory -Force -Filter '.ss3d-update-*'
 }
 function Read-Fixture([string]$Root, [string]$Name) {
     return [IO.File]::ReadAllText((Join-Path $Root $Name))
@@ -38,6 +46,7 @@ $script:output = ''
 function Get-Process {
     param($Name, $Id, $ErrorAction)
     if ($Id) { return $script:gameProcess }
+    if (-not $Name) { return $script:folderPrograms }
     if ($script:running) { return 'fake SS3D process' }
 }
 $script:gameProcess = $null
@@ -55,6 +64,12 @@ function Move-Item {
     if ($script:failMove -and $LiteralPath -like '*.ss3d-update-*README.txt') {
         $script:failMove = $false
         throw 'Simulated disk failure'
+    }
+    if ($script:restoreFails -and $LiteralPath -like '*.ss3d-backups*Game') { throw 'Simulated restore failure' }
+    # What Windows reports while another program has something inside the folder open.
+    if ($script:lockedMoves -gt 0 -and (Split-Path $LiteralPath -Leaf) -eq $script:lockedName) {
+        $script:lockedMoves--
+        throw (New-Object IO.IOException "Access to the path '$LiteralPath' is denied.")
     }
     Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
 }
@@ -135,12 +150,54 @@ try {
     Assert ((Read-Fixture $install 'README.txt') -eq 'local data') 'Swap failure restores launch files'
     Assert ((Read-Fixture $install 'Start_SS3D_Host.bat') -eq 'local data') 'Swap failure restores retired launch scripts'
     Assert ((Get-Content (Join-Path $install '.ss3d-release.json') -Raw | ConvertFrom-Json).tag -eq 'v0.2.0') 'Swap failure restores version'
+    Assert (@(Get-Staging $install).Count -eq 0) 'Restored swap failure removes its staging folder'
+    Assert (@(Get-ChildItem (Join-Path $install '.ss3d-backups') -Directory).Count -eq 0) 'Restored swap failure removes its empty backup'
+
+    # Playtest report: "Access to the path '...\Game' is denied" while another program was using the folder.
+    $script:lockedMoves = 1000
+    $script:folderPrograms = @(
+        [pscustomobject]@{ ProcessName = 'UnityCrashHandler64'; Path = (Join-Path $install 'Game/UnityCrashHandler64.exe') },
+        [pscustomobject]@{ ProcessName = 'Unrelated'; Path = (Join-Path $testRoot 'Unrelated.exe') },
+        [pscustomobject]@{ ProcessName = 'Protected'; Path = $null })
+    Expect-Failure { Update-SS3D $install } "'Game'.*Still running from it: UnityCrashHandler64\..*File Explorer.*is denied.*has not been changed"
+    $script:folderPrograms = @()
+    Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'Locked folder leaves the game intact'
+    Assert ((Read-Fixture $install 'Start_SS3D_Host.bat') -eq 'local data') 'Locked folder restores retired launch scripts'
+    Assert (@(Get-Staging $install).Count -eq 0) 'Locked folder leaves no staging folder'
+    $script:lockedMoves = 0
+    if ($env:OS -eq 'Windows_NT') {
+        # The real thing: Windows itself refuses to move Game while a file inside it is open.
+        $open = [IO.File]::Open((Join-Path $install 'Game/SS3D.exe'), 'Open', 'Read', 'ReadWrite, Delete')
+        try { Expect-Failure { Update-SS3D $install } "would not move 'Game'.*has not been changed" } finally { $open.Dispose() }
+        Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'local data') 'Open game file leaves the game intact'
+        Assert (@(Get-Staging $install).Count -eq 0) 'Open game file leaves no staging folder'
+    }
+    # Restoring fails as well: everything needed for manual recovery stays.
+    $stuck = Join-Path $testRoot 'stuck'
+    Write-Fixture $stuck 'Game/SS3D.exe' 'local data'
+    Write-Fixture $stuck 'Start_SS3D_Host.bat' 'local data'
+    $script:lockedMoves = 1000
+    $script:lockedName = 'README.txt'
+    Write-Fixture $stuck 'README.txt' 'local data'
+    $script:restoreFails = $true
+    Expect-Failure { Update-SS3D $stuck } 'Simulated restore failure'
+    $script:restoreFails = $false
+    $script:lockedName = 'Game'
+    Assert (@(Get-Staging $stuck).Count -eq 1) 'Failed restore keeps staging'
+    Assert (@(Get-ChildItem (Join-Path $stuck '.ss3d-backups') -Recurse -File -Filter 'SS3D.exe').Count -eq 1) 'Failed restore keeps the old game in the backup'
+    # A brief lock only delays the update, which also clears staging left by earlier updaters.
+    $script:lockedMoves = 1
+    Write-Fixture $install '.ss3d-update-0123abcd/release.zip' 'left by an earlier failure'
+    Write-Fixture $install '.ss3d-update-notes/mine.txt' 'local data'
 
     foreach ($old in @('20260101-000000-aaaaaaaa', '20260201-000000-bbbbbbbb')) {
         Write-Fixture (Join-Path $install ".ss3d-backups/$old") 'Game/SS3D.exe' 'older install'
     }
     Update-SS3D $install
+    Assert ($script:lockedMoves -eq 0 -and $script:output.Contains("Waiting for another program to stop using 'Game'")) 'Retries a briefly locked folder'
     Assert ((Read-Fixture $install 'Game/SS3D.exe') -eq 'new release') 'Installs game'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install '.ss3d-update-0123abcd'))) 'Removes staging left by an earlier failure'
+    Assert ((Read-Fixture $install '.ss3d-update-notes/mine.txt') -eq 'local data') 'Leaves folders the updater did not make'
     Assert ((Read-Fixture $install 'Update_SS3D.ps1') -eq 'new release') 'Updater script replaces itself'
     Assert ((Read-Fixture $install 'Update_SS3D.bat') -eq 'local data') 'Running batch launcher is left alone'
     foreach ($name in @('Start_SS3D_Host.bat', 'Start_SS3D_Client.bat')) {
@@ -224,5 +281,5 @@ try {
     $script:gameProcess.Exited = $false
     Expect-Failure { Wait-SS3DExit 4242 1 } 'did not close'
     $script:gameProcess = $null
-    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
+    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, locked folder retry/advice, staging cleanup, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
 } finally { Remove-Item -LiteralPath $testRoot -Recurse -Force }
