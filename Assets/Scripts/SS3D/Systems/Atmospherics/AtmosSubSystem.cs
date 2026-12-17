@@ -37,6 +37,7 @@ namespace SS3D.Systems.Atmospherics
         private AtmosTileObserver _tileObserver;
         private AtmosPipeObserver _pipeObserver;
         private AtmosPipeSimulation _pipeSimulation;
+        private HeatGlowPublisher _heatGlow;
         private GasPipeNetworkRegistry _pipeRegistry;
         private AtmosGasMarkers _gasMarkers;
         private readonly AtmosPortRegistry _portRegistry = new();
@@ -221,6 +222,7 @@ namespace SS3D.Systems.Atmospherics
                 reagents != null ? AtmosGasTable.ToxicGases(reagents) : 1UL << AtmosConstants.Plasma.Value);
 
             _pipeFaults = new PipeFaults(_pipeSimulation, tileSubSystem.CurrentMap);
+            _heatGlow = new HeatGlowPublisher(_pipeRegistry, tileSubSystem.CurrentMap, gasTypeCount);
 
             // Seed any chunks that were created before the observer registered.
             foreach (TileChunkRef chunkRef in tileSubSystem.CurrentMap.GetChunkRefs())
@@ -283,6 +285,7 @@ namespace SS3D.Systems.Atmospherics
             _tileObserver = null;
             _pipeObserver = null;
             _pipeSimulation = null;
+            _heatGlow = null;
             ResetPipeFaults();
             _pipeRegistry = null;
             _areaPortIndex.Invalidate();
@@ -350,6 +353,7 @@ namespace SS3D.Systems.Atmospherics
 
             if (audited) MatterAudit.End();
             PublishPipeFaults();
+            _heatGlow?.Tick();
 
             using (UploadPerformanceMarker.Auto())
             {
