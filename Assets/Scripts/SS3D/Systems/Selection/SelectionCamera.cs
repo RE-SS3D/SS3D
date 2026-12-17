@@ -188,7 +188,7 @@ namespace SS3D.Systems.Selection
                 }
             }
 
-            _system.UpdateColourFromCamera(_latestPick);
+            _system.UpdateColourFromCamera(_latestPick, _playerCamera);
         }
 
         /// <summary>

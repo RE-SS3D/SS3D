@@ -66,10 +66,11 @@ namespace SS3D.Systems.Selection
         /// provides the selection color immediately under the cursor.
         /// </summary>
         /// <param name="color"></param>
-        public void UpdateColourFromCamera(Color32 color)
+        public void UpdateColourFromCamera(Color32 color, Camera camera = null)
         {
             Selectable previous = _current;
             _selectables.TryGetValue(color, out _current);
+            _current = PlatingPick.Resolve(_current, camera);
             if (previous != _current)
             {
                 OnSelectableChanged?.Invoke();
