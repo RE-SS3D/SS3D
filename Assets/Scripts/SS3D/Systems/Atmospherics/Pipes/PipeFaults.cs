@@ -60,7 +60,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         public IReadOnlyList<Entry> Entries => _entries;
 
-        /// <summary>Pipes that burst, waiting for <see cref="AtmosSubSystem"/> to announce them.</summary>
+        /// <summary>Pipes that burst, waiting for <see cref="PipeFaultSync"/> to announce them.</summary>
         public IReadOnlyList<Entry> PendingBursts => _burst;
 
         public void ClearPendingBursts() => _burst.Clear();
