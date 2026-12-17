@@ -39,4 +39,4 @@ todos:
 
 ## 3. Art
 
-Parcels, the wrapper and the tagger are stand-in meshes: SS3D-Art has none, though its unimported `HandLabeler.blend` could stand in for the tagger. The sorting junction is the junction's model with its arrow tinted amber. The unit's model stays (owner, 2026-12-16).
+Parcels use the art's survival box, the wrapper its toilet paper roll and the tagger its hand labeler, until they have models of their own. The sorting junction is the junction's model with its arrow tinted amber. The unit's model stays (owner, 2026-12-16).

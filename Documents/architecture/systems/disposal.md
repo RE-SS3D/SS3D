@@ -22,7 +22,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 - `Disposal/DisposalUnitLampView.cs`, `DisposalEffects.cs` (sounds, tossing), `DisposalTileAir.cs` (room air, booked to `MatterAccount.Disposal`)
 - `Furniture/DisposalBin.cs` — the unit prefab's size ceiling, access lock and animation
 - Windows: `UI/MachineInterface/DisposalUnitInterfaceController.cs`, `DestinationTaggerInterfaceController.cs` ([machine-interface](machine-interface.md))
-- Recipes, in `Systems/Inventory/Containers/Editor/`: `DisposalUnitPrefabSetup` (unit, Trash Bag), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalParcelPrefabSetup` (wrapper, parcels, tagger; stand-in meshes)
+- Recipes, in `Systems/Inventory/Containers/Editor/`: `DisposalUnitPrefabSetup` (unit, Trash Bag), `DisposalPipePrefabSetup` (junction and sorting pieces), `DisposalParcelPrefabSetup` (wrapper, parcels, tagger; art borrowed from the survival box, toilet paper roll and hand labeler)
 - DMM import: `Tile/MapImport/MapImportDisposalResolver.cs`
 
 ## Extension points

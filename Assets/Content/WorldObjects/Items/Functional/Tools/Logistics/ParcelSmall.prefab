@@ -149,7 +149,7 @@ GameObject:
   - component: {fileID: 5770354489727959231}
   - component: {fileID: 1869466377221690640}
   - component: {fileID: 7012700160345359691}
-  - component: {fileID: 4991669468281283079}
+  - component: {fileID: 8614560912193730623}
   m_Layer: 10
   m_Name: ParcelSmall
   m_TagString: Untagged
@@ -428,7 +428,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 7c4373abdf3942c43b6d55329fcf062c, type: 2}
+  - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -468,7 +468,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3258417366846669140}
   _networkObjectCache: {fileID: 0}
   _contents: {fileID: 8518940750606334703}
---- !u!65 &4991669468281283079
+--- !u!65 &8614560912193730623
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -487,8 +487,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.18, y: 0.126, z: 0.14400001}
-  m_Center: {x: 0, y: 0.063, z: 0}
+  m_Size: {x: 0.2, y: 0.15975673, z: 0.14394358}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8066562249021099569
 GameObject:
   m_ObjectHideFlags: 0
@@ -514,7 +514,7 @@ Transform:
   m_GameObject: {fileID: 8066562249021099569}
   serializedVersion: 2
   m_LocalRotation: {x: -0.52407265, y: -0.47519815, z: -0.524128, w: -0.4741566}
-  m_LocalPosition: {x: 0, y: 0.063, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
