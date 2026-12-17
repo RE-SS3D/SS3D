@@ -36,6 +36,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>What this body drags, or null.</summary>
         public IDragTarget DragTarget => DragRegistry.TryGetTarget(NetworkObject, out object target) ? target as IDragTarget : null;
 
+        /// <summary>This body carries a machine in both hands (<see cref="CarryHands"/>): it walks.</summary>
+        public bool IsCarryingMachine => CarryHands.IsCarrying(NetworkObject);
+
         /// <summary>Let go of whatever this body drags: Drop on the dragging hand, or a click on its badge (Decision 10).</summary>
         [FishNet.Object.ServerRpc]
         public void CmdReleaseDrag()
@@ -51,9 +54,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>The run toggle survives, so sprinting returns when the boots let go (armor.md §3) or the drag ends: a drag goes at walk speed (M15 Decision 11).</summary>
         public override bool IsRunning => RunsWith(base.IsRunning);
 
-        /// <summary>Whether the body runs with the run toggle at <paramref name="toggle"/>: boots, health and a drag can stop it.</summary>
+        /// <summary>Whether the body runs with the run toggle at <paramref name="toggle"/>: boots, health, a drag and a carried machine can stop it.</summary>
         private bool RunsWith(bool toggle) => toggle && (_evaGear == null || !_evaGear.MagbootsAnchored)
-            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging && !SeatRegistry.TryGetSeatOf(gameObject, out _);
+            && (_healthController == null || _healthController.Snapshot.CanSprint) && !IsDragging && !IsCarryingMachine && !SeatRegistry.TryGetSeatOf(gameObject, out _);
 
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;

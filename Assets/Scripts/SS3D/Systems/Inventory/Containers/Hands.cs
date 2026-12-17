@@ -276,10 +276,9 @@ namespace SS3D.Systems.Inventory.Containers
         [Client]
         private void HandleDropPressed(InputAction.CallbackContext context)
         {
-            // Drop on the hand holding a drag lets go of the drag instead of dropping an item (M15).
-            if (IsOwner && enabled && DragHands.IsDraggingHand(SelectedHand))
+            // Drop on the hand holding a drag lets go of the drag instead of dropping an item (M15), and puts a carried machine down.
+            if (IsOwner && enabled && CarryHands.TryLetGo(SelectedHand))
             {
-                GetComponentInParent<HumanoidLivingController>()?.CmdReleaseDrag();
                 return;
             }
 

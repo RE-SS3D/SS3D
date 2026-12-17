@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Area;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using System;
 using UnityEngine;
@@ -28,6 +29,7 @@ namespace SS3D.Systems.Persistence
 
         public object Capture()
         {
+            CarriedMachine.ServerSettleAll(mapGoes: false); // A map is saved by its tiles, and a carried machine is on none.
             TileSubSystem tileSubSystem = _tileSubSystemProvider();
             SavedTileMap saved = tileSubSystem.CurrentMap.Save();
             saved.savedAreas = null;

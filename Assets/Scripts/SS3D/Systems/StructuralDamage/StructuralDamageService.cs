@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -309,6 +310,9 @@ namespace SS3D.Systems.StructuralDamage
                     "Destroyed structural tile at {coord} but TryClearTile failed",
                     Logs.Generic, coord);
             }
+
+            if (clear.Success && so.surfaceHeight > 0f)
+                FloorBolts.ServerShakeLoose(world);
 
             if (clear.Success)
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));

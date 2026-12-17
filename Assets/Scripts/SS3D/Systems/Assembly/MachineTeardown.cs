@@ -90,7 +90,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryDryRunReplace(string resultAssetName)
         {
-            if (_placed == null || string.IsNullOrEmpty(resultAssetName))
+            if (_placed == null || _placed.IsLifted || string.IsNullOrEmpty(resultAssetName))
             {
                 return false;
             }
@@ -118,7 +118,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryTeardown(AssemblyBoardRecipe board)
         {
-            if (board == null || _placed == null || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
+            if (board == null || _placed == null || _placed.IsLifted || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
             {
                 return false;
             }

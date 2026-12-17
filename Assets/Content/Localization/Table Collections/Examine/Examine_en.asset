@@ -2667,11 +2667,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 299262962122858496
-    m_Localized: '{0} starts bolting the {1} to the floor.'
+    m_Localized: '{0} starts bolting the {1} down.'
     m_Metadata:
       m_Items: []
   - m_Id: 299262962143830016
-    m_Localized: '{0} starts unbolting the {1} from the floor.'
+    m_Localized: '{0} starts unbolting the {1}.'
     m_Metadata:
       m_Items: []
   - m_Id: 299262962143830017
@@ -4854,6 +4854,14 @@ MonoBehaviour:
   - m_Id: 310959009844928512
     m_Localized: The casing <k=warn>creaks</k> now and then. It's close to its pressure
       limit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333673465257984
+    m_Localized: '{0} picks up the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333673486229504
+    m_Localized: '{0} puts the {1} down.'
     m_Metadata:
       m_Items: []
   references:

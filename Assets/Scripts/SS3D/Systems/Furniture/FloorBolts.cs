@@ -16,11 +16,11 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Secures furniture to the floor with a wrench (/tg/'s <c>default_unfasten_wrench</c>). Bolted, it can't be dragged;
-    /// loose, it can, and it is off the power grid. Bolting it down registers it on the tile it stands on
+    /// Secures furniture where it stands with a wrench (/tg/'s <c>default_unfasten_wrench</c>). Bolted, it can't be dragged or
+    /// carried; loose, it can (<see cref="Draggable"/>, or a tabletop machine's <see cref="CarriedMachine"/>), and it is off the power grid. Bolting it down registers it on the tile it stands on
     /// (<see cref="TileRelocation"/>). Documents/design/construction.md, Securing furniture.
     /// </summary>
-    [RequireComponent(typeof(PlacedTileObject), typeof(Draggable))]
+    [RequireComponent(typeof(PlacedTileObject))]
     public sealed class FloorBolts : InteractionTargetNetworkBehaviour, IDragLock, IFloorAnchor, IEditableSetup
     {
         /// <summary>/tg/'s 2 seconds.</summary>
@@ -45,7 +45,8 @@ namespace SS3D.Systems.Furniture
         public bool CanUnbolt => Anchored && !IsRunning;
 
         public bool CanBoltDown(TileMap map) =>
-            !Anchored && !GetComponent<Draggable>().Dragged
+            !Anchored && !(TryGetComponent(out Draggable draggable) && draggable.Dragged)
+            && !(TryGetComponent(out CarriedMachine machine) && machine.IsCarried)
             && TileRelocation.CanStandOn(map, GetComponent<PlacedTileObject>(), TileRelocation.CellAt(transform.position));
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
@@ -72,6 +73,15 @@ namespace SS3D.Systems.Furniture
             _changed.Value = bolted != _boltedByDefault;
             UpdatePower(bolted);
             return true;
+        }
+
+        /// <summary>Server: the table at <paramref name="position"/> was destroyed, so the machine that stood on it is on the floor with its bolts torn out.</summary>
+        public static void ServerShakeLoose(Vector3 position)
+        {
+            if (FurnitureStacking.TryGetTabletop(Map, position, out PlacedTileObject machine) && machine.TryGetComponent(out FloorBolts bolts))
+            {
+                bolts.ServerSetBolted(Map, false);
+            }
         }
 
         public string CaptureSetup() => _changed.Value ? JsonUtility.ToJson(new BoltSetup { bolted = Anchored }) : null;
@@ -111,7 +121,7 @@ namespace SS3D.Systems.Furniture
         [System.Serializable]
         private sealed class BoltSetup
         {
-            [SetupField("Bolted to the floor")]
+            [SetupField("Bolted down")]
             public bool bolted;
         }
 
@@ -138,7 +148,7 @@ namespace SS3D.Systems.Furniture
             // Over a machine's own panel, level with the maintenance panel's screws: with a wrench in hand, this is the thing to do.
             public int Priority => 45;
 
-            public override string GetName(InteractionEvent interactionEvent) => _bolts.Anchored ? "Unbolt from floor" : "Bolt to floor";
+            public override string GetName(InteractionEvent interactionEvent) => _bolts.Anchored ? "Unbolt" : "Bolt down";
 
             public override string GetGenericName() => "FloorBolts";
 

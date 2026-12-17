@@ -125,6 +125,13 @@ namespace EditorTests
                 AssertPrefab(path, bolted: true);
             foreach (string path in LockerPrefabSetup.LockerPaths)
                 AssertPrefab(path, bolted: false);
+            foreach (string path in FloorBoltsPrefabSetup.CarriedPaths)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsTrue(prefab.TryGetComponent(out FloorBolts bolts) && bolts.Anchored, $"{path} starts bolted (Run Inventory Content Prefab Recipes)");
+                Assert.IsTrue(prefab.TryGetComponent(out CarriedMachine machine), $"{path} can be carried (Run Inventory Content Prefab Recipes)");
+                Assert.IsTrue(machine.LeftGrip != null && machine.RightGrip != null, $"{path} has a grip for each hand");
+            }
         }
 
         private static void AssertPrefab(string path, bool bolted)

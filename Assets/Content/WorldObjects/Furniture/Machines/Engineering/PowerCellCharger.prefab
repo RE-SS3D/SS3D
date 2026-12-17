@@ -51,6 +51,8 @@ GameObject:
   - component: {fileID: 2574123157862713886}
   - component: {fileID: 6287844604415121917}
   - component: {fileID: 7301844926513380461}
+  - component: {fileID: 4384656396517275687}
+  - component: {fileID: 2714410074119025480}
   m_Layer: 0
   m_Name: PowerCellCharger
   m_TagString: Untagged
@@ -75,6 +77,8 @@ Transform:
   - {fileID: 4779539689734147851}
   - {fileID: 1304414505453542541}
   - {fileID: 2400451284768213045}
+  - {fileID: 5699661691075379140}
+  - {fileID: 3629411967853057636}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3714168549636017425
@@ -303,6 +307,40 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.36, y: 0.193, z: 0.24}
   m_Center: {x: -0.0246, y: 0.0965, z: -0.001}
+--- !u!114 &4384656396517275687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4094910103892312607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3714168549636017425}
+  _networkObjectCache: {fileID: 0}
+  _boltedByDefault: 1
+--- !u!114 &2714410074119025480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4094910103892312607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee44b25ff1f1ab67bb7ba2d270c0121, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CarriedMachine
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3714168549636017425}
+  _networkObjectCache: {fileID: 0}
+  _holdOffset: {x: 0, y: 0.95, z: 0.35}
+  _leftGrip: {fileID: 5699661691075379140}
+  _rightGrip: {fileID: 3629411967853057636}
 --- !u!1 &4098950247505109284
 GameObject:
   m_ObjectHideFlags: 0
@@ -401,6 +439,68 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.024675049, y: 0.09683517, z: -0.0010402165}
     m_Extent: {x: 0.18022898, y: 0.09648389, z: 0.119838774}
   m_DirtyAABB: 0
+--- !u!1 &4471883564717361584
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3629411967853057636}
+  m_Layer: 0
+  m_Name: GripRight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3629411967853057636
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4471883564717361584}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3719933330407856293}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5033871739653185649
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5699661691075379140}
+  m_Layer: 0
+  m_Name: GripLeft
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5699661691075379140
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5033871739653185649}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3719933330407856293}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6771393178447219702
 GameObject:
   m_ObjectHideFlags: 0

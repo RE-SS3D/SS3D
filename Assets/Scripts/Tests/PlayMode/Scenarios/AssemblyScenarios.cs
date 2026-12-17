@@ -422,6 +422,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => table == null, "the table breaks", 3f);
             Assert.IsTrue(second != null, "the charger doesn't go with it");
             Assert.AreEqual(0f, second.transform.position.y, 0.001f, "it drops to the floor");
+            Assert.IsFalse(second.GetComponent<FloorBolts>().Anchored, "with its bolts torn out");
         }
 
         private IEnumerator StandAt(Vector3 stand, Vector3 lookAt)

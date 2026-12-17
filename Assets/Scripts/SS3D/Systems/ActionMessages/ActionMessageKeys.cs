@@ -21,6 +21,8 @@ namespace SS3D.Systems.ActionMessages
         public const string NukeCutWires = "action.nuke_cut_wires";
         public const string BoltDown = "action.bolt_down";
         public const string Unbolt = "action.unbolt";
+        public const string LiftMachine = "action.lift_machine";
+        public const string PutMachineDown = "action.put_machine_down";
         public const string PryAirlockOpen = "action.pry_airlock_open";
         public const string PryAirlockShut = "action.pry_airlock_shut";
         public const string Knock = "action.knock";
@@ -64,8 +66,10 @@ namespace SS3D.Systems.ActionMessages
             { NukeArm, "{0} starts arming the {1}!" },
             { NukeOpenPanel, "{0} starts unscrewing the {1}'s wiring panel." },
             { NukeCutWires, "{0} starts cutting the {1}'s wires." },
-            { BoltDown, "{0} starts bolting the {1} to the floor." },
-            { Unbolt, "{0} starts unbolting the {1} from the floor." },
+            { BoltDown, "{0} starts bolting the {1} down." },
+            { Unbolt, "{0} starts unbolting the {1}." },
+            { LiftMachine, "{0} picks up the {1}." },
+            { PutMachineDown, "{0} puts the {1} down." },
             { PryAirlockOpen, "{0} pries the {1} open." },
             { PryAirlockShut, "{0} forces the {1} shut." },
             { Knock, "{0} knocks on the {1}." },

@@ -13,6 +13,7 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat.Interactions;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -702,7 +703,7 @@ namespace SS3D.Systems.Combat
             }
 
             hand = ResolveSwingHand(source);
-            if (hand == null)
+            if (hand == null || CarryHands.IsTaken(hand))
             {
                 return false;
             }
