@@ -440,6 +440,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: BoxCutter
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: BrutePatch
     Mode: 2
     Subcategory: 303
@@ -568,6 +577,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: CardboardTube
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: CargoOrderingConsole
     Mode: 0
     Subcategory: 105
@@ -3126,6 +3144,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: RapidPipeDispenser
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: SMES
     Mode: 0
     Subcategory: 105

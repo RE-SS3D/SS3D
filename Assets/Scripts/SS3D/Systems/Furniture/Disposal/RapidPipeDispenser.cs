@@ -263,7 +263,7 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         private bool HeldBy(InteractionEvent interactionEvent) =>
-            TryGetComponent(out Item item) && AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, item);
+            TryGetComponent(out Item item) && HeldItems.IsItemInActorHands(interactionEvent.Source, item);
 
         /// <summary>
         /// Server: the piece, in wrench mode wrenched down as the wrench would; what stops that leaves it loose and is said.

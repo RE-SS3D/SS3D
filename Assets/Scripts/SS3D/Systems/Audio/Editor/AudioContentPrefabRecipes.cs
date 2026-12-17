@@ -143,6 +143,8 @@ namespace SS3D.Systems.Audio.Editor
             { "ParcelBulky", ItemCollisionMaterial.Plastic },
             { "ParcelHuge", ItemCollisionMaterial.Plastic },
             { "DisposalConstruct", ItemCollisionMaterial.Plastic },
+            { "CardboardTube", ItemCollisionMaterial.Plastic },
+            { "RapidPipeDispenser", ItemCollisionMaterial.Plastic },
         };
 
         private static readonly HashSet<string> SilentItems = new()

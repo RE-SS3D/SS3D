@@ -9,7 +9,6 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Rendering.URP;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
@@ -317,7 +316,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
-                _parcel != null && _parcel.Wrapped && AssemblyToolCheck.GetHeldItem(interactionEvent) == null
+                _parcel != null && _parcel.Wrapped && HeldItems.GetHeldItem(interactionEvent) == null
                 && InteractionExtensions.RangeCheck(interactionEvent);
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
