@@ -19,6 +19,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.WorldReadiness;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
@@ -471,11 +472,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     furniture.ServerLetOut(origin + (way * 0.15f), way, tiles - 1f);
             }
 
-            foreach (Item item in items)
-            {
-                if (item != null)
-                    DisposalEffects.Toss(item, origin, way, tiles);
-            }
+            SpitOut(items, item => DisposalEffects.Toss(item, origin, way, tiles));
 
             foreach (GameObject rider in riders)
             {
@@ -586,14 +583,11 @@ namespace SS3D.Systems.Furniture.Disposal
                     furniture.ServerLetOut(centre + front, front, 0f);
             }
 
-            foreach (Item item in items)
+            SpitOut(items, item =>
             {
-                if (item != null)
-                {
-                    Vector3 way = DisposalEffects.AnyWay();
-                    DisposalEffects.Toss(item, centre + (way * ClearOfEnd) + (Vector3.up * 0.5f), way, UnitThrow);
-                }
-            }
+                Vector3 way = DisposalEffects.AnyWay();
+                return DisposalEffects.Toss(item, centre + (way * ClearOfEnd) + (Vector3.up * 0.5f), way, UnitThrow);
+            });
 
             foreach (GameObject rider in riders)
             {
@@ -606,6 +600,37 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             DisposalTileAir.Release(centre, air);
+        }
+
+        /// <summary>
+        /// Server: <paramref name="items"/> come out one behind the other, the next once <paramref name="toss"/>'s last
+        /// has cleared the spot. All at once they would start inside each other, and physics would fling them apart.
+        /// </summary>
+        private void SpitOut(IReadOnlyList<Item> items, Func<Item, float> toss)
+        {
+            List<Item> waiting = new(items.Count);
+            foreach (Item item in items)
+            {
+                if (item != null)
+                {
+                    // Out of sight until its turn.
+                    item.SetHolder(ItemHolder.Transit);
+                    waiting.Add(item);
+                }
+            }
+
+            StartCoroutine(SpitInTurn(waiting, toss));
+        }
+
+        private static IEnumerator SpitInTurn(List<Item> waiting, Func<Item, float> toss)
+        {
+            foreach (Item item in waiting)
+            {
+                if (item != null)
+                {
+                    yield return new WaitForSeconds(toss(item));
+                }
+            }
         }
 
         private static bool TryGetId(GameObject body, out int id)

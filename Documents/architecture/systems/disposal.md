@@ -75,6 +75,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **A pipe-less unit looks broken:** placed by a map it starts with its pump off (one welded in a round pumps), and a flush throws the load straight back. Two of classic-ministation's units have no pipe under them.
 - **`Object.Destroy` on items:** Coimbra forbids it; use `Item.Delete`, or `gameObject.Dispose(true)` (`using Coimbra`).
 - **A wrenched or loose trunk sticks up out of the floor, the welded one doesn't:** no error. Cause: the bend's mesh (`DisposalPipeVertical`) has its origin `VerticalMeshHeight` under the floor in the model, unlike every other piece, and using the mesh alone loses that. Anything that draws it must lower it, as `DisposalPipeAdjacencyConnector` does for a laid one and `DisposalBuildingPrefabSetup.Looks` for a construct.
+- **What comes out of the pipes flies into the air:** no error. Cause: items started half in the floor (released with their middle on it) and inside each other (all from one spot), and physics flung them apart. Let an item out with `onSurface`, spun flat only, and the next once it has cleared the spot (`DisposalEffects.Toss` returns how long; `DisposalSubSystem.SpitOut` waits it). Anything new that throws several things from one place needs the same.
 
 ## Tests
 

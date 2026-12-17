@@ -95,7 +95,7 @@ A load rides the pipes piece by piece at /tg/'s pace — not a physics simulatio
 
 ## 6. The outlet
 
-An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
+An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. Things leave one behind another, a fraction of a second apart, low along the floor: a 3D adaptation, since /tg/ throws the lot at once and its items pass through each other. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
 What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An outlet that faces out into space throws into space.
 

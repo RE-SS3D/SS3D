@@ -18,6 +18,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private const float LiftPerTile = 0.15f;
 
+        /// <summary>A thing is let out this far over the floor, so it never starts in it, metres.</summary>
+        private const float FloorGap = 0.02f;
+
+        /// <summary>How far past its own length a thing goes before the next one out has room, metres.</summary>
+        private const float MouthGap = 0.05f;
+
         /// <summary>A body is pushed no harder than this, m/s.</summary>
         private const float MaxBodySpeed = 8f;
 
@@ -50,18 +56,39 @@ namespace SS3D.Systems.Furniture.Disposal
             return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
         }
 
-        /// <summary>Lets <paramref name="item"/> out at <paramref name="origin"/> and tosses it along <paramref name="direction"/>.</summary>
-        public static void Toss(Item item, Vector3 origin, Vector3 direction, float tiles)
+        /// <summary>
+        /// Lets <paramref name="item"/> out at <paramref name="origin"/>, resting on it, and tosses it along
+        /// <paramref name="direction"/>. Returns the seconds until it has cleared the spot.
+        /// </summary>
+        public static float Toss(Item item, Vector3 origin, Vector3 direction, float tiles)
         {
-            if (item == null || !ItemLifecycle.ServerReleaseToWorld(item, origin, Quaternion.Euler(0f, Random.value * 360f, 0f)))
+            if (item == null || !ItemLifecycle.ServerReleaseToWorld(item, origin + (Vector3.up * FloorGap),
+                    Quaternion.Euler(0f, Random.value * 360f, 0f), onSurface: true))
             {
-                return;
+                return 0f;
             }
 
             // A little off line each, so a flush of many lands in a spread rather than one heap.
             Vector3 way = Quaternion.AngleAxis(Random.Range(-15f, 15f), Vector3.up) * direction;
-            item.ServerLaunch((way * (SpeedFor(tiles) * Random.Range(0.8f, 1f))) + (Vector3.up * LiftFor(tiles)),
-                Random.insideUnitSphere * 6f);
+            float speed = SpeedFor(tiles) * Random.Range(0.8f, 1f);
+            // Spun flat only: end over end, a corner strikes the floor and kicks it up.
+            item.ServerLaunch((way * speed) + (Vector3.up * LiftFor(tiles)), Vector3.up * Random.Range(-6f, 6f));
+            return (LengthOf(item) + MouthGap) / speed;
+        }
+
+        /// <summary>Its longest way along the floor, as it lies.</summary>
+        private static float LengthOf(Item item)
+        {
+            float length = 0f;
+            foreach (Collider collider in item.NativeColliders)
+            {
+                if (collider != null && collider.enabled && !collider.isTrigger)
+                {
+                    length = Mathf.Max(length, collider.bounds.size.x, collider.bounds.size.z);
+                }
+            }
+
+            return length;
         }
 
         /// <summary>Puts a body that has just left a stow at <paramref name="origin"/> and shoves it along <paramref name="direction"/>.</summary>
