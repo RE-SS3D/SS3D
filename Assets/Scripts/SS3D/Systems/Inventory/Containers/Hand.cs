@@ -254,6 +254,12 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
+            // A stack joins the one the other hand already carries rather than fill this one too.
+            if ((item.Container == null || item.Container.CanRemoveItem(item)) && hands != null && hands.ServerGather(item))
+            {
+                return;
+            }
+
             item.GiveOwnership(target.Owner);
 
 			if (item.Container != null && item.Container != target.Container)

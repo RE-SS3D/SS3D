@@ -679,7 +679,9 @@ namespace SS3D.Systems.Inventory.Containers
                     && TwoHandedWeaponRules.TryResolveHandForItem(Hands, item, Hands.SelectedHand, out Hand targetHand, Hands.SelectedHand)
                     && targetHand?.Container != null)
                 {
-                    ClientTransferItem(item, Vector2Int.zero, targetHand.Container);
+                    // A stack joins the one another hand already carries rather than fill this one too.
+                    Hand gathering = Hands.GatheringHand(item);
+                    ClientTransferItem(item, Vector2Int.zero, gathering != null ? gathering.Container : targetHand.Container);
                 }
             }
             // If selected hand has an item and there's no item on the slot in the container, transfer it to container slot.
