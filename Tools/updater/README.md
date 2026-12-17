@@ -6,8 +6,10 @@ Release zips ship `Builds/Update_SS3D.bat` and `Builds/Update_SS3D.ps1` beside t
 scripts. Double-click `Update_SS3D.bat` with the game closed, or pass `-CheckOnly` to check
 without installing. This updates the existing folder, preserving `Game/Config`, custom and
 modified maps, exports, server state and logs. Player settings outside the install are untouched.
-Unmodified bundled maps refresh using hashes recorded in `.ss3d-release.json`; older downloads
-without metadata conservatively keep all existing maps, including collisions with bundled maps.
+Unmodified bundled maps refresh using hashes recorded in `.ss3d-release.json`. A bundled map name
+always holds the new release's map: a local map that differs (edited, or dropped in by hand) is
+kept beside it as `<map> (local copy).json`, and the updater prints that name. Older downloads
+without metadata treat every map that differs from the new release this way.
 
 Only **published, non-prerelease `vMAJOR.MINOR.PATCH` releases** are selected, by highest version.
 Drafts, prereleases and nightlies never reach this channel. CI publishes numbered releases as

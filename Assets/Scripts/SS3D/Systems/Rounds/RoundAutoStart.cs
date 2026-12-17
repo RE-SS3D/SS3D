@@ -79,7 +79,7 @@ namespace SS3D.Systems.Rounds
         private void StartAutoStartLoop()
         {
             StopAutoStartLoop();
-            _autoStartCts = new CancellationTokenSource();
+            _autoStartCts = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken); // A quit can skip OnStopServer.
             AutoStartLoop(_autoStartCts.Token).Forget();
         }
 

@@ -29,6 +29,12 @@ function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
     }
     throw "Expected a failure matching $Pattern"
 }
+function Write-Host {
+    param($Object, $ForegroundColor)
+    $script:output += "$Object`n"
+    Microsoft.PowerShell.Utility\Write-Host $Object
+}
+$script:output = ''
 function Get-Process {
     param($Name, $Id, $ErrorAction)
     if ($Id) { return $script:gameProcess }
@@ -59,7 +65,7 @@ try {
     foreach ($name in @('Game/SS3D.exe', 'Game/UnityPlayer.dll', 'Game/SS3D_Data/globalgamemanagers',
         'Game/Config/permissions.txt', 'Game/Config/network.json', 'README.txt', 'TESTERS.md', 'Update_SS3D.ps1',
         'Game/Data/StationTemplates/ministation.json',
-        'Game/Data/StationTemplates/edited.json')) { Write-Fixture $new $name 'new release' }
+        'Game/Data/StationTemplates/edited.json', 'Game/Data/StationTemplates/matching.json')) { Write-Fixture $new $name 'new release' }
     $script:zip = Join-Path $testRoot 'release.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, $script:zip)
     $digest = 'sha256:' + (Get-FileHash $script:zip -Algorithm SHA256).Hash
@@ -89,6 +95,8 @@ try {
         'Update_SS3D.ps1', 'Update_SS3D.bat', 'Game/Data/StationTemplates/ministation.json', 'Game/Data/StationTemplates/edited.json',
         'Game/Data/StationTemplates/my station.json', 'Game/Data/Exports/map.zip', 'Game/Data/ServerMeta/permissions.json',
         'Game/Logs/player.log', 'Game/Config/network.json')) { Write-Fixture $install $name 'local data' }
+    Write-Fixture $install 'Game/Data/StationTemplates/edited (local copy).json' 'earlier copy'
+    Write-Fixture $install 'Game/Data/StationTemplates/matching.json' 'new release'
     $hash = (Get-FileHash (Join-Path $install 'Game/Data/StationTemplates/ministation.json')).Hash
     @{ tag = 'v0.2.0'; defaults = @{ 'Game/Data/StationTemplates/ministation.json' = $hash
         'Game/Data/StationTemplates/edited.json' = 'original default hash' } } | ConvertTo-Json -Depth 4 |
@@ -140,7 +148,12 @@ try {
     }
     Assert (@(Get-ChildItem (Join-Path $install '.ss3d-backups') -Directory).Count -eq 1) 'Only the previous installation is kept'
     Assert ((Read-Fixture $install 'Game/Data/StationTemplates/ministation.json') -eq 'new release') 'Refreshes unchanged shipped map'
-    foreach ($name in @('Game/Data/StationTemplates/edited.json', 'Game/Data/StationTemplates/my station.json',
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/edited.json') -eq 'new release') 'Edited shipped map gets the new release under its own name'
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/edited (local copy).json') -eq 'earlier copy') 'Never overwrites an earlier local copy'
+    Assert ($script:output.Contains('kept as Game/Data/StationTemplates/edited (local copy 2).json')) 'Reports the map moved aside'
+    Assert (-not $script:output.Contains('matching.json')) 'A map that already matches the release is not reported'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/StationTemplates/matching (local copy).json'))) 'A map that already matches the release gets no copy'
+    foreach ($name in @('Game/Data/StationTemplates/edited (local copy 2).json', 'Game/Data/StationTemplates/my station.json',
         'Game/Data/Exports/map.zip', 'Game/Data/ServerMeta/permissions.json', 'Game/Logs/player.log', 'Game/Config/network.json')) {
         Assert ((Read-Fixture $install $name) -eq 'local data') "Preserves $name"
     }
@@ -159,12 +172,13 @@ try {
     Update-SS3D $install
     Assert ($script:downloads -eq $count) 'Does not downgrade a newer installation'
 
-    # Older downloads lack a manifest: conservatively keep every local map.
+    # Older downloads lack a manifest: conservatively keep a copy of every colliding local map.
     $legacy = Join-Path $testRoot 'legacy'
     Write-Fixture $legacy 'Game/SS3D.exe' 'old'
     Write-Fixture $legacy 'Game/Data/StationTemplates/ministation.json' 'my edited ministation'
     Update-SS3D $legacy
-    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation.json') -eq 'my edited ministation') 'Legacy map collision is preserved'
+    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation.json') -eq 'new release') 'Legacy install gets the shipped map'
+    Assert ((Read-Fixture $legacy 'Game/Data/StationTemplates/ministation (local copy).json') -eq 'my edited ministation') 'Legacy map collision is preserved'
 
     # MAX_PATH (playtest report: "Could not find a part of the path" from a deep Downloads folder).
     # Boundaries: a file path may be 259 characters, a folder path 247.
