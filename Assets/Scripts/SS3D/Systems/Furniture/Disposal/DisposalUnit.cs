@@ -267,7 +267,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (!Bin.AcceptsSize(item.SizeClass) || !_contents.CanContainItem(item))
             {
-                Tell(ActionMessageKeys.DisposalWontFit, actor, item);
+                Warn(ActionMessageKeys.DisposalWontFit, actor, item);
                 return false;
             }
 
@@ -276,7 +276,7 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 if (!from.CanRemoveItem(item))
                 {
-                    Tell(ActionMessageKeys.DisposalStuck, actor, item);
+                    Warn(ActionMessageKeys.DisposalStuck, actor, item);
                     return false;
                 }
 
@@ -290,7 +290,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     from.AddItem(item);
                 }
 
-                Tell(ActionMessageKeys.DisposalWontFit, actor, item);
+                Warn(ActionMessageKeys.DisposalWontFit, actor, item);
                 return false;
             }
 
@@ -557,11 +557,11 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>A line only <paramref name="actor"/> gets.</summary>
-        private static void Tell(string key, NetworkObject actor, Item item)
+        private static void Warn(string key, NetworkObject actor, Item item)
         {
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
-                messages.Narrate(key, actor, actor, item != null ? item.NetworkObject : null, ActionVisibility.TargetOnly);
+                messages.Warn(key, actor, item: item != null ? item.NetworkObject : null);
             }
         }
 

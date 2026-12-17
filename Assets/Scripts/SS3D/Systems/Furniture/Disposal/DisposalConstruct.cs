@@ -270,7 +270,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (obstacle != null)
             {
-                DisposalBuilding.Tell(obstacle, actor, Piece);
+                DisposalBuilding.Warn(obstacle, actor, Piece);
                 return;
             }
 
@@ -298,7 +298,7 @@ namespace SS3D.Systems.Furniture.Disposal
             string obstacle = DisposalBuilding.Obstacle(Piece, cell);
             if (obstacle != null)
             {
-                DisposalBuilding.Tell(obstacle, actor, Piece);
+                DisposalBuilding.Warn(obstacle, actor, Piece);
                 return;
             }
 
@@ -483,8 +483,7 @@ namespace SS3D.Systems.Furniture.Disposal
             {
                 if (_construct.Piece != DisposalPiece.Broken && !_construct.Anchored)
                 {
-                    DisposalBuilding.Tell(ActionMessageKeys.DisposalAttachFirst, DisposalActor.Of(interactionEvent),
-                        _construct.Body);
+                    DisposalBuilding.Warn(ActionMessageKeys.DisposalAttachFirst, DisposalActor.Of(interactionEvent));
                     return false;
                 }
 

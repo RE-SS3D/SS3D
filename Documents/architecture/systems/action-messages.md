@@ -19,9 +19,11 @@ The point is the one gesture line (`ActionMessageKeys.IsGesture`, `ActionLine.Ge
 
 Consumers: the examine cue (holding examine on someone within `CueRange`, one per pair per 5 s), the take-from-character warning (target-only), the light switch (public), slipping on a banana peel or a wet floor, a dry mop or an empty bucket, and throwing up, peeing and pooping (public, or target-only for "You don't need to go."; [cleaning](cleaning.md)), planting a breaching charge (close), the nuclear device (loading the disk and unscrewing the panel close; arming and cutting the wires public, each said as the step starts) pointing (public; `Hands.CmdPoint` names the target, see [inventory](inventory.md)), petting a creature (public, `NpcPetInteraction`) and an unarmed hit on a creature (public, "hits", or "kicks" on a pet; `MeleeHitInteraction`, see [npcs](npcs.md)). A creature with a proper name (Ian) keeps its capital mid-sentence; other examine names are lower-cased. Not built: sound lines, the comms feed's Actions history (the feed has no scrollback yet), failure reasons (`IExplainsFailure`). Status per phase: [2026-11_examine-and-action-feedback](../2026-11_examine-and-action-feedback.md).
 
+**Warnings.** A refusal the player has to notice goes through `Warn`, not a chip: it shows on the HUD's notice line at the top of the screen (`MainHudView.ShowNotice`, as the hardsuit helmet's "Remove your headgear first." does). Disposal's refusals use it: a chip over your own head was missed (owner play, 2026-12-16).
+
 ## Start here
 
-- `Systems/ActionMessages/ActionMessageSubSystem.cs` — `Narrate` (server), `RequestExamineCue` / `CmdExamineCue`, `TargetLine` → `ClientLineReceived`
+- `Systems/ActionMessages/ActionMessageSubSystem.cs` — `Narrate` (server), `RequestExamineCue` / `CmdExamineCue`, `TargetLine` → `ClientLineReceived`, `Warn` → `ClientWarningReceived`
 - `Systems/ActionMessages/ActionMessageRecipients.cs` — the recipient split (pure, EditMode-tested)
 - `Systems/ActionMessages/ActionMessageKeys.cs` — keys and English templates (`{0}` actor, `{1}` target, `{2}` item)
 - `Systems/ActionMessages/ActionNameColours.cs` — the two name colours, the markup guard and `Strip` (pure, EditMode-tested)

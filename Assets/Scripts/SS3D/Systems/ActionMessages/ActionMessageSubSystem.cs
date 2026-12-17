@@ -26,6 +26,9 @@ namespace SS3D.Systems.ActionMessages
         /// <summary>Raised on a client for every line this viewer perceives.</summary>
         public event Action<ActionLine> ClientLineReceived;
 
+        /// <summary>Client: why something the local player tried didn't work, for the HUD's warning line.</summary>
+        public event Action<string> ClientWarningReceived;
+
         private readonly ExamineCueLimiter _cueLimiter = new();
         private readonly List<(NetworkConnection Listener, Vector3 Position)> _listeners = new();
         private readonly List<NetworkConnection> _recipients = new();
@@ -113,6 +116,24 @@ namespace SS3D.Systems.ActionMessages
                 TargetWord(actor.Owner, key, actor, word);
             }
         }
+
+        /// <summary>
+        /// Server: warns <paramref name="actor"/> alone that what they tried didn't work, on the HUD's warning line rather than
+        /// over a head, where it is easily missed. The template takes <paramref name="word"/> as <c>{0}</c> and the item's name
+        /// as <c>{2}</c>.
+        /// </summary>
+        [Server]
+        public void Warn(string key, NetworkObject actor, string word = null, NetworkObject item = null)
+        {
+            if (!string.IsNullOrEmpty(key) && actor != null && actor.Owner != null && actor.Owner.IsActive)
+            {
+                TargetWarning(actor.Owner, key, word, item);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetWarning(NetworkConnection connection, string key, string word, NetworkObject item) =>
+            ClientWarningReceived?.Invoke(Format(key, word, string.Empty, ItemName(item)));
 
         [TargetRpc]
         private void TargetWord(NetworkConnection connection, string key, NetworkObject actor, string word)

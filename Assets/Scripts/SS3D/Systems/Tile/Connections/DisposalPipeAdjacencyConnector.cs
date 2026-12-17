@@ -160,7 +160,7 @@ namespace SS3D.Systems.Tile.Connections
             if (map == null || !_verticalConnection || !HasMachine(map))
                 return true;
 
-            DisposalBuilding.Tell(ActionMessageKeys.DisposalMachineAbove, DisposalActor.Of(interactionEvent));
+            DisposalBuilding.Warn(ActionMessageKeys.DisposalMachineAbove, DisposalActor.Of(interactionEvent));
             return false;
         }
 
