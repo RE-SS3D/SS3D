@@ -6,7 +6,9 @@
 
 // Written by VisionSubSystem each frame (systems/fov.md Rule + Cast).
 TEXTURE2D(_VisionMap);      // R16: per angular bin, the distance a level ray went before a sight blocker / _ViewRange
-TEXTURE2D(_VisionTiles);    // R8: one texel per tile around the player; set where a ray hit a sight blocker
+TEXTURE2D(_VisionTiles);    // R8: one texel per tile around the player, set where a ray hit a sight blocker
+TEXTURE2D(_VisionHistory);  // RG8, the tile views' picture around the player (VisionHistory): r floor, g above it
+SAMPLER(sampler_VisionHistory);
 float4 _VisionMap_TexelSize; // z = bin count
 float4 _VisionTileOrigin;    // xy = world tile of texel (0,0), z = texture size
 
@@ -18,6 +20,7 @@ float _ViewRange;
 float _VisionDepthEpsilon;
 float _VisionNearBubble;
 float _VisionWallMinY;
+float _VisionRooms;         // 1 for the tile views, which draw from _VisionHistory; 0 for the box rays
 
 float VisionModulo(float x, float y)
 {
@@ -100,9 +103,21 @@ bool VisionInSeenOccluderTile(float3 posWorld)
     return LOAD_TEXTURE2D(_VisionTiles, tile).r > 0.5;
 }
 
+// The tile views' picture (VisionHistory.shader): what VisionSubSystem.IsVisible answers, rounded at the corners and
+// faded where it changes. Outside the grid is black.
+float VisionRoomBrightness(float3 posWorld)
+{
+    float2 uv = (posWorld.xz - (_VisionTileOrigin.xy - 0.5)) / _VisionTileOrigin.z;
+    if (any(uv < 0.0) || any(uv > 1.0))
+        return 0.0;
+
+    float2 picture = SAMPLE_TEXTURE2D_LOD(_VisionHistory, sampler_VisionHistory, uv, 0).rg;
+    return posWorld.y > _VisionWallMinY ? picture.g : picture.r;
+}
+
 // fov.md §3, systems/fov.md Rule: a point shows when the ray at its angle went at least that far,
 // or when it is part of a wall a ray hit (inside that tile, above the floor), so walls show whole.
-bool VisionIsVisibleWorld(float3 posWorld)
+bool VisionRayVisible(float3 posWorld)
 {
     float2 polarCoords = VisionWorldToFov(posWorld);
 
@@ -121,14 +136,21 @@ bool VisionIsVisibleWorld(float3 posWorld)
     return posWorld.y > _VisionWallMinY && VisionInSeenOccluderTile(posWorld);
 }
 
-bool VisionIsVisibleScreenUV(float2 screenUV)
+// What the mask holds for a point: 1 in sight, 0 black, between for a shaded room.
+float VisionBrightnessWorld(float3 posWorld)
 {
-    return VisionIsVisibleWorld(VisionWorldFromScreenUV(screenUV));
+    float brightness;
+    if (_VisionRooms > 0.5)
+        brightness = VisionRoomBrightness(posWorld);
+    else
+        brightness = VisionRayVisible(posWorld) ? 1.0 : 0.0;
+
+    return brightness;
 }
 
-bool VisionIsVisibleClip(float2 posClip)
+float VisionBrightnessScreenUV(float2 screenUV)
 {
-    return VisionIsVisibleScreenUV(posClip * 0.5 + 0.5);
+    return VisionBrightnessWorld(VisionWorldFromScreenUV(screenUV));
 }
 
 #endif

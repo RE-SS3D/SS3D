@@ -1,0 +1,281 @@
+using NUnit.Framework;
+using SS3D.Systems.Tile;
+using SS3D.Systems.Vision;
+using UnityEngine;
+
+namespace EditorTests
+{
+    /// <summary>
+    /// The rooms of the field of view (systems/fov.md Rooms): what each tile of a small plan is. A plan is drawn with
+    /// north up: <c>#</c> wall or shut door, <c>w</c> window, <c>d</c> open door, <c>.</c> floor, <c>@</c> the eye.
+    /// </summary>
+    public class VisionRoomsTests
+    {
+        private const int Size = 11;
+
+        private readonly byte[] _tiles = new byte[Size * Size];
+        private readonly SightTileKind[] _kinds = new SightTileKind[Size * Size];
+        private Vector2Int _eye;
+
+        private void See(Vector2 offset, params string[] plan) => Draw(offset, false, plan);
+
+        private void Draw(Vector2 offset, bool shade, string[] plan, float spread = 0f)
+        {
+            System.Array.Clear(_kinds, 0, _kinds.Length);
+            for (int row = 0; row < plan.Length; row++)
+            {
+                for (int x = 0; x < plan[row].Length; x++)
+                {
+                    int z = plan.Length - 1 - row;
+                    char c = plan[row][x];
+                    _kinds[x + (z * Size)] = c == '#' ? SightTileKind.Solid : c == 'w' ? SightTileKind.Pane
+                        : c == 'd' ? SightTileKind.Doorway : SightTileKind.Clear;
+                    if (c == '@')
+                        _eye = new Vector2Int(x, z);
+                }
+            }
+
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, offset, shade, spread);
+        }
+
+        private byte State(int x, int z) => VisionRooms.State(_tiles[x + (z * Size)]);
+
+        private bool Seen(int x, int z) => State(x, z) == VisionRooms.Seen;
+
+        [Test]
+        public void ASealedRoomNextDoor_IsHidden_WithTheSharedWallAndCornersSeen()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.#...#",
+                "#...#...#",
+                "#########");
+
+            Assert.IsTrue(Seen(1, 1), "Your own room shows");
+            Assert.IsTrue(Seen(4, 2), "So does the wall you share");
+            Assert.IsTrue(Seen(0, 0) && Seen(0, 4) && Seen(4, 0), "Corners aren't holes in the room");
+            Assert.IsFalse(Seen(5, 2), "The room behind the wall is hidden");
+            Assert.IsFalse(Seen(8, 2), "And its far wall");
+        }
+
+        [Test]
+        public void AnOpenDoorway_ShowsTheWholeRoom_RoundItsCornersToo()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.....#",
+                "#...#...#",
+                "#########");
+
+            Assert.IsTrue(Seen(5, 1) && Seen(7, 3));
+        }
+
+        [Test]
+        public void AWindow_ShowsTheRoomAcrossIt_ButNoFurtherWindow()
+        {
+            See(Vector2.zero,
+                "###########",
+                "#..#..#...#",
+                "#.@w..w...#",
+                "#..#..#...#",
+                "###########");
+
+            Assert.IsTrue(Seen(4, 1) && Seen(5, 3), "The whole room behind the window");
+            Assert.IsTrue(Seen(6, 2), "Its window too");
+            Assert.IsFalse(Seen(7, 2), "But nothing through a second one");
+        }
+
+        [Test]
+        public void HuggingAWall_SeesOnlyFromThatSide()
+        {
+            string[] plan =
+            {
+                "#########",
+                "#...#...#",
+                "#...@...#",
+                "#...#...#",
+                "#########",
+            };
+
+            // '@' on the wall line: the eye's tile is the wall itself.
+            See(Vector2.zero, plan);
+            _kinds[_eye.x + (_eye.y * Size)] = SightTileKind.Solid;
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, new Vector2(-0.4f, 0f), false);
+
+            Assert.IsTrue(Seen(2, 2), "The floor on the eye's side");
+            Assert.IsFalse(Seen(6, 2), "Not through the wall");
+        }
+
+        [Test]
+        public void TheFloorBesideASeenWall_BelongsToTheRoomOnThatSide()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.#...#",
+                "#...#...#",
+                "#########");
+
+            Assert.IsTrue(IsVisible(new Vector3(3.6f, 0f, 2f)), "Beside the wall, on your side");
+            Assert.IsFalse(IsVisible(new Vector3(4.2f, 1.5f, 2f)), "Nor the far half of the wall");
+            Assert.IsFalse(IsVisible(new Vector3(4.45f, 1f, 2f)), "Someone hugging it from the other room");
+            Assert.IsFalse(IsVisible(new Vector3(6f, 0f, 2f)), "That room's floor");
+        }
+
+        [Test]
+        public void OnlyYourHalfOfAWallShows()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.#...#",
+                "#...#...#",
+                "#########");
+
+            Assert.IsTrue(IsVisible(new Vector3(3.9f, 1.5f, 2f)), "Your half of the shared wall");
+            Assert.IsFalse(IsVisible(new Vector3(4.1f, 1.5f, 2f)), "Not the other half");
+            Assert.IsTrue(IsVisible(new Vector3(4f, 1.5f, 2f)), "Its middle counts");
+            Assert.IsTrue(IsVisible(new Vector3(3.9f, 1.5f, 0.1f)), "The same where the walls meet");
+            Assert.IsFalse(IsVisible(new Vector3(4.1f, 1.5f, 0.1f)));
+        }
+
+        [Test]
+        public void TheSightFieldHoldsEachHalfOfAWall()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.#...#",
+                "#...#...#",
+                "#########");
+
+            var field = new byte[2 * Size * Size * VisionField.TexelsPerTile * VisionField.TexelsPerTile];
+            VisionField.Write(_tiles, Size, field);
+
+            // Along the shared wall's row, x = 4, from the left of its tile to the right.
+            int width = Size * VisionField.TexelsPerTile;
+            int row = (2 * VisionField.TexelsPerTile) + 1;
+            byte InSight(int column) => field[2 * ((row * width) + (4 * VisionField.TexelsPerTile) + column)];
+
+            Assert.AreEqual(byte.MaxValue, InSight(0));
+            Assert.AreEqual(byte.MaxValue, InSight(1), "Your half");
+            Assert.AreEqual(0, InSight(2), "The other half");
+            Assert.AreEqual(0, InSight(3));
+        }
+
+        [Test]
+        public void UnderTheTileView_YourRoomIsShaded_AndSightGoesThroughWindows()
+        {
+            Draw(Vector2.zero, true, new[]
+            {
+                "#########",
+                "#...#...#",
+                "#.@.w...#",
+                "#...#...#",
+                "#########",
+            });
+
+            Assert.AreEqual(VisionRooms.Seen, State(1, 1), "In a clear line");
+            Assert.AreEqual(VisionRooms.Seen, State(6, 2), "Straight through the window");
+            Assert.AreEqual(VisionRooms.Unseen, State(5, 3), "Off to the side behind the wall");
+        }
+
+        [Test]
+        public void UnderTheTileView_SightFromRoundYou_SeesWiderThroughADoorway()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "#####.#####",
+                "#.........#",
+                "#....@....#",
+                "###########",
+            };
+
+            Draw(Vector2.zero, true, plan);
+            Assert.AreEqual(VisionRooms.Shaded, State(3, 5), "Off to the side of the doorway, from one point");
+
+            Draw(Vector2.zero, true, plan, 1.5f);
+            Assert.AreEqual(VisionRooms.Seen, State(3, 5), "Seen from a step to the side");
+            Assert.AreEqual(VisionRooms.Shaded, State(1, 5), "Not the whole room");
+        }
+
+        [Test]
+        public void AnOpenDoorNearby_ShowsTheWholeRoomBehindIt()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#.........#",
+                "#####d#####",
+                "#.........#",
+                "#....@....#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+            var rooms = new VisionRooms();
+
+            rooms.Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 1f, 4f);
+            Assert.IsTrue(Seen(1, 4) && Seen(9, 4) && Seen(1, 5) && Seen(9, 6), "All of it, its walls too");
+
+            // The same door out of range: nothing of the room, not even straight ahead.
+            new VisionRooms().Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true, 1f, 1f);
+            Assert.IsFalse(Seen(5, 4) || Seen(1, 5));
+        }
+
+        [Test]
+        public void ADoorOnceShown_StaysALittleFurtherOff()
+        {
+            string[] plan =
+            {
+                "###########",
+                "#.........#",
+                "#####d#####",
+                "#....@....#",
+                "#.........#",
+                "#.........#",
+                "#.........#",
+                "###########",
+            };
+            Draw(Vector2.zero, true, plan);
+            var near = new Vector2Int(5, 4);
+            var back = new Vector2Int(5, 2);
+            var rooms = new VisionRooms();
+
+            rooms.Fill(_kinds, _tiles, Size, back, Vector2.zero, true, 0f, 2f);
+            Assert.IsFalse(Seen(1, 6), "Three tiles off is too far to show it");
+            rooms.Fill(_kinds, _tiles, Size, near, Vector2.zero, true, 0f, 2f);
+            Assert.IsTrue(Seen(1, 6));
+            rooms.Fill(_kinds, _tiles, Size, back, Vector2.zero, true, 0f, 2f);
+            Assert.IsTrue(Seen(1, 6), "But near enough to keep it");
+        }
+
+        [Test]
+        public void TheSameSightAskedAgain_IsTheSame_UntilATileChanges()
+        {
+            See(Vector2.zero,
+                "#########",
+                "#...#...#",
+                "#.@.#...#",
+                "#...#...#",
+                "#########");
+            var rooms = new VisionRooms();
+            rooms.Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true);
+            System.Array.Clear(_tiles, 0, _tiles.Length);
+            rooms.Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true);
+            Assert.IsTrue(Seen(2, 2) && !Seen(6, 2), "Answered again");
+
+            // The door in the shared wall opens.
+            _kinds[4 + (2 * Size)] = SightTileKind.Clear;
+            rooms.Fill(_kinds, _tiles, Size, _eye, Vector2.zero, true);
+            Assert.IsTrue(Seen(6, 2));
+        }
+
+        private bool IsVisible(Vector3 point) => VisionRooms.IsVisible(_tiles, Size, Vector2Int.zero, 0f, point);
+    }
+}

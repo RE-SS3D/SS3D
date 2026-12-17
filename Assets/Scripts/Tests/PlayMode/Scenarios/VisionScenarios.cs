@@ -172,6 +172,13 @@ namespace SS3D.Tests
             yield return WaitFor(() => !door.IsOpen && !door.PanelsInMotion, "the door closes again", 5f);
         }
 
+        [TearDown]
+        public void RestoreRoomView()
+        {
+            if (SubSystems.TryGet(out VisionSubSystem vision))
+                vision.Mode = VisionMode.TileSight;
+        }
+
         private static void AssertShown(Entity entity, bool shown, string message)
         {
             Renderer[] renderers = entity.GetComponentsInChildren<Renderer>(false)
@@ -192,6 +199,8 @@ namespace SS3D.Tests
         {
             VisionSubSystem vision = SubSystems.Get<VisionSubSystem>();
             Assume.That(vision != null && vision.ViewPoints.IsCreated, "FOV needs a graphics device");
+            // These pin the rays. The tile view, the default, is VisionRoomsTests'.
+            vision.Mode = VisionMode.LineOfSight;
             Assert.AreEqual(VisionState.Active, vision.State, "A living body sees through the FOV");
             Assert.GreaterOrEqual(VisionOccluder.Layer, 0, "The sight layer exists");
             return vision;

@@ -8,6 +8,7 @@ using UnityEngine.Rendering;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Rendering.URP;
 using Coimbra;
@@ -28,8 +29,25 @@ namespace SS3D.Systems.Vision
         Active,
     }
 
+    /// <summary>What decides what is in sight (systems/fov.md Rooms).</summary>
+    public enum VisionMode
+    {
+        /// <summary>
+        /// Lit only where the eye has a line over the tiles; the rest is black (<see cref="OutOfSightBrightness"/>).
+        /// </summary>
+        TileSight,
+
+        /// <summary>The room you stand in and what is open to it, all of it lit.</summary>
+        Rooms,
+
+        /// <summary>Rays from the eyes: what is round a corner is hidden.</summary>
+        LineOfSight,
+    }
+
     /// <summary>
-    /// Client-side field of view (fov.md; map: systems/fov.md). Each frame casts one batch of level rays
+    /// Client-side field of view (fov.md; map: systems/fov.md). In the two tile modes each frame works out each
+    /// tile's state (<see cref="VisionRooms"/>) and keeps <c>_VisionField</c> up with it (<see cref="VisionField"/>). In
+    /// <see cref="VisionMode.LineOfSight"/> it casts one batch of level rays
     /// from the body's viewpoint projected onto the station's sight plane against the
     /// <see cref="VisionOccluder.LayerName"/> layer, then
     /// writes the hit distances into the polar <c>_VisionMap</c> and the wall tiles they hit into
@@ -64,12 +82,20 @@ namespace SS3D.Systems.Vision
         private static readonly int DepthEpsilonId = Shader.PropertyToID("_VisionDepthEpsilon");
         private static readonly int NearBubbleId = Shader.PropertyToID("_VisionNearBubble");
         private static readonly int WallMinYId = Shader.PropertyToID("_VisionWallMinY");
+        private static readonly int RoomsId = Shader.PropertyToID("_VisionRooms");
+        private static readonly int ShadeId = Shader.PropertyToID("_VisionShade");
+        private static readonly int FieldId = Shader.PropertyToID("_VisionField");
+        private static readonly int RoundId = Shader.PropertyToID("_VisionRound");
 
         private static readonly ProfilerMarker CastMarker = new("Vision.ViewPoints");
         private static readonly ProfilerMarker MapMarker = new("Vision.VisionMap");
         private static readonly ProfilerMarker CullMarker = new("Vision.Cull");
+        private static readonly ProfilerMarker RoomsMarker = new("Vision.Rooms");
 
         private readonly VisionEntityCuller _culler = new();
+        private readonly VisionRooms _rooms = new();
+        private SightTileKind[] _tileKinds;
+        private VisionMode _mode = VisionMode.TileSight;
 
         /// <summary>How far sight reaches, in metres. Balancing, not design (fov.md §2).</summary>
         public const float ViewRange = 35f;
@@ -110,6 +136,15 @@ namespace SS3D.Systems.Vision
         private int _tileSize;
         private Vector2Int _pendingTileOrigin;
 
+        private readonly VisionHistory _history = new();
+
+
+        // The tile views' finer texture, and the tiles it was last written from.
+        private Texture2D _fieldMap;
+        private byte[] _field;
+        private byte[] _fieldTiles;
+        private bool _fieldWritten;
+
         // Pose of the completed cast behind _depths and _seenTiles, for IsVisible between casts.
         private bool _hasCast;
         private Vector3 _castCenter;
@@ -117,6 +152,54 @@ namespace SS3D.Systems.Vision
         private Vector2Int _castTileOrigin;
 
         public VisionState State { get; private set; }
+
+        /// <summary>
+        /// How bright your room is where you have no line of sight, 0 (black: a tile is seen or it isn't) to 1. The
+        /// <c>fovshade</c> console command sets it.
+        /// </summary>
+        public float OutOfSightBrightness { get; set; }
+
+        /// <summary>
+        /// Radius, in tiles, that the corners of the tile views' outline are rounded to; 0 leaves them square. The
+        /// <c>fovround</c> console command sets it.
+        /// </summary>
+        public float CornerRadius { get; set; } = 0.45f;
+
+        /// <summary>
+        /// Seconds the tile views take to fade a change in what is shown, from black to lit: short, so it isn't noticed.
+        /// 0 changes at once. The <c>fovfade</c> console command sets it.
+        /// </summary>
+        public float FadeSeconds { get; set; } = 0.15f;
+
+
+        /// <summary>
+        /// How far round you, in tiles, the tile view also takes sight from, so the view through a doorway is wider and
+        /// shadows are shorter; 0 is sight from one point. The <c>fovwide</c> console command sets it.
+        /// </summary>
+        public float SightSpread { get; set; } = 2f;
+
+        /// <summary>
+        /// Within this many tiles of an open door or window, the tile view shows the whole room behind it, so it doesn't
+        /// move as you do; 0 looks through them in a line instead. The <c>fovdoor</c> console command sets it.
+        /// </summary>
+        public float DoorRange { get; set; } = 5f;
+
+        /// <summary>Tiles or rays. Client-side and not saved; the <c>fovmode</c> console command sets it.</summary>
+        public VisionMode Mode
+        {
+            get => _mode;
+            set
+            {
+                if (_mode == value)
+                    return;
+
+                _castHandle.Complete();
+                _castPending = false;
+                _hasCast = false;
+                _history.Forget();
+                _mode = value;
+            }
+        }
 
         /// <summary>The living body sight comes from, or null (no body, or a ghost).</summary>
         public Transform Target { get; private set; }
@@ -181,9 +264,13 @@ namespace SS3D.Systems.Vision
                 Destroy(_visionMap);
             if (_tileMap != null)
                 Destroy(_tileMap);
+            if (_fieldMap != null)
+                Destroy(_fieldMap);
 
             _visionMap = null;
             _tileMap = null;
+            _fieldMap = null;
+            _history.Dispose();
             _clientVisionInitialized = false;
         }
 
@@ -204,6 +291,9 @@ namespace SS3D.Systems.Vision
             if (State != VisionState.Active || !_hasCast)
                 return true;
 
+            if (_mode != VisionMode.LineOfSight)
+                return VisionRooms.IsVisible(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
+
             return IsWithinDepths(_depths, StepCount, ViewRange, ViewConeWidth, _castCenter, _castYaw, worldPoint)
                 || IsPartOfSeenWall(_seenTiles, _tileSize, _castTileOrigin, StationBounds.DeckHeight, worldPoint);
         }
@@ -215,7 +305,7 @@ namespace SS3D.Systems.Vision
         public bool IsShown(Component owner) => !_culler.IsHidden(owner);
 
         /// <summary>
-        /// CPU side of the wall rule in <c>VisionIsVisibleWorld</c> (D1): a point above the floor inside a tile
+        /// CPU side of the wall rule in <c>VisionRayVisible</c> (D1): a point above the floor inside a tile
         /// a ray hit, given the cast's seen-tile grid (<paramref name="size"/> square, <paramref name="origin"/>
         /// the world tile of entry 0).
         /// </summary>
@@ -235,7 +325,7 @@ namespace SS3D.Systems.Vision
         /// </summary>
         public float DepthAlong(Vector3 direction)
         {
-            if (!_hasCast)
+            if (!_hasCast || _mode != VisionMode.LineOfSight)
                 return ViewRange;
 
             float angle = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
@@ -245,7 +335,7 @@ namespace SS3D.Systems.Vision
         }
 
         /// <summary>
-        /// CPU side of the depth test in <c>VisionIsVisibleWorld</c> (Vision.hlsl): the bin holding the
+        /// CPU side of the depth test in <c>VisionRayVisible</c> (Vision.hlsl): the bin holding the
         /// point's angle, point-sampled like the shader's map.
         /// </summary>
         public static bool IsWithinDepths(
@@ -315,6 +405,13 @@ namespace SS3D.Systems.Vision
             {
                 _castHandle.Complete();
                 _castPending = false;
+                _history.Forget();
+                return;
+            }
+
+            if (_mode != VisionMode.LineOfSight)
+            {
+                FillRooms();
                 return;
             }
 
@@ -328,6 +425,51 @@ namespace SS3D.Systems.Vision
         private void HandleBeginContextRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
             CompleteCast();
+        }
+
+        private void FillRooms()
+        {
+            Vector3 eye = DetectionCenter;
+            Vector3 body = Target.position;
+            Vector2Int tile = new(Mathf.FloorToInt(body.x + 0.5f), Mathf.FloorToInt(body.z + 0.5f));
+            int half = (_tileSize - 1) / 2;
+            Vector2Int tileOrigin = tile - new Vector2Int(half, half);
+
+            using (RoomsMarker.Auto())
+            {
+                Array.Clear(_tileKinds, 0, _tileKinds.Length);
+                ClientSightTiles.Stamp(_tileKinds, _tileSize, tileOrigin);
+                _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
+                    new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
+                    tileOrigin);
+
+                // Most frames nothing moved a tile, and the texture still holds.
+                if (!_fieldWritten || !_seenTiles.AsSpan().SequenceEqual(_fieldTiles))
+                {
+                    _seenTiles.CopyTo(_fieldTiles, 0);
+                    VisionField.Write(_seenTiles, _tileSize, _field);
+                    _fieldMap.SetPixelData(_field, 0);
+                    _fieldMap.Apply(false);
+                    _fieldWritten = true;
+                }
+            }
+
+            Shader.SetGlobalTexture(FieldId, _fieldMap);
+            Shader.SetGlobalFloat(RoundId, CornerRadius);
+            Shader.SetGlobalVector(VisionTileOriginId, new Vector4(tileOrigin.x, tileOrigin.y, _tileSize, 0f));
+            Shader.SetGlobalVector(PlayerPosId, eye);
+            Shader.SetGlobalFloat(ViewRangeId, ViewRange);
+            Shader.SetGlobalFloat(WallMinYId, StationBounds.DeckHeight + WallMinHeight);
+            Shader.SetGlobalFloat(RoomsId, 1f);
+            Shader.SetGlobalFloat(ShadeId, OutOfSightBrightness);
+            _history.Draw(_tileSize, tileOrigin, FadeSeconds);
+
+            _castCenter = eye;
+            _castTileOrigin = tileOrigin;
+            _hasCast = true;
+
+            using (CullMarker.Auto())
+                _culler.Cull(this, _targetEntity);
         }
 
         private void ScheduleCast()
@@ -384,6 +526,7 @@ namespace SS3D.Systems.Vision
             Shader.SetGlobalFloat(NearBubbleId, NearBubble);
             Shader.SetGlobalFloat(WallMinYId, StationBounds.DeckHeight + WallMinHeight);
             Shader.SetGlobalVector(VisionTileOriginId, new Vector4(tileOrigin.x, tileOrigin.y, _tileSize, 0f));
+            Shader.SetGlobalFloat(RoomsId, 0f);
         }
 
         private void CompleteCast()
@@ -447,6 +590,7 @@ namespace SS3D.Systems.Vision
             // One texel per tile, covering every tile a ray can reach.
             _tileSize = (2 * (Mathf.CeilToInt(ViewRange) + 1)) + 1;
             _seenTiles = new byte[_tileSize * _tileSize];
+            _tileKinds = new SightTileKind[_seenTiles.Length];
             _jobSeenTiles = new NativeArray<byte>(_seenTiles.Length, Allocator.Persistent);
             if (_tileMap == null || _tileMap.width != _tileSize)
             {
@@ -458,6 +602,23 @@ namespace SS3D.Systems.Vision
                     name = "VisionTiles",
                     wrapMode = TextureWrapMode.Clamp,
                     filterMode = FilterMode.Point,
+                };
+            }
+
+            int width = _tileSize * VisionField.TexelsPerTile;
+            _field = new byte[width * width * 2];
+            _fieldTiles = new byte[_seenTiles.Length];
+            _fieldWritten = false;
+            if (_fieldMap == null || _fieldMap.width != width)
+            {
+                if (_fieldMap != null)
+                    Destroy(_fieldMap);
+
+                _fieldMap = new Texture2D(width, width, TextureFormat.RG16, false, true)
+                {
+                    name = "VisionField",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
                 };
             }
         }

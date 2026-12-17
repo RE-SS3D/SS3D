@@ -142,7 +142,8 @@ namespace SS3D.Systems.Vision
             if (vision.IsVisible(centre))
                 return true;
 
-            if (distance < 1e-3f)
+            // Tiles are seen whole, so a body is where its middle is: its sides would reach through a wall.
+            if (vision.Mode != VisionMode.LineOfSight || distance < 1e-3f)
                 return false;
 
             across *= target.Radius / distance;

@@ -268,6 +268,7 @@ namespace SS3D.Systems.Tile
             ApplySyncedIdentity();
             if (ClientWallMounts.IsWallMount(this))
                 ClientWallMounts.Add(this);
+            ClientSightTiles.Add(this);
             NotifyIntegrityPresentation(IntegrityStage);
             // Pure clients never hit OnStartServer; apply cover hide once identity/map are ready.
             if (!IsServerInitialized)
@@ -597,6 +598,7 @@ namespace SS3D.Systems.Tile
         {
             base.OnStopClient();
             ClientWallMounts.Remove(this);
+            ClientSightTiles.Remove(this);
 
             if (!_clientRegistered
                 || NetworkObject == null
