@@ -63,7 +63,9 @@ namespace EditorTests
             public bool IsOpen { get; set; } = true;
             public bool IsLocked { get; set; }
             public bool IsSurfaceClear { get; set; } = true;
+            public bool IsStorageEmpty { get; set; } = true;
             public bool IsRunning { get; set; }
+            public string Became { get; private set; }
             public int HostStackCount { get; set; } = 1;
             public Vector3 Position => Vector3.zero;
             public Item HostItem => null;
@@ -213,6 +215,19 @@ namespace EditorTests
                 return true;
             }
 
+            public bool TryDryRunBecome(string thing) => AllowReplace;
+
+            public bool TryBecome(string thing, Hand actorHand)
+            {
+                if (!AllowReplace || FailActualReplace)
+                {
+                    return false;
+                }
+
+                Became = thing;
+                return true;
+            }
+
             public bool TryTeardown(AssemblyBoardRecipe board)
             {
                 if (!AllowReplace || FailActualReplace)
@@ -229,6 +244,26 @@ namespace EditorTests
 
         private static AssemblyStepRule StepNamed(string genericName) =>
             AssemblyRecipes.Steps.Single(s => s.GenericName == genericName);
+
+        [Test]
+        public void ACleanbotIsBuilt_FromASensorOnAnEmptyBucketAndThenAnArm()
+        {
+            FakeHost bucket = new() { Node = AssemblyNodes.Bucket, IsStorageEmpty = false };
+            FakeInput sensor = new(AssemblyNames.ProximitySensor);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, StepNamed("AssemblyCleanbotSensor"), sensor), "a filled bucket");
+            Assert.AreEqual(1, sensor.Count);
+
+            bucket.IsStorageEmpty = true;
+            Assert.IsTrue(AssemblyEngine.TryExecute(bucket, StepNamed("AssemblyCleanbotSensor"), sensor));
+            Assert.AreEqual(AssemblyNames.CleanbotAssembly, bucket.ReplacedWith);
+            Assert.AreEqual(0, sensor.Count);
+
+            FakeHost assembly = new() { Node = AssemblyNodes.CleanbotAssembly };
+            FakeInput arm = new(AssemblyNames.RobotArm);
+            Assert.IsTrue(AssemblyEngine.TryExecute(assembly, StepNamed("AssemblyCleanbotArm"), arm));
+            Assert.AreEqual(AssemblyNames.Cleanbot, assembly.Became);
+            Assert.AreEqual(0, arm.Count);
+        }
 
         [Test]
         public void EveryReferencedName_ResolvesToACatalogAsset()
@@ -276,6 +311,7 @@ namespace EditorTests
                 AssemblyNodes.WoodLog,
                 AssemblyNodes.WoodPlank,
                 AssemblyNodes.MachineFinished,
+                AssemblyNodes.Bucket,
             };
 
             foreach (string deconstructOnly in AssemblyFurnitureFamilies.DeconstructOnlyNodes())
