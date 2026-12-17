@@ -86,7 +86,7 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs` — router plus server hand-action scheduling (the `.Animation.cs` partial: one pending hand action, effect at the clip's contact frame; tech-debt P4.1 moves it to a `HandActionScheduler`): primary-click policy, radial/armed, intent SyncVar (the owner's side is `OwnerIntent`), world/inventory/examine RPCs, delayed tracking; editor-only `RunInteractionForTesting` sends a named verb through `CmdRunInteraction` for scenarios
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionDiscovery.cs` / `InteractionDispatch.cs` — shared discover/resolve helpers (client + server revalidation), including the armed pick's target event (`TryBuildArmedTargetEvent`) and check (`IsValidArmedTarget`)
-- `Assets/Scripts/SS3D/Systems/Interactions/OwnerIntent.cs` — the owner's intent ahead of the SyncVar: F/chip toggle, the right-click aim hold (`AimHold`) and the combat stance it sets ([combat](combat.md))
+- `Assets/Scripts/SS3D/Systems/Interactions/OwnerIntent.cs` — the owner's intent ahead of the SyncVar: F/chip toggle, the right-click aim hold (`AimHold`, a gun's or an `IAimedTool`'s) and the combat stance it sets ([combat](combat.md))
 - `Assets/Scripts/SS3D/Systems/Interactions/DragClickInput.cs` — the Ctrl+click drag shortcut ([dragging](dragging.md))
 - `Assets/Scripts/SS3D/Systems/Interactions/SearchClickInput.cs` — the Shift+click Search shortcut on another character, and the Shift read (`IsModifierHeld`)
 - `Assets/Scripts/SS3D/Systems/Interactions/InteractionOutlineDriver.cs` / `DelayedInteractionTracker.cs` — outline LateUpdate + active delayed refs

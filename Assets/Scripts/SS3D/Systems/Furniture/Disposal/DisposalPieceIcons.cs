@@ -76,7 +76,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        private static bool TryGetPrefab(out DisposalConstruct prefab)
+        internal static bool TryGetPrefab(out DisposalConstruct prefab)
         {
             prefab = null;
             if (!SubSystems.TryGet(out TileSubSystem tiles)

@@ -113,7 +113,15 @@ namespace SS3D.Systems.Combat
 
         private void HandleThrowModePressed(InputAction.CallbackContext context)
         {
-            if (IsOwner)
+            if (!IsOwner)
+            {
+                return;
+            }
+
+            // With a tool aimed the key turns what it does, and with Shift mirrors it.
+            bool shift = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+            if (!TryGetComponent(out SS3D.Systems.Interactions.InteractionController controller)
+                || !controller.TryTurnAimedTool(shift))
             {
                 ToggleThrowMode();
             }

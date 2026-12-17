@@ -39,6 +39,11 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string DispenserSet = "examine.disposal.dispenser";
         public const string DispenserSetFallback = "It is set to lay a {0}.";
 
+        public const string AimHint = "examine.disposal.aim_hint";
+        public const string AimHintFallback = "{0} · {1} turns it, Shift+{1} mirrors it";
+        public const string OutOfReach = "examine.disposal.out_of_reach";
+        public const string OutOfReachFallback = "Out of reach";
+
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
@@ -48,6 +53,7 @@ namespace SS3D.Systems.Furniture.Disposal
             (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
             (LargeParcelAbout, LargeParcelAboutFallback), (TaggerMounted, TaggerMountedFallback),
             (TaggerMountEmpty, TaggerMountEmptyFallback), (DispenserSet, DispenserSetFallback),
+            (AimHint, AimHintFallback), (OutOfReach, OutOfReachFallback),
         };
     }
 }

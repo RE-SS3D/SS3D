@@ -67,6 +67,29 @@ namespace SS3D.Systems.Interactions
         /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
         public bool IsAimingGun => _ownerIntent.IsAiming;
 
+        /// <summary>Owner: with a tool held aimed, the throw key turns what it does; false leaves the key to throwing.</summary>
+        [Client]
+        public bool TryTurnAimedTool(bool flip)
+        {
+            if (!_ownerIntent.IsAimingTool)
+            {
+                return false;
+            }
+
+            CmdTurnAimedTool(flip);
+            return true;
+        }
+
+        [AuthorityCheck(AuthorityKind.ServerDerived, "the tool in the caller's own selected hand")]
+        [ServerRpc]
+        private void CmdTurnAimedTool(bool flip)
+        {
+            if (AimHold.TryGetTool(GetComponent<Hands>(), out IAimedTool tool))
+            {
+                tool.ServerTurn(flip);
+            }
+        }
+
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
 

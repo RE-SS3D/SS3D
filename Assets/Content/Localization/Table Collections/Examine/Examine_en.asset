@@ -5237,6 +5237,14 @@ MonoBehaviour:
     m_Localized: It is set to lay a {0}.
     m_Metadata:
       m_Items: []
+  - m_Id: 311348838058594304
+    m_Localized: "{0} \xB7 {1} turns it, Shift+{1} mirrors it"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838247337984
+    m_Localized: Out of reach
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

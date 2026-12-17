@@ -18,13 +18,45 @@ namespace SS3D.Systems.Construction
         private const float GhostLift = 0.02f;
 
         private ConstructionHologram _hologram;
-        private TileObjectSo _hologramSource;
+        private object _hologramSource;
         private Label _ghostLabel;
 
         public void Show(TileObjectSo result, Vector3 grid, string text, bool valid, Camera camera)
         {
             ShowHologram(result, grid, valid);
             ShowLabel(grid, text, valid, camera);
+        }
+
+        /// <summary>
+        /// As <see cref="Show"/> for a ghost that isn't a tile's prefab: <paramref name="build"/> makes it anew when
+        /// <paramref name="source"/> changes.
+        /// </summary>
+        public void ShowModel(object source, System.Func<GameObject> build, Vector3 position, Direction facing, string text,
+            bool valid, Camera camera)
+        {
+            if (_hologram == null || !Equals(_hologramSource, source))
+            {
+                DestroyHologram();
+                GameObject model = build();
+                if (model != null)
+                {
+                    model.transform.position = position;
+                    _hologram = new ConstructionHologram(model, position, facing);
+                    _hologram.SetHeading(TileHelper.GetRotationAngle(facing));
+                    model.transform.rotation = _hologram.TargetWorldRotation;
+                    _hologramSource = source;
+                }
+            }
+
+            if (_hologram != null)
+            {
+                _hologram.SetHeading(TileHelper.GetRotationAngle(facing));
+                _hologram.TargetPosition = position;
+                _hologram.ChangeHologramColor(valid ? ConstructionMode.Valid : ConstructionMode.Invalid);
+                _hologram.UpdateRotationAndPosition();
+            }
+
+            ShowLabel(position, text, valid, camera);
         }
 
         public void Hide()
@@ -44,7 +76,7 @@ namespace SS3D.Systems.Construction
                 return;
             }
 
-            if (_hologram == null || _hologramSource != result)
+            if (_hologram == null || !Equals(_hologramSource, result))
             {
                 DestroyHologram();
                 GameObject prefab = Assets.Get<GameObject>(result.PrefabAsset);

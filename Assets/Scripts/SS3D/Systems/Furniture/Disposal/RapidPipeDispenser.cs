@@ -6,28 +6,44 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
+using SS3D.Systems.Construction;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Screens;
+using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
 
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
     /// The rapid pipe dispenser (/tg/ <c>item/pipe_dispenser</c>, its disposal category; design disposal.md §3): set to a
-    /// piece and a way round from its menu in hand, it lays that piece on a clicked tile, wrenched down already, and takes
-    /// loose pieces and broken stubs apart. Welding is still the welder's. /tg/'s atmospherics and transit tube categories
-    /// have nothing to build here.
+    /// piece and a way round from its menu, it lays that piece on a clicked tile, wrenched down already, and takes loose
+    /// pieces and broken stubs apart. Held aimed (<see cref="IAimedTool"/>) it shows a ghost of the piece on the tile
+    /// pointed at, blue where it would go down and red with the reason where it wouldn't. Welding is still the welder's.
+    /// /tg/'s atmospherics and transit tube categories have nothing to build here.
     /// </summary>
     public sealed class RapidPipeDispenser : InteractionTargetNetworkBehaviour, IInteractionSourceExtension,
-        IExamineContentProvider
+        IExamineContentProvider, IAimedTool
     {
         /// <summary>/tg/ <c>disposal_build_speed</c>.</summary>
         private const float BuildSeconds = 0.5f;
 
         private readonly SyncVar<byte> _piece = new((byte)DisposalPiece.Pipe);
         private readonly SyncVar<byte> _facing = new((byte)Direction.North);
+
+        // The owner's aim.
+        private readonly ConstructionGhostPresenter _ghost = new();
+        private bool _aimed;
+        private Hands _pointing;
+        private CursorSpotSends _sends;
 
         public DisposalPiece Piece => (DisposalPiece)_piece.Value;
 
@@ -50,6 +66,158 @@ namespace SS3D.Systems.Furniture.Disposal
             return interactions;
         }
 
+        void IAimedTool.SetAimed(bool aimed)
+        {
+            _aimed = aimed;
+            if (!aimed)
+            {
+                StopAiming();
+            }
+        }
+
+        void IAimedTool.ServerTurn(bool flip)
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            Turned(flip, out DisposalPiece piece, out Direction facing);
+            _piece.Value = (byte)piece;
+            _facing.Value = (byte)facing;
+        }
+
+        private void Update()
+        {
+            if (_aimed)
+            {
+                ShowAim();
+            }
+        }
+
+        protected override void OnDisabled()
+        {
+            StopAiming();
+            base.OnDisabled();
+        }
+
+        /// <summary>A quarter turn, or the mirrored piece; a piece with no mirror turns right round.</summary>
+        private void Turned(bool flip, out DisposalPiece piece, out Direction facing)
+        {
+            piece = Piece;
+            facing = Facing;
+            if (!flip)
+            {
+                facing = DisposalPipeRouting.Right(facing);
+            }
+            else if (DisposalPieces.Flipped(piece) != piece)
+            {
+                piece = DisposalPieces.Flipped(piece);
+            }
+            else
+            {
+                facing = TileHelper.GetOpposite(facing);
+            }
+        }
+
+        /// <summary>Owner: the ghost on the tile a click would lay on, and the arm pointing there.</summary>
+        private void ShowAim()
+        {
+            InteractionController controller = InteractionController.Local;
+            Hands hands = controller != null ? controller.GetComponent<Hands>() : null;
+            Hand hand = hands != null ? hands.SelectedHand : null;
+            SelectionSubSystem selection = SubSystems.GetOrNull<SelectionSubSystem>();
+            var hovered = selection != null ? selection.GetCurrentSelectable() : null;
+            if (hand == null || !TryGetComponent(out Item item) || hand.ItemInHand != item
+                || controller.CurrentIntent != IntentType.Help || InputInterface.IsPointerOverInterface()
+                || hovered == null || !TryGetCell(hovered.gameObject, out Vector2Int cell)
+                || !DisposalPieceIcons.TryGetPrefab(out DisposalConstruct prefab))
+            {
+                StopAiming();
+                return;
+            }
+
+            Vector3 spot = DisposalBuilding.World(cell);
+            Point(hands, hand, spot);
+
+            string problem = Problem(hands, hand, cell);
+            var keys = SubSystems.GetOrNull<InputSubSystem>();
+            string key = keys != null ? keys.Inputs.Hotkeys.ThrowMode.GetBindingDisplayString() : "R";
+            string text = problem ?? ExamineText.Get(DisposalExamineKeys.AimHint, DisposalExamineKeys.AimHintFallback,
+                DisposalPieces.Title(Piece), key);
+            var cameras = SubSystems.GetOrNull<CameraSubSystem>();
+            var player = cameras != null ? cameras.PlayerCamera : null;
+            Camera camera = player != null ? player.GetComponent<Camera>() : Camera.main;
+
+            DisposalPiece piece = Piece;
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), spot + (Vector3.up * prefab.RestHeightOf(piece)), Facing,
+                text, problem == null, camera);
+        }
+
+        private void Point(Hands hands, Hand hand, Vector3 spot)
+        {
+            _pointing = hands;
+            if (hands.TryGetComponent(out HumanoidDropPoint pose))
+            {
+                pose.Aim(hand.Side, spot);
+            }
+
+            if (_sends.TrySend(spot, Time.time))
+            {
+                hands.CmdAimDrop(hand.Side, spot);
+            }
+        }
+
+        private void StopAiming()
+        {
+            _ghost.Hide();
+            if (_pointing != null && _sends.HasSent)
+            {
+                if (_pointing.TryGetComponent(out HumanoidDropPoint pose))
+                {
+                    pose.StopAiming();
+                }
+
+                _pointing.CmdStopDropAim();
+            }
+
+            _pointing = null;
+            _sends.Reset();
+        }
+
+        /// <summary>Why the piece would not go down on <paramref name="cell"/>, in the server's words; null where it would.</summary>
+        private string Problem(Hands hands, Hand hand, Vector2Int cell)
+        {
+            if (!ConstructionCellRules.InReach(hand.ReachOrigin, DisposalBuilding.World(cell),
+                    hand.GetInteractionRange().Horizontal))
+            {
+                return ExamineText.Get(DisposalExamineKeys.OutOfReach, DisposalExamineKeys.OutOfReachFallback);
+            }
+
+            string key = DisposalPieces.IsMachine(Piece) && DisposalConstruct.HasMachine(cell)
+                ? ActionMessageKeys.DisposalNoRoom
+                : DisposalBuilding.Obstacle(Piece, cell);
+            if (key == null && DisposalBuilding.IsFloored(cell) && !HoldsSpareCrowbar(hands, hand))
+            {
+                key = ActionMessageKeys.DisposalRemovePlating;
+            }
+
+            return key == null ? null : ExamineText.Get(key, ActionMessageKeys.EnglishFor(key), DisposalPieces.Name(Piece));
+        }
+
+        private static bool HoldsSpareCrowbar(Hands hands, Hand acting)
+        {
+            foreach (Hand other in hands.PlayerHands)
+            {
+                if (other != null && other != acting && ConstructionTool.Is(other.ItemInHand, ConstructionToolKind.Crowbar))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             bool offeredTile = false;
@@ -64,6 +232,15 @@ namespace SS3D.Systems.Furniture.Disposal
                 {
                     offeredTile = true;
                     interaction = new LayInteraction(this, cell);
+
+                    // The piece picker is in the floor's menu too, so it needn't be opened on the dispenser itself.
+                    foreach (IInteraction choice in CreateTargetInteractions(context))
+                    {
+                        if (choice.CanInteract(context.WithTarget(target)))
+                        {
+                            interactions.Add(new InteractionEntry(target, choice));
+                        }
+                    }
                 }
 
                 if (interaction != null && interaction.CanInteract(context.WithTarget(target)))
@@ -79,10 +256,12 @@ namespace SS3D.Systems.Furniture.Disposal
                 ExamineBand.Close));
 
         /// <summary>The cell of a floor, bare plating or laid pipe: what a piece can be put on.</summary>
-        private static bool TryGetCell(IInteractionTarget target, out Vector2Int cell)
+        private static bool TryGetCell(IInteractionTarget target, out Vector2Int cell) =>
+            TryGetCell(target?.GetGameObject(), out cell);
+
+        private static bool TryGetCell(GameObject gameObject, out Vector2Int cell)
         {
             cell = default;
-            GameObject gameObject = target?.GetGameObject();
             PlacedTileObject placed = gameObject != null ? gameObject.GetComponentInParent<PlacedTileObject>() : null;
             if (placed == null
                 || !(placed.Layer is TileLayer.Plenum or TileLayer.Disposal
@@ -205,21 +384,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     return false;
                 }
 
-                DisposalPiece piece = _dispenser.Piece;
-                Direction facing = _dispenser.Facing;
-                if (!_flip)
-                {
-                    facing = DisposalPipeRouting.Right(facing);
-                }
-                else if (DisposalPieces.Flipped(piece) != piece)
-                {
-                    piece = DisposalPieces.Flipped(piece);
-                }
-                else
-                {
-                    facing = TileHelper.GetOpposite(facing);
-                }
-
+                _dispenser.Turned(_flip, out DisposalPiece piece, out Direction facing);
                 _dispenser.ServerChoose(piece, facing, DisposalActor.Of(interactionEvent));
                 return false;
             }

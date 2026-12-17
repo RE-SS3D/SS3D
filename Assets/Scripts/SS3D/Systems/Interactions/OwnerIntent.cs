@@ -29,6 +29,8 @@ namespace SS3D.Systems.Interactions
         /// <summary>The aim hold took the owner from Help to Harm, so letting go gives Help back.</summary>
         private bool _aimRaisedIntent;
 
+        private IAimedTool _tool;
+
         /// <summary>The stance last asked of the server, which the synced one lags by a round trip.</summary>
         private HumanoidCombatMode _askedStance = HumanoidCombatMode.Peaceful;
 
@@ -58,7 +60,10 @@ namespace SS3D.Systems.Interactions
         public IntentType Value { get; private set; } = IntentType.Help;
 
         /// <summary>The right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
-        public bool IsAiming => _aimHold.IsAiming;
+        /// <summary>A gun is aimed. A tool held aimed is <see cref="IsAimingTool"/>.</summary>
+        public bool IsAiming => _aimHold.IsAiming && _tool == null;
+
+        public bool IsAimingTool => _tool != null;
 
         /// <summary>Takes the replicated intent (on spawn, or when the server changes it) and the stance that goes with it.</summary>
         public void Sync(IntentType intent)
@@ -92,6 +97,7 @@ namespace SS3D.Systems.Interactions
         /// <summary>Forgets a pending or raised aim without lowering intent (the owner is leaving the game).</summary>
         public void ResetAim()
         {
+            LowerTool();
             _aimHold.Reset();
             _aimRaisedIntent = false;
         }
@@ -115,10 +121,22 @@ namespace SS3D.Systems.Interactions
             switch (_aimHold.Tick(down, mayAim, Time.unscaledTime))
             {
                 case AimHoldEvent.Begin:
+                    if (AimHold.TryGetTool(_controller.GetComponent<Hands>(), out _tool))
+                    {
+                        _tool.SetAimed(true);
+                        break;
+                    }
+
                     _aimRaisedIntent = Value != IntentType.Harm;
                     Set(IntentType.Harm);
                     break;
                 case AimHoldEvent.End:
+                    if (_tool != null)
+                    {
+                        LowerTool();
+                        break;
+                    }
+
                     // Harm the aim took gives Help back; Harm that was on stays, with the gun lowered.
                     Set(_aimRaisedIntent && Value == IntentType.Harm ? IntentType.Help : Value);
                     _aimRaisedIntent = false;
@@ -133,7 +151,27 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        private bool MayAim() => AimHold.MayAim(_controller.GetComponent<Hands>(), _combatNetwork());
+        private bool MayAim()
+        {
+            Hands hands = _controller.GetComponent<Hands>();
+            bool holdsTool = AimHold.TryGetTool(hands, out IAimedTool tool);
+
+            // Swapping what is held ends a tool's aim, and a tool isn't aimed in Harm, where a click is a swing.
+            return AimHold.MayAim(hands, _combatNetwork())
+                && (_tool == null || tool == _tool)
+                && (!holdsTool || Value != IntentType.Harm);
+        }
+
+        private void LowerTool()
+        {
+            // The item may be gone already.
+            if (_tool is UnityEngine.Object alive && alive != null)
+            {
+                _tool.SetAimed(false);
+            }
+
+            _tool = null;
+        }
 
         private void Set(IntentType intent)
         {
