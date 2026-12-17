@@ -71,6 +71,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalFrontOnly = "action.disposal_front_only";
         public const string DisposalPanelShut = "action.disposal_panel_shut";
         public const string DisposalBusy = "action.disposal_busy";
+        public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -160,6 +161,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalFrontOnly, "The chute only takes things from the front." },
             { DisposalPanelShut, "Unscrew its panel first." },
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
+            { DisposalNotWelded, "It isn't welded in place yet." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },

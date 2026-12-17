@@ -116,16 +116,27 @@ namespace SS3D.Systems.Furniture.Disposal
             Show();
         }
 
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            Piece == DisposalPiece.Broken
-                ? new IInteraction[] { new WeldInteraction(this) }
-                : new IInteraction[]
-                {
-                    new WrenchInteraction(this),
-                    new WeldInteraction(this),
-                    new TurnInteraction(this, flip: false),
-                    new TurnInteraction(this, flip: true),
-                };
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            if (Piece == DisposalPiece.Broken)
+            {
+                return new IInteraction[] { new WeldInteraction(this) };
+            }
+
+            var interactions = new List<IInteraction>
+            {
+                new WrenchInteraction(this),
+                new WeldInteraction(this),
+                new TurnInteraction(this, flip: false),
+                new TurnInteraction(this, flip: true),
+            };
+            if (Piece is DisposalPiece.Unit or DisposalPiece.Chute)
+            {
+                interactions.Add(new NotWeldedInteraction(this));
+            }
+
+            return interactions.ToArray();
+        }
 
         string IExamineNameProvider.ExamineName(string name) => DisposalPieces.Title(Piece);
 
@@ -423,6 +434,49 @@ namespace SS3D.Systems.Furniture.Disposal
             public Part[] parts;
             public Vector3 centre;
             public Vector3 size;
+        }
+
+        /// <summary>
+        /// What a click with something in hand gets on a unit or chute that is wrenched down but not welded: it looks like
+        /// the finished one, so it says why nothing goes in.
+        /// </summary>
+        private sealed class NotWeldedInteraction : IInteraction
+        {
+            private readonly DisposalConstruct _construct;
+
+            public NotWeldedInteraction(DisposalConstruct construct) => _construct = construct;
+
+            /// <remarks>Above dropping (5), below the tools.</remarks>
+            public int Priority => 40;
+
+            public string GetName(InteractionEvent interactionEvent) => "Dispose";
+
+            public string GetGenericName() => "Dispose";
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) =>
+                Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
+
+            // Tools and building materials are left alone: a floor tile still goes down over the piece.
+            public bool CanInteract(InteractionEvent interactionEvent)
+            {
+                if (_construct == null || !_construct.Anchored || !InteractionExtensions.RangeCheck(interactionEvent))
+                {
+                    return false;
+                }
+
+                Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
+                return held != null && !ConstructionInputs.TryGet(held, out _);
+            }
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                if (CanInteract(interactionEvent))
+                {
+                    DisposalBuilding.Warn(ActionMessageKeys.DisposalNotWelded, DisposalActor.Of(interactionEvent));
+                }
+
+                return false;
+            }
         }
 
         private sealed class WrenchInteraction : IInteraction

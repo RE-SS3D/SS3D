@@ -4971,6 +4971,22 @@ MonoBehaviour:
     m_Key: examine.disposal.wrap_sorting_pipe
     m_Metadata:
       m_Items: []
+  - m_Id: 311262669383831552
+    m_Key: action.disposal_front_only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541696
+    m_Key: action.disposal_panel_shut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541697
+    m_Key: action.disposal_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541698
+    m_Key: action.disposal_not_welded
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

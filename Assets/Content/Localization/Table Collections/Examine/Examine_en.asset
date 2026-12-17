@@ -5116,6 +5116,22 @@ MonoBehaviour:
     m_Localized: An underfloor disposal pipe which sorts wrapped and unwrapped objects.
     m_Metadata:
       m_Items: []
+  - m_Id: 311262669383831552
+    m_Localized: The chute only takes things from the front.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541696
+    m_Localized: Unscrew its panel first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541697
+    m_Localized: It won't open while it pumps, holds pressure or flushes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541698
+    m_Localized: It isn't welded in place yet.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
