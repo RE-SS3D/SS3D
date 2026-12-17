@@ -138,9 +138,12 @@ namespace SS3D.Permissions
         }
 
         /// <summary>
-        /// Updates a user permission.
+        /// Updates a user permission. The change raises <see cref="UserPermissionsChangedEvent"/>, on which
+        /// <c>PersistenceSubSystem</c> saves the server-meta envelope (<c>ServerMeta/permissions</c>), the store that wins
+        /// on the next boot. <c>Config/permissions.txt</c> is only read, as the legacy seed: a dedicated server mounts
+        /// <c>Config</c> read-only, and rewriting it made <c>changeperms</c> throw after the role had already saved.
         /// </summary>
-        /// <param name="ckey">The desired user to update the permission.</param>|
+        /// <param name="ckey">The desired user to update the permission.</param>
         /// <param name="role">The new user role.</param>
         [Server]
         public void ChangeUserPermission(string ckey, ServerRoleTypes role)
@@ -150,23 +153,6 @@ namespace SS3D.Permissions
             Log.Debug(this, $"Updating user {ckey} role from {previousRole} to {role}");
 
             _userPermissions[ckey] = role;
-
-            SaveUserPermissions();
-        }
-
-        /// <summary>
-        /// Saves the permissions text file with the updated permissions list.
-        /// </summary>
-        public void SaveUserPermissions()
-        {
-            string fileContent = string.Empty;
-
-            foreach (KeyValuePair<string,ServerRoleTypes> userPermission in _userPermissions)
-            {
-                fileContent += $"{userPermission.Key} {userPermission.Value.ToString()}\n";
-            }
-
-            File.WriteAllText(PermissionsPath, fileContent);
         }
 
         [Server]
