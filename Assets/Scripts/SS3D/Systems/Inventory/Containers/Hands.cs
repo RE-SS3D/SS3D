@@ -415,6 +415,30 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
+        /// <summary>
+        /// Server: adds a loose <see cref="IGathersInHand"/> stack to the matching one a hand of this body holds. False,
+        /// with nothing done, when it is no such stack or no hand holds one with room for all of it.
+        /// </summary>
+        [Server]
+        public bool ServerGather(Item item)
+        {
+            if (item == null || !item.TryGetComponent(out IGathersInHand _))
+            {
+                return false;
+            }
+
+            foreach (Hand hand in PlayerHands)
+            {
+                if (hand != null && hand.CanStackOnto(item))
+                {
+                    hand.StackOnto(item);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>False while the hand is reserved by a two-hand firearm in the other grip.</summary>
         public bool CanSelectHand(Hand hand)
         {

@@ -6,6 +6,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// <summary>
     /// A box cutter (design disposal.md §4, /tg/ <c>obj/item/boxcutter</c>): it opens a parcel, held or lying, or a wrapped
     /// crate, locker or canister, in a third of the time of tearing it, leaving no shreds and one sheet of wrapper to use
-    /// again. A knife otherwise. Its model is the kitchen knife's until it has one; /tg/'s retracting blade waits for that.
+    /// again, which goes straight onto a roll the cutter's other hand holds. A knife otherwise. Its model is the kitchen knife's until it has one; /tg/'s retracting blade waits for that.
     /// </summary>
     public sealed class BoxCutter : MonoBehaviour, IInteractionSourceExtension
     {
@@ -44,8 +45,11 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        /// <summary>Server: the sheet that came off whole, on the floor at <paramref name="at"/>.</summary>
-        private void ServerSaveSheet(Vector3 at)
+        /// <summary>
+        /// Server: the sheet that came off whole: onto a roll in <paramref name="actor"/>'s hand with room for it, else on
+        /// the floor at <paramref name="at"/>.
+        /// </summary>
+        private void ServerSaveSheet(NetworkObject actor, Vector3 at)
         {
             if (!SubSystems.TryGet(out ItemSubSystem items))
             {
@@ -53,9 +57,16 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             Item sheet = items.SpawnItemAtRest(_wrapper.Id, at, Random.value * 360f);
-            if (sheet != null)
+            if (sheet == null)
             {
-                sheet.SetStackCount(1);
+                return;
+            }
+
+            sheet.SetStackCount(1);
+            Hands hands = actor != null ? actor.GetComponentInChildren<Hands>() : null;
+            if (hands != null)
+            {
+                hands.ServerGather(sheet);
             }
         }
 
@@ -104,7 +115,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     _furniture.ServerUnwrap(actor, cut: true);
                 }
 
-                _cutter.ServerSaveSheet(at);
+                _cutter.ServerSaveSheet(actor, at);
             }
 
             public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)

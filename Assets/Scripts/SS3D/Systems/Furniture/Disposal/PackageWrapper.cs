@@ -21,7 +21,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// size, which ends up in a free hand. Bags aren't wrapped (cardboard boxes are), nor anything too heavy to lift. Three
     /// sheets seal a shut, unbolted crate or locker (<see cref="FurnitureParcel"/>).
     /// </summary>
-    public sealed class PackageWrapper : MonoBehaviour, IInteractionSourceExtension
+    public sealed class PackageWrapper : MonoBehaviour, IInteractionSourceExtension, IGathersInHand
     {
         [SerializeField]
         [Tooltip("The parcel for each size class, smallest first.")]

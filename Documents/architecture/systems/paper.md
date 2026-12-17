@@ -96,8 +96,9 @@ utensil, `ServerQuickStamp` and a commit refuse) so a client can't write on it.
 **A parcel's note** ([disposal](disposal.md)) is a mount marked `OnParcel`, on parcel items and on the wrapping of a
 crate, locker or canister (`PaperPrefabSetup.EnsureParcelMount`, which `EnsureMounts` leaves in place). It is used
 only while there is a parcel, takes one sheet that can't be taken off by hand, and gives it back on unwrapping
-(`PaperMounts.ServerRemoveParcelNote`). Its sheet is left out of the selection pick, so clicking the note clicks the
-parcel.
+(`PaperMounts.ServerRemoveParcelNote`). The sheet is a target of its own, like any stuck-on sheet: a click reads it
+(a stuck sheet's Read ranks just above Drop, so it reads with something in hand too), and the parcel is clicked on the
+paper round it, which `ParcelShape.NoteScale` leaves.
 
 **Printed forms.** The server can print onto a sheet with `NetworkedCanvas.ServerPrint` (no utensil, trusted ops).
 The first form is cargo's **packing slip** (`PackingSlip.Build`, packed into every supply crate): a dark header band

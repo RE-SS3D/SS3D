@@ -84,8 +84,13 @@ namespace SS3D.Systems.Inventory.Interactions
             // so we check if the source of the interaction is a Hand, and if the target is an Item
             if (interactionEvent.Source is Hand hand && interactionEvent.Target is Item target)
             {
-                // and then we run the function that adds it to the container
-                hand.Pickup(target);
+                // Some stacks join the one already carried rather than fill this hand too.
+                Hands hands = hand.HandsController != null ? hand.HandsController : hand.GetComponentInParent<Hands>();
+                if (hands == null || !hands.ServerGather(target))
+                {
+                    // and then we run the function that adds it to the container
+                    hand.Pickup(target);
+                }
             }
 
             return false;

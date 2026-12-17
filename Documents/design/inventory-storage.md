@@ -50,7 +50,7 @@ This doc is the natural home for a size-class taxonomy other docs have already a
 
 ## 5. Stacking
 
-Identical stackable items (metal sheets, ammunition, medication) collapse into a single slot entry with a count, the same counted-unit treatment cargo's manifests already use — *"5× Advanced Medkit"* (`cargo.md` §5). A stack still contributes its full combined weight. Splitting or combining stacks is an ordinary drag, not a separate stack-management widget.
+Identical stackable items (metal sheets, ammunition, medication) collapse into a single slot entry with a count, the same counted-unit treatment cargo's manifests already use — *"5× Advanced Medkit"* (`cargo.md` §5). A stack still contributes its full combined weight. Splitting or combining stacks is an ordinary drag, not a separate stack-management widget. In the world and on the hand slots, clicking a matching stack with a stack in hand adds it to that one, ahead of anything else the click could mean.
 
 ## 6. Storage UI — the deferred panel
 
