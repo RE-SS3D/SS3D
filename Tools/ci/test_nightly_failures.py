@@ -124,6 +124,38 @@ class NightlyFailuresTests(unittest.TestCase):
         self.assertIn("**EditMode:** 1 failed", text)
         self.assertNotIn("PlayMode", text)
 
+    def test_a_quarantined_failure_never_fails_a_pr_or_the_nightly(self):
+        listed = self.write("flaky.txt", "# why\nLocker.DraggedOpen  # 5 of 20\nAnim.QuickClicks\n")
+        pr = self.write("pr.xml", results_xml([("Locker.DraggedOpen", "Failed", "timing"),
+                                               ("Anim.QuickClicks(False,0.88f)", "Failed", "timing"),
+                                               ("Cargo.Ships", "Passed", "")]))
+        for flag in ("--fail-on-new", "--fail-on-any"):
+            with unittest.mock.patch("builtins.print") as printed:
+                self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", pr, "--quarantine", listed, flag]), 0)
+        text = printed.call_args.args[0]
+        self.assertIn("all passed but quarantined tests", text)
+        self.assertIn("Quarantined, not counted", text)
+        self.assertIn("`Anim.QuickClicks(False,0.88f)`", text, "A parameterized case matches its test's line")
+
+    def test_quarantine_leaves_other_failures_counting(self):
+        listed = self.write("flaky.txt", "Locker.DraggedOpen\n")
+        pr = self.write("pr.xml", results_xml([("Locker.DraggedOpen", "Failed", "timing"), ("Cargo.Ships", "Failed", "real")]))
+        args = ["--no-smoke", "--playmode", pr, "--quarantine", listed]
+        self.assertEqual(nightly_failures.main(args + ["--fail-on-any"]), 1)
+        self.assertEqual(nightly_failures.main(args + ["--fail-on-new"]), 1)
+        text = nightly_failures.report(pr, None, None, None, False, names=nightly_failures.quarantine(listed))
+        self.assertIn("**PlayMode:** 1 failed", text)
+        self.assertNotIn("Locker.DraggedOpen` —", text, "A quarantined failure isn't listed with the counted ones")
+
+    def test_fail_on_any_fails_without_a_result(self):
+        self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", "/nonexistent.xml", "--fail-on-any"]), 1)
+
+    def test_the_checked_in_quarantine_list_parses(self):
+        names = nightly_failures.quarantine(nightly_failures.QUARANTINE)
+        self.assertTrue(names)
+        for name in names:
+            self.assertRegex(name, r"^\w+\.\w+$", "One Fixture.Test per line, without its namespace or parameters")
+
 
 if __name__ == "__main__":
     unittest.main()
