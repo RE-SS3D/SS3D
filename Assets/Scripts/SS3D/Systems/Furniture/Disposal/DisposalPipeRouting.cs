@@ -5,7 +5,7 @@ namespace SS3D.Systems.Furniture.Disposal
     /// <summary>The pieces of disposal pipe, /tg/'s <c>disposalpipe</c> types.</summary>
     public enum DisposalPipeKind : byte
     {
-        /// <summary>Straight or bent; under a unit or outlet it is the trunk.</summary>
+        /// <summary>Straight or bent; one a map places under a unit or outlet turns into its trunk.</summary>
         Segment = 0,
 
         /// <summary>Out ahead; the back and the right side come in.</summary>
@@ -28,6 +28,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary><see cref="Rotator"/> that turns left.</summary>
         RotatorFlipped = 7,
+
+        /// <summary>One end, the other up into what stands on it (/tg/ <c>trunk</c>).</summary>
+        Trunk = 8,
     }
 
     /// <summary>
@@ -82,6 +85,7 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped =>
                 (byte)(Bit(facing) | Bit(TileHelper.GetOpposite(facing)) | Bit(Left(facing))),
             DisposalPipeKind.YJunction => (byte)(Bit(facing) | Bit(Left(facing)) | Bit(Right(facing))),
+            DisposalPipeKind.Trunk => Bit(facing),
             DisposalPipeKind.Rotator or DisposalPipeKind.RotatorFlipped =>
                 (byte)(Bit(Direction.North) | Bit(Direction.East) | Bit(Direction.South) | Bit(Direction.West)),
             _ => 0,

@@ -17,6 +17,9 @@ todos:
   - id: small-gaps
     content: "The audit's small gaps: power stops the pump, open panel, shove knockdown, rider's narrowed view, chute takes loose pieces, thrown, tag and unwrap feedback, cardboard boxes wrapped, names and descriptions, broken pipes not imported; unit and piece examine lines and the insert rustle removed"
     status: completed
+  - id: trunk
+    content: "The trunk is its own piece in the dispenser and a machine built in a round needs one; the /tg/ import lays it, and a map-placed pipe under a machine still becomes one"
+    status: completed
   - id: play
     content: "Play it and run the tests: compile is the only check this change has had (owner, 2026-12-16: no local runs until asked)"
     status: pending
@@ -37,7 +40,6 @@ Audit of 2026-12-16, /tg/ code against ours, read and not played. Most noticeabl
 |---|---|---|
 | Two pipes crossing on one tile | /tg/ only refuses pipes sharing a direction; we keep one disposal object per tile, so imported crossings are lost. Kept as is (owner, 2026-12-17): two pipes in a tile can't yet be shown without art problems | Large |
 | Tagger, wrapper and trash bag in a normal round | Nothing spawns or stocks them; the DMM import maps none of them, nor the pipe dispenser. Kept as is (owner, 2026-12-17): map makers place the tools | Medium |
-| A trunk piece in the dispenser | /tg/ lays the trunk as its own piece before the machine; ours turns a pipe joined on one side into the trunk under a machine | Small |
 | The handheld pipe tool (RPD disposal mode) | Builds and wrenches in one go, deletes loose pieces | Medium to large |
 | Riders stuck in a loop | /tg/ stops the load after 1000 steps and a rider struggles free, breaking the pipe, with its messages; we spill it | Medium |
 | Parcel extras | Paper notes, gift wrap, barcodes and the sales tagger, boxcutter opening, the roll's cardboard tube, and the torn paper unwrapping leaves (no art for it) | Medium |

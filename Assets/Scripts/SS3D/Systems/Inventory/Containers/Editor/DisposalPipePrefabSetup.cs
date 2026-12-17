@@ -39,6 +39,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Build(MapImportDisposalResolver.Rotator, DisposalPipeKind.Rotator, "DisposalPipeX", "DisposalPipeArrowRotatorSimple", 0f);
             Build(MapImportDisposalResolver.RotatorFlipped, DisposalPipeKind.RotatorFlipped, "DisposalPipeX",
                 "DisposalPipeArrowRotatorSimpleInverted", 0f);
+            BuildTrunk();
             ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Furniture/Disposal/TG/DisposalTaggerBeep.ogg");
             DB.SaveAssets();
         }
@@ -76,6 +77,38 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 renderer.sharedMaterial = pipe.sharedMaterial;
                 renderer.lightProbeUsage = pipe.lightProbeUsage;
                 renderer.reflectionProbeUsage = pipe.reflectionProbeUsage;
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            RegisterTile(reference, path, name, TileFolder + "DisposalPipes.asset", TileFolder + name + ".asset");
+        }
+
+        /// <summary>The bend up into a machine, which a pipe under one already wears.</summary>
+        internal static Mesh TrunkMesh(DisposalPipeAdjacencyConnector segment)
+        {
+            Mesh mesh = new SerializedObject(segment).FindProperty("_pipeAdjacency.verticalMesh").objectReferenceValue as Mesh;
+            return mesh != null ? mesh : throw new InvalidOperationException("The disposal pipe has no vertical mesh");
+        }
+
+        private static void BuildTrunk()
+        {
+            const string name = MapImportDisposalResolver.Trunk;
+            string path = Folder + name + ".prefab";
+            ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                root.name = name;
+                DisposalPipeAdjacencyConnector pipe = root.GetComponent<DisposalPipeAdjacencyConnector>();
+                root.GetComponent<MeshFilter>().sharedMesh = TrunkMesh(pipe);
+                SerializedObject connector = new(pipe);
+                connector.FindProperty("_kind").enumValueIndex = (int)DisposalPipeKind.Trunk;
+                connector.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally

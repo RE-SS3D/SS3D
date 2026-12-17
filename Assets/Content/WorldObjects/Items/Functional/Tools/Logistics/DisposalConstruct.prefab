@@ -340,7 +340,7 @@ GameObject:
   - component: {fileID: -594752012234974818}
   - component: {fileID: 4912498753241042264}
   - component: {fileID: 4631680114062617107}
-  - component: {fileID: 5820459079683212939}
+  - component: {fileID: 567782445502883959}
   m_Layer: 10
   m_Name: DisposalConstruct
   m_TagString: Untagged
@@ -757,14 +757,23 @@ MonoBehaviour:
       scale: {x: 1, y: 1, z: 1}
     centre: {x: 0.00000020861626, y: -0.68489766, z: -0.000000059604645}
     size: {x: 0.9999997, y: 0.6243423, z: 1.0000007}
+  - parts:
+    - mesh: {fileID: -6523086812048633060, guid: 8fa7941da6a6a8d4da717a97b11b2621, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      scale: {x: 1, y: 1, z: 1}
+    centre: {x: -0.00047969818, y: 0.17702907, z: 0.1051186}
+    size: {x: 0.5811816, y: 0.96464133, z: 0.79033303}
   _slots:
   - {fileID: 1035432539951112255}
   - {fileID: 355680615939800815}
   - {fileID: 6710756855151743756}
   - {fileID: 7186436973771453921}
-  _box: {fileID: 5820459079683212939}
+  _box: {fileID: 567782445502883959}
   _blocker: {fileID: 5668022312627775972}
---- !u!65 &5820459079683212939
+--- !u!65 &567782445502883959
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

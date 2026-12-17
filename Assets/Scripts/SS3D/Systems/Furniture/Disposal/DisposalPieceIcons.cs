@@ -17,7 +17,10 @@ namespace SS3D.Systems.Furniture.Disposal
     {
         private const int Size = 128;
 
-        /// <summary>Pipes lie flat and are told apart by their plan: from the usual corner a junction reads as a Y-junction.</summary>
+        /// <summary>
+        /// Flat pipes are told apart by their plan: from the usual corner a junction reads as a Y-junction. The trunk bends up,
+        /// which only the corner shows.
+        /// </summary>
         private static readonly Vector3 Overhead = new(0f, -1f, 0.25f);
 
         private static readonly Dictionary<DisposalPiece, Sprite> Cache = new();
@@ -57,7 +60,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             Vector3 direction = RuntimePreviewGenerator.PreviewDirection;
-            if (DisposalPieces.IsPipe(piece))
+            if (DisposalPieces.IsPipe(piece) && piece != DisposalPiece.Trunk)
             {
                 RuntimePreviewGenerator.PreviewDirection = Overhead;
             }

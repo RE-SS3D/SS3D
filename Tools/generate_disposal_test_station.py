@@ -44,9 +44,10 @@ DISPOSALS, CARGO_BAY, MEDBAY = 1, 2, 9
 SORTS_WRAPPED = 1
 
 # DisposalPiece.
-PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR = 0, 1, 2, 5, 7, 8, 9, 10, 11
+PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR, TRUNK = 0, 1, 2, 5, 7, 8, 9, 10, 11, 13
 # Including the mirrored rotator, which a loose rotator flips into.
-PIECES = 13
+PIECES = 14
+MACHINES = ("DisposalBin", "DisposalOutlet", "DeliveryChute")
 
 
 class Assets:
@@ -134,6 +135,20 @@ class Station:
 
     def unit(self, cell, facing=SOUTH):
         self.place("DisposalBin", cell, facing)
+
+    def lay_trunks(self):
+        """The segment under each machine becomes a trunk, facing the run it came from."""
+        pipe_layer = self.assets.get("DisposalPipes")[1]
+        machines = [(x, z) for (_, x, z), placed in self.tiles.items()
+                    if any(o["tileObjectSOName"] in MACHINES for o in placed)]
+        for cell in machines:
+            record = self.tiles[(pipe_layer, *cell)][0]
+            bits = json.loads(record["setup"][0]["json"])["ends"]
+            ends = [direction for direction in STEP if bits & (1 << direction)]
+            if len(ends) != 1:
+                raise SystemExit(f"the pipe under the machine at {cell} has {len(ends)} ends, a trunk has one")
+            del self.tiles[(pipe_layer, *cell)]
+            self.place("DisposalTrunk", cell, ends[0])
 
     def outlet(self, cell, facing, tiles=None):
         entries = [] if tiles is None else [setup("disposal.outlet", tiles=tiles)]
@@ -258,6 +273,7 @@ def build_disposals(station):
     station.outlet((0, -4), EAST)
 
     station.place("DisposalPipeDispenser", (-6, -5), EAST)
+    station.lay_trunks()
 
 
 def build_items(station):
@@ -289,7 +305,7 @@ def build_items(station):
             station.item(junk[(heap + index) % len(junk)], x + (index % 3) * 0.4, z + (index // 3) * 0.4)
 
     # One of each loose piece, unwrenched, south of the building area.
-    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR)):
+    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR)):
         station.item("DisposalConstruct", -4.0 + index * 1.2, -7.0, heights[piece],
                      setup("disposal.construct", piece=piece, facing=NORTH, anchored=False))
 
@@ -351,12 +367,12 @@ def envelope(station):
 
 
 def print_map(station):
-    """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, J junction,
-    Y Y-junction, F sorting, R rotator. # wall, . floor, : bare plating."""
+    """North up. Machines: U unit, O outlet, C chute, D dispenser, S storage unit. Pipes: = segment, T trunk,
+    J junction, Y Y-junction, F sorting, R rotator. # wall, . floor, : bare plating."""
     marks = (("DisposalBin", "U"), ("DisposalOutlet", "O"), ("DeliveryChute", "C"), ("DisposalPipeDispenser", "D"),
              ("SMES", "S"), ("APC", "A"), ("DisposalSorting", "F"), ("DisposalSortingFlipped", "F"),
              ("DisposalYJunction", "Y"), ("DisposalJunction", "J"), ("DisposalJunctionFlipped", "J"),
-             ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("SteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
+             ("DisposalRotator", "R"), ("DisposalRotatorFlipped", "R"), ("DisposalPipes", "="), ("DisposalTrunk", "T"), ("SteelWall", "#"), ("TileWhite", "."), ("Plenum", ":"))
     names = {}
     for (_, x, z), placed in station.tiles.items():
         names.setdefault((x, z), set()).update(o["tileObjectSOName"] for o in placed)

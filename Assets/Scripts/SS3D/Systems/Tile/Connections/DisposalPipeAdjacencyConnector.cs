@@ -25,8 +25,9 @@ namespace SS3D.Systems.Tile.Connections
     /// A piece of disposal pipe: its kind, which ways it is open, what a sorting piece takes aside, and its mesh.
     /// <para>
     /// Pipes join only where both are open to each other (/tg/). A junction's ends follow the way it faces. A segment
-    /// takes its two from what it is laid against and keeps them, so two lines can run side by side; under a unit or an
-    /// outlet, a segment joined on one side at most is the trunk, with that one end.
+    /// takes its two from what it is laid against and keeps them, so two lines can run side by side. A unit or outlet
+    /// stands on a trunk, one end toward the run and the other up into it; a map-placed segment under one, joined on one side
+    /// at most, turns into one.
     /// </para>
     /// </summary>
     public class DisposalPipeAdjacencyConnector : InteractionTargetNetworkBehaviour, IAdjacencyConnector, ICustomAdjacencyRecompute,
@@ -77,7 +78,7 @@ namespace SS3D.Systems.Tile.Connections
 
         public DisposalPipeKind Kind => _kind;
 
-        /// <summary>Under a unit or outlet, joined on one side at most.</summary>
+        /// <summary>A trunk, or a segment that turned into one under a unit or outlet.</summary>
         public bool VerticalConnection => _verticalConnection;
 
         /// <summary>A trunk's one end, else the way the piece was placed.</summary>
@@ -129,11 +130,15 @@ namespace SS3D.Systems.Tile.Connections
                 : new IInteraction[] { slice };
         }
 
-        /// <summary>Whether a unit or outlet could stand on it: a segment joined on one side at most.</summary>
+        /// <summary>
+        /// Whether a unit or outlet could be built on it: a trunk (/tg/), or a map's own segment joined on one side at most,
+        /// so what a map placed can be taken up and put back.
+        /// </summary>
         public bool CanCarryMachine(TileMap map)
         {
             Setup();
-            return _kind == DisposalPipeKind.Segment && DisposalPipeRouting.Count(Bound(map, Ends)) <= 1;
+            return _kind == DisposalPipeKind.Trunk
+                || (_kind == DisposalPipeKind.Segment && !_fixedShape && DisposalPipeRouting.Count(Bound(map, Ends)) <= 1);
         }
 
         /// <summary>The mesh and turn of a segment open toward <paramref name="ends"/>: a loose piece looks like it.</summary>
@@ -291,7 +296,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             byte before = _published ? Ends : (byte)0;
-            bool trunk = false;
+            bool trunk = _kind == DisposalPipeKind.Trunk;
             Direction facing = PlacedDirection;
 
             if (_kind == DisposalPipeKind.Segment)
@@ -592,7 +597,7 @@ namespace SS3D.Systems.Tile.Connections
                 return;
 
             // A junction's or rotator's mesh is fixed: turn it so the arrow overlay reads for the way it faces.
-            if (_kind != DisposalPipeKind.Segment)
+            if (_kind != DisposalPipeKind.Segment && _kind != DisposalPipeKind.Trunk)
             {
                 Direction drawn = _kind switch
                 {

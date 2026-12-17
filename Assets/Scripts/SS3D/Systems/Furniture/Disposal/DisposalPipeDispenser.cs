@@ -30,6 +30,7 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             (DisposalPiece.Pipe, "Pipe", Pipes),
             (DisposalPiece.BentPipe, "Bent pipe", Pipes),
+            (DisposalPiece.Trunk, "Trunk", Pipes),
             (DisposalPiece.Junction, "Junction", Junctions),
             (DisposalPiece.YJunction, "Y-junction", Junctions),
             (DisposalPiece.Sorting, "Sort junction", Junctions),

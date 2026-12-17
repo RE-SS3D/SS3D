@@ -17,6 +17,7 @@ namespace SS3D.Systems.Tile.MapImport
         public const string SortingFlipped = "DisposalSortingFlipped";
         public const string Rotator = "DisposalRotator";
         public const string RotatorFlipped = "DisposalRotatorFlipped";
+        public const string Trunk = "DisposalTrunk";
 
         /// <summary>/tg/ names a mail sorter's destinations with markers on its tile, under this path.</summary>
         private const string MailSortingHelpers = "/obj/effect/mapping_helpers/mail_sorting/";
@@ -101,9 +102,15 @@ namespace SS3D.Systems.Tile.MapImport
             }
 
             // A trunk points at the one pipe it serves.
-            bool trunk = Has(path, "/trunk");
-            byte ends = trunk ? DisposalPipeRouting.Bit(direction) : Ends(direction);
-            placement.Direction = trunk ? direction : DisposalPipeRouting.First(ends, Direction.North);
+            if (Has(path, "/trunk"))
+            {
+                placement.Direction = direction;
+                placement.SoName = Trunk;
+                return placement;
+            }
+
+            byte ends = Ends(direction);
+            placement.Direction = DisposalPipeRouting.First(ends, Direction.North);
             placement.Setup = PipeSetup("{\"ends\":" + ends + "}");
             return placement;
         }

@@ -165,6 +165,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             looks[(int)DisposalPiece.Outlet] = From(Machines + "DisposalOutlet.prefab", 0f);
             looks[(int)DisposalPiece.Chute] = From(Machines + "DeliveryChute.prefab", 0f);
             looks[(int)DisposalPiece.Broken] = Plain(MeshNamed("DisposalPipeBroken"), pipe, 0f);
+            // The trunk's mesh is drawn opening the other way from the one it faces.
+            looks[(int)DisposalPiece.Trunk] = Plain(DisposalPipePrefabSetup.TrunkMesh(segment), pipe, 180f);
             return looks;
         }
 

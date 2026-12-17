@@ -42,7 +42,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 ## 3. The pipe network — physical distribution
 
-**Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, junction, Y junction, sort junction, rotator, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a pipe end under it, and once wrenched down a unit, outlet or chute piece is solid. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
+**Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, trunk, junction, Y junction, sort junction, rotator, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a trunk under it, laid first as in /tg/, and once wrenched down a unit, outlet or chute piece is solid. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
 
 **Taking it apart.** A welder cuts a pipe out, or a unit, outlet or chute off, back into a loose piece. A unit opens only with its panel unscrewed, which takes its pump switched off and no full pressure; a chute's panel opens whenever it isn't flushing. Pipes and machines can also be broken: a broken pipe leaves a stub on each end, which a welder removes, and a broken machine drops back to a loose piece.
 
@@ -53,7 +53,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 | Piece | What it does |
 |---|---|
 | Straight or bent segment | Passes a load along |
-| Trunk (under a unit or outlet) | Where a load goes in or comes out |
+| Trunk | Under a unit, outlet or chute: where a load goes in or comes out. With nothing on it, it throws the load out |
 | Junction, either hand | Two pipes merge into the one ahead; an arrow shows which way |
 | Y junction | Both sides merge ahead; a load that enters from ahead takes a side at random |
 | Sorting junction, either hand | Turns aside what it sorts — wrapped parcels, or those tagged for its destination — and sends the rest ahead |

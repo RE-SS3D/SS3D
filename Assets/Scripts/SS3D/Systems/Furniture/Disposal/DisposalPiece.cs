@@ -23,15 +23,17 @@ namespace SS3D.Systems.Furniture.Disposal
         Broken = 10,
         Rotator = 11,
         RotatorFlipped = 12,
+        Trunk = 13,
     }
 
     /// <summary>The facts of each <see cref="DisposalPiece"/>.</summary>
     public static class DisposalPieces
     {
-        public const int Count = (int)DisposalPiece.RotatorFlipped + 1;
+        public const int Count = (int)DisposalPiece.Trunk + 1;
 
         public static bool IsPipe(DisposalPiece piece) =>
-            piece is <= DisposalPiece.SortingFlipped or DisposalPiece.Rotator or DisposalPiece.RotatorFlipped;
+            piece is <= DisposalPiece.SortingFlipped or DisposalPiece.Rotator or DisposalPiece.RotatorFlipped
+                or DisposalPiece.Trunk;
 
         /// <summary>A unit, outlet or chute, which is solid once wrenched down (/tg/ <c>pipe_type.density</c>).</summary>
         public static bool IsMachine(DisposalPiece piece) =>
@@ -48,6 +50,7 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPiece.SortingFlipped => "DisposalSortingFlipped",
             DisposalPiece.Rotator => "DisposalRotator",
             DisposalPiece.RotatorFlipped => "DisposalRotatorFlipped",
+            DisposalPiece.Trunk => "DisposalTrunk",
             DisposalPiece.Unit => "DisposalBin",
             DisposalPiece.Outlet => "DisposalOutlet",
             DisposalPiece.Chute => "DeliveryChute",
@@ -65,6 +68,7 @@ namespace SS3D.Systems.Furniture.Disposal
             DisposalPiece.YJunction => "disposal Y-junction",
             DisposalPiece.Sorting or DisposalPiece.SortingFlipped => "disposal sort junction",
             DisposalPiece.Rotator or DisposalPiece.RotatorFlipped => "disposal rotator",
+            DisposalPiece.Trunk => "disposal trunk",
             DisposalPiece.Unit => "disposal unit",
             DisposalPiece.Outlet => "disposal outlet",
             DisposalPiece.Chute => "delivery chute",
@@ -111,6 +115,8 @@ namespace SS3D.Systems.Furniture.Disposal
                     return (DisposalPiece.Rotator, facing);
                 case DisposalPipeKind.RotatorFlipped:
                     return (DisposalPiece.RotatorFlipped, facing);
+                case DisposalPipeKind.Trunk:
+                    return (DisposalPiece.Trunk, facing);
             }
 
             foreach (Direction direction in DisposalPipeRouting.Cardinals)
