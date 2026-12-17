@@ -278,7 +278,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
-            if (placed.Layer == TileLayer.FurnitureBase)
+            if (FurnitureStacking.IsFurnitureLayer(placed.Layer))
             {
                 foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
                 {

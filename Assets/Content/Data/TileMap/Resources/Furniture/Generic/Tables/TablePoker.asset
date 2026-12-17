@@ -15,6 +15,7 @@ MonoBehaviour:
   PrefabAsset: {fileID: 11400000, guid: 3ba25a1b639ddcd489a491e3bbc3eb03, type: 2}
   icon: {fileID: 0}
   layer: 7
+  surfaceHeight: 0.74
   genericType: 7
   specificType: 2
   width: 1

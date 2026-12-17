@@ -14,13 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   PrefabAsset: {fileID: 11400000, guid: 6dc7a600d222dc644ae89ef4a09f9b8d, type: 2}
   icon: {fileID: 0}
-  layer: 7
+  layer: 8
   genericType: 0
   specificType: 0
   width: 1
   height: 1
   isLarge: 0
   placementYOffset: 0
+  tabletop: 1
+  surfaceHeight: 0
   freeRotation: 1
   structuralDamageEnabled: 1
   indestructible: 0

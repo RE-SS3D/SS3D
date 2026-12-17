@@ -98,6 +98,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// <item>Paint-over: floors repaint floors, walls go over floors and walls, doors go into floors, walls and doors,
     /// all without Alt. Floors never replace walls or doors, and walls never replace doors, unless Alt is held.</item>
     /// <item>Placing the same object where it already is does nothing, silently.</item>
+    /// <item>A tabletop machine (microwave, cell charger) only goes on a table.</item>
     /// <item>A wall painted over the glass panel's grille clears the grille first; the glass panel stands on it.</item>
     /// </list>
     /// Editor only: in-round construction still uses <see cref="BuildChecker"/> as is.
@@ -271,6 +272,9 @@ namespace SS3D.Systems.Tile.MapEditor
                     replace = true;
             }
 
+            if (LacksTable(map, tile, cell))
+                return PlacementPlan.Blocked(new[] { BuildFailReason.NeedsTable }, replace);
+
             BuildFailReason[] failures = map.EvaluateBuild(tile, cell, direction, replace);
 
             // The grille is the one furniture a wall may be painted over: it goes first, as a wall painted over would.
@@ -302,6 +306,10 @@ namespace SS3D.Systems.Tile.MapEditor
                 ? PlacementPlan.Place(replace, subfloor, clearsGrille)
                 : PlacementPlan.Blocked(failures, replace);
         }
+
+        /// <summary>A tabletop machine (<see cref="TileObjectSo.tabletop"/>) over a cell with no table for it to stand on.</summary>
+        public static bool LacksTable(TileMap map, TileObjectSo tile, Vector3 cell) =>
+            tile.tabletop && FurnitureStacking.HeightAt(map, tile, cell) <= 0f;
 
         /// <summary>
         /// Whether placing <paramref name="tile"/> in <paramref name="cell"/> paints over the grille standing there

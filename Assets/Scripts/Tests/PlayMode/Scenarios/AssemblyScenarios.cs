@@ -378,6 +378,52 @@ namespace SS3D.Tests
             Assert.AreEqual(0.8f, melee.Profile.RecoverySeconds, 0.01f);
         }
 
+        // Guards: a cell charger on a table stands on its top, keeps the table from being taken apart, comes apart into
+        // loose parts (no room for a frame) with the table left standing, and drops to the floor when the table breaks.
+        // Not cheaper because: teardown spawns and despawns live FishNet objects from the real prefabs.
+        [UnityTest]
+        public IEnumerator ChargerOnATable_StandsOnIt_ComesApartOnIt_AndDropsWhenItBreaks()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+            TileObjectSo tableSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.TableSteel);
+            TileObjectSo chargerSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.PowerCellCharger);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(tableSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            PlaceResult placed = Tiles.Construction.TryPlaceTile(chargerSo, BuildCell, Direction.South, replaceExisting: false);
+            Assert.IsTrue(placed.Success, "the charger goes on the table");
+            GameObject charger = placed.Instance;
+            Assert.AreEqual(tableSo.surfaceHeight, charger.transform.position.y, 0.001f, "and stands on its top");
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject table));
+
+            HoldNew(Items.Wrench);
+            yield return Hold(0.3f);
+            Assert.IsFalse(table.GetComponent<FurnitureAssembly>().IsSurfaceClear, "the table is in use");
+            Assert.IsNotNull(TryRunObjectStep(table.gameObject, "AssemblyDismantleSteelTable"), "a table with a machine on it stays whole");
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(charger, "MaintenancePanel");
+            yield return WaitFor(() => charger.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+            HoldNew(Items.Crowbar);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(charger, "AssemblyTeardownMachine");
+            yield return WaitFor(() => charger == null, "the charger comes apart", 5f);
+            yield return Hold(0.3f);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject left));
+            Assert.AreSame(table, left, "the table is still there, with no frame in its place");
+            List<string> loose = LooseItemsNear(BuildCell, 2f).Select(AssemblyToolCheck.ResolveAssetName).ToList();
+            foreach (string part in new[] { AssemblyNames.CellChargerBoard, AssemblyNames.Capacitor, AssemblyNames.SteelSheet, AssemblyNames.ElectricalCable })
+                CollectionAssert.Contains(loose, part);
+
+            GameObject second = Tiles.Construction.TryPlaceTile(chargerSo, BuildCell, Direction.South, replaceExisting: false).Instance;
+            TileCoord coord = Tiles.QueryService.WorldToTile(BuildCell, Tiles.CurrentMap.MapId);
+            Assert.IsTrue(SubSystems.Get<StructuralDamageSubSystem>().TryApplyStructuralDamage(coord, 1000f, StructuralDamageSource.Console));
+            yield return WaitFor(() => table == null, "the table breaks", 3f);
+            Assert.IsTrue(second != null, "the charger doesn't go with it");
+            Assert.AreEqual(0f, second.transform.position.y, 0.001f, "it drops to the floor");
+        }
+
         private IEnumerator StandAt(Vector3 stand, Vector3 lookAt)
         {
             Teleport(Body, new Vector3(stand.x, Body.transform.position.y, stand.z));
@@ -428,7 +474,9 @@ namespace SS3D.Tests
         {
             placed = null;
             TileCoord coord = Tiles.QueryService.WorldToTile(cell, Tiles.CurrentMap.MapId);
-            if (!Tiles.QueryService.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant occupant))
+            // A cell charger or microwave built on the floor is a tabletop machine, on the upper layer.
+            if (!Tiles.QueryService.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant occupant)
+                && !Tiles.QueryService.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out occupant))
             {
                 return false;
             }

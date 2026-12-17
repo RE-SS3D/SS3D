@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 5170254402964814858}
   - component: {fileID: 2574123157862713886}
   - component: {fileID: 6287844604415121917}
+  - component: {fileID: 7301844926513380461}
   m_Layer: 0
   m_Name: PowerCellCharger
   m_TagString: Untagged
@@ -281,6 +282,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
   _machineAssetName: PowerCellCharger
+--- !u!65 &7301844926513380461
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4094910103892312607}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.36, y: 0.193, z: 0.24}
+  m_Center: {x: -0.0246, y: 0.0965, z: -0.001}
 --- !u!1 &4098950247505109284
 GameObject:
   m_ObjectHideFlags: 0
