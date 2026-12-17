@@ -96,6 +96,18 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
+        /// <summary>
+        /// A line only <paramref name="actor"/> gets about a loose piece, naming what it will become as <c>{0}</c>, as /tg/'s
+        /// <c>pipename</c> does: the item itself is just a "Disposal Pipe Segment".
+        /// </summary>
+        public static void Tell(string key, FishNet.Object.NetworkObject actor, DisposalPiece piece)
+        {
+            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Tell(key, actor, DisposalPieces.Name(piece));
+            }
+        }
+
         /// <summary>A line only <paramref name="actor"/> gets.</summary>
         public static void Tell(string key, FishNet.Object.NetworkObject actor, Item item = null)
         {

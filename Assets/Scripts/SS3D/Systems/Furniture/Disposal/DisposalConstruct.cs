@@ -254,7 +254,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 Body.ServerSetHold(ItemHolds.Bolted, false);
                 _solid.Value = false;
                 ConstructionToolAudio.ServerPlayWrench(transform.position);
-                DisposalBuilding.Tell(ActionMessageKeys.DisposalDetached, actor, Body);
+                DisposalBuilding.Tell(ActionMessageKeys.DisposalDetached, actor, Piece);
                 return;
             }
 
@@ -270,14 +270,14 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (obstacle != null)
             {
-                DisposalBuilding.Tell(obstacle, actor, Body);
+                DisposalBuilding.Tell(obstacle, actor, Piece);
                 return;
             }
 
             ClearStubs(cell);
             ServerAnchorAt(cell);
             ConstructionToolAudio.ServerPlayWrench(transform.position);
-            DisposalBuilding.Tell(ActionMessageKeys.DisposalAttached, actor, Body);
+            DisposalBuilding.Tell(ActionMessageKeys.DisposalAttached, actor, Piece);
         }
 
         private void ServerWeld(InteractionEvent interactionEvent)
@@ -298,7 +298,7 @@ namespace SS3D.Systems.Furniture.Disposal
             string obstacle = DisposalBuilding.Obstacle(Piece, cell);
             if (obstacle != null)
             {
-                DisposalBuilding.Tell(obstacle, actor, Body);
+                DisposalBuilding.Tell(obstacle, actor, Piece);
                 return;
             }
 

@@ -5068,11 +5068,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403648
-    m_Localized: You attach the {2} to the underfloor.
+    m_Localized: You attach the {0} to the underfloor.
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403649
-    m_Localized: You detach the {2} from the underfloor.
+    m_Localized: You detach the {0} from the underfloor.
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403650
@@ -5080,11 +5080,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403651
-    m_Localized: You can only attach the {2} if the floor plating is removed!
+    m_Localized: You can only attach the {0} if the floor plating is removed!
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403652
-    m_Localized: There is no plating to attach the {2} to.
+    m_Localized: There is no plating to attach the {0} to.
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403653
@@ -5096,7 +5096,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403655
-    m_Localized: The {2} requires a trunk underneath it in order to work!
+    m_Localized: The {0} requires a trunk underneath it in order to work!
     m_Metadata:
       m_Items: []
   - m_Id: 311078918389403656
