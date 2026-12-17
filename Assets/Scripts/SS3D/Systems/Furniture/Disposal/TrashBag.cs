@@ -10,7 +10,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -124,7 +123,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private bool CanGather(Item item, InteractionEvent interactionEvent) =>
             item != null && item.gameObject != gameObject && item.Container == null
             && !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi)
-            && TryGetComponent(out Item bag) && AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, bag)
+            && TryGetComponent(out Item bag) && HeldItems.IsItemInActorHands(interactionEvent.Source, bag)
             && InteractionExtensions.RangeCheck(interactionEvent);
 
         private void ServerGather(Item clicked, NetworkObject actor)

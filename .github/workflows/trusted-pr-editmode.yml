@@ -31,10 +31,11 @@ permissions: {}
 jobs:
   dispatch:
     name: Dispatch EditMode for a trusted author
-    # Like Run Tests: an edit only matters when it moved the base (a stacked PR now targeting develop).
+    # Like Run Tests: an edit only matters when it moved the base (a stacked PR now targeting develop), or changed
+    # the description, whose **PlayMode:** line the next job plans from (EditMode below skips a head it already ran).
     if: >-
       github.event.pull_request.head.repo.full_name != github.repository &&
-      (github.event.action != 'edited' || github.event.changes.base)
+      (github.event.action != 'edited' || github.event.changes.base || github.event.changes.body)
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -148,7 +149,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Read as data, never pasted into the script: the description is the author's text.
+          OLD_BODY: ${{ github.event.changes.body.from }}
+          NEW_BODY: ${{ github.event.pull_request.body }}
+          EDITED: ${{ github.event.action == 'edited' && github.event.changes.body != null }}
         run: |
+          if [ "$EDITED" = true ]; then
+            line() { printf '%s\n' "$1" | grep -m1 -F '**PlayMode:**' || true; }
+            if [ "$(line "$OLD_BODY")" != "$(line "$NEW_BODY")" ]; then
+              echo "done=false" >> "$GITHUB_OUTPUT"
+              echo "The **PlayMode:** line changed: planning again."
+              exit 0
+            fi
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "The description changed, but not its **PlayMode:** line."
+            exit 0
+          fi
           count=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses" --jq '[.[] | select(.context == "PlayMode")] | length')
           echo "done=$([ "$count" != "0" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           [ "$count" = "0" ] || echo "PlayMode was already planned for $HEAD_SHA (a reopen, retarget or re-run)."
@@ -172,8 +188,8 @@ jobs:
           set -euo pipefail
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           [ -n "$TIER" ] || { echo "::error::The PlayMode plan produced no tier"; exit 1; }
-          # The plan action already reported "Not needed".
-          [ "$TIER" != "none" ] || exit 0
+          # The plan action already reported "Not needed", or why the declared fixtures can't run.
+          [ "$TIER" = "selected" ] || exit 0
           gh workflow run multiplayer-smoke-test.yml --repo "$GITHUB_REPOSITORY" --ref develop \
             -f pr="$pr" -f filter="$FILTER" -f smoke=false
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=pending -f context=PlayMode \

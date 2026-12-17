@@ -49,11 +49,17 @@ namespace SS3D.UI.MachineInterface
         public bool AccessDenied { get; set; }
 
         public string IdReaderSubline { get; set; } =
-            "Read an ID to unlock power and target pressure control";
+            "Read an ID to unlock power and pressure control";
 
         public bool Powered { get; set; } = true;
 
         public int TargetPressureKpa { get; set; } = 101;
+
+        public bool ChecksRoom { get; set; } = true;
+
+        public bool ChecksLine { get; set; }
+
+        public int LineMinimumKpa { get; set; }
 
         public static VentInterfaceViewModel CreateIdle()
         {

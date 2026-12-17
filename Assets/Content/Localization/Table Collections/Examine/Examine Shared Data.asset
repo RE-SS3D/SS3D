@@ -5107,6 +5107,14 @@ MonoBehaviour:
     m_Key: examine.pipe.ruptured
     m_Metadata:
       m_Items: []
+  - m_Id: 311287809027842048
+    m_Key: structures.wall_mounts.gas_sensor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809048813568
+    m_Key: structures.wall_mounts.gas_sensor.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -4,6 +4,7 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
+using SS3D.Systems.Inventory.Containers;
 using System;
 using UnityEngine;
 
@@ -45,7 +46,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>
             _target != null
-            && AssemblyToolCheck.MatchesTool(AssemblyToolCheck.GetHeldItem(interactionEvent), AssemblyToolKind.Welder)
+            && AssemblyToolCheck.MatchesTool(HeldItems.GetHeldItem(interactionEvent), AssemblyToolKind.Welder)
             && InteractionExtensions.RangeCheck(interactionEvent)
             && _offered(interactionEvent);
 

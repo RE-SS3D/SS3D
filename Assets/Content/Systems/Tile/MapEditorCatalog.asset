@@ -776,6 +776,23 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: DeliveryChute
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
+  - AssetName: DestinationTagger
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: DinnerBooth
     Mode: 0
     Subcategory: 104
@@ -792,6 +809,31 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DisposalConstruct
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: DisposalJunction
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalJunctionFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
   - AssetName: DisposalOutlet
     Mode: 0
     Subcategory: 105
@@ -800,7 +842,63 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: DisposalPipeDispenser
+    Mode: 0
+    Subcategory: 105
+    Heading: Disposal
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: DisposalPipes
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalRotator
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalRotatorFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalSorting
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalSortingFlipped
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalTrunk
+    Mode: 1
+    Subcategory: 203
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - disposal pipes
+  - AssetName: DisposalYJunction
     Mode: 1
     Subcategory: 203
     Heading: 
@@ -1162,6 +1260,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
+  - AssetName: GasSensor
+    Mode: 0
+    Subcategory: 103
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: Gauze
     Mode: 2
     Subcategory: 303
@@ -2253,6 +2359,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: PackageWrapper
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: Paper
     Mode: 2
     Subcategory: 307
@@ -2280,6 +2395,42 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Parcel
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelBulky
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelHuge
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: ParcelSmall
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: PenBlack
     Mode: 2
     Subcategory: 307

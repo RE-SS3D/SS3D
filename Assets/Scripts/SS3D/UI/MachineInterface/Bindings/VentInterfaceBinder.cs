@@ -23,6 +23,9 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly ToggleSwitch _powerToggle;
         private readonly Label _targetGatedHint;
         private readonly NumericStepper _targetStepper;
+        private readonly CompactFilterToggle _roomCheck;
+        private readonly CompactFilterToggle _lineCheck;
+        private readonly NumericStepper _lineStepper;
         private readonly DeviceFooter _footer;
 
         public VentInterfaceBinder(VisualElement root)
@@ -38,6 +41,9 @@ namespace SS3D.UI.MachineInterface.Bindings
             _powerToggle = queryRoot.Q<ToggleSwitch>("power-toggle");
             _targetGatedHint = queryRoot.Q<Label>("target-gated-hint");
             _targetStepper = queryRoot.Q<NumericStepper>("target-stepper");
+            _roomCheck = queryRoot.Q<CompactFilterToggle>("check-room");
+            _lineCheck = queryRoot.Q<CompactFilterToggle>("check-line");
+            _lineStepper = queryRoot.Q<NumericStepper>("line-stepper");
             _footer = queryRoot.Q<DeviceFooter>("footer");
 
             if (_shell != null)
@@ -58,6 +64,23 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_targetStepper != null)
             {
                 _targetStepper.DeltaRequested += HandleTargetDeltaRequested;
+                _targetStepper.ValueEntered += HandleTargetEntered;
+            }
+
+            if (_roomCheck != null)
+            {
+                _roomCheck.ValueChanged += HandleRoomCheckChanged;
+            }
+
+            if (_lineCheck != null)
+            {
+                _lineCheck.ValueChanged += HandleLineCheckChanged;
+            }
+
+            if (_lineStepper != null)
+            {
+                _lineStepper.DeltaRequested += HandleLineDeltaRequested;
+                _lineStepper.ValueEntered += HandleLineEntered;
             }
         }
 
@@ -119,7 +142,25 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _targetStepper.ValueText = $"{model.TargetPressureKpa} kPa";
                 _targetStepper.HintText = string.Empty;
-                _targetStepper.Locked = locked;
+                _targetStepper.Locked = locked || !model.ChecksRoom;
+            }
+
+            if (_lineStepper != null)
+            {
+                _lineStepper.ValueText = $"{model.LineMinimumKpa} kPa";
+                _lineStepper.Locked = locked || !model.ChecksLine;
+            }
+
+            if (_roomCheck != null)
+            {
+                _roomCheck.IsOn = model.ChecksRoom;
+                _roomCheck.Locked = locked;
+            }
+
+            if (_lineCheck != null)
+            {
+                _lineCheck.IsOn = model.ChecksLine;
+                _lineCheck.Locked = locked;
             }
 
             if (_footer != null)
@@ -148,6 +189,23 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_targetStepper != null)
             {
                 _targetStepper.DeltaRequested -= HandleTargetDeltaRequested;
+                _targetStepper.ValueEntered -= HandleTargetEntered;
+            }
+
+            if (_roomCheck != null)
+            {
+                _roomCheck.ValueChanged -= HandleRoomCheckChanged;
+            }
+
+            if (_lineCheck != null)
+            {
+                _lineCheck.ValueChanged -= HandleLineCheckChanged;
+            }
+
+            if (_lineStepper != null)
+            {
+                _lineStepper.DeltaRequested -= HandleLineDeltaRequested;
+                _lineStepper.ValueEntered -= HandleLineEntered;
             }
         }
 
@@ -162,6 +220,21 @@ namespace SS3D.UI.MachineInterface.Bindings
         private void HandleTargetDeltaRequested(float delta) =>
             NumericControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.TargetPressure, delta);
 
+        private void HandleLineDeltaRequested(float delta) =>
+            NumericControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.LineMinimum, delta);
+
+        private void HandleTargetEntered(int kpa) =>
+            ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.TargetPressure, kpa);
+
+        private void HandleLineEntered(int kpa) =>
+            ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.LineMinimum, kpa);
+
+        private void HandleRoomCheckChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.ChecksRoom, value);
+
+        private void HandleLineCheckChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.ChecksLine, value);
+
         private void BindAccess(VentInterfaceViewModel model)
         {
             if (_idReader == null)
@@ -170,7 +243,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             _idReader.SetIdleSubline(model.IdReaderSubline);
-            _idReader.SetGrantedSubline("Power and target pressure unlocked for this session");
+            _idReader.SetGrantedSubline("Power and pressure control unlocked for this session");
             _idReader.SetAccessState(model.AccessScanning, model.AccessGranted, model.AccessDenied);
         }
 

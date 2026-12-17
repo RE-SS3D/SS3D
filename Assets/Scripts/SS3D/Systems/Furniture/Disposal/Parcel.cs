@@ -9,7 +9,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -231,7 +230,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
                 _parcel != null && _parcel.TryGetComponent(out Item parcel)
-                && AssemblyToolCheck.IsItemInActorHands(interactionEvent?.Source, parcel);
+                && HeldItems.IsItemInActorHands(interactionEvent?.Source, parcel);
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
             {

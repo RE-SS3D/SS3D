@@ -40,72 +40,15 @@ namespace SS3D.Systems.Assembly
     /// </summary>
     public static class AssemblyToolCheck
     {
-        /// <summary>Resolves the hand executing <paramref name="interactionEvent"/>.</summary>
-        public static Hand GetActingHand(InteractionEvent interactionEvent)
-        {
-            if (interactionEvent?.Source == null)
-            {
-                return null;
-            }
+        /// <inheritdoc cref="HeldItems.GetActingHand"/>
+        public static Hand GetActingHand(InteractionEvent interactionEvent) => HeldItems.GetActingHand(interactionEvent);
 
-            if (interactionEvent.Source is Hand directHand)
-            {
-                return directHand;
-            }
+        /// <inheritdoc cref="HeldItems.GetHeldItem"/>
+        public static Item GetHeldItem(InteractionEvent interactionEvent) => HeldItems.GetHeldItem(interactionEvent);
 
-            if (interactionEvent.Source.GetRootSource() is Hand rootHand)
-            {
-                return rootHand;
-            }
-
-            Hands hands = interactionEvent.Source.GetActorComponent<Hands>();
-            return hands != null ? hands.SelectedHand : null;
-        }
-
-        /// <summary>
-        /// The item held in the actor's selected hand. Works both when the world pipeline sets
-        /// <c>Source</c> to the held <see cref="Item"/> and when the HUD radial sets <c>Source</c> to the <see cref="Hand"/>.
-        /// </summary>
-        public static Item GetHeldItem(InteractionEvent interactionEvent)
-        {
-            Hand hand = GetActingHand(interactionEvent);
-            if (hand != null)
-            {
-                return hand.ItemInHand;
-            }
-
-            return interactionEvent?.Source as Item;
-        }
-
-        /// <summary>True when either hand of the acting body holds <paramref name="targetItem"/> (decision 20).</summary>
-        public static bool IsItemInActorHands(IInteractionSource source, Item targetItem)
-        {
-            if (source == null || targetItem == null)
-            {
-                return false;
-            }
-
-            Hands hands = source.GetActorComponent<Hands>();
-            if (hands == null && source is Hand directHand)
-            {
-                hands = directHand.GetComponentInParent<Hands>();
-            }
-
-            if (hands == null)
-            {
-                return false;
-            }
-
-            foreach (Hand candidate in hands.PlayerHands)
-            {
-                if (candidate != null && candidate.ItemInHand == targetItem)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        /// <inheritdoc cref="HeldItems.IsItemInActorHands"/>
+        public static bool IsItemInActorHands(IInteractionSource source, Item targetItem) =>
+            HeldItems.IsItemInActorHands(source, targetItem);
 
         /// <summary>Optional hook registered by <c>ConstructionFloorTiles</c> to recognize every floor tile item.</summary>
         public static Func<string, bool> FloorTileAssetMatcher;

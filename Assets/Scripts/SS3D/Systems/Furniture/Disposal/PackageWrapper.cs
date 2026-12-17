@@ -7,7 +7,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -55,7 +54,7 @@ namespace SS3D.Systems.Furniture.Disposal
             item != null && item.gameObject != gameObject && !item.TooHeavyToLift && !item.TryGetComponent(out IDisposalDelivery _)
             && (item.TryGetComponent(out WrappableBox _)
                 || !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi))
-            && (item.Container == null || AssemblyToolCheck.IsItemInActorHands(interactionEvent.Source, item));
+            && (item.Container == null || HeldItems.IsItemInActorHands(interactionEvent.Source, item));
 
         /// <summary>
         /// Server: <paramref name="item"/> goes into a parcel: in the hand it was in, or, off the floor, into a free hand if

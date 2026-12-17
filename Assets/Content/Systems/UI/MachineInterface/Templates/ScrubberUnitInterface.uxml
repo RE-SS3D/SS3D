@@ -64,6 +64,8 @@
                         <ss3d:ToggleSwitch name="power-toggle" is-on="true" on-label="ON" off-label="OFF" />
                         <ui:Label text="Pwr" class="atmos-power-caption font-arcade" />
                         <ui:Label name="power-gated-hint" class="scrubber-gated-hint font-terminal" text="" />
+                        <ss3d:CompactFilterToggle name="mode-siphon" class="scrubber-mode-toggle" filter-label="Siphon" />
+                        <ss3d:CompactFilterToggle name="mode-wide" class="scrubber-mode-toggle" filter-label="Wide 3x3" />
                     </ui:VisualElement>
 
                     <ui:VisualElement class="scrubber-filter-section">

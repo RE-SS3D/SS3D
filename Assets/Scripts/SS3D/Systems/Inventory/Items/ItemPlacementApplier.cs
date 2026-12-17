@@ -195,7 +195,10 @@ namespace SS3D.Systems.Inventory.Items
 
             // A scene going away (quit, Play Mode exit) takes the item with its holder: Unity refuses to move it then.
             // A body's scene still reads as valid there, so IsSceneInstance isn't enough.
-            if (from != null && from.Presenter != null && item.gameObject.scene.isLoaded)
+            // So does a holder being despawned: a host deletes a cabinet's extinguisher, then the cabinet, and its client
+            // only stops the extinguisher once Unity is already destroying it with the cabinet (a map clear, 2026-12-17).
+            if (from != null && from.Presenter != null && item.gameObject.scene.isLoaded
+                && (from.NetworkObject == null || !from.NetworkObject.IsDestroying))
             {
                 from.Presenter.Release(item, null);
             }

@@ -135,6 +135,14 @@ namespace SS3D.Systems.Audio.Editor
             { "Mug", ItemCollisionMaterial.Glass },
             { "Mop", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
+            // Disposals: the tagger, and the wrapper with the parcels it makes.
+            { "DestinationTagger", ItemCollisionMaterial.Plastic },
+            { "PackageWrapper", ItemCollisionMaterial.Plastic },
+            { "Parcel", ItemCollisionMaterial.Plastic },
+            { "ParcelSmall", ItemCollisionMaterial.Plastic },
+            { "ParcelBulky", ItemCollisionMaterial.Plastic },
+            { "ParcelHuge", ItemCollisionMaterial.Plastic },
+            { "DisposalConstruct", ItemCollisionMaterial.Plastic },
         };
 
         private static readonly HashSet<string> SilentItems = new()
