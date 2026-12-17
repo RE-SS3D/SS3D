@@ -5,6 +5,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -299,7 +300,11 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 {
                     throw new InvalidOperationException("No Body in " + path);
                 }
+
                 body.localPosition = new Vector3(0f, -CounterHeight, 0f);
+
+                // A click takes the Selectable it lands on and reads that object's interactions, which are on the root.
+                Remove<Selectable>(body.gameObject);
                 GetOrAdd<DisposalPipeDispenser>(root);
                 if (!root.TryGetComponent(out FloorBolts _))
                 {

@@ -49,6 +49,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 - **A rider's client fights the server:** the owner predicts its own body, so `DisposalSubSystem.FollowRides` places held bodies from the replicated ride list in `LateUpdate`. A ragdolled rider is left to its own timeline.
 - **Items visible mid-pipe:** an item in a pipe has the `Transit` holder, which hides it on every peer, late joiners included. Visible travel through glass sections is later work.
 - **A welded pipe doesn't join its neighbour:** a pipe built in a round keeps exactly the ends its piece had (`fixedShape` in `disposal.pipe`), unlike a map-placed segment.
+- **A machine can't be clicked or pulled:** the cursor picks the nearest `Selectable`, and interactions are read from that object alone. A prefab copied from another model may carry one on a child, which then hides everything on the root; remove it in the recipe.
 - **A loose piece looks wrong:** its meshes are copied from the pipe and machine prefabs into `DisposalConstruct._looks` by the recipe; run it again after changing one.
 - **A destroyed unit loses its contents:** it must stay on `FurnitureBase`; structural destruction and teardown release container contents there, and `OnStopServer` lets riders out.
 - **Outlet arrivals spawn inside the mesh:** they are thrown from `MouthDistance` along `transform.forward`, not from the outlet origin.
