@@ -69,6 +69,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - `Humanoid/BodyWindSeen.cs` — the wind a remote owner's step follows as the owner felt it: on the server, the broadcast atlas at the input's `SeenTick` sampled where the body is (`AtmosSentWind`), else its held target at that tick; the owner's recorded target in a replay.
 - `Humanoid/BodyStepHolds.cs` — world objects held solid for a remote owner's step as it saw them at `SeenTick` (`IBodyStepHold`; airlocks register theirs).
 - `Humanoid/BodyMover.cs` — `ServerTeleport`, the one way the server moves a standing body.
+- `Humanoid/StowedStep.cs` with `Body/StowRegistry.cs` — a body held inside something (`IBodyStow`: a disposal unit and its pipes). The stow is a reason the step reads: it puts the root where the holder says, on the owner and on the server (an unowned body too), walks nowhere, and the walking controller stays off.
 - `Humanoid/BodyMotion.cs` — the motion sample and `OwnerTickOffset` (maps an owner's ticks to the server's, bounded by `MaxLeadTicks`).
 - `Humanoid/RagdollPoseSnapshot.cs`, `RagdollPoseBuffer.cs`, `RagdollPoseRig.cs`, `RagdollSmoothing.cs` — the pose stream.
 - `Humanoid/BodyNetworkCounters.cs` — the server's `BodyNet` line.
@@ -86,6 +87,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - **A new `BodyFacing`:** add its case to `BodyMoveStep.Turn` and raise the bound in `BodyMoveReplicate.Sanitize`, or the server drops it
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
+- **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body. Never write a stowed body's root or walking controller from outside the step.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
 

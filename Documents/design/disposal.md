@@ -2,89 +2,117 @@
 
 > Status: active
 
-BYOND's disposal system is close to a pure engine artifact: items and players vanish into an invisible off-map pipe layer and teleport across the station after a short delay, with nothing about the transit actually happening in the world. This doc rebuilds it as a physical network — reusing the cable/backbone pattern already established for power (`electricity.md` §3) almost wholesale — and gives it a real hook into Cargo's exporting loop (`cargo.md` §7), which is what makes disposal worth having as more than flavor. Player transit is architected for from the start but deferred to a later phase (§8).
+Disposal is a physical network of pipes that moves waste, parcels and the odd person across the station. It plays as /tg/'s does (owner, 2026-12-16): what a player knows from there holds here. What differs is that the pipes are in the world and transit takes real time along them.
 
 ## 1. Design philosophy
 
 Same split the electricity doc found in its own domain applies here almost exactly:
 
 - **A network you can trace, cut, and sabotage is good design** — the same "physical causation over hidden RNG" principle already committed to everywhere else, just applied to waste and mail instead of power. Cutting a pipe to catch someone dumping evidence should feel like cutting a pipe, not toggling a detection flag.
-- **Instant, invisible, off-map transit is the artifact.** It exists because BYOND had no other cheap way to move a sprite across the map. This doc replaces it with real transit time along a real network.
+- **Instant, invisible, off-map transit is the artifact.** This doc replaces it with real transit time along a real network.
 
 Two rules fall out:
 
 1. **An item entering the network is a real object on a real path**, not a state flag that resolves after a timer. It can be found mid-transit if the pipe carrying it is cut open.
-2. **Routing follows the pipes, not a lookup.** A junction forwards an item down whichever connected branch leads to its tag's destination — the same "what's physically connected" logic as the cable network (`electricity.md` §3), not a bespoke pathfinding system.
+2. **Routing follows the pipes, not a lookup.** Each piece of pipe passes what reaches it on as that piece is built to. Nothing plans a route from one end of the station to the other.
 
 ## 2. The disposal unit (chute)
 
-A physical hopper/funnel machine, placed in departments and public areas. Dropping an item in is a plain interaction: drag it onto the chute, or use it on the chute. The item flushes away at once, with /tg/'s flush sound. Unlike /tg/'s unit, there is no pressure cycle to wait for, so the flush plays as the item drops in. A trash bag used on the chute empties into it in one go (`cleaning.md` §5).
+A physical hopper/funnel machine, placed in departments and public areas. It works as /tg/'s disposal unit does: what goes in stays in the unit until the unit flushes.
 
-**Sized by size class, not by an "item" flag.** The chute's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. This is entirely for §8's benefit: when player-sized transit lands later, a body just needs to pass the same size check an oversized item would, rather than the entry point being redesigned around it.
+**Going in** is a plain interaction: drag an item onto the unit, or use it on the unit. A bag used on the unit goes in whole, with what it holds; a trash bag used on it empties into it in one go instead (`cleaning.md` §5), and so does any carried bag or box dragged onto it. A click with an empty hand opens the unit's window.
 
-**Some units are ID-locked.** A secure evidence chute in Security, for instance, uses the same ID lock as a cargo crate or a locker (`cargo.md` §5, `id-access.md` §6) rather than a bespoke lock.
+**Coming back out.** Anyone in reach can eject everything the unit still holds, onto the floor beside it. The window doesn't list the contents, and examine up close says only that something is inside. Once flushed, it is in the pipes (§5).
+
+**Flushing needs pressure.** A pulled handle flushes three and a half seconds after the unit is pressurized (owner, 2026-12-16), the lamps flashing meanwhile, and lifting it in that time calls the flush off. Until the flush takes its load, things and people still go in: pull the handle, climb in, and it takes you. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together as one load, with /tg/'s flush sound.
+
+**Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC. Without it the pump stops and the window goes dark, as /tg/'s does, though a load already under pressure still flushes (`electricity.md` §4). The handle and Eject are on that window, so what is inside stays until the power is back; someone inside still climbs out.
+
+**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is only a rustle, and ejecting is silent (owner, 2026-12-16).
+
+**Thrown in.** Something thrown at a unit usually drops in, and sometimes bounces off the rim.
+
+**Nowhere to go.** A unit with no pipe under it still takes things, and a flush throws them back into the room. A load that reaches the open end of a pipe is thrown out there, and one that reaches another unit is spat out of it.
+
+**Sized by size class, not by an "item" flag.** The chute's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. A body is the largest thing that goes through (§8).
+
+**Some units are ID-locked.** A secure evidence chute in Security, for instance, uses the same ID lock as a cargo crate or a locker (`cargo.md` §5, `id-access.md` §6) rather than a bespoke lock. The lock covers putting in and taking out.
 
 ## 3. The pipe network — physical distribution
 
 **Pipe segments are real, placeable, cuttable tile objects.** Use a stack of pipe segments on a floor tile to lay one, the same way cable coil lays cable (`electricity.md` §3); cut it with the same tool. Map authors place pipe in the Map Editor (`creative-mode.md` §4).
 
-**Visible, not buried.** Recommend running pipe along walls and ceilings in maintenance corridors as an observable industrial fixture — glass-paneled sections where practical — rather than hidden entirely under the floor. This matters for the same reason electricity's cable is a real object instead of an abstract graph edge: a player should be able to look at a pipe run and reason about where it goes, and watching a package visibly travel past is worth the modest art cost.
+**Visible, not buried.** Recommend running pipe along walls and ceilings in maintenance corridors as an observable industrial fixture — glass-paneled sections where practical — rather than hidden entirely under the floor. A player should be able to look at a pipe run and reason about where it goes, and watching a package visibly travel past is worth the modest art cost.
 
-**Junctions route by tag.** A junction reads the destination tag on whatever's currently passing through it (§4) and forwards it down the correct connected branch (§1).
+**The pieces are /tg/'s:**
 
-**Cutting a segment is real sabotage.** Same tool interaction as cutting cable. Whatever's currently in transit through that segment spills out physically at the cut, immediately — no hidden loss, no percentage chance of recovery. This directly enables the detection loop in §7.
+| Piece | What it does |
+|---|---|
+| Straight or bent segment | Passes a load along |
+| Trunk (under a unit or outlet) | Where a load goes in or comes out |
+| Junction, either hand | Two pipes merge into the one ahead; arrows show which way |
+| Y junction | Both sides merge ahead; a load that enters from ahead takes a side at random |
+| Sorting junction, either hand | Turns aside what it sorts — wrapped parcels, or those tagged for its destination — and sends the rest ahead |
 
-## 4. Tagging & destination routing
+Junctions merge; only sorting junctions choose. Pipes join where both are open to each other, so two runs can lie side by side without touching.
 
-At or near a chute, a quick tagger interaction lets a player attach a destination label before dropping something in — a real, examine-readable property on the object itself (`examine.md` §5, §7), the same "manifest is printed on the object" convention Cargo's crates already establish (`cargo.md` §5), not hidden metadata.
+**Cutting a segment is real sabotage.** Whatever is in that segment spills out physically at the cut, immediately — no hidden loss, no percentage chance of recovery. Anything still behind the cut comes out at the break when it gets there. This directly enables the detection loop in §7.
 
-- **No tag** → routes to the main disposal outlet (§6) by default.
-- **Tagged for a department** → routes via junctions toward that department's local outlet.
-- **Tagged for a restricted destination** (e.g. Security evidence lockup) → may itself require the sender to hold matching access, reusing the existing ID/access system rather than a new permission layer.
+## 4. Parcels and destination tags
+
+Only a wrapped parcel carries a destination, as in /tg/. Loose things go wherever the pipes lead.
+
+- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel as big as what's in it. Bags and boxes aren't wrapped. A roll is good for twenty-five.
+- **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
+- **Unwrapping.** Use the parcel in hand.
+
+A flush takes its whole load where its parcel is tagged for — except a load with a person in it, which follows no tag.
 
 ## 5. Transit
 
-An item entering the network rides along the routed pipe path at a reasonably brisk pace — not a physics simulation inside the pipe.
+A load rides the pipes piece by piece at /tg/'s pace — not a physics simulation inside the pipe.
 
-**First pass: transit is hidden.** In this pass items travel out of sight and reappear at the far end; they're still really in the pipe, so cutting a segment spills whatever is in it (§3). **Seeing a package travel past** a glass-paneled section is a later pass.
+**First pass: transit is hidden.** In this pass loads travel out of sight and reappear where they come out; they're still really in the pipe, so cutting a segment spills whatever is in it (§3). **Seeing a package travel past** a glass-paneled section is a later pass.
 
-**Travel time scales with real distance along the routed path** — a package tagged for the far side of the station takes longer than one dropped a few rooms from its destination, the same "real transit time, not a teleport" principle the cargo shuttle's round trip already established (`cargo.md` §6).
+**Travel time scales with real distance along the pipes** — the far side of the station takes longer than a few rooms away, the same "real transit time, not a teleport" principle the cargo shuttle's round trip established (`cargo.md` §6).
 
-**Multiple items travel independently and simultaneously.** Each is its own object on the network; nothing here is a single serialized queue that could bottleneck under load.
+**Loads travel independently and simultaneously.** Nothing queues behind anything else.
 
-## 6. The outlet — and the Cargo hook
+A load that goes round a loop eventually comes out where it is.
 
-The main, untagged outlet sits at a physical location in or adjacent to cargo bay — deliberate placement, not incidental, because it's what makes this doc worth designing rather than just flavor.
+## 6. The outlet
 
-**Two real fates for arriving waste:**
-- **Unclaimed after a short grace window** — physically ejected as a **real object**: out into space through the outlet's ejector, or onto the floor at the outlet if it has none. It never quietly despawns. If you throw something away and nobody intervenes, it's out there — drifting in space, or sitting at the outlet — not deleted.
-- **Intercepted before ejection** — cargo or mining crew can sweep unclaimed disposal contents onto the export pad instead, feeding directly into Cargo's existing exporting loop (`cargo.md` §7): same appraisal, same ledger line, no new economy mechanic. This is the concrete payoff of the two systems sharing a location — routing junk through disposal instead of hand-carrying it to the export pad becomes a real, faster option, and untagged trash that would otherwise be silently discarded becomes a passive trickle of income if anyone bothers to catch it.
+An outlet buzzes when a load arrives, then a moment later hisses and throws it out in front. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
-Tagged packages arriving at a department outlet simply sit there for pickup — no special handling beyond that.
+What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
 
 ## 7. Security & sabotage
 
-Classic antag uses carry over directly: dumping a body or stolen goods down a chute, hoping it's ejected into space before anyone looks, or reaches an out-of-the-way outlet unnoticed.
+Classic antag uses carry over directly: dumping a body or stolen goods down a chute, hoping it reaches an out-of-the-way outlet unnoticed.
 
-**Detection is physical, never a hidden roll.** Security can search an outlet before its grace window expires, or — the payoff of §3 — cut open a suspicious pipe segment mid-transit to force its contents out at a chosen point, the same cable-cut detection pattern electricity already established for power sabotage (`electricity.md` §6). Whether something is found always depends on someone physically being in the right place at the right time, same principle as everywhere else in this project.
+**Detection is physical, never a hidden roll.** Security can eject a loaded unit before it flushes, get to the outlet first, or — the payoff of §3 — cut open a suspicious pipe mid-transit to force its contents out at a chosen point, the same cable-cut detection pattern electricity established for power sabotage (`electricity.md` §6). Whether something is found always depends on someone physically being in the right place at the right time.
 
-## 8. Phase 2 — player travel (architecture now, mechanics later)
+## 8. Riding the pipes
 
-Not mechanically designed this pass, but nothing above needs to be redesigned when it lands, because the shape was chosen with this in mind:
+People fit in a unit and travel the pipes, as in /tg/ (owner, 2026-12-16). Nothing about the network treats a person differently from any other thing passing through it.
 
-- **Chute entry already keys off size class** (§2), so a player- or body-sized object passes the same accept check an oversized item would — no separate "can this chute take a person" flag to retrofit.
-- **Pipe segments and junctions already treat "whatever's transiting" as a generic object on a path** (§3, §5), not an item-specific data structure. A player becomes another instance of that same transiting object, not a parallel system.
-- **The outlet's two fates already extend cleanly** (§6): ejection into space is a real, and famously chaotic, consequence — reusing whatever vacuum-exposure hazard already exists rather than inventing space-ejection damage from scratch. Arriving at the cargo-side outlet is just arriving somewhere physically, the same as stepping off a shuttle.
+**Getting in.** "Climb in" sits among a unit's verbs, whatever is in your hands: it takes a couple of seconds, moving calls it off, and anyone watching sees it begin. Putting someone else in works the same way: drag them to the unit, then use the unit. Someone knocked down, unconscious or dead goes in like anyone else, and a shove that would knock a person down against a unit puts them in it.
 
-**Genuinely deferred, not just unwritten:** the collision/animation of a player-sized body moving through a tile-width pipe, whether transit is instant-while-prone or an animated crawl, and any additional disorientation or damage on ejection. That's a small, focused follow-up pass once the item network above is built and proven — not a reason to leave the core network's shape ambiguous now.
+**Inside.** It works like a seat you can't be seen in: you get out the way you get up from a chair, or just by moving, any time but during a flush. You can't use your hands, and you breathe the air around the unit. The flush takes you with it, the periodic one included, so hiding in one buys about a minute.
+
+**In the pipes.** You move at the pipes' pace (/tg/'s), unseen, with your view following. Nothing outside the pipe reaches you. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out. A rider goes through junctions as any load does, but no parcel's tag steers a load with a person in it.
+
+**Coming out.** The outlet buzzes, hisses and throws the rider out with everything else (§6).
 
 ## 9. HUD touchpoints
 
 No new permanent chrome.
 
 - Dropping an item in is a standard Tier 3 combine interaction, same as everywhere else.
-- Tagging is a small in-world interaction at the chute, not a floating panel.
-- A tagged package's destination reads via examine (§4), same as a crate's manifest.
+- The unit's window is an ordinary machine screen (`main-hud.md` §4), opened with an empty hand (§2). The destination tagger's is the same kind of screen, opened by using it in hand (§4).
+- Wrapping, tagging and unwrapping are ordinary interactions.
+- Climbing in and putting someone in are ordinary timed interactions (§8).
+- A parcel's destination reads via examine (§4), same as a crate's manifest.
 
 ## 10. Integration notes
 
@@ -92,46 +120,51 @@ No new permanent chrome.
 |---|---|
 | Pipe segment as physical object | Same laying and cutting as cable (`electricity.md` §3); Map Editor placement (`creative-mode.md` §4) |
 | Chute drop-in interaction | Plain drag or use-on (§2) |
-| Junction routing | Physical connectivity, like the cable network (`electricity.md` §3) |
-| Package tag / destination label | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
+| Unit window and lamps | Machine screens; dark without power (`electricity.md` §4) |
+| Junctions and sorting | Physical connectivity, like the cable network (`electricity.md` §3) |
+| Parcel and destination tag | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
+| Parcel size | The item size classes (`inventory-storage.md` §4) |
 | Locked/secure disposal unit | ID/access check (`id-access.md` §6), same lock as cargo crates (`cargo.md` §5) |
-| Outlet → export pad | Cargo's exporting & selling loop (`cargo.md` §7) |
+| Outlet in the cargo bay | Hand-carried to Cargo's exporting loop (`cargo.md` §7) |
 | Mid-transit interception / sabotage | Same cable-cut detection pattern (`electricity.md` §6) |
-| Phase 2 ejection into space | Existing vacuum-exposure hazard, reused not redesigned |
+| Riding the pipes | Getting in and out like a seat (`main-hud.md` §7); shoving (§8) |
+| Ejection into space | Existing vacuum-exposure hazard, reused not redesigned |
 | Pipe segment placement/authoring | Creative mode's utility-routing tool (`creative-mode.md` §4) |
 
 ## 11. Worked examples
 
-**A — Routine trash, caught by cargo:**
+**A — Routine trash:**
 
 | Step | What happens | Disposal state |
 |---|---|---|
-| 1 | Engineer clears scrap from a repair job, drops it untagged into the nearest chute | Item enters the network, no destination tag |
-| 2 | Routes through junctions toward the main outlet | In transit, travel time scaling with distance |
-| 3 | Arrives at the outlet near cargo bay | Sits in the grace window |
-| 4 | A cargo tech notices and sweeps it onto the export pad before it's ejected | Feeds into Cargo's existing appraisal/ledger loop — a real, attributable sale, not a background number |
+| 1 | An engineer clears scrap from a repair job, drops it into the nearest chute and pulls the handle | The unit flushes; the load enters the pipes |
+| 2 | It passes through junctions, merging with the main run | In transit, travel time scaling with distance |
+| 3 | No sorting junction takes it aside, so it reaches the outlet at the end of the run | Buzz, hiss, thrown out |
+| 4 | A cargo tech carries it to the export pad, or leaves it | Feeds Cargo's appraisal and ledger only if carried there |
 
-**B — Tagged internal delivery:**
+**B — A parcel to another department:**
 
 | Step | What happens | Disposal state |
 |---|---|---|
-| 1 | A chemist tags a package for Medbay before dropping it in | Destination label attached, readable via examine |
-| 2 | Junctions route it toward Medbay's local outlet instead of the main one | In transit along a different path than example A |
-| 3 | Arrives at Medbay's outlet | Sits for pickup, no ejection risk — tagged deliveries don't go to the space-ejection outlet |
+| 1 | A chemist wraps a beaker, sets a destination tagger to Medbay and tags the parcel | The tag reads via examine |
+| 2 | They flush it | The load carries the parcel's destination |
+| 3 | A sorting junction that sorts wrapped parcels takes it to the sorting run; a later one that sorts Medbay turns it off toward Medbay | In transit along a different path than example A |
+| 4 | Medbay's outlet throws it out | Sits until someone unwraps it |
 
 **C — Security intercepts a cover-up:**
 
 | Step | What happens | Disposal state |
 |---|---|---|
-| 1 | An antagonist stuffs stolen goods into a chute, untagged, hoping for space ejection | Item enters the network |
-| 2 | A suspicious security officer, aware of the timing, doesn't reach the outlet in time | Grace window is closing |
-| 3 | Instead cuts open a pipe segment along the likely route | If the item hasn't passed that point yet, it spills out right there — a real, physically-located find, not a lucky roll |
+| 1 | An antagonist stuffs stolen goods into a chute and pulls the handle | The unit flushes; the goods enter the pipes |
+| 2 | A suspicious security officer knows they won't beat it to the outlet | In transit |
+| 3 | They cut open a pipe along the likely route | If the load hasn't passed that point yet, it spills out right there — a real, physically-located find, not a lucky roll |
 
 ## 12. Out of scope for this pass
 
-- Exact numeric transit speed and pipe throughput values (a balancing pass, not a design decision)
-- Phase 2 player travel mechanics themselves (§8 — architecture only this pass, not the mechanics)
-- Congestion/priority resolution at a junction under heavy simultaneous traffic — the network is assumed uncongested for v1
-- Any dedicated escape/struggle minigame for a player caught in transit — Phase 2's job, if it's wanted at all
+- Exact pipe throughput values (a balancing pass, not a design decision). Travel speed is /tg/'s, about twenty tiles a second.
+- Congestion at a junction under heavy simultaneous traffic — loads pass each other
+- Wrapping closets, crates and other big things, and the delivery chute
+- Emagging a unit or outlet
+- Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here
 - Full server-side logging of disposal contents beyond what security can physically discover by searching or cutting — server logging, cross-cutting infra
 

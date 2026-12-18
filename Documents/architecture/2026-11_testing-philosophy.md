@@ -30,10 +30,15 @@ Expensive suites run nightly, and a regression caught there is acceptable for no
 2. **Expensive tiers cover several systems at once.** Tiers 2–3 pay a large setup cost (Play Mode, a
    station, a round, a build). A check that pays it should exercise interactions between several
    systems, not one isolated rule.
-3. **Pay setup once.** A scenario run boots once into a test room and runs many checks. Going through
-   lobby, ready and round start belongs only to the checks about the lobby and round flow.
-4. **Expensive tests justify their cost.** Every permanent tier 2–4 check names, in its header
-   comment, the contract or regression it guards and why a cheaper tier can't prove it. A check
+3. **Pay setup once.** A scenario run boots once into a test room and runs many checks, so a new check
+   joins an existing fixture before it starts a new one. Going through lobby, ready and round start
+   belongs only to the checks about the lobby and round flow.
+4. **Expensive tests justify their cost.** A new PlayMode fixture, MPPM pair or smoke scenario guards
+   high-stakes behaviour no cheaper tier can prove; tier 3 is the list in its row above (late join,
+   reconnect and body reclaim, ownership, observer sync). A replicated field (SyncVar, SyncList) earns
+   an EditMode test of the logic that sets it; the existing scenarios already carry it over the wire.
+   Every permanent tier 2–4 check names, in its header comment, the contract or regression it guards
+   and why a cheaper tier can't prove it. A check
    written to validate a feature during development is temporary by default. It stays only if the
    area breaks easily or it caught a real regression. A permanent check covering stable code that
    hasn't failed in a long time should move to a cheaper tier or be deleted.
@@ -43,6 +48,9 @@ Expensive suites run nightly, and a regression caught there is acceptable for no
    Long reports go to files, not into the agent's context.
 7. **Fix the cause, never the gate.** Don't allowlist an error, loosen an assertion or add a
    known-issue entry to make a run green without saying so.
+8. **Wait on state.** A scenario waits for a condition with a generous timeout, never for a fixed
+   time or frame count: CI's self-hosted runner is slower and busier than the machine the test was
+   written on (D14).
 
 ## Agent loop
 
@@ -52,8 +60,9 @@ After a change, with the editor open:
 2. Add the focused steps or scenarios for the systems the change touched (the step list is in the
    [UI runbook](../../Testing/ui/README.md#validation-loop-agents-start-here)). Add `visual` only for
    visual changes, `lifecycle` only for lobby/round/session changes.
-3. Run a multiplayer smoke scenario only when the change touches networking, spawning or session
-   contracts: the one scenario that covers it, not the whole set.
+3. Run a multiplayer scenario only when the change touches networking, spawning or session
+   contracts: the existing one that covers it, not the whole set. A new one meets rule 4.
+4. Name the PlayMode fixtures CI should run on the PR's **PlayMode:** line (D15).
 
 Don't run `--nightly` or `--weekly` unless the owner asks for it. The nightly set takes about 25 minutes warm.
 
@@ -78,6 +87,7 @@ and stay in force. Code, CI and `AGENTS.md` cite them by number.
 | D12 | One CI run per change. Agents run `compile,editmode` locally before pushing, so the PR run is the record, not the first check. `Run Tests` runs on PRs into `develop` only, so a stacked PR runs once its base becomes `develop`. A newer push cancels the PR's older run, and docs-only PRs skip it. Merges don't trigger a run. A nightly run on `develop` catches PRs that pass alone but break together, and is skipped when `develop` hasn't moved since the last green nightly. |
 | D13 | A PR's PlayMode run is judged against `develop`'s last nightly: it fails only on a failure that nightly doesn't have, or on no result (`nightly_failures.py --fail-on-new`). Nightly runs still fail on any failure. A test-or-CI-only PR that fixes a failure the open `nightly-failure` issue lists may be admin-merged without an approval (owner, 2026-12-09, after #1662 broke two Defuse scenarios and every PR's PlayMode stayed red until #1713). |
 | D14 | A PlayMode test that fails on and off on develop with no related change goes in `Tools/ci/flaky-playmode.txt`: it still runs and is reported apart, but never fails a PR or the nightly. A test that fails every run is broken, not flaky. A line leaves once the test waits on state instead of elapsed time and has passed a week of nightlies (owner, 2026-12-17). |
+| D15 | A PR runs the PlayMode fixtures its description's **PlayMode:** line names (or "none") plus the ones it changes, within ~6 minutes of tests: with the ~4-minute editor start that ends with hosted EditMode (~10 min). A longer list fails the `PlayMode` status instead of running; without the line a narrowed rule picks, cut to the cap. A PR never runs the whole suite on its own; the nightly, the `test:multiplayer` label or a maintainer's dispatch do (owner, 2026-12-17). |
 
 ## Current state
 

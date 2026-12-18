@@ -10,7 +10,6 @@ using SS3D.Permissions.Events;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
-using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
@@ -386,7 +385,6 @@ namespace SS3D.Systems.Persistence
                 TemplateName = templateName,
             };
 
-            bool hasDisposal = SubSystems.TryGet(out DisposalSubSystem disposal);
             TileMap map = SubSystems.TryGet(out TileSubSystem tileSystem) ? tileSystem.CurrentMap : null;
 
             // APCs spawn mid-tile-placement and would flood against an incomplete map (missing
@@ -397,9 +395,6 @@ namespace SS3D.Systems.Persistence
             }
 
             WorldSimSuspension.Scope simsPaused = WorldSimSuspension.Begin("station template restore");
-
-            if (hasDisposal)
-                disposal.BeginDeferredNetworkRebuild();
 
             map?.BeginBulkMutation();
 
@@ -437,8 +432,6 @@ namespace SS3D.Systems.Persistence
             {
                 map?.EndBulkMutation();
 
-                if (hasDisposal)
-                    disposal.EndDeferredNetworkRebuild();
                 simsPaused.Dispose();
 
                 if (SubSystems.TryGet(out AreaSubSystem areaAfterRestore))

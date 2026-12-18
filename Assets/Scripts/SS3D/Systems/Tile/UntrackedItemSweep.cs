@@ -7,8 +7,10 @@ using UnityEngine;
 namespace SS3D.Systems.Tile
 {
     /// <summary>
-    /// Before a station restore: destroys every item lying in the world that the map doesn't track (no
-    /// <see cref="PlacedItemObject"/>, not in a container), such as one a player dropped during the round.
+    /// At a round's unload and before a station restore: destroys every item lying in the world that the map doesn't
+    /// track (no <see cref="PlacedItemObject"/>, not in a container). A map item left so was released without
+    /// <see cref="ItemLifecycle"/> and is warned about; one with no map asset (a gibbed body's limbs and organs) can't
+    /// be tracked and goes quietly.
     /// </summary>
     public static class UntrackedItemSweep
     {
@@ -37,11 +39,19 @@ namespace SS3D.Systems.Tile
                 // Destroy items that are in the world but not tracked by TileMap
                 if (item.gameObject != null)
                 {
-                    Log.Warning(logSource, "Destroying untracked item: {itemName} at position {position}",
-                        Logs.Generic, item.gameObject.name, item.gameObject.transform.position);
+                    if (IsMapItem(item))
+                    {
+                        Log.Warning(logSource, "Destroying untracked item: {itemName} at position {position}",
+                            Logs.Generic, item.gameObject.name, item.gameObject.transform.position);
+                    }
+
                     Object.DestroyImmediate(item.gameObject);
                 }
             }
         }
+
+        // By id, which logs nothing: most items without a map asset are body parts.
+        private static bool IsMapItem(Item item) =>
+            item.Asset != null && SubSystems.TryGet(out TileSubSystem tiles) && tiles.GetAssetById(item.Asset.Id) is ItemObjectSo;
     }
 }

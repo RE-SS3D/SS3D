@@ -21,8 +21,7 @@ namespace SS3D.Systems.Tile.Connections
         }
 
         /// <summary>
-        /// Disposal furniture connects when a disposal pipe sits below at the same origin
-        /// and the pipe has fewer than two horizontal connections.
+        /// Disposal furniture connects when a disposal pipe's trunk sits below at the same origin.
         /// </summary>
         public bool IsConnected(PlacedTileObject neighbourObject)
         {
@@ -35,7 +34,7 @@ namespace SS3D.Systems.Tile.Connections
             if (neighbourObject.Origin != _placedObject.Origin)
                 return false;
 
-            return pipeConnector.HorizontalConnectionCount < 2;
+            return pipeConnector.VerticalConnection;
         }
 
         public void UpdateAllConnections()

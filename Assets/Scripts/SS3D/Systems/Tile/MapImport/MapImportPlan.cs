@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using System.Collections.Generic;
 
 namespace SS3D.Systems.Tile.MapImport
@@ -17,6 +18,9 @@ namespace SS3D.Systems.Tile.MapImport
         public int WorldX { get; set; }
 
         public int WorldZ { get; set; }
+
+        /// <summary>Per-object setup to place it with; null for the prefab's own.</summary>
+        public IReadOnlyList<SavedSetupEntry> Setup { get; set; }
     }
 
     /// <summary>

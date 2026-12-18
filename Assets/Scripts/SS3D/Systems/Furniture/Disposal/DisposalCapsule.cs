@@ -1,137 +1,62 @@
-using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// A real object riding the disposal network (design doc §5) — not a state flag that resolves
-    /// after a timer. Server-owned; not a MonoBehaviour, so many capsules can move independently and
-    /// simultaneously without one GameObject/Update() per item.
+    /// What one flush carries through the pipes, all together (/tg/ <c>disposalholder</c>): items, riders, the flush's air,
+    /// and where its parcels are bound. Server-owned; not a MonoBehaviour.
     /// </summary>
     public sealed class DisposalCapsule
     {
-        public Item Item { get; }
+        public IReadOnlyList<Item> Items { get; }
 
-        public IDisposalElement Destination { get; }
+        public IReadOnlyList<GameObject> Riders { get; }
 
-        public DisposalNetworkId NetworkId { get; }
+        public DisposalAir Air { get; }
 
-        /// <summary>Ordered pipe segments from entry to destination, world-space waypoints.</summary>
-        public IReadOnlyList<Vector3> Waypoints { get; }
+        /// <summary>What sort junctions read: a tagged parcel's destination, else <see cref="DisposalDestination.Disposals"/>.</summary>
+        public DisposalDestination Destination { get; }
 
-        public IReadOnlyList<DisposalSegmentKey> SegmentPath { get; }
+        /// <summary>There is a parcel in it, which a wrap sorter takes aside.</summary>
+        public bool Wrapped { get; }
 
-        /// <summary>Index of the waypoint segment currently being traversed.</summary>
-        public int CurrentSegmentIndex { get; private set; }
+        /// <summary>The tile of the pipe it is in, or is leaving.</summary>
+        public Vector2Int Cell { get; set; }
 
-        /// <summary>Distance travelled along the current segment, in world units.</summary>
-        public float DistanceIntoSegment { get; private set; }
+        /// <summary>The way it goes from <see cref="Cell"/>.</summary>
+        public Direction Heading { get; set; }
 
-        public bool HasArrived { get; private set; }
+        /// <summary>How far toward the next tile it is, 0 to 1.</summary>
+        public float Progress { get; set; }
 
-        public DisposalCapsule(
-            Item item,
-            IDisposalElement destination,
-            DisposalNetworkId networkId,
-            IReadOnlyList<PlacedTileObject> segmentPath)
+        /// <summary>Pipes it has passed.</summary>
+        public int Passed { get; set; }
+
+        public DisposalCapsule(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading)
         {
-            Item = item;
+            Items = items?.ToArray() ?? Array.Empty<Item>();
+            Riders = riders?.ToArray() ?? Array.Empty<GameObject>();
+            Air = air;
             Destination = destination;
-            NetworkId = networkId;
-
-            List<Vector3> waypoints = new(segmentPath.Count);
-            List<DisposalSegmentKey> keys = new(segmentPath.Count);
-            foreach (PlacedTileObject segment in segmentPath)
-            {
-                waypoints.Add(segment.transform.position);
-                keys.Add(DisposalSegmentKey.From(segment));
-            }
-
-            Waypoints = waypoints;
-            SegmentPath = keys;
+            Wrapped = wrapped;
+            Cell = cell;
+            Heading = heading;
         }
 
-        public Vector3 CurrentPosition
+        public Vector3 CurrentPosition => Vector3.Lerp(World(Cell), World(Step(Cell, Heading)), Mathf.Clamp01(Progress));
+
+        public static Vector2Int Step(Vector2Int cell, Direction direction)
         {
-            get
-            {
-                if (Waypoints.Count == 0)
-                {
-                    return Item != null ? Item.transform.position : Vector3.zero;
-                }
-
-                if (CurrentSegmentIndex >= Waypoints.Count - 1)
-                {
-                    return Waypoints[Waypoints.Count - 1];
-                }
-
-                Vector3 from = Waypoints[CurrentSegmentIndex];
-                Vector3 to = Waypoints[CurrentSegmentIndex + 1];
-                float segmentLength = Vector3.Distance(from, to);
-                float t = segmentLength > 0f ? Mathf.Clamp01(DistanceIntoSegment / segmentLength) : 1f;
-                return Vector3.Lerp(from, to, t);
-            }
+            Tuple<int, int> offset = TileHelper.ToCardinalVector(direction);
+            return new Vector2Int(cell.x + offset.Item1, cell.y + offset.Item2);
         }
 
-        /// <summary>
-        /// Advances the capsule by <paramref name="distance"/> world units. Returns true once it has
-        /// reached the final waypoint.
-        /// </summary>
-        public bool Advance(float distance)
-        {
-            if (HasArrived || Waypoints.Count <= 1)
-            {
-                HasArrived = true;
-                return true;
-            }
-
-            float remaining = distance;
-            while (remaining > 0f && CurrentSegmentIndex < Waypoints.Count - 1)
-            {
-                Vector3 from = Waypoints[CurrentSegmentIndex];
-                Vector3 to = Waypoints[CurrentSegmentIndex + 1];
-                float segmentLength = Vector3.Distance(from, to);
-                float distanceLeftInSegment = segmentLength - DistanceIntoSegment;
-
-                if (remaining < distanceLeftInSegment)
-                {
-                    DistanceIntoSegment += remaining;
-                    remaining = 0f;
-                }
-                else
-                {
-                    remaining -= distanceLeftInSegment;
-                    CurrentSegmentIndex++;
-                    DistanceIntoSegment = 0f;
-                }
-            }
-
-            if (CurrentSegmentIndex >= Waypoints.Count - 1)
-            {
-                HasArrived = true;
-            }
-
-            return HasArrived;
-        }
-
-        /// <summary>
-        /// True if this capsule's route still has to pass through the given segment (used by the
-        /// pipe-cut sabotage check — design doc §7 — to decide whether the item is still inside it).
-        /// </summary>
-        public bool HasNotYetPassed(DisposalSegmentKey segment)
-        {
-            for (int i = CurrentSegmentIndex; i < SegmentPath.Count; i++)
-            {
-                if (SegmentPath[i].Equals(segment))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        public static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
     }
 }

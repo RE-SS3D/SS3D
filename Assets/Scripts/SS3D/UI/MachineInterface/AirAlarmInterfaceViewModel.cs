@@ -47,6 +47,18 @@ namespace SS3D.UI.MachineInterface
         public float LineKpa = float.NaN;
 
         public Dictionary<string, bool> Filters = new();
+
+        public bool ChecksRoom = true;
+
+        public bool ChecksLine;
+
+        public int LineMinimumKpa;
+
+        public bool Siphons;
+
+        public bool Wide;
+
+        public int FlowRate = AtmosPortConstants.ScrubberNormalFlowRate;
     }
 
     public class AirAlarmInterfaceViewModel : IMachineInterfaceViewModel, IAccessGatedInterfaceViewModel
@@ -93,6 +105,12 @@ namespace SS3D.UI.MachineInterface
 
         public string IdReaderSubline { get; set; } =
             "Read an ID to unlock preset modes and device control";
+
+        /// <summary>Off, the alarm shows its readings and never warns.</summary>
+        public bool WarnsOnUnsafeAir { get; set; } = true;
+
+        /// <summary>The readings come from a gas sensor in the room, not from the alarm's own tile.</summary>
+        public bool ReadsSensor { get; set; }
 
         public AirAlarmPresetMode ActiveMode { get; set; } = AirAlarmPresetMode.Filtering;
 

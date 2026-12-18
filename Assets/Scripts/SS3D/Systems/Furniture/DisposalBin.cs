@@ -1,8 +1,6 @@
 using FishNet.Component.Animating;
-using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -11,13 +9,13 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// A disposal chute. Offers the Combine-tier drop-in interaction (design doc §2) that captures a
-    /// held item into the disposal network below it.
+    /// The fixture side of a disposal unit: what it offers, the size it accepts, its lock and its lids. What it holds and
+    /// when it flushes is <see cref="DisposalUnit"/> (design disposal.md §2).
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     public class DisposalBin : MonoBehaviour, IDisposalElement, IInteractionTarget
     {
-        private static readonly int OpenStateHash = Animator.StringToHash("DisposalBinOpen");
+        private static readonly int FlushStateHash = Animator.StringToHash("DisposalBinFlush");
 
         [SerializeField]
         [Tooltip("Optional. If present, dropping an item in requires matching access, same pattern as AirLockAccessGate.")]
@@ -43,29 +41,21 @@ namespace SS3D.Systems.Furniture
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
-            return new IInteraction[] { new DisposalDropInInteraction(this), new DisposalTaggerInteraction() };
-        }
-
-        /// <summary>
-        /// Routes <paramref name="item"/> into whatever disposal network this bin's pipe belongs to.
-        /// </summary>
-        public bool TryEnterDisposalNetwork(Item item, Department destinationTag)
-        {
-            if (!SubSystems.TryGet(out DisposalSubSystem disposalSubSystem))
+            if (!TryGetComponent(out DisposalUnit unit))
             {
-                return false;
+                return System.Array.Empty<IInteraction>();
             }
 
-            if (!disposalSubSystem.TryEnterNetwork(this, item, destinationTag))
+            return new IInteraction[]
             {
-                return false;
-            }
-
-            PlayOpenAnimation();
-            return true;
+                new DisposalDropInInteraction(unit),
+                new DisposalStuffInteraction(unit, dragged: true),
+                new DisposalStuffInteraction(unit, dragged: false),
+            };
         }
 
-        private void PlayOpenAnimation()
+        /// <summary>The lids close over the load and pull it down: a flush, and nothing else moves them.</summary>
+        public void PlayFlushAnimation()
         {
             if (_networkAnimator == null)
             {
@@ -74,13 +64,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(OpenStateHash, 0, 0f);
+                _networkAnimator.Play(FlushStateHash, 0, 0f);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(OpenStateHash, 0, 0f);
+                animator.Play(FlushStateHash, 0, 0f);
             }
         }
     }

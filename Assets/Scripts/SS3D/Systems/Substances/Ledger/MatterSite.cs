@@ -58,6 +58,9 @@ namespace SS3D.Systems.Substances
 
         /// <summary>The supermatter: the plasma, oxygen and heat the crystal gives off, and the bodies it turns to ash.</summary>
         Supermatter = 6,
+
+        /// <summary>Air a disposal unit holds or its flush is carrying down the pipes.</summary>
+        Disposal = 7,
     }
 
     /// <summary>One place in the ledger: a kind and an index within it (Decision 63).</summary>
@@ -72,7 +75,7 @@ namespace SS3D.Systems.Substances
             Index = index;
         }
 
-        public static int AccountCount => 7;
+        public static int AccountCount => 8;
 
         public bool IsExternal => Kind == MatterSiteKind.External;
 

@@ -43,7 +43,7 @@ What already works, system by system, is in the
 | ✅ | M10 | Engineers repair and rebuild what the ops blow up, and the crew can barricade |
 | ✅ | M11 | Make your character once and keep it: name, look, the jobs you want and whether you'll play an antagonist, then ready up or join a round already running |
 | 🟡 | M12 | Chat out of character during a round without leaving the game, and pry your way out when the power dies (prying works) |
-| 🟡 | M13 | What you can't see stays black, but the black lines up with the walls instead of floating in the room, and nobody is drawn cut in half at a doorway |
+| 🟡 | M13 | What you can't see is solid black that follows the walls, opening a door shows the whole room behind it, and nobody is drawn cut in half at a doorway (all working; still to be made cheaper on big maps) |
 | ✅ | M14 | Operatives and the Captain carry a pinpointer that shows which way the disk is and how close |
 | ✅ | M15 | Drag a wounded friend to safety, and push yourself back to the floor when you float off into space |
 

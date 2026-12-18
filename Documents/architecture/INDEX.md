@@ -87,7 +87,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [crafting](systems/crafting.md) | stub | Nothing live; awaits redesign |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, station budget ledger, approval gating, supply crates, cargo pad |
-| [disposal](systems/disposal.md) | partial | Item disposal network |
+| [disposal](systems/disposal.md) | partial | Disposal units, pipes, outlets and parcels |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
 | [supermatter](systems/supermatter.md) | shipped | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
@@ -108,7 +108,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
-| [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending UI, handheld health scanner |
+| [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending/disposal UI, handheld health scanner |
 | [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) | partial | Map editor extension points for creative mode |
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos, Power and Patrol views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
@@ -117,7 +117,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
-| [fov](systems/fov.md) | partial | Client fog of war: occluder layer and raycast batch, walls drawn whole, inward soft edge, whole-or-nothing people, items and wall mounts, `HasSight` |
+| [fov](systems/fov.md) | partial | Client fog of war: tile shadowcasting with rooms shown behind open doors, walls cut down the middle, rounded fading edge, whole-or-nothing people, items and wall mounts, `HasSight`; the occluder raycast view is kept as `fovmode sight` |
 | [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |

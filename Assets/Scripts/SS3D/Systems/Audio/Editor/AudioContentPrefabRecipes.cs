@@ -111,6 +111,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },
+            { "TrashBag", ItemCollisionMaterial.Plastic },
             { "IDCard", ItemCollisionMaterial.Plastic },
             { "Medkit", ItemCollisionMaterial.Plastic },
             { "NuclearAuthenticationDisk", ItemCollisionMaterial.Plastic },
@@ -136,6 +137,13 @@ namespace SS3D.Systems.Audio.Editor
             // Cleanbot parts (CleanbotRecipe): the arm is metal, the sensor a small plastic part.
             { "RobotArm", ItemCollisionMaterial.Metal },
             { "ProximitySensor", ItemCollisionMaterial.Plastic },
+            // Disposals: the tagger, and the wrapper with the parcels it makes.
+            { "DestinationTagger", ItemCollisionMaterial.Plastic },
+            { "PackageWrapper", ItemCollisionMaterial.Plastic },
+            { "Parcel", ItemCollisionMaterial.Plastic },
+            { "ParcelSmall", ItemCollisionMaterial.Plastic },
+            { "ParcelBulky", ItemCollisionMaterial.Plastic },
+            { "ParcelHuge", ItemCollisionMaterial.Plastic },
         };
 
         private static readonly HashSet<string> SilentItems = new()

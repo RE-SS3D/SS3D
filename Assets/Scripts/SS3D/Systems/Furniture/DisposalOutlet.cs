@@ -1,57 +1,63 @@
-using Coimbra;
+using System;
+using System.Collections.Generic;
 using FishNet;
 using FishNet.Component.Animating;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
+using SS3D.Data.Persistence;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture.Disposal;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
-    /// Disposal network terminal. The untagged/main outlet (<see cref="TargetDepartment"/> ==
-    /// <see cref="Department.None"/>) can eject unclaimed arrivals into space after a grace window
-    /// when <see cref="_spaceEjectionPoint"/> or an <see cref="IDisposalSweepable"/> is wired
-    /// (design doc §6). Until then, main-outlet arrivals sit for pickup like tagged outlets.
+    /// Where a disposal run comes out (design disposal.md §5, /tg/ <c>outlet.dm</c>): it buzzes, and throws what arrived a
+    /// couple of seconds later, as far as a multitool set it.
     /// </summary>
-    public class DisposalOutlet : MonoBehaviour, IDisposalElement
+    public class DisposalOutlet : NetworkActor, IDisposalElement, IInteractionTarget, IEditableSetup, IExamineContentProvider
     {
-        private const float ClaimProximityMeters = 2.5f;
+        /// <summary>/tg/'s settings, turtle, bumblebee and bullet: tiles thrown.</summary>
+        private const int NearThrow = 2;
+
+        private const int FarThrow = 6;
+
+        private const int ThrowStep = 2;
+
+        private const float ThrowAfterSeconds = 2f;
+
+        /// <summary>Arrivals closer together than this share one buzz and one hiss.</summary>
+        private const float BuzzEverySeconds = 3f;
+
+        /// <summary>How far in front of the outlet's middle things come out, m.</summary>
+        private const float MouthDistance = 0.85f;
 
         private static readonly int OpenStateHash = Animator.StringToHash("DisposalOutletOpen");
 
         [SerializeField]
-        [Tooltip("Department.None marks this as the main/untagged outlet — the one with space ejection.")]
-        private Department _targetDepartment = Department.None;
-
-        [SerializeField]
-        [Tooltip("How long an unclaimed item sits at the main outlet before ejection. Balancing value, left unset for now (design doc §12).")]
-        private float _graceWindowSeconds = 30f;
-
-        [SerializeField]
-        [Tooltip("How far in front of the outlet (along its facing) arrivals are spat out.")]
-        private float _spitDistance = 0.85f;
-
-        [SerializeField]
-        [Tooltip("Delay after arrival before spitting the item, so the door open animation can play first.")]
-        private float _spitDelaySeconds = 1f;
-
-        [SerializeField]
-        private Transform _spaceEjectionPoint;
-
-        [SerializeField]
         private NetworkAnimator _networkAnimator;
 
-        private readonly List<PendingArrival> _pendingArrivals = new();
-        private readonly List<PendingArrival> _pendingSpits = new();
+        private readonly List<Arrival> _arrivals = new();
+        private float _buzzedAt = float.NegativeInfinity;
+        private int _throwTiles = NearThrow;
+
+        // Examine lines are written on each client.
+        private readonly SyncVar<int> _syncedThrowTiles = new();
 
         public GameObject GameObject => this != null ? gameObject : null;
 
-        public Department TargetDepartment => _targetDepartment;
+        /// <summary>How far arrivals are thrown, tiles.</summary>
+        public int ThrowTiles => _syncedThrowTiles.Value > 0 ? _syncedThrowTiles.Value : _throwTiles;
 
-        public bool IsMainOutlet => _targetDepartment == Department.None;
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            _syncedThrowTiles.Value = _throwTiles;
+        }
 
         private void Update()
         {
@@ -60,108 +66,83 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            TickPendingSpits();
-            TickGraceWindow();
-        }
-
-        private void TickPendingSpits()
-        {
-            if (_pendingSpits.Count == 0)
+            for (int i = _arrivals.Count - 1; i >= 0; i--)
             {
-                return;
-            }
-
-            for (int i = _pendingSpits.Count - 1; i >= 0; i--)
-            {
-                PendingArrival pending = _pendingSpits[i];
-                pending.RemainingSeconds -= Time.deltaTime;
-
-                if (pending.RemainingSeconds > 0f)
+                Arrival arrival = _arrivals[i];
+                if (Time.time < arrival.At)
                 {
-                    _pendingSpits[i] = pending;
                     continue;
                 }
 
-                _pendingSpits.RemoveAt(i);
-                FinishArrival(pending.Item);
+                _arrivals.RemoveAt(i);
+                Throw(arrival);
             }
         }
 
-        private void TickGraceWindow()
+        /// <summary>Server: a flush's load has come down the pipes. <paramref name="air"/> may be null.</summary>
+        public void OnFlushArrived(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
         {
-            // Grace / eject is server-authoritative; only the main outlet schedules these.
-            if (!IsMainOutlet || _pendingArrivals.Count == 0)
+            foreach (Item item in items)
             {
-                return;
-            }
-
-            for (int i = _pendingArrivals.Count - 1; i >= 0; i--)
-            {
-                PendingArrival arrival = _pendingArrivals[i];
-                arrival.RemainingSeconds -= Time.deltaTime;
-
-                if (arrival.RemainingSeconds > 0f)
+                if (item != null)
                 {
-                    _pendingArrivals[i] = arrival;
-                    continue;
+                    item.transform.position = transform.position;
                 }
-
-                _pendingArrivals.RemoveAt(i);
-                ResolveUnclaimed(arrival.Item);
-            }
-        }
-
-        /// <summary>
-        /// Called by the disposal subsystem when a capsule arrives at this outlet.
-        /// </summary>
-        public void OnItemArrived(Item item)
-        {
-            if (item == null)
-            {
-                return;
             }
 
-            // Stay frozen inside the outlet until spit delay elapses so the doors can open first.
-            item.transform.position = transform.position;
             PlayOpenAnimation();
-            _pendingSpits.Add(new PendingArrival(item, _spitDelaySeconds));
+            bool buzz = Time.time >= _buzzedAt + BuzzEverySeconds;
+            if (buzz)
+            {
+                _buzzedAt = Time.time;
+                DisposalEffects.Play(DisposalAudioTrackIds.OutletBuzz, transform.position);
+            }
+
+            _arrivals.Add(new Arrival(items, riders, air, buzz, Time.time + ThrowAfterSeconds));
         }
 
-        private void FinishArrival(Item item)
+        private void Throw(in Arrival arrival)
         {
-            if (item == null)
+            if (arrival.Hiss)
+            {
+                DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, transform.position);
+            }
+
+            if (!SubSystems.TryGet(out DisposalSubSystem disposal))
             {
                 return;
             }
 
-            SpitItemOut(item);
-
-            // Main outlet: schedule space-eject / Cargo sweep after the grace window.
-            // Tagged department outlets: item sits for pickup, no timer (§6).
-            // Skip the timer when nothing can claim or eject yet — otherwise grace expiry
-            // despawned in place and items looked like they vanished after a few seconds.
-            if (IsMainOutlet && CanResolveUnclaimed())
-            {
-                _pendingArrivals.Add(new PendingArrival(item, _graceWindowSeconds));
-            }
+            Vector3 way = GetFacingDirection();
+            disposal.ServerLetOut(arrival.Items, arrival.Riders, arrival.Air, transform.position + (way * MouthDistance),
+                way, _throwTiles);
         }
 
-        private bool CanResolveUnclaimed()
+        public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
+            new IInteraction[] { new DisposalOutletAdjustInteraction(this) };
+
+        /// <summary>Server: what is waiting to come out does so now, as the outlet is going (/tg/ <c>Destroy</c>).</summary>
+        public override void OnStopServer()
         {
-            if (_spaceEjectionPoint != null)
+            base.OnStopServer();
+            foreach (Arrival arrival in _arrivals)
             {
-                return true;
+                Throw(arrival);
             }
 
-            foreach (IDisposalSweepable sweepable in GetComponents<IDisposalSweepable>())
-            {
-                if (sweepable != null)
-                {
-                    return true;
-                }
-            }
+            _arrivals.Clear();
+        }
 
-            return false;
+        /// <summary>Server: the next throw setting (/tg/ multitool_act).</summary>
+        public void ServerCycleThrow() => SetThrowTiles(_throwTiles >= FarThrow ? NearThrow : _throwTiles + ThrowStep);
+
+        private void SetThrowTiles(int tiles)
+        {
+            _throwTiles = tiles;
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+            {
+                _syncedThrowTiles.Value = tiles;
+            }
         }
 
         private void PlayOpenAnimation()
@@ -183,16 +164,6 @@ namespace SS3D.Systems.Furniture
             }
         }
 
-        /// <summary>
-        /// Lets the item out of the pipe just in front of the outlet along its facing direction (tile rotation), on the map.
-        /// </summary>
-        private void SpitItemOut(Item item)
-        {
-            Vector3 spitPosition = transform.position + GetFacingDirection() * _spitDistance;
-            Quaternion spitRotation = ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(GetFacingDirection()));
-            ItemLifecycle.ServerReleaseToWorld(item, spitPosition, spitRotation);
-        }
-
         private Vector3 GetFacingDirection()
         {
             // Tile objects are yaw-rotated to their Direction; flatten in case of slight pitch.
@@ -206,70 +177,54 @@ namespace SS3D.Systems.Furniture
             return facing.normalized;
         }
 
-        private void ResolveUnclaimed(Item item)
+        void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
-            if (!StillUnclaimedAtOutlet(item))
-            {
-                return;
-            }
-
-            foreach (IDisposalSweepable sweepable in GetComponents<IDisposalSweepable>())
-            {
-                if (sweepable.TrySweep(this, item))
-                {
-                    return;
-                }
-            }
-
-            EjectIntoSpace(item);
+            (string key, string fallback) = ThrowTiles <= NearThrow
+                    ? (DisposalExamineKeys.ThrowNear, DisposalExamineKeys.ThrowNearFallback)
+                : ThrowTiles >= FarThrow ? (DisposalExamineKeys.ThrowFar, DisposalExamineKeys.ThrowFarFallback)
+                : (DisposalExamineKeys.ThrowMiddle, DisposalExamineKeys.ThrowMiddleFallback);
+            sections?.Add(new ExamineSection(ExamineText.Get(key, fallback)));
         }
 
-        /// <summary>
-        /// True while the arrival is still a world item near this outlet. Picked-up / moved items
-        /// must not be teleported or despawned when the grace window expires.
-        /// </summary>
-        private bool StillUnclaimedAtOutlet(Item item)
+        string IPersistentSetup.SetupKey => "disposal.outlet";
+
+        string IEditableSetup.SetupTitle => "Disposal outlet";
+
+        string IPersistentSetup.CaptureSetup() =>
+            _throwTiles == NearThrow ? null : JsonUtility.ToJson(new OutletSetup { tiles = _throwTiles });
+
+        void IPersistentSetup.RestoreSetup(string json) =>
+            SetThrowTiles(string.IsNullOrEmpty(json) ? NearThrow : JsonUtility.FromJson<OutletSetup>(json).tiles);
+
+        object IEditableSetup.DescribeSetup() => new OutletSetup { tiles = _throwTiles };
+
+        bool IEditableSetup.ShowsSetupField(string field) => true;
+
+        void IEditableSetup.ApplyEditedSetup(object setup) => SetThrowTiles(((OutletSetup)setup).tiles);
+
+        private readonly struct Arrival
         {
-            if (item == null)
-            {
-                return false;
-            }
+            public readonly IReadOnlyList<Item> Items;
+            public readonly IReadOnlyList<GameObject> Riders;
+            public readonly DisposalAir Air;
+            public readonly bool Hiss;
+            public readonly float At;
 
-            if (item.IsInContainer())
+            public Arrival(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air, bool hiss, float at)
             {
-                return false;
+                Items = items;
+                Riders = riders;
+                Air = air;
+                Hiss = hiss;
+                At = at;
             }
-
-            float distance = Vector3.Distance(item.transform.position, transform.position);
-            return distance <= ClaimProximityMeters;
         }
 
-        private void EjectIntoSpace(Item item)
+        [Serializable]
+        private sealed class OutletSetup
         {
-            // Design §6 wants an honest discard into space. Until a vacuum ejection point
-            // (or Cargo sweep) is wired, do not despawn at the outlet — that reads as the
-            // item disappearing for no reason. Leave it for pickup instead.
-            if (_spaceEjectionPoint == null)
-            {
-                return;
-            }
-
-            item.transform.SetPositionAndRotation(_spaceEjectionPoint.position, item.transform.rotation);
-
-            // Off-station: gone from play.
-            ItemLifecycle.ServerDelete(item);
-        }
-
-        private struct PendingArrival
-        {
-            public readonly Item Item;
-            public float RemainingSeconds;
-
-            public PendingArrival(Item item, float remainingSeconds)
-            {
-                Item = item;
-                RemainingSeconds = remainingSeconds;
-            }
+            [SetupField("Throw distance", Min = NearThrow, Max = FarThrow, Step = ThrowStep, Unit = "tiles")]
+            public int tiles = NearThrow;
         }
     }
 }

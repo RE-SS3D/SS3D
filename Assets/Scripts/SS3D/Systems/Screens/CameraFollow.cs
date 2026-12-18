@@ -15,8 +15,8 @@ namespace SS3D.Systems.Screens
     /// Also controls the rotation and zoom
     /// <para>
     /// It looks at a point that follows the body's hips over the floor on a spring (<see cref="ElasticFollow"/>), a little ahead
-    /// of a moving body, always at the same height. Following only ever slides the view; turning, tilting and zooming orbit it around that point, which comes
-    /// in to the body while the view turns.
+    /// of a moving body, always at the same height. Following only ever slides the view; turning and zooming orbit it around that point, which comes
+    /// in to the body while the view turns. Zooming in also lowers the angle down onto it, which the player cannot tilt.
     /// </para>
     /// </summary>
     /// <remarks>
@@ -35,25 +35,32 @@ namespace SS3D.Systems.Screens
         /// <summary>
         /// total distance from the target
         /// </summary>
-        [SerializeField] private float _cameraDistance = 3f;
+        [SerializeField] private float _cameraDistance = 11f;
         /// <summary>
         /// horizontal angle of the camera (around the z axis)
         /// </summary>
         [SerializeField] private float _horizontalAngle = 90f;
         /// <summary>
-        /// angle above the player
+        /// angle above the player, fully zoomed out
         /// </summary>
-        [SerializeField] private float _verticalAngle = 60f;
+        [SerializeField] private float _verticalAngle = 70.3f;
+        [Tooltip("Degrees taken off the angle at the closest zoom, none at the farthest, evenly in between: zooming in looks from "
+            + "lower down. The angle never goes under 30.")]
+        [SerializeField] private float _zoomInAngleDrop = 18f;
         [Header("Follow")]
         [Tooltip("The spring that takes the camera along with the body. Response sets where it sits while the body moves: above 2 "
-            + "ahead of it, 2 right on it, below 2 behind it. Higher frequency: tighter. Damping under 1 wobbles when the body stops.")]
-        [SerializeField] private SpringShape _followSpring = new(1.3f, 1.2f, 2.4f);
+            + "ahead of it, 2 right on it, below 2 behind it. Higher frequency: tighter (- and = in play). Damping under 1 wobbles when the body stops.")]
+        [SerializeField] private SpringShape _followSpring = new(1.78f, 1.2f, 2.4f);
         [Tooltip("The farthest the camera gets from the body, as a share of its distance to it, so close views hold the body tighter.")]
         [SerializeField] private float _maxStretch = 0.45f;
         [Tooltip("Metres the hips may shift over the body's root before the camera goes with them, so it does not sway with every step.")]
         [SerializeField] private float _hipSlack = 0.06f;
-        [Tooltip("Height over the deck the camera looks at, in metres. The same for every body, whatever it is doing.")]
-        [SerializeField] private float _focusHeight = 1.27f;
+        [Tooltip("Height over the deck the camera looks at, in metres: the middle of a standing body. "
+            + "The same for every body, whatever it is doing.")]
+        [SerializeField] private float _focusHeight = 0.91f;
+        [Tooltip("How much of the alternative controls' look past the head when zoomed in is used. 1 is all of it, which puts the "
+            + "body low on the screen; 0 keeps the body in the middle.")]
+        [SerializeField, Range(0f, 1f)] private float _zoomLookAheadShare = 1f;
         [Header("Zoom")]
         [Tooltip("The spring that eases the zoom to where the wheel put it. Damping 1: soft start, soft stop, no bounce.")]
         [SerializeField] private SpringShape _zoomSpring = new(2f, 1f, 0f);
@@ -61,24 +68,13 @@ namespace SS3D.Systems.Screens
         private float _prevHorizontalAxisPress;
         private float _prevHorizontalRotation;
         private float _currentHorizontalAngle;
-        private float _currentVerticalAngle;
         /// <summary>The zoom as shown, easing toward <see cref="_cameraDistance"/>.</summary>
         private SecondOrderFloat _zoom;
-        /// <summary>
-        /// Degrees added to <see cref="_verticalAngle"/> by the zoom (zero or negative), eased toward
-        /// <see cref="AlternativeCameraControls.ZoomTiltDegrees"/>; always zero while the alternative controls are off.
-        /// </summary>
-        private float _zoomTilt;
         /// <summary>
         /// Metres past the head the camera looks, eased toward <see cref="AlternativeCameraControls.ZoomLookAhead"/>;
         /// always zero while the alternative controls are off.
         /// </summary>
         private float _zoomLookAhead;
-        /// <summary>
-        /// Metres the camera sits back from its orbit, away from the head over the floor, eased toward
-        /// <see cref="AlternativeCameraControls.ZoomBack"/>; always zero while the alternative controls are off.
-        /// </summary>
-        private float _zoomBack;
         /// <summary>The target's hips, or null for one without a humanoid rig, which is followed by its root.</summary>
         private Transform _hips;
         private ElasticFollow _follow;
@@ -99,7 +95,9 @@ namespace SS3D.Systems.Screens
         /// </summary>
         private const float DistanceScaling = 1.18f;
         private const float HorizontalRotationSensitivity = 150f;
-        private const float VerticalRotationSensitivity = 80f;
+        // The follow spring's frequency under - and =: the loosest still trails the body, the tightest all but locks to it.
+        private const float MinFollowFrequency = 0.4f;
+        private const float MaxFollowFrequency = 8f;
 
         /// <summary>
         /// Multiplier on how far a wheel step zooms and how fast the view eases there, adjustable from the map
@@ -274,49 +272,41 @@ namespace SS3D.Systems.Screens
         {
             _horizontalAngle = (_horizontalAngle + _controls.HorizontalRotation.ReadValue<float>()
                 * HorizontalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime) % 360;
-            _verticalAngle = Mathf.Clamp(_verticalAngle + _controls.VerticalRotation.ReadValue<float>()
-                * VerticalRotationSensitivity * _rotationSpeedMultiplier * Time.deltaTime, MinVerticalAngle, MaxVerticalAngle);
-            // Smooth the distance and angle before using it
+            _verticalAngle = Mathf.Clamp(_verticalAngle, MinVerticalAngle, MaxVerticalAngle);
+            // - and = loosen and tighten the follow (the action keeps its old tilt name; = reads negative). Doubles or halves
+            // in a second, so it moves as evenly at the loose end as at the tight one.
+            _followSpring.Frequency = Mathf.Clamp(
+                _followSpring.Frequency * Mathf.Pow(2f, -_controls.VerticalRotation.ReadValue<float>() * Time.deltaTime),
+                MinFollowFrequency, MaxFollowFrequency);
+            // Smooth the turn and the distance before using them
             float previousHorizontalAngle = _currentHorizontalAngle;
             _currentHorizontalAngle = Mathf.LerpAngle(_currentHorizontalAngle, _horizontalAngle,
                 Time.deltaTime * AngleAcceleration);
             _follow.Turn(Mathf.DeltaAngle(previousHorizontalAngle, _currentHorizontalAngle), Time.deltaTime);
-            _currentVerticalAngle = Mathf.LerpAngle(_currentVerticalAngle, _verticalAngle,
-                Time.deltaTime * AngleAcceleration);
             SpringShape zoomSpring = _zoomSpring;
             zoomSpring.Frequency *= _zoomSpeedMultiplier;
             float distance = _zoom.Update(_cameraDistance, Time.deltaTime, zoomSpring);
-            // Zooming in lowers the view a little (alternative camera controls); eased, so the setting never jumps the view.
-            float zoomTiltTarget = AlternativeCameraControls.Enabled
-                ? AlternativeCameraControls.ZoomTiltDegrees(_verticalAngle, distance, MinDistance, MaxDistance, MinVerticalAngle)
-                : 0f;
-            _zoomTilt = Mathf.Lerp(_zoomTilt, zoomTiltTarget, Time.deltaTime * AngleAcceleration);
+            // Zooming in lowers the view; the eased distance eases it.
+            float angle = Mathf.Max(_verticalAngle - _zoomInAngleDrop * Mathf.InverseLerp(MaxDistance, MinDistance, distance),
+                MinVerticalAngle);
             // The position is determined by the orientation and the distance, where distance has an exponential effect.
-            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, _verticalAngle + _zoomTilt)
+            Vector3 relativePosition = Quaternion.Euler(0, _currentHorizontalAngle, angle)
                                        * new Vector3(Mathf.Pow(DistanceScaling, distance), 0, 0);
             float radius = relativePosition.magnitude;
             _focus = _follow.Step(FollowedPoint(), radius * _maxStretch, _followSpring, Time.deltaTime)
                 + _glide.Update(Vector3.zero, Time.deltaTime, GlideSpring);
 
-            // Zoomed in (alternative camera controls), the camera slides back and looks a little past the head, both along
-            // the direction it faces over the floor: the head sinks in the frame and the view shows more of what is in
-            // front, from a camera that is not almost over the head. Eased like the tilt.
-            float lookAheadTarget = 0f;
-            float backTarget = 0f;
-            if (AlternativeCameraControls.Enabled)
-            {
-                float angle = _verticalAngle + _zoomTilt;
-                lookAheadTarget = AlternativeCameraControls.ZoomLookAhead(angle, radius, distance, MinDistance, MaxDistance, MinVerticalAngle);
-                backTarget = AlternativeCameraControls.ZoomBack(angle, radius, distance, MinDistance, MaxDistance, MinVerticalAngle);
-            }
-
+            // Zoomed in (alternative camera controls), the camera can look a little past the head, along the direction it faces
+            // over the floor: the head sinks in the frame and the view shows more of what is in front. Off at a share of 0.
+            float lookAheadTarget = AlternativeCameraControls.Enabled
+                ? _zoomLookAheadShare
+                    * AlternativeCameraControls.ZoomLookAhead(angle, radius, distance, MinDistance, MaxDistance, MinVerticalAngle)
+                : 0f;
             _zoomLookAhead = Mathf.Lerp(_zoomLookAhead, lookAheadTarget, Time.deltaTime * AngleAcceleration);
-            _zoomBack = Mathf.Lerp(_zoomBack, backTarget, Time.deltaTime * AngleAcceleration);
-            Vector3 away = ViewDirectionOverFloor(relativePosition);
 
             // Look at the focus from the correct position
-            Position = _focus + relativePosition - away * _zoomBack;
-            LookAt(_focus + away * _zoomLookAhead);
+            Position = _focus + relativePosition;
+            LookAt(_focus + ViewDirectionOverFloor(relativePosition) * _zoomLookAhead);
             ApplyShakeOffset();
             ApplyKickOffset();
         }

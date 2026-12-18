@@ -26,6 +26,7 @@ Content: cell charger, microwave, jukebox, P.A.C.M.A.N. generator, and cargo pad
 - `AssemblyStepInteraction.cs` — single timed/instant `DelayedInteraction` (`IToolInteraction`, `IHeldItemInteraction`, `IRadialCategoryProvider`) with repeating work-cue hook and `MenuOnly` factory
 - `AssemblyRadialCategories.cs` / `AssemblyItemIconCache.cs` — declarative arbitrary-depth radial category segments (`Build` → `Structures` / `Furniture` → `Seating` / `Lockers` → `Wardrobes` (`Classic`/`Bright`) & `Utility` (`Hazard`/`General`) / `Machines` / `Materials`, decoupled from radial UI, ≤ 5 petals per wheel) and client-side cached 3D preview sprite renderer
 - `AssemblyToolCheck.cs` / `AssemblyToolKind.cs` / `AssemblyToolAudio.cs` / `AssemblyWorkVfxKind.cs` — shared tool/floor-tile resolver (including `Wrench`, `Hatchet`), `/tg/` tool audio table, work-cue VFX classifier, and consumable hand-hiding predicate (`ShouldHideHeldItem`)
+- `Systems/Inventory/Containers/HeldItems.cs` — the acting hand and held item of an interaction. It sits below `Assembly` so other systems can ask without depending on it; `AssemblyToolCheck` forwards to it.
 - `AssemblyItemSpawner.cs` — stack-limit-aware `DeliverStack`, `GiveOrDrop`, `SpawnDropped`, `TrySpawnIntoContainer`
 - `FurnitureAssembly.cs` — shared freestanding furniture host (`ITileAssemblyHost`, clutter/open/lock/storage gates, examine hints)
 - `FrameAssembly.cs` / `AssemblyVisuals.cs` — machine frame host (`ITileAssemblyHost`), persistence (`assemblyFrame`), examine, stage visuals (`Wires`, `CircuitBoard`)

@@ -14,7 +14,6 @@ namespace SS3D.UI.MachineInterface
     [RequireComponent(typeof(AtmosFilterController))]
     public sealed class FilterInterfaceController : AtmosMachineInterfaceBehaviour
     {
-        private const int FlowStepLitres = 5;
 
         [SerializeField]
         private string _modelLabel = "FLT-04 · gas filter unit";
@@ -59,7 +58,7 @@ namespace SS3D.UI.MachineInterface
                 return false;
             }
 
-            Filter.ServerSetFlowLitresPerSecond(Filter.FlowLitresPerSecond + Mathf.RoundToInt(delta) * FlowStepLitres);
+            Filter.ServerSetFlowLitresPerSecond(Filter.FlowLitresPerSecond + (Mathf.RoundToInt(delta) * AtmosPortConstants.FilterStepLitresPerSecond));
             RefreshAllViewers();
             return true;
         }

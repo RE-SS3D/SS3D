@@ -100,6 +100,12 @@ namespace SS3D.Editor
             StyleSheet meterStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.MeterTemplateStyle, missing);
             StyleSheet[] meterComponents = LoadStyleSheets(gasLineStyles, missing);
 
+            VisualTreeAsset disposalTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DisposalUnitTemplate, missing);
+            StyleSheet disposalStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DisposalUnitTemplateStyle, missing);
+            StyleSheet[] disposalComponents = LoadStyleSheets(MachineUiAssetPaths.DisposalUnitComponentStyles, missing);
+            VisualTreeAsset taggerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DestinationTaggerTemplate, missing);
+            StyleSheet taggerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DestinationTaggerTemplateStyle, missing);
+
             VisualTreeAsset canisterTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.CanisterTemplate, missing);
             StyleSheet canisterStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.CanisterTemplateStyle, missing);
             StyleSheet[] canisterComponents = LoadStyleSheets(
@@ -184,6 +190,12 @@ namespace SS3D.Editor
                 meterTemplate,
                 meterStyle,
                 meterComponents,
+                disposalTemplate,
+                disposalStyle,
+                disposalComponents,
+                taggerTemplate,
+                taggerStyle,
+                disposalComponents,
                 canisterTemplate,
                 canisterStyle,
                 canisterComponents,

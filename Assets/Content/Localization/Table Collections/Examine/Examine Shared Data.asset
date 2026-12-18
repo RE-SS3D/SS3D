@@ -4711,6 +4711,154 @@ MonoBehaviour:
     m_Key: examine.canister.near_limit
     m_Metadata:
       m_Items: []
+  - m_Id: 311001115455295488
+    m_Key: items.tools.trash_bag.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001115530792960
+    m_Key: items.tools.trash_bag.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229842354176
+    m_Key: action.disposal_insert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045952
+    m_Key: action.disposal_empty_bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045953
+    m_Key: action.disposal_handle_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045954
+    m_Key: action.disposal_handle_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045955
+    m_Key: action.disposal_pump_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045956
+    m_Key: action.disposal_pump_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045957
+    m_Key: action.disposal_eject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045958
+    m_Key: action.disposal_climb_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045959
+    m_Key: action.disposal_climbed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045960
+    m_Key: action.disposal_climbed_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045961
+    m_Key: action.disposal_put_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045962
+    m_Key: action.disposal_put
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045963
+    m_Key: action.disposal_shoved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045964
+    m_Key: action.disposal_wont_fit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045965
+    m_Key: action.disposal_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045966
+    m_Key: action.disposal_stuck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045967
+    m_Key: examine.disposal.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045968
+    m_Key: examine.disposal.pressurizing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045969
+    m_Key: examine.disposal.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045970
+    m_Key: examine.disposal.loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045971
+    m_Key: examine.disposal.handle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253258678272
+    m_Key: action.disposal_outlet_adjusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393472
+    m_Key: examine.disposal.throw_near
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393473
+    m_Key: examine.disposal.throw_middle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393474
+    m_Key: examine.disposal.throw_far
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537201577984
+    m_Key: items.tools.parcel.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537235132416
+    m_Key: items.tools.parcel.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466752
+    m_Key: items.tools.package_wrapper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466753
+    m_Key: items.tools.package_wrapper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357184
+    m_Key: items.tools.destination_tagger.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357185
+    m_Key: items.tools.destination_tagger.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243072
+    m_Key: action.disposal_wrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243073
+    m_Key: action.disposal_tagged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243074
+    m_Key: action.disposal_unwrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311060490811248640
+    m_Key: examine.disposal.tagger
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Key: examine.pipe.straining
     m_Metadata:
@@ -4741,6 +4889,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311423285599834113
     m_Key: entities.fauna.cleanbot.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809027842048
+    m_Key: structures.wall_mounts.gas_sensor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809048813568
+    m_Key: structures.wall_mounts.gas_sensor.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

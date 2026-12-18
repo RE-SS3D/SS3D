@@ -15,6 +15,12 @@ namespace SS3D.UI.MachineInterface
                 Name = record.Name,
                 Powered = record.Powered,
                 TargetKpa = record.TargetKpa,
+                ChecksRoom = record.ChecksRoom,
+                ChecksLine = record.ChecksLine,
+                LineMinimumKpa = record.LineMinimumKpa,
+                Siphons = record.Siphons,
+                Wide = record.Wide,
+                FlowRate = record.FlowRate,
                 RoomKpa = record.RoomKpa,
                 LineKpa = record.LineKpa,
                 Filters = new System.Collections.Generic.Dictionary<string, bool>

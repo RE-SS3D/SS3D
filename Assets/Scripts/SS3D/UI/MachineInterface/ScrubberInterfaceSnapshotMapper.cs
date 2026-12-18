@@ -25,6 +25,8 @@ namespace SS3D.UI.MachineInterface
             model.AccessScanning = snapshot.AccessScanning;
             model.AccessDenied = snapshot.AccessDenied;
             model.FlowRate = snapshot.FlowRate;
+            model.Siphons = snapshot.Siphons;
+            model.Wide = snapshot.Wide;
             ScrubberGasFilters.CopyToDictionary(
                 snapshot.FilterO2,
                 snapshot.FilterN2,
