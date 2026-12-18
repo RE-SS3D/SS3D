@@ -35,6 +35,19 @@ namespace SS3D.UI.StoragePanel
         public const float TetherReachPx = 2f;
 
         /// <summary>
+        /// A size change smaller than this is pixel-grid rounding: at a fractional UI scale a panel's size shifts by a
+        /// device pixel as it moves. Real changes (the header, a grid row) are far bigger.
+        /// </summary>
+        public const float SizeJitterPx = 4f;
+
+        /// <summary>
+        /// Whether a panel placed at <paramref name="placed"/> needs placing again at <paramref name="now"/>. Placing on
+        /// rounding jitter moves the panel, which rounds it back: a layout that never settles.
+        /// </summary>
+        public static bool Resized(Vector2 placed, Vector2 now) =>
+            Mathf.Abs(now.x - placed.x) > SizeJitterPx || Mathf.Abs(now.y - placed.y) > SizeJitterPx;
+
+        /// <summary>
         /// The top-left of a panel of <paramref name="size"/> centred on <paramref name="centreX"/> (the slot's centre),
         /// its bottom <paramref name="gap"/> above <paramref name="over"/> (the slot, or the whole panel the slot sits in),
         /// or as far below it when there is no room above; moved sideways clear of the <paramref name="others"/> already

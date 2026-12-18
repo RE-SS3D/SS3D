@@ -74,7 +74,7 @@ namespace SS3D.UI.Shell.Hud
 
         [Header("Overlaps")]
         [Tooltip("Moves the static elements apart when they would overlap: the equipment, vitals and OOC tab up, the " +
-            "ability bar down, the alerts left; an open storage panel moves up off any of them (not off another panel). The hands and the " +
+            "ability bar down, the alerts left; an open storage panel moves up off any of them and off other panels. The hands and the " +
             "help/harm toggle never move; radio cards are left alone.")]
         [SerializeField]
         private bool _pushApartOverlaps = true;

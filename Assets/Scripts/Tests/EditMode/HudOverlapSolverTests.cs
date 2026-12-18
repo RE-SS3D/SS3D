@@ -8,7 +8,7 @@ namespace SS3D.Tests.EditMode
     /// <summary>
     /// <see cref="HudOverlapSolver"/>: anchored elements stay, a pushed one moves off what it overlaps in its own
     /// direction (the other way when its own has no room, nowhere when neither has), and a moved one is in the way of
-    /// the ones after it unless it doesn't block (a storage panel). Panel space, y down, on a 1920 × 1080 screen.
+    /// the ones after it. Panel space, y down, on a 1920 × 1080 screen.
     /// </summary>
     public sealed class HudOverlapSolverTests
     {
@@ -126,15 +126,15 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void AStoragePanelClearsTheHudButNotTheOtherPanels()
+        public void AStoragePanelClearsTheHudAndTheOtherPanels()
         {
             Vector2[] offsets = Solve(
                 Box(800f, 980f, 320f, 80f, HudPush.Anchored),
-                new HudOverlapSolver.Box(new Rect(800f, 900f, 200f, 120f), HudPush.Up, blocks: false),
-                new HudOverlapSolver.Box(new Rect(850f, 800f, 200f, 120f), HudPush.Up, blocks: false));
+                Box(800f, 900f, 200f, 120f, HudPush.Up),
+                Box(850f, 800f, 200f, 120f, HudPush.Up));
 
             Assert.That(900f + offsets[1].y + 120f, Is.EqualTo(980f - Gap).Within(0.01f), "the first panel clears the hands");
-            Assert.That(offsets[2], Is.EqualTo(Vector2.zero), "the second stays on the first, which doesn't block");
+            Assert.That(800f + offsets[2].y + 120f, Is.EqualTo(900f + offsets[1].y - Gap).Within(0.01f), "the second clears the first");
         }
     }
 }

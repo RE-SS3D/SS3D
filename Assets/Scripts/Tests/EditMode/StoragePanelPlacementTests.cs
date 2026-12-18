@@ -25,6 +25,14 @@ namespace EditorTests
         }
 
         [Test]
+        public void PixelRoundingIsNotAResize()
+        {
+            Assert.IsFalse(StoragePanelPlacement.Resized(Size, Size + new Vector2(1.07f, -1.07f)));
+            Assert.IsTrue(StoragePanelPlacement.Resized(Size, Size + new Vector2(0f, 22f)), "the header showing");
+            Assert.IsTrue(StoragePanelPlacement.Resized(Vector2.zero, Size), "the first size");
+        }
+
+        [Test]
         public void APanelIsCentredOverItsSlot_TheCaretsHeightAbove()
         {
             Vector2 position = StoragePanelPlacement.Place(Slot.center.x, Slot, StoragePanelPlacement.SlotGapPx, Size, Screen, null);
