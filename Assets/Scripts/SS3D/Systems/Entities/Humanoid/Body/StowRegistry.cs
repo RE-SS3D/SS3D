@@ -128,6 +128,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             public IBodyStow Stow;
             private readonly HashSet<Renderer> _renderers = new();
             private readonly List<Renderer> _found = new();
+            private readonly List<AttachedContainer> _containers = new();
             private readonly List<Collider> _colliders = new();
             private readonly List<Light> _lights = new();
 
@@ -158,7 +159,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             public void HideNewcomers(GameObject body)
             {
                 HideRenderers(body);
-                foreach (AttachedContainer container in body.GetComponentsInChildren<AttachedContainer>(true))
+                // Into a kept list: this runs every frame.
+                body.GetComponentsInChildren(true, _containers);
+                foreach (AttachedContainer container in _containers)
                 {
                     foreach (Item item in container.Items)
                     {

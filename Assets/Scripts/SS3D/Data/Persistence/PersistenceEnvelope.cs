@@ -13,8 +13,11 @@ namespace SS3D.Data.Persistence
         /// 4: tile chunks carry <c>floorPaint</c>, the colour of each floor square. Older saves have none: unpainted.
         /// 5: the supply crate is a tile object. Older saves list it as an item and it is placed as furniture on load
         /// (<c>ItemToFurnitureMigration</c>).
+        /// 6: a disposal pipe keeps its two ends, a three-way join is a junction piece, and a unit or outlet stands on a
+        /// pipe's end. An older save keeps two ends of each join, and a unit or outlet partway along a run is off the pipe
+        /// until re-laid.
         /// </summary>
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

@@ -26,7 +26,7 @@ A physical hopper/funnel machine, placed in departments and public areas. It wor
 
 **Flushing needs pressure.** A pulled handle flushes three and a half seconds after the unit is pressurized (owner, 2026-12-16), the lamps flashing meanwhile, and lifting it in that time calls the flush off. A unit with its screws out won't take a pull. Until the flush takes its load, things and people still go in: pull the handle, climb in, and it takes you. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together as one load, with /tg/'s flush sound.
 
-**Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC. Without it the pump stops and the window goes dark, as /tg/'s does, though a load already under pressure still flushes (`electricity.md` §4).
+**Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC. Without it the pump stops and the window goes dark, as /tg/'s does, though a load already under pressure still flushes (`electricity.md` §4). The handle and Eject are on that window, so what is inside stays until the power is back; someone inside still climbs out.
 
 **What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; with no power or the screws out only the handle's shows. Examine says none of it, as /tg/'s doesn't. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is silent, and ejecting is silent (owner, 2026-12-16).
 
@@ -97,7 +97,7 @@ A load rides the pipes piece by piece at /tg/'s pace — not a physics simulatio
 
 An outlet buzzes when a load arrives, opens its doors, then a moment later hisses and throws it out in front, the doors shutting only after. Things leave one behind another, a fraction of a second apart, low along the floor: a 3D adaptation, since /tg/ throws the lot at once and its items pass through each other. A multitool turns the throw up or back down, and a light on the outlet shows the setting to anyone who looks.
 
-What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An outlet that faces out into space throws into space.
+What arrives stays where it lands until someone takes it. Nothing is deleted, and nothing is sold by itself: waste that reaches Cargo is exported only if someone carries it to the export pad (`cargo.md` §7). An earlier draft let Cargo sweep unclaimed waste straight from the outlet into its exports; that is dropped, as /tg/'s outlet only throws. An outlet that faces out into space throws into space.
 
 ## 7. Security & sabotage
 
