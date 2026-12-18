@@ -165,6 +165,15 @@ namespace SS3D.Systems.Bots
             }
         }
 
+        /// <summary>Server: what an ID with access does to the lock, for automation that carries no card (mppm:cleanbot).</summary>
+        internal void ServerSetLocked(bool locked)
+        {
+            if (IsServerInitialized)
+            {
+                _locked.Value = locked;
+            }
+        }
+
         public void ServerSetCleaning(bool cleaning)
         {
             if (IsServerInitialized)

@@ -34,11 +34,11 @@ namespace SS3D.Systems.Furniture
         public void Hold() => _held.UnionWith(_here);
 
         /// <summary>
-        /// Server: looks again. True while a passer the door opens for is within <paramref name="reach"/> of it. With
-        /// <paramref name="letGo"/> (the door stands open and no close is waiting for the doorway to clear) nobody is held, as the
-        /// door's held people are let go when it opens; a close that is waiting keeps them held, or the passer would cancel it.
+        /// Server: looks again. True while a passer the door opens for is within <paramref name="reach"/> of it. While the door is
+        /// <paramref name="open"/> nobody is held, as the door's held people are let go when it opens, unless a
+        /// <paramref name="closeWaiting"/> for the doorway to clear: then they stay held, or the passer would cancel it.
         /// </summary>
-        public bool Scan(Collider volume, float reach, bool live, AirLockAccessGate gate, bool letGo)
+        public bool Scan(Collider volume, float reach, bool live, AirLockAccessGate gate, bool open, bool closeWaiting)
         {
             _here.Clear();
             IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
@@ -58,7 +58,7 @@ namespace SS3D.Systems.Furniture
                 }
             }
 
-            if (letGo)
+            if (open && !closeWaiting)
             {
                 _held.Clear();
             }

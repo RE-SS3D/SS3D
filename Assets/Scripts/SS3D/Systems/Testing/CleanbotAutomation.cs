@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
 using System.Linq;
-using System.Reflection;
-using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Systems.Bots;
 using SS3D.Systems.Entities;
@@ -72,12 +70,7 @@ namespace SS3D.Systems.Testing
                 throw new InvalidOperationException("cleanbot_switch_off: no cleanbot");
 
             // The swipe of a Service or Science ID: the access rule itself is EditMode's (BotRulesTests).
-            FieldInfo[] fields = typeof(BotControls).GetFields(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
-            FieldInfo field = fields.FirstOrDefault(f => f.Name.Contains("locked", StringComparison.OrdinalIgnoreCase) && f.FieldType == typeof(SyncVar<bool>));
-            if (field == null || field.GetValue(bot) is not SyncVar<bool> locked)
-                throw new InvalidOperationException("cleanbot_switch_off: no lock SyncVar among " + string.Join(", ", fields.Select(f => $"{f.Name}:{f.FieldType.Name}")));
-
-            locked.Value = false;
+            bot.ServerSetLocked(false);
             if (!bot.ServerUse(BotControl.Power, null) || !bot.ServerUse(BotControl.Lock, null))
                 throw new InvalidOperationException("cleanbot_switch_off: refused");
 
