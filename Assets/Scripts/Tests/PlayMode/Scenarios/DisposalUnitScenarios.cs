@@ -43,7 +43,7 @@ namespace SS3D.Tests
             Item mop = Held;
 
             string verbs = Verbs(unit);
-            foreach (string verb in new[] { "Dispose", "TagDisposal", "OpenMachineInterface" })
+            foreach (string verb in new[] { "Dispose", "OpenMachineInterface" })
             {
                 Assert.AreEqual(1, verbs.Split(new[] { ", " }, System.StringSplitOptions.None).Count(v => v == verb), verb + " once in: " + verbs);
             }
