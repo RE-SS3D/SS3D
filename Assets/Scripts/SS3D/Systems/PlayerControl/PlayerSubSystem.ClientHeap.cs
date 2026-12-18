@@ -1,3 +1,4 @@
+using System;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Logging;
@@ -22,8 +23,27 @@ namespace SS3D.Systems.PlayerControl
         private readonly HeapTripwire _heapTripwire = new();
         private HeapCensus _heapCensusAtTrip;
 
-        /// <summary>Called after each health report with its heap; sends stage 1 on the trip and stage 2 the minute after.</summary>
+        /// <summary>
+        /// Called after each health report with its heap; sends stage 1 on the trip and stage 2 the minute after. A census
+        /// that throws (out of memory, a broken static initializer) is reported as such and never ends the health loop.
+        /// </summary>
         private void WatchClientHeap(float heapMb, float fps)
+        {
+            int stage = _heapCensusAtTrip != null ? 2 : 1;
+            try
+            {
+                WatchClientHeapUnguarded(heapMb, fps);
+            }
+            catch (Exception exception)
+            {
+                _heapCensusAtTrip = null;
+                Log.Error(this, exception, "Client heap census failed at stage {stage}", Logs.ClientOnly, stage);
+                SendClientHeap(stage, $"census failed: {exception.GetType().Name}", heapMb, fps,
+                    HeapCensus.Of(Array.Empty<object>(), Array.Empty<Type>(), _ => false), null, null);
+            }
+        }
+
+        private void WatchClientHeapUnguarded(float heapMb, float fps)
         {
             if (_heapCensusAtTrip != null)
             {

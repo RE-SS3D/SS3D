@@ -22,6 +22,7 @@ Connect/disconnect lifecycle, server-side:
 
 - `Assets/Scripts/SS3D/Systems/PlayerControl/PlayerSubSystem.cs` — player subsystem; `ProcessPlayerJoin`/`ProcessAuthorizePlayer`/`ProcessPlayerDisconnect` own the connect/disconnect lifecycle above.
 - `Assets/Scripts/SS3D/Systems/PlayerControl/UnauthorizedPlayer.cs` — temporary NOB that broadcasts `UserAuthorizationMessage`
+- `Assets/Scripts/SS3D/Systems/PlayerControl/PlayerSubSystem.ClientHealth.cs` and `PlayerSubSystem.ClientHeap.cs` — client telemetry: a remote client sends a `ClientHealthReport` each minute; when `HeapTripwire` trips it sends two `ClientHeapReport`s with a `HeapCensus` (see [logging](logging.md) `ClientHeap`).
 - `Assets/Scripts/SS3D/Systems/Entities/EntitySubSystem.cs` — `TryReclaimEntity` re-links a reconnecting player's `Player` to the body they left behind.
 
 ## Extension points
