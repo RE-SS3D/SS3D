@@ -51,7 +51,7 @@ The times are SS14's (`Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbo
 
 **Parts.** Cargo sells **Cleanbot parts**: four proximity sensors and two robot arms for 600 credits, in a crate locked to Science (its orderer can open it too). /tg/'s robotics pack sells sensors and cleanbot assemblies (`code/modules/cargo/packs/science.dm`); ours ships arms because SS3D has nothing that prints them. Buckets are already on the station.
 
-**Mappers** place Cleanbots in the map editor, patrolling or not ([creative-mode.md](creative-mode.md) §2), as /tg/ maps have both, and the **patrol beacons** they walk between. One is there when the round starts. **Admins** can spawn them and clear them away as they do creatures.
+**Mappers** place Cleanbots in the map editor, patrolling or not ([creative-mode.md](creative-mode.md) §2), as /tg/ maps have both, and the **patrol beacons** they walk between. One is there when the round starts. Firststation and classic-ministation ship with a patrol loop round their hallways (owner, 2026-12-17), kept honest by `ShippedMapPatrolScenarios`; the legacy ministation, kept for tests, has none. **Admins** can spawn them and clear them away as they do creatures.
 
 ## 5. Worked examples
 

@@ -63,15 +63,18 @@ namespace SS3D.Systems.Tile.SpawnPoints
                 Direction = direction,
             };
 
+        // A text a record never set is null, and one loaded from a save is empty: they are the same record.
         public bool Equals(SpawnPointRecord other) =>
             Kind == other.Kind
             && AntagonistCategory == other.AntagonistCategory
             && Direction == other.Direction
             && Position == other.Position
-            && string.Equals(JobName, other.JobName, StringComparison.Ordinal)
-            && string.Equals(CreatureId, other.CreatureId, StringComparison.Ordinal)
-            && string.Equals(BeaconName, other.BeaconName, StringComparison.Ordinal)
-            && string.Equals(NextBeacon, other.NextBeacon, StringComparison.Ordinal);
+            && Same(JobName, other.JobName)
+            && Same(CreatureId, other.CreatureId)
+            && Same(BeaconName, other.BeaconName)
+            && Same(NextBeacon, other.NextBeacon);
+
+        private static bool Same(string a, string b) => string.Equals(a ?? string.Empty, b ?? string.Empty, StringComparison.Ordinal);
 
         public override bool Equals(object obj) => obj is SpawnPointRecord other && Equals(other);
 
@@ -80,11 +83,11 @@ namespace SS3D.Systems.Tile.SpawnPoints
             unchecked
             {
                 int hash = (int)Kind;
-                hash = (hash * 397) ^ (JobName?.GetHashCode() ?? 0);
+                hash = (hash * 397) ^ (JobName ?? string.Empty).GetHashCode();
                 hash = (hash * 397) ^ (int)AntagonistCategory;
-                hash = (hash * 397) ^ (CreatureId?.GetHashCode() ?? 0);
-                hash = (hash * 397) ^ (BeaconName?.GetHashCode() ?? 0);
-                hash = (hash * 397) ^ (NextBeacon?.GetHashCode() ?? 0);
+                hash = (hash * 397) ^ (CreatureId ?? string.Empty).GetHashCode();
+                hash = (hash * 397) ^ (BeaconName ?? string.Empty).GetHashCode();
+                hash = (hash * 397) ^ (NextBeacon ?? string.Empty).GetHashCode();
                 hash = (hash * 397) ^ Position.GetHashCode();
                 hash = (hash * 397) ^ (int)Direction;
                 return hash;

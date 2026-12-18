@@ -271,7 +271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1ed2939192a85040bcf588bd471b6c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Audio.NoisyCollision
-  _material: 0
+  _material: 4
 --- !u!33 &4863548667996510410
 MeshFilter:
   m_ObjectHideFlags: 0

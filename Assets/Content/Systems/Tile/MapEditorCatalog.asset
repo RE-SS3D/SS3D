@@ -709,6 +709,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CleanbotAssembly
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CommandAirlock
     Mode: 0
     Subcategory: 102
@@ -2957,6 +2966,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: ProximitySensor
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
@@ -2975,6 +2993,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: RobotArm
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: SMES
     Mode: 0
     Subcategory: 105

@@ -1,5 +1,7 @@
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
+using SS3D.Systems.Tile.TileMapCreator;
+using SS3D.Systems.Tile.SpawnPoints;
 using System.Linq;
 using UnityEngine;
 
@@ -30,6 +32,9 @@ namespace SS3D.Systems.Bots.SystemsView
             Style = PatrolSystemsViewStyle.Instance,
             Legend = Legend,
             Problems = PatrolProblemAnalyzer.Kinds,
+            // Routes run over the floor: the station stays as it is, and what runs under it is taken out of the picture.
+            Dims = new[] { TileLayerCategory.Cables, TileLayerCategory.GasPipes, TileLayerCategory.Disposals },
+            OnlyMarkers = SpawnPointKind.PatrolBeacon,
         });
     }
 }

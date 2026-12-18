@@ -173,6 +173,7 @@ None blocks the build.
 - **Sounds:** none while cleaning, as /tg/'s `cleaner` component plays none; sparks when damaged and destroyed.
 - **Centring:** the bot drives onto the middle of the tile it cleans from, and gives that up after 2.5 s if something is in the way.
 - **Beacons** are spawn markers of kind `PatrolBeacon`; the bot reads them through `IPatrolBeacon`, so a crew-built one plugs in there.
+- **Station routes** (owner, 2026-12-17): Firststation and classic-ministation ship with one loop each round their hallways, placed with the Map Editor's own command and save. Neither map is a /tg/ import, so there were no source beacons to copy. The legacy ministation, kept for tests, has none.
 - **Mess search** is `FloorMessSearch` beside `FloorLiquidSubSystem`, which is at the class-size cap. The wipe is `ServerMop` with no mop rather than a new `ServerWipeClean`.
 - **No palette label:** the two catalog entries show the Cleanbot's one name.
 - **Building** ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`.
