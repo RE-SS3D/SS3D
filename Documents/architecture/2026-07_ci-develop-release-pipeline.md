@@ -13,8 +13,9 @@ client/server (Linux is forced on, since both client updaters follow stable rele
 `tag_suffix` test cuts stay Windows-only prereleases unless `build_linux` is set. EditMode and
 multiplayer smoke are **opt-in** — day-to-day cuts should not pay for
 gates/`StandaloneLinux64` that `editmodetestrunner.yml` / `multiplayer-smoke-test.yml`
-already cover separately. A **nightly dispatch** (05:17 UTC) always builds Windows + Linux
-client + Linux dedicated server and publishes a floating `develop-nightly` prerelease.
+already cover separately. A **nightly dispatch** (04:00 UTC) always builds Windows + Linux
+client + Linux dedicated server and publishes a floating `develop-nightly` prerelease, then
+starts the nightly PlayMode and smoke run, whose smoke tests that Linux build.
 Not triggered on every develop merge (license cost + release spam at high PR volume).
 
 ## Shipped
@@ -22,15 +23,19 @@ Not triggered on every develop merge (license cost + release spam at high PR vol
 ### Workflow: `.github/workflows/develop-release.yml`
 
 **Triggers:** `workflow_dispatch` only. The nightly is started by an external dispatcher at
-05:17 UTC via `workflow_dispatch` (after smoke at 04:00 so the self-hosted runner's `Library` is warm).
+04:00 UTC via `workflow_dispatch`.
 `concurrency: develop-release` / `cancel-in-progress: false`.
 
 **Nightly (automated or manual `tag_suffix=nightly`):** forces `build_linux=true`, `skip_release=false`, EditMode/smoke off,
 `tag_suffix=nightly` → tag `develop-nightly` (overwritten each night). The tag is explicitly
 moved to the built commit before publication; a missing tag/release is recreated.
+Once the Linux build is done, the `nightly-tests` job dispatches `multiplayer-smoke-test.yml` with
+`nightly: true` and `build_run: <this run>`; its smoke downloads `develop-release-linux-builds` instead of
+building again (owner, 2026-12-17: the two builds were the same `BuildBothForCi` an hour apart). A failed
+Linux build still dispatches it, without `build_run`, so PlayMode runs and smoke builds for itself.
 
 GitHub's `schedule` trigger is deliberately not used: it was delayed by hours and sometimes
-dropped entirely. The external dispatcher runs at 05:17 UTC and is idempotent — it skips if a
+dropped entirely. The external dispatcher runs at 04:00 UTC and is idempotent — it skips if a
 nightly already exists for the day — so a missed slot is caught up when the dispatcher is next
 available. To recover a missing nightly immediately, run
 `gh workflow run develop-release.yml --ref develop -f tag_suffix=nightly`.
@@ -157,8 +162,8 @@ a manual release check.
 ### Related workflow changes
 
 - `multiplayer-smoke-test.yml` — label-gated PR (branches of this repository only) + `workflow_dispatch`
-  (`pr: <number>` for a fork PR a maintainer has read) + nightly 04:00 UTC (dispatched, `nightly: true`);
-  self-hosted runner + `BuildBothForCi`. Prefer this (or `build_linux` + `run_smoke` on develop-release)
+  (`pr: <number>` for a fork PR a maintainer has read) + nightly, started by the nightly release (`nightly: true`, `build_run`);
+  self-hosted runner + `BuildBothForCi`, except the nightly, whose smoke runs on the release's Linux build. Prefer this (or `build_linux` + `run_smoke` on develop-release)
   when you need a smoke gate.
 - `editmodetestrunner.yml` — PR EditMode on GitHub-hosted `ubuntu-latest`, which runs several PRs at once (a cold
   import, ~10 min in all, 2026-12-08); the nightly and branch dispatches on the self-hosted runner. `runner:` on a

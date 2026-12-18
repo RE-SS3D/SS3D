@@ -2,8 +2,9 @@
 # Default dispatch: Windows client → versioned GitHub release vX.Y.Z (bump worked out by
 # Tools/versioning/next_version.py — see Documents/architecture/2026-10_game-versioning.md).
 # Linux, EditMode, and smoke are opt-in. tag_suffix gives an unversioned develop-<suffix> test cut.
-# Nightly (05:17 UTC): Windows + Linux client + Linux dedicated server → floating develop-nightly,
-# started by an external workflow_dispatch (GitHub's `schedule` trigger was delayed/dropped).
+# Nightly: Windows + Linux client + Linux dedicated server → floating develop-nightly,
+# started by an external workflow_dispatch (GitHub's `schedule` trigger was delayed/dropped). Once its Linux
+# build is done it starts the nightly tests (multiplayer-smoke-test.yml), whose smoke runs on that build.
 # Runs on the self-hosted runner (dispatch runner=github for GitHub-hosted). Not triggered on every develop merge.
 # See Documents/architecture/2026-07_ci-develop-release-pipeline.md.
 name: Develop Release
@@ -346,6 +347,27 @@ jobs:
           name: develop-release-linux-builds
           path: build
           retention-days: 7
+
+  nightly-tests:
+    name: Start the nightly tests
+    needs: [prepare, build-linux]
+    # The nightly PlayMode and smoke run after the release build, and smoke runs on its Linux client + server
+    # instead of building its own (owner, 2026-12-17). A failed Linux build still starts PlayMode; smoke then
+    # builds for itself and shows whether the build is broken.
+    if: ${{ always() && needs.prepare.outputs.tag_suffix == 'nightly' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch multiplayer-smoke-test.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ needs.build-linux.result == 'success' && github.run_id || '' }}
+        run: |
+          set -euo pipefail
+          gh workflow run multiplayer-smoke-test.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f nightly=true -f build_run="$BUILD_RUN"
+          echo "Started the nightly tests${BUILD_RUN:+ on this run's Linux build}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   build-windows:
     name: Build Windows client
