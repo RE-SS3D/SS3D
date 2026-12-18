@@ -9,7 +9,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
@@ -66,7 +65,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Server: a construct of <paramref name="piece"/> on <paramref name="cell"/>, wrenched down when anchored.</summary>
         public static DisposalConstruct ServerSpawn(DisposalPiece piece, Direction facing, Vector3 position, bool anchored)
         {
-            Item spawned = AssemblyItemSpawner.SpawnDropped(ItemName, 1, position, TileHelper.GetRotationAngle(facing),
+            Item spawned = ConstructionDrops.SpawnDropped(ItemName, position, TileHelper.GetRotationAngle(facing),
                 snapToSurface: false);
             if (spawned == null || !spawned.TryGetComponent(out DisposalConstruct construct))
             {
@@ -397,7 +396,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             foreach (Hand hand in acting.HandsController.PlayerHands)
             {
-                if (hand != null && hand != acting && AssemblyToolCheck.MatchesTool(hand.ItemInHand, AssemblyToolKind.Crowbar))
+                if (hand != null && hand != acting && ConstructionTool.Is(hand.ItemInHand, ConstructionToolKind.Crowbar))
                 {
                     return true;
                 }
@@ -496,7 +495,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
                 _construct != null
-                && AssemblyToolCheck.MatchesTool(HeldItems.GetHeldItem(interactionEvent), AssemblyToolKind.Wrench)
+                && HeldItems.Holds(interactionEvent, Items.Wrench)
                 && InteractionExtensions.RangeCheck(interactionEvent);
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -534,7 +533,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
                 _construct != null
-                && AssemblyToolCheck.MatchesTool(HeldItems.GetHeldItem(interactionEvent), AssemblyToolKind.Welder)
+                && ConstructionTool.Is(HeldItems.GetHeldItem(interactionEvent), ConstructionToolKind.Welder)
                 && InteractionExtensions.RangeCheck(interactionEvent);
 
             public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

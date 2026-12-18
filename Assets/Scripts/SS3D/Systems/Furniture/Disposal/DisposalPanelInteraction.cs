@@ -2,7 +2,7 @@ using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Assembly;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Engineering;
 using UnityEngine;
 
@@ -35,7 +35,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 // A unit that can't be opened says so, rather than taking the screwdriver in.
                 if (_unit.CanOpenUp)
                 {
-                    AssemblyToolAudio.ServerPlayScrewdriver(_unit.transform.position);
+                    ConstructionToolAudio.ServerPlayScrewdriver(_unit.transform.position);
                 }
 
                 _unit.ServerTogglePanel(DisposalActor.Of(interactionEvent));

@@ -397,12 +397,18 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Place item on the floor, or on any other surface, place it out of its container.
         /// </summary>
+        /// <param name="position">Where it goes.</param>
+        /// <param name="rotation">How it lies there.</param>
+        /// <param name="thrower">The body throwing it, kept as <see cref="Item.ThrownBy"/>; null when it is only put down.</param>
         [Server]
-        public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation)
+        public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation, NetworkObject thrower = null)
         {
             if (IsEmpty())
                 return;
-            
+
+            if (thrower != null)
+                ItemInHand.ThrownBy = thrower;
+
             ItemInHand.GiveOwnership(null);
             ItemLifecycle.ServerReleaseToWorld(ItemInHand, position, rotation, onSurface: true);
         }
