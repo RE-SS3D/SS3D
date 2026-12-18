@@ -39,7 +39,7 @@ Material:
     - _DoorwayClip: 0
     - _EdgeFilm: 0.5
     - _EdgeGlow: 0.9
-    - _EdgeLine: 1.2
+    - _EdgeLine: 0
     - _EdgeLineWidth: 1.5
     - _EdgeLit: 0.6
     - _EdgePower: 2.5

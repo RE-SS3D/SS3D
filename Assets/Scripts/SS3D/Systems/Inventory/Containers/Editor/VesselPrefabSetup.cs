@@ -121,7 +121,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// The station's glass, made to read as a small object on a glass table (owner, 2026-12-18: a beaker vanished against
-        /// one): a thicker, faintly blue film, a wider and brighter edge, thin lines along its borders, and drawn over other glass.
+        /// one): a thicker, faintly blue film, a wider and brighter edge, and drawn over other glass.
         /// </summary>
         private static Material EnsureVesselGlass()
         {
@@ -137,8 +137,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             material.SetFloat("_EdgePower", 2.5f);
             material.SetFloat("_EdgeFilm", 0.5f);
             material.SetFloat("_EdgeGlow", 0.9f);
-            material.SetFloat("_EdgeLine", 1.2f);
-            material.SetFloat("_EdgeLineWidth", 1.5f);
+            // No corner lines: on a low-poly vessel they draw every edge of the mesh (owner, 2026-12-18).
+            material.SetFloat("_EdgeLine", 0f);
             material.SetFloat("_Reflect", 0.6f);
             material.SetFloat("_GlintStrength", 0.8f);
             // The station's glass draws one layer per pixel, so on a glass table a beaker vanished (owner, 2026-12-18); this
