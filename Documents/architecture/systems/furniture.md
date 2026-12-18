@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Furniture/, Assets/Content/WorldObjects/Furniture/
 > Entry points: (various world object behaviours); AirLockProximityService
 > Status: partial
-> Verified: 0e60c6045 — 2026-12-14
+> Verified: 58a49a2a9 — 2026-12-17
 
 # Furniture / world objects
 
@@ -52,7 +52,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 ## Extension points
 
 - New furniture interactions: add `InteractionTargetNetworkBehaviour` (or `IInteractionTarget` on an existing networked behaviour) + domain interactions per [interactions-framework](interactions-framework.md).
-- Furniture a wrench bolts to the floor or frees: add `FloorBolts` through `FloorBoltsPrefabSetup` (see [dragging](dragging.md)). A machine that must not run loose implements `IToggleGate`, as `FuelPowerGenerator` does.
+- Furniture a wrench bolts to the floor or frees: add `FloorBolts` through `FloorBoltsPrefabSetup` (see [dragging](dragging.md)). A machine that must not run loose implements `IToggleGate`, as `FuelPowerGenerator` does. A tabletop machine goes in `CarriedPaths` there: it gets `CarriedMachine` instead of `Draggable`.
 - Powered machines: attach `MachinePowerConsumer` or `BasicPowerConsumer` + `ElectricDeviceAdjacencyConnector`; add `ConsumerPowerVisual` when emissive meshes should dim unpowered (see [electricity](electricity.md)).
 - Panel-driven machines: subclass `MachineInterfaceBehaviour` and register UI per [machine-interface](machine-interface.md) extension recipe.
 - Wall light switches: use [area](area.md) `LightSwitchController`, not furniture scripts.

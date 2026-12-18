@@ -207,7 +207,7 @@ namespace SS3D.Systems.Firefighting
                 return false;
 
             Hand other = TwoHandedWeaponRules.FindOtherHand(hands, holding);
-            if (other == null || !other.IsEmpty() || DragHands.IsDraggingHand(other))
+            if (other == null || !other.IsEmpty() || CarryHands.IsTaken(other))
             {
                 Entity user = hands.GetComponentInParent<Entity>();
                 if (user != null && SubSystems.TryGet(out ActionMessageSubSystem messages))

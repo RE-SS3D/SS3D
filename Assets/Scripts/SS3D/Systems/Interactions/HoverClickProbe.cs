@@ -53,13 +53,13 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         public static HeldClick Classify(IInteraction defaultEntry) => defaultEntry switch
         {
-            DropInteraction or DragPlaceInteraction => HeldClick.Place,
+            DropInteraction or DragPlaceInteraction or IPutDownLoadInteraction => HeldClick.Place,
             IToolInteraction => HeldClick.Tool,
             IUseInteraction => HeldClick.Use,
             _ => HeldClick.None,
         };
 
-        /// <param name="dragging">The body drags something, so an empty hand's click may place it (<see cref="DragPlaceInteraction"/>).</param>
+        /// <param name="dragging">The body drags something or carries a machine, so an empty hand's click may place it (<see cref="DragPlaceInteraction"/>).</param>
         public void Refresh(
             SelectionSubSystem selectionSystem,
             Camera camera,

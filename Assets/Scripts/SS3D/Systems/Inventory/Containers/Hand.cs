@@ -196,7 +196,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// The empty hand's own verb, on whatever is clicked: while the body drags something, Place it on the clicked tile
-        /// (<see cref="DragPlaceInteraction"/>). A held item is the source instead, with its own Drop.
+        /// (<see cref="DragPlaceInteraction"/>), or puts down the machine it carries (<see cref="CarryHands"/>). A held item is the source instead, with its own Drop.
         /// </summary>
         public override void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> entries, InteractionEvent context)
         {
@@ -204,6 +204,11 @@ namespace SS3D.Systems.Inventory.Containers
             if (DragPlaceInteraction.IsOfferedBy(this))
             {
                 entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
+
+            if (CarryHands.TryGet(this, out ICarriedLoad load))
+            {
+                entries.Add(InteractionEntry.SourceOnly(load.PutDown));
             }
         }
 
@@ -216,7 +221,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return false;
             }
 
-            if (!CanUseHand)
+            if (!CanUseHand || !CarryHands.Allows(this, interaction))
             {
                 return false;
             }

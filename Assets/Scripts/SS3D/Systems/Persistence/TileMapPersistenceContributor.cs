@@ -1,6 +1,7 @@
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Area;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using System;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace SS3D.Systems.Persistence
         {
             TileSubSystem tileSubSystem = _tileSubSystemProvider();
             SavedTileMap saved = tileSubSystem.CurrentMap.Save();
+            LiftedMachineSave.AppendTo(tileSubSystem.CurrentMap, saved); // A carried machine is on no tile; the save puts it on one.
             saved.savedAreas = null;
             return saved;
         }

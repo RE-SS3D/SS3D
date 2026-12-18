@@ -185,7 +185,7 @@ namespace SS3D.Systems.Combat
                 }
 
                 Hand other = FindOtherHand(hands, hand);
-                if (other == null || other.Container == null || !other.IsEmpty() || DragHands.IsDraggingHand(other)
+                if (other == null || other.Container == null || !other.IsEmpty() || CarryHands.IsTaken(other)
                     || !hand.CanActNow() || !other.CanUseHand)
                 {
                     continue;

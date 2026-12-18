@@ -92,7 +92,7 @@ namespace SS3D.Systems.Tile
                     SingleTileLocation turf = (SingleTileLocation)tileLocations[(int)TileLayer.Turf];
                     if (IsWall(turf) && !IsGrilleUnderGlass(placedLayer, tileObjectSo.NameString, turf.PlacedObject.NameString))
                         failures.Add(BuildFailReason.NoFurnitureInWalls);
-                    if (!replaceExisting && SolidFurnitureInTheWay(tileLocations, tileObjectSo))
+                    if (!replaceExisting && FurnitureStacking.IsInTheWay(tileLocations, tileObjectSo))
                         failures.Add(BuildFailReason.LayerOccupied);
                     break;
                 }
@@ -137,20 +137,6 @@ namespace SS3D.Systems.Tile
             && !single.IsEmpty()
             && single.PlacedObject.tileObjectSO != null
             && single.PlacedObject.tileObjectSO.blocksWalls;
-
-        /// <summary>
-        /// A tile holds one solid piece of furniture across both furniture layers: a supply crate (the upper one)
-        /// stands on a flat cargo pad, never inside a locker, and nothing solid is built into it.
-        /// </summary>
-        private static bool SolidFurnitureInTheWay(ITileLocation[] tileLocations, TileObjectSo placing)
-        {
-            TileLayer other = placing.layer == TileLayer.FurnitureBase ? TileLayer.FurnitureTop : TileLayer.FurnitureBase;
-            return placing.blocksWalkers
-                && tileLocations[(int)other] is SingleTileLocation { PlacedObject: { } there }
-                && there != null
-                && there.tileObjectSO != null
-                && there.tileObjectSO.blocksWalkers;
-        }
 
         /// <summary>
         /// Wreckage blocks construction on its cell and layer (D9 of 2026-11_construction-mvp1). Not part of
@@ -256,24 +242,9 @@ namespace SS3D.Systems.Tile
                 toBeDestroyedList.Add(tileObjects[(int)TileLayer.WallMountHigh]);
                 toBeDestroyedList.Add(tileObjects[(int)TileLayer.WallMountLow]);
             }
-            else if (tileObjects[(int)TileLayer.FurnitureBase].IsFullyEmpty()
-                && !StandsOnTheFloor(tileObjects[(int)TileLayer.FurnitureTop]))
-            {
-                toBeDestroyedList.Add(tileObjects[(int)TileLayer.FurnitureTop]);
-            }
 
             return toBeDestroyedList;
         }
-
-        /// <summary>
-        /// Solid furniture on the upper layer (a supply crate) stands on the floor itself, not on whatever fills the
-        /// lower one, so an empty lower layer does not take it away.
-        /// </summary>
-        private static bool StandsOnTheFloor(ITileLocation upper) =>
-            upper is SingleTileLocation { PlacedObject: { } there }
-            && there != null
-            && there.tileObjectSO != null
-            && there.tileObjectSO.blocksWalkers;
 
         /// <summary>
         /// Returns the dependents a replace on <paramref name="replacedLayer"/> left invalid. A replace swaps the
@@ -301,6 +272,18 @@ namespace SS3D.Systems.Tile
                     invalid.Add(tileObjects[(int)TileLayer.WallMountHigh]);
                     invalid.Add(tileObjects[(int)TileLayer.WallMountLow]);
                     invalid.Add(tileObjects[(int)TileLayer.Firelock]);
+                    break;
+                }
+                // Furniture that can't share the tile with the new piece goes: the machine frame a microwave was built
+                // from, or the microwave on a table swapped for a locker.
+                case TileLayer.FurnitureBase when FurnitureStacking.Clashes(tileObjects):
+                {
+                    invalid.Add(tileObjects[(int)TileLayer.FurnitureTop]);
+                    break;
+                }
+                case TileLayer.FurnitureTop when FurnitureStacking.Clashes(tileObjects):
+                {
+                    invalid.Add(tileObjects[(int)TileLayer.FurnitureBase]);
                     break;
                 }
                 case TileLayer.Turf when tileObjects[(int)TileLayer.Turf] is SingleTileLocation turf:

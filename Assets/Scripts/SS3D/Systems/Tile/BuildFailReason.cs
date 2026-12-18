@@ -29,6 +29,8 @@ namespace SS3D.Systems.Tile
         NoWallsOnFirelock,
         /// <summary>A wall, window or door on the tile of furniture that refuses them (<see cref="TileObjectSo.blocksWalls"/>).</summary>
         TileBlocksWalls,
+        /// <summary>A tabletop machine on a tile with no table (<see cref="TileObjectSo.tabletop"/>). Map editor only; a machine frame builds one on the floor.</summary>
+        NeedsTable,
     }
 
     /// <summary>
@@ -56,6 +58,7 @@ namespace SS3D.Systems.Tile
                 BuildFailReason.NoWallsOnFirelock => "A firelock stands here",
                 BuildFailReason.WallSetNotForThisMap => "This map uses the other set of walls",
                 BuildFailReason.TileBlocksWalls => "Nothing solid can be built here",
+                BuildFailReason.NeedsTable => "Goes on a table: place one here first",
                 _ => "Cannot place here",
             };
 

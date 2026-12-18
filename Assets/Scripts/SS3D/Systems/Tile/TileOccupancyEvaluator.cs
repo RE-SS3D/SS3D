@@ -30,7 +30,12 @@ namespace SS3D.Systems.Tile
         /// </summary>
         private static void EvaluateFurniture(ITileLocation[] locations, ref TileOccupancy occupancy)
         {
-            if (locations[(int)TileLayer.FurnitureBase] is SingleTileLocation location && !location.IsEmpty()
+            // A tabletop machine is in the way only when it stands on the floor; on a table the creature walks under both.
+            SingleTileLocation location = locations[(int)TileLayer.FurnitureBase] as SingleTileLocation;
+            if (location == null || location.IsEmpty())
+                location = locations[(int)TileLayer.FurnitureTop] as SingleTileLocation;
+
+            if (location != null && !location.IsEmpty()
                 && location.PlacedObject.tileObjectSO != null && location.PlacedObject.tileObjectSO.blocksWalkers
                 && !location.PlacedObject.TryGetComponent(out Draggable _))
             {
