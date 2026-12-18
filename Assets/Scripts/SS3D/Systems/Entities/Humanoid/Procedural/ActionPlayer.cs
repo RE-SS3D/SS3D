@@ -614,13 +614,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal void ApplyWholeBody(ProceduralFrame frame, bool reach)
         {
             float floor = frame.Blends.FloorY - frame.Root.position.y;
-            // Seated, the legs are the seat's: a floor bend, a kneel and wall work don't play, and an arm's action still reaches.
-            bool seated = frame.State.Seated;
-            if (seated && _action != null && _action.WholeBody)
-            {
-                return;
-            }
-
             if (_action != null && _action.WholeBody)
             {
                 _action.Curve.Evaluate(_actionTime, _action.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
@@ -635,7 +628,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             PreparedAction loop = Loop.Current;
-            if (loop != null && Loop.Weight > 0f && !seated)
+            if (loop != null && Loop.Weight > 0f)
             {
                 loop.Curve.Evaluate(Loop.Clock, loop.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
                 hipsPosition *= frame.Rig.BodyScale;

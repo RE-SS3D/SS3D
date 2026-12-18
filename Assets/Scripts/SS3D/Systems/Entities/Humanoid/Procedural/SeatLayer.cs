@@ -5,20 +5,18 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Procedural
 {
     /// <summary>
-    /// Sitting (catalog U23). <see cref="Pose"/> sits the walking body down, under everything that is aimed, thrown, swung or
-    /// looked at, so those play seated as they do standing and solve from the seated shoulders. A seat with an authored pose
-    /// (<see cref="SeatPoseLibrary"/>, the viewer's Objects tab) puts every bone it names in that pose, the hips placed from
-    /// the seat's spot; the arms and torso that a combat stance, an action or a throw holds keep what the body posed. A seat
-    /// without one sits procedurally: the hips go to the seat (<see cref="ProceduralBodyState.SeatHips"/>), tipped back a
-    /// little, the legs bend so the feet rest on the floor in front of it, and free hands rest on the thighs; everything
-    /// above the hips keeps what the body posed. Seated, the body flops with the seat's motion (<see cref="SeatFlop"/>).
+    /// Sitting (catalog U23), laid over the posed body. A seat with an authored pose (<see cref="SeatPoseLibrary"/>, the
+    /// viewer's Objects tab) puts every bone it names in that pose, the hips placed from the seat's spot; aiming or in a
+    /// combat stance, the upper body keeps what the body posed. A seat without one sits procedurally: the hips go to the seat
+    /// (<see cref="ProceduralBodyState.SeatHips"/>), tipped back a little, the legs bend so the feet rest on the floor in
+    /// front of it, and free hands rest on the thighs; everything above the hips keeps what the body posed (the aim, a held
+    /// item, the look). Seated, the body flops with the seat's motion (<see cref="SeatFlop"/>).
     /// <para>
     /// Sitting down and getting up are never snapped (owner, 2026-12-15). The server moves the root at once, so whenever the
     /// body takes or leaves a seat, or its root jumps while it does, this layer starts from the pose the body showed last
     /// frame and eases into the new one over the sit-down's or get-up's time (<see cref="SeatRules"/>), the torso leaning
-    /// forward over the knees on the way, as a body does to sit or stand (<see cref="Carry"/>, last, over the whole pose).
-    /// Restarting from what was shown keeps it continuous whichever arrives first on this peer: the seat's change or the
-    /// root's.
+    /// forward over the knees on the way, as a body does to sit or stand. Restarting from what was shown keeps it continuous
+    /// whichever arrives first on this peer: the seat's change or the root's.
     /// </para>
     /// </summary>
     internal sealed class SeatLayer
@@ -58,8 +56,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The body is easing between poses: it poses every frame meanwhile.</summary>
         public bool Moving => _carry > 0f;
 
-        /// <summary>Sits the body in its seat, before what is aimed, thrown and swung is laid on it.</summary>
-        public void Pose(ProceduralFrame frame, ActionPlayer actions, float combatBlend, float dt)
+        public void Apply(ProceduralFrame frame, float dt)
         {
             ProceduralRig rig = frame.Rig;
             Ensure(rig);
@@ -78,6 +75,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _carry = 0f;
                 _transitionLeft = 0f;
                 _flop.Reset();
+                Remember(rig);
                 return;
             }
 
@@ -93,45 +91,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _wasSeated = seated;
             if (seated)
             {
-                PoseSeated(frame, Held(actions, combatBlend));
+                PoseSeated(frame);
                 _flop.Apply(frame, dt, jumped, 1f - _carry);
             }
             else
             {
                 _flop.Reset();
             }
-        }
 
-        /// <summary>Eases into or out of the seat over the whole finished pose, and remembers what the body shows.</summary>
-        public void Carry(ProceduralFrame frame, float dt)
-        {
-            ProceduralRig rig = frame.Rig;
-            Ensure(rig);
             if (_carry > 0f)
             {
                 float eased = Mathf.SmoothStep(0f, 1f, _carry);
                 CarryFrom(rig, eased);
-                LeanOverKnees(frame, _wasSeated ? frame.State.SeatFacing : frame.Root.rotation, Mathf.Sin(Mathf.PI * (1f - _carry)));
+                LeanOverKnees(frame, seated ? state.SeatFacing : root.rotation, Mathf.Sin(Mathf.PI * (1f - _carry)));
                 _carry = Mathf.Max(0f, _carry - (dt / _carrySeconds));
                 _transitionLeft = Mathf.Max(0f, _transitionLeft - dt);
             }
 
             Remember(rig);
-        }
-
-        /// <summary>
-        /// How much of the torso and each arm is not the seat's: what a combat stance aims, or an action or throw holds. A floor
-        /// bend, a kneel and wall work are not played seated, so they hold nothing.
-        /// </summary>
-        private static (float Torso, float Left, float Right) Held(ActionPlayer actions, float combatBlend)
-        {
-            if (actions.Current != null && actions.Current.WholeBody)
-            {
-                return (combatBlend, combatBlend, combatBlend);
-            }
-
-            return (Mathf.Max(combatBlend, actions.Ownership), Mathf.Max(combatBlend, actions.LeftArmOwnership),
-                Mathf.Max(combatBlend, actions.RightArmOwnership));
         }
 
         private void Ensure(ProceduralRig rig)
@@ -183,11 +160,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>Hips on the seat, the legs bent to the floor in front of it, the hands on the thighs when they are free.</summary>
-        private void PoseSeated(ProceduralFrame frame, (float Torso, float Left, float Right) held)
+        private void PoseSeated(ProceduralFrame frame)
         {
             if (frame.State.SeatPose != null)
             {
-                PoseAuthored(frame, frame.State.SeatPose, held);
+                PoseAuthored(frame, frame.State.SeatPose);
                 return;
             }
 
@@ -212,17 +189,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
             if (frame.Combat.Mode == HumanoidCombatMode.Peaceful)
             {
-                RestHand(frame, rig.ArmLeft, rig.LegLeft, facing, -1f, 1f - held.Left);
-                RestHand(frame, rig.ArmRight, rig.LegRight, facing, 1f, 1f - held.Right);
+                RestHand(frame, rig.ArmLeft, rig.LegLeft, facing, -1f, settings);
+                RestHand(frame, rig.ArmRight, rig.LegRight, facing, 1f, settings);
             }
         }
 
         /// <summary>
-        /// The seat's authored pose: every bone it names, and the hips from the seat's spot. The torso and arms keep what the
-        /// body posed as far as they are <paramref name="held"/>, the torso facing as it does standing, however the seat turns
-        /// the hips.
+        /// The seat's authored pose: every bone it names, and the hips from the seat's spot. In a combat stance the spine, chest
+        /// and arms keep what the body posed, so the aim and the gun hold still work seated.
         /// </summary>
-        private void PoseAuthored(ProceduralFrame frame, HumanoidKeyPose pose, (float Torso, float Left, float Right) held)
+        private void PoseAuthored(ProceduralFrame frame, HumanoidKeyPose pose)
         {
             ProceduralRig rig = frame.Rig;
             if (!_poseBones.TryGetValue(pose, out Transform[] bones))
@@ -236,26 +212,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _poseBones[pose] = bones;
             }
 
-            Quaternion spine = Quaternion.Inverse(frame.Root.rotation) * rig.Spine.rotation;
-            Transform leftArm = rig.ShoulderLeft != null ? rig.ShoulderLeft : rig.ArmLeft.Upper;
-            Transform rightArm = rig.ShoulderRight != null ? rig.ShoulderRight : rig.ArmRight.Upper;
+            bool keepsUpperBody = frame.Combat.Mode != HumanoidCombatMode.Peaceful;
             for (int i = 0; i < bones.Length; i++)
             {
                 Transform bone = bones[i];
-                if (bone == null || bone == rig.Hips)
+                if (bone != null && bone != rig.Hips && !(keepsUpperBody && _upperBody.Contains(bone)))
                 {
-                    continue;
+                    bone.localRotation = pose.GetLocalRotation(i);
                 }
-
-                float keep = !_upperBody.Contains(bone) ? 0f
-                    : bone.IsChildOf(leftArm) ? held.Left
-                    : bone.IsChildOf(rightArm) ? held.Right : held.Torso;
-                bone.localRotation = Quaternion.Slerp(pose.GetLocalRotation(i), bone.localRotation, keep);
             }
 
             Quaternion facing = frame.State.SeatFacing;
             rig.Hips.SetPositionAndRotation(frame.State.SeatSpot + (facing * (pose.HipsPosition * rig.BodyScale)), facing * pose.HipsRotation);
-            rig.Spine.rotation = Quaternion.Slerp(rig.Spine.rotation, frame.Root.rotation * spine, held.Torso);
         }
 
         private static void PlaceFoot(TwoBoneChain leg, Vector3 floor, Quaternion facing, float side, float ankleHeight,
@@ -267,25 +235,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         private static void RestHand(ProceduralFrame frame, TwoBoneChain arm, TwoBoneChain leg, Quaternion facing, float side,
-            float weight)
+            ProceduralBodySettings settings)
         {
-            if (weight <= 0f)
-            {
-                return;
-            }
-
-            ProceduralBodySettings settings = frame.Body;
             Vector3 onThigh = Vector3.Lerp(leg.Upper.position, leg.Lower.position, settings.SeatHandAlongThigh)
                 + (Vector3.up * settings.SeatHandAboveThigh) + (facing * Vector3.right * (side * settings.SeatHandOut));
-            Quaternion upper = arm.Upper.localRotation;
-            Quaternion lower = arm.Lower.localRotation;
-            Quaternion end = arm.End.localRotation;
             Quaternion hand = arm.End.rotation;
             arm.Solve(onThigh, frame.ElbowPole(side));
             arm.End.rotation = hand;
-            arm.Upper.localRotation = Quaternion.Slerp(upper, arm.Upper.localRotation, weight);
-            arm.Lower.localRotation = Quaternion.Slerp(lower, arm.Lower.localRotation, weight);
-            arm.End.localRotation = Quaternion.Slerp(end, arm.End.localRotation, weight);
         }
 
         /// <summary>Leans the torso forward over the knees, as a body does to sit down or stand up: <paramref name="share"/> of the way.</summary>

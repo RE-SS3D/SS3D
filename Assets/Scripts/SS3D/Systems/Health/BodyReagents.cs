@@ -102,13 +102,6 @@ namespace SS3D.Systems.Health
             return Receive(StomachSite, reagent, Mathf.Min(volumeMl, room), from);
         }
 
-        /// <summary>Server: swallows up to <paramref name="volumeMl"/> of <paramref name="from"/>'s mix, no more than the stomach has room for: it arrives at body heat, the difference to metabolism.</summary>
-        public void ServerDrink(SubstanceContainer from, float volumeMl)
-        {
-            float room = BodyChemistry.StomachCapacityMl - MixtureOperations.TotalVolumeMl(_stomach);
-            from.TransferVolume(StomachSite, Mathf.Min(volumeMl, room), BodyKelvin, MatterAccount.Metabolism);
-        }
-
         /// <summary>
         /// Server: injects <paramref name="volumeMl"/> of a reagent from <paramref name="from"/> into the blood. Blood itself
         /// refills the blood volume, as a transfusion does. Returns the mL the blood took.

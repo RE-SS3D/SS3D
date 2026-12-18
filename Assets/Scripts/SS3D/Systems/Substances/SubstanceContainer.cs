@@ -34,10 +34,6 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private bool _poursByHand = true;
 
-        [Tooltip("A can: it starts sealed (locked), so nothing goes in or out and none of it spills until it is opened.")]
-        [SerializeField]
-        private bool _startsSealed;
-
         [Tooltip("Open to the air: at its boiling point what it holds boils off while it is loose or in a hand. A soda can and a "
                  + "fuel tank are sealed; sealed keeps the matter in, not the heat (2026-12_matter-model.md Decision 71).")]
         [SerializeField]
@@ -159,12 +155,6 @@ namespace SS3D.Systems.Substances
                     }
                 }
 
-                // After the filling, which a sealed container refuses.
-                if (_startsSealed)
-                {
-                    _locked.Value = true;
-                }
-
                 _initialised.Value = true;
             }
 
@@ -264,20 +254,6 @@ namespace SS3D.Systems.Substances
             MoveShare(ledger, other.Site, transfer / CurrentVolumeMl);
         }
 
-        /// <summary>
-        /// Server: <paramref name="volumeMl"/> of its mix, in its shares, into <paramref name="to"/> through the ledger (a drink
-        /// into a stomach). It arrives at <paramref name="kelvin"/>; the difference in heat goes to <paramref name="remainder"/>.
-        /// </summary>
-        [Server]
-        public void TransferVolume(MatterSite to, float volumeMl, float kelvin, MatterAccount remainder)
-        {
-            MatterLedger ledger = Ledger;
-            if (ledger != null && LedgerSlot >= 0 && !to.IsNone && CanTransfer && !IsEmpty && volumeMl > 0f)
-            {
-                MoveShare(ledger, to, Mathf.Clamp01(volumeMl / CurrentVolumeMl), kelvin, remainder);
-            }
-        }
-
         /// <summary>Server: <paramref name="volumeMl"/> of its mix, in its shares, out to <paramref name="to"/> through the ledger (a spill into space).</summary>
         [Server]
         public void RemoveVolume(MatterAccount to, float volumeMl)
@@ -301,8 +277,7 @@ namespace SS3D.Systems.Substances
         }
 
         // Moves a share of every reagent it holds to a site, each through the ledger.
-        private void MoveShare(MatterLedger ledger, MatterSite to, float share, float kelvin = 0f,
-            MatterAccount remainder = MatterAccount.Structure)
+        private void MoveShare(MatterLedger ledger, MatterSite to, float share)
         {
             ReagentRegistry registry = Registry;
             SyncWorkingFromNetworked();
@@ -313,8 +288,7 @@ namespace SS3D.Systems.Substances
                 ReagentDefinition definition = registry?.Get(_moving[i].Reagent);
                 if (definition != null)
                 {
-                    ledger.TransferNow(Site, to, _moving[i].Reagent, definition.VolumeMlToMoles(_moving[i].VolumeMl * share),
-                        kelvin, remainder);
+                    ledger.TransferNow(Site, to, _moving[i].Reagent, definition.VolumeMlToMoles(_moving[i].VolumeMl * share));
                 }
             }
 

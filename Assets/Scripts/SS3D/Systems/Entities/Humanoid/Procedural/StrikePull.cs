@@ -153,11 +153,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             Vector3 goal = goalTip - (turn * tipOffWrist);
             float armReach = arm.Length * ReachSolver.ReachArmExtension;
             BowToward(frame, arm, goal, armReach, body.MaxPunchLean);
-            if (!frame.State.Seated)
-            {
-                ReachSolver.CrouchToward(frame, arm, goal, armReach, body.MaxPunchCrouch);
-            }
-
+            ReachSolver.CrouchToward(frame, arm, goal, armReach, body.MaxPunchCrouch);
 
             Quaternion wrist = hand.localRotation;
             // Shifted from the pose the swing left: solving it afresh lays the upper arm on a pole and rolls it over.
