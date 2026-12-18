@@ -219,10 +219,9 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            // Held, it comes to life at the actor's feet, not in mid-air at their hand.
-            Vector3 position = current.Container != null && actorHand != null
-                ? actorHand.GetComponentInParent<HumanInventory>().transform.position
-                : current.transform.position;
+            // Held, it comes to life at the actor's feet, not in mid-air at their hand. Hands with no inventory: where it is.
+            HumanInventory body = actorHand != null ? actorHand.GetComponentInParent<HumanInventory>() : null;
+            Vector3 position = current.Container != null && body != null ? body.transform.position : current.transform.position;
             if (!AssemblySpawns.TrySpawn(thing, position, current.transform.eulerAngles.y))
             {
                 return false;

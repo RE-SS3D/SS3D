@@ -13,7 +13,7 @@ Simple robots the server runs ([bots.md](../../design/bots.md)). The first is th
 
 A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
-- `BotMind` (server) answers `BotBrain` (plain C#: look, go, get onto the middle of the tile, clean, patrol, ignore what it can't reach, shared `BotClaims`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
+- `BotMind` (server) answers `BotBrain` (plain C#: look, go, get onto the middle of the tile, clean, patrol, ignore what it can't reach, `BotClaims` shared through `NpcSubSystem.Shared`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
 - Patrol: `PatrolBeacons.Collect` gathers the map's beacon markers and any `IPatrolBeacon` in `SceneRegistry`; `BotPatrolRoute` picks the next one. With none, the bot strolls.
 - The map editor's **Patrol** view (`Bots/SystemsView/`): each beacon's walk, found by the same pathfinder as the bots', and the route's problems ([map-editor-systems-views](map-editor-systems-views.md)). Placing and ordering beacons: [map-editor-creative-hooks](map-editor-creative-hooks.md).
 - Sounds: none while cleaning; sparks when damaged and destroyed.
@@ -46,13 +46,14 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 ## Pitfalls
 
+- A bot parked in a doorway doesn't reopen a door a player closed on it → `AirLockPassers.Hold` holds whoever was there, like a person, until it steps away; a newcomer still opens it.
 - A bot waits forever at a shut door → the airlock only scans around players → register the body as an `IAirLockPasser` as well as giving the mind `OpensDoor`; either alone does nothing.
 - The brush doesn't spin → every clip keys the brush bone, so the Animator writes it each frame → turn it in `LateUpdate`, from its rest rotation.
 - The arm hangs in the air → the source blend's rest pose holds it up; its saved pose has the brush on the floor → `export_cleanbot.py` keeps the saved pose and lays the actions' movement over it.
 
 ## Tests
 
-EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route and the Patrol view's plan) and `AssemblyGraphTests`. No scenario or multiplayer check yet.
+EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route, who works the locked controls and the Patrol view's plan), `AssemblyGraphTests` and `SpawnPointAuthoringTests` (a beacon's save). PlayMode `CleanbotBuildScenarios` builds one from parts at hand, and `FirststationPatrolScenarios` / `ClassicMinistationPatrolScenarios` walk each shipped map's beacon loop. `mppm:cleanbot` (`Testing/ui/validate.sh --steps mppm:cleanbot`, steps in `Systems/Testing/CleanbotAutomation.cs`): a remote client watches a bot mop blood, read as off and locked, and vanish when destroyed, and a rejoin finds it still off and locked with Firststation's beacons and gas markers.
 
 ## Depends on / Used by
 

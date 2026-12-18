@@ -3,6 +3,8 @@ using NUnit.Framework;
 using SS3D.Systems.Bots;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items.Generic;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Navigation;
 using SS3D.Systems.Substances;
@@ -29,6 +31,23 @@ namespace EditorTests.Bots
         };
 
         private readonly List<GameObject> _objects = new();
+
+        /// <summary>A body with an ID slot, holding a card for <paramref name="record"/>; null, an empty slot.</summary>
+        private HumanInventory Carrying(CrewRecord record)
+        {
+            AttachedContainer slot = IdAccessTestFixtures.CreateContainer(ContainerType.Identification);
+            _objects.Add(slot.gameObject);
+            if (record != null)
+            {
+                IDCard card = IdAccessTestFixtures.CreateBoundCard(record);
+                slot.AddItem(card);
+                _objects.Add(card.gameObject);
+            }
+
+            HumanInventory inventory = IdAccessTestFixtures.CreateInventory(new[] { slot });
+            _objects.Add(inventory.gameObject);
+            return inventory;
+        }
 
         [TearDown]
         public void Cleanup()
@@ -66,6 +85,30 @@ namespace EditorTests.Bots
             Assert.IsTrue(new AccessMask(AccessLevel.Service).HasAny(BotAccess.Controls));
             Assert.IsTrue(new AccessMask(AccessLevel.Science).HasAny(BotAccess.Controls));
             Assert.IsFalse(new AccessMask(AccessLevel.Security).HasAny(BotAccess.Controls));
+        }
+
+        [Test]
+        public void LockedControls_TakeAServiceOrScienceCard_NotAnAssistantsOrNone()
+        {
+            IdAccessSubSystem ids = IdAccessTestFixtures.CreateRegisteredIdAccess(out GameObject idsObject);
+            try
+            {
+                Assert.IsFalse(BotAccess.WorksControls(null), "no inventory");
+                Assert.IsFalse(BotAccess.WorksControls(Carrying(null)), "no card");
+                Assert.IsFalse(BotAccess.WorksControls(Carrying(IdAccessTestFixtures.CreateCivilianRecord(ids))), "an assistant");
+
+                CrewRecord janitor = IdAccessTestFixtures.CreateCivilianRecord(ids, "Janitor");
+                janitor.Access = AccessMask.FromLevels(AccessLevel.Service);
+                Assert.IsTrue(BotAccess.WorksControls(Carrying(janitor)), "a Service card");
+
+                CrewRecord scientist = IdAccessTestFixtures.CreateCivilianRecord(ids, "Scientist");
+                scientist.Access = AccessMask.FromLevels(AccessLevel.Science);
+                Assert.IsTrue(BotAccess.WorksControls(Carrying(scientist)), "a Science card");
+            }
+            finally
+            {
+                IdAccessTestFixtures.DestroyRegistered(ids, idsObject);
+            }
         }
 
         [Test]

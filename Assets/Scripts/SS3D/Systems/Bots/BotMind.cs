@@ -35,8 +35,6 @@ namespace SS3D.Systems.Bots
         /// <summary>This close to a tile's middle (m) counts as on it.</summary>
         private const float CentredDistance = 0.1f;
 
-        private static readonly BotClaims Claims = new();
-
         [SerializeField]
         private ObjectAssetReference _bucket;
 
@@ -79,7 +77,7 @@ namespace SS3D.Systems.Bots
         public void ServerStart(NpcActor actor)
         {
             _actor = actor;
-            _brain = new BotBrain(Claims, actor.ObjectId);
+            _brain = new BotBrain(SubSystems.Get<NpcSubSystem>().Shared<BotClaims>(), actor.ObjectId);
         }
 
         public NpcIntent ServerThink(in NpcSenses senses, NpcNavigator navigator)

@@ -121,7 +121,7 @@ namespace SS3D.Systems.Bots
                 return false;
             }
 
-            if (IsLocked && !ServerHasAccess(inventory))
+            if (IsLocked && !BotAccess.WorksControls(inventory))
             {
                 if (inventory != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
@@ -172,9 +172,5 @@ namespace SS3D.Systems.Bots
                 _cleaning.Value = cleaning;
             }
         }
-
-        private static bool ServerHasAccess(HumanInventory inventory) =>
-            inventory != null && SubSystems.TryGet(out IdAccessSubSystem idAccess)
-            && idAccess.CheckAccess(inventory, BotAccess.Controls, null, needsAll: false).Passed;
     }
 }

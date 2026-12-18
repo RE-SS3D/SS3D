@@ -9,20 +9,35 @@ namespace SS3D.Systems.Furniture
 {
     /// <summary>
     /// The <see cref="IAirLockPasser"/>s in one airlock's volume, kept apart from the people in it, and the rule for whether a
-    /// door would open for one: bolted, welded, unpowered, firelocked, electrified and external doors don't.
+    /// door would open for one: bolted, welded, unpowered, firelocked, electrified and external doors don't. Like a person, a
+    /// passer in the doorway when the door is closed on it is held: it doesn't reopen the door until it steps away.
     /// </summary>
     internal sealed class AirLockPassers
     {
         private const float SampleHeight = 0.5f;
 
         private readonly HashSet<IAirLockPasser> _here = new();
+        private readonly HashSet<IAirLockPasser> _held = new();
 
         public int Count => _here.Count;
 
-        public void Clear() => _here.Clear();
+        /// <summary>A passer is here that the door wasn't closed on.</summary>
+        public bool HasNewcomer => !_held.IsSupersetOf(_here);
 
-        /// <summary>Server: looks again. True while a passer the door opens for is within <paramref name="reach"/> of it.</summary>
-        public bool Scan(Collider volume, float reach, bool live, AirLockAccessGate gate)
+        public void Clear()
+        {
+            _here.Clear();
+            _held.Clear();
+        }
+
+        /// <summary>Server: the door closes on whoever is here; they don't reopen it until they leave.</summary>
+        public void Hold() => _held.UnionWith(_here);
+
+        /// <summary>
+        /// Server: looks again. True while a passer the door opens for is within <paramref name="reach"/> of it. While the door is
+        /// <paramref name="open"/> nobody is held, as the door's held people are let go when it opens.
+        /// </summary>
+        public bool Scan(Collider volume, float reach, bool live, AirLockAccessGate gate, bool open)
         {
             _here.Clear();
             IReadOnlyList<IAirLockPasser> passers = SceneRegistry<IAirLockPasser>.All;
@@ -40,6 +55,15 @@ namespace SS3D.Systems.Furniture
                 {
                     _here.Add(passer);
                 }
+            }
+
+            if (open)
+            {
+                _held.Clear();
+            }
+            else
+            {
+                _held.IntersectWith(_here);
             }
 
             return _here.Count > 0;

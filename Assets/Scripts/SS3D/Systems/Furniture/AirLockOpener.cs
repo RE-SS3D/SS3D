@@ -417,6 +417,7 @@ namespace SS3D.Systems.Furniture
             CancelCloseTimer();
             _closeHeldOccupants.Clear();
             _closeHeldOccupants.UnionWith(_authorizedOccupants);
+            _passers.Hold();
             if (closer != null)
             {
                 _closeHeldOccupants.Add(closer);
@@ -614,7 +615,7 @@ namespace SS3D.Systems.Furniture
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(_notInProximity);
 
-            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate) && _authorizedOccupants.Count == 0;
+            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value) && _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
                 // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).
@@ -623,9 +624,9 @@ namespace SS3D.Systems.Furniture
                     CancelCloseTimer();
                 }
 
-                // A click Close holds for whoever was in the doorway then; a newcomer still opens it,
+                // A click Close holds for whoever was in the doorway then, bots too; a newcomer still opens it,
                 // or keeps it open if the close is still waiting for the doorway to clear.
-                if (_passers.Count > 0 || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
+                if (_passers.HasNewcomer || !_closeHeldOccupants.IsSupersetOf(_authorizedOccupants))
                 {
                     if (!_isOpen.Value)
                     {
@@ -666,6 +667,7 @@ namespace SS3D.Systems.Furniture
                 // With safeties off it can close on people at the door: like a click Close, they don't reopen it until
                 // they step away, or a crusher door would cycle on whoever stands there.
                 _closeHeldOccupants.UnionWith(_authorizedOccupants);
+                _passers.Hold();
                 SetOpen(false);
             }
         }

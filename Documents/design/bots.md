@@ -48,6 +48,8 @@ Built by hand ([crafting.md](crafting.md) §2a) from three parts at once. /tg/ b
 
 The 4 s is SS14's two 2 s steps added up (`Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbot.yml`). The verb shows only when the bucket is empty and both parts are to hand; the parts count whether you hold them, carry them (a pocket, a worn backpack, a bag inside it) or they lie within reach, but not in a locker or crate, or in someone else's hands. A bucket with anything in it is refused: empty it first. /tg/ keeps the filled bucket inside the bot; SS3D won't destroy what's in it. The bucket, sensor and arm are used up, and the new Cleanbot stands where the bucket lay, or at your feet if you held it, **on and locked**, even if you can't unlock it, and **patrolling**.
 
+**Why a builder can be locked out.** /tg/ does the same. The finished bot is made with `new()` (`code/modules/mob/living/simple_animal/bot/construction.dm`, cleanbot assembly), which keeps the default `bot_access_flags = BOT_COVER_LOCKED` (`_bots.dm`). While it is locked, `allowed()` checks the bot's `req_one_access` (janitor or robotics), and `ui_act` refuses every control, power and patrol included, to anyone else. An assistant who builds one in /tg/ can't switch it off either; they need a Janitor, a roboticist or a silicon. In /tg/ a roboticist usually builds bots, so this rarely comes up there. Here an assistant or a Cargo tech with the crate's parts is more likely to build one. We keep /tg/'s rule anyway: an unlocked bot would be open to anyone who walks past.
+
 **Parts.** Cargo sells **Cleanbot parts**: four proximity sensors and two robot arms for 600 credits, in a crate locked to Science (its orderer can open it too). /tg/'s robotics pack sells sensors and cleanbot assemblies (`code/modules/cargo/packs/science.dm`); ours ships arms because SS3D has nothing that prints them. Buckets are already on the station.
 
 **Mappers** place the Cleanbot in the map editor ([creative-mode.md](creative-mode.md) §2), where it is one entry, and the **patrol beacons**
@@ -55,7 +57,7 @@ The 4 s is SS14's two 2 s steps added up (`Resources/Prototypes/Recipes/Crafting
 ## 5. Worked examples
 
 - **A fight in the hallway.** The Cleanbot walking its beacons past the bar rolls round the corner, sees the blood, and mops it a tile at a time without leaving the floor wet. Security, who wanted to follow that trail, unlocks it with a Science card or breaks it.
-- **Building one.** A crew member orders Cleanbot parts, gets the crate out, picks up an empty bucket with the sensor and the arm beside it, right-clicks the bucket and chooses **Build Cleanbot**. It starts at once, locked and on patrol: without the access to unlock it, they can't switch it off.
+- **Building one.** A crew member orders Cleanbot parts, gets the crate out, picks up an empty bucket with the sensor and the arm beside it, right-clicks the bucket and chooses **Build Cleanbot**. It starts at once, locked and on patrol: without the access to unlock it, they can't switch it off, as in /tg/ (§4). A Janitor or a scientist swipes it open for them.
 - **A flooded toilet.** Someone bleeds into it. The Cleanbot sees blood under a span of standing water and leaves the tile alone. That's a job for a drain or a Janitor.
 
 ## 6. Integration notes

@@ -2,7 +2,6 @@ using FishNet.Object;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
 using System.Linq;
-using System.Linq;
 
 namespace SS3D.Systems.Tile
 {
@@ -15,30 +14,37 @@ namespace SS3D.Systems.Tile
         public override void OnStartServer()
         {
             base.OnStartServer();
-            _gasMarkers.Changed += SyncMarkersToClients;
-            _spawnPoints.Changed += SyncMarkersToClients;
-            SyncMarkersToClients();
+            _gasMarkers.Changed += SyncGasMarkersToClients;
+            _spawnPoints.Changed += SyncBeaconsToClients;
+            SyncGasMarkersToClients();
+            SyncBeaconsToClients();
         }
 
         public override void OnStopServer()
         {
             base.OnStopServer();
-            _gasMarkers.Changed -= SyncMarkersToClients;
-            _spawnPoints.Changed -= SyncMarkersToClients;
+            _gasMarkers.Changed -= SyncGasMarkersToClients;
+            _spawnPoints.Changed -= SyncBeaconsToClients;
         }
 
-        // Of the spawn markers only patrol beacons go out, for a remote editor: the rest would give antagonists away.
-        private void SyncMarkersToClients() =>
-            RpcSyncMarkers(_gasMarkers.Records.ToArray(), _spawnPoints.Records.Where(PatrolBeaconRoute.IsBeacon).ToArray());
+        private void SyncGasMarkersToClients() => RpcSyncGasMarkers(_gasMarkers.Records.ToArray());
+
+        // Of the spawn markers only patrol beacons go out, for a remote editor: the rest would give antagonists away. Apart
+        // from the gas markers, so a spawn-marker edit doesn't resend those.
+        private void SyncBeaconsToClients() => RpcSyncBeacons(_spawnPoints.Records.Where(PatrolBeaconRoute.IsBeacon).ToArray());
 
         [ObserversRpc(BufferLast = true)]
-        private void RpcSyncMarkers(GasMarkerRecord[] gas, SpawnPointRecord[] beacons)
+        private void RpcSyncGasMarkers(GasMarkerRecord[] records)
         {
-            if (IsServerInitialized)
-                return;
+            if (!IsServerInitialized)
+                _gasMarkers.ReplaceAll(records);
+        }
 
-            _gasMarkers.ReplaceAll(gas);
-            _spawnPoints.ReplaceAll(beacons);
+        [ObserversRpc(BufferLast = true)]
+        private void RpcSyncBeacons(SpawnPointRecord[] beacons)
+        {
+            if (!IsServerInitialized)
+                _spawnPoints.ReplaceAll(beacons);
         }
     }
 }
