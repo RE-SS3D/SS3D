@@ -109,6 +109,7 @@ namespace SS3D.UI.MainHud
         private MachineInterfaceSubSystem _machineUi;
         private bool _mapEditorOpen;
         private MapEditorSubSystem _mapEditor;
+        private readonly HudNotices _notices = new();
         private StoragePanelHost _boundPanelHost;
 
         /// <summary>Every HUD well with the item it shows, for open buttons and right-click menus.</summary>
@@ -217,6 +218,7 @@ namespace SS3D.UI.MainHud
             EnsureMachineUiSubscription();
             EnsureMenuSubscription();
             EnsureMapEditorSubscription();
+            _notices.Follow(_view);
             TryBindExistingLocalPlayer();
         }
 
@@ -226,6 +228,7 @@ namespace SS3D.UI.MainHud
             UnsubscribeMachineUi();
             UnsubscribeMenu();
             UnsubscribeMapEditor();
+            _notices.Unfollow();
             UnbindLocalPlayer();
             _view?.Detach();
             InputInterface.UnregisterDocument(_document);
@@ -237,6 +240,7 @@ namespace SS3D.UI.MainHud
             EnsureMachineUiSubscription();
             EnsureMenuSubscription();
             EnsureMapEditorSubscription();
+            _notices.Follow(_view);
 
             // Late-joining clients can miss one-shot spawn events (SyncList Complete is ignored in
             // EntitySubSystem; mind may sync before Mind.player is linked). Keep trying until bound.
@@ -793,7 +797,7 @@ namespace SS3D.UI.MainHud
             _mapEditor = mapEditor;
             _mapEditor.EditorOpened += HandleMapEditorOpened;
             _mapEditor.EditorClosed += HandleMapEditorClosed;
-            _mapEditor.OpenDenied += HandleMapEditorOpenDenied;
+            _mapEditor.OpenDenied += _notices.Show;
             _mapEditorOpen = _mapEditor.IsActive;
             ApplyVisibility();
         }
@@ -807,7 +811,7 @@ namespace SS3D.UI.MainHud
 
             _mapEditor.EditorOpened -= HandleMapEditorOpened;
             _mapEditor.EditorClosed -= HandleMapEditorClosed;
-            _mapEditor.OpenDenied -= HandleMapEditorOpenDenied;
+            _mapEditor.OpenDenied -= _notices.Show;
             _mapEditor = null;
         }
 
@@ -821,11 +825,6 @@ namespace SS3D.UI.MainHud
         {
             _mapEditorOpen = false;
             ApplyVisibility();
-        }
-
-        private void HandleMapEditorOpenDenied(string message)
-        {
-            _view?.ShowNotice(message);
         }
 
         /// <summary>

@@ -416,7 +416,7 @@ namespace SS3D.Systems.Combat
 
             Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
             float thrownWeight = ThrowRules.ThrownWeight(item);
-            hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)));
+            hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
 
             if (item.TryGetComponent(out Rigidbody body))

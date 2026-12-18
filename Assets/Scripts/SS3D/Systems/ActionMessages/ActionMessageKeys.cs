@@ -60,7 +60,6 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalEject = "action.disposal_eject";
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
         public const string DisposalWrapped = "action.disposal_wrapped";
-        public const string DisposalTagged = "action.disposal_tagged";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
@@ -69,8 +68,34 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPut = "action.disposal_put";
         public const string DisposalShoved = "action.disposal_shoved";
         public const string DisposalWontFit = "action.disposal_wont_fit";
-        public const string DisposalLocked = "action.disposal_locked";
+        public const string DisposalFrontOnly = "action.disposal_front_only";
+        public const string DisposalPanelShut = "action.disposal_panel_shut";
+        public const string DisposalBusy = "action.disposal_busy";
+        public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string DisposalStuck = "action.disposal_stuck";
+        public const string DisposalFilterAdded = "action.disposal_filter_added";
+        public const string DisposalFilterRemoved = "action.disposal_filter_removed";
+        public const string DisposalAttached = "action.disposal_attached";
+        public const string DisposalDetached = "action.disposal_detached";
+        public const string DisposalAttachFirst = "action.disposal_attach_first";
+        public const string DisposalRemovePlating = "action.disposal_remove_plating";
+        public const string DisposalNoPlating = "action.disposal_no_plating";
+        public const string DisposalNotOnWalls = "action.disposal_not_on_walls";
+        public const string DisposalPipeThere = "action.disposal_pipe_there";
+        public const string DisposalNeedsTrunk = "action.disposal_needs_trunk";
+        public const string DisposalMachineThere = "action.disposal_machine_there";
+        public const string DisposalMachineAbove = "action.disposal_machine_above";
+        public const string DisposalWelded = "action.disposal_welded";
+        public const string DisposalPanelOpened = "action.disposal_panel_opened";
+        public const string DisposalPanelClosed = "action.disposal_panel_closed";
+        public const string DisposalLanded = "action.disposal_landed";
+        public const string DisposalBounced = "action.disposal_bounced";
+        public const string DisposalTagShown = "action.disposal_tag_shown";
+        public const string TrashBagGathered = "action.trash_bag_gathered";
+        public const string TrashBagNoRoom = "action.trash_bag_no_room";
+        public const string TrashBagModeAll = "action.trash_bag_mode_all";
+        public const string TrashBagModeSame = "action.trash_bag_mode_same";
+        public const string TrashBagModeOne = "action.trash_bag_mode_one";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -125,7 +150,6 @@ namespace SS3D.Systems.ActionMessages
             { DisposalEject, "{0} ejects what is in the {1}." },
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
             { DisposalWrapped, "{0} wraps a {1}." },
-            { DisposalTagged, "{0} tags the {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
@@ -134,8 +158,34 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPut, "{0} puts {1} into the {2}!" },
             { DisposalShoved, "{0} shoves {1} into the {2}!" },
             { DisposalWontFit, "The {2} won't fit." },
-            { DisposalLocked, "Access denied." },
+            { DisposalFrontOnly, "The chute only takes things from the front." },
+            { DisposalPanelShut, "Unscrew its panel first." },
+            { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
+            { DisposalNotWelded, "It isn't welded in place yet." },
             { DisposalStuck, "You can't let go of the {2}." },
+            { DisposalFilterAdded, "Added \"{0}\" filter." },
+            { DisposalFilterRemoved, "Removed \"{0}\" filter." },
+            { DisposalAttached, "You attach the {0} to the underfloor." },
+            { DisposalDetached, "You detach the {0} from the underfloor." },
+            { DisposalAttachFirst, "You need to attach it to the plating first!" },
+            { DisposalRemovePlating, "You can only attach the {0} if the floor plating is removed!" },
+            { DisposalNoPlating, "There is no plating to attach the {0} to." },
+            { DisposalNotOnWalls, "You can't build machines on walls, only disposal pipes!" },
+            { DisposalPipeThere, "There is already a disposal pipe at that location!" },
+            { DisposalNeedsTrunk, "The {0} requires a trunk underneath it in order to work!" },
+            { DisposalMachineThere, "There is already a machine there!" },
+            { DisposalMachineAbove, "You need to deconstruct disposal machinery above this pipe!" },
+            { DisposalWelded, "The piece has been welded in place." },
+            { DisposalPanelOpened, "{0} removes the screws around the {1}'s power connection." },
+            { DisposalPanelClosed, "{0} attaches the screws around the {1}'s power connection." },
+            { DisposalLanded, "The {2} lands in the disposal unit." },
+            { DisposalBounced, "The {2} bounces off of the disposal unit's rim!" },
+            { DisposalTagShown, "*{0}*" },
+            { TrashBagGathered, "You pick it up into the {2}." },
+            { TrashBagNoRoom, "There's no room in the {2}." },
+            { TrashBagModeAll, "The {2} will now pick up everything." },
+            { TrashBagModeSame, "The {2} will now only pick up a single type." },
+            { TrashBagModeOne, "The {2} will now pick up one at a time." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

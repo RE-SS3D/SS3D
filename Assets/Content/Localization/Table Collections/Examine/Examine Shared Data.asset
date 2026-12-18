@@ -4775,32 +4775,8 @@ MonoBehaviour:
     m_Key: action.disposal_wont_fit
     m_Metadata:
       m_Items: []
-  - m_Id: 311001229922045965
-    m_Key: action.disposal_locked
-    m_Metadata:
-      m_Items: []
   - m_Id: 311001229922045966
     m_Key: action.disposal_stuck
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045967
-    m_Key: examine.disposal.ready
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045968
-    m_Key: examine.disposal.pressurizing
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045969
-    m_Key: examine.disposal.off
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045970
-    m_Key: examine.disposal.loaded
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311001229922045971
-    m_Key: examine.disposal.handle
     m_Metadata:
       m_Items: []
   - m_Id: 311053253258678272
@@ -4847,16 +4823,168 @@ MonoBehaviour:
     m_Key: action.disposal_wrapped
     m_Metadata:
       m_Items: []
-  - m_Id: 311056626842243073
-    m_Key: action.disposal_tagged
-    m_Metadata:
-      m_Items: []
   - m_Id: 311056626842243074
     m_Key: action.disposal_unwrapped
     m_Metadata:
       m_Items: []
   - m_Id: 311060490811248640
     m_Key: examine.disposal.tagger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726492934144
+    m_Key: furniture.delivery_chute.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726694260736
+    m_Key: furniture.delivery_chute.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837504
+    m_Key: action.disposal_filter_added
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837505
+    m_Key: action.disposal_filter_removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837506
+    m_Key: action.trash_bag_gathered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837507
+    m_Key: action.trash_bag_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837508
+    m_Key: action.trash_bag_mode_all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837509
+    m_Key: action.trash_bag_mode_same
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837510
+    m_Key: action.trash_bag_mode_one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837511
+    m_Key: examine.disposal.sorts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837512
+    m_Key: examine.disposal.sorts_nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837513
+    m_Key: examine.disposal.sorts_wrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902627209216
+    m_Key: items.tools.disposal_construct.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902656569344
+    m_Key: items.tools.disposal_construct.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217280
+    m_Key: furniture.disposal_pipe_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217281
+    m_Key: furniture.disposal_pipe_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403648
+    m_Key: action.disposal_attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403649
+    m_Key: action.disposal_detached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403650
+    m_Key: action.disposal_attach_first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403651
+    m_Key: action.disposal_remove_plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403652
+    m_Key: action.disposal_no_plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403653
+    m_Key: action.disposal_not_on_walls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403654
+    m_Key: action.disposal_pipe_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403655
+    m_Key: action.disposal_needs_trunk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403656
+    m_Key: action.disposal_machine_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403657
+    m_Key: action.disposal_machine_above
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403658
+    m_Key: action.disposal_welded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403659
+    m_Key: action.disposal_panel_opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403660
+    m_Key: action.disposal_panel_closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311082964030492672
+    m_Key: examine.disposal.throw_emagged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239183433728
+    m_Key: action.disposal_landed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622976
+    m_Key: action.disposal_bounced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622977
+    m_Key: action.disposal_tag_shown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622978
+    m_Key: examine.disposal.sorting_pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622979
+    m_Key: examine.disposal.wrap_sorting_pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669383831552
+    m_Key: action.disposal_front_only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541696
+    m_Key: action.disposal_panel_shut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541697
+    m_Key: action.disposal_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541698
+    m_Key: action.disposal_not_welded
     m_Metadata:
       m_Items: []
   - m_Id: 310969075591520256

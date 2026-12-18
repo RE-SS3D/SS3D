@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Interactions;
@@ -104,6 +105,8 @@ namespace SS3D.Tests
             MatterLedger ledger = SubSystems.Get<AtmosSubSystem>().LedgerSite.Ledger;
             double before = ledger.AccountJoules(MatterAccount.Disposal);
             unit.ServerSetPump(true, Body.NetworkObject);
+            // The pump needs the area's power, which this room has no say in.
+            unit.GetComponent<DisposalPowerConsumer>().PowerStatus = PowerStatus.Powered;
             unit.ServerAdvance(100f);
             Assert.IsTrue(unit.Full, "About ninety seconds of pumping");
             double taken = ledger.AccountJoules(MatterAccount.Disposal) - before;

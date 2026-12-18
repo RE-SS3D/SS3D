@@ -15,6 +15,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.Loaded);
             writer.WriteBoolean(snapshot.Flushing);
             writer.WriteUInt8Unpacked(snapshot.PressurePercent);
+            writer.WriteBoolean(snapshot.PanelOpen);
         }
 
         public static DisposalUnitInterfaceSnapshot ReadDisposalUnitInterfaceSnapshot(this Reader reader)
@@ -30,6 +31,7 @@ namespace SS3D.UI.MachineInterface
                 Loaded = reader.ReadBoolean(),
                 Flushing = reader.ReadBoolean(),
                 PressurePercent = reader.ReadUInt8Unpacked(),
+                PanelOpen = reader.ReadBoolean(),
             };
         }
     }

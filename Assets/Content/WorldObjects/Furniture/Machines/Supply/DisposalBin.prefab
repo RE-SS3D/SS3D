@@ -198,7 +198,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05bf3c848b84c3b4db8ad292b49badf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _accessGate: {fileID: 0}
   _maxSizeClass: 4
   _networkAnimator: {fileID: 8222057049007286470}
 --- !u!114 &8748962403380742660
@@ -353,6 +352,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1871071288925904272}
   _networkObjectCache: {fileID: 0}
   _contents: {fileID: 6274607224044588514}
+  _chute: 0
 --- !u!114 &7435985343883966835
 MonoBehaviour:
   m_ObjectHideFlags: 0

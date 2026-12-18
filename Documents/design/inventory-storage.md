@@ -24,10 +24,10 @@ One shared shape underneath every place that can hold items:
 - **Capacity** — a slot count, and a single max size-class the container accepts (§4). A satchel might be 6 slots, small-max; a supply crate might be 20 slots, bulky-max.
 - **Contents** — a list of item references. Identical stackable items collapse into one slot entry with a count (§5).
 - **Weight** — the sum of every contained item's own weight, including everything inside nested containers (§7). Always the true total. Weight never decides what fits (§4); its job is stamina (§10).
-- **Lock** — optional. When present, reuses the ID/access check (§8), same as a cargo crate or a disposal chute.
+- **Lock** — optional. When present, reuses the ID/access check (§8), same as a cargo crate.
 - **Where it lives** — a container is either worn in an equip slot, held in a hand, sitting as a freestanding world object, or nested inside another container. Same object, different context, no separate code path per case.
 
-Cargo's crate (`cargo.md` §5) and disposal's locked units (`disposal.md` §2) already independently built pieces of this — a crate is a Container with a lock and a printed-manifest examine string. Nothing about those docs needs to change functionally; they're just describable as instances of this one primitive now rather than parallel one-off objects.
+Cargo's crate (`cargo.md` §5) already built a piece of this — a crate is a Container with a lock and a printed-manifest examine string. Nothing about that doc needs to change functionally; it's just describable as an instance of this one primitive now rather than a parallel one-off object.
 
 ## 3. Equip slots
 
@@ -85,7 +85,7 @@ Full recursive nesting: a box can sit inside a backpack, and another box can sit
 
 ## 8. Locked storage
 
-Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates and disposal's secure chutes already established (`cargo.md` §5, `disposal.md` §2): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`, deferred).
+Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates already established (`cargo.md` §5): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`, deferred).
 
 ## 9. Picking up, dropping, and taking from others
 

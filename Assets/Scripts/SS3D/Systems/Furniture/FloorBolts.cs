@@ -28,6 +28,11 @@ namespace SS3D.Systems.Furniture
 
         [SerializeField] private bool _boltedByDefault = true;
 
+        [SerializeField, Tooltip("How long the wrench takes, for what /tg/ makes slower than furniture.")]
+        private float _wrenchSeconds = WrenchSeconds;
+
+        public float Seconds => _wrenchSeconds;
+
         // Off the prefab's default rather than the state itself, so it reads right before the network starts.
         private readonly SyncVar<bool> _changed = new();
 
@@ -131,7 +136,7 @@ namespace SS3D.Systems.Furniture
             public WrenchInteraction(FloorBolts bolts)
             {
                 _bolts = bolts;
-                Delay = WrenchSeconds;
+                Delay = bolts.Seconds;
                 CheckInterval = 0.1f;
             }
 

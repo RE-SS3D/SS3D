@@ -1,10 +1,19 @@
-﻿using FishNet.Object.Synchronizing;
+﻿using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
-using SS3D.Core.Behaviours;
+using SS3D.Data;
+using SS3D.Data.AssetDatabases;
+using SS3D.Data.Generated;
 using SS3D.Data.Persistence;
+using SS3D.Interactions;
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
 using System;
 using System.Collections.Generic;
@@ -16,12 +25,18 @@ namespace SS3D.Systems.Tile.Connections
     /// A piece of disposal pipe: its kind, which ways it is open, what a sorting piece takes aside, and its mesh.
     /// <para>
     /// Pipes join only where both are open to each other (/tg/). A junction's ends follow the way it faces. A segment
-    /// takes its two from what it is laid against and keeps them, so two lines can run side by side; under a unit or an
-    /// outlet, a segment joined on one side at most is the trunk, with that one end.
+    /// takes its two from what it is laid against and keeps them, so two lines can run side by side. A unit or outlet
+    /// stands on a trunk, one end toward the run and the other up into it; a map-placed segment under one, joined on one side
+    /// at most, turns into one.
     /// </para>
     /// </summary>
-    public class DisposalPipeAdjacencyConnector : NetworkActor, IAdjacencyConnector, ICustomAdjacencyRecompute, IEditableSetup
+    public class DisposalPipeAdjacencyConnector : InteractionTargetNetworkBehaviour, IAdjacencyConnector, ICustomAdjacencyRecompute,
+        IEditableSetup, IExamineContentProvider, IExamineDescriptionProvider,
+        IStructuralBreak
     {
+        /// <summary>/tg/ <c>use_tool(src, user, 30)</c> to slice a pipe.</summary>
+        private const float SliceSeconds = 3f;
+
         /// <summary>The bit of <see cref="Sorts"/> that takes wrapped parcels; the rest are destinations.</summary>
         private const long WrappedBit = 1L;
 
@@ -43,6 +58,9 @@ namespace SS3D.Systems.Tile.Connections
 
         private long _sorts;
 
+        /// <summary>Welded down in the round: it keeps the ends it was built with, and turns toward nothing (/tg/).</summary>
+        private bool _fixedShape;
+
         private readonly SyncVar<uint> _syncedAdjacencyPayload = new();
 
         private readonly SyncVar<long> _syncedSorts = new();
@@ -60,7 +78,7 @@ namespace SS3D.Systems.Tile.Connections
 
         public DisposalPipeKind Kind => _kind;
 
-        /// <summary>Under a unit or outlet, joined on one side at most.</summary>
+        /// <summary>A trunk, or a segment that turned into one under a unit or outlet.</summary>
         public bool VerticalConnection => _verticalConnection;
 
         /// <summary>A trunk's one end, else the way the piece was placed.</summary>
@@ -103,6 +121,142 @@ namespace SS3D.Systems.Tile.Connections
         public bool TakesAside(DisposalDestination destination, bool wrapped) =>
             SortsWrapped ? wrapped : (Sorts & DisposalDestinations.Bit(destination)) != 0;
 
+        /// <summary>A mail sorter takes its destinations from a tagger (/tg/ <c>sorting/mail</c>).</summary>
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            DisposalSliceInteraction slice = new(this, SliceSeconds, _ => true, ServerSlice, MaySlice);
+            return DisposalPipeRouting.IsSorting(_kind) && !SortsWrapped
+                ? new IInteraction[] { new FilterInteraction(this), slice }
+                : new IInteraction[] { slice };
+        }
+
+        /// <summary>
+        /// Whether a unit or outlet could be built on it: a trunk (/tg/), or a map's own segment joined on one side at most,
+        /// so what a map placed can be taken up and put back.
+        /// </summary>
+        public bool CanCarryMachine(TileMap map)
+        {
+            Setup();
+            return _kind == DisposalPipeKind.Trunk
+                || (_kind == DisposalPipeKind.Segment && !_fixedShape && DisposalPipeRouting.Count(Bound(map, Ends)) <= 1);
+        }
+
+        /// <summary>The mesh and turn of a segment open toward <paramref name="ends"/>: a loose piece looks like it.</summary>
+        public (Mesh Mesh, float Yaw) ShapeFor(byte ends)
+        {
+            AdjacencyMap map = new();
+            map.DeserializeFromByte(ends);
+            var shape = _pipeAdjacency.GetMeshRotationShape(map, false);
+            return (shape.Item1, shape.Item2);
+        }
+
+        /// <summary>Server: a pipe welded down in the round takes <paramref name="ends"/> and keeps them.</summary>
+        public void ServerLay(byte ends)
+        {
+            Setup();
+            _shape = ends;
+            _fixedShape = true;
+            Reshape();
+        }
+
+        /// <summary>A trunk can't be cut from under its machine (/tg/ <c>can_be_deconstructed</c>).</summary>
+        private bool MaySlice(InteractionEvent interactionEvent)
+        {
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            if (map == null || !_verticalConnection || !HasMachine(map))
+                return true;
+
+            DisposalBuilding.Warn(ActionMessageKeys.DisposalMachineAbove, DisposalActor.Of(interactionEvent));
+            return false;
+        }
+
+        /// <summary>Server: the welder takes it up as a piece still attached there; what was inside spills.</summary>
+        private void ServerSlice(InteractionEvent interactionEvent)
+        {
+            if (!IsServerInitialized || !SubSystems.TryGet(out TileSubSystem tiles))
+                return;
+
+            (DisposalPiece piece, Direction facing) = DisposalPieces.Of(_kind, Ends, PlacedDirection);
+            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
+            if (tiles.Construction.TryClearTile(world, TileLayer.Disposal, PlacedDirection).Success)
+                DisposalConstruct.ServerSpawn(piece, facing, world, anchored: true);
+        }
+
+        /// <summary>A destroyed pipe leaves a broken stub toward each end (/tg/ <c>atom_deconstruct</c>).</summary>
+        void IStructuralBreak.ServerBrokenByDamage()
+        {
+            byte ends = Ends;
+            Vector3 world = DisposalBuilding.World(DisposalBuilding.CellOf(transform.position));
+            foreach (Direction direction in DisposalPipeRouting.Cardinals)
+            {
+                if (!DisposalPipeRouting.Has(ends, direction))
+                    continue;
+
+                DisposalConstruct.ServerSpawn(DisposalPiece.Broken, direction, world, anchored: false);
+            }
+        }
+
+        private void Reshape()
+        {
+            TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
+            if (map == null)
+                return;
+
+            map.AdjacencyEngine.QueueUpdate(_placedObject);
+            QueueCardinalDisposalNeighbours(map);
+            map.AdjacencyEngine.ProcessQueue();
+        }
+
+        void IExamineContentProvider.AppendSections(IExaminable examinable, List<ExamineSection> sections)
+        {
+            if (sections == null || !DisposalPipeRouting.IsSorting(_kind))
+                return;
+
+            string line;
+            if (SortsWrapped)
+            {
+                line = ExamineText.Get(DisposalExamineKeys.SortsWrapped, DisposalExamineKeys.SortsWrappedFallback);
+            }
+            else
+            {
+                List<string> names = new();
+                for (int i = 1; i < DisposalDestinations.Count; i++)
+                {
+                    if ((Sorts & (1L << i)) != 0)
+                        names.Add(DisposalDestinations.NameOf((DisposalDestination)i));
+                }
+
+                line = names.Count == 0
+                    ? ExamineText.Get(DisposalExamineKeys.SortsNothing, DisposalExamineKeys.SortsNothingFallback)
+                    : ExamineText.Get(DisposalExamineKeys.SortsThese, DisposalExamineKeys.SortsTheseFallback, string.Join(", ", names));
+            }
+
+            sections.Add(new ExamineSection(line, ExamineBand.Close));
+        }
+
+        /// <summary>/tg/ describes a sorting pipe by what it does.</summary>
+        string IExamineDescriptionProvider.Describe(string staticDescription) =>
+            !DisposalPipeRouting.IsSorting(_kind) ? staticDescription
+            : SortsWrapped ? ExamineText.Get(DisposalExamineKeys.WrapSortingPipe, DisposalExamineKeys.WrapSortingPipeFallback)
+            : ExamineText.Get(DisposalExamineKeys.SortingPipe, DisposalExamineKeys.SortingPipeFallback);
+
+        /// <summary>Server: the tagger's destination joins the filter, or leaves it.</summary>
+        private void ServerToggleFilter(DisposalDestination destination, NetworkObject actor)
+        {
+            long bit = DisposalDestinations.Bit(destination);
+            if (bit == 0)
+                return;
+
+            bool had = (Sorts & bit) != 0;
+            SetSorts(Sorts ^ bit);
+            DisposalEffects.Play(DisposalAudioTrackIds.TaggerBeep, transform.position);
+            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                messages.Tell(had ? ActionMessageKeys.DisposalFilterRemoved : ActionMessageKeys.DisposalFilterAdded, actor,
+                    DisposalDestinations.NameOf(destination));
+            }
+        }
+
         private void Setup()
         {
             if (_initialized)
@@ -142,7 +296,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             byte before = _published ? Ends : (byte)0;
-            bool trunk = false;
+            bool trunk = _kind == DisposalPipeKind.Trunk;
             Direction facing = PlacedDirection;
 
             if (_kind == DisposalPipeKind.Segment)
@@ -235,7 +389,7 @@ namespace SS3D.Systems.Tile.Connections
         string IPersistentSetup.CaptureSetup()
         {
             if (_kind == DisposalPipeKind.Segment)
-                return _shape == 0 ? null : JsonUtility.ToJson(new PipeSetup { ends = _shape });
+                return _shape == 0 ? null : JsonUtility.ToJson(new PipeSetup { ends = _shape, fixedShape = _fixedShape });
 
             return _sorts == 0 ? null : JsonUtility.ToJson(new PipeSetup { sorts = _sorts });
         }
@@ -245,21 +399,18 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
             PipeSetup setup = string.IsNullOrEmpty(json) ? new PipeSetup() : JsonUtility.FromJson<PipeSetup>(json);
             _shape = (byte)setup.ends;
+            _fixedShape = setup.fixedShape;
             SetSorts(setup.sorts);
 
             // Undo and redo restore a pipe already on the map; a load or placement shapes it afterwards.
-            TileMap map = _published ? SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap : null;
-            if (map != null)
-            {
-                map.AdjacencyEngine.QueueUpdate(_placedObject);
-                QueueCardinalDisposalNeighbours(map);
-                map.AdjacencyEngine.ProcessQueue();
-            }
+            if (_published)
+                Reshape();
         }
 
         object IEditableSetup.DescribeSetup() => new PipeSetup
         {
             ends = _shape,
+            fixedShape = _fixedShape,
             sorts = _sorts,
             wrapped = SortsWrapped,
             destination = (int)FirstDestination(_sorts),
@@ -307,6 +458,9 @@ namespace SS3D.Systems.Tile.Connections
         /// </summary>
         private byte Shape(TileMap map)
         {
+            if (_fixedShape && _shape != 0)
+                return _shape;
+
             byte bound = 0;
             byte incoming = 0;
             byte spare = 0;
@@ -442,12 +596,13 @@ namespace SS3D.Systems.Tile.Connections
             if (_filter == null || _adjacencyMap == null)
                 return;
 
-            // A junction's mesh is fixed: turn it so the arrow overlay points the way it sends things on.
-            if (_kind != DisposalPipeKind.Segment)
+            // A junction's or rotator's mesh is fixed: turn it so the arrow overlay reads for the way it faces.
+            if (_kind != DisposalPipeKind.Segment && _kind != DisposalPipeKind.Trunk)
             {
                 Direction drawn = _kind switch
                 {
                     DisposalPipeKind.YJunction => Direction.South,
+                    DisposalPipeKind.Rotator or DisposalPipeKind.RotatorFlipped => Direction.North,
                     DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped => Direction.West,
                     _ => Direction.East,
                 };
@@ -488,11 +643,47 @@ namespace SS3D.Systems.Tile.Connections
             }
         }
 
+        private sealed class FilterInteraction : IInteraction
+        {
+            private readonly DisposalPipeAdjacencyConnector _pipe;
+
+            public FilterInteraction(DisposalPipeAdjacencyConnector pipe) => _pipe = pipe;
+
+            public int Priority => 35;
+
+            public string GetName(InteractionEvent interactionEvent) => "Toggle filter";
+
+            public string GetGenericName() => "Toggle filter";
+
+            public Sprite GetIcon(InteractionEvent interactionEvent) =>
+                Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);
+
+            public bool CanInteract(InteractionEvent interactionEvent) =>
+                _pipe != null && InteractionExtensions.RangeCheck(interactionEvent) && Tagger(interactionEvent) != null;
+
+            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
+            {
+                DestinationTagger tagger = Tagger(interactionEvent);
+                if (tagger != null && CanInteract(interactionEvent))
+                    _pipe.ServerToggleFilter(tagger.Destination, DisposalActor.Of(interactionEvent));
+
+                return false;
+            }
+
+            private static DestinationTagger Tagger(InteractionEvent interactionEvent)
+            {
+                Item held = HeldItems.GetHeldItem(interactionEvent);
+                return held != null && held.TryGetComponent(out DestinationTagger tagger) ? tagger : null;
+            }
+        }
+
         /// <summary>What a map keeps of a pipe, and what the editor's panel shows of it.</summary>
         [Serializable]
         private sealed class PipeSetup
         {
             public int ends;
+
+            public bool fixedShape;
 
             public long sorts;
 

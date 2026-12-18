@@ -69,7 +69,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_shell != null)
             {
                 _shell.ModelLabel = model.ModelLabel;
-                // The unit works without power, so its window never reads NO PWR.
+                // Without power the whole screen goes dark instead (MachineInterfaceBehaviour.ScreenPowered).
                 _shell.PowerOk = true;
             }
 

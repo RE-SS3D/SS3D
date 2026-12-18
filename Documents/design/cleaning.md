@@ -97,11 +97,11 @@ Two kinds of mess, cleaned two ways:
 
 A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a mop, a trash bag and a few wet floor signs. It's moved by dragging it like any other heavy object (`main-hud.md` §7), and taking a tool from it or putting one back is an ordinary interaction. It's the Janitor's base of operations, parked at the edge of whatever they're cleaning, not a storage panel with a new rule.
 
-## 5. Trash bags and the disposal chute
+## 5. Trash bags and the disposal unit
 
-**A trash bag** is a container (`inventory-storage.md` §2) for small loose items. Used on a tile, it scoops every tiny or small item lying there into the bag in one go, as long as there's room; that's what makes clearing a field of shards and empty magazines quick. It doesn't take stains, and nothing too big for it.
+**A trash bag** is a container (`inventory-storage.md` §2) for loose items, /tg/'s. Clicking an item with the bag in hand puts it inside, along with everything else on that tile after a moment; that's what makes clearing a field of shards and empty magazines quick. Its menu narrows that to one kind of thing, or one thing at a time. It doesn't take stains, storage, or anything too big for it, and it swells as it fills.
 
-**Emptying it** is done at a **disposal chute** (`disposal.md` §2): use the bag on the chute and the contents empty into it in one action, to go wherever its pipes lead at the next flush. The bag stays in your hand for the next round of sweeping.
+**Emptying it** is done at a **disposal unit** (`disposal.md` §2): use the bag on it and the contents empty in in one action, to go wherever its pipes lead at the next flush. The bag stays in your hand for the next round of sweeping.
 
 ## 6. Worked examples
 
@@ -114,7 +114,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 | 3 | The Janitor arrives with the cart, sets a wet floor sign at each end | Signs visible from down the corridor |
 | 4 | Sweeps the shards into a trash bag, mops the blood | Debris gone; stains gone; the mopped tiles are wet |
 | 5 | An assistant sprints through past the sign | Slips on a wet tile: on the floor for a couple of seconds, then up |
-| 6 | The tiles dry; the Janitor empties the bag into the nearest disposal chute | The corridor is clean and safe again |
+| 6 | The tiles dry; the Janitor empties the bag into the nearest disposal unit | The corridor is clean and safe again |
 
 **B — A spill nobody cleaned:**
 

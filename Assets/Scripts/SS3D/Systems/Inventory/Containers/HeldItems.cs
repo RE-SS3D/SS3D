@@ -45,6 +45,13 @@ namespace SS3D.Systems.Inventory.Containers
             return interactionEvent?.Source as Item;
         }
 
+        /// <summary>Whether what the actor holds is the item of <paramref name="assetId"/>.</summary>
+        public static bool Holds(InteractionEvent interactionEvent, string assetId)
+        {
+            Item held = GetHeldItem(interactionEvent);
+            return held != null && held.Asset != null && held.Asset.Id == assetId;
+        }
+
         /// <summary>True when either hand of the acting body holds <paramref name="targetItem"/> (decision 20).</summary>
         public static bool IsItemInActorHands(IInteractionSource source, Item targetItem)
         {

@@ -82,6 +82,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Custodial/TrashBag", SizeClass.Normal, 0.5f),
             new("Functional/Tools/Logistics/DestinationTagger", SizeClass.Small, 0.4f),
+            new("Functional/Tools/Logistics/DisposalConstruct", SizeClass.Huge, 40f),
             new("Functional/Tools/Logistics/PackageWrapper", SizeClass.Normal, 0.5f, fixedStackWeight: true),
             new("Functional/Tools/Logistics/Parcel", SizeClass.Normal, 1.0f),
             new("Functional/Tools/Logistics/ParcelBulky", SizeClass.Bulky, 4.0f),
@@ -235,7 +236,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             new("Functional/Storage/Objects/Medkits/Medkit", 3, 2, SizeClass.Normal, 6f),
             new("Functional/Storage/Objects/SurvivalBox", 3, 2, SizeClass.Small, 5f),
-            new("Functional/Tools/Custodial/TrashBag", 6, 4, SizeClass.Small, 10f),
+            new("Functional/Tools/Custodial/TrashBag", 6, 5, SizeClass.Small, 10f),
             new("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", 4, 2, SizeClass.Bulky, 12f),
         };
 

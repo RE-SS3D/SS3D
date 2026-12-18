@@ -155,6 +155,7 @@ namespace SS3D.Systems.Tile.MapImport
             Ss13TypeMatch? cable = null;
             Ss13TypeMatch? disposal = null;
             DmmAtom disposalAtom = null;
+            List<string> mailSorting = null;
             Ss13TypeMatch? apc = null;
             Ss13TypeMatch? light = null;
             Ss13TypeMatch? lattice = null;
@@ -170,6 +171,13 @@ namespace SS3D.Systems.Tile.MapImport
 
             foreach (DmmAtom atom in cell.Atoms)
             {
+                // Markers that set up the tile's mail sorter, not things to place.
+                if (MapImportDisposalResolver.IsMailSortingHelper(atom.Path))
+                {
+                    (mailSorting ??= new List<string>()).Add(atom.Path);
+                    continue;
+                }
+
                 if (!mapper.TryMatch(atom.Path, out Ss13TypeMatch match, recordUnmapped: true))
                     continue;
 
@@ -277,7 +285,7 @@ namespace SS3D.Systems.Tile.MapImport
 
             if (disposal.HasValue)
             {
-                placements.Add(MapImportDisposalResolver.Resolve(disposal.Value.SoName, disposalAtom));
+                placements.Add(MapImportDisposalResolver.Resolve(disposal.Value.SoName, disposalAtom, mailSorting));
                 overlays.Disposal = 1;
             }
 

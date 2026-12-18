@@ -1,3 +1,5 @@
+using FishNet.Object;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
 using UnityEngine;
@@ -89,10 +91,15 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Land(Item item)
         {
+            // Read first: going into the unit's container isn't a throw any more.
+            NetworkObject thrower = item.ThrownBy;
             if (Random.value < DropInChance && _unit.ServerCatch(item))
             {
+                _unit.ServerSayThrown(ActionMessageKeys.DisposalLanded, thrower, item);
                 return;
             }
+
+            _unit.ServerSayThrown(ActionMessageKeys.DisposalBounced, thrower, item);
 
             _bounced = item;
             _bouncedAt = Time.time;

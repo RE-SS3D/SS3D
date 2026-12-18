@@ -58,6 +58,20 @@ ITEMS = {
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
+    'TrashBag': ('Items/Functional/Tools/Custodial/Trashbag', 'Trashbag', [], []),
+    'HandLabeler': ('Items/Functional/Generic/HandLabeler', 'HandLabeler', [], []),
+    'ToiletPaper': ('Items/Functional/Tools/Custodial/ToiletPaper', 'ToiletPaper', [], []),
+}
+
+# Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the
+# /tg/ icon's steps. The knot (the top) stays where the main state's is, so a held bag doesn't jump as it fills.
+STATES = {
+    'TrashBag': {
+        'TrashBagEmpty': {'Empty': 1, 'Flat Bottom': 1},
+        'TrashBag': {'Flat Bottom': 1},
+        'TrashBagHalf': {'Full': 0.5, 'Flat Bottom': 1},
+        'TrashBagFull': {'Full': 1, 'Flat Bottom': 1},
+    },
 }
 
 # Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it.
@@ -77,6 +91,38 @@ def flatten(obj):
         bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
 
 
+def states(main, name):
+    """A baked copy of main for each of the item's states, the main state first; main itself is left out."""
+    copies = []
+    for state, mix in sorted(STATES[name].items(), key=lambda item: item[0] != name):
+        copy = main.copy()
+        copy.data = main.data.copy()
+        bpy.context.scene.collection.objects.link(copy)
+        for key in copy.data.shape_keys.key_blocks[1:]:
+            key.value = mix.get(key.name, 0)
+        flatten(copy)
+        copy.name = state + '_state'
+        copies.append((state, copy))
+    return copies
+
+
+def top_of(obj):
+    return max((obj.matrix_world @ v.co).z for v in obj.data.vertices)
+
+
+def export(relative, name, kept):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in kept:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = kept[0]
+    destination = root / 'Assets/Art/Models' / (str(Path(relative).parent / name) + '.fbx')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.fbx(filepath=str(destination), use_selection=True, object_types={'MESH'},
+        axis_forward='-Z', axis_up='Y', apply_unit_scale=True, bake_space_transform=True,
+        use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode='STRIP')
+    print('EXPORTED', destination.relative_to(root))
+
+
 def bake(obj, centre):
     """Writes world-space geometry relative to centre into the mesh and clears the object's transform."""
     world = [obj.matrix_world @ v.co for v in obj.data.vertices]
@@ -90,6 +136,18 @@ for name in wanted:
     relative, main_name, extras, joins = ITEMS[name]
     bpy.ops.wm.open_mainfile(filepath=str(source / 'Assets/Models' / (relative + '.blend')))
     main = bpy.data.objects[main_name]
+    if name in STATES:
+        copies = states(main, name)
+        bpy.context.view_layer.update()
+        points = [copies[0][1].matrix_world @ v.co for v in copies[0][1].data.vertices]
+        centre = Vector([(min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in range(3)])
+        top = top_of(copies[0][1])
+        main.name = main_name + '_source'
+        for state, copy in copies:
+            bake(copy, centre + Vector((0, 0, top_of(copy) - top)))
+            copy.name = state
+        export(relative, name, [copy for _, copy in copies])
+        continue
     # Mesh data shared with an unexported object (a toy gun) must not be rewritten under it.
     for obj in [main] + [bpy.data.objects[n] for n in extras + joins]:
         obj.data = obj.data.copy()
@@ -109,13 +167,4 @@ for name in wanted:
             obj.select_set(True)
         bpy.context.view_layer.objects.active = main
         bpy.ops.object.join()
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in kept:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = main
-    destination = root / 'Assets/Art/Models' / (str(Path(relative).parent / name) + '.fbx')
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.fbx(filepath=str(destination), use_selection=True, object_types={'MESH'},
-        axis_forward='-Z', axis_up='Y', apply_unit_scale=True, bake_space_transform=True,
-        use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False, path_mode='STRIP')
-    print('EXPORTED', destination.relative_to(root))
+    export(relative, name, kept)

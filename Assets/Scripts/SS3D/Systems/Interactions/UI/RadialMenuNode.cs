@@ -55,8 +55,9 @@ namespace SS3D.Systems.Interactions.UI
             Sprite icon,
             IReadOnlyList<RadialMenuNode> children,
             int order,
-            int firstSourceIndex) =>
-            new(id, label, icon, false, null, children, order, true, firstSourceIndex);
+            int firstSourceIndex,
+            bool isPreviewIcon = false) =>
+            new(id, label, icon, isPreviewIcon, null, children, order, true, firstSourceIndex);
 
         public static RadialMenuNode Leaf(
             IInteraction interaction,
@@ -269,14 +270,17 @@ namespace SS3D.Systems.Interactions.UI
                 children = new List<RadialMenuNode>(grandChildren);
             }
 
-            Sprite icon = string.IsNullOrEmpty(group.Segment.IconId) ? null : resolveCategoryIcon(group.Segment.IconId);
+            bool preview = group.Segment.Preview != null;
+            Sprite icon = preview ? group.Segment.Preview
+                : string.IsNullOrEmpty(group.Segment.IconId) ? null : resolveCategoryIcon(group.Segment.IconId);
             return RadialMenuNode.Category(
                 group.Segment.Id,
                 group.Segment.DisplayName,
                 icon,
                 children,
                 group.Segment.Order,
-                group.FirstSourceIndex);
+                group.FirstSourceIndex,
+                preview);
         }
 
         private static int CompareNodes(RadialMenuNode a, RadialMenuNode b, bool isRoot)

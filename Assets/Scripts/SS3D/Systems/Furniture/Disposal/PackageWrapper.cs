@@ -16,8 +16,8 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// A roll of package wrapper (/tg/ <c>stack/package_wrap</c>): a sheet seals a loose item into a <see cref="Parcel"/>
-    /// of its size. Bags and boxes aren't wrapped.
+    /// A roll of package wrapper (/tg/ <c>stack/package_wrap</c>): a sheet seals an item into a <see cref="Parcel"/> of its
+    /// size, which ends up in a free hand. Bags aren't wrapped (cardboard boxes are), nor anything too heavy to lift.
     /// </summary>
     public sealed class PackageWrapper : MonoBehaviour, IInteractionSourceExtension
     {
@@ -38,11 +38,15 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         private bool CanWrap(Item item, InteractionEvent interactionEvent) =>
-            item != null && item.gameObject != gameObject && !item.TryGetComponent(out Parcel _)
-            && !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi)
+            item != null && item.gameObject != gameObject && !item.TooHeavyToLift && !item.TryGetComponent(out IDisposalDelivery _)
+            && (item.TryGetComponent(out WrappableBox _)
+                || !item.GetComponentsInChildren<AttachedContainer>(true).Any(container => container.HasUi))
             && (item.Container == null || HeldItems.IsItemInActorHands(interactionEvent.Source, item));
 
-        /// <summary>Server: <paramref name="item"/> goes into a parcel where it was, hand or floor.</summary>
+        /// <summary>
+        /// Server: <paramref name="item"/> goes into a parcel: in the hand it was in, or, off the floor, into a free hand if
+        /// there is one (/tg/ <c>put_in_hands</c>).
+        /// </summary>
         private void ServerWrap(Item item, NetworkObject actor)
         {
             int size = Mathf.Clamp((int)item.SizeClass, 0, _parcels.Length - 1);
@@ -77,12 +81,30 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
+            if (from == null)
+            {
+                ServerHandTo(actor, parcel);
+            }
+
             if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(ActionMessageKeys.DisposalWrapped, actor, parcel.NetworkObject, null, ActionVisibility.Public);
             }
 
             roll.TryConsume(1);
+        }
+
+        /// <summary>Server: <paramref name="parcel"/> off the floor into a free hand; with none it stays where it is.</summary>
+        private static void ServerHandTo(NetworkObject actor, Item parcel)
+        {
+            Hands hands = actor != null ? actor.GetComponentInChildren<Hands>() : null;
+            Hand free = hands != null
+                ? hands.PlayerHands.FirstOrDefault(hand => hand != null && hand.IsEmpty() && hands.CanSelectHand(hand))
+                : null;
+            if (free != null)
+            {
+                free.Container.AddItem(parcel);
+            }
         }
 
         private sealed class WrapInteraction : IInteraction

@@ -20,53 +20,59 @@ Two rules fall out:
 
 A physical hopper/funnel machine, placed in departments and public areas. It works as /tg/'s disposal unit does: what goes in stays in the unit until the unit flushes.
 
-**Going in** is a plain interaction: drag an item onto the unit, or use it on the unit. A bag used on the unit goes in whole, with what it holds; a trash bag used on it empties into it in one go instead (`cleaning.md` §5), and so does any carried bag or box dragged onto it. A click with an empty hand opens the unit's window.
+**Going in** is a plain interaction: drag an item onto the unit, or use it on the unit. A bag used on the unit goes in whole, with what it holds; a trash bag used on it empties into it in one go instead (an empty one just stays in the hand) (`cleaning.md` §5), and so does any carried bag or box dragged onto it. A click with an empty hand opens the unit's window.
 
-**Coming back out.** Anyone in reach can eject everything the unit still holds, onto the floor beside it. The window doesn't list the contents, and examine up close says only that something is inside. Once flushed, it is in the pipes (§5).
+**Coming back out.** Anyone in reach can eject everything the unit still holds, onto the floor beside it. The window doesn't list the contents. Once flushed, it is in the pipes (§5).
 
-**Flushing needs pressure.** A pulled handle flushes three and a half seconds after the unit is pressurized (owner, 2026-12-16), the lamps flashing meanwhile, and lifting it in that time calls the flush off. Until the flush takes its load, things and people still go in: pull the handle, climb in, and it takes you. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together as one load, with /tg/'s flush sound.
+**Flushing needs pressure.** A pulled handle flushes three and a half seconds after the unit is pressurized (owner, 2026-12-16), the lamps flashing meanwhile, and lifting it in that time calls the flush off. A unit with its screws out won't take a pull. Until the flush takes its load, things and people still go in: pull the handle, climb in, and it takes you. A loaded unit left alone flushes itself about once a minute. A flush empties the pressure and starts the pump again, even if it had been switched off; building up takes about a minute and a half. Everything in a flush leaves together as one load, with /tg/'s flush sound.
 
 **Air and power.** The pump fills the unit with air from its own tile, as /tg/'s does: building pressure takes a little out of the room, and the flush carries it down the pipe to wherever it comes out. In a vacuum a unit never pressurizes. It draws a little power from the area's APC. Without it the pump stops and the window goes dark, as /tg/'s does, though a load already under pressure still flushes (`electricity.md` §4). The handle and Eject are on that window, so what is inside stays until the power is back; someone inside still climbs out.
 
-**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; examine says the same. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is only a rustle, and ejecting is silent (owner, 2026-12-16).
+**What it shows.** The window has the state (ready, pressurizing, off), a pressure gauge, the handle, Eject and the pump switch. Three lamps on the unit tell a passer-by whether it is pressurizing (blinking) or ready (steady), whether something is inside, and whether the handle is pulled; with no power or the screws out only the handle's shows. Examine says none of it, as /tg/'s doesn't. A flush about to go flashes the lamps. The lids move for a flush and for nothing else: putting something in is silent, and ejecting is silent (owner, 2026-12-16).
 
-**Thrown in.** Something thrown at a unit usually drops in, and sometimes bounces off the rim.
+**Thrown in.** Something thrown at a unit usually drops in, and sometimes bounces off the rim; either is said, to the thrower too.
 
 **Nowhere to go.** A unit with no pipe under it still takes things, and a flush throws them back into the room. A load that reaches the open end of a pipe is thrown out there, and one that reaches another unit is spat out of it.
 
-**Sized by size class, not by an "item" flag.** The chute's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. A body is the largest thing that goes through (§8).
+**Sized by size class, not by an "item" flag.** The unit's accept check keys off inventory's five-tier size-class field (`inventory-storage.md` §4) rather than a type tag. A body is the largest thing that goes through (§8).
 
-**Some units are ID-locked.** A secure evidence chute in Security, for instance, uses the same ID lock as a cargo crate or a locker (`cargo.md` §5, `id-access.md` §6) rather than a bespoke lock. The lock covers putting in and taking out.
+**The delivery chute** is a mouth in the wall of the network with no window, handle or pump. It faces one way and looks like an outlet, doors and all. What is pushed, dragged or thrown into its front goes in and is flushed at once, people and loose pipe pieces included, as with /tg/'s. Nothing gets in from behind or beside it, by hand either: a 3D adaptation, since /tg/ lets a hand reach it from any side.
+
+**No lock.** A unit takes and gives back for anyone who can reach it, as /tg/'s does.
 
 ## 3. The pipe network — physical distribution
 
-**Pipe segments are real, placeable, cuttable tile objects.** Use a stack of pipe segments on a floor tile to lay one, the same way cable coil lays cable (`electricity.md` §3); cut it with the same tool. Map authors place pipe in the Map Editor (`creative-mode.md` §4).
+**Pipes and machines are real objects, built and taken apart as in /tg/.** The disposal pipe dispenser hands out loose pieces for free: pipe, bent pipe, trunk, junction, Y junction, sort junction, rotator, disposal unit, outlet and delivery chute. It can be unbolted and moved, needs no power, and takes back a loose piece dragged to it. A loose piece is too heavy to pick up: drag it where it goes, turn or flip it, wrench it to bare plating (a crowbar in the other hand lifts the floor tile on the way), then weld it. A machine needs a trunk under it, laid first as in /tg/, and once wrenched down a unit, outlet or chute piece is solid. Map authors place finished pipe in the Map Editor (`creative-mode.md` §4).
 
-**Visible, not buried.** Recommend running pipe along walls and ceilings in maintenance corridors as an observable industrial fixture — glass-paneled sections where practical — rather than hidden entirely under the floor. A player should be able to look at a pipe run and reason about where it goes, and watching a package visibly travel past is worth the modest art cost.
+**Taking it apart.** A welder cuts a pipe out, or a unit, outlet or chute off, back into a loose piece. A unit opens only with its panel unscrewed, which takes its pump switched off and no full pressure; a chute's panel opens whenever it isn't flushing. A welder or screwdriver used too early says why, instead of going in as /tg/'s would. A unit or chute wrenched down but not yet welded looks like the finished one, so a click on it with something in hand says it isn't welded, where /tg/ says nothing. Pipes and machines can also be broken: a broken pipe leaves a stub on each end, which a welder removes, and a broken machine drops back to a loose piece.
+
+**Under the floor.** As in /tg/, pipes run under floor tiles and show where the plating is bare. A load that spills out lifts the floor tile over it.
 
 **The pieces are /tg/'s:**
 
 | Piece | What it does |
 |---|---|
 | Straight or bent segment | Passes a load along |
-| Trunk (under a unit or outlet) | Where a load goes in or comes out |
-| Junction, either hand | Two pipes merge into the one ahead; arrows show which way |
+| Trunk | Under a unit, outlet or chute: where a load goes in or comes out. With nothing on it, it throws the load out |
+| Junction, either hand | Two pipes merge into the one ahead; an arrow shows which way |
 | Y junction | Both sides merge ahead; a load that enters from ahead takes a side at random |
 | Sorting junction, either hand | Turns aside what it sorts — wrapped parcels, or those tagged for its destination — and sends the rest ahead |
+| Rotator, either hand | Open all four ways; turns whatever comes in right, or left |
 
-Junctions merge; only sorting junctions choose. Pipes join where both are open to each other, so two runs can lie side by side without touching.
+Junctions merge and rotators turn; only sorting junctions choose. Pipes join where both are open to each other, so two runs can lie side by side without touching.
 
-**Cutting a segment is real sabotage.** Whatever is in that segment spills out physically at the cut, immediately — no hidden loss, no percentage chance of recovery. Anything still behind the cut comes out at the break when it gets there. This directly enables the detection loop in §7.
+**Cutting or breaking a pipe is real sabotage.** Whatever is in that segment spills out physically there, immediately — no hidden loss, no percentage chance of recovery. Anything still behind the cut comes out at the break when it gets there. This directly enables the detection loop in §7.
 
 ## 4. Parcels and destination tags
 
 Only a wrapped parcel carries a destination, as in /tg/. Loose things go wherever the pipes lead.
 
-- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel as big as what's in it. Bags and boxes aren't wrapped. A roll is good for twenty-five.
-- **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
-- **Unwrapping.** Use the parcel in hand.
+- **Wrapping.** A roll of package wrapper seals one loose item, off the floor or in the hand, into a parcel as big as what's in it. Cardboard boxes are wrapped; other storage and anything too heavy to lift isn't. A parcel wrapped off the floor ends up in a free hand. A roll is good for twenty-five.
+- **Tagging.** A destination tagger is set to one of /tg/'s destinations from its window, opened by using it in hand; using it on a parcel tags the parcel, with a beep and the destination's name; a parcel already bound there takes no notice. Examine up close reads the tag (`examine.md` §5, §7), the same "printed on the object" convention Cargo's crates use (`cargo.md` §5).
+- **Setting a junction.** Using the tagger on a sort junction adds its destination to what the junction turns aside, or takes it off.
+- **Unwrapping.** Use the parcel in hand; the paper rips off.
 
-A flush takes its whole load where its parcel is tagged for — except a load with a person in it, which follows no tag.
+**One flush is one load with one destination**, as in /tg/: the last parcel put in decides for everything, and an untagged one leaves the load untagged. A load with a person in it follows no tag. To send parcels to different places, flush them one at a time, or feed a delivery chute one every couple of seconds; what goes in within a second and a half of the first leaves with it.
 
 ## 5. Transit
 
@@ -96,11 +102,11 @@ Classic antag uses carry over directly: dumping a body or stolen goods down a ch
 
 People fit in a unit and travel the pipes, as in /tg/ (owner, 2026-12-16). Nothing about the network treats a person differently from any other thing passing through it.
 
-**Getting in.** "Climb in" sits among a unit's verbs, whatever is in your hands: it takes a couple of seconds, moving calls it off, and anyone watching sees it begin. Putting someone else in works the same way: drag them to the unit, then use the unit. Someone knocked down, unconscious or dead goes in like anyone else, and a shove that would knock a person down against a unit puts them in it.
+**Getting in.** "Climb in" sits among a unit's verbs, whatever is in your hands: it takes a couple of seconds, moving calls it off, and anyone watching sees it begin. Putting someone else in works the same way: drag them to the unit, then use the unit. Someone knocked down, unconscious or dead goes in like anyone else, and a shove that would knock a person down against a unit puts them in it, still down, so they can't climb straight out.
 
-**Inside.** It works like a seat you can't be seen in: you get out the way you get up from a chair, or just by moving, any time but during a flush. You can't use your hands, and you breathe the air around the unit. The flush takes you with it, the periodic one included, so hiding in one buys about a minute.
+**Inside.** It works like a seat you can't be seen in: you get out the way you get up from a chair, or just by moving, any time but during a flush. You can't use your hands, and you breathe the air around the unit and see only a little round you. The flush takes you with it, the periodic one included, so hiding in one buys about a minute.
 
-**In the pipes.** You move at the pipes' pace (/tg/'s), unseen, with your view following. Nothing outside the pipe reaches you. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out. A rider goes through junctions as any load does, but no parcel's tag steers a load with a person in it.
+**In the pipes.** You move at the pipes' pace (/tg/'s), unseen, with your view following. The air and fire of the tiles you pass don't reach you; a blast on your tile does. Trying to move makes the pipe clang, loud enough for anyone near to find you. Cut the pipe where the rider is, or ahead of them, and that is where they come out. A rider goes through junctions as any load does, but no parcel's tag steers a load with a person in it.
 
 **Coming out.** The outlet buzzes, hisses and throws the rider out with everything else (§6).
 
@@ -118,18 +124,18 @@ No new permanent chrome.
 
 | Disposal element | Touches existing / needed system |
 |---|---|
-| Pipe segment as physical object | Same laying and cutting as cable (`electricity.md` §3); Map Editor placement (`creative-mode.md` §4) |
+| Building and breaking pipes | Wrench and welder work, structural damage; Map Editor placement (`creative-mode.md` §4) |
 | Chute drop-in interaction | Plain drag or use-on (§2) |
 | Unit window and lamps | Machine screens; dark without power (`electricity.md` §4) |
 | Junctions and sorting | Physical connectivity, like the cable network (`electricity.md` §3) |
 | Parcel and destination tag | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
 | Parcel size | The item size classes (`inventory-storage.md` §4) |
-| Locked/secure disposal unit | ID/access check (`id-access.md` §6), same lock as cargo crates (`cargo.md` §5) |
 | Outlet in the cargo bay | Hand-carried to Cargo's exporting loop (`cargo.md` §7) |
 | Mid-transit interception / sabotage | Same cable-cut detection pattern (`electricity.md` §6) |
 | Riding the pipes | Getting in and out like a seat (`main-hud.md` §7); shoving (§8) |
 | Ejection into space | Existing vacuum-exposure hazard, reused not redesigned |
 | Pipe segment placement/authoring | Creative mode's utility-routing tool (`creative-mode.md` §4) |
+| Testing a change | `disposaltest.json`, a station with every piece, written by `Tools/generate_disposal_test_station.py` |
 
 ## 11. Worked examples
 
@@ -163,8 +169,9 @@ No new permanent chrome.
 
 - Exact pipe throughput values (a balancing pass, not a design decision). Travel speed is /tg/'s, about twenty tiles a second.
 - Congestion at a junction under heavy simultaneous traffic — loads pass each other
-- Wrapping closets, crates and other big things, and the delivery chute
-- Emagging a unit or outlet
+- Wrapping closets, crates and other big things: a tagger and a sort junction already treat any wrapped delivery alike
+- The cryptographic sequencer: an outlet already answers one as /tg/'s does, throwing ten tiles for good
+- Pipes between floors, two pipes on one tile, and the handheld pipe dispenser
 - Struggling free of a pipe: /tg/ allows it only when movement stops, and nothing stops in a pipe here
 - Full server-side logging of disposal contents beyond what security can physically discover by searching or cutting — server logging, cross-cutting infra
 
