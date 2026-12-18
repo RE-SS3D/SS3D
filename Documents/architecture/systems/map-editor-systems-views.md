@@ -1,12 +1,12 @@
 > Parent map: [map-editor-creative-hooks.md](map-editor-creative-hooks.md)
 > Status: shipped
-> Verified: cf0add59d — 2026-12-11
+> Verified: 1cc4db3f0 — 2026-12-17
 
-# Map Editor — systems views (Atmos and Power)
+# Map Editor — systems views (Atmos, Power and Patrol)
 
 ## Overview
 
-The Map Editor's **Atmos** and **Power** views ([creative-mode.md](../../design/creative-mode.md) §4 "Seeing what's connected"): every pipe network or cable circuit in its own colour, device badges, a Select trace with live numbers, red problem markers that Map Check also reports, an admin pause and step, and the Atmos view's Room air. Cables turns Power on; Gas Pipes does not turn Atmos on, since Atmos dims the pipes' own paint (owner, 2026-12-13). The view tools' toggle (top left) pins one from any tab. While a view is on, its x-ray layers dim. The contracts below are cited from code by their bold names.
+The Map Editor's **Atmos**, **Power** and **Patrol** views ([creative-mode.md](../../design/creative-mode.md) §4 "Seeing what's connected"): every pipe network or cable circuit in its own colour, device badges, a Select trace with live numbers, red problem markers that Map Check also reports, an admin pause and step, and the Atmos view's Room air. Cables turns Power on and Scripts → Patrol turns Patrol on; Gas Pipes does not turn Atmos on, since Atmos dims the pipes' own paint (owner, 2026-12-13). The view tools' toggle (top left) pins one from any tab. While a view is on, its x-ray layers dim. The contracts below are cited from code by their bold names.
 
 - **Server-authored.** The server computes network identity, colours, device state and problems, and sends them only to clients with the editor open. Clients never rebuild topology from their own tilemap: problems must match the server-authored Map Check, and host play hides client reconstruction bugs.
 - **Streams.** *Structure* (segments → view id, labels, badges, markers, rooms) is polled every 0.25 s while someone watches a view, and each client gets only what differs from what *it* was last sent (`SystemsViewDelta`), at most `MaxBytesPerSend` (48 KB) a send: a bigger first open goes out over several polls, removals and labels first. *Live* numbers go only to the client tracing a network, re-read every 0.5 s right after a structure publish and sent only on change. Clients without the editor open get nothing.
@@ -39,13 +39,14 @@ The Map Editor's **Atmos** and **Power** views ([creative-mode.md](../../design/
 - `Assets/Scripts/SS3D/Systems/Tile/MapEditor/UI/MapEditorViewModel.cs` — `ActiveSystemsView`, `IsXRayLayer` / `SystemsViewXRayLayers`, `IsLayerPickable`, `SystemsRoomAir`, `SystemsSimulationPaused`, `MaySystemsSimulationControl`
 - `Assets/Scripts/SS3D/Systems/Tile/MapEditor/MapEditorCursorPick.cs` — `TryGetPointedTile` at the overlay's height and `TraceLayerOrder`, for hover and trace
 - `Assets/Scripts/SS3D/Systems/Tile/Validation/MapValidator.cs` — `AddSystemsIssues` (Map Check reads the analyzers through `MapValidationService.Validate`)
-- Domain halves: [atmospherics](atmospherics.md) (`Atmospherics/SystemsView/`, `AtmosSubSystem.SystemsView.cs`) and [electricity](electricity.md) (`Electricity/SystemsView/`, `ElectricitySubSystem.SystemsView.cs`)
+- Domain halves: [atmospherics](atmospherics.md) (`Atmospherics/SystemsView/`, `AtmosSubSystem.SystemsView.cs`), [electricity](electricity.md) (`Electricity/SystemsView/`, `ElectricitySubSystem.SystemsView.cs`) and [bots](bots.md) (`Bots/SystemsView/`: a line along each beacon's walk, one network per route; no subsystem, so `PatrolSystemsViewHost` offers the source)
 
 ## Extension points
 
-- **A new view** (disposals is the next one, creative-mode §15): add a `SystemsViewKind`, a source implementing `ISystemsViewSource` (and `ISystemsViewSimulation` if it has a channel to pause), offered to the hub with a `SystemsViewRegistration` from the domain's server tick, and a `SystemsViewDomain` registered on load with its style, legend lines and own layer. Keep the domain's wire codes in its own `*SystemsViewCodes`: never renumber, only add.
+- **A new view** (disposals is the next one, creative-mode §15): add a `SystemsViewKind`, a source implementing `ISystemsViewSource` (and `ISystemsViewSimulation` if it has a channel to pause), offered to the hub with a `SystemsViewRegistration` from the domain's server tick (a domain without one uses a host object, as `PatrolSystemsViewHost`), a row in `SystemsViewLegend.Views` (its toolbar button and title), and a `SystemsViewDomain` registered on load with its style, legend lines and own layer. Keep the domain's wire codes in its own `*SystemsViewCodes`: never renumber, only add.
 - **A new problem kind:** add a `SystemsViewProblemKind` (a code for the marker slot's high five bits, `Name`, `Words`) in the domain's analyzer, keep the analyzer pure (fill its input from the source), give it a fixture in its analyzer tests, and make sure whatever it reads moves the source's analysis version. Ids are `<kind>:<x>:<y>` or `<kind>:<area>`, identical in Map Check and the marker.
 - **Atmos and Power issue ids:** `open-end:<line>:<x>:<y>`, `pipe:<Vent|Scrubber|GasPump|Valve|ThreeWay|LineReader|LineFill>:<x>:<y>`, `no-source:<x>:<y>`, `no-sink:<x>:<y>`, `atmos-power:<area>` (category Atmos); `apc-cable:<x>:<y>`, `circuit-source:<x>:<y>`, `circuit-demand:<x>:<y>`, `no-apc:<area>`, `smes-circuit:<x>:<y>` (category Power). The rules (what counts as a source or sink, rated supply against rated demand) are in each analyzer's summary.
+- **Patrol issue ids:** `patrol:<code>:<x>:<y>` (category Patrol): no way there, next beacon missing, no next beacon, name used twice.
 - **An admin-only editor action:** gate it like `MayControlSimulation`, and list its ServerRpc as `AuthorityCheck.Admin` in `ServerRpcAuthorityAuditTests`.
 - **Open questions:** an admin toggle for the views in normal rounds, and in-world scanners, need design in `atmospherics.md` and `electricity.md` first ([map-authoring](../../milestones/map-authoring.md) **Explicitly deferred**). A gas meter's line choice ([#280](https://github.com/henkhooft/SS3D/issues/280)) asks the same "which line is this device on" question as the Atmos hover readout (`AtmosSystemsViewStyle`).
 

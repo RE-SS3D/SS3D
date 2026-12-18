@@ -1,19 +1,22 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Bots/
 > Entry points: BotMind, BotBrain, BotControls, CleanbotRecipe
 > Status: partial
-> Verified: 84640bea4 — 2026-12-17
+> Verified: 1cc4db3f0 — 2026-12-17
 
 # Bots
 
 ## Overview
 
-Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls to it, mops it dry, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. A proximity sensor on an empty bucket and then a robot arm builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
+Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls onto it, mops it dry, walks the map's patrol beacons, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. A proximity sensor on an empty bucket and then a robot arm builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
 
 **Not yet played.** The prefabs are built (`spawnnpc cleanbot`, `spawnnpc cleanbotpatrolling`, the map editor's Creatures tab, or a sensor on an empty bucket and then an arm), but no one has run one.
 
 A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
-- `BotMind` (server) answers `BotBrain` (plain C#: look, go, clean, patrol, ignore what it can't reach, shared `BotClaims`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
+- `BotMind` (server) answers `BotBrain` (plain C#: look, go, get onto the middle of the tile, clean, patrol, ignore what it can't reach, shared `BotClaims`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
+- Patrol: `PatrolBeacons.Collect` gathers the map's beacon markers and any `IPatrolBeacon` in `SceneRegistry`; `BotPatrolRoute` picks the next one. With none, the bot strolls.
+- The map editor's **Patrol** view (`Bots/SystemsView/`): each beacon's walk, found by the same pathfinder as the bots', and the route's problems ([map-editor-systems-views](map-editor-systems-views.md)). Placing and ordering beacons: [map-editor-creative-hooks](map-editor-creative-hooks.md).
+- Sounds: none while cleaning; sparks when damaged and destroyed.
 - `BotControls` (networked): on, locked, patrols, cleaning and damage SyncVars; radial verbs and the empty-hand switch; welder repair; examine lines.
 - `CleanbotLook` (clients): the sensor's glow, the arm sweep (the Animator's `Cleaning`) and the brush spin.
 - Doors: the mind's `OpensDoor` lets `TileNavGrid` path through a shut door, `NpcMover` waits at it, and `AirLockProximityService` opens it for an `IAirLockPasser` whose `AccessMask` the gate allows.
@@ -26,6 +29,9 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 | `Assets/Scripts/SS3D/Systems/Bots/BotMind.cs` | server: sight, routes, wiping, drops |
 | `Assets/Scripts/SS3D/Systems/Bots/BotBrain.cs` | the plain state machine |
 | `Assets/Scripts/SS3D/Systems/Bots/BotControls.cs` | synced state, verbs, repair |
+| `Assets/Scripts/SS3D/Systems/Bots/PatrolBeacon.cs`, `BotPatrolRoute.cs` | what a beacon is, and which one a bot heads for |
+| `Assets/Scripts/SS3D/Systems/Bots/SystemsView/` | the Patrol view: plan, problems, source, style, host |
+| `Assets/Scripts/SS3D/Systems/Tile/SpawnPoints/PatrolBeaconRoute.cs` | how placing, renaming and removing change the route |
 | `Assets/Scripts/SS3D/Systems/Bots/BotAccess.cs` | which doors it opens, who works its controls |
 | `Assets/Scripts/SS3D/Systems/Npc/INpcMind.cs` | the seam into `NpcActor` |
 | `Assets/Scripts/SS3D/Systems/Npc/Editor/CleanbotRecipe.cs` | items, both bot prefabs, supply catalog |
@@ -35,6 +41,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 - **A new bot:** a component implementing `INpcMind`, a recipe on `NpcPrefabBuilder` (`NpcPrefabSpec.Extend` adds its components) and a catalog id. One that is built by hand also registers a spawn in `AssemblySpawns`.
 - **Its tile work:** `BotBrain` asks an `IBotStation`; a bot with another chore answers it differently.
+- **A beacon the crew can build:** implement `IPatrolBeacon` and register it in `SceneRegistry<IPatrolBeacon>`; bots and the Patrol view then use it. Its hover name reads map markers only, so give the view a name source for it too.
 - **A new non-player door opener:** register an `IAirLockPasser` in `SceneRegistry`.
 
 ## Pitfalls
@@ -45,11 +52,11 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 ## Tests
 
-EditMode `Assets/Scripts/Tests/EditMode/Bots/` and `AssemblyGraphTests` (never run yet). No scenario or multiplayer check yet.
+EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route and the Patrol view's plan) and `AssemblyGraphTests`. No scenario or multiplayer check yet.
 
 ## Depends on / Used by
 
-**Depends on:** [npcs](npcs.md), [liquids](liquids.md), [id-access](id-access.md), [furniture](furniture.md) (airlocks), [assembly](assembly.md) (spawn hook).
+**Depends on:** [npcs](npcs.md), [liquids](liquids.md), [id-access](id-access.md), [furniture](furniture.md) (airlocks), [assembly](assembly.md) (spawn hook), [map-editor-systems-views](map-editor-systems-views.md) (the Patrol view's framework).
 **Used by:** nothing; Assembly reaches it only through `AssemblySpawns`.
 
 ## Related docs

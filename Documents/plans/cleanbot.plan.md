@@ -41,6 +41,9 @@ todos:
   - id: system-map
     content: "blind, PR A and B — Documents/architecture/systems/bots.md and the INDEX row (update-system-docs)"
     status: completed
+  - id: patrol-beacons
+    content: "owner follow-up — patrol beacons as Scripts > Patrol markers with a name and a next stop, bots walking them, the Patrol systems view, and the bot centring on a tile before it cleans. EditMode (PatrolRouteTests, BotBrainTests)"
+    status: completed
 ---
 
 # Cleanbot
@@ -68,7 +71,7 @@ None blocks the build.
 | # | Question | Recommendation the build follows | Todos |
 |---|----------|----------------------------------|-------|
 | Q1 | Which mesh is the "robot arm" item? | `CyborgRightArm`, once you commit `StandardCyborg.blend`. Until then, `EngineerBorgArmR` + `EngineerBorgHandR` from the committed `EngineeringCyborg.blend` | bot-prefab-art |
-| Q2 | Is patrol a random wander, since there are no nav beacons? | Yes: a random reachable spot within about 10 tiles, off by default | bot-brain |
+| Q2 | Is patrol a random wander, since there are no nav beacons? | Answered (owner, 2026-12-17): /tg/-style beacons, placed in the map editor only for now but open to crew-built ones; a random stroll where a map has none | bot-brain, patrol-beacons |
 | Q3 | Should it leave flooded tiles alone? | Yes: skip a tile where water or lube stand above a thin film (1.2 L) | mess-query |
 | Q4 | It erases blood trails that Security may want. Accept? | Yes, as /tg/ does. Switching it off keeps the evidence | bot-brain |
 | Q5 | How fast does it roll? | 1.5 m/s, a walking pace | bot-prefab-art |
@@ -108,7 +111,7 @@ None blocks the build.
 | 14 | Looks every 3 s, 5 tiles, line of sight, path ≤ 15, 2 s per tile, ignores unreachable 3 min | tg | `bots/cleanbot/cleanbot.bt.json`, `cleanbot_ai.dm` |
 | 15 | Cleans its own tile or a neighbour, never through a barrier | tg + adaptation | `cleanbot.bt.json` `required_dist` 1 |
 | 16 | Two bots don't take one tile | adaptation | tg `TRAIT_CURRENTLY_CLEANING` |
-| 17 | Patrol toggle, off by default; wander, not beacons | taste (Q2) | tg `_bots.dm` patrol control |
+| 17 | Patrol toggle, off by default; beacons, a stroll where there are none | owner | tg `_bots.dm` patrol control |
 | 18 | Opens doors its access allows | tg + adaptation | `game/machinery/doors/door.dm` `Bumped`; `bots/bot_ai.dm` `get_access` |
 | 19 | Its access is a Janitor's (service, maintenance, crew); not Science | adaptation | tg card is robotics + janitor; SS3D's Science opens the whole wing |
 | 20 | Controls need Service or Science while locked; starts on and locked | tg + adaptation | `cleanbot.dm` `req_one_access`; `_bots.dm` |
@@ -121,7 +124,7 @@ None blocks the build.
 | 27 | Examine uses /tg/'s three damage lines | tg | `_bots.dm` `examine` |
 | 28 | Arm mesh | low-confidence (Q1) | owner's uncommitted art |
 | 29 | Dragging cut | taste (Q6) | npcs system map: a `Draggable` blocks walkers and holds airlocks open |
-| 30 | Other cuts: emag, EMP, PDA, pAI, knife, pests, trash, graffiti, speech, salutes, titles, renaming, blood switch, beacons | taste (Q7) | bots.md §7; SS3D has no emag or EMP |
+| 30 | Other cuts: emag, EMP, PDA, pAI, knife, pests, trash, graffiti, speech, salutes, titles, renaming, blood switch, beacons built in a round | taste (Q7) | bots.md §7; SS3D has no emag or EMP |
 | 31 | One root: the bot is an `NpcActor` with a mind from `Systems/Bots` | SS3D | npcs system map "A player-controlled creature would produce an `NpcIntent`"; TECH_DEBT §1.41 |
 | 32 | Reuses `NpcHealth` with a `Stuns` flag; no `Draggable` | SS3D | npcs system map hooks |
 | 33 | A welder gives back 16 health; no panel or unlock first | owner + tg | chat, 2026-12-17; `modules/mob/living/basic/bots/_bots.dm` `welder_act` |
@@ -148,7 +151,7 @@ None blocks the build.
 | A: a welder repairs a damaged one | blind, rig | EditMode, scenario | bot-controls, bot-scenarios |
 | A: destroyed, it drops a bucket, a sensor and sometimes the arm | blind, rig | EditMode, scenario | bot-death-parts, bot-scenarios |
 | A: a remote client and a late joiner see on/off, the wipe and the door | rig | MPPM | bot-scenarios |
-| A: it looks and sounds like a robot mopping | rig | hand test | bot-prefab-art |
+| A: it looks like a robot mopping | rig | hand test | bot-prefab-art |
 | B: a sensor on an empty bucket, then an arm, gives a Cleanbot; a filled bucket is refused | blind, rig | EditMode, scenario | assembly-steps, assembly-prefab |
 | B: cargo delivers the parts crate | blind, rig | AssetAudit, scenario | cargo-pack, assembly-prefab |
 
@@ -167,7 +170,9 @@ None blocks the build.
 - **One branch.** A and B were built together on `feature/cleanbot-build`, as asked (chat, 2026-12-17), not as two PRs.
 - **Prefabs** were built by **SS3D → NPC → Run Cleanbot Recipes**, which covers both prefab todos.
 - **Not yet done:** the scenarios and MPPM check (`bot-scenarios`), running any test, and playing it.
-- **Clean sound:** the fire extinguisher's spray.
+- **Sounds:** none while cleaning, as /tg/'s `cleaner` component plays none; sparks when damaged and destroyed.
+- **Centring:** the bot drives onto the middle of the tile it cleans from, and gives that up after 2.5 s if something is in the way.
+- **Beacons** are spawn markers of kind `PatrolBeacon`; the bot reads them through `IPatrolBeacon`, so a crew-built one plugs in there.
 - **Mess search** is `FloorMessSearch` beside `FloorLiquidSubSystem`, which is at the class-size cap. The wipe is `ServerMop` with no mop rather than a new `ServerWipeClean`.
 - **No palette label:** the two catalog entries show the Cleanbot's one name.
 - **Building** ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`.
