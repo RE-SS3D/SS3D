@@ -30,5 +30,7 @@ namespace SS3D.Systems.Construction
         public static void ServerPlayWrench(Vector3 position) => AssemblyToolAudio.ServerPlayWrench(position);
 
         public static void ServerPlaySecured(Vector3 position) => AssemblyToolAudio.ServerPlaySecured(position);
+
+        public static void ServerPlayScrewdriver(Vector3 position) => AssemblyToolAudio.ServerPlayScrewdriver(position);
     }
 }

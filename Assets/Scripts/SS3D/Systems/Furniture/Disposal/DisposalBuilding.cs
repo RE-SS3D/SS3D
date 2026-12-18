@@ -1,6 +1,5 @@
 using SS3D.Core;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -92,7 +91,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return false;
             }
 
-            AssemblyItemSpawner.SpawnDropped(item, 1, World(cell), Random.value * 360f);
+            ConstructionDrops.SpawnDropped(item, World(cell), Random.value * 360f);
             return true;
         }
 
