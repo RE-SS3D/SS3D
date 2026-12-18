@@ -57,6 +57,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (target.MovesHandOnItem)
+            {
+                _setup.Arm.MoveHandOnItem(move, turn);
+                return;
+            }
+
             Transform socket = _setup.SocketOf(target.EditLeft);
             if (socket == null || Edit == null)
             {
@@ -285,6 +291,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (target.MovesHandOnItem)
+            {
+                _setup.Record("grip", () => _setup.Arm.SetHandOnItem(grip), true);
+                return;
+            }
+
             if (target.HandMovesOnWeapon)
             {
                 // The numbers are where the hand is on the weapon: the weapon is pinned where it is and the arm follows the grip there.
@@ -367,7 +379,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ViewerHoldTarget target = _setup.Target;
                 if (target.Context != ViewerHoldContext.Combat)
                 {
-                    return "THE ITEM IN THE WORLD";
+                    return target.MovesHandOnItem ? "THE HAND IN THE WORLD" : "THE ITEM IN THE WORLD";
                 }
 
                 return target.CombatTarget == ViewerCombatTarget.Weapon ? "THE WEAPON IN THE WORLD"
@@ -399,6 +411,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (hand.Socket == null || itemRoot == null)
                 {
                     return false;
+                }
+
+                if (target.MovesHandOnItem)
+                {
+                    return _setup.Arm.TryGetCarryWrist(hand, out position, out rotation);
                 }
 
                 // The item hung from the socket by the stored grip (ItemGrip.ItemInSocket), as the hold places its copy.
@@ -470,6 +487,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ViewerHoldTarget target = _setup.Target;
             pivot = now;
+            if (target.MovesHandOnItem)
+            {
+                return _setup.Arm.TryGetCarryWrist(_setup.EditedHand, out pivot, out _);
+            }
+
             if (target.Context != ViewerHoldContext.Combat)
             {
                 _setup.Arm.SocketWorld(_setup.EditedHand, out pivot, out _);

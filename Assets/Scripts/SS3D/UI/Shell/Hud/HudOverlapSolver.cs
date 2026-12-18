@@ -8,26 +8,20 @@ namespace SS3D.UI.Shell.Hud
     /// placed in order: an anchored one stays put, and a pushed one that overlaps anything already placed moves along its
     /// push direction until it is clear, <c>gap</c> away from what it passed. When that would take its leading edge off
     /// the screen it tries the opposite direction, and when neither fits it stays where it is. A moved box is in the way
-    /// of the boxes after it, unless it doesn't block (a storage panel, which only clears the HUD). Rects are panel space,
-    /// y down.
+    /// of the boxes after it. Rects are panel space, y down.
     /// </summary>
     public static class HudOverlapSolver
     {
-        /// <summary>
-        /// One element to place: its own rect, unmoved, how it may move, and whether the boxes after it move off it. An
-        /// empty rect takes no part.
-        /// </summary>
+        /// <summary>One element to place: its own rect, unmoved, and how it may move. An empty rect takes no part.</summary>
         public readonly struct Box
         {
             public readonly Rect Rect;
             public readonly HudPush Push;
-            public readonly bool Blocks;
 
-            public Box(Rect rect, HudPush push, bool blocks = true)
+            public Box(Rect rect, HudPush push)
             {
                 Rect = rect;
                 Push = push;
-                Blocks = blocks;
             }
         }
 
@@ -62,10 +56,7 @@ namespace SS3D.UI.Shell.Hud
                     offsets[i] = rect.position - box.Rect.position;
                 }
 
-                if (box.Blocks)
-                {
-                    placed.Add(rect);
-                }
+                placed.Add(rect);
             }
         }
 

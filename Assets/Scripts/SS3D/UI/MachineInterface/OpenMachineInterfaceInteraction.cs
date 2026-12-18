@@ -11,7 +11,15 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     public sealed class OpenMachineInterfaceInteraction : IUseInteraction
     {
-        public int Priority => 60;
+        private const int DefaultPriority = 60;
+
+        public OpenMachineInterfaceInteraction(int priority = DefaultPriority)
+        {
+            Priority = priority;
+        }
+
+        /// <summary>Lower it on a machine with a click of its own that should win (a disposal unit's insert).</summary>
+        public int Priority { get; }
 
         public string GetGenericName() => "OpenMachineInterface";
 

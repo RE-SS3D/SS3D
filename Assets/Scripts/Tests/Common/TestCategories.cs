@@ -60,5 +60,8 @@ namespace SS3D.Tests
 
         /// <summary>The supermatter engine built in the test room: emitter, crystal, coils, delamination and touch.</summary>
         public const string Supermatter = "Supermatter";
+
+        /// <summary>Disposal units and their pipes: putting in, flushing, riding and coming out.</summary>
+        public const string Disposal = "Disposal";
     }
 }

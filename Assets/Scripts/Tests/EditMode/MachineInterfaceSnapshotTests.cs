@@ -263,6 +263,8 @@ namespace EditorTests
                         Kind = (byte)AirAlarmConnectedDeviceKind.Vent,
                         Powered = true,
                         TargetKpa = 101f,
+                        ChecksLine = true,
+                        LineMinimumKpa = 150,
                     },
                     new()
                     {
@@ -271,8 +273,12 @@ namespace EditorTests
                         Kind = (byte)AirAlarmConnectedDeviceKind.Scrubber,
                         Powered = false,
                         FilterCo2 = true,
+                        Siphons = true,
+                        Wide = true,
+                        FlowRate = 7,
                     },
                 },
+                ReadsSensor = true,
             };
 
             PooledWriter writer = WriterPool.Retrieve();
@@ -293,6 +299,8 @@ namespace EditorTests
             Assert.AreEqual(2, roundTripped.ConnectedDevices.Count);
             Assert.AreEqual("101", roundTripped.ConnectedDevices[0].Id);
             Assert.AreEqual("Scrubber — South", roundTripped.ConnectedDevices[1].Name);
+            Assert.IsTrue(roundTripped.ReadsSensor && !roundTripped.WarnsOnUnsafeAir);
+            CollectionAssert.AreEqual(original.ConnectedDevices, roundTripped.ConnectedDevices, "Every device setting survives");
 
             reader.Store();
             writer.Store();
@@ -322,6 +330,23 @@ namespace EditorTests
             Assert.AreEqual(75f, model.GasReadouts[1].Percent, 0.1f);
             Assert.AreEqual(4f, model.GasReadouts[2].Percent, 0.1f);
             Assert.AreEqual(2f, model.GasReadouts[3].Percent, 0.1f);
+        }
+
+        [Test]
+        public void AirAlarmWithWarningsOff_ShowsItsReadings_WithoutCallingThemUnsafe()
+        {
+            AirAlarmInterfaceSnapshot chamber = new() { PowerOk = true, HasSample = true, PressureKpa = 130f, NitrogenFraction = 1f, TemperatureKelvin = 175f };
+
+            AirAlarmInterfaceViewModel quiet = AirAlarmInterfaceSnapshotMapper.ToViewModel(chamber);
+            Assert.AreEqual("WARNINGS OFF", quiet.StatusHeadline);
+            Assert.AreEqual("130.0 kPa", quiet.PressureText);
+            Assert.That(quiet.GasReadouts, Has.None.Matches<AirAlarmGasReadout>(gas => gas.ValueTone is StatusTone.Warning or StatusTone.Danger));
+
+            chamber.WarnsOnUnsafeAir = true;
+            Assert.That(
+                AirAlarmInterfaceSnapshotMapper.ToViewModel(chamber).GasReadouts,
+                Has.Some.Matches<AirAlarmGasReadout>(gas => gas.ValueTone == StatusTone.Warning),
+                "With warnings on, air without oxygen is marked");
         }
 
         [Test]
@@ -363,6 +388,8 @@ namespace EditorTests
                 FilterN2 = true,
                 FilterCo2 = true,
                 FilterToxins = false,
+                Siphons = true,
+                Wide = true,
             };
 
             PooledWriter writer = WriterPool.Retrieve();
@@ -375,6 +402,33 @@ namespace EditorTests
             Assert.AreEqual(original.FilterO2, roundTripped.FilterO2);
             Assert.AreEqual(original.FilterToxins, roundTripped.FilterToxins);
             Assert.AreEqual(7, roundTripped.FlowRate);
+            Assert.IsTrue(roundTripped.Siphons && roundTripped.Wide);
+
+            reader.Store();
+            writer.Store();
+        }
+
+        [Test]
+        public void VentInterfaceSnapshotSerializer_RoundTripsItsChecks()
+        {
+            VentInterfaceSnapshot original = new()
+            {
+                TargetPressureKpa = 900,
+                LinePressureKpa = 340f,
+                ChecksRoom = false,
+                ChecksLine = true,
+                LineMinimumKpa = 150,
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteVentInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            VentInterfaceSnapshot read = reader.ReadVentInterfaceSnapshot();
+
+            Assert.AreEqual(900, read.TargetPressureKpa);
+            Assert.AreEqual(340f, read.LinePressureKpa);
+            Assert.IsTrue(read.ChecksLine && !read.ChecksRoom);
+            Assert.AreEqual(150, read.LineMinimumKpa);
 
             reader.Store();
             writer.Store();

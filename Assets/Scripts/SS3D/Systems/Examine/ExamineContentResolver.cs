@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions.Interfaces;
 using SS3D.Localization;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -48,8 +49,26 @@ namespace SS3D.Systems.Examine
                 return ExamineContent.Empty;
             }
 
+            // Wrapped up, it is the parcel that is looked at, and nothing under the paper.
+            if (examinable is Component covered && covered.TryGetComponent(out IObjectCover cover) && cover.Covering)
+            {
+                List<ExamineSection> paper = new();
+                if (cover is IExamineContentProvider provider)
+                {
+                    provider.AppendSections(examinable, paper);
+                }
+
+                AppendProviders(Everywhere, examinable, paper);
+                return new ExamineContent(cover.CoverName, cover.CoverDescription, paper);
+            }
+
             string name = LocalizedTextService.GetString(data.Name);
             string description = LocalizedTextService.GetString(data.Description);
+            if (examinable is Component named && named.TryGetComponent(out IExamineNameProvider namer))
+            {
+                name = namer.ExamineName(name);
+            }
+
             if (examinable is Component describer && describer.TryGetComponent(out IExamineDescriptionProvider reworder))
             {
                 description = reworder.Describe(description);

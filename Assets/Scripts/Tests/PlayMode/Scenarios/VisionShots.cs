@@ -28,7 +28,8 @@ namespace SS3D.Tests
     public class VisionShots : ScenarioFixture
     {
         private static readonly float[] Tilts = { 30f, 45f, 80f };
-        private static readonly string[] Markers = { "Vision.ViewPoints", "Vision.VisionMap", "Vision.Cull" };
+        // The first two are the rays', the next two the tile views'; the other view's read 0.
+        private static readonly string[] Markers = { "Vision.ViewPoints", "Vision.VisionMap", "Vision.Rooms", "Vision.History", "Vision.Cull" };
 
         protected override string StationFixture => "Builds/Game/Data/StationTemplates/classic-ministation.json";
 
@@ -85,7 +86,13 @@ namespace SS3D.Tests
                 report.AppendLine($"person: sight ends {edge:F2} m along the jamb; standing 0.1 m past it");
                 yield return Shoot(vision, follow, doorway, height, through - (along * 0.4f), "person", output, () => door.ServerDebugHoldOpen());
                 report.AppendLine($"tracked: {SceneRegistry<Entity>.Count} entities, {SceneRegistry<SS3D.Systems.Inventory.Items.Item>.Count} items, {SS3D.Systems.Tile.ClientWallMounts.All.Count} wall mounts");
-                yield return Profile(120, report);
+                report.AppendLine($"mode {vision.Mode}");
+                yield return Profile(120, report, "standing still", null);
+                // A step onto another tile every frame: the tile views work their grid out again each time.
+                Vector3 here = Body.transform.position;
+                int step = 0;
+                yield return Profile(120, report, "a tile step every frame",
+                    () => Teleport(Body, here + (through * (++step % 2))));
                 door.ServerCloseFromInteraction();
             }
 
@@ -95,8 +102,7 @@ namespace SS3D.Tests
 
         private IEnumerator Shoot(VisionSubSystem vision, CameraFollow follow, Vector3 stand, float height, Vector3 towardCamera, string label, string output, Action beforeEach = null)
         {
-            Teleport(Body, new Vector3(stand.x, height, stand.z));
-            towardCamera = Flat(towardCamera);
+            Teleport(Body, new Vector3(stand.x, height, stand.z));            towardCamera = Flat(towardCamera);
             // CameraFollow puts the camera at Euler(0, h, v) * +X, i.e. horizontally (cos h, -sin h).
             float horizontal = Mathf.Atan2(-towardCamera.z, towardCamera.x) * Mathf.Rad2Deg;
             foreach (float tilt in Tilts)
@@ -121,7 +127,7 @@ namespace SS3D.Tests
             }
         }
 
-        private static IEnumerator Profile(int frames, StringBuilder report)
+        private static IEnumerator Profile(int frames, StringBuilder report, string label, Action beforeEach)
         {
             ProfilerRecorder[] recorders = Markers
                 .Select(marker => ProfilerRecorder.StartNew(ProfilerCategory.Scripts, marker))
@@ -131,6 +137,7 @@ namespace SS3D.Tests
             yield return null;
             for (int frame = 0; frame < frames; frame++)
             {
+                beforeEach?.Invoke();
                 yield return null;
                 for (int r = 0; r < recorders.Length; r++)
                 {
@@ -141,7 +148,7 @@ namespace SS3D.Tests
             }
 
             report.AppendLine();
-            report.AppendLine($"| Marker | Mean ms over {frames} frames | Max ms |");
+            report.AppendLine($"| Marker, {label} | Mean ms over {frames} frames | Max ms |");
             report.AppendLine("|---|---|---|");
             for (int r = 0; r < recorders.Length; r++)
             {

@@ -52,6 +52,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private readonly List<Step> _undo = new();
         private readonly List<Step> _redo = new();
+        // Steps held as one (a number's scrub): the undo list's length when the hold began; -1, none.
+        private int _held = -1;
 
         internal int UndoCount => _undo.Count;
 
@@ -71,6 +73,37 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _undo.Clear();
             _redo.Clear();
+            _held = -1;
+        }
+
+        /// <summary>Every step from now until <see cref="Release"/> is one (a number's scrub), whatever its kind or pace.</summary>
+        internal void Hold() => _held = _undo.Count;
+
+        /// <summary>The held steps are done: one step, dropped when it ends where it began (a scrub put back with Esc).</summary>
+        internal void Release()
+        {
+            if (_held >= 0 && _undo.Count > _held && _undo[^1].Before.Same(_undo[^1].After))
+            {
+                _undo.RemoveAt(_undo.Count - 1);
+            }
+
+            _held = -1;
+        }
+
+        /// <summary>
+        /// Esc on a held scrub: takes its step off and gives the state it began from, to be put back whole (the arm's follow
+        /// included, which setting the number back would not undo); null when it has made no step yet, so there is nothing to put
+        /// back. False when no steps are held.
+        /// </summary>
+        internal bool TryCancelHold(out ViewerHoldSnapshot before)
+        {
+            before = _held >= 0 && _undo.Count > _held ? _undo[^1].Before : null;
+            if (before != null)
+            {
+                _undo.RemoveAt(_undo.Count - 1);
+            }
+
+            return _held >= 0;
         }
 
         /// <summary>Records an edit; <paramref name="now"/> is unscaled time, for joining steps. A step that changed nothing is not kept.</summary>
@@ -82,7 +115,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _redo.Clear();
-            if (join && _undo.Count > 0)
+            if (_held >= 0 && _undo.Count > _held)
+            {
+                _undo[^1] = new Step(_undo[^1].Label, _undo[^1].Before, after, now);
+                return;
+            }
+
+            if (join && _held < 0 && _undo.Count > 0)
             {
                 Step last = _undo[_undo.Count - 1];
                 if (last.Label == label && last.After.Edit == after.Edit && now - last.At <= JoinSeconds)
@@ -96,6 +135,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (_undo.Count > Capacity)
             {
                 _undo.RemoveAt(0);
+                _held = _held > 0 ? _held - 1 : _held;
             }
         }
 

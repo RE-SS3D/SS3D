@@ -33,6 +33,12 @@ namespace SS3D.UI.MachineInterface
             Register<CanisterInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 CanisterInterfaceSnapshotMapper.ToViewModel);
+            Register<DisposalUnitInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                DisposalUnitInterfaceSnapshotMapper.ToViewModel);
+            Register<DestinationTaggerInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                DestinationTaggerInterfaceSnapshotMapper.ToViewModel);
             Register<MeterInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 MeterInterfaceSnapshotMapper.ToViewModel);

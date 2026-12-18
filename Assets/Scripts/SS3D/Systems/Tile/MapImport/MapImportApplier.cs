@@ -11,7 +11,6 @@ using SS3D.Logging;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
-using SS3D.Systems.Furniture.Disposal;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapImport
@@ -84,9 +83,7 @@ namespace SS3D.Systems.Tile.MapImport
 
             bool hasElectricity = SubSystems.TryGet(out ElectricitySubSystem electricity);
             bool hasArea = SubSystems.TryGet(out AreaSubSystem area);
-            bool hasDisposal = SubSystems.TryGet(out DisposalSubSystem disposal);
             bool deferredAreaFlood = false;
-            bool deferredDisposal = false;
 
             WorldSimSuspension.Scope simsPaused = WorldSimSuspension.Begin("map import");
 
@@ -94,12 +91,6 @@ namespace SS3D.Systems.Tile.MapImport
             {
                 area.BeginDeferredAreaFlood();
                 deferredAreaFlood = true;
-            }
-
-            if (hasDisposal)
-            {
-                disposal.BeginDeferredNetworkRebuild();
-                deferredDisposal = true;
             }
 
             map.BeginBulkMutation();
@@ -141,7 +132,7 @@ namespace SS3D.Systems.Tile.MapImport
                         float wz = placement.HasWorldOverride ? placement.WorldZ : cell.WorldZ;
                         Vector3 world = new Vector3(wx, 0f, wz);
                         map.PlaceTileObject(so, world, placement.Direction,
-                            skipBuildCheck: true, replaceExisting: true, skipAdjacency: true, out _);
+                            skipBuildCheck: true, replaceExisting: true, skipAdjacency: true, placement.Setup, null, out _);
                         result.PlacedObjects++;
                         sinceYield++;
 
@@ -174,7 +165,7 @@ namespace SS3D.Systems.Tile.MapImport
                     result.ReportPath = unmappedReportPath;
                 }
 
-                onProgress?.Invoke("Finalizing area / disposal…");
+                onProgress?.Invoke("Finalizing areas…");
                 if (yieldFrames)
                     yield return null;
             }
@@ -185,9 +176,6 @@ namespace SS3D.Systems.Tile.MapImport
                 // Flood after all turfs/APCs exist so seeds see complete walls.
                 if (deferredAreaFlood)
                     area.EndDeferredAreaFlood();
-                // Rebuild disposal topology once after adjacency refresh (avoids mid-place NRE / thrash).
-                if (deferredDisposal)
-                    disposal.EndDeferredNetworkRebuild();
                 simsPaused.Dispose();
             }
 

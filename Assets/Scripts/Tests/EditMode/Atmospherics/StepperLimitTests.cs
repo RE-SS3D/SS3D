@@ -24,9 +24,14 @@ namespace SS3D.Tests.EditMode.Atmospherics
         {
             VentInterfaceViewModel vent = new() { AccessGranted = true };
             Apply(vent, MachineInterfaceControlIds.Atmos.TargetPressure, NumericStepper.LimitDelta);
-            Assert.AreEqual(200, vent.TargetPressureKpa);
+            Assert.AreEqual(AtmosPortConstants.VentMaxPressureKpa, vent.TargetPressureKpa);
             Apply(vent, MachineInterfaceControlIds.Atmos.TargetPressure, -NumericStepper.LimitDelta);
             Assert.AreEqual(0, vent.TargetPressureKpa);
+
+            Apply(vent, MachineInterfaceControlIds.Atmos.LineMinimum, NumericStepper.LimitDelta);
+            Assert.AreEqual(AtmosPortConstants.VentMaxPressureKpa, vent.LineMinimumKpa);
+            Apply(vent, MachineInterfaceControlIds.Atmos.LineMinimum, -NumericStepper.LimitDelta);
+            Assert.AreEqual(0, vent.LineMinimumKpa);
 
             ScrubberInterfaceViewModel scrubber = new() { AccessGranted = true };
             Apply(scrubber, MachineInterfaceControlIds.Atmos.FlowRate, NumericStepper.LimitDelta);
@@ -45,6 +50,41 @@ namespace SS3D.Tests.EditMode.Atmospherics
             Assert.AreEqual((int)CanisterRelease.MaxReleaseKpa, canister.ReleasePressureKpa);
             Apply(canister, MachineInterfaceControlIds.Atmos.TargetPressure, -NumericStepper.LimitDelta);
             Assert.AreEqual((int)CanisterRelease.ClampReleaseKpa(0f), canister.ReleasePressureKpa);
+        }
+
+        [TestCase("150 kPa", true, 150)]
+        [TestCase(" 4500", true, 4500)]
+        [TestCase("101.3", true, 101)]
+        [TestCase("-5", true, -5)]
+        [TestCase("1e30", false, 0)]
+        [TestCase("NaN", false, 0)]
+        [TestCase("full", false, 0)]
+        [TestCase("", false, 0)]
+        public void ATypedNumber_IsReadWithOrWithoutItsUnit(string text, bool reads, int expected)
+        {
+            Assert.AreEqual(reads, NumericStepper.TryReadNumber(text, out int number));
+            Assert.AreEqual(expected, number);
+        }
+
+        [Test]
+        public void ATypedVentPressure_IsClampedToTheVentsRange()
+        {
+            VentInterfaceViewModel vent = new() { AccessGranted = true };
+            Enter(vent, MachineInterfaceControlIds.Atmos.LineMinimum, 150);
+            Enter(vent, MachineInterfaceControlIds.Atmos.TargetPressure, 9000);
+            Assert.AreEqual(150, vent.LineMinimumKpa);
+            Assert.AreEqual(AtmosPortConstants.VentMaxPressureKpa, vent.TargetPressureKpa);
+
+            vent.AccessGranted = false;
+            Enter(vent, MachineInterfaceControlIds.Atmos.LineMinimum, 900);
+            Assert.AreEqual(150, vent.LineMinimumKpa, "a locked panel takes nothing");
+        }
+
+        private static void Enter(object model, byte control, int value)
+        {
+            MachineOptimisticControlRegistry.EnsureRegistered();
+            Assert.IsTrue(MachineOptimisticControlRegistry.TryGet(model.GetType(), out IMachineOptimisticControlHandler handler));
+            handler.ApplyAction(model, control, value, default);
         }
 
         [Test]

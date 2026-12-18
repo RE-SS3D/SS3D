@@ -41,12 +41,22 @@ namespace SS3D.Systems.Atmospherics.Pipes
             if (!device.TryGetComponent(out MeshRenderer body) || body.sharedMaterial == null)
                 return new AtmosRunningGlow(null);
 
-            Materials ??= CreateMaterials(body.sharedMaterial);
             Bounds bounds = body.bounds;
+            Vector3 top = new(bounds.center.x, bounds.max.y + LampHeight * 0.5f, bounds.center.z);
+            return Create(device, device.transform.InverseTransformPoint(top), new Vector3(LampSize, LampHeight, LampSize));
+        }
+
+        /// <summary>A lamp of its own place and size, for a fixture with more than one (a disposal unit).</summary>
+        public static AtmosRunningGlow Create(GameObject device, Vector3 localPosition, Vector3 size)
+        {
+            if (!device.TryGetComponent(out MeshRenderer body) || body.sharedMaterial == null)
+                return new AtmosRunningGlow(null);
+
+            Materials ??= CreateMaterials(body.sharedMaterial);
             GameObject lamp = new("RunningLamp");
             lamp.transform.SetParent(device.transform, false);
-            lamp.transform.position = new Vector3(bounds.center.x, bounds.max.y + LampHeight * 0.5f, bounds.center.z);
-            lamp.transform.localScale = new Vector3(LampSize, LampHeight, LampSize);
+            lamp.transform.localPosition = localPosition;
+            lamp.transform.localScale = size;
             lamp.AddComponent<MeshFilter>().sharedMesh = LampMesh();
             MeshRenderer renderer = lamp.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -123,6 +123,7 @@ namespace EditorTests.Atmospherics
                 Scenario = (byte)AirAlarmScenario.Warning,
                 AlarmState = (byte)AirAlarmState.HighPressure,
                 Indicator = (byte)AirAlarmIndicator.Danger,
+                WarnsOnUnsafeAir = true,
                 PressureKpa = 170f,
                 TemperatureKelvin = 293f,
                 OxygenFraction = 0.21f,

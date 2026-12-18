@@ -148,6 +148,9 @@ prefixes:
   - match: /obj/structure/disposaloutlet
     kind: disposalterminal
     so: DisposalOutlet
+  - match: /obj/machinery/disposal/delivery_chute
+    kind: disposalterminal
+    so: DeliveryChute
   - match: /obj/machinery/disposal
     kind: disposalterminal
     so: DisposalBin

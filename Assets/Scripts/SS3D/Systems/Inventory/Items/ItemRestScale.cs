@@ -15,6 +15,9 @@ namespace SS3D.Systems.Inventory.Items
 
         public void Record(Transform item) => _scale = item.localScale;
 
+        /// <summary>For an item sized as it plays: the scale that is its own from now on.</summary>
+        public void Set(Vector3 scale) => _scale = scale;
+
         /// <summary>Sets the local scale so the item's world scale is its own again, whatever its parent's scale.</summary>
         public void Apply(Transform item)
         {

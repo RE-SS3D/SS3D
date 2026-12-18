@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-16T12:27:01.404524+00:00",
+  "generated_at": "2026-12-17T16:42:22.280261+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6013
+      "file_count": 6036
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2521
+      "file_count": 2525
     }
   },
   "summary": {
-    "in_game_files": 6013,
+    "in_game_files": 6036,
     "ss3d_art_files": 2521,
-    "unique_assets": 8152,
-    "imported": 382,
-    "in_game_only": 5641,
-    "ss3d_art_only": 2129,
-    "available_for_import": 1914,
+    "unique_assets": 8171,
+    "imported": 386,
+    "in_game_only": 5660,
+    "ss3d_art_only": 2125,
+    "available_for_import": 1910,
     "artwork_only": 215
   },
   "categories": [
@@ -34,10 +34,10 @@
     {
       "path": "Artwork",
       "in_game": 0,
-      "ss3d_art": 216,
+      "ss3d_art": 217,
       "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 215
+      "ss3d_art_only": 216
     },
     {
       "path": "Font",
@@ -73,18 +73,18 @@
     },
     {
       "path": "Models",
-      "in_game": 214,
+      "in_game": 223,
       "ss3d_art": 752,
-      "imported": 107,
-      "in_game_only": 107,
-      "ss3d_art_only": 645
+      "imported": 111,
+      "in_game_only": 112,
+      "ss3d_art_only": 641
     },
     {
       "path": "Sound",
-      "in_game": 436,
+      "in_game": 450,
       "ss3d_art": 256,
       "imported": 89,
-      "in_game_only": 347,
+      "in_game_only": 361,
       "ss3d_art_only": 167
     },
     {
@@ -380,10 +380,10 @@
     {
       "path": "Artwork/Wallpapers/Horizontal",
       "in_game": 0,
-      "ss3d_art": 64,
+      "ss3d_art": 65,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 64
+      "ss3d_art_only": 65
     },
     {
       "path": "Artwork/Wallpapers/Square",
@@ -1460,10 +1460,10 @@
     {
       "path": "Models/Furniture/Machines/Engineering",
       "in_game": 7,
-      "ss3d_art": 20,
+      "ss3d_art": 21,
       "imported": 6,
       "in_game_only": 1,
-      "ss3d_art_only": 14
+      "ss3d_art_only": 15
     },
     {
       "path": "Models/Furniture/Machines/Generic",
@@ -1787,11 +1787,11 @@
     },
     {
       "path": "Models/Items/Functional/Generic",
-      "in_game": 20,
+      "in_game": 21,
       "ss3d_art": 20,
-      "imported": 5,
+      "imported": 6,
       "in_game_only": 15,
-      "ss3d_art_only": 15
+      "ss3d_art_only": 14
     },
     {
       "path": "Models/Items/Functional/Generic/BooksPapersPens",
@@ -1828,9 +1828,9 @@
     {
       "path": "Models/Items/Functional/Parts",
       "in_game": 4,
-      "ss3d_art": 3,
-      "imported": 3,
-      "in_game_only": 1,
+      "ss3d_art": 4,
+      "imported": 4,
+      "in_game_only": 0,
       "ss3d_art_only": 0
     },
     {
@@ -1843,10 +1843,10 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Objects",
-      "in_game": 3,
+      "in_game": 7,
       "ss3d_art": 7,
       "imported": 2,
-      "in_game_only": 1,
+      "in_game_only": 5,
       "ss3d_art_only": 5
     },
     {
@@ -1875,26 +1875,26 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Custodial",
-      "in_game": 1,
+      "in_game": 3,
       "ss3d_art": 10,
-      "imported": 1,
+      "imported": 3,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
-      "in_game": 7,
+      "in_game": 8,
       "ss3d_art": 11,
-      "imported": 7,
+      "imported": 8,
       "in_game_only": 0,
-      "ss3d_art_only": 4
+      "ss3d_art_only": 3
     },
     {
       "path": "Models/Items/Functional/Tools/Generic",
-      "in_game": 2,
+      "in_game": 3,
       "ss3d_art": 4,
       "imported": 1,
-      "in_game_only": 1,
+      "in_game_only": 2,
       "ss3d_art_only": 3
     },
     {
@@ -2124,9 +2124,9 @@
     {
       "path": "Models/Structures/Pipes",
       "in_game": 6,
-      "ss3d_art": 6,
-      "imported": 4,
-      "in_game_only": 2,
+      "ss3d_art": 7,
+      "imported": 5,
+      "in_game_only": 1,
       "ss3d_art_only": 2
     },
     {
@@ -2339,10 +2339,10 @@
     },
     {
       "path": "Sound/Furniture/Disposal/TG",
-      "in_game": 1,
+      "in_game": 9,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 1,
+      "in_game_only": 9,
       "ss3d_art_only": 0
     },
     {
@@ -2775,6 +2775,14 @@
       "ss3d_art": 0,
       "imported": 0,
       "in_game_only": 2,
+      "ss3d_art_only": 0
+    },
+    {
+      "path": "Sound/World/Atmospherics/TG",
+      "in_game": 6,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 6,
       "ss3d_art_only": 0
     },
     {
@@ -3437,9 +3445,9 @@
   "extensions": {
     "svg": 4258,
     "png": 2160,
-    "blend": 650,
-    "fbx": 404,
-    "ogg": 385,
+    "blend": 646,
+    "fbx": 413,
+    "ogg": 399,
     "wav": 200,
     "ttf": 31,
     "mp3": 18,
@@ -7794,6 +7802,17 @@
       "in_game_path": null,
       "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Researcher.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Researcher.png",
+      "import_target_path": null,
+      "status": "ss3d_art_only"
+    },
+    {
+      "name": "Revolt.png",
+      "stem": "revolt",
+      "extension": "png",
+      "category": "Artwork/Wallpapers/Horizontal",
+      "in_game_path": null,
+      "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Revolt.png",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Revolt.png",
       "import_target_path": null,
       "status": "ss3d_art_only"
     },
@@ -72247,6 +72266,17 @@
       "status": "imported"
     },
     {
+      "name": "TeslaGroundRod.blend",
+      "stem": "teslagroundrod",
+      "extension": "blend",
+      "category": "Models/Furniture/Machines/Engineering",
+      "in_game_path": null,
+      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
+      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
+      "status": "ss3d_art_only"
+    },
+    {
       "name": "ThermalElectricGenerator.blend",
       "stem": "thermalelectricgenerator",
       "extension": "blend",
@@ -74711,15 +74741,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "HandLabeler.blend",
+      "name": "HandLabeler.fbx",
       "stem": "handlabeler",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Generic",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Generic/HandLabeler.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/HandLabeler.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "IDs.fbx",
@@ -75453,10 +75483,10 @@
       "extension": "fbx",
       "category": "Models/Items/Functional/Parts",
       "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
+      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
+      "status": "imported"
     },
     {
       "name": "PowerCells.fbx",
@@ -75558,6 +75588,17 @@
       "status": "imported"
     },
     {
+      "name": "ParcelTag.fbx",
+      "stem": "parceltag",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelTag.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "SurvivalBox.fbx",
       "stem": "survivalbox",
       "extension": "fbx",
@@ -75578,6 +75619,39 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Objects/Toolboxes.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Objects/Toolboxes.fbx",
       "status": "imported"
+    },
+    {
+      "name": "WrappingShreds1.fbx",
+      "stem": "wrappingshreds1",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds1.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WrappingShreds2.fbx",
+      "stem": "wrappingshreds2",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds2.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "WrappingShreds3.fbx",
+      "stem": "wrappingshreds3",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Objects",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Objects/WrappingShreds3.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Beakers.blend",
@@ -76020,26 +76094,26 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ToiletPaper.blend",
+      "name": "ToiletPaper.fbx",
       "stem": "toiletpaper",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Custodial",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "Trashbag.blend",
+      "name": "TrashBag.fbx",
       "stem": "trashbag",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Custodial",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/TrashBag.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Trashbag.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "WetFloorSign.blend",
@@ -76097,15 +76171,15 @@
       "status": "imported"
     },
     {
-      "name": "RapidPipingDeviceRPD.blend",
+      "name": "RapidPipingDeviceRPD.fbx",
       "stem": "rapidpipingdevicerpd",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Screwdrivers.fbx",
@@ -76172,6 +76246,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/Wrenches.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/Wrenches.fbx",
       "status": "imported"
+    },
+    {
+      "name": "CardboardTube.fbx",
+      "stem": "cardboardtube",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Tools/Generic",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Generic/CardboardTube.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Flashlights.fbx",
@@ -78687,10 +78772,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Pipes",
       "in_game_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
-      "ss3d_art_path": null,
-      "github_url": null,
-      "import_target_path": null,
-      "status": "in_game_only"
+      "ss3d_art_path": "Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/ThermoMachines.blend",
+      "import_target_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
+      "status": "imported"
     },
     {
       "name": "TransitTubes.blend",
@@ -81113,11 +81198,99 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "DisposalBoxCut.ogg",
+      "stem": "disposalboxcut",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalBoxCut.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalDispense.ogg",
+      "stem": "disposaldispense",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalDispense.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "DisposalFlush.ogg",
       "stem": "disposalflush",
       "extension": "ogg",
       "category": "Sound/Furniture/Disposal/TG",
       "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalFlush.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalOutletBuzz.ogg",
+      "stem": "disposaloutletbuzz",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalOutletBuzz.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalOutletHiss.ogg",
+      "stem": "disposaloutlethiss",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalOutletHiss.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalPipeClang.ogg",
+      "stem": "disposalpipeclang",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalPipeClang.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalPry.ogg",
+      "stem": "disposalpry",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalPry.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalTaggerBeep.ogg",
+      "stem": "disposaltaggerbeep",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalTaggerBeep.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "DisposalUnwrapRip.ogg",
+      "stem": "disposalunwraprip",
+      "extension": "ogg",
+      "category": "Sound/Furniture/Disposal/TG",
+      "in_game_path": "Assets/Art/Sound/Furniture/Disposal/TG/DisposalUnwrapRip.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -84473,6 +84646,72 @@
       "extension": "ogg",
       "category": "Sound/World/Atmospherics/SS14",
       "in_game_path": "Assets/Art/Sound/World/Atmospherics/SS14/GasHiss.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingGroan1.ogg",
+      "stem": "casinggroan1",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingGroan1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingGroan2.ogg",
+      "stem": "casinggroan2",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingGroan2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingGroan3.ogg",
+      "stem": "casinggroan3",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingGroan3.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingPop1.ogg",
+      "stem": "casingpop1",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingPop1.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingPop2.ogg",
+      "stem": "casingpop2",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingPop2.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "CasingPop3.ogg",
+      "stem": "casingpop3",
+      "extension": "ogg",
+      "category": "Sound/World/Atmospherics/TG",
+      "in_game_path": "Assets/Art/Sound/World/Atmospherics/TG/CasingPop3.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

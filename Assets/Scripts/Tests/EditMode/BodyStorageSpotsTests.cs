@@ -22,12 +22,13 @@ namespace EditorTests
         [Test]
         public void WornStorage_HasItsSpot()
         {
-            Assert.AreEqual(StorageSpot.Pocket, BodyStorageSpots.For(ContainerType.Pocket));
-            Assert.AreEqual(StorageSpot.Belt, BodyStorageSpots.For(ContainerType.Belt));
-            Assert.AreEqual(StorageSpot.Back, BodyStorageSpots.For(ContainerType.Bag));
-            Assert.AreEqual(StorageSpot.Chest, BodyStorageSpots.For(ContainerType.Identification));
-            Assert.AreEqual(StorageSpot.SuitStorage, BodyStorageSpots.For(ContainerType.SuitStorage));
-            Assert.AreEqual(StorageSpot.OtherHand, BodyStorageSpots.For(ContainerType.Hand));
+            Assert.AreEqual(StorageSpot.Pocket, BodyStorageSpots.For(ContainerType.Pocket, true));
+            Assert.AreEqual(StorageSpot.Belt, BodyStorageSpots.For(ContainerType.Belt, true));
+            Assert.AreEqual(StorageSpot.Back, BodyStorageSpots.For(ContainerType.Bag, true));
+            Assert.AreEqual(StorageSpot.Hip, BodyStorageSpots.For(ContainerType.Identification, true));
+            Assert.AreEqual(StorageSpot.HipAcross, BodyStorageSpots.For(ContainerType.Identification, false));
+            Assert.AreEqual(StorageSpot.SuitStorage, BodyStorageSpots.For(ContainerType.SuitStorage, true));
+            Assert.AreEqual(StorageSpot.OtherHand, BodyStorageSpots.For(ContainerType.Hand, true));
             Assert.IsFalse(BodyStorageSpots.IsStorageSlot(ContainerType.Head), "Clothing slots equip at once");
         }
 
@@ -55,6 +56,13 @@ namespace EditorTests
             Assert.That(rightLocal.z, Is.GreaterThan(0f), "In front of the hip");
             Vector3 small = BodyStorageSpots.Point(StorageSpot.Pocket, hips, body, true, 0.88f);
             Assert.That(Vector3.Distance(hips, small), Is.EqualTo(0.88f * Vector3.Distance(hips, right)).Within(1e-4f));
+        }
+
+        [Test]
+        public void TheIdOrPda_IsOnTheRightHip_ForEitherHand()
+        {
+            Assert.That(BodyStorageSpots.Point(StorageSpot.Hip, Vector3.zero, Quaternion.identity, true, 1f).x, Is.GreaterThan(0.1f));
+            Assert.That(BodyStorageSpots.Point(StorageSpot.HipAcross, Vector3.zero, Quaternion.identity, false, 1f).x, Is.GreaterThan(0.1f));
         }
 
         [Test]

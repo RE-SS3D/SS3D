@@ -4711,6 +4711,394 @@ MonoBehaviour:
     m_Key: examine.canister.near_limit
     m_Metadata:
       m_Items: []
+  - m_Id: 311001115455295488
+    m_Key: items.tools.trash_bag.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001115530792960
+    m_Key: items.tools.trash_bag.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229842354176
+    m_Key: action.disposal_insert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045952
+    m_Key: action.disposal_empty_bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045953
+    m_Key: action.disposal_handle_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045954
+    m_Key: action.disposal_handle_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045955
+    m_Key: action.disposal_pump_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045956
+    m_Key: action.disposal_pump_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045957
+    m_Key: action.disposal_eject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045958
+    m_Key: action.disposal_climb_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045959
+    m_Key: action.disposal_climbed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045960
+    m_Key: action.disposal_climbed_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045961
+    m_Key: action.disposal_put_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045962
+    m_Key: action.disposal_put
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045963
+    m_Key: action.disposal_shoved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045964
+    m_Key: action.disposal_wont_fit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045966
+    m_Key: action.disposal_stuck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253258678272
+    m_Key: action.disposal_outlet_adjusted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393472
+    m_Key: examine.disposal.throw_near
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393473
+    m_Key: examine.disposal.throw_middle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393474
+    m_Key: examine.disposal.throw_far
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537201577984
+    m_Key: items.tools.parcel.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537235132416
+    m_Key: items.tools.parcel.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466752
+    m_Key: items.tools.package_wrapper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466753
+    m_Key: items.tools.package_wrapper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357184
+    m_Key: items.tools.destination_tagger.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357185
+    m_Key: items.tools.destination_tagger.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243072
+    m_Key: action.disposal_wrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243074
+    m_Key: action.disposal_unwrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311060490811248640
+    m_Key: examine.disposal.tagger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726492934144
+    m_Key: furniture.delivery_chute.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074726694260736
+    m_Key: furniture.delivery_chute.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837504
+    m_Key: action.disposal_filter_added
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837505
+    m_Key: action.disposal_filter_removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837506
+    m_Key: action.trash_bag_gathered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837507
+    m_Key: action.trash_bag_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837508
+    m_Key: action.trash_bag_mode_all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837509
+    m_Key: action.trash_bag_mode_same
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837510
+    m_Key: action.trash_bag_mode_one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837511
+    m_Key: examine.disposal.sorts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837512
+    m_Key: examine.disposal.sorts_nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311074756754837513
+    m_Key: examine.disposal.sorts_wrapped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902627209216
+    m_Key: items.tools.disposal_construct.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078902656569344
+    m_Key: items.tools.disposal_construct.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217280
+    m_Key: furniture.disposal_pipe_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078912341217281
+    m_Key: furniture.disposal_pipe_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403648
+    m_Key: action.disposal_attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403649
+    m_Key: action.disposal_detached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403650
+    m_Key: action.disposal_attach_first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403651
+    m_Key: action.disposal_remove_plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403652
+    m_Key: action.disposal_no_plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403653
+    m_Key: action.disposal_not_on_walls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403654
+    m_Key: action.disposal_pipe_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403655
+    m_Key: action.disposal_needs_trunk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403656
+    m_Key: action.disposal_machine_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403657
+    m_Key: action.disposal_machine_above
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403658
+    m_Key: action.disposal_welded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403659
+    m_Key: action.disposal_panel_opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311078918389403660
+    m_Key: action.disposal_panel_closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311082964030492672
+    m_Key: examine.disposal.throw_emagged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239183433728
+    m_Key: action.disposal_landed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622976
+    m_Key: action.disposal_bounced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622977
+    m_Key: action.disposal_tag_shown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622978
+    m_Key: examine.disposal.sorting_pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311120239338622979
+    m_Key: examine.disposal.wrap_sorting_pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669383831552
+    m_Key: action.disposal_front_only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541696
+    m_Key: action.disposal_panel_shut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541697
+    m_Key: action.disposal_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311262669744541698
+    m_Key: action.disposal_not_welded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015107715072
+    m_Key: action.disposal_wrap_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904320
+    m_Key: action.disposal_wrap_paper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904321
+    m_Key: examine.disposal.large_parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904322
+    m_Key: examine.disposal.large_parcel_about
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678790303744
+    m_Key: action.disposal_wrap_fastened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270208
+    m_Key: action.disposal_note_attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270209
+    m_Key: action.disposal_note_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270210
+    m_Key: action.disposal_tagger_hung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270211
+    m_Key: action.disposal_tagger_taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270212
+    m_Key: action.disposal_tagger_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270213
+    m_Key: examine.disposal.tagger_mounted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270214
+    m_Key: examine.disposal.tagger_mount_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076181176320
+    m_Key: world.wrapping_shreds.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076214730752
+    m_Key: world.wrapping_shreds.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098771697664
+    m_Key: items.tools.box_cutter.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098876555264
+    m_Key: items.tools.box_cutter.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219426799616
+    m_Key: items.tools.cardboard_tube.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219556823040
+    m_Key: items.tools.cardboard_tube.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238080
+    m_Key: items.tools.rapid_pipe_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238081
+    m_Key: items.tools.rapid_pipe_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500992
+    m_Key: action.disposal_stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500993
+    m_Key: action.disposal_struggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500994
+    m_Key: action.disposal_slid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500995
+    m_Key: action.disposal_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500996
+    m_Key: action.disposal_dispenser_set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500997
+    m_Key: examine.disposal.dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838058594304
+    m_Key: examine.disposal.aim_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838247337984
+    m_Key: examine.disposal.out_of_reach
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Key: examine.pipe.straining
     m_Metadata:
@@ -4725,6 +5113,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311422199070433280
     m_Key: action.put_machine_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809027842048
+    m_Key: structures.wall_mounts.gas_sensor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311287809048813568
+    m_Key: structures.wall_mounts.gas_sensor.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

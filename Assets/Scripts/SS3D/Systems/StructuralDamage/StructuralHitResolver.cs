@@ -68,6 +68,12 @@ namespace SS3D.Systems.StructuralDamage
             if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
                 && top is PlacedTileObject machine && StructuralIntegrityRules.IsStructural(machine))
                 into.Add(new StructuralHitTarget(machine, StructuralPiece.Whole));
+
+            // A disposal pipe is under the floor: it takes a hit only where the plating is bare and nothing stands on it.
+            if (into.Count == 0 && !query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _)
+                && query.TryGetOccupant(coord, TileLayer.Disposal, Direction.North, out ITileOccupant below)
+                && below is PlacedTileObject pipe && StructuralIntegrityRules.IsStructural(pipe))
+                into.Add(new StructuralHitTarget(pipe, StructuralPiece.Whole));
         }
 
         /// <summary>Whether <paramref name="placed"/> is a glazed window whose frame takes hits on its own.</summary>

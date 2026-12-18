@@ -27,10 +27,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
         /// The placed locker under the mouse: its body, its door or something lying in it while it stands open. Null when
         /// there is none.
         /// </summary>
-        public static PlacedTileObject LockerUnderCursor(Camera camera)
+        public static GameObject StorageUnderCursor(Camera camera)
         {
             GameObject placed = TryHit(camera, out RaycastHit hit) ? MapEditorSetupTracker.FindPlacedRoot(hit.collider.gameObject) : null;
-            return StoreItemsCommand.StorageOf(placed) != null ? placed.GetComponent<PlacedTileObject>() : null;
+            return StoreItemsCommand.StorageOf(placed) != null ? placed : null;
         }
 
         /// <summary>

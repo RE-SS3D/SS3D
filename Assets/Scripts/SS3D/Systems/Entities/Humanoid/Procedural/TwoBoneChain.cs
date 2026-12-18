@@ -101,6 +101,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// Where <see cref="Solve"/> would put the middle joint for the limb's root at <paramref name="root"/>, its end at
+        /// <paramref name="target"/> and the pole <paramref name="poleDirection"/>, the bones as long as they are now; moves
+        /// nothing. A pole along the limb bends the way the joint bends now.
+        /// </summary>
+        public Vector3 JointFor(Vector3 root, Vector3 target, Vector3 poleDirection)
+        {
+            Vector3 toTarget = target - root;
+            float distance = toTarget.magnitude;
+            Vector3 direction = distance > 1e-5f ? toTarget / distance : (End.position - Upper.position).normalized;
+            float minReach = Mathf.Max(Mathf.Abs(UpperLength - LowerLength), Length * MinReachFraction);
+            distance = Mathf.Clamp(distance, minReach, Length * MaxReachFraction);
+            Vector3 bendDirection = PerpendicularComponent(poleDirection, direction);
+            if (bendDirection.sqrMagnitude < 1e-6f)
+            {
+                bendDirection = PerpendicularComponent(Lower.position - Upper.position, direction);
+                if (bendDirection.sqrMagnitude < 1e-6f)
+                {
+                    bendDirection = PerpendicularComponent(Vector3.Cross(HingeWorld, direction), direction);
+                }
+            }
+
+            bendDirection.Normalize();
+            float cosRoot = Mathf.Clamp(((UpperLength * UpperLength) + (distance * distance) - (LowerLength * LowerLength))
+                / (2f * UpperLength * distance), -1f, 1f);
+            float sinRoot = Mathf.Sqrt(1f - (cosRoot * cosRoot));
+            return root + (((direction * cosRoot) + (bendDirection * sinRoot)) * UpperLength);
+        }
+
+        /// <summary>
         /// Moves <see cref="End"/> to <paramref name="target"/> from the pose the bones are in: the joint bends in the plane it
         /// already bends in and the upper bone swings, so a target on the end changes nothing. For moving a limb a little that
         /// was posed some other way (a captured stance): <see cref="Solve"/> lays it on the pole and the hinge instead, which

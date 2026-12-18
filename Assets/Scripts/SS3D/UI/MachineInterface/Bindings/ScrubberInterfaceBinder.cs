@@ -29,6 +29,8 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly CompactFilterToggle _n2Filter;
         private readonly CompactFilterToggle _co2Filter;
         private readonly CompactFilterToggle _toxinsFilter;
+        private readonly CompactFilterToggle _siphonMode;
+        private readonly CompactFilterToggle _wideMode;
         private readonly NumericStepper _flowStepper;
         private readonly DeviceFooter _footer;
 
@@ -49,6 +51,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             _n2Filter = queryRoot.Q<CompactFilterToggle>("filter-n2");
             _co2Filter = queryRoot.Q<CompactFilterToggle>("filter-co2");
             _toxinsFilter = queryRoot.Q<CompactFilterToggle>("filter-toxins");
+            _siphonMode = queryRoot.Q<CompactFilterToggle>("mode-siphon");
+            _wideMode = queryRoot.Q<CompactFilterToggle>("mode-wide");
             _flowStepper = queryRoot.Q<NumericStepper>("flow-stepper");
             _footer = queryRoot.Q<DeviceFooter>("footer");
 
@@ -76,6 +80,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             WireFilter(_n2Filter, OnN2FilterChanged);
             WireFilter(_co2Filter, OnCo2FilterChanged);
             WireFilter(_toxinsFilter, OnToxinsFilterChanged);
+            WireFilter(_siphonMode, HandleSiphonChanged);
+            WireFilter(_wideMode, HandleWideChanged);
         }
 
         public void Bind(IMachineInterfaceViewModel viewModel)
@@ -128,10 +134,14 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _filterGatedHint.text = gatedHint;
             }
 
-            BindFilter(_o2Filter, "O2", model, locked);
-            BindFilter(_n2Filter, "N2", model, locked);
-            BindFilter(_co2Filter, "CO2", model, locked);
-            BindFilter(_toxinsFilter, "Toxins", model, locked);
+            // A siphon takes every gas, so the filters have no say while it runs.
+            bool filtersLocked = locked || model.Siphons;
+            BindFilter(_o2Filter, "O2", model, filtersLocked);
+            BindFilter(_n2Filter, "N2", model, filtersLocked);
+            BindFilter(_co2Filter, "CO2", model, filtersLocked);
+            BindFilter(_toxinsFilter, "Toxins", model, filtersLocked);
+            BindMode(_siphonMode, model.Siphons, locked);
+            BindMode(_wideMode, model.Wide, locked);
 
             if (_flowStepper != null)
             {
@@ -173,6 +183,8 @@ namespace SS3D.UI.MachineInterface.Bindings
             UnwireFilter(_n2Filter, OnN2FilterChanged);
             UnwireFilter(_co2Filter, OnCo2FilterChanged);
             UnwireFilter(_toxinsFilter, OnToxinsFilterChanged);
+            UnwireFilter(_siphonMode, HandleSiphonChanged);
+            UnwireFilter(_wideMode, HandleWideChanged);
         }
 
         private void HandleCloseRequested() => CloseRequested?.Invoke();
@@ -188,6 +200,12 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private void HandleFilterChanged(int filterIndex) =>
             ActionControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.DeviceFilter, filterIndex);
+
+        private void HandleSiphonChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.Siphon, value);
+
+        private void HandleWideChanged(bool value) =>
+            BoolControlChanged?.Invoke(MachineInterfaceControlIds.Atmos.Wide, value);
 
         private void OnO2FilterChanged(bool _) => HandleFilterChanged(0);
 
@@ -225,6 +243,17 @@ namespace SS3D.UI.MachineInterface.Bindings
             }
 
             toggle.IsOn = model.Filters.TryGetValue(key, out bool enabled) && enabled;
+            toggle.Locked = locked;
+        }
+
+        private static void BindMode(CompactFilterToggle toggle, bool isOn, bool locked)
+        {
+            if (toggle == null)
+            {
+                return;
+            }
+
+            toggle.IsOn = isOn;
             toggle.Locked = locked;
         }
 

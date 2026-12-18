@@ -2,7 +2,7 @@
 
 > Status: active
 
-Formalizes a system this project has been quietly depending on since the first hacking pass without ever specifying it. `hacking-interface.md` §3 builds its entire "System permissions" panel on "the game's existing ID/access-level system"; §4's three-tier model gates its middle tier on an unnamed "engineering credential." `area.md` §5 defaults door requirements to it. `pda.md` §2–3 gives it a physical card slot and a summary tab. `cargo.md` §5 and `disposal.md` §2/§4 lock crates and chutes behind it. `ai-cyborgs.md` §3–5 expresses the AI's entire authority model as holding it, and §4 revokes it as a crew response tool. `death-cloning-respawn.md` §4 ties DNA records to the same identity rail. `chemistry.md`'s dispenser screen gates behind it. None of those docs invented a parallel system — they all assumed this one and moved on. This doc is what they were assuming.
+Formalizes a system this project has been quietly depending on since the first hacking pass without ever specifying it. `hacking-interface.md` §3 builds its entire "System permissions" panel on "the game's existing ID/access-level system"; §4's three-tier model gates its middle tier on an unnamed "engineering credential." `area.md` §5 defaults door requirements to it. `pda.md` §2–3 gives it a physical card slot and a summary tab. `cargo.md` §5 locks crates behind it. `ai-cyborgs.md` §3–5 expresses the AI's entire authority model as holding it, and §4 revokes it as a crew response tool. `death-cloning-respawn.md` §4 ties DNA records to the same identity rail. `chemistry.md`'s dispenser screen gates behind it. None of those docs invented a parallel system — they all assumed this one and moved on. This doc is what they were assuming.
 
 One thing falls out of reading all of them together that's worth stating up front, because it's the spine of this whole doc: the hacking interface's "engineer tier" was never actually about the *profession* engineer. AIRLOCK-ENG-03's worked example unlocks its maintenance firmware for "an engineering credential" — a specific access level, not a job title. Every device in that taxonomy checks whether the operator holds *the access level that device's firmware cares about*. That's an access check. This doc supplies the system being checked.
 
@@ -12,7 +12,7 @@ Four moves carry this doc:
 
 1. **One identity rail, not a database per system.** A crew member's name, job, department, access-level set, and DNA-record reference (`death-cloning-respawn.md` §4) all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
 2. **Physical possession is the gate, same as everywhere else.** An access check reads the ID the character is **wearing in their ID slot or holding in their active hand** (§3) — not a hidden player-level flag, and not a card buried in a pocket or bag. No ID presented, no access, full stop.
-3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." `disposal.md` §4 gates a restricted destination on "matching access" that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
+3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." A secure evidence locker needs an access that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
 4. **Every consumer reads the same access levels, and the places that matter keep a log.** Doors, device firmware tiers, crate and chute locks, the AI's Area authority, the chem dispenser gate — one rule, one set of named levels, used from a dozen places. Devices that guard something worth auditing (secure doors, the ID console) keep a log of who used them (§6) — the "detectable, not prevented" doctrine `ai-cyborgs.md` §4 applies to law violations.
 
 ## 2. The crew record — identity rail
@@ -47,7 +47,7 @@ A card in a pocket, a backpack, or a box doesn't count. It's yours, but you aren
 
 ## 4. Access levels — the model
 
-Not a flat eight-way department switch. A **named, independently-grantable set of levels** — the exact requirement the hacking interface's hacker tier reads (§3 there) and the exact thing a cargo crate lock or a disposal chute lock checks against (`cargo.md` §5, `disposal.md` §2).
+Not a flat eight-way department switch. A **named, independently-grantable set of levels** — the exact requirement the hacking interface's hacker tier reads (§3 there) and the exact thing a cargo crate lock or a locker checks against (`cargo.md` §5).
 
 Two bands:
 
@@ -93,7 +93,7 @@ Every consumer in this project asks the same question: *does the holder's presen
 
 - **Doors** default to their Area's requirement, with a per-door override for real exceptions (`area.md` §5) — this doc is what that requirement check actually calls.
 - **The hacking interface's three tiers** (`hacking-interface.md` §3–4) are this check, restated per-doc: crew tier is "does your ID pass," maintenance tier is "does your ID carry the one specific level this device's firmware wants," hacker tier is "read the raw requirement and match it illegitimately."
-- **Cargo crate locks and disposal chute locks** (`cargo.md` §5, `disposal.md` §2) are the same check applied to an object instead of a door.
+- **Cargo crate and locker locks** (`cargo.md` §5) are the same check applied to an object instead of a door.
 - **The AI's Area authority** (`ai-cyborgs.md` §3) is this same check running against the AI's own held authority set instead of a crew ID — "the same underlying check with a different credential," which that doc already says outright. Revoking the AI's access (§4 there) means removing levels from that set, the identical console-adjacent action §7 below performs on a crew ID.
 - **The chem dispenser's ID/access gate** (`chemistry.md`) reads the same function.
 - **Vending machines** sell nothing until the buyer reads their own ID at the screen. The read is that buyer's alone: it's forgotten when they close the screen or walk away, and every buy and every take from the tray checks the card again. Goods wait in the tray instead of dropping out as /tg/'s do, so the take is checked too, or a passer-by could empty a SecTech's. Public vendors accept any crew card; a restricted one also asks for a §4 level (the SecTech asks for Security). /tg/ refuses a sale to a buyer without an ID card (`code/modules/vending/vendor/inventory.dm`), and SS14 locks the SecTech to Security. Cutting the ID-scan wire turns the check off until it is mended, and a pulse toggles it (`hacking-interface.md`).
@@ -182,7 +182,6 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Door default/override requirement | `area.md` §5 |
 | Hacking interface permissions panel, three-tier model | `hacking-interface.md` §3–4 |
 | Cargo crate locks | `cargo.md` §5 |
-| Disposal chute/tagged-destination locks | `disposal.md` §2, §4 |
 | AI Area authority and revocation | `ai-cyborgs.md` §3–4 |
 | Chem dispenser gate | `chemistry.md` |
 | Console diegetic screen pattern | `hacking-interface.md` §2 |

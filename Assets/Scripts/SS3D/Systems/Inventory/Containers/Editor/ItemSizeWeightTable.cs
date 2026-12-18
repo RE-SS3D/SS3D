@@ -80,6 +80,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Food/General/Vermin/DeadRatBrown", SizeClass.Tiny, 0.2f),
             // /tg/: both are normal (code/game/objects/items/mop.dm, reagent_containers/cups/_cup.dm).
             new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
+            new("Functional/Tools/Custodial/TrashBag", SizeClass.Normal, 0.5f),
+            new("Functional/Tools/Logistics/BoxCutter", SizeClass.Small, 0.5f),
+            new("Functional/Tools/Logistics/CardboardTube", SizeClass.Tiny, 0.1f),
+            new("Functional/Tools/Logistics/DestinationTagger", SizeClass.Small, 0.4f),
+            new("Functional/Tools/Logistics/DisposalConstruct", SizeClass.Huge, 40f),
+            new("Functional/Tools/Logistics/PackageWrapper", SizeClass.Normal, 0.5f, fixedStackWeight: true),
+            new("Functional/Tools/Logistics/Parcel", SizeClass.Normal, 1.0f),
+            new("Functional/Tools/Logistics/ParcelBulky", SizeClass.Bulky, 4.0f),
+            new("Functional/Tools/Logistics/ParcelHuge", SizeClass.Huge, 8.0f),
+            new("Functional/Tools/Logistics/ParcelSmall", SizeClass.Small, 0.5f),
+            new("Functional/Tools/Logistics/RapidPipeDispenser", SizeClass.Normal, 2.0f),
             new("Functional/Storage/Substances/Bucket", SizeClass.Normal, 0.8f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
@@ -228,6 +239,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             new("Functional/Storage/Objects/Medkits/Medkit", 3, 2, SizeClass.Normal, 6f),
             new("Functional/Storage/Objects/SurvivalBox", 3, 2, SizeClass.Small, 5f),
+            new("Functional/Tools/Custodial/TrashBag", 6, 5, SizeClass.Small, 10f),
             new("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", 4, 2, SizeClass.Bulky, 12f),
         };
 

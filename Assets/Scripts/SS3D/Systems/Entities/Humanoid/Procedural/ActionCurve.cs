@@ -7,10 +7,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     /// <summary>
     /// A smooth curve through timed key poses that all hold the same bones: each bone's rotation, the hips' rotation and
     /// the hips' position follow a cubic (Hermite) curve through their keys, so the speed changes gradually instead of
-    /// jumping at each key. A key's slope is that of the parabola through it and its two neighbours, which keeps unevenly
-    /// spaced keys from overshooting much. Rotations are interpolated as aligned 4-vectors and normalised. A cyclic curve
-    /// (a loop's cycle, its last key the same moment as its first) takes the end keys' slopes across the wrap, so the
-    /// motion runs on smoothly from the last key into the first, and wraps its time into the cycle.
+    /// jumping at each key. A key's slope is that of the parabola through it and its two neighbours, which suits a take's
+    /// closely sampled keys; after a run of close keys it throws a long stretch far past both of its ends. A clamped curve
+    /// (an edited clip's, as Unity's clamped auto tangents) never leaves the range of the two keys it is between: the slope
+    /// is that from one neighbour to the other, flat where a value turns back and held to three times either side's.
+    /// Rotations are interpolated as aligned 4-vectors and normalised. A cyclic curve (a loop's cycle, its last key the same
+    /// moment as its first) takes the end keys' slopes across the wrap, so the motion runs on smoothly from the last key into
+    /// the first, and wraps its time into the cycle.
     /// </summary>
     public sealed class ActionCurve
     {
@@ -22,9 +25,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private readonly Vector3[] _hips;
         private readonly Vector3[] _hipsSlopes;
         private readonly bool _cyclic;
+        private readonly bool _clamped;
 
-        public ActionCurve(IReadOnlyList<float> times, IReadOnlyList<HumanoidKeyPose> poses, bool cyclic = false)
+        public ActionCurve(IReadOnlyList<float> times, IReadOnlyList<HumanoidKeyPose> poses, bool cyclic = false, bool clamped = false)
         {
+            _clamped = clamped;
             _cyclic = cyclic && poses != null && poses.Count > 2;
             if (times == null || poses == null || times.Count != poses.Count || poses.Count == 0)
             {
@@ -191,7 +196,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// The slope at key <paramref name="k"/>: the parabola's through it and its neighbours (one-sided at the ends, across
+        /// The slope at key <paramref name="k"/>: through it and its neighbours (<see cref="Through"/>; one-sided at the ends, across
         /// the wrap for a cyclic curve). <paramref name="rotation"/>: the values are rotations, aligned across the wrap.
         /// </summary>
         private Vector4 Slope(int k, Func<int, Vector4> value, bool rotation)
@@ -216,7 +221,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     outgoing = Aligned(outgoing, value(0), here);
                 }
 
-                return ((incoming * wrapAfter) + (outgoing * wrapBefore)) / (wrapBefore + wrapAfter);
+                return Through(incoming, wrapBefore, outgoing, wrapAfter);
             }
 
             if (k == 0)
@@ -233,7 +238,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             float after = _times[k + 1] - _times[k];
             Vector4 slopeBefore = (value(k) - value(k - 1)) / before;
             Vector4 slopeAfter = (value(k + 1) - value(k)) / after;
-            return ((slopeBefore * after) + (slopeAfter * before)) / (before + after);
+            return Through(slopeBefore, before, slopeAfter, after);
+        }
+
+        /// <summary>
+        /// The slope at a key reached at <paramref name="slopeBefore"/> over <paramref name="before"/> seconds and left at
+        /// <paramref name="slopeAfter"/> over <paramref name="after"/>.
+        /// </summary>
+        private Vector4 Through(Vector4 slopeBefore, float before, Vector4 slopeAfter, float after)
+        {
+            if (!_clamped)
+            {
+                return ((slopeBefore * after) + (slopeAfter * before)) / (before + after);
+            }
+
+            // Weighted by each side's own time, so a long stretch keeps its own pace, not that of the close keys before it.
+            Vector4 slope = ((slopeBefore * before) + (slopeAfter * after)) / (before + after);
+            for (int i = 0; i < 4; i++)
+            {
+                float limit = 3f * Mathf.Min(Mathf.Abs(slopeBefore[i]), Mathf.Abs(slopeAfter[i]));
+                slope[i] = slopeBefore[i] * slopeAfter[i] <= 0f ? 0f : Mathf.Clamp(slope[i], -limit, limit);
+            }
+
+            return slope;
         }
 
         /// <summary>

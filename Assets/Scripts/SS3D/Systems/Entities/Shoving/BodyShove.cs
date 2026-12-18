@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Shoving
         private const float RadiusShare = 0.9f;
 
         /// <summary>A body is pushed with a light jolt (<see cref="HumanoidBodyStateMachine.ApplyFlinch"/>, 0–3); 3 would stagger it.</summary>
-        private const byte PushFlinch = 1;
+        public const byte PushFlinch = 1;
 
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static int BlockMask = -1;
@@ -57,9 +57,17 @@ namespace SS3D.Systems.Entities.Shoving
             }
 
             bool lying = ragdoll.Presentation != BodyPresentationState.Locomotion;
-            switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction)))
+            Collider blocker = null;
+            switch (ShoveRules.BodyOutcome(lying, !lying && IsBlocked(direction, out blocker)))
             {
                 case ShoveOutcome.KnockDown:
+                    // Shoved against a disposal unit, the body goes in it rather than down beside it.
+                    if (blocker != null && blocker.GetComponentInParent<IShoveReceiver>() is { } receiver
+                        && receiver.ServerTryReceive(_body.gameObject, shover.gameObject))
+                    {
+                        break;
+                    }
+
                     // Toppling away from the shover, into what blocked it, the arms bracing the fall (RagdollPush).
                     ragdoll.ServerKnockdownAtLeast(ShoveRules.KnockdownSeconds, shover.position, brace: true);
                     break;
@@ -99,8 +107,9 @@ namespace SS3D.Systems.Entities.Shoving
         /// Whether a wall, a closed door, furniture or another body stands within <see cref="ShoveRules.Distance"/> along
         /// <paramref name="direction"/>: the body's capsule, lifted off the floor, cast that far. Items don't count.
         /// </summary>
-        private bool IsBlocked(Vector3 direction)
+        private bool IsBlocked(Vector3 direction, out Collider blocker)
         {
+            blocker = null;
             if (!_body.TryGetComponent(out CharacterController controller))
             {
                 return false;
@@ -138,6 +147,7 @@ namespace SS3D.Systems.Entities.Shoving
                 if (candidate.distance < nearest)
                 {
                     nearest = candidate.distance;
+                    blocker = candidate.collider;
                     hit = true;
                 }
             }

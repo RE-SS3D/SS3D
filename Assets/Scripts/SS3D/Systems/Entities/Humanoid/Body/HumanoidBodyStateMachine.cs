@@ -83,7 +83,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// What the state allows. Seated, the body turns once down (spinning a fixed seat), and moves too in a rolling one;
         /// the seat follows it (<c>SeatAnchor</c>).
         /// </summary>
-        public BodyCapabilities Capabilities => _snapshot.State != BodyState.Seated ? BodyCapabilities.ForState(_snapshot.State)
+        public BodyCapabilities Capabilities => StowRegistry.IsStowed(gameObject) ? BodyCapabilities.None()
+            : _snapshot.State != BodyState.Seated ? BodyCapabilities.ForState(_snapshot.State)
             : SeatRegistry.IsRolling(gameObject) ? BodyCapabilities.RollingSeat()
             : SeatRegistry.IsSpinning(gameObject) ? BodyCapabilities.SpinningSeat()
             : BodyCapabilities.ForState(BodyState.Seated);

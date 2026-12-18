@@ -23,7 +23,7 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             bool collapsed = IsKnockedDown && _hips != null;
             Vector3 position = collapsed ? _hips.position : transform.position;
-            if (!StationBoundsRescue.IsOutOfBounds(position)
+            if (this.IsStowed() || !StationBoundsRescue.IsOutOfBounds(position) // stowed: it is where its holder is
                 || !StationBoundsRescue.TryGetRescuePosition(position, out Vector3 rescue))
             {
                 return;
@@ -42,7 +42,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>A collapsed body's hips go just above <paramref name="deck"/>, and its bones settle onto it.</summary>
-        private void MoveBonesTo(Vector3 deck)
+        internal void MoveBonesTo(Vector3 deck)
         {
             if (_hips == null)
             {

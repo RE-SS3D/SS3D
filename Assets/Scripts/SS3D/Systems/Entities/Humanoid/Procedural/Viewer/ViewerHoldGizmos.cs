@@ -103,8 +103,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Run(pointer);
             }
 
-            // A drag is one undo step, from the state when the button went down to the state when it came up.
-            if (_gizmo.Dragging)
+            // A drag is one undo step, from the state when the button went down to the state when it came up; a click that
+            // moved nothing is none.
+            if (_gizmo.Moving)
             {
                 _gestureOpen = true;
             }
@@ -129,6 +130,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Down = mouse.leftButton.wasPressedThisFrame,
                 Held = mouse.leftButton.isPressed,
                 Blocked = InputInterface.IsPointerOverInterface(),
+                Cancel = mouse.rightButton.wasPressedThisFrame,
             };
         }
 
@@ -194,6 +196,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (target.Tab == ViewerHoldTab.Grip)
             {
+                // The hand moves on the item: the gizmo is on the wrist, as it is on an aimed gun's trigger hand.
+                if (target.MovesHandOnItem)
+                {
+                    Transform wrist = hand.BoneOf(ViewerHandPose.Parts[3]);
+                    if (wrist == null)
+                    {
+                        return false;
+                    }
+
+                    SetFrame(wrist.position, wrist.rotation, _tool, false);
+                    return true;
+                }
+
                 // The item and its hand move together: the socket is where the gizmo is, so it needs no follow.
                 SetFrame(hand.Socket.position, hand.Socket.rotation, _tool, _tool == ViewerGizmo.Tool.Move && !target.MovesHand);
                 return true;

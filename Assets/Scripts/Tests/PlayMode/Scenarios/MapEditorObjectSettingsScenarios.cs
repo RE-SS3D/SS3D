@@ -76,8 +76,8 @@ namespace SS3D.Tests
                 root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value").value = "150";
                 yield return WaitFor(() => vent.TargetPressureKpa == 150, "typing a target set the vent");
 
-                root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value").value = "900";
-                yield return WaitFor(() => vent.TargetPressureKpa == 200, "a target past the range stops at the vent's 200 kPa");
+                root.Q<TextField>("object-setting-atmos-device-targetPressureKpa-value").value = "9000";
+                yield return WaitFor(() => vent.TargetPressureKpa == AtmosPortConstants.VentMaxPressureKpa, "a target past the range stops at the vent's highest");
 
                 ((MapEditorView.SwitchRow)root.Q("object-setting-atmos-device-enabled")).Value = false;
                 yield return WaitFor(() => !vent.IsEnabled, "the switch turned the vent off");

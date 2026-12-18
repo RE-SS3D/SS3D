@@ -19,11 +19,11 @@ Admin permission checks for server-gated actions: round start/stop and server se
 ## Extension points
 
 - Check access: `PermissionSubSystem.IsAtLeast(ckey, ServerRoleTypes)`.
-- Update role: `ChangeUserPermission` (writes legacy txt; the `UserPermissionsChangedEvent` it raises makes `PersistenceSubSystem` save the server-meta envelope).
+- Update role: `ChangeUserPermission` (the `UserPermissionsChangedEvent` it raises makes `PersistenceSubSystem` save the server-meta envelope; it does not write the legacy txt, which a dedicated server mounts read-only).
 
 ## Pitfalls
 
-- **`Config/permissions.txt` is live state, gitignored.** The tracked `Config/permissions.default.txt` seeds it: `LegacyPermissionsMigrator` reads the default when the live file is missing, and `PermissionSubSystem` copies it into place on first use. Edit the default to change who is admin on a fresh checkout or install; releases ship it as `permissions.txt`.
+- **`Config/permissions.txt` is a seed the game only reads, gitignored.** The tracked `Config/permissions.default.txt` seeds it: `LegacyPermissionsMigrator` reads the default when the live file is missing, and `PermissionSubSystem` copies it into place on first use. Role changes go to `ServerMeta/permissions` only, so once that exists, editing the txt changes nothing. Edit the default to change who is admin on a fresh checkout or install; releases ship it as `permissions.txt`.
 - **`HasLoadedPermissions` gates lobby admin controls:** `LobbyUiSubSystem.CanAdmin` (round start/stop, server settings) requires the SyncVar **and** `IsAtLeast(…, Administrator)`. That flag is set only by ServerMeta import / legacy load (`ImportUserPermissions` / `LoadPermissionsFromLegacyTxt`) — not by host `ChangeUserPermission`. If the lobby shows no admin controls despite a ServerOwner grant log, ServerMeta never imported (see [persistence](persistence.md)).
 - On a fresh server with no saved envelope yet, `PermissionsPersistenceContributor.Restore` falls through to `LegacyPermissionsMigrator.TryLoadFromLegacyTxt` — **not** `PermissionSubSystem`'s own `LoadPermissionsFromLegacyTxt` fallback (that only fires if `HasLoadedPermissions` is still false by the time something calls `TryGetUserRole`, which the persistence contributor's restore beats it to on boot). Both read the same `Config/permissions.txt` path. An existing `Data/ServerMeta/permissions.json` wins and the legacy file is never consulted — smoke triage symptom: `User harness_… doesn't have Administrator` despite a seeded `permissions.txt`. `run_smoketest.sh` deletes the staged ServerMeta permissions file before seeding the txt so the migrator path runs.
 

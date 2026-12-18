@@ -113,7 +113,7 @@ namespace SS3D.Systems.Combat
 
         private void HandleThrowModePressed(InputAction.CallbackContext context)
         {
-            if (IsOwner)
+            if (IsOwner && !SS3D.Systems.Interactions.AimedToolKey.TryTurn(this))
             {
                 ToggleThrowMode();
             }
@@ -416,7 +416,7 @@ namespace SS3D.Systems.Combat
 
             Vector3 origin = ClearReleasePoint(feet, ThrowRules.ReleasePoint(feet, heading, hand.Side == HandSide.Left, underhand));
             float thrownWeight = ThrowRules.ThrownWeight(item);
-            hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)));
+            hand.PlaceHeldItemOutOfHand(origin, ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(heading)), NetworkObject);
             ServerPushFloatingThrower(heading, thrownWeight);
 
             if (item.TryGetComponent(out Rigidbody body))

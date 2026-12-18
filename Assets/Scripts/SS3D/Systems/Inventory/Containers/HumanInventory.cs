@@ -408,23 +408,41 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
 
             Item item = itemObject != null ? itemObject.GetComponent<Item>() : null;
-            if (item == null || !CanPlaceInventoryItemInWorld(item, point, surfaceNormal))
+            IItemDropReceiver receiver = DropReceiverAt(point);
+            if (item == null || !CanPlaceInventoryItemInWorld(item, point, surfaceNormal, receiver != null))
             {
                 return;
             }
 
+            System.Action place = receiver != null
+                ? () => receiver.ServerReceiveDrop(item, NetworkObject)
+                : () => ServerPlaceItemInWorld(item, point);
+
             // The item leaves the hand when the hand reaches the surface (animation pass Phase 4).
             if (!TryGetComponent(out InteractionController interactions))
             {
-                ServerPlaceItemInWorld(item, point);
+                place();
                 return;
             }
 
             int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip("Drop", point.y - transform.position.y);
             interactions.ServerRunHandAction(clip, point,
                 () => item != null && Hands != null && Hands.SelectedHand != null && Hands.SelectedHand.CanUseHand
-                    && CanPlaceInventoryItemInWorld(item, point, surfaceNormal),
-                () => ServerPlaceItemInWorld(item, point));
+                    && CanPlaceInventoryItemInWorld(item, point, surfaceNormal, receiver != null),
+                place);
+        }
+
+        private static IItemDropReceiver DropReceiverAt(Vector3 point)
+        {
+            foreach (Collider collider in Physics.OverlapSphere(point, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (collider.GetComponentInParent<IItemDropReceiver>() is { } receiver)
+                {
+                    return receiver;
+                }
+            }
+
+            return null;
         }
 
         [Server]
@@ -445,11 +463,11 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Placement checks for UI drag-to-world: container permission, hand range, and a mostly-upward
-        /// surface. Line-of-sight uses an unmasked ray from the entity ViewPoint (tile floors are often
+        /// surface (any surface with <paramref name="anySurface"/>, for an <see cref="IItemDropReceiver"/>). Line-of-sight uses an unmasked ray from the entity ViewPoint (tile floors are often
         /// not on the Default layer, so DropInteraction's Default-only mask is too strict here).
         /// </summary>
         [Server]
-        private bool CanPlaceInventoryItemInWorld(Item item, Vector3 point, Vector3 surfaceNormal)
+        private bool CanPlaceInventoryItemInWorld(Item item, Vector3 point, Vector3 surfaceNormal, bool anySurface)
         {
             AttachedContainer attachedTo = item.Container;
             if (attachedTo == null || !attachedTo.CanRemoveItem(item) || containerViewer == null || !containerViewer.CanModifyContainer(attachedTo))
@@ -466,7 +484,7 @@ namespace SS3D.Systems.Inventory.Containers
 
             // Allow slightly steeper floors than DropInteraction's 10° — tile meshes are rarely flat.
             const float maxSurfaceAngle = 35f;
-            if (Vector3.Angle(surfaceNormal, Vector3.up) > maxSurfaceAngle)
+            if (!anySurface && Vector3.Angle(surfaceNormal, Vector3.up) > maxSurfaceAngle)
             {
                 return false;
             }
@@ -661,7 +679,9 @@ namespace SS3D.Systems.Inventory.Containers
                     && TwoHandedWeaponRules.TryResolveHandForItem(Hands, item, Hands.SelectedHand, out Hand targetHand, Hands.SelectedHand)
                     && targetHand?.Container != null)
                 {
-                    ClientTransferItem(item, Vector2Int.zero, targetHand.Container);
+                    // A stack joins the one another hand already carries rather than fill this one too.
+                    Hand gathering = Hands.GatheringHand(item);
+                    ClientTransferItem(item, Vector2Int.zero, gathering != null ? gathering.Container : targetHand.Container);
                 }
             }
             // If selected hand has an item and there's no item on the slot in the container, transfer it to container slot.

@@ -12,7 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         Belt = 1,
         /// <summary>The bag on the back, over the shoulder.</summary>
         Back = 2,
-        /// <summary>The ID or PDA, on the chest.</summary>
+        /// <summary>Storage on a worn piece, on the chest.</summary>
         Chest = 3,
         /// <summary>Suit storage, behind the hip.</summary>
         SuitStorage = 4,
@@ -20,6 +20,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         OtherHand = 5,
         /// <summary>A container in the world (a locker, a crate): the reach goes to its point.</summary>
         World = 6,
+        /// <summary>The ID or PDA on the right hip (Human.prefab's <c>IDHold</c>), by the right hand.</summary>
+        Hip = 7,
+        /// <summary>The same by the left hand, across the front of the body.</summary>
+        HipAcross = 8,
     }
 
     /// <summary>
@@ -72,20 +76,25 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             new(HumanBodyBones.RightHand, new Vector3(0.17f, 0.1f, 0.17f), new Vector3(0.3f, -0.5f, 0.8f), 6f, 20f, 0.2f),
             // World: the reach to a point bends by its height; only the time is used.
             new(HumanBodyBones.Hips, Vector3.zero, Vector3.down, 0f, 0f, 0.25f),
+            // Right hip: the hand beside it, the elbow back
+            new(HumanBodyBones.Hips, new Vector3(0.23f, 0.04f, -0.04f), new Vector3(0.6f, 0.1f, -0.8f), 3f, -6f, 0.2f),
+            // Across to the right hip, which is away from the left arm's side: elbow forward, round the body
+            new(HumanBodyBones.Hips, new Vector3(-0.16f, 0.05f, 0.12f), new Vector3(0.3f, -0.3f, 0.9f), 14f, 35f, 0.2f),
         };
 
         public static Spot Of(StorageSpot spot) => Table[(int)spot];
 
-        /// <summary>The spot of a worn container of <paramref name="type"/> on the body itself.</summary>
-        public static StorageSpot For(ContainerType type)
+        /// <summary>
+        /// The spot of a worn container of <paramref name="type"/> on the body itself, for a reach by the right or left hand.
+        /// </summary>
+        public static StorageSpot For(ContainerType type, bool rightHand)
         {
             return type switch
             {
                 ContainerType.Pocket => StorageSpot.Pocket,
                 ContainerType.Belt => StorageSpot.Belt,
                 ContainerType.Bag => StorageSpot.Back,
-                ContainerType.Identification => StorageSpot.Chest,
-                ContainerType.Pda => StorageSpot.Chest,
+                ContainerType.Identification or ContainerType.Pda => rightHand ? StorageSpot.Hip : StorageSpot.HipAcross,
                 ContainerType.SuitStorage => StorageSpot.SuitStorage,
                 ContainerType.Hand => StorageSpot.OtherHand,
                 _ => StorageSpot.Chest,

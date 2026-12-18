@@ -27,7 +27,7 @@ Ask: "What's the public interface, and which seams should we test?"
 
 - **Pure logic, EditMode** (`Assets/Scripts/Tests/EditMode`, NUnit): the default. Rules live in plain/static classes the MonoBehaviour or `NetworkSubSystem` calls into (e.g. `ArmorSimulation.ResolveAbsorption`). When the logic is buried in a MonoBehaviour, extracting that class *is* creating the seam; agree it with the user first.
 - **SubSystem, EditMode**: register a real or test subsystem with `SubSystems.Register` and unregister in teardown (see `EditMode/IdAccessTests/IdAccessTestFixtures.cs`).
-- **Scene / network, PlayMode** (`Assets/Scripts/Tests/PlayMode`): only for behaviour that needs frames, scenes, or FishNet. Slower; use sparingly.
+- **Scene / network, PlayMode** (`Assets/Scripts/Tests/PlayMode`): only for behaviour that needs frames, scenes, or FishNet. Add the scenario to an existing fixture; a new fixture meets [testing philosophy](../../../Documents/architecture/2026-11_testing-philosophy.md) rule 4. A SyncVar or other replicated field is an EditMode seam: test the logic that sets it.
 - **Cross-process**: the multiplayer smoke harness (`Testing/multiplayer/`) is a verification loop, not a TDD seam.
 
 Run tests via Unity MCP `run_tests` with a filter on the one test, or headless per `.cursor/skills/fix-editmode-tests/SKILL.md`.

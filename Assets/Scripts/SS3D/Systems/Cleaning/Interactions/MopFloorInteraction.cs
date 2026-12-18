@@ -81,6 +81,7 @@ namespace SS3D.Systems.Cleaning
             }
 
             Vector3 point = interactionEvent.Point;
+            FloorLitter.ServerClear(point);
             Vector3 along = point - ResolveMoveCheckPosition(interactionEvent);
             float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;
             liquids.ServerMop(point, yaw, _mop.Container, _mop.TileMl);

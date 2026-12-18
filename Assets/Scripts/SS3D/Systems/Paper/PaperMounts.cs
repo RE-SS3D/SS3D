@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using FishNet.Object;
+using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -16,7 +19,9 @@ namespace SS3D.Systems.Paper
     /// the object's own click (opening a door or a crate). Taking a sheet off is in the radial menu; on a crate
     /// (<see cref="_clickTakesOff"/>) an empty-hand click does it too, so the packing slip comes off first, locked or
     /// not, while a door's click still opens and closes it with a note on. "Read" in the radial menu opens that face's
-    /// sheet to read where it hangs.
+    /// sheet to read where it hangs. A parcel's note (<see cref="PaperMount.OnParcel"/>, /tg/ <c>delivery/note</c>) is one
+    /// sheet, never taken off by hand: it comes away when the parcel is unwrapped. While something is wrapped
+    /// (<see cref="IObjectCover"/>) only that mount is used, and its other sheets are under the paper.
     /// </summary>
     public sealed class PaperMounts : InteractionTargetBehaviour, IExamineContentProvider
     {
@@ -33,6 +38,10 @@ namespace SS3D.Systems.Paper
 
         public IReadOnlyList<PaperMount> Mounts => _mounts;
 
+        private bool Covering => TryGetComponent(out IObjectCover cover) && cover.Covering;
+
+        private string Noun => Covering ? "a note" : _noun;
+
 #if UNITY_EDITOR
         /// <summary>Editor recipes.</summary>
         public void EditorSet(PaperMount[] mounts, string noun, bool clickTakesOff)
@@ -43,14 +52,42 @@ namespace SS3D.Systems.Paper
         }
 #endif
 
-        /// <summary>The mount on the face looking most toward <paramref name="from"/>.</summary>
+        /// <summary>A parcel's own mount while there is a parcel, the others while nothing is wrapped round them.</summary>
+        private bool Usable(PaperMount mount)
+        {
+            if (mount == null)
+            {
+                return false;
+            }
+
+            bool wraps = TryGetComponent(out IObjectCover cover);
+            return mount.OnParcel ? !wraps || cover.Covering : !wraps || !cover.Covering;
+        }
+
+        /// <summary>Server: takes the note off a parcel as its paper comes off. The sheet, now in no container, or null.</summary>
+        public Item ServerRemoveParcelNote()
+        {
+            foreach (PaperMount mount in _mounts)
+            {
+                Item sheet = mount != null && mount.OnParcel ? mount.Held : null;
+                if (sheet != null)
+                {
+                    mount.Container.RemoveItem(sheet);
+                    return sheet;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The usable mount on the face looking most toward <paramref name="from"/>.</summary>
         public PaperMount Facing(Vector3 from)
         {
             PaperMount best = null;
             float bestDot = float.NegativeInfinity;
             foreach (PaperMount mount in _mounts)
             {
-                if (mount == null)
+                if (!Usable(mount))
                 {
                     continue;
                 }
@@ -70,7 +107,7 @@ namespace SS3D.Systems.Paper
         {
             // Where a click takes the sheet off (a crate), a click with it in hand must not put it straight back:
             // sticking it on is radial-menu only there, and the click opens the crate.
-            _clickTakesOff ? new MenuStickInteraction(this) : new StickInteraction(this),
+            _clickTakesOff && !Covering ? new MenuStickInteraction(this) : new StickInteraction(this),
             _clickTakesOff ? new TakeOffInteraction(this) : new MenuTakeOffInteraction(this),
             new ReadInteraction(this),
         };
@@ -80,12 +117,12 @@ namespace SS3D.Systems.Paper
             int count = 0;
             foreach (PaperMount mount in _mounts)
             {
-                count += mount != null && !mount.IsEmpty ? 1 : 0;
+                count += Usable(mount) && !mount.IsEmpty ? 1 : 0;
             }
 
             if (count > 0)
             {
-                sections.Add(new ExamineSection(count == 1 ? $"There's {_noun} stuck to it." : $"There's {_noun} stuck to each side."));
+                sections.Add(new ExamineSection(count == 1 ? $"There's {Noun} stuck to it." : $"There's {Noun} stuck to each side."));
             }
         }
 
@@ -110,7 +147,9 @@ namespace SS3D.Systems.Paper
             {
                 Hand hand = HandOf(interactionEvent);
                 PaperMount mount = hand != null ? _mounts.Facing(hand.InteractionOrigin) : null;
-                return mount != null && interactionEvent.Source is Item held && held == hand.ItemInHand && mount.CanStick(held)
+                // A parcel that has its note still offers, to say so (/tg/ "already has a note attached").
+                return mount != null && interactionEvent.Source is Item held && held == hand.ItemInHand
+                    && (mount.OnParcel ? PaperMount.IsSheet(held) : mount.CanStick(held))
                     && InteractionExtensions.RangeCheck(interactionEvent);
             }
 
@@ -119,14 +158,38 @@ namespace SS3D.Systems.Paper
                 if (CanInteract(interactionEvent) && _mounts.Mounts.Count > 0 && _mounts.Mounts[0].Container.IsServerInitialized)
                 {
                     Hand hand = HandOf(interactionEvent);
-                    _mounts.Facing(hand.InteractionOrigin).ServerStick(hand, interactionEvent.Source as Item);
+                    PaperMount mount = _mounts.Facing(hand.InteractionOrigin);
+                    bool taken = !mount.IsEmpty;
+                    bool stuck = !taken && mount.ServerStick(hand, interactionEvent.Source as Item);
+                    if (mount.OnParcel && (taken || stuck))
+                    {
+                        Say(hand, taken);
+                    }
                 }
 
                 return false;
             }
         }
 
-        /// <summary>Reads the sheet on the face you're at without taking it off. Radial menu only: a click still takes it off.</summary>
+        private static void Say(Hand hand, bool taken)
+        {
+            NetworkObject actor = hand.GetComponentInParent<NetworkObject>();
+            if (actor == null || !SubSystems.TryGet(out ActionMessageSubSystem messages))
+            {
+                return;
+            }
+
+            if (taken)
+            {
+                messages.Warn(ActionMessageKeys.DisposalNoteThere, actor);
+            }
+            else
+            {
+                messages.Narrate(ActionMessageKeys.DisposalNoteAttached, actor, actor, null, ActionVisibility.Public);
+            }
+        }
+
+        /// <summary>Sticking one on where a click takes it off (a crate): radial menu only.</summary>
         private sealed class MenuStickInteraction : StickInteraction, IMenuOnlyInteraction
         {
             public MenuStickInteraction(PaperMounts mounts)
@@ -145,7 +208,7 @@ namespace SS3D.Systems.Paper
 
             public string GetGenericName() => "PaperMountRead";
 
-            public string GetName(InteractionEvent interactionEvent) => "Read " + (_mounts._noun.StartsWith("a ") ? _mounts._noun.Substring(2) : _mounts._noun);
+            public string GetName(InteractionEvent interactionEvent) => "Read " + (_mounts.Noun.StartsWith("a ") ? _mounts.Noun.Substring(2) : _mounts.Noun);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Look);
 
@@ -188,7 +251,8 @@ namespace SS3D.Systems.Paper
             {
                 Hand hand = HandOf(interactionEvent);
                 PaperMount mount = hand != null ? _mounts.Facing(hand.InteractionOrigin) : null;
-                return mount != null && !mount.IsEmpty && hand.IsEmpty() && InteractionExtensions.RangeCheck(interactionEvent);
+                return mount != null && !mount.OnParcel && !mount.IsEmpty && hand.IsEmpty()
+                    && InteractionExtensions.RangeCheck(interactionEvent);
             }
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)

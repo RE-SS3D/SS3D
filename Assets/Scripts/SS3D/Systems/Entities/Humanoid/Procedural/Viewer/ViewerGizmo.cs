@@ -7,7 +7,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// is watched in the Game view). Three coloured arrows move along the frame's axes and a square moves in the screen's
     /// plane; three rings turn about them. A pick takes the arrow or ring under the pointer, a drag turns the pointer's
     /// motion into a change in world terms (<see cref="Tick"/> returns it for the caller to apply), and the gizmo keeps one
-    /// size on the screen at any distance. It edits nothing itself.
+    /// size on the screen at any distance. A press only takes the handle: nothing moves until the pointer has gone
+    /// <see cref="DragPixels"/> from where it went down, then the handle follows it from that press. It edits nothing itself.
     /// </summary>
     internal sealed class ViewerGizmo
     {
@@ -27,13 +28,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             internal bool FollowDrag;
         }
 
-        /// <summary>The pointer in a frame: its place (screen pixels, origin bottom left), the button going down, held, and blocked by other UI.</summary>
+        /// <summary>
+        /// The pointer in a frame: its place (screen pixels, origin bottom left), the button going down, held, and blocked by other
+        /// UI, and the other button going down (which lets go of a drag and puts back what it moved).
+        /// </summary>
         internal struct Pointer
         {
             internal Vector2 Screen;
             internal bool Down;
             internal bool Held;
             internal bool Blocked;
+            internal bool Cancel;
         }
 
         internal const float ArrowPixels = 86f;
@@ -41,6 +46,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal const float PickPixels = 9f;
         internal const float FreePixels = 11f;
         internal const int FreeHandle = 3;
+        /// <summary>How far the pointer goes, held, before a taken handle starts to move (a click moves nothing).</summary>
+        internal const float DragPixels = 7f;
         private const int RingSegments = 48;
 
         private static readonly Color[] AxisColors =
@@ -56,6 +63,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private bool _frozenFollow;
         private int _hover = -1;
         private int _active = -1;
+        private bool _live;
+        private Vector2 _pressScreen;
         private Vector3 _dragged;
         private float _lastParam;
         private Vector3 _lastPoint;
@@ -67,8 +76,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The handle under the pointer (0, 1, 2 the axes, <see cref="FreeHandle"/> the square), or -1.</summary>
         internal int Hover => _hover;
 
-        /// <summary>A handle is being dragged.</summary>
+        /// <summary>A handle is held (taken by a press, moving or not yet).</summary>
         internal bool Dragging => _active >= 0;
+
+        /// <summary>A held handle has gone past <see cref="DragPixels"/> and moves with the pointer.</summary>
+        internal bool Moving => _active >= 0 && _live;
 
         /// <summary>How far an arrow has been dragged since it was grabbed, world terms.</summary>
         internal Vector3 DraggedMove => _dragged;
@@ -77,6 +89,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Cancel()
         {
             _active = -1;
+            _live = false;
             _hover = -1;
             _dragged = Vector3.zero;
         }
@@ -113,7 +126,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return false;
             }
 
+            if (pointer.Down)
+            {
+                // Pressed again while still holding a handle: its release never arrived.
+                UnityEngine.Debug.LogWarning("[ViewerGizmo] A drag's release never arrived: dropped.");
+                Cancel();
+                return false;
+            }
+
             _hover = _active;
+            if (!_live)
+            {
+                if (Vector2.Distance(pointer.Screen, _pressScreen) < DragPixels)
+                {
+                    return false;
+                }
+
+                // Measured from the press, so the handle is still under the pointer when it starts to move.
+                _live = true;
+            }
+
             return _frozenTool == Tool.Move ? DragMove(camera, pointer.Screen, out move) : DragRotate(camera, pointer.Screen, out turn);
         }
 
@@ -201,6 +233,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void Begin(Camera camera, Frame frame, Vector2 screen, int handle)
         {
             _active = handle;
+            _live = false;
+            _pressScreen = screen;
             _frozenAnchor = frame.Anchor;
             _frozenTool = frame.Tool;
             _frozenFollow = frame.FollowDrag;

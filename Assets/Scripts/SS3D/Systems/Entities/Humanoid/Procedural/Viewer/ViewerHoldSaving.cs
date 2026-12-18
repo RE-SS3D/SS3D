@@ -24,7 +24,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ViewerHoldTab.Grip => GripTabDirty,
             ViewerHoldTab.Objects => _setup.Seats.CurrentDirty,
-            _ => _setup.Poses.Dirty,
+            _ => _setup.Poses.Dirty || _setup.Edit is { PastedAll: true },
         };
 
         /// <summary>Something on the Grip tab is unsaved: the item's grips, or (moving it with its hand) its own carry arm, which the item's edit holds too.</summary>
@@ -41,7 +41,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             {
                 _setup.Seats.SaveCurrent();
             }
-            else if (target.Tab != ViewerHoldTab.Pose)
+            else if (target.Tab != ViewerHoldTab.Pose || _setup.Edit is { PastedAll: true })
             {
                 SaveGripTab();
             }
@@ -69,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
 #if UNITY_EDITOR
             bool prefab = edit.PrefabDirty;
-            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty;
+            bool library = edit.ThrowDirty || edit.ThrowUnderDirty || edit.PointDirty || edit.CombatDirty || edit.HandPosesDirty || edit.DualDirty || edit.PastedAll;
             if (!prefab && !library)
             {
                 _setup.Say($"{edit.Name} has nothing unsaved.", ViewerStatusKind.Info);

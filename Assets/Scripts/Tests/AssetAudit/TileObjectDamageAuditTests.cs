@@ -17,15 +17,13 @@ namespace SS3D.Tests.AssetAudit
     public sealed class TileObjectDamageAuditTests
     {
         /// <summary>
-        /// Ratchet: tile objects on layers structural damage does not reach yet (pipes, cables, disposals, wall mounts other than
+        /// Ratchet: tile objects on layers structural damage does not reach yet (atmos pipes, cables, wall mounts other than
         /// the APC). Delete an entry when its object becomes damageable; never add one; mark a new object indestructible or give it a damage path.
         /// </summary>
         private static readonly HashSet<string> KnownUndamageable = new()
         {
             // Wire
             "Cables",
-            // Disposal
-            "DisposalPipes",
             // PipeLeft / PipeMiddle / PipeRight / PipeManifold
             "AtmosphericsPipesSupply", "AtmosphericsPipesMixed", "AtmosphericsPipesWaste", "AtmosManifold3", "AtmosManifold4",
             // PipeSurface
