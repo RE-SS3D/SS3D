@@ -24,6 +24,7 @@ namespace SS3D.Systems.PlayerControl
     /// A player build also writes a <c>Client hitch</c> line to its own log for a frame of
     /// <see cref="ClientFrameWindow.HitchMs"/> or more, with its three slowest phases and network-tick time, at most one per
     /// <see cref="ClientHitchLogSeconds"/> and for the slowest hitch since the last line (<see cref="HitchLogGate"/>).
+    /// Each minute's heap also feeds the leak tripwire (<c>PlayerSubSystem.ClientHeap.cs</c>).
     /// </summary>
     public sealed partial class PlayerSubSystem
     {
@@ -61,6 +62,8 @@ namespace SS3D.Systems.PlayerControl
 
             _clientFrames.Clear();
             _clientTickTicks = 0;
+            _heapTripwire.Reset();
+            _heapCensusAtTrip = null;
             TimeManager.OnPreTick += StartClientTick;
             TimeManager.OnPostTick += EndClientTick;
             _logClientHitches = !UnityEngine.Application.isEditor;
@@ -155,6 +158,7 @@ namespace SS3D.Systems.PlayerControl
 
                 ClientFrameWindow.Summary frames = _clientFrames.Summarise();
                 int exceptions = RuntimeLogHandler.TotalExceptions;
+                float heapMb = Profiler.GetMonoUsedSizeLong() / (1024f * 1024f);
                 ClientManager.Broadcast(new ClientHealthReport
                 {
                     Fps = frames.Fps,
@@ -164,7 +168,7 @@ namespace SS3D.Systems.PlayerControl
                     Exceptions = exceptions - exceptionsAtStart,
                     Hitches = frames.Hitches,
                     GcCollections = frames.GcCollections,
-                    HeapMb = Profiler.GetMonoUsedSizeLong() / (1024f * 1024f),
+                    HeapMb = heapMb,
                     WorstPhase = frames.WorstPhase,
                     WorstPhaseMs = frames.WorstPhaseMs,
                     WorstGcCollections = frames.WorstGcCollections,
@@ -174,6 +178,7 @@ namespace SS3D.Systems.PlayerControl
 
                 _clientFrames.Clear();
                 exceptionsAtStart = exceptions;
+                WatchClientHeap(heapMb, frames.Fps);
             }
         }
 

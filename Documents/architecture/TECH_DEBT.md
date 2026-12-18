@@ -245,6 +245,8 @@ it. `SubSystems.Get`'s `FindObjectOfType` fallback now logs a warning on every h
 What still scans, and why:
 - `RoundObservability.AppendResetHealth` counts every GameObject, tile object and item, inactive included, after
   a station unload. It looks for leaks, which by definition aren't in any registry.
+- `HeapCensus.TakeLive` counts every live MonoBehaviour, `UIDocument` and Unity object on a client that trips the
+  heap tripwire (at most twice a session), for the same reason.
 - Unity types no SS3D code can register: `GameplayLightGuard` (`Light`), `AudioSourceOcclusion` and
   `MainMenuSubSystem` (`AudioListener`), `AutomationSubSystem` (`UIDocument`).
 - Bootstrap and lookup: `SystemsBootstrap`, `NetworkSystemsHub.EnsureSpawned`, `CameraSubSystem` (finds an
