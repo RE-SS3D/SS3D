@@ -52,7 +52,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 ## Extension points
 
 - New furniture interactions: add `InteractionTargetNetworkBehaviour` (or `IInteractionTarget` on an existing networked behaviour) + domain interactions per [interactions-framework](interactions-framework.md).
-- Furniture a wrench bolts to the floor or frees: add `FloorBolts` through `FloorBoltsPrefabSetup` (see [dragging](dragging.md)). A machine that must not run loose implements `IToggleGate`, as `FuelPowerGenerator` does. A tabletop machine goes in `CarriedPaths` there: it gets `CarriedMachine` instead of `Draggable`.
+- Furniture a wrench bolts to the floor or frees: add `FloorBolts` through `FloorBoltsPrefabSetup` (see [dragging](dragging.md)). A machine that must not run loose implements `IToggleGate`, as `FuelPowerGenerator` does. A component that keeps the bolts done up implements `IBoltLock` beside `FloorBolts`, as `FrameAssembly` does while it holds a board that needs bolting. A tabletop machine goes in `CarriedPaths` there: it gets `CarriedMachine` instead of `Draggable`.
 - Powered machines: attach `MachinePowerConsumer` or `BasicPowerConsumer` + `ElectricDeviceAdjacencyConnector`; add `ConsumerPowerVisual` when emissive meshes should dim unpowered (see [electricity](electricity.md)).
 - Panel-driven machines: subclass `MachineInterfaceBehaviour` and register UI per [machine-interface](machine-interface.md) extension recipe.
 - Wall light switches: use [area](area.md) `LightSwitchController`, not furniture scripts.

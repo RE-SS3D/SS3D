@@ -25,6 +25,16 @@ namespace SS3D.Systems.Assembly
         public const string JukeboxBlueGreen = "JukeboxBlueGreen";
         public const string PacManGenerator = "PacManGenerator";
         public const string CargoPad = "CargoPad";
+        public const string Emitter = "Emitter";
+        public const string Smes = "SMES";
+        public const string TeslaCoil = "TeslaCoil";
+        public const string GroundingRod = "GroundingRod";
+        public const string Gibber = "Gibber";
+        public const string Blender = "Blender";
+        public const string BoozeDispenser = "TableBoozeDispenser";
+        public const string ChemicalDispenser = "ChemicalDispenser";
+        public const string Cryotube = "Cryotube";
+        public const string Sleeper = "SleeperBed";
 
         // Circuit boards
         public const string CellChargerBoard = "CircuitBoardCellCharger";
@@ -32,6 +42,16 @@ namespace SS3D.Systems.Assembly
         public const string JukeboxBoard = "CircuitBoardJukebox";
         public const string PacManGeneratorBoard = "CircuitBoardPacManGenerator";
         public const string CargoPadBoard = "CircuitBoardCargoPad";
+        public const string EmitterBoard = "CircuitBoardEmitter";
+        public const string SmesBoard = "CircuitBoardSMES";
+        public const string TeslaCoilBoard = "CircuitBoardTeslaCoil";
+        public const string GroundingRodBoard = "CircuitBoardGroundingRod";
+        public const string GibberBoard = "CircuitBoardGibber";
+        public const string BlenderBoard = "CircuitBoardBlender";
+        public const string BoozeDispenserBoard = "CircuitBoardBoozeDispenser";
+        public const string ChemicalDispenserBoard = "CircuitBoardChemicalDispenser";
+        public const string CryotubeBoard = "CircuitBoardCryotube";
+        public const string SleeperBoard = "CircuitBoardSleeper";
 
         // Furniture
         public const string TableFrameSteel = "TableFrameSteel";
@@ -64,6 +84,9 @@ namespace SS3D.Systems.Assembly
         public const string Capacitor = "Capacitor";
         public const string MicroLaser = "MicroLaser";
         public const string MatterBin = "MatterBin";
+        public const string Manipulator = "Manipulator";
+        public const string PowerCell = "PowerCell";
+        public const string Megacell = "Megacell";
 
         // Hand-crafted spear chain
         public const string SteelRod = "SteelRod";
@@ -95,16 +118,39 @@ namespace SS3D.Systems.Assembly
                 Capacitor => count == 1 ? "capacitor" : "capacitors",
                 MicroLaser => count == 1 ? "micro laser" : "micro lasers",
                 MatterBin => count == 1 ? "matter bin" : "matter bins",
+                Manipulator => count == 1 ? "manipulator" : "manipulators",
+                PowerCell => count == 1 ? "power cell" : "power cells",
+                Megacell => count == 1 ? "megacell" : "megacells",
                 CellChargerBoard => "cell charger circuit board",
                 MicrowaveBoard => "microwave circuit board",
                 JukeboxBoard => "jukebox circuit board",
                 PacManGeneratorBoard => "PACMAN generator circuit board",
                 CargoPadBoard => "cargo pad circuit board",
+                EmitterBoard => "emitter circuit board",
+                SmesBoard => "SMES circuit board",
+                TeslaCoilBoard => "tesla coil circuit board",
+                GroundingRodBoard => "grounding rod circuit board",
+                GibberBoard => "gibber circuit board",
+                BlenderBoard => "blender circuit board",
+                BoozeDispenserBoard => "booze dispenser circuit board",
+                ChemicalDispenserBoard => "chem dispenser circuit board",
+                CryotubeBoard => "cryotube circuit board",
+                SleeperBoard => "sleeper circuit board",
                 PowerCellCharger => "cell charger",
                 Microwave => "microwave",
                 JukeboxBlueGreen => "jukebox",
                 PacManGenerator => "PACMAN generator",
                 CargoPad => "cargo pad",
+                Emitter => "emitter",
+                Smes => "SMES",
+                TeslaCoil => "tesla coil",
+                GroundingRod => "grounding rod",
+                Gibber => "gibber",
+                Blender => "blender",
+                BoozeDispenser => "booze dispenser",
+                ChemicalDispenser => "chem dispenser",
+                Cryotube => "cryotube",
+                Sleeper => "sleeper",
                 TableFrameSteel => "steel table frame",
                 TableSteel => "steel table",
                 TableGlass => "glass table",

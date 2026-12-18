@@ -24,6 +24,8 @@ GameObject:
   - component: {fileID: 8630094847936573059}
   - component: {fileID: 2296265764121359471}
   - component: {fileID: 3593625296317307980}
+  - component: {fileID: 7847339202476823241}
+  - component: {fileID: 8302130686211820821}
   m_Layer: 0
   m_Name: TeslaCoil
   m_TagString: Untagged
@@ -148,7 +150,14 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8827364519023341191}
+  - {fileID: 3704510414340258197}
+  - {fileID: 1187458824242564582}
+  - {fileID: 2853338804730179374}
+  - {fileID: 2914891729649149738}
+  - {fileID: 8630094847936573059}
+  - {fileID: 7847339202476823241}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -200,7 +209,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _componentIndexCache: 1
+  _componentIndexCache: 0
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: -2473204136432335067}
 --- !u!114 &3704510414340258197
@@ -215,9 +224,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff65a9dda1ef18f4cbc16ee4d1aee066, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.PlacedTileObject
-  _componentIndexCache: 255
+  _componentIndexCache: 1
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _asset: {fileID: 11400000, guid: 115ff20aa9754655d8749225a29b1a5d, type: 2}
   _tileObjectSo: {fileID: 0}
 --- !u!65 &5193928655001126560
@@ -253,9 +262,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ce5008be2f62f0258039d4981181b94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Supermatter.TeslaCoil
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
 --- !u!54 &3480707258570658272
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -295,9 +304,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 3
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _componentConfiguration: 0
   _synchronizeParent: 0
   _packing:
@@ -342,9 +351,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71c1b65aaa331f84aa6eff7abc1033dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::Draggable
-  _componentIndexCache: 255
+  _componentIndexCache: 4
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _dragger: {fileID: 0}
 --- !u!114 &8630094847936573059
 MonoBehaviour:
@@ -358,10 +367,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
-  _componentIndexCache: 255
+  _componentIndexCache: 5
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _boltedByDefault: 1
+  _wrenchSeconds: 2
 --- !u!114 &2296265764121359471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -394,3 +404,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 394b412e2161dd84da5906a22e38b486, type: 2}
+--- !u!114 &7847339202476823241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: -2473204136432335067}
+  _networkObjectCache: {fileID: -2473204136432335067}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &8302130686211820821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: TeslaCoil

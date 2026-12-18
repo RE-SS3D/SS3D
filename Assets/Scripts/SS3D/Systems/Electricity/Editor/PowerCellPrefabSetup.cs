@@ -115,6 +115,7 @@ namespace SS3D.Systems.Electricity.Editor
             done += SetupApc();
             done += SetupCharger();
             done += SetupSmes();
+            done += SetupDispenserCells();
             DB.SaveAssets();
             return done;
         }
@@ -447,6 +448,46 @@ namespace SS3D.Systems.Electricity.Editor
             }
 
             return 1;
+        }
+
+        /// <summary>/tg/'s chem and booze dispenser boards each take a power cell, which the machine keeps.</summary>
+        public static readonly string[] CellDispenserPaths =
+        {
+            "Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab",
+            "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab",
+        };
+
+        private static int SetupDispenserCells()
+        {
+            GameObject cell = DB.LoadAssetAtPath<GameObject>($"{CellFolder}/PowerCell.prefab");
+            int done = 0;
+            foreach (string path in CellDispenserPaths)
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    AttachedContainer slot = EnsureSlot(root.transform);
+                    if (!root.TryGetComponent(out MachineCellStock stock))
+                    {
+                        stock = root.AddComponent<MachineCellStock>();
+                    }
+
+                    SerializedObject so = new(stock);
+                    so.FindProperty("_slot").objectReferenceValue = slot;
+                    so.FindProperty("_startingCell").objectReferenceValue = cell;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+
+                    NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    done++;
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            return done;
         }
 
         /// <summary>

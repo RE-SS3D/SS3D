@@ -7,6 +7,7 @@ using SS3D.Data.Generated;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Rendering.URP;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
@@ -37,6 +38,8 @@ namespace SS3D.Tests
     {
         private static readonly Vector3 BuildCell = new(0f, 0f, -2f);
         private static readonly Vector3 StandCell = new(0f, 0f, -1f);
+
+        private string _warning;
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
@@ -93,6 +96,12 @@ namespace SS3D.Tests
             Assert.IsTrue(frameTile.transform.Find("Wires").gameObject.activeSelf, "Wired frame shows Wires mesh");
             Assert.IsFalse(frameTile.transform.Find("CircuitBoard").gameObject.activeSelf, "Wired frame hides CircuitBoard mesh");
 
+            HoldNew(Items.CircuitBoardJukebox);
+            yield return Hold(0.2f);
+            yield return RunExpectingWarning(frameTile.gameObject, "AssemblyInstallBoard");
+            StringAssert.Contains("Bolt the frame down", _warning, "A loose frame offers a board that needs bolting, and says to bolt it");
+            Assert.AreEqual(AssemblyNodes.FrameWired, frame.Node, "That board stays out of the loose frame");
+
             HoldNew(Items.CircuitBoardCellCharger);
             yield return Hold(0.2f);
             yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
@@ -106,15 +115,11 @@ namespace SS3D.Tests
             yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
             yield return WaitFor(() => AssemblyRecipes.HasAllParts(frame), "capacitor installs", 4f);
 
-            // 3. Cannot finish while loose; examine says bolt it down first.
-            HoldNew(Items.ScrewdriverBlue);
-            yield return Hold(0.2f);
-            string looseRefusal = TryRunObjectStep(frameTile.gameObject, "AssemblyFinishFrame");
-            Assert.IsNotNull(looseRefusal, "Unbolted frame refuses screwdriver finish");
-            Assert.IsTrue(ExamineLines(frameTile.gameObject).Any(line => line.Contains("Bolt it down first")),
-                "Examine tells the builder to bolt the frame down first");
+            // 3. A cell charger board finishes loose (/tg/'s needs_anchored = FALSE), so examine says it is ready.
+            Assert.IsTrue(ExamineLines(frameTile.gameObject).Any(line => line.Contains("Use a screwdriver to finish")),
+                "Examine says a loose frame with a cell charger board is ready to finish");
 
-            // 4. Bolt down with wrench, then finish with screwdriver into a working cell charger.
+            // 4. Bolt down with wrench, so the charger gets power, then finish with screwdriver into a working cell charger.
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
             yield return RunObjectStep(frameTile.gameObject, "FloorBolts");
@@ -201,6 +206,380 @@ namespace SS3D.Tests
                 .Where(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.SteelSheet)
                 .Sum(i => i.StackCount);
             Assert.AreEqual(5, steelReturned, "Cutting the frame apart returns 5 steel sheets");
+        }
+
+        // Guards: a frame-built SMES runs on the 5 megacells put in it (no free high-capacity cells), and teardown drops those cells, not 5 more
+        [UnityTest]
+        public IEnumerator SmesBuiltFromFrame_KeepsItsOwnMegacells_AndTeardownDropsNoExtraCells()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+
+            TileObjectSo frameSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.AssemblyFrame);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(frameSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.2f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
+            FrameAssembly frame = frameTile.GetComponent<FrameAssembly>();
+            frameTile.GetComponent<FloorBolts>().ServerSetBolted(Tiles.CurrentMap, true);
+
+            HoldNew(Items.ElectricalCable);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyWireFrame");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameWired, "wired", 5f);
+
+            HoldNew(Items.CircuitBoardSMES);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameBoarded, "boarded", 4f);
+
+            // Five basic megacells, each a quarter charged, so the SMES's charge can be told from free full cells.
+            float storedPerCell = 0f;
+            for (int i = 0; i < SmesBattery.CellCount; i++)
+            {
+                PowerCellItem megacell = HoldNew(Items.Megacell).ItemInHand.GetComponent<PowerCellItem>();
+                storedPerCell = megacell.MaxCapacityKwh * 0.25f;
+                megacell.ServerSetStoredEnergyKwh(storedPerCell);
+                yield return Hold(0.2f);
+                int expected = i + 1;
+                yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+                yield return WaitFor(() => frame.GetStoredCount(AssemblyNames.Megacell) == expected, $"megacell {expected} in", 4f);
+            }
+
+            HoldNew(Items.Capacitor);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+            yield return WaitFor(() => frame.GetStoredCount(AssemblyNames.Capacitor) == 1, "capacitor in", 4f);
+            HoldNew(Items.ElectricalCable);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+            yield return WaitFor(() => AssemblyRecipes.HasAllParts(frame), "every SMES part in", 4f);
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyFinishFrame");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject m) && m.NameString == AssemblyNames.Smes,
+                "screwdriver finishes the SMES", 4f);
+            yield return Hold(0.3f);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
+            SmesBattery smes = smesTile.GetComponent<SmesBattery>();
+            List<Item> bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
+            Assert.AreEqual(SmesBattery.CellCount, bank.Count, "The SMES holds exactly the five megacells it was built with");
+            Assert.IsTrue(bank.All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
+                "No free high-capacity megacells in a frame-built SMES");
+            Assert.AreEqual(storedPerCell * SmesBattery.CellCount, smes.StoredEnergyKwh, 0.01f, "It keeps the cells' charge, not a full one");
+
+            // A station save keeps which cells it holds, not their charge: reloaded, it has the same five basic megacells,
+            // full as every stored resource starts (persistence-save.md §3), not five free high-capacity ones.
+            SavedSetupEntry[] saved = ObjectSetup.Capture(smesTile.gameObject);
+            TileObjectSo smesSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.Smes);
+            Direction facing = smesTile.Direction;
+            Assert.IsTrue(Tiles.Construction.TryClearTile(BuildCell, smesTile.Layer, facing).Success);
+            yield return Hold(0.2f);
+            PlaceResult reloaded = Tiles.Construction.TryPlaceTile(smesSo, BuildCell, facing, replaceExisting: false, setup: saved);
+            Assert.IsTrue(reloaded.Success, "The saved SMES places again");
+            yield return Hold(0.3f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out smesTile));
+            smes = smesTile.GetComponent<SmesBattery>();
+            bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
+            Assert.AreEqual(SmesBattery.CellCount, bank.Count, "Reloaded, it holds five cells");
+            Assert.IsTrue(bank.All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
+                "Reloaded, they are the basic megacells it was built with");
+            Assert.AreEqual(bank.Sum(i => i.GetComponent<PowerCellItem>().MaxCapacityKwh), smes.MaxCapacityKwh, 0.01f,
+                "Its capacity is theirs");
+
+            // Teardown: the five cells drop out of the bank; no fresh megacells are spawned on top.
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+            HoldNew(Items.Crowbar);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(smesTile.gameObject, "AssemblyTeardownMachine");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject torn) && torn.NameString == AssemblyNames.AssemblyFrame,
+                "crowbar tears the SMES down", 5f);
+            yield return Hold(0.3f);
+
+            List<Item> dropped = LooseItemsNear(BuildCell, 2.5f);
+            Assert.AreEqual(SmesBattery.CellCount, dropped.Count(i => i.GetComponent<PowerCellItem>() != null),
+                "Teardown drops the five megacells and no more");
+            Assert.IsTrue(dropped.Where(i => i.GetComponent<PowerCellItem>() != null).All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
+                "The cells it drops are the basic megacells");
+            Assert.IsTrue(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.SmesBoard), "Board dropped");
+            Assert.IsTrue(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Capacitor), "Capacitor dropped");
+        }
+
+        // Guards: a mapped SMES torn down drops exactly the five high-capacity megacells it holds, not ten
+        [UnityTest]
+        public IEnumerator MappedSmes_TornDown_DropsExactlyItsFiveHighCapacityCells()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+            TileObjectSo smesSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.Smes);
+            PlaceResult placed = Tiles.Construction.TryPlaceTile(smesSo, BuildCell, Direction.North, replaceExisting: false);
+            Assert.IsTrue(placed.Success, "The SMES places as a map would");
+            yield return Hold(0.3f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
+            List<Item> bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
+            Assert.AreEqual(SmesBattery.CellCount, bank.Count, "A mapped SMES holds five cells");
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+            HoldNew(Items.Crowbar);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(smesTile.gameObject, "AssemblyTeardownMachine");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject torn) && torn.NameString == AssemblyNames.AssemblyFrame,
+                "crowbar tears the SMES down", 5f);
+            yield return Hold(0.3f);
+
+            List<Item> cells = LooseItemsNear(BuildCell, 2.5f).Where(i => i.GetComponent<PowerCellItem>() != null).ToList();
+            Assert.AreEqual(SmesBattery.CellCount, cells.Count, "Teardown drops the five cells it held and no more");
+            Assert.IsTrue(cells.All(i => AssemblyToolCheck.ResolveAssetName(i) == "MegacellHigh"),
+                "They are its high-capacity megacells, not fresh basic ones from the board's part list");
+        }
+
+        // Guards: a dispenser keeps the power cell put into its frame, and teardown hands back that cell with its charge, not a
+        // fresh full one, so building and tearing down can't recharge a cell
+        [UnityTest]
+        public IEnumerator BoozeDispenser_KeepsItsFramesCell_AndTeardownReturnsItAtTheSameCharge()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+
+            TileObjectSo frameSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.AssemblyFrame);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(frameSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.2f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
+            FrameAssembly frame = frameTile.GetComponent<FrameAssembly>();
+
+            HoldNew(Items.ElectricalCable);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyWireFrame");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameWired, "wired", 5f);
+            HoldNew(Items.CircuitBoardBoozeDispenser);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameBoarded, "boarded while loose", 4f);
+
+            (string item, string part, int count)[] parts =
+            {
+                (Items.MatterBin, AssemblyNames.MatterBin, 1), (Items.MatterBin, AssemblyNames.MatterBin, 2),
+                (Items.Capacitor, AssemblyNames.Capacitor, 1), (Items.Manipulator, AssemblyNames.Manipulator, 1),
+                (Items.GlassSheet, AssemblyNames.GlassSheet, 1),
+            };
+            foreach ((string item, string part, int count) in parts)
+            {
+                HoldNew(item);
+                yield return Hold(0.2f);
+                yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+                yield return WaitFor(() => frame.GetStoredCount(part) == count, $"{part} {count} in", 4f);
+            }
+
+            // A cell at a tenth of its charge, so a fresh full one would show.
+            PowerCellItem cell = HoldNew(Items.PowerCell).ItemInHand.GetComponent<PowerCellItem>();
+            float charge = cell.MaxCapacityKwh * 0.1f;
+            cell.ServerSetStoredEnergyKwh(charge);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+            yield return WaitFor(() => AssemblyRecipes.HasAllParts(frame), "every part in", 4f);
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyFinishFrame");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject m) && m.NameString == AssemblyNames.BoozeDispenser,
+                "screwdriver finishes the booze dispenser", 4f);
+            yield return Hold(0.3f);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject dispenser));
+            MachineCellStock stock = dispenser.GetComponent<MachineCellStock>();
+            Assert.IsNotNull(stock, "The booze dispenser keeps its board's cell");
+            Item kept = stock.Slot.Items.SingleOrDefault(i => i != null);
+            Assert.IsNotNull(kept, "It holds one cell");
+            Assert.AreEqual(charge, kept.GetComponent<PowerCellItem>().StoredEnergyKwh, 0.001f, "It is the frame's cell, at its charge");
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(dispenser.gameObject, "MaintenancePanel");
+            yield return WaitFor(() => dispenser.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+            HoldNew(Items.Crowbar);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(dispenser.gameObject, "AssemblyTeardownMachine");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject torn) && torn.NameString == AssemblyNames.AssemblyFrame,
+                "crowbar tears the dispenser down", 5f);
+            yield return Hold(0.3f);
+
+            List<PowerCellItem> cells = LooseItemsNear(BuildCell, 2.5f).Select(i => i.GetComponent<PowerCellItem>()).Where(c => c != null).ToList();
+            Assert.AreEqual(1, cells.Count, "Teardown drops one cell, no fresh one on top");
+            Assert.AreEqual(charge, cells[0].StoredEnergyKwh, 0.001f, "The cell comes back at the charge it went in with");
+        }
+
+        // Guards: a loose frame finishes a loose microwave; teardown leaves a loose frame and drops everything clear of it, on
+        // the builder's side and not on one spot; a board that needs bolting goes only into a bolted frame and keeps it bolted
+        [UnityTest]
+        public IEnumerator LooseFrame_FinishesLooseMicrowave_AndTeardownDropsLandClearOnTheBuildersSide()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+
+            TileObjectSo frameSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.AssemblyFrame);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(frameSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.2f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
+            FrameAssembly frame = frameTile.GetComponent<FrameAssembly>();
+            Assert.IsFalse(frameTile.GetComponent<FloorBolts>().Anchored, "A new frame starts loose");
+
+            HoldNew(Items.ElectricalCable);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyWireFrame");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameWired, "wired", 5f);
+
+            HoldNew(Items.CircuitBoardMicrowave);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameBoarded, "boarded while loose", 4f);
+
+            (string Item, string Part, int Stored)[] parts =
+            {
+                (Items.MicroLaser, AssemblyNames.MicroLaser, 1),
+                (Items.MatterBin, AssemblyNames.MatterBin, 1),
+                (Items.Capacitor, AssemblyNames.Capacitor, 1),
+                (Items.ElectricalCable, AssemblyNames.ElectricalCable, 7),
+                (Items.GlassSheet, AssemblyNames.GlassSheet, 2),
+            };
+            foreach ((string itemId, string part, int stored) in parts)
+            {
+                Item held = HoldNew(itemId).ItemInHand;
+                if (held.IsStackable)
+                {
+                    held.SetStackCount(Mathf.Max(held.StackCount, 2));
+                }
+
+                yield return Hold(0.2f);
+                yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+                yield return WaitFor(() => frame.GetStoredCount(part) == stored, $"{part} in", 4f);
+            }
+
+            yield return WaitFor(() => AssemblyRecipes.HasAllParts(frame), "every microwave part in", 4f);
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyFinishFrame");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject m) && m.NameString == AssemblyNames.Microwave,
+                "screwdriver finishes the loose frame", 4f);
+            yield return Hold(0.3f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject microwaveTile));
+            Assert.IsFalse(microwaveTile.GetComponent<FloorBolts>().Anchored, "A loose frame gives a loose microwave");
+
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(microwaveTile.gameObject, "MaintenancePanel");
+            yield return WaitFor(() => microwaveTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+            HoldNew(Items.Crowbar);
+            yield return Hold(0.2f);
+            HashSet<Item> lyingAround = new(LooseItemsNear(BuildCell, 2.5f));
+            yield return RunObjectStep(microwaveTile.gameObject, "AssemblyTeardownMachine");
+            yield return WaitFor(() => TryGetFurniture(BuildCell, out PlacedTileObject torn) && torn.NameString == AssemblyNames.AssemblyFrame,
+                "crowbar tears the microwave down", 5f);
+            yield return Hold(0.5f);
+
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject tornTile));
+            FloorBolts tornBolts = tornTile.GetComponent<FloorBolts>();
+            Assert.IsFalse(tornBolts.Anchored, "A loose machine leaves a loose frame");
+
+            List<Item> dropped = LooseItemsNear(BuildCell, 2.5f).Where(i => !lyingAround.Contains(i)).ToList();
+            Assert.GreaterOrEqual(dropped.Count, 5, "Board and parts dropped");
+            foreach (Item item in dropped)
+            {
+                Vector3 at = item.transform.position;
+                Assert.IsTrue(Mathf.Abs(at.x - BuildCell.x) > 0.5f || Mathf.Abs(at.z - BuildCell.z) > 0.5f,
+                    $"{item.name} landed clear of the frame's tile, at {at}");
+                Assert.Greater(at.z, BuildCell.z, $"{item.name} landed on the builder's side, at {at}");
+                Assert.Greater(at.y, -0.05f, $"{item.name} is not under the floor, at {at}");
+            }
+
+            for (int i = 0; i < dropped.Count; i++)
+            {
+                for (int j = i + 1; j < dropped.Count; j++)
+                {
+                    Vector3 a = dropped[i].transform.position;
+                    Vector3 b = dropped[j].transform.position;
+                    Assert.Greater(new Vector2(a.x - b.x, a.z - b.z).magnitude, 0.1f, $"{dropped[i].name} and {dropped[j].name} on one spot");
+                }
+            }
+
+            // A jukebox board needs the frame bolted, and keeps it bolted while it is in.
+            FrameAssembly tornFrame = tornTile.GetComponent<FrameAssembly>();
+            HoldNew(Items.CircuitBoardJukebox);
+            yield return Hold(0.2f);
+            yield return RunExpectingWarning(tornTile.gameObject, "AssemblyInstallBoard");
+            StringAssert.Contains("Bolt the frame down", _warning, "A loose frame says to bolt it before the jukebox board");
+            Assert.AreEqual(AssemblyNodes.FrameWired, tornFrame.Node, "The jukebox board stays out of the loose frame");
+
+            HoldNew(Items.Wrench);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(tornTile.gameObject, "FloorBolts");
+            yield return WaitFor(() => tornBolts.Anchored, "wrench bolts the frame down", 5f);
+
+            HoldNew(Items.CircuitBoardJukebox);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(tornTile.gameObject, "AssemblyInstallBoard");
+            yield return WaitFor(() => tornFrame.Node == AssemblyNodes.FrameBoarded, "jukebox board goes into the bolted frame", 4f);
+
+            HoldNew(Items.Wrench);
+            yield return Hold(0.2f);
+            Assert.IsNotNull(TryRunObjectStep(tornTile.gameObject, "FloorBolts"), "The jukebox board keeps the frame bolted");
+            Assert.IsTrue(tornBolts.Anchored);
+        }
+
+        // Guards: a loose frame pulled to another tile finishes there, not on the tile it was first placed on
+        [UnityTest]
+        public IEnumerator LooseFrame_PulledToAnotherTile_FinishesThere()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+            // The first floor tile beside the build cell with nothing on it, within reach of the stand cell.
+            Vector3[] beside = { Vector3.right, Vector3.left, Vector3.right + Vector3.forward, Vector3.left + Vector3.forward };
+            Vector3 pulledTo = beside.Select(offset => BuildCell + offset)
+                .FirstOrDefault(cell => GetTurf(cell) != null && !TryGetFurniture(cell, out _));
+            Assert.AreNotEqual(Vector3.zero, pulledTo, "A free floor tile beside the build cell to pull the frame to");
+
+            TileObjectSo frameSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.AssemblyFrame);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(frameSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.2f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject frameTile));
+            FrameAssembly frame = frameTile.GetComponent<FrameAssembly>();
+
+            HoldNew(Items.ElectricalCable);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyWireFrame");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameWired, "wired", 5f);
+            HoldNew(Items.CircuitBoardCellCharger);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
+            yield return WaitFor(() => frame.Node == AssemblyNodes.FrameBoarded, "boarded while loose", 4f);
+            HoldNew(Items.Capacitor);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
+            yield return WaitFor(() => AssemblyRecipes.HasAllParts(frame), "capacitor in", 4f);
+
+            // Pulling moves the frame but leaves it registered where it was put down (TileRelocation).
+            Vector3 moved = new(pulledTo.x, frameTile.transform.position.y, pulledTo.z);
+            frameTile.transform.position = moved;
+            if (frameTile.TryGetComponent(out Rigidbody body))
+            {
+                body.position = moved;
+            }
+
+            yield return Hold(0.2f);
+            HoldNew(Items.ScrewdriverBlue);
+            yield return Hold(0.2f);
+            yield return RunObjectStep(frameTile.gameObject, "AssemblyFinishFrame");
+            yield return WaitFor(() => TryGetFurniture(pulledTo, out PlacedTileObject m) && m.NameString == AssemblyNames.PowerCellCharger,
+                "the cell charger is finished on the tile the frame was pulled to", 4f);
+            Assert.IsFalse(TryGetFurniture(BuildCell, out _), "Nothing is left registered on the tile the frame was first put down on");
         }
 
         // Guards: a half-built frame destroyed by structural damage drops every cable, board and part inside it
@@ -455,6 +834,25 @@ namespace SS3D.Tests
             Assert.IsNull(refusal, $"{genericName} on {target.name}: {refusal}");
             yield return null;
         }
+
+        // Runs a step that is offered only to warn, and keeps the warning the actor got in _warning.
+        private IEnumerator RunExpectingWarning(GameObject target, string genericName)
+        {
+            _warning = null;
+            ActionMessageSubSystem messages = SubSystems.Get<ActionMessageSubSystem>();
+            messages.ClientWarningReceived += RecordWarning;
+            try
+            {
+                yield return RunObjectStep(target, genericName);
+                yield return WaitFor(() => _warning != null, $"{genericName} warns the actor", 3f);
+            }
+            finally
+            {
+                messages.ClientWarningReceived -= RecordWarning;
+            }
+        }
+
+        private void RecordWarning(string text) => _warning = text;
 
         private string TryRunObjectStep(GameObject target, string genericName)
         {

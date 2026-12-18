@@ -285,7 +285,7 @@ namespace SS3D.Tests.EditMode
                 .Select(entry => entry.AssetName)
                 .ToArray();
 
-            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "MachineFrame", "NukeCart", "SlotMachine", "WaterTank" }, loose);
+            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "WaterTank" }, loose);
         }
 
         [Test]

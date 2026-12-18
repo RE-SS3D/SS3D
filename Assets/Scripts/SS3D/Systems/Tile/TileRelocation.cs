@@ -30,6 +30,34 @@ namespace SS3D.Systems.Tile
                 && map.EvaluateBuild(placed.tileObjectSO, world, placed.Direction, replaceExisting: false).Length == 0;
         }
 
+        /// <summary>
+        /// The tile a building step on <paramref name="placed"/> works on. A bolted object is on its own tile; a loose one stays
+        /// registered where it was put down until it is bolted, so after a drag it is the tile under it now, if it could be
+        /// registered there. False when it couldn't.
+        /// </summary>
+        public static bool TryGetWorkCell(TileMap map, PlacedTileObject placed, bool anchored, Vector3 position, out Vector2Int cell)
+        {
+            cell = placed.WorldOrigin;
+            if (anchored)
+            {
+                return true;
+            }
+
+            Vector2Int here = CellAt(position);
+            if (here == cell)
+            {
+                return true;
+            }
+
+            cell = here;
+            return CanStandOn(map, placed, here);
+        }
+
+        /// <summary>Server: <see cref="TryGetWorkCell"/>, then registers <paramref name="placed"/> there without moving it.</summary>
+        public static bool TryRegisterAtWorkCell(TileMap map, PlacedTileObject placed, bool anchored, Vector3 position) =>
+            TryGetWorkCell(map, placed, anchored, position, out Vector2Int cell)
+            && (cell == placed.WorldOrigin || TryRegister(map, placed, cell));
+
         /// <summary>Server: registers <paramref name="placed"/> on <paramref name="cell"/> and stands it on that tile's centre.</summary>
         public static bool TryMove(TileMap map, PlacedTileObject placed, Vector2Int cell)
         {

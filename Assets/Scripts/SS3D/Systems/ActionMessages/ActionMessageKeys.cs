@@ -88,6 +88,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPanelShut = "action.disposal_panel_shut";
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
+        public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -194,6 +195,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPanelShut, "Unscrew its panel first." },
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
+            { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },

@@ -17,13 +17,14 @@ namespace SS3D.Systems.Assembly.Editor
     /// Tier-B recipe for <c>AssemblyFrame</c> (decision 17, 24, 27): a variant of <c>MachineFrame</c>
     /// with <see cref="FrameAssembly"/>, <see cref="AssemblyVisuals"/> (wired to <c>Wires</c> and <c>CircuitBoard</c>),
     /// <see cref="Draggable"/>, <see cref="FloorBolts"/> starting loose (<c>_boltedByDefault = false</c>), and a
-    /// hidden persistent <see cref="AttachedContainer"/> for stored cable/board/parts. Mapped <c>MachineFrame</c> stand-ins stay inert.
+    /// hidden persistent <see cref="AttachedContainer"/> for stored cable/board/parts. <c>MachineFrame</c>'s tile asset is retired out of
+    /// <c>Resources</c>, so it is only this template; maps that place it load an <c>AssemblyFrame</c> (<see cref="RenamedTileObjects"/>).
     /// </summary>
     public static class AssemblyFrameRecipe
     {
         public const string SourceFramePrefab = "Assets/Content/WorldObjects/Furniture/Machines/MachineFrame.prefab";
         public const string AssemblyFramePrefab = "Assets/Content/WorldObjects/Furniture/Machines/AssemblyFrame.prefab";
-        public const string SourceFrameTile = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/General/MachineFrame.asset";
+        public const string SourceFrameTile = "Assets/Content/Data/TileMap/Retired/MachineFrame.asset";
         public const string AssemblyFrameTile = "Assets/Content/Data/TileMap/Resources/Furniture/Machines/General/AssemblyFrame.asset";
         public const string SourceFrameExamine = "Assets/Content/Data/Examine/String/Furniture/Machines/MachineFrame.asset";
         public const string AssemblyFrameExamine = "Assets/Content/Data/Examine/String/Furniture/Machines/AssemblyFrame.asset";

@@ -82,7 +82,7 @@ namespace SS3D.Systems.Construction
 
         public bool TryStore(string assetName, int count, IAssemblyInput input) => false;
 
-        public void Release(string assetName, int count)
+        public void Release(string assetName, int count, Vector3? toward)
         {
         }
 
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Construction
 
         public bool TryReplace(string resultAssetName) => false;
 
-        public bool TryTeardown(AssemblyBoardRecipe board) => false;
+        public bool TryTeardown(AssemblyBoardRecipe board, Vector3? toward) => false;
 
         public bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input)
         {

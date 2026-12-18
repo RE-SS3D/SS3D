@@ -82,8 +82,11 @@ namespace SS3D.Systems.Assembly
         /// </summary>
         bool TryStore(string assetName, int count, IAssemblyInput input);
 
-        /// <summary>Server: releases <paramref name="count"/> stored units of <paramref name="assetName"/> into the world.</summary>
-        void Release(string assetName, int count);
+        /// <summary>
+        /// Server: releases <paramref name="count"/> stored units of <paramref name="assetName"/> into the world, on the side
+        /// facing <paramref name="toward"/> (the actor) when the host spreads what it drops (<see cref="AssemblyDropSpots"/>).
+        /// </summary>
+        void Release(string assetName, int count, Vector3? toward);
 
         /// <summary>Server: updates the host's current graph node and installed circuit board.</summary>
         void SetNode(string node, string boardAssetName);
@@ -94,8 +97,11 @@ namespace SS3D.Systems.Assembly
         /// <summary>Server: replaces this host with <paramref name="resultAssetName"/>.</summary>
         bool TryReplace(string resultAssetName);
 
-        /// <summary>Server: tears down a finished machine into a bolted wired frame, dropping contents, board and parts.</summary>
-        bool TryTeardown(AssemblyBoardRecipe board);
+        /// <summary>
+        /// Server: tears down a finished machine into a wired frame as bolted as the machine was, dropping contents, board
+        /// and parts on the side facing <paramref name="toward"/> (the actor).
+        /// </summary>
+        bool TryTeardown(AssemblyBoardRecipe board, Vector3? toward);
 
         bool TryDryRunBecome(string thing) => false;
 

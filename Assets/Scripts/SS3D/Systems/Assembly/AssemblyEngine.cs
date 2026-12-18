@@ -1,5 +1,7 @@
 using System;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Containers;
+using UnityEngine;
 
 namespace SS3D.Systems.Assembly
 {
@@ -152,6 +154,11 @@ namespace SS3D.Systems.Assembly
                         return false;
                     }
 
+                    if (!host.Anchored && !(AssemblyRecipes.TryGetBoard(input.AssetName, out AssemblyBoardRecipe loose) && loose.FinishesLoose))
+                    {
+                        return false;
+                    }
+
                     spendCount = 1;
                     return true;
 
@@ -189,6 +196,24 @@ namespace SS3D.Systems.Assembly
         }
 
         /// <summary>
+        /// A step that is offered but can't run yet, and the warning that says why (an <c>ActionMessageKeys</c> key); null when
+        /// it can run or isn't offered at all. A board that needs bolting, held at a loose wired frame, offers to go in and
+        /// says to bolt the frame down first, rather than not showing up.
+        /// </summary>
+        public static string BlockedWarning(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input)
+        {
+            if (host == null || step == null || step.Requirement != AssemblyRequirementKind.CircuitBoard || host.Anchored
+                || !string.Equals(host.Node, step.FromNode, StringComparison.Ordinal) || input.Count < 1)
+            {
+                return null;
+            }
+
+            return AssemblyRecipes.TryGetBoard(input.AssetName, out AssemblyBoardRecipe board) && !board.FinishesLoose
+                ? ActionMessageKeys.AssemblyBoltFrameFirst
+                : null;
+        }
+
+        /// <summary>
         /// Server: rechecks every precondition and dry-runs any placement before spending materials.
         /// A refused placement or a lost race spends nothing and returns false.
         /// </summary>
@@ -204,6 +229,9 @@ namespace SS3D.Systems.Assembly
             {
                 return false;
             }
+
+            // What comes out lands on the actor's side (AssemblyDropSpots).
+            Vector3? toward = actorHand != null ? actorHand.transform.position : null;
 
             switch (step.Outcome)
             {
@@ -250,14 +278,14 @@ namespace SS3D.Systems.Assembly
                                 int installed = AssemblyRecipes.GetInstalledPartCount(host, part.AssetName);
                                 if (installed > 0)
                                 {
-                                    host.Release(part.AssetName, installed);
+                                    host.Release(part.AssetName, installed, toward);
                                 }
                             }
                         }
 
                         if (!string.IsNullOrEmpty(boardName) && host.GetStoredCount(boardName) > 0)
                         {
-                            host.Release(boardName, 1);
+                            host.Release(boardName, 1, toward);
                         }
 
                         host.SetNode(step.NextNode, string.Empty);
@@ -270,7 +298,7 @@ namespace SS3D.Systems.Assembly
                         int toRelease = Math.Min(step.ReleaseCount, available);
                         if (toRelease > 0)
                         {
-                            host.Release(step.ReleaseAssetName, toRelease);
+                            host.Release(step.ReleaseAssetName, toRelease, toward);
                         }
                     }
 
@@ -305,7 +333,7 @@ namespace SS3D.Systems.Assembly
                         return false;
                     }
 
-                    return host.TryTeardown(board);
+                    return host.TryTeardown(board, toward);
                 }
 
                 case AssemblyOutcomeKind.ConsumeAndBecome:

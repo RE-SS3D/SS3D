@@ -3,6 +3,8 @@ using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Core;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -112,7 +114,7 @@ namespace SS3D.Systems.Assembly
             }
 
             AssemblyInputInfo info = AssemblyToolCheck.Describe(held);
-            if (!AssemblyEngine.CanRun(_host, _step, info, out _))
+            if (!AssemblyEngine.CanRun(_host, _step, info, out _) && AssemblyEngine.BlockedWarning(_host, _step, info) == null)
             {
                 return false;
             }
@@ -146,6 +148,19 @@ namespace SS3D.Systems.Assembly
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            // Offered only to say why it can't go yet (AssemblyEngine.BlockedWarning).
+            string warning = AssemblyEngine.BlockedWarning(_host, _step, AssemblyToolCheck.Describe(AssemblyToolCheck.GetHeldItem(interactionEvent)));
+            if (warning != null)
+            {
+                NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
+                if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
+                {
+                    messages.Warn(warning, actor);
+                }
+
+                return false;
+            }
+
             if (_step.Seconds <= 0f)
             {
                 Complete(interactionEvent);

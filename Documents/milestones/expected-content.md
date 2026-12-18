@@ -169,6 +169,7 @@ Each was a conflict between SS14 and a recorded SS3D decision. These rulings are
 5. ~~**Nuke code and anchoring (N10).**~~ **Decided 2026-11-18: dropped for now.** SS3D's plain timed charge stays.
 6. ~~**Travel phase (N15, N13, N16).**~~ **Decided 2026-11-18: shuttle and war declaration later.** The owner wanted the jetpack now if art exists. SS3D-Art has only an icon, no model, so it waits too.
 7. ~~**Rest by choice (U22).**~~ **Decided 2026-11-18: `expected`**, reusing the Downed crawl pose.
+8. **Machines buildable before they work (open, raised by PR 1883).** Six machines get a /tg/ circuit board and can be built from a frame, but do nothing yet: the gibber, blender, booze dispenser, chem dispenser, cryotube and sleeper. Their mapped copies are already props, and **Later** holds cryo and chemistry back. Ship the boards now, so a mapped machine an engineer takes apart can be rebuilt the /tg/ way, or hold those six back until each one works? Until the owner decides, PR 1883 ships them, and construction.md §9a lists them as props.
 
 ## Ready next
 
