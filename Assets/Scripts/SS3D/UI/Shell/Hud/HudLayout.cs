@@ -65,6 +65,9 @@ namespace SS3D.UI.Shell.Hud
             mover.WasShown = false;
         }
 
+        /// <summary>A mover's place in the order changed.</summary>
+        internal static void Reorder() => OrderDirty = true;
+
         /// <summary>
         /// Solves every panel once a frame; each mover's tick calls it, and only the first one in a frame works. In edit
         /// mode the frame count can stand still (a preview window), so a mover ticking a second time also starts a new one.
@@ -112,8 +115,8 @@ namespace SS3D.UI.Shell.Hud
         /// How far down from the top the static HUD elements on <paramref name="self"/>'s panel reach above
         /// <paramref name="belowY"/>, within <paramref name="xMin"/>..<paramref name="xMax"/> (panel pixels), the HUD's gap
         /// included: the lowest such bottom edge, or negative infinity when nothing is there. A surface that grows toward
-        /// the top edge stops at it (the OOC column's open panel under the alert chips). <paramref name="self"/>, elements
-        /// that block nothing (storage panels) and ones left out (radio cards) don't count.
+        /// the top edge stops at it (the OOC column's open panel under the alert chips). <paramref name="self"/>, storage
+        /// panels (they come and go) and elements left out (radio cards) don't count.
         /// </summary>
         public static float TopLimit(VisualElement self, float xMin, float xMax, float belowY)
         {
@@ -128,7 +131,7 @@ namespace SS3D.UI.Shell.Hud
             foreach (HudMover mover in Movers)
             {
                 Rect placed = mover.PlacedRect;
-                if (mover.Target == self || mover.Target.panel != panel || !mover.Blocks || placed.width <= 0f
+                if (mover.Target == self || mover.Target.panel != panel || mover.Element == HudElement.StoragePanels || placed.width <= 0f
                     || placed.height <= 0f || placed.xMax <= xMin || placed.xMin >= xMax || placed.yMax > belowY)
                 {
                     continue;
@@ -151,8 +154,17 @@ namespace SS3D.UI.Shell.Hud
                     continue;
                 }
 
+                // A held one (a panel under the pointer) is where it is drawn and stays there; the others move off it.
+                Rect footprint = UnmovedFootprint(mover);
+                HudPush held = mover.Push;
+                if (mover.Held && footprint.width > 0f)
+                {
+                    footprint.position += DrawnMove(mover);
+                    held = HudPush.Anchored;
+                }
+
                 PanelMovers.Add(mover);
-                Boxes.Add(new HudOverlapSolver.Box(UnmovedFootprint(mover), mover.Push, mover.Blocks));
+                Boxes.Add(new HudOverlapSolver.Box(footprint, held));
             }
 
             if (Offsets.Length < Boxes.Count)
@@ -234,10 +246,15 @@ namespace SS3D.UI.Shell.Hud
                 return Rect.zero;
             }
 
-            // The translate is in the target's parent's pixels; the footprint is in panel pixels.
-            Vector3 moved = mover.Target.resolvedStyle.translate;
-            union.position -= new Vector2(moved.x, moved.y) * mover.ParentScale;
+            union.position -= DrawnMove(mover);
             return union;
+        }
+
+        /// <summary>The translate on the mover's target in panel pixels (it is set in the target's parent's).</summary>
+        private static Vector2 DrawnMove(HudMover mover)
+        {
+            Vector3 moved = mover.Target.resolvedStyle.translate;
+            return new Vector2(moved.x, moved.y) * mover.ParentScale;
         }
 
         /// <summary>The element and every ancestor displayed, visible and not faded out.</summary>
@@ -331,7 +348,13 @@ namespace SS3D.UI.Shell.Hud
         private static int CompareOrder(HudMover a, HudMover b)
         {
             int anchoredFirst = (a.Push == HudPush.Anchored ? 0 : 1).CompareTo(b.Push == HudPush.Anchored ? 0 : 1);
-            return anchoredFirst != 0 ? anchoredFirst : ((int)a.Element).CompareTo((int)b.Element);
+            if (anchoredFirst != 0)
+            {
+                return anchoredFirst;
+            }
+
+            int element = ((int)a.Element).CompareTo((int)b.Element);
+            return element != 0 ? element : a.Rank.CompareTo(b.Rank);
         }
     }
 }
