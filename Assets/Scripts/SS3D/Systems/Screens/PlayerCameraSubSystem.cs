@@ -30,6 +30,9 @@ namespace SS3D.Systems.Screens
 
         private Sequence _fovSequence;
 
+        /// <summary>The field of view the camera rests at, as its prefab has it.</summary>
+        private float _restFieldOfView;
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -37,6 +40,11 @@ namespace SS3D.Systems.Screens
             if (_volume == null)
             {
                 TryGetComponent(out _volume);
+            }
+
+            if (_camera != null)
+            {
+                _restFieldOfView = _camera.fieldOfView;
             }
 
             ApplyVolumeProfileForCurrentRoundState();
@@ -57,8 +65,8 @@ namespace SS3D.Systems.Screens
             _fovSequence?.Kill();
             _fovSequence = DOTween.Sequence();
 
-            _fovSequence.Append(_camera.DOFieldOfView(75, 0.1f));
-            _fovSequence.Append(_camera.DOFieldOfView(65, .7F));
+            _fovSequence.Append(_camera.DOFieldOfView(_restFieldOfView + 10f, 0.1f));
+            _fovSequence.Append(_camera.DOFieldOfView(_restFieldOfView, .7F));
 #endif
 
             Log.Information(this, "setting new camera target {gameObject}", Logs.Generic, target.name);
