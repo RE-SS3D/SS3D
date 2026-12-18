@@ -43,6 +43,8 @@ Material:
     - _EdgeLineWidth: 1.5
     - _EdgeLit: 0.6
     - _EdgePower: 2.5
+    - _GlassStencilComp: 8
+    - _GlassStencilPass: 0
     - _GlintPower: 4
     - _GlintStrength: 0.8
     - _Iridescence: 0

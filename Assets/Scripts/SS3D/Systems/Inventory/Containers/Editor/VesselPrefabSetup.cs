@@ -32,6 +32,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/";
         private const string MapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage/Substances";
         private const string GripName = "Attachment";
+        private const string SurfaceName = "LiquidSurface";
 
         private const string Beaker = "Beaker";
         private const string LargeBeaker = "BeakerLarge";
@@ -82,8 +83,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                     ? saved.FindProperty("_iconRotation").vector3Value
                     : null;
 
-                // The mug's surface goes too: SubstancesContentPrefabSetup fits a new one to this mesh.
-                ImportedItemPrefab.ReplaceVisual(root, mesh, materials, GripName);
+                // The surface stays, so a rerun keeps its ids; SubstancesContentPrefabSetup refits it to this mesh.
+                ImportedItemPrefab.ReplaceVisual(root, mesh, materials, GripName, SurfaceName);
                 Transform grip = ImportedItemPrefab.EnsureChild(root, GripName);
                 if (!existed)
                 {
@@ -120,7 +121,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>
         /// The station's glass, made to read as a small object on a glass table (owner, 2026-12-18: a beaker vanished against
-        /// one): a thicker, faintly blue film, a wider and brighter edge, and thin lines along its borders.
+        /// one): a thicker, faintly blue film, a wider and brighter edge, thin lines along its borders, and drawn over other glass.
         /// </summary>
         private static Material EnsureVesselGlass()
         {
@@ -140,6 +141,10 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             material.SetFloat("_EdgeLineWidth", 1.5f);
             material.SetFloat("_Reflect", 0.6f);
             material.SetFloat("_GlintStrength", 0.8f);
+            // The station's glass draws one layer per pixel, so on a glass table a beaker vanished (owner, 2026-12-18); this
+            // glass draws over other glass and leaves the layer count to the panes.
+            material.SetFloat("_GlassStencilComp", (float)UnityEngine.Rendering.CompareFunction.Always);
+            material.SetFloat("_GlassStencilPass", (float)UnityEngine.Rendering.StencilOp.Keep);
             EditorUtility.SetDirty(material);
             return material;
         }
