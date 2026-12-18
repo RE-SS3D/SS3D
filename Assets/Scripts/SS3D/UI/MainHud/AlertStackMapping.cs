@@ -36,6 +36,7 @@ namespace SS3D.UI.MainHud
                 Invincible = EntityInvincibility.LocalPlayerInvincible ? AlertSeverity.Warning : AlertSeverity.None,
                 TankLow = ToAlertSeverity(atmos.TankLow),
                 Shock = ToAlertSeverity(health.Shock),
+                Radiation = BodyRadiation.LocalPlayerIrradiated ? AlertSeverity.Warning : AlertSeverity.None,
             };
         }
 

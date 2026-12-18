@@ -10,7 +10,8 @@
         "SS3D.Permissions",
         "FishNet.Runtime",
         "GameKit.Dependencies",
-        "SS3D.Networking"
+        "SS3D.Networking",
+        "Coimbra"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

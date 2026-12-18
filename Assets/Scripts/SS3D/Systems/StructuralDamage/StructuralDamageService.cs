@@ -226,6 +226,7 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Swaps the glazed window for its empty frame; false when the frame can't be placed.</summary>
+        /// <param name="source">What broke it; a blast's breaks are heard as the blast's debris.</param>
         private bool BreakGlassNow(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
             if (!placed.TryGetComponent(out WindowFrameIntegrity frame) || frame.EmptyFrame == null || _construction == null)
@@ -258,7 +259,8 @@ namespace SS3D.Systems.StructuralDamage
             _salvage.SpawnGlassBreak(glassSo, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
             if (SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass, StructuralImpactCue.Break);
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, StructuralMaterial.Glass,
+                    StructuralImpactCues.Break(source));
 
             // The frame lets air through: atmos and occupancy see the cell open.
             NotifyTileStateChanged(world);
@@ -312,7 +314,8 @@ namespace SS3D.Systems.StructuralDamage
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));
 
             if (clear.Success && SS3D.Core.SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
-                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCue.Break);
+                tiles.ServerNotifyStructuralImpact(breakPoint, Vector3.zero, material, StructuralImpactCues.Break(source),
+                    StructuralMaterials.HasMechanism(so));
         }
 
         private bool HasSurvivingPlenum(TileCoord coord)

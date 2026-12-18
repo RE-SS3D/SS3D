@@ -117,6 +117,26 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.Contains(preview.Failures, BuildFailReason.BodyInTheWay);
         }
 
+        // The supermatter crystal: /tg/ melts it on a closed turf; here nothing closed builds on it (electricity.md §2).
+        [TestCase(TileObjectGenericType.Wall, false)]
+        [TestCase(TileObjectGenericType.Door, false)]
+        [TestCase(TileObjectGenericType.Floor, true)]
+        public void Evaluate_OnFurnitureThatBlocksWalls_RefusesWallsAndDoorsOnly(TileObjectGenericType type, bool allowed)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            ITileLocation[] locations = CreateEmptyLocations();
+            SetPlaced(locations, TileLayer.Plenum, "Plenum");
+            SetPlaced(locations, TileLayer.FurnitureBase, "Crystal");
+            ((SingleTileLocation)locations[(int)TileLayer.FurnitureBase]).PlacedObject.tileObjectSO.blocksWalls = true;
+
+            TileObjectSo turf = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "SolidOnCrystal");
+            turf.genericType = type;
+            BuildFailReason[] failures = BuildChecker.Evaluate(
+                locations, turf, Direction.North, Vector3.zero, new PlacedTileObject[8], replaceExisting: false, context.Map);
+
+            Assert.AreEqual(!allowed, System.Array.IndexOf(failures, BuildFailReason.TileBlocksWalls) >= 0, string.Join(", ", failures));
+        }
+
         [Test]
         public void Preview_FloorUnderABody_Succeeds()
         {

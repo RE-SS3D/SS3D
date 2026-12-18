@@ -33,7 +33,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | cryogenics | [cryogenics](../design/cryogenics.md) | none yet | none yet |
 | death-cloning-respawn | [death-cloning-respawn](../design/death-cloning-respawn.md) | none yet | none yet |
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped | [disposal](systems/disposal.md) — partial |
-| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering tools plan](../plans/engineering-tools.plan.md) — planned | [electricity](systems/electricity.md) — partial |
+| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering tools plan](../plans/engineering-tools.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
@@ -88,8 +88,9 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [disposal](systems/disposal.md) | partial | Item disposal network |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
+| [supermatter](systems/supermatter.md) | shipped | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
-| [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the bar and picker on the Hud layer |
+| [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the living's gear switches, the bar and picker on the Hud layer |
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
@@ -124,7 +125,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [structural-destruction](systems/structural-destruction.md) | partial | Turf/table/opt-in furniture integrity, wall/table/airlock damage visuals, steel wall/table breakup and wreckage, structural force, blast floor/plenum damage, C4/X4 and syndicate minibomb ([explosive items](systems/structural-destruction-explosives.md)) |
 | [substances](systems/substances.md) | partial | Networked containers, reactions, heat |
 | [tile](systems/tile.md) | partial | Tilemap, adjacency, Map Editor with persistent Map Check, SS13 DMM import |
-| [ui-shell](systems/ui-shell.md) | partial | UITK composition root, shared catalog/binder, bug report dialog (F8) on the Modal layer; [main menu](systems/ui-shell-main-menu.md) (join/host/status/update); F1 debug host still separate |
+| [ui-shell](systems/ui-shell.md) | partial | UITK composition root, shared catalog/binder, HUD settings (element scales, overlap push incl. storage panels, Preview HUD window), bug report dialog (F8) on the Modal layer; [main menu](systems/ui-shell-main-menu.md) (join/host/status/update); F1 debug host still separate |
 
 ## Active efforts and plans
 

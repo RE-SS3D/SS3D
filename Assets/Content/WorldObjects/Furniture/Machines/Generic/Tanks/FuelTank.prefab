@@ -273,6 +273,7 @@ MonoBehaviour:
   _maxIntegrity: 24
   _emissiveRenderers: []
   _sparksOnBreak: 0
+  _throwsHardware: 0
   _ownerDescribesDamage: 1
   _debrisKind: 0
 --- !u!114 &2517641828246630891

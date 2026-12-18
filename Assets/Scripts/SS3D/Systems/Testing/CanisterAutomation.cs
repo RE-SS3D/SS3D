@@ -8,6 +8,7 @@ using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.StructuralDamage;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -28,10 +29,13 @@ namespace SS3D.Systems.Testing
         /// <summary>How long the host waits after a client first observes the canister, so it reads it intact first.</summary>
         private const float ObserveSeconds = 3f;
 
+        /// <summary>A full canister this hot is just over its limit: seconds to see it strain before it bursts.</summary>
+        private const float OverheatedKelvin = 700f;
+
         /// <summary>Server: the canister <c>place_canister</c> put down.</summary>
         private static GasCanister Placed;
 
-        public bool Handles(string opcode) => opcode is "place_canister" or "shoot_canister"
+        public bool Handles(string opcode) => opcode is "place_canister" or "shoot_canister" or "overheat_canister"
             or "burst_canister_for_late_join" or "assert_canister";
 
         public IEnumerator Run(string opcode, string[] args, float timeoutSeconds)
@@ -40,6 +44,7 @@ namespace SS3D.Systems.Testing
             {
                 "place_canister" => Place(),
                 "shoot_canister" => Shoot(args.Length == 1 ? int.Parse(args[0]) : 1, timeoutSeconds),
+                "overheat_canister" => Overheat(),
                 "burst_canister_for_late_join" => BurstForLateJoin(timeoutSeconds),
                 "assert_canister" => AssertCanister(args.Length >= 1 ? args[0] : string.Empty, args.Length == 2 ? int.Parse(args[1]) : 0),
                 _ => throw new InvalidOperationException($"CanisterAutomation has no step {opcode}"),
@@ -105,6 +110,17 @@ namespace SS3D.Systems.Testing
             TestSignal.Emit(canister, "CanisterShot", rounds.ToString());
         }
 
+        /// <summary>Server: heats the canister's gas past what its casing holds; left alone it bursts some seconds later.</summary>
+        private static IEnumerator Overheat()
+        {
+            GasCanister canister = RequirePlaced("overheat_canister");
+            if (!canister.Contents.SetKelvinNow(SubSystems.Get<AtmosSubSystem>().LedgerSite, OverheatedKelvin, MatterAccount.Admin))
+                throw new InvalidOperationException("overheat_canister: the canister holds no gas");
+
+            TestSignal.Emit(canister, "CanisterOverheated", $"{canister.Contents.PressureKpa:0} of {canister.ServerLimitKpa:0} kPa");
+            yield return null;
+        }
+
         /// <summary>Server: waits for the client to leave, bursts the canister, then waits for it to come back.</summary>
         private static IEnumerator BurstForLateJoin(float timeoutSeconds)
         {
@@ -122,7 +138,7 @@ namespace SS3D.Systems.Testing
         /// <summary>
         /// Client: the canister shows <paramref name="state"/> within <see cref="SettleSeconds"/>. <c>intact</c>: no holes
         /// and no leak. <c>leaking N</c>: N holes, a plasma leak, the hiss running and a jet emitting at each hole.
-        /// <c>burst</c>: burst, empty, silent and with no jet.
+        /// <c>straining</c>: over its pressure limit. <c>burst</c>: burst, empty, silent and with no jet.
         /// </summary>
         private static IEnumerator AssertCanister(string state, int holes)
         {
@@ -136,9 +152,10 @@ namespace SS3D.Systems.Testing
                     && canister.Gas == AtmosConstants.Plasma.Value && canister.PressureKpa > 0f,
                 "leaking" => () => canister.Holes.Count == holes && canister.LeakFlow > 0f && canister.IsLoopRunning
                     && (headless || EmittingJets(canister) >= holes),
+                "straining" => () => canister.IsStraining && !canister.IsBurst,
                 "burst" => () => canister.IsBurst && canister.PressureKpa == 0f && !canister.IsLoopRunning
                     && (headless || EmittingJets(canister) == 0),
-                _ => throw new InvalidOperationException($"assert_canister takes intact, leaking N or burst, not {state}"),
+                _ => throw new InvalidOperationException($"assert_canister takes intact, leaking N, straining or burst, not {state}"),
             };
 
             if (state == "intact" && !shown())
@@ -165,7 +182,7 @@ namespace SS3D.Systems.Testing
             canister.GetComponentsInChildren<ParticleSystem>().Count(jet => jet.name == "GasJet" && jet.isEmitting);
 
         private static string Describe(GasCanister canister) =>
-            $"holes {canister.Holes.Count}, leak {canister.LeakFlow:0.00}, burst {canister.IsBurst}, gas {canister.Gas}, "
+            $"holes {canister.Holes.Count}, leak {canister.LeakFlow:0.00}, straining {canister.IsStraining}, burst {canister.IsBurst}, gas {canister.Gas}, "
             + $"pressure {canister.PressureKpa:0}, hiss {canister.IsLoopRunning}, jets {EmittingJets(canister)}";
 
         private static GasCanister RequirePlaced(string opcode) =>

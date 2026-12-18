@@ -55,7 +55,7 @@ Teleport (to a player or a coordinate), spawn an item or creature, heal, damage 
 
 **The inspector** is where an Administrator reaches all of this for one thing at once. It is /tg/station's View Variables and player panel folded into one surface. Hold Ctrl+Shift and click anything in the world: a character, an item, a container, a door or a floor tile. A panel opens beside the mouse with three parts:
 
-- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a tile: its layers, its air and its area.
+- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a gas canister: the temperature and pressure of its gas. For a tile: its layers, its air and its area.
 - **All fields:** every field of every part of it. All can be read, but only those a system marks safe to change can be edited, so an edit always runs the real game logic and can never leave the thing half-changed. /tg/'s View Variables lets an admin set any variable raw, and this is a deliberate narrowing of it. Values are clamped to sane bounds, a clamped subset of View Variables: an airlock's auto-close delay 0.5–60 s, a machine's power draw 0–1,000 kW, an item's stack from 1 to that item's maximum.
 - **Log:** what admins did to that thing, each line undoable where the change can be put back. Undo works as a stack per row: the newest change still in effect is undone first. There is one shared log, so any admin may undo another admin's change.
 

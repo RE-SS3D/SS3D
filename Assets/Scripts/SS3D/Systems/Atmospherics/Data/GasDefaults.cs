@@ -43,6 +43,12 @@ namespace SS3D.Systems.Atmospherics
     public static class GasDefaults
     {
         /// <summary>
+        /// Our joules in one of /tg/'s: its specific heats (nitrogen 20) times this are ours. A heat capacity or heat taken from
+        /// /tg/ code is multiplied by it, so it moves gas by as many kelvin as there.
+        /// </summary>
+        public const float JoulesPerTgJoule = 1.2673513f;
+
+        /// <summary>
         /// Core SS13 gases. Molar mass, and specific heat in J/(mol·K): tuned for play as /tg/'s are, not real (O₂ is 21 J/(mol·K)
         /// at constant volume). 2026-12_matter-model.md Decision 62 put them on the joule containers count by one factor
         /// (1/0.789 of the old 2, 20, 3 and 10), so every ratio, and every temperature in atmos, is kept.

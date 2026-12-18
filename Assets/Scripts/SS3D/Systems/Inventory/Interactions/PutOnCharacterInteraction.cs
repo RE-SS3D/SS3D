@@ -63,8 +63,8 @@ namespace SS3D.Systems.Inventory.Interactions
                 return false;
             }
 
-            return Fits(victim, primary, item, out target, out position)
-                || (secondary != ContainerType.None && Fits(victim, secondary, item, out target, out position));
+            return Fits(victim, primary, CharacterExamineSlotContainerMap.ContainerIndex(slot), item, out target, out position)
+                || (secondary != ContainerType.None && Fits(victim, secondary, 0, item, out target, out position));
         }
 
         public override bool CanInteract(InteractionEvent interactionEvent)
@@ -102,10 +102,10 @@ namespace SS3D.Systems.Inventory.Interactions
         {
         }
 
-        private static bool Fits(HumanInventory victim, ContainerType type, Item item, out AttachedContainer target, out Vector2Int position)
+        private static bool Fits(HumanInventory victim, ContainerType type, int index, Item item, out AttachedContainer target, out Vector2Int position)
         {
             position = default;
-            return victim.TryGetTypeContainer(type, 0, out target) && target.Empty && target.TryFindPositionFor(item, out position);
+            return victim.TryGetTypeContainer(type, index, out target) && target.Empty && target.TryFindPositionFor(item, out position);
         }
     }
 }

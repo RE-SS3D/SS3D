@@ -86,6 +86,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 var deviceSo = new SerializedObject(device);
                 deviceSo.FindProperty("_maxIntegrity").floatValue = maxIntegrity;
                 deviceSo.FindProperty("_sparksOnBreak").boolValue = false;
+                deviceSo.FindProperty("_throwsHardware").boolValue = false;
                 deviceSo.FindProperty("_ownerDescribesDamage").boolValue = true;
                 deviceSo.FindProperty("_debrisKind").enumValueIndex = (int)DebrisKind.Metal;
                 deviceSo.ApplyModifiedPropertiesWithoutUndo();

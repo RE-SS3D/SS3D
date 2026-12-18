@@ -11,7 +11,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
     {
         private static readonly IReadOnlyList<CommandParameter> Declared = new[]
         {
-            P.Choice("style", "laser", "ion", "taser", "off").Default("off"),
+            P.Choice("style", "laser", "ion", "taser", "emitter", "arc", "off").Default("off"),
         };
 
         public override string Name => "energyvfx";
@@ -29,6 +29,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
                 "laser" => RangedVisualStyle.Laser,
                 "ion" => RangedVisualStyle.Ion,
                 "taser" => RangedVisualStyle.Taser,
+                "emitter" => RangedVisualStyle.Emitter,
+                "arc" => RangedVisualStyle.SupermatterArc,
                 _ => null,
             };
             return CommandResult.Success($"Local shot VFX: {EnergyWeaponVfx.PreviewStyle?.ToString() ?? "weapon default"}. Damage and audio unchanged.");

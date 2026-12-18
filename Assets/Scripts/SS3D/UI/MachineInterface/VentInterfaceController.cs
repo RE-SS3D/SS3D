@@ -50,7 +50,7 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.Power || !AccessGranted)
+            if (!AccessGranted)
             {
                 return false;
             }
@@ -60,19 +60,33 @@ namespace SS3D.UI.MachineInterface
                 _vent = GetComponent<VentController>();
             }
 
-            if (_vent == null || _vent.GetState() == value)
+            if (_vent == null)
             {
-                return _vent != null;
+                return false;
             }
 
-            _vent.Toggle();
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.Power:
+                    _vent.ServerSetEnabled(value);
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksRoom:
+                    _vent.ServerSetChecks(value, _vent.ChecksLine);
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksLine:
+                    _vent.ServerSetChecks(_vent.ChecksRoom, value);
+                    break;
+                default:
+                    return false;
+            }
+
             RefreshAllViewers();
             return true;
         }
 
         protected override bool ApplyNumericControl(byte controlId, float delta)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.TargetPressure || !AccessGranted)
+            if (!AccessGranted)
             {
                 return false;
             }
@@ -82,8 +96,52 @@ namespace SS3D.UI.MachineInterface
                 _vent = GetComponent<VentController>();
             }
 
-            int next = Mathf.Clamp(TargetPressureKpa + Mathf.RoundToInt(delta), 0, 200);
-            _vent?.ServerSetTargetPressureKpa(next);
+            if (_vent == null)
+            {
+                return false;
+            }
+
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.TargetPressure:
+                    _vent.ServerSetTargetPressureKpa(VentController.StepPressureKpa(_vent.TargetPressureKpa, delta));
+                    break;
+                case MachineInterfaceControlIds.Atmos.LineMinimum:
+                    _vent.ServerSetLineMinimumKpa(VentController.StepPressureKpa(_vent.LineMinimumKpa, delta));
+                    break;
+                default:
+                    return false;
+            }
+
+            RefreshAllViewers();
+            return true;
+        }
+
+        /// <summary>A typed pressure comes as an action carrying the number; the vent's setters clamp it.</summary>
+        protected override bool ApplyActionControl(byte controlId, int value)
+        {
+            if (controlId == MachineInterfaceControlIds.Atmos.ReadId)
+            {
+                return base.ApplyActionControl(controlId, value);
+            }
+
+            if (!AccessGranted || _vent == null)
+            {
+                return false;
+            }
+
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.TargetPressure:
+                    _vent.ServerSetTargetPressureKpa(value);
+                    break;
+                case MachineInterfaceControlIds.Atmos.LineMinimum:
+                    _vent.ServerSetLineMinimumKpa(value);
+                    break;
+                default:
+                    return false;
+            }
+
             RefreshAllViewers();
             return true;
         }
@@ -162,6 +220,9 @@ namespace SS3D.UI.MachineInterface
                 TargetPressureKpa = TargetPressureKpa,
                 RoomPressureKpa = roomPressure,
                 LinePressureKpa = linePressure,
+                ChecksRoom = _vent == null || _vent.ChecksRoom,
+                ChecksLine = _vent != null && _vent.ChecksLine,
+                LineMinimumKpa = _vent != null ? _vent.LineMinimumKpa : 0,
             };
         }
     }

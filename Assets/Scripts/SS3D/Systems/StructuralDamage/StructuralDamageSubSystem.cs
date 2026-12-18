@@ -2,6 +2,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -120,6 +121,8 @@ namespace SS3D.Systems.StructuralDamage
                 StructuralPiece.Glass => StructuralMaterial.Glass,
                 _ => StructuralMaterials.Resolve(placed.tileObjectSO),
             };
+            // A window's frame is plain steel. Read before the hit, which can destroy the piece.
+            bool mechanism = frame == null && StructuralMaterials.HasMechanism(placed.tileObjectSO);
             StructuralIntegrityStage before = frame != null ? frame.Stage : placed.IntegrityStage;
             Vector3 point = hasSurface ? impactPoint : placed.transform.position + Vector3.up;
 
@@ -132,7 +135,8 @@ namespace SS3D.Systems.StructuralDamage
             if ((showParticles || cue != StructuralImpactCue.None)
                 && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
             {
-                tiles.ServerNotifyStructuralImpact(point, showParticles ? impactNormal : Vector3.zero, material, cue);
+                tiles.ServerNotifyStructuralImpact(point, showParticles ? impactNormal : Vector3.zero, material, cue,
+                    mechanism);
             }
 
             return true;
@@ -210,7 +214,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(epicenter, yield);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, smallSound,
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(epicenter), yield, falloff > 0f ? yield / falloff : yield, smallSound,
                     BlastFlameTiles.Pack(epicenter, _lastBlastForces));
                 DemolishWithin(start);
             }
@@ -243,7 +247,7 @@ namespace SS3D.Systems.StructuralDamage
 
                 ExposeBlastHeat();
                 LogBlast(target, 240f);
-                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
+                tiles?.ServerNotifyBlastDetonated(_boundQuery.TileToWorld(target), 300f, Mathf.Max(240f / 60f, 180f / 40f), flameTiles: BlastFlameTiles.Pack(target, _lastBlastForces));
                 DemolishWithin(start);
             }
             finally
@@ -316,16 +320,28 @@ namespace SS3D.Systems.StructuralDamage
         {
             base.OnAwake();
             SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
+            PipeFaultSync.PipeRuptured += HandlePipeRuptured;
         }
 
         protected override void OnDestroyed()
         {
             SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
+            PipeFaultSync.PipeRuptured -= HandlePipeRuptured;
             base.OnDestroyed();
 
             _pendingBlasts.Clear();
             _demolitionBatch?.Dispose();
             _demolitionBatch = null;
+        }
+
+        // A pipe bursting under the floor blows the tile off it; one on top of the floor leaves it alone (atmospherics.md §8).
+        private void HandlePipeRuptured(TileCoord coord, TileLayer layer)
+        {
+            if (!TileUnderfloorVisibility.IsUnderfloorLayer(layer))
+                return;
+
+            EnsureServiceBound();
+            _service?.DestroyFloor(coord);
         }
 
         /// <summary>Removals until <see cref="DemolitionBudgetMs"/> after <paramref name="start"/>; a small blast finishes in its own frame.</summary>

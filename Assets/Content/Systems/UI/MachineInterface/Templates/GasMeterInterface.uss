@@ -110,6 +110,15 @@
     background-color: var(--ss3d-text-secondary);
 }
 
+/* Where pipes start to strain. */
+.gas-meter-track__rating {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--ss3d-feedback-danger);
+}
+
 .gas-meter-track__fill.tone-success {
     background-color: var(--ss3d-feedback-success);
 }

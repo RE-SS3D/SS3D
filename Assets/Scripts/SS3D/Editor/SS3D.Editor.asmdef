@@ -17,7 +17,8 @@
         "GUID:8979f103c1228714eb0115e440b2b33a",
         "SS3D.UI.Examine",
         "SS3D.UI.Lobby",
-        "SS3D.UI.AdminInspector"
+        "SS3D.UI.AdminInspector",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

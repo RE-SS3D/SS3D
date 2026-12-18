@@ -5,8 +5,9 @@ namespace SS3D.Systems.Entities.Dragging
     /// <summary>
     /// The box around a piece of furniture's solid colliders, cast along a move on the deck so the move stops 2 cm short
     /// of a wall, a window or a closed door leaf (<see cref="DragRules.SweptStep"/>). Bodies and items (other layers) and
-    /// the furniture's own colliders don't stop it. A drag on a rope (<see cref="RopeDrag"/>) and a shove's slide
-    /// (<c>FurnitureShove</c>) move furniture through it.
+    /// the furniture's own colliders don't stop it, and a box that starts overlapping something (a chair its sitter rolled
+    /// into a table) may move out of it or along it, never further in. A drag on a rope (<see cref="RopeDrag"/>) and a
+    /// shove's slide (<c>FurnitureShove</c>) move furniture through it.
     /// </summary>
     public sealed class DeckSweep
     {
@@ -90,8 +91,8 @@ namespace SS3D.Systems.Entities.Dragging
             }
 
             // From the transform, not the colliders' bounds: with auto sync transforms off, a collider only catches up
-            // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, and a
-            // cast ignores what it starts inside (owner hand test 2026-11-20: a locker walked through a wall).
+            // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, where a
+            // cast has no distance to stop at (owner hand test 2026-11-20: a locker walked through a wall).
             Bounds bounds = new(target.position + _centreOffset, _extents * 2f);
 
             if (Mask == -1)
@@ -110,20 +111,43 @@ namespace SS3D.Systems.Entities.Dragging
             for (int i = 0; i < count; i++)
             {
                 RaycastHit candidate = Hits[i];
-                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target) || candidate.distance <= 0f)
+                if (candidate.collider == null || candidate.collider.transform.IsChildOf(target))
                 {
                     continue;
                 }
 
-                if (candidate.distance < hitDistance)
+                // The box starts inside it: the cast says so at no distance and with no normal. Out or along is free,
+                // further in stops here (DragRules.OverlapStopsMove).
+                float candidateDistance = candidate.distance;
+                Vector3 candidateNormal = candidate.normal;
+                if (candidateDistance <= 0f
+                    && !DragRules.OverlapStopsMove(delta, AwayFrom(candidate.collider, centre), out candidateNormal))
                 {
-                    hitDistance = candidate.distance;
-                    hitNormal = candidate.normal;
+                    continue;
+                }
+
+                if (candidateDistance < hitDistance)
+                {
+                    hitDistance = Mathf.Max(0f, candidateDistance);
+                    hitNormal = candidateNormal;
                     hit = true;
                 }
             }
 
             return hit;
+        }
+
+        /// <summary>
+        /// From <paramref name="other"/> to <paramref name="centre"/>: from its nearest point, or from its middle when the
+        /// centre is inside it. A non-convex mesh has no nearest point, so its bounds stand in.
+        /// </summary>
+        private static Vector3 AwayFrom(Collider other, Vector3 centre)
+        {
+            Vector3 closest = other is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true }
+                ? other.ClosestPoint(centre)
+                : other.ClosestPointOnBounds(centre);
+            Vector3 away = centre - closest;
+            return away.sqrMagnitude > 1e-8f ? away : centre - other.bounds.center;
         }
 
         private static bool TryGetSolidBounds(Transform target, out Bounds bounds)

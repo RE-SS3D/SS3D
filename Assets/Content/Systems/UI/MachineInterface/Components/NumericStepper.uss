@@ -72,3 +72,36 @@
 .numeric-stepper__limit:last-child {
     margin-left: 4px;
 }
+
+/* A number that can be typed sits in a field, so it reads as clickable. */
+.panel-section__content .numeric-stepper--typed .numeric-stepper__value {
+    height: 26px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+}
+
+.panel-section__content .numeric-stepper--typed .numeric-stepper__value:hover {
+    border-color: var(--ss3d-accent-rust);
+}
+
+.numeric-stepper__field {
+    width: 76px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+}
+
+.numeric-stepper__field > .unity-text-field__input,
+.numeric-stepper__field .unity-base-text-field__input {
+    margin: 0;
+    padding: 0 6px;
+    border-width: 1px;
+    border-color: var(--ss3d-accent-rust);
+    border-radius: var(--ss3d-radius-sm);
+    background-color: var(--ss3d-diegetic-inset);
+    color: var(--ss3d-text-primary);
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}

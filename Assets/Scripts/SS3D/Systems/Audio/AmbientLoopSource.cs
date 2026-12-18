@@ -37,6 +37,17 @@ namespace SS3D.Systems.Audio
             return _area != null && _area.TryGetLoopArea(out areaId);
         }
 
+        /// <summary>
+        /// Adds one at runtime to <paramref name="host"/>, whose <see cref="IAmbientLoopState"/> it follows: for what is
+        /// rarely heard and too many to carry one each on the prefab (pipes).
+        /// </summary>
+        public static AmbientLoopSource Attach(GameObject host, AmbientLoopKind kind)
+        {
+            AmbientLoopSource source = host.AddComponent<AmbientLoopSource>();
+            source._kind = kind;
+            return source;
+        }
+
         private void OnEnable()
         {
             _state ??= GetComponentInParent<IAmbientLoopState>();

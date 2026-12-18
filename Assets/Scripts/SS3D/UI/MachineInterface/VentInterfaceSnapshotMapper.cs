@@ -25,6 +25,9 @@ namespace SS3D.UI.MachineInterface
             model.AccessScanning = snapshot.AccessScanning;
             model.AccessDenied = snapshot.AccessDenied;
             model.TargetPressureKpa = snapshot.TargetPressureKpa;
+            model.ChecksRoom = snapshot.ChecksRoom;
+            model.ChecksLine = snapshot.ChecksLine;
+            model.LineMinimumKpa = snapshot.LineMinimumKpa;
             model.ExternalPressureText = $"{snapshot.RoomPressureKpa:F1} kPa";
             model.InternalPressureText = $"{snapshot.LinePressureKpa:F1} kPa";
             model.ExternalTone = snapshot.RoomPressureKpa < AirAlarmConstants.LowPressureKpa
@@ -35,7 +38,8 @@ namespace SS3D.UI.MachineInterface
             if (scenario == VentScenario.Idle)
             {
                 model.StatusSubline = !snapshot.Powered ? "Vent off."
-                    : snapshot.RoomPressureKpa >= snapshot.TargetPressureKpa - 1f ? "Pressure equalized."
+                    : snapshot.ChecksRoom && snapshot.RoomPressureKpa >= snapshot.TargetPressureKpa - 1f ? "Pressure equalized."
+                    : snapshot.ChecksLine && snapshot.LinePressureKpa > 0f && snapshot.LinePressureKpa <= snapshot.LineMinimumKpa + 1f ? "Pipe at its minimum."
                     : "No flow from pipe network.";
             }
 

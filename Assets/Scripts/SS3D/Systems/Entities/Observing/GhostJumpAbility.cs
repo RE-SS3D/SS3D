@@ -9,6 +9,7 @@ using SS3D.Logging;
 using SS3D.Systems.Abilities;
 using SS3D.Systems.Entities.Humanoid;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SS3D.Systems.Entities.Observing
 {
@@ -41,6 +42,11 @@ namespace SS3D.Systems.Entities.Observing
 
         /// <summary>The picker is open.</summary>
         public bool IsActive => _pickerOpen;
+
+        public bool IsLocked => false;
+
+        /// <summary>None: the jump has only its slot's key.</summary>
+        public InputAction Hotkey => null;
 
         public event Action StateChanged;
 

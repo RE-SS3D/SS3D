@@ -84,7 +84,7 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
-        public void APipeLine_Burns_ThenCoolsTowardItsRoom_WithoutSnappingToIt()
+        public void APipeLine_Burns_AndStaysHot_AsPipesAreInsulated()
         {
             PlacedTileObject pipe = Pipe(_context, new Vector2Int(3, 3), TileLayer.PipeLeft);
             var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount, AtmosGasTable.SpecificHeats(_registry));
@@ -100,15 +100,12 @@ namespace SS3D.Tests.EditMode.Matter
             float hot = line.Temperature;
             Assert.That(hot, Is.GreaterThan(600f), "the burn heats the line");
 
-            double structure = _ledger.AccountJoules(MatterAccount.Structure);
             for (int tick = 0; tick < 5; tick++)
             {
                 pipes.Tick(AtmosConstants.TickInterval);
             }
 
-            float room = AtmosConstants.StandardTemperature;
-            Assert.That(line.Temperature - room, Is.EqualTo((hot - room) * Mathf.Exp(-0.25f)).Within(0.5f).Percent, "a quarter a second");
-            Assert.That(_ledger.AccountJoules(MatterAccount.Structure), Is.GreaterThan(structure), "to the structure");
+            Assert.That(line.Temperature, Is.EqualTo(hot).Within(0.01f), "only heat-exchange pipes lose heat (Decision 103)");
         }
 
         [Test]

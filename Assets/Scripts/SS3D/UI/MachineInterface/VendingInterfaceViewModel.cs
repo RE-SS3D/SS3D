@@ -12,13 +12,17 @@ namespace SS3D.UI.MachineInterface
 
         public string ConnectionStatus { get; set; } = MachineStatusLine.Unpowered;
 
-        public string StockedReadout { get; set; } = "0 of 0 items stocked";
+        public string StockedReadout { get; set; } = "0/0";
 
         public bool PowerOk { get; set; } = true;
 
-        public bool IdScanned { get; set; }
+        public VendingIdState IdState { get; set; }
 
-        public bool IdScanning { get; set; }
+        /// <summary>The ID this machine asks for, in words.</summary>
+        public string AccessNeeded { get; set; } = "Needs a crew ID";
+
+        /// <summary>This viewer may vend and take: their ID was accepted, or the machine stopped checking.</summary>
+        public bool Unlocked => IdState is VendingIdState.Granted or VendingIdState.CheckOff;
 
         public int VendingProductIndex { get; set; } = -1;
 
@@ -36,19 +40,17 @@ namespace SS3D.UI.MachineInterface
                 Subtitle = "Engineering — Tool Dispenser",
                 ModelLabel = "VND-7 · tool dispenser",
                 ConnectionStatus = MachineStatusLine.Powered,
-                StockedReadout = "7 of 9 items stocked",
+                StockedReadout = "7/9",
                 PowerOk = true,
+                IdState = VendingIdState.Granted,
                 Products = new List<VendingProductViewData>
                 {
-                    new() { Index = 0, Name = "Ration Bar", Stock = 14, CanSelect = true },
-                    new() { Index = 1, Name = "Water Pouch", Stock = 9, CanSelect = true },
-                    new() { Index = 2, Name = "Space Cola", Stock = 6, CanSelect = true },
-                    new() { Index = 3, Name = "Cigarettes", Stock = 11, CanSelect = true },
-                    new() { Index = 4, Name = "Multitool Battery", Stock = 3, CanSelect = true },
-                    new() { Index = 5, Name = "Analgesic Tablets", Stock = 0, CanSelect = false },
-                    new() { Index = 6, Name = "Antitox Vial", Stock = 5, RequiresId = true, Locked = true, CanSelect = false },
-                    new() { Index = 7, Name = "Sugar Candy", Stock = 20, CanSelect = true },
-                    new() { Index = 8, Name = "Coffee Grounds", Stock = 7, CanSelect = true },
+                    new() { Index = 0, Name = "Multitool", Stock = 5, CanSelect = true },
+                    new() { Index = 1, Name = "Wrench", Stock = 5, CanSelect = true },
+                    new() { Index = 2, Name = "Crowbar", Stock = 4, CanSelect = true },
+                    new() { Index = 3, Name = "Welder", Stock = 3, CanSelect = true },
+                    new() { Index = 4, Name = "Light bulb", Stock = 10, CanSelect = true },
+                    new() { Index = 5, Name = "Light tube", Stock = 0, CanSelect = false },
                 },
                 ActionLog = new List<string>
                 {

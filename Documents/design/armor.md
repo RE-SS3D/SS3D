@@ -61,6 +61,8 @@ A tank works from suit storage, a pocket if it is small enough, or a hand, but n
 
 A mask and tank without a suit buy time rather than safety: lungs and skin still take damage in vacuum.
 
+**Radiation suit.** A radiation suit and its hood keep out radiation (`health.md` §2) only when worn together, so that every part of the body is covered, as /tg/'s rule is (`code/controllers/subsystem/radiation.dm`, `wearing_rad_protected_clothing`). Either one alone gives nothing, and hardsuits and EVA suits give no radiation protection. Engineering keeps them with a geiger counter that clicks faster the more radiation reaches it.
+
 **Breach — the connective mechanism between the two systems.** A seal has its own toughness, apart from the piece's absorption and integrity. A hit on a zone it covers wears the seal only by what the seal feels of it above the piece's **breach threshold**, counted as the hit arrives, before that piece absorbs any of it. When the wear adds up to the piece's **breach strength**, the **outermost sealed piece** covering that zone punctures. Both are fixed properties of the piece and nothing is rolled, so the same hits always puncture the same suit. This is the one place combat armor and environmental gear genuinely interact rather than running in parallel.
 
 Holing a suit is not the same as hurting the person in it, so a seal feels each kind of hit differently:
@@ -90,7 +92,7 @@ Every piece has a weight value. Weight is one of the stamina inputs `stamina.md`
 ## 5. What this doesn't design
 
 - **Equip slots / the inventory screen.** How a player equips a helmet or suit is `inventory-storage.md`'s job — not re-litigated here.
-- **Radiation/genetic protection.** Not designed, because that damage type itself was never confirmed to exist — `health.md` §9 already left it explicitly out of scope. If it gets added later, it would plug into the combat-absorption model the same way burn does.
+- **Genetic protection.** Not designed; `health.md` §9 leaves genetic damage out of scope. Radiation protection is the all-or-nothing suit in §3, not a share of absorption.
 - **Repair/refill mechanics.** Patching a breach or refilling a tank is a plausible follow-up, not detailed here.
 
 ## 6. HUD touchpoints
@@ -100,8 +102,7 @@ No new permanent chrome — same discipline as everything else in this project.
 - **Armor is visible on the character model** — a worn helmet or vest renders on the mesh. Rendered wear is a later pass.
 - **On-demand detail** — examining a piece shows its integrity, and for sealed gear its seal status and remaining resource (`examine.md` §5: externally readable state).
 - **Two new alert-stack entries**, following the existing hidden-until-relevant pattern: a low-resource warning (tank running low) and a breach warning (seal just failed) — both acute and actionable, same job the "Bleeding" chip already does.
-- **An internals chip**, hidden until you wear a tank with a mask or sealed helmet. It shows whether internals are on, and clicking it toggles them; a rebindable key does the same.
-- **A helmet toggle chip** alongside the other EVA switches, hidden until you wear a suit with an integrated helmet. It shows whether the helmet is deployed or retracted; clicking toggles it, and refuses with a notice when headgear occupies the head slot.
+- **Gear switches are abilities.** Internals, magboots and the integrated suit helmet are each a slot on the ability bar (`main-hud.md` §8a), there only while the gear that gives the switch is worn: a tank with a mask or sealed helmet, a pair of magboots, a suit with a built-in helmet. A slot is green while its switch is on and faded while the body can't work it, and using it toggles the switch. Internals and magboots also have rebindable keys of their own, and the vitals column's internals icon toggles internals too. Deploying a helmet onto a covered head is refused with a notice. /tg/station gives gear switches action buttons on its one button row (`code/datums/actions/item_action.dm`).
 - **Sound carries the rest.** You hear your own breathing while internals are on. Magboots clunk when toggled and change your footsteps while active.
 
 ## 7. Worked example
@@ -118,7 +119,7 @@ No new permanent chrome — same discipline as everything else in this project.
 
 - Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics
-- Radiation/genetic damage protection
+- Genetic damage protection; radiation protection on hardsuits
 - Filtering masks that clean the air without a tank
 - Tanks that rupture or explode when damaged
 - Moving through open space or across the outer hull, on magboots or otherwise

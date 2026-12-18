@@ -60,8 +60,6 @@ namespace SS3D.UI.MainHud
         [SerializeField] private Sprite _alertTankLow;
         [SerializeField] private Sprite _alertShock;
         [SerializeField] private Sprite _alertBitten;
-        [SerializeField] private Sprite _internals;
-        [SerializeField] private Sprite _magboots;
 
         // The game cursor's hands and placing cross. Optional: without them the cursor stays the dot, so an old catalog
         // still works.
@@ -129,8 +127,6 @@ namespace SS3D.UI.MainHud
             TankLow = _alertTankLow,
             Shock = _alertShock,
             Bitten = _alertBitten,
-            Internals = _internals,
-            Magboots = _magboots,
         };
 
         public bool HasRequiredAssets(out string missingField)
@@ -170,9 +166,7 @@ namespace SS3D.UI.MainHud
                 || _alertInvincible == null
                 || _alertTankLow == null
                 || _alertShock == null
-                || _alertBitten == null
-                || _internals == null
-                || _magboots == null)
+                || _alertBitten == null)
             {
                 missingField = "alert icon sprites";
                 return false;
@@ -249,8 +243,6 @@ namespace SS3D.UI.MainHud
             _alertTankLow = alertIcons.TankLow;
             _alertShock = alertIcons.Shock;
             _alertBitten = alertIcons.Bitten;
-            _internals = alertIcons.Internals;
-            _magboots = alertIcons.Magboots;
         }
 #endif
     }

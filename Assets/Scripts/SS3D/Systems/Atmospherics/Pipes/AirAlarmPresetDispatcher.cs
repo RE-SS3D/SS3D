@@ -1,10 +1,9 @@
-using SS3D.Core;
 using SS3D.Systems.Area;
 
 namespace SS3D.Systems.Atmospherics.Pipes
 {
     /// <summary>
-    /// Applies air alarm preset modes to vents and scrubbers in an area.
+    /// Applies air alarm preset modes to vents and scrubbers in an area, by <see cref="AirAlarmModeRules"/>.
     /// </summary>
     public static class AirAlarmPresetDispatcher
     {
@@ -15,42 +14,21 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 return;
             }
 
-            AtmosAreaDeviceQuery.ForEachAreaPort(areaId, (port, kind) =>
+            VentOrder vents = AirAlarmModeRules.VentsIn(mode);
+            ScrubberOrder scrubbers = AirAlarmModeRules.ScrubbersIn(mode);
+            AtmosAreaDeviceQuery.ForEachAreaPort(areaId, (port, _) =>
             {
-                switch (mode)
+                if (port is VentController vent)
                 {
-                    case AirAlarmPresetMode.Filtering:
-                        port.ServerSetEnabled(true);
-                        if (port is ScrubberController normalScrubber)
-                        {
-                            normalScrubber.ServerApplyNormalSettings();
-                        }
-
-                        break;
-
-                    case AirAlarmPresetMode.Panic:
-                        if (kind == AtmosAreaPortKind.Vent)
-                        {
-                            port.ServerSetEnabled(false);
-                        }
-                        else
-                        {
-                            port.ServerSetEnabled(true);
-                            if (port is ScrubberController scrubber)
-                            {
-                                scrubber.ServerApplyPanicSettings();
-                            }
-                        }
-
-                        break;
-
-                    case AirAlarmPresetMode.Fill:
-                        port.ServerSetEnabled(kind == AtmosAreaPortKind.Vent);
-                        break;
-
-                    case AirAlarmPresetMode.Off:
-                        port.ServerSetEnabled(false);
-                        break;
+                    vent.ServerSetEnabled(vents.On);
+                    if (vents.On)
+                        vent.ServerApplyOrder(vents);
+                }
+                else if (port is ScrubberController scrubber)
+                {
+                    scrubber.ServerSetEnabled(scrubbers.On);
+                    if (scrubbers.On)
+                        scrubber.ServerApplyOrder(scrubbers);
                 }
             });
         }

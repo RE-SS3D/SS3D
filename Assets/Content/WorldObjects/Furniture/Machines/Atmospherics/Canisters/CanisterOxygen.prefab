@@ -57,6 +57,7 @@ GameObject:
   - component: {fileID: 8466652643983380645}
   - component: {fileID: 6290160152356293507}
   - component: {fileID: 8955408805248541320}
+  - component: {fileID: 2645640174415947319}
   m_Layer: 0
   m_Name: CanisterOxygen
   m_TagString: Untagged
@@ -294,6 +295,7 @@ MonoBehaviour:
   _emissiveRenderers:
   - {fileID: 8097820011511381671}
   _sparksOnBreak: 0
+  _throwsHardware: 0
   _ownerDescribesDamage: 1
 --- !u!114 &6775896206705422215
 MonoBehaviour:
@@ -319,6 +321,7 @@ MonoBehaviour:
   - 0
   _leakRate: 0.01
   _failureIntegrity: 0.4
+  _pressureLimitKpa: 10000
   _valveNozzle: {fileID: 4963380240094332615}
   _valveOpenIcon: {fileID: 21300000, guid: c7217613c25c9abe691739bddcc27e79, type: 3}
   _valveClosedIcon: {fileID: 21300000, guid: b09f8bcd9bd09721ca3c71e8796cc0a2, type: 3}
@@ -467,3 +470,18 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7734208915340914572}
   _networkObjectCache: {fileID: 0}
   _dragger: {fileID: 0}
+--- !u!114 &2645640174415947319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6401768082952152970}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7e258bbb889817a96fa46cacf8ba48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CanisterPortFastener
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7734208915340914572}
+  _networkObjectCache: {fileID: 0}

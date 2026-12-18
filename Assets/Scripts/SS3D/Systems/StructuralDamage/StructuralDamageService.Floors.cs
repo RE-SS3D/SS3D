@@ -22,6 +22,23 @@ namespace SS3D.Systems.StructuralDamage
             DamageFloorLayer(coord, TileLayer.Turf, force);
         }
 
+        /// <summary>Tears up the floor tile at <paramref name="coord"/>, with its debris and sound; the plating under it stays.</summary>
+        public bool DestroyFloor(TileCoord coord)
+        {
+            if (_query == null || _construction == null
+                || !_query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant occupant)
+                || occupant is not PlacedTileObject placed || TileRemovalSchedule.Contains(placed)
+                || !StructuralIntegrityRules.IsBlastFloor(placed.tileObjectSO))
+            {
+                return false;
+            }
+
+            float force = StructuralIntegrityRules.ResolveMaxIntegrity(placed.tileObjectSO);
+            placed.ServerSetIntegrity(0f, StructuralIntegrityStage.Destroyed);
+            RemoveDestroyedFloor(placed, coord, force);
+            return true;
+        }
+
         private void DamageFloorLayer(TileCoord coord, TileLayer layer, float force)
         {
             if (!_query.TryGetOccupant(coord, layer, Direction.North, out ITileOccupant occupant)
@@ -51,7 +68,7 @@ namespace SS3D.Systems.StructuralDamage
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, StructuralDamageSource.Blast, force, HasSurvivingPlenum(coord));
             if (result.Success && SubSystems.TryGet(out TileSubSystem tiles) && tiles.IsServerInitialized)
                 tiles.ServerNotifyStructuralImpact(world + Vector3.up * 0.05f, Vector3.zero,
-                    material, StructuralImpactCue.Break);
+                    material, StructuralImpactCue.BlastBreak);
         }
 
         private void ReleaseUnsupportedContents(TileCoord coord)

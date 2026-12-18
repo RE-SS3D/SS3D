@@ -58,6 +58,20 @@ namespace EditorTests
         }
 
         [Test]
+        public void DestroyFloor_TakesTheTile_AndLeavesThePlating()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            PlacedTileObject floor = Floor(context, Vector3.zero);
+            TileCoord tile = context.Query.WorldToTile(Vector3.zero);
+            StructuralDamageService service = new(context.Query, context.Construction);
+            Assert.True(service.DestroyFloor(tile));
+            Assert.False(context.Query.TryGetOccupant(tile, TileLayer.Turf, Direction.North, out _));
+            Assert.True(context.Query.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out ITileOccupant plenum));
+            Assert.That(((PlacedTileObject)plenum).IntegrityStage, Is.EqualTo(StructuralIntegrityStage.Intact));
+            Assert.False(service.DestroyFloor(tile), "nothing left to destroy");
+        }
+
+        [Test]
         public void StrongBlast_BreachesHull_AndNotifiesInfrastructureRemoval()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);

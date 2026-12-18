@@ -6,6 +6,7 @@ using SS3D.Tests;
 using SS3D.UI.MachineInterface;
 using System;
 using SS3D.Systems.Electricity;
+using SS3D.Utils;
 
 namespace EditorTests
 {
@@ -132,14 +133,15 @@ namespace EditorTests
             Assert.AreEqual(original.MachineObjectId, roundTripped.MachineObjectId);
             Assert.AreEqual(original.InterfaceId, roundTripped.InterfaceId);
             Assert.AreEqual(original.Title, roundTripped.Title);
-            Assert.AreEqual(original.IdScanned, roundTripped.IdScanned);
-            Assert.AreEqual(original.Scanning, roundTripped.Scanning);
+            Assert.AreEqual(original.IdState, roundTripped.IdState);
+            Assert.AreEqual(original.RequiredAccess, roundTripped.RequiredAccess);
             Assert.AreEqual(original.ProductCount, roundTripped.ProductCount);
             Assert.AreEqual(original.Product0.Name, roundTripped.Product0.Name);
             Assert.AreEqual(original.Product0.Stock, roundTripped.Product0.Stock);
-            Assert.AreEqual(original.Product1.RequiresId, roundTripped.Product1.RequiresId);
+            Assert.AreEqual(original.Product1.ItemId, roundTripped.Product1.ItemId);
             Assert.AreEqual(original.TrayItemCount, roundTripped.TrayItemCount);
             Assert.AreEqual(original.Tray0.Name, roundTripped.Tray0.Name);
+            Assert.AreEqual(original.Tray0.ItemId, roundTripped.Tray0.ItemId);
             Assert.AreEqual(original.LogEntryCount, roundTripped.LogEntryCount);
             Assert.AreEqual(original.Log0, roundTripped.Log0);
 
@@ -158,6 +160,44 @@ namespace EditorTests
             Assert.AreEqual(1, model.TrayItems.Count);
             Assert.AreEqual("Space Cola", model.TrayItems[0].Name);
             Assert.AreEqual(1, model.ActionLog.Count);
+        }
+
+        [TestCase(VendingIdState.Locked, false)]
+        [TestCase(VendingIdState.Scanning, false)]
+        [TestCase(VendingIdState.NoCard, false)]
+        [TestCase(VendingIdState.Denied, false)]
+        [TestCase(VendingIdState.Granted, true)]
+        [TestCase(VendingIdState.CheckOff, true)]
+        public void VendingSnapshotMapper_UnlocksOnlyForAnAcceptedIdOrNoCheck(VendingIdState state, bool unlocked)
+        {
+            VendingInterfaceSnapshot snapshot = CreateVendingSnapshot();
+            snapshot.IdState = state;
+
+            VendingInterfaceViewModel model = VendingInterfaceSnapshotMapper.ToViewModel(snapshot);
+
+            Assert.AreEqual(!unlocked, model.Products[0].Locked);
+            Assert.AreEqual(unlocked, model.Products[0].CanSelect);
+            Assert.AreEqual(!unlocked, model.TrayItems[0].Locked);
+        }
+
+        [TestCase(AccessLevel.None, "Needs a crew ID")]
+        [TestCase(AccessLevel.Security, "Needs a Security ID")]
+        public void VendingSnapshotMapper_NamesTheAccessTheMachineAsksFor(AccessLevel required, string expected)
+        {
+            VendingInterfaceSnapshot snapshot = CreateVendingSnapshot();
+            snapshot.RequiredAccess = (ulong)required;
+
+            Assert.AreEqual(expected, VendingInterfaceSnapshotMapper.ToViewModel(snapshot).AccessNeeded);
+        }
+
+        [TestCase("SodaCanBeepsSoda", "Soda Can Beeps Soda")]
+        [TestCase("SecurityIDCard", "Security ID Card")]
+        [TestCase("SecurityPDA", "Security PDA")]
+        [TestCase("Light bulb", "Light bulb")]
+        [TestCase("Multitool", "Multitool")]
+        public void ProductNames_SpaceOutPrefabNames(string name, string expected)
+        {
+            Assert.AreEqual(expected, name.SpaceWords());
         }
 
         [Test]
@@ -223,6 +263,8 @@ namespace EditorTests
                         Kind = (byte)AirAlarmConnectedDeviceKind.Vent,
                         Powered = true,
                         TargetKpa = 101f,
+                        ChecksLine = true,
+                        LineMinimumKpa = 150,
                     },
                     new()
                     {
@@ -231,8 +273,12 @@ namespace EditorTests
                         Kind = (byte)AirAlarmConnectedDeviceKind.Scrubber,
                         Powered = false,
                         FilterCo2 = true,
+                        Siphons = true,
+                        Wide = true,
+                        FlowRate = 7,
                     },
                 },
+                ReadsSensor = true,
             };
 
             PooledWriter writer = WriterPool.Retrieve();
@@ -253,6 +299,8 @@ namespace EditorTests
             Assert.AreEqual(2, roundTripped.ConnectedDevices.Count);
             Assert.AreEqual("101", roundTripped.ConnectedDevices[0].Id);
             Assert.AreEqual("Scrubber — South", roundTripped.ConnectedDevices[1].Name);
+            Assert.IsTrue(roundTripped.ReadsSensor && !roundTripped.WarnsOnUnsafeAir);
+            CollectionAssert.AreEqual(original.ConnectedDevices, roundTripped.ConnectedDevices, "Every device setting survives");
 
             reader.Store();
             writer.Store();
@@ -282,6 +330,23 @@ namespace EditorTests
             Assert.AreEqual(75f, model.GasReadouts[1].Percent, 0.1f);
             Assert.AreEqual(4f, model.GasReadouts[2].Percent, 0.1f);
             Assert.AreEqual(2f, model.GasReadouts[3].Percent, 0.1f);
+        }
+
+        [Test]
+        public void AirAlarmWithWarningsOff_ShowsItsReadings_WithoutCallingThemUnsafe()
+        {
+            AirAlarmInterfaceSnapshot chamber = new() { PowerOk = true, HasSample = true, PressureKpa = 130f, NitrogenFraction = 1f, TemperatureKelvin = 175f };
+
+            AirAlarmInterfaceViewModel quiet = AirAlarmInterfaceSnapshotMapper.ToViewModel(chamber);
+            Assert.AreEqual("WARNINGS OFF", quiet.StatusHeadline);
+            Assert.AreEqual("130.0 kPa", quiet.PressureText);
+            Assert.That(quiet.GasReadouts, Has.None.Matches<AirAlarmGasReadout>(gas => gas.ValueTone is StatusTone.Warning or StatusTone.Danger));
+
+            chamber.WarnsOnUnsafeAir = true;
+            Assert.That(
+                AirAlarmInterfaceSnapshotMapper.ToViewModel(chamber).GasReadouts,
+                Has.Some.Matches<AirAlarmGasReadout>(gas => gas.ValueTone == StatusTone.Warning),
+                "With warnings on, air without oxygen is marked");
         }
 
         [Test]
@@ -323,6 +388,8 @@ namespace EditorTests
                 FilterN2 = true,
                 FilterCo2 = true,
                 FilterToxins = false,
+                Siphons = true,
+                Wide = true,
             };
 
             PooledWriter writer = WriterPool.Retrieve();
@@ -335,6 +402,33 @@ namespace EditorTests
             Assert.AreEqual(original.FilterO2, roundTripped.FilterO2);
             Assert.AreEqual(original.FilterToxins, roundTripped.FilterToxins);
             Assert.AreEqual(7, roundTripped.FlowRate);
+            Assert.IsTrue(roundTripped.Siphons && roundTripped.Wide);
+
+            reader.Store();
+            writer.Store();
+        }
+
+        [Test]
+        public void VentInterfaceSnapshotSerializer_RoundTripsItsChecks()
+        {
+            VentInterfaceSnapshot original = new()
+            {
+                TargetPressureKpa = 900,
+                LinePressureKpa = 340f,
+                ChecksRoom = false,
+                ChecksLine = true,
+                LineMinimumKpa = 150,
+            };
+
+            PooledWriter writer = WriterPool.Retrieve();
+            writer.WriteVentInterfaceSnapshot(original);
+            PooledReader reader = ReaderPool.Retrieve(writer.GetArraySegment(), null);
+            VentInterfaceSnapshot read = reader.ReadVentInterfaceSnapshot();
+
+            Assert.AreEqual(900, read.TargetPressureKpa);
+            Assert.AreEqual(340f, read.LinePressureKpa);
+            Assert.IsTrue(read.ChecksLine && !read.ChecksRoom);
+            Assert.AreEqual(150, read.LineMinimumKpa);
 
             reader.Store();
             writer.Store();
@@ -465,6 +559,23 @@ namespace EditorTests
             StringAssert.DoesNotContain("holding", model.StatusSubline);
         }
 
+        [Test]
+        public void PumpSnapshotMapper_Thermomachine_ShowsKelvinAndCelsius()
+        {
+            PumpInterfaceSnapshot snapshot = CreatePumpSnapshot();
+            snapshot.Regulation = (byte)PumpRegulation.Temperature;
+            snapshot.TargetOutletPressureKpa = 73;
+            snapshot.InletPressureKpa = 293.15f;
+            snapshot.Powered = true;
+            snapshot.Connected = true;
+
+            PumpInterfaceViewModel model = PumpInterfaceSnapshotMapper.ToViewModel(snapshot);
+
+            Assert.AreEqual("73 K (-200 °C)", model.TargetValueText);
+            Assert.AreEqual("73 K (-200 °C)", model.OutletPressureText);
+            Assert.AreEqual("293.2 K (20 °C)", model.InletPressureText);
+        }
+
         [TestCase(false, "Closed — no throughput.")]
         [TestCase(true, "Open — both sides at the same pressure.")]
         public void PumpSnapshotMapper_Valve_DescribesItsPosition(bool open, string expected)
@@ -512,15 +623,15 @@ namespace EditorTests
                 Subtitle = "Room 2 — Tool Dispenser",
                 ModelLabel = "VND-7 · tool dispenser",
                 ConnectionStatus = MachineStatusLine.Powered,
-                StockedReadout = "2 of 2 items stocked",
+                StockedReadout = "1/2",
                 PowerOk = true,
-                IdScanned = true,
-                Scanning = false,
+                IdState = VendingIdState.Granted,
+                RequiredAccess = (ulong)AccessLevel.Security,
                 ProductCount = 2,
-                Product0 = new VendingProductSnapshot { Name = "Ration Bar", Stock = 4, RequiresId = false },
-                Product1 = new VendingProductSnapshot { Name = "Water Pouch", Stock = 0, RequiresId = true },
+                Product0 = new VendingProductSnapshot { Name = "Ration Bar", ItemId = "Items:RationBar", Stock = 4 },
+                Product1 = new VendingProductSnapshot { Name = "Water Pouch", ItemId = "Items:WaterPouch", Stock = 0 },
                 TrayItemCount = 1,
-                Tray0 = new VendingTrayItemSnapshot { Name = "Space Cola" },
+                Tray0 = new VendingTrayItemSnapshot { Name = "Space Cola", ItemId = "Items:SpaceCola" },
                 LogEntryCount = 1,
                 Log0 = "[07:45] Space Cola dispensed to tray",
             };

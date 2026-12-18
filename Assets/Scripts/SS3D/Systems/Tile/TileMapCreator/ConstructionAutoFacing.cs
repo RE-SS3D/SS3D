@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Tile.MapEditor;
 using System.Collections.Generic;
 using UnityEngine;
@@ -97,7 +98,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 if (!MapEditorPlacementRules.TryInferDoorDirection(map, position, out wanted))
                     return false;
             }
-            else if (!TryJoinLoneBooth(map, position, tile, out wanted))
+            else if (!TryJoinLoneBooth(map, position, tile, out wanted)
+                     && !HeatExchangeJunctionFacing.TryInfer(map, position, tile, out wanted))
             {
                 return false;
             }

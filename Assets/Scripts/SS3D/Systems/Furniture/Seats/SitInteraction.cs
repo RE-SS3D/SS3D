@@ -25,7 +25,7 @@ namespace SS3D.Systems.Furniture
 
         public string GetName(InteractionEvent interactionEvent) => GenericName;
 
-        public Sprite GetIcon(InteractionEvent interactionEvent) => null;
+        public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Sit;
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {

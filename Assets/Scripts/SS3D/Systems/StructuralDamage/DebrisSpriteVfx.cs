@@ -29,9 +29,15 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// First bolt/nut/gear/spring cell in the metal row. Cells before it are whole panels, which read as plain
-        /// squares on a small hit, so contact hits use only the hardware and collapses use the full row.
+        /// squares on a small hit, so a small fling off a machine uses only the hardware.
         /// </summary>
         public const int MetalHardwareStart = 5;
+
+        /// <summary>
+        /// The metal row's plain sheet scraps are the cells before this; the next one is a bolted machine panel. Plain
+        /// steel stops here.
+        /// </summary>
+        public const int MetalPlateCount = 4;
 
         /// <summary>First wire clipping cell in the electronics row (cells 0–5 are components, 6–9 are wires).</summary>
         public const int ElectronicsWireStart = 6;
@@ -103,28 +109,43 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>A broken window, table or door: fragments burst out on every side.</summary>
-        public static void PlayBreak(Vector3 point, StructuralMaterial material)
+        public static void PlayBreak(Vector3 point, StructuralMaterial material, bool mechanism = false)
         {
             DebrisKind kind = ForMaterial(material);
-            int count = kind == DebrisKind.Glass ? 18 : kind == DebrisKind.Wood ? 12 : 10;
-            Burst(point, Vector3.up, kind, count, 2.6f, kind == DebrisKind.Glass ? 0.12f : 0.15f, 180f);
+            if (kind == DebrisKind.Metal)
+                BurstSteel(point, Vector3.up, mechanism, 10, 2.6f, 0.15f, 180f);
+            else
+                Burst(point, Vector3.up, kind, kind == DebrisKind.Glass ? 18 : 12, 2.6f,
+                    kind == DebrisKind.Glass ? 0.12f : 0.15f, 180f);
         }
+
+        /// <summary>
+        /// Steel debris, by one rule for construction work, hits and collapses: plain steel sheds sheet scraps only,
+        /// and something with a mechanism in it (<see cref="StructuralMaterials.HasMechanism"/>) throws bolts, nuts,
+        /// gears and springs as well. See <see cref="Burst"/> for the rest.
+        /// </summary>
+        /// <param name="small">A hit or one work pulse: a machine then throws its hardware alone.</param>
+        public static ParticleSystem BurstSteel(Vector3 origin, Vector3 direction, bool mechanism, int count, float speed,
+            float size, float spread = 55f, float lifetime = 2.4f, bool small = false) =>
+            Burst(origin, direction, DebrisKind.Metal, count, speed, size, spread, lifetime,
+                mechanism && small ? MetalHardwareStart : 0, mechanism ? int.MaxValue : MetalPlateCount);
 
         /// <summary>Fragment cap per debris kind for one blast; Unity drops further emits once it is full.</summary>
         public const int MaxBlastParticles = 1500;
 
-        private static readonly Dictionary<(int Blast, DebrisKind Kind), ParticleSystem> BlastEmitters = new();
-        private static readonly List<(int, DebrisKind)> DeadEmitters = new();
+        private static readonly Dictionary<(int Blast, DebrisKind Kind, int First, int End), ParticleSystem> BlastEmitters =
+            new();
+        private static readonly List<(int, DebrisKind, int, int)> DeadEmitters = new();
 
         /// <summary>
         /// Emits <paramref name="count"/> fragments along <paramref name="direction"/> inside a cone of
         /// <paramref name="spread"/> degrees; 180 or more is a full sphere. Returns null without a graphics device.
         /// Debris from a fresh blast (<see cref="BlastDebrisPush"/>) is thrown away from the epicenter instead, into
-        /// one shared emitter per blast and kind: a big blast breaks hundreds of tiles, and an emitter each cost
-        /// about 50 ms to create plus a wind pass per emitter every frame.
+        /// one shared emitter per blast, kind and sprite range: a big blast breaks hundreds of tiles, and an emitter
+        /// each cost about 50 ms to create plus a wind pass per emitter every frame.
         /// </summary>
         public static ParticleSystem Burst(Vector3 origin, Vector3 direction, DebrisKind kind, int count, float speed,
-            float size, float spread = 55f, float lifetime = 2.4f, int firstSprite = 0)
+            float size, float spread = 55f, float lifetime = 2.4f, int firstSprite = 0, int endSprite = int.MaxValue)
         {
             if (count <= 0 || !EnsureMaterial())
                 return null;
@@ -132,10 +153,10 @@ namespace SS3D.Systems.StructuralDamage
             if (BlastDebrisPush.TryGetPush(origin, out Vector3 thrown, out float thrownSpeed, out int blast))
             {
                 return EmitIntoBlast(blast, origin, thrown, kind, count, Mathf.Max(speed, thrownSpeed), size,
-                    Mathf.Min(spread, BlastDebrisPush.Spread), Mathf.Max(lifetime, 2.4f));
+                    Mathf.Min(spread, BlastDebrisPush.Spread), Mathf.Max(lifetime, 2.4f), firstSprite, endSprite);
             }
 
-            ParticleSystem particles = CreateEmitter($"{kind} debris", kind, count, speed, firstSprite);
+            ParticleSystem particles = CreateEmitter($"{kind} debris", kind, count, speed, firstSprite, endSprite);
             GameObject emitter = particles.gameObject;
             Quaternion rotation = direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : Quaternion.identity;
             emitter.transform.SetPositionAndRotation(origin, rotation);
@@ -171,12 +192,14 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         private static ParticleSystem EmitIntoBlast(int blast, Vector3 origin, Vector3 direction, DebrisKind kind,
-            int count, float speed, float size, float spread, float lifetime)
+            int count, float speed, float size, float spread, float lifetime, int firstSprite, int endSprite)
         {
-            if (!BlastEmitters.TryGetValue((blast, kind), out ParticleSystem particles) || particles == null)
+            var key = (blast, kind, firstSprite, endSprite);
+            if (!BlastEmitters.TryGetValue(key, out ParticleSystem particles) || particles == null)
             {
                 PruneBlastEmitters();
-                particles = CreateEmitter($"{kind} blast debris", kind, MaxBlastParticles, BlastDebrisPush.MaxSpeed, 0);
+                particles = CreateEmitter($"{kind} blast debris", kind, MaxBlastParticles, BlastDebrisPush.MaxSpeed,
+                    firstSprite, endSprite);
                 var main = particles.main;
                 // Only breaks inside the push window join it; it destroys itself once the last fragment fades.
                 main.duration = BlastDebrisPush.Window + 0.1f;
@@ -186,7 +209,7 @@ namespace SS3D.Systems.StructuralDamage
                 shape.enabled = false;
                 particles.gameObject.SetActive(true);
                 particles.Play();
-                BlastEmitters[(blast, kind)] = particles;
+                BlastEmitters[key] = particles;
             }
 
             Quaternion rotation = Quaternion.LookRotation(direction);
@@ -225,10 +248,11 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// An inactive emitter with everything a debris burst shares: sprites from <paramref name="kind"/>'s row
-        /// from <paramref name="firstSprite"/>, spin, bounces, fade and wind. The caller sets the launch and plays it.
+        /// from <paramref name="firstSprite"/> up to <paramref name="endSprite"/>, spin, bounces, fade and wind. The
+        /// caller sets the launch and plays it.
         /// </summary>
         private static ParticleSystem CreateEmitter(string name, DebrisKind kind, int maxParticles, float spinSpeed,
-            int firstSprite)
+            int firstSprite, int endSprite)
         {
             GameObject emitter = new(name);
             emitter.SetActive(false);
@@ -252,7 +276,7 @@ namespace SS3D.Systems.StructuralDamage
             sheet.animation = ParticleSystemAnimationType.SingleRow;
             sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
             sheet.rowIndex = (int)kind;
-            int spriteCount = Sprites[(int)kind].Length;
+            int spriteCount = Mathf.Min(endSprite, Sprites[(int)kind].Length);
             firstSprite = Mathf.Clamp(firstSprite, 0, spriteCount - 1);
             sheet.frameOverTime = new ParticleSystem.MinMaxCurve((float)firstSprite / Columns,
                 (spriteCount - 0.05f) / Columns);

@@ -55,12 +55,14 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>
         /// Server: puts a loose item on the map where it is, so a save keeps it and a reset takes it away. Storing it again
-        /// takes it off.
+        /// takes it off. An item with no map asset (a gibbed body's limbs and organs) stays off the map, and the round's
+        /// unload sweeps it (<see cref="UntrackedItemSweep"/>).
         /// </summary>
         public static void ServerTrack(Item item)
         {
-            if (item == null || item.Holder.Kind != HolderKind.None || !SubSystems.TryGet(out TileSubSystem tiles)
-                || tiles.GetAsset(item.Asset) is not ItemObjectSo asset)
+            // By id, which logs nothing: a burst body has seventeen parts and none of them is a map asset.
+            if (item == null || item.Holder.Kind != HolderKind.None || item.Asset == null || !SubSystems.TryGet(out TileSubSystem tiles)
+                || tiles.GetAssetById(item.Asset.Id) is not ItemObjectSo asset)
             {
                 return;
             }
@@ -74,7 +76,9 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         public static void ServerDelete(Item item)
         {
-            if (item == null || item.Deleting)
+            // In no scene, Unity is destroying it already: a quit or Play Mode exit drops the DontDestroyOnLoad scene
+            // the station hangs in before its holder's OnStopServer runs, and FishNet refuses a Despawn then.
+            if (item == null || item.Deleting || !item.IsSceneInstance)
             {
                 return;
             }

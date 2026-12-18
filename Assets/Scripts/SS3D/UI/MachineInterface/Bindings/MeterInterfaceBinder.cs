@@ -26,6 +26,7 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly VisualElement _pressureCard;
         private readonly VisualElement _pressureSafe;
         private readonly VisualElement _pressureFill;
+        private readonly VisualElement _pressureRating;
         private readonly Label _scaleMid;
         private readonly Label _scaleMax;
         private readonly GasHistoryBars _history;
@@ -52,6 +53,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             _pressureCard = queryRoot.Q<VisualElement>("pressure-card");
             _pressureSafe = queryRoot.Q<VisualElement>("pressure-safe");
             _pressureFill = queryRoot.Q<VisualElement>("pressure-fill");
+            _pressureRating = queryRoot.Q<VisualElement>("pressure-rating");
             _scaleMid = queryRoot.Q<Label>("scale-mid");
             _scaleMax = queryRoot.Q<Label>("scale-max");
             _history = queryRoot.Q<GasHistoryBars>("history");
@@ -158,6 +160,11 @@ namespace SS3D.UI.MachineInterface.Bindings
             {
                 _pressureFill.style.width = new Length(model.PressurePercent, LengthUnit.Percent);
                 StatusToneUtility.ApplyTone(_pressureFill, model.PressureTone);
+            }
+
+            if (_pressureRating != null)
+            {
+                _pressureRating.style.left = new Length(model.RatingPercent, LengthUnit.Percent);
             }
 
             if (_scaleMid != null)

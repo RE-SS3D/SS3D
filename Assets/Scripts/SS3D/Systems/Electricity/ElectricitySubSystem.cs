@@ -464,6 +464,13 @@ namespace SS3D.Systems.Electricity
             return TryGetCircuitForDevice(apcDevice)?.GetAvailableGridSupplyForArea(_tickRate) ?? 0f;
         }
 
+        /// <summary>
+        /// Server: <paramref name="device"/> is cabled into a circuit that takes power (/tg/'s <c>powernet</c> check,
+        /// e.g. a tesla coil keeps arc energy only on one).
+        /// </summary>
+        [Server]
+        public bool IsOnGrid(IElectricDevice device) => TryGetCircuitForDevice(device)?.HasLoadOrStorage ?? false;
+
         [Server]
         internal Circuit TryGetCircuitForDevice(IElectricDevice device)
         {

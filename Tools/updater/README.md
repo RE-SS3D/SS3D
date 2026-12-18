@@ -6,8 +6,10 @@ Release zips ship `Builds/Update_SS3D.bat` and `Builds/Update_SS3D.ps1` beside t
 scripts. Double-click `Update_SS3D.bat` with the game closed, or pass `-CheckOnly` to check
 without installing. This updates the existing folder, preserving `Game/Config`, custom and
 modified maps, exports, server state and logs. Player settings outside the install are untouched.
-Unmodified bundled maps refresh using hashes recorded in `.ss3d-release.json`; older downloads
-without metadata conservatively keep all existing maps, including collisions with bundled maps.
+Unmodified bundled maps refresh using hashes recorded in `.ss3d-release.json`. A bundled map name
+always holds the new release's map: a local map that differs (edited, or dropped in by hand) is
+kept beside it as `<map> (local copy).json`, and the updater prints that name. Older downloads
+without metadata treat every map that differs from the new release this way.
 
 Only **published, non-prerelease `vMAJOR.MINOR.PATCH` releases** are selected, by highest version.
 Drafts, prereleases and nightlies never reach this channel. CI publishes numbered releases as
@@ -16,8 +18,14 @@ and `develop-<suffix>` cuts stay prereleases. A newer installed version is never
 
 The script locks out concurrent updates, refuses while any SS3D process is running, verifies
 GitHub's SHA-256 asset digest, validates archive paths and required player files, and stages
-on the same filesystem before swapping files. A caught swap failure restores the original.
+on the same filesystem before swapping files. Windows refuses to move `Game` while a program
+has it as working folder (a terminal) or has a file in it open, so each move retries for 15
+seconds, then fails with advice and the names of programs running from that folder. Moves use
+.NET's `Directory.Move`, which is all or nothing: `Move-Item` in Windows PowerShell 5.1 falls back
+to moving files one by one, which could leave `Game` split between the install and the backup. A caught swap failure restores the original and removes the download.
 If restoration itself fails or power is lost, staging and backup directories remain for recovery.
+After a failed restore the error says what to move back; the next successful update removes the
+leftovers.
 There is no dependency on Git, Unity, a hosted server, or an administrator account.
 
 Each successful update keeps the previous complete installation in `.ss3d-backups/<id>/`.

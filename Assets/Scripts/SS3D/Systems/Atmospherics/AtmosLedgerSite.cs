@@ -114,7 +114,21 @@ namespace SS3D.Systems.Atmospherics
                 return false;
             }
 
-            float joules = (kelvin - now) * capacity;
+            AddHeatNow(coord, (kelvin - now) * capacity, account);
+            return true;
+        }
+
+        /// <summary>
+        /// Heats the cell at <paramref name="coord"/> by <paramref name="joules"/> from an External account at once, or cools it
+        /// into the account when negative, through the ledger; a cell with no gas to hold it is left alone.
+        /// </summary>
+        public void AddHeatNow(TileCoord coord, float joules, MatterAccount account)
+        {
+            if (Ledger == null || !TryGetSite(coord, out MatterSite cell))
+            {
+                return;
+            }
+
             MatterSite external = MatterSite.External(account);
             if (joules > 0f)
             {
@@ -124,8 +138,6 @@ namespace SS3D.Systems.Atmospherics
             {
                 Ledger.HeatNow(cell, external, -joules);
             }
-
-            return true;
         }
 
         /// <summary>

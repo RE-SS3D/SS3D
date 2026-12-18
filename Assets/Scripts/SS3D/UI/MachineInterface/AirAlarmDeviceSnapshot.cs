@@ -24,5 +24,17 @@ namespace SS3D.UI.MachineInterface
         public bool FilterCo2;
 
         public bool FilterToxins;
+
+        public bool ChecksRoom;
+
+        public bool ChecksLine;
+
+        public int LineMinimumKpa;
+
+        public bool Siphons;
+
+        public bool Wide;
+
+        public int FlowRate;
     }
 }

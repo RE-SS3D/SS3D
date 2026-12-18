@@ -1,8 +1,6 @@
-using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Pipes
 {
@@ -12,9 +10,6 @@ namespace SS3D.Systems.Atmospherics.Pipes
     /// </summary>
     public sealed class AtmosPipeSimulation
     {
-        /// <summary>Share of the gap to its rooms' temperature a network closes a second, as a handheld tank does.</summary>
-        public const float ThermalConductionRate = HandheldTankRules.ThermalConductionRate;
-
         private readonly GasPipeNetworkRegistry _registry;
         private readonly AtmosLedgerSite _cells;
         private readonly AtmosSimulation _turf;
@@ -57,7 +52,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         {
             _observer?.FlushPendingRebuilds(force: false);
             ReleaseRemovedSegmentGas();
-            UpdateNetworkTemperatures(deltaTime);
+            ExchangeHeat(deltaTime);
         }
 
         public bool TryTransferMoles(
@@ -147,50 +142,81 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _registry.ClearPendingReleases();
         }
 
-        // A network closes the gap to the mean temperature of the tiles its segments run under: the pipe walls are the station's
-        // structure at the room's temperature, so the heat comes from or goes to the structure account through the ledger. It
-        // takes seconds, so gas that arrives hot, or burns in the line, stays hot a while (2026-12_matter-model.md Decision
-        // 100). An empty network holds no heat and just takes the reading.
-        private void UpdateNetworkTemperatures(float deltaTime)
+        /// <summary>The ledger every network is bound to, for a device that moves gas or heat in one; null before the server has one.</summary>
+        public MatterLedger Ledger => BoundLedger();
+
+        /// <summary>The cells, for the gas slots and specific heats the ledger moves gas by.</summary>
+        public AtmosLedgerSite Cells => _cells;
+
+        /// <summary>
+        /// Heats <paramref name="network"/>'s gas by <paramref name="joules"/> from an External account, or cools it into the
+        /// account when negative, through the ledger. An empty network holds no heat.
+        /// </summary>
+        public void AddHeat(GasPipeNetworkRecord network, float joules, MatterAccount account)
         {
-            float share = 1f - Mathf.Exp(-ThermalConductionRate * deltaTime);
+            MatterSite pipe = PipeReservoirs.Network(network.Id);
+            MatterSite external = MatterSite.External(account);
+            if (joules > 0f)
+                BoundLedger()?.HeatNow(external, pipe, joules);
+            else if (joules < 0f)
+                BoundLedger()?.HeatNow(pipe, external, -joules);
+        }
+
+        /// <summary>Brings <paramref name="network"/>'s gas to a temperature from an External account; an empty one stays as it is.</summary>
+        public void SetKelvin(GasPipeNetworkRecord network, float kelvin, MatterAccount account)
+        {
+            if (_reservoirs.TryGetHeat(PipeReservoirs.Network(network.Id).Index, out float now, out float capacity))
+                AddHeat(network, (kelvin - now) * capacity, account);
+        }
+
+        /// <summary>
+        /// Pipes are insulated, as on /tg/: a network keeps its own temperature, and only its heat-exchange segments trade heat
+        /// with the room or space around them (atmospherics.md §6). What a segment gives a room or takes from it goes cell to
+        /// network through the ledger; what it sheds in the open goes to the space account.
+        /// </summary>
+        private void ExchangeHeat(float deltaTime)
+        {
             MatterLedger ledger = BoundLedger();
+            if (ledger == null)
+                return;
+
             foreach (GasPipeNetworkRecord record in _registry.NetworkRecords)
             {
-                if (record.Segments.Count == 0)
-                    continue;
-
-                float sumTemperature = 0f;
-                int sampleCount = 0;
-
-                foreach (GasPipeSegmentKey segment in record.Segments)
-                {
-                    if (_turf.TryGetCellTemperature(segment.Coord, out float temperature))
-                    {
-                        sumTemperature += temperature;
-                        sampleCount++;
-                    }
-                }
-
-                if (sampleCount == 0)
-                    continue;
-
-                float target = sumTemperature / sampleCount;
+                List<GasPipeSegmentKey> exchangers = record.HeatExchangeSegments;
                 MatterSite pipe = PipeReservoirs.Network(record.Id);
-                if (!_reservoirs.TryGetHeat(pipe.Index, out float kelvin, out float capacity))
-                {
-                    record.Temperature = target;
+                if (exchangers.Count == 0 || !_reservoirs.TryGetHeat(pipe.Index, out float kelvin, out float capacity))
                     continue;
+
+                // Each segment holds its share of the network by volume; every segment is the same size.
+                float segmentCapacity = capacity / record.Segments.Count;
+                float fromSpace = 0f;
+                for (int i = 0; i < exchangers.Count; i++)
+                {
+                    TileCoord coord = exchangers[i].Coord;
+                    bool isCell = _turf.TryGetCellHeat(coord, out float cellKelvin, out float cellCapacity, out bool vacuum);
+
+                    // No simulated cell here is open space; a wall-filled cell gives nothing.
+                    if (!isCell && _turf.TryGetCellIndex(coord, out _))
+                        continue;
+
+                    if (!isCell || vacuum)
+                    {
+                        fromSpace += AtmosPipeHeatExchange.SegmentHeatFlow(kelvin, segmentCapacity, AtmosConstants.SpaceTemperature,
+                            AtmosPipeHeatExchange.SpaceHeatCapacity, deltaTime);
+                        continue;
+                    }
+
+                    float heat = AtmosPipeHeatExchange.SegmentHeatFlow(kelvin, segmentCapacity, cellKelvin, cellCapacity, deltaTime);
+                    if (heat == 0f || !_cells.TryGetSite(coord, out MatterSite cell))
+                        continue;
+
+                    if (heat > 0f)
+                        ledger.HeatNow(cell, pipe, heat);
+                    else
+                        ledger.HeatNow(pipe, cell, -heat);
                 }
 
-                float joules = (target - kelvin) * capacity * share;
-                MatterSite structure = MatterSite.External(MatterAccount.Structure);
-                if (ledger == null)
-                    continue;
-                if (joules > 0f)
-                    ledger.HeatNow(structure, pipe, joules);
-                else if (joules < 0f)
-                    ledger.HeatNow(pipe, structure, -joules);
+                AddHeat(record, fromSpace, MatterAccount.Space);
             }
         }
     }

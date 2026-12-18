@@ -108,6 +108,68 @@ namespace EditorTests.Atmospherics
             Assert.AreEqual(10f, turf.GetMoles(cell, AtmosConstants.Plasma), 0.001f);
         }
 
+        [Test]
+        public void ASiphon_TakesEveryGas_WhateverItsFiltersSay()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using AtmosSimulation turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, 3, out int map);
+            AtmosPipeSimulation pipes = BuildLine(context, turf, out GasPipeNetworkId networkId);
+            ScrubberController scrubber = CreateScrubberAt(new Vector2Int(2, 2));
+            SetPrivateField(scrubber, "_networkId", networkId);
+            var cell = new TileCoord(map, 2, 2);
+            float oxygen = turf.GetMoles(cell, AtmosConstants.Oxygen);
+            float nitrogen = turf.GetMoles(cell, AtmosConstants.Nitrogen);
+
+            scrubber.ServerSetFilters(o2: false, n2: false, co2: false, toxins: false);
+            scrubber.ServerSetSiphons(true);
+            scrubber.ServerTick(pipes, turf, AtmosConstants.TickInterval);
+
+            Assert.Less(turf.GetMoles(cell, AtmosConstants.Oxygen), oxygen);
+            Assert.Less(turf.GetMoles(cell, AtmosConstants.Nitrogen), nitrogen);
+        }
+
+        [Test]
+        public void AWideScrubber_DrawsOnTheTilesAroundIt_AndANarrowOneOnlyItsOwn()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using AtmosSimulation turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, 3, out int map);
+            AtmosPipeSimulation pipes = BuildLine(context, turf, out GasPipeNetworkId networkId);
+            ScrubberController scrubber = CreateScrubberAt(new Vector2Int(2, 2));
+            SetPrivateField(scrubber, "_networkId", networkId);
+            scrubber.ServerSetSiphons(true);
+            var corner = new TileCoord(map, 3, 3);
+            float before = turf.GetMoles(corner, AtmosConstants.Nitrogen);
+
+            scrubber.ServerTick(pipes, turf, AtmosConstants.TickInterval);
+            Assert.AreEqual(before, turf.GetMoles(corner, AtmosConstants.Nitrogen), 0.001f);
+
+            scrubber.ServerSetWide(true);
+            scrubber.ServerTick(pipes, turf, AtmosConstants.TickInterval);
+            Assert.Less(turf.GetMoles(corner, AtmosConstants.Nitrogen), before);
+        }
+
+        [Test]
+        public void AWideScrubbersReach_StopsAtWalls()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using AtmosSimulation turf = AtmosTestFixtures.CreateSealedRoomSimulation(context, 3, out int map);
+            var reach = new TileCoord[ScrubberReach.MaxTiles];
+
+            Assert.AreEqual(9, ScrubberReach.Collect(turf, new TileCoord(map, 2, 2), reach), "open floor all round");
+            Assert.AreEqual(new TileCoord(map, 2, 2), reach[0]);
+            Assert.AreEqual(4, ScrubberReach.Collect(turf, new TileCoord(map, 1, 1), reach), "a corner of the room");
+        }
+
+        private AtmosPipeSimulation BuildLine(TileMapTestUtilities.MapContext context, AtmosSimulation turf, out GasPipeNetworkId networkId)
+        {
+            PlacedTileObject pipe = CreateGasPipeAt(new Vector2Int(2, 2), TileLayer.PipeMiddle);
+            RegisterOnMap(context.Map, pipe, TileLayer.PipeMiddle, new Vector3(2, 0, 2));
+            var registry = new GasPipeNetworkRegistry(AtmosConstants.DefaultGasCount);
+            registry.RebuildAll(context.Map);
+            Assert.IsTrue(registry.TryGetNetworkForSegment(GasPipeSegmentKey.From(pipe), out networkId, out _));
+            return new AtmosPipeSimulation(registry, AtmosTestFixtures.Ledgered(turf), AtmosConstants.DefaultGasCount, new AtmosPipeObserver(context.Map, registry));
+        }
+
         private PlacedTileObject CreateGasPipeAt(Vector2Int worldOrigin, TileLayer layer)
         {
             GameObject go = new GameObject($"GasPipe_{worldOrigin}_{layer}");

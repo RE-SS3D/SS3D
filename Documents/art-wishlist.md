@@ -33,10 +33,12 @@ Heads of staff and the second job in each department.
 | # | Art to make | What it's for |
 |---|---|---|
 | 3 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 5 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 6 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
-| 7 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 4 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 5 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
+| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 7 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
+| 8 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 9 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -44,8 +46,8 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 8 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
-| 9 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 10 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
+| 11 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 

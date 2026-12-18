@@ -69,8 +69,6 @@ namespace SS3D.Editor
                 TankLow = LoadRequiredAlertSprite("tank-low", missing),
                 Shock = LoadRequiredAlertSprite("shock", missing),
                 Bitten = LoadRequiredAlertSprite("bitten", missing),
-                Internals = LoadRequiredAlertSprite("internals", missing),
-                Magboots = LoadRequiredAlertSprite("magboots", missing),
             };
 
             Texture2D cursorHandOpen = LoadRequired<Texture2D>(MainHudAssetPaths.CursorHandOpen, missing);

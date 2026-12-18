@@ -1,21 +1,17 @@
 /*
  * The ability bar and the ghost jump picker (main-hud.md §8a, observer.md §3), ported from the UI bible's
- * `ability-bar` and `ghost-jump` cards (gameplay/new.css, approved 2026-12-07) over ui-tokens.uss. The bar sits
- * bottom-centre: a ghost's where the hands strip would be, the living's 8 px above the strip. USS has no gap, so
+ * `ability-bar` and `ghost-jump` cards (gameplay/new.css, 2026-12-16) over ui-tokens.uss. The bar sits in the
+ * top-left corner, 20 px in, for the living and a ghost alike, where /tg/ keeps its action buttons; what an ability
+ * opens sits under it. A slot has no line (owner, 2026-12-16); a switch is green while on. USS has no gap, so
  * spacing is margins on modifier classes.
  */
 
 .ability-dock {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 20px;
+    left: 20px;
+    top: 20px;
     flex-direction: column;
-    align-items: center;
-}
-
-.ability-dock--living {
-    bottom: 124px;
+    align-items: flex-start;
 }
 
 .ability-dock Label {
@@ -27,8 +23,8 @@
     white-space: nowrap;
 }
 
-.ability-dock__above {
-    margin-bottom: 10px;
+.ability-dock__below {
+    margin-top: 10px;
 }
 
 /* ---- Bar ---- */
@@ -52,28 +48,51 @@
     flex-grow: 1;
     align-items: center;
     justify-content: center;
-    border-width: var(--ui-hairline);
-    border-color: var(--ui-line-frame);
     border-radius: var(--ui-slot-radius);
     background-color: var(--ui-hud-well);
-    transition-property: background-color, border-color;
+    transition-property: background-color;
     transition-duration: 0.09s;
 }
 
 .ability-slot:hover .ability-slot__well {
-    background-color: rgba(44, 43, 41, 0.94);
-    border-color: var(--ui-line-frame-hover);
+    background-color: var(--ui-hud-well-hover);
 }
 
+/* A panel ability open (the ghost's jump, while its picker is up): a light fill and a white key. */
 .ability-slot--on .ability-slot__well,
 .ability-slot--on:hover .ability-slot__well {
-    border-color: var(--ui-line-active);
+    background-color: rgba(242, 242, 240, 0.18);
+}
+
+/* The body cannot work it: faded, and it does not answer the pointer. */
+.ability-slot--locked {
+    opacity: 0.45;
+}
+
+.ability-slot--locked:hover .ability-slot__well {
+    background-color: var(--ui-hud-well);
 }
 
 .ability-slot__icon {
     width: 34px;
     height: 34px;
+    -unity-background-scale-mode: scale-to-fit;
     -unity-background-image-tint-color: var(--ui-cat-access);
+}
+
+/* A switch (an item you turn on): a dim glyph while off; green while on, its glyph and key dark on it (owner,
+   2026-12-16); faded while the body can't work it (ability-slot--locked). */
+.ability-slot--switch .ability-slot__icon {
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.ability-slot--switch.ability-slot--on .ability-slot__well,
+.ability-slot--switch.ability-slot--on:hover .ability-slot__well {
+    background-color: var(--ui-ok);
+}
+
+.ability-slot--switch.ability-slot--on .ability-slot__icon {
+    -unity-background-image-tint-color: var(--ui-text-on-light);
 }
 
 .ability-slot__key {
@@ -92,18 +111,23 @@
     color: var(--ui-text);
 }
 
-/* The hover name, centred over the slot. */
+.ability-dock .ability-slot--switch.ability-slot--on .ability-slot__key {
+    color: var(--ui-text-on-light);
+}
+
+/* The name, centred under the slot pointed at, only while examine (Shift) is held, like the HUD slots' names (owner,
+   2026-12-16). AbilityBarView.ShowNames puts ability-dock--names on the dock. */
 .ability-slot__tip {
     display: none;
     position: absolute;
     left: -68px;
     width: 200px;
-    bottom: 70px;
+    top: 70px;
     flex-direction: row;
     justify-content: center;
 }
 
-.ability-slot:hover .ability-slot__tip {
+.ability-dock--names .ability-slot:hover .ability-slot__tip {
     display: flex;
 }
 

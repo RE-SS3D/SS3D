@@ -54,10 +54,26 @@ namespace EditorTests
                 Assert.AreNotEqual(AssemblyWorkVfxKind.None, vfx, $"Step '{step.GenericName}' should pick a VFX flavor");
             }
 
-            Assert.AreEqual(AssemblyWorkVfxKind.Metal,
+            Assert.AreEqual(AssemblyWorkVfxKind.Machinery,
                 AssemblyWorkCueClassifier.ClassifyVfx(AssemblyRecipes.GetByGenericName("ConstructionBuildMachineFrame")));
-            Assert.AreEqual(AssemblyWorkVfxKind.Metal,
-                AssemblyWorkCueClassifier.ClassifyVfx(AssemblyRecipes.GetByGenericName("ConstructionPlaceGirder")));
+            Assert.AreEqual(AssemblyWorkVfxKind.Machinery,
+                AssemblyWorkCueClassifier.ClassifyVfx(AssemblyRecipes.GetByGenericName("ConstructionWeldMachineFrame")));
+            foreach (string plainSteel in new[]
+                     {
+                         "ConstructionPlaceGirder", "ConstructionPlateGirder", "ConstructionCutSeams",
+                         "ConstructionDismantleGirder", "AssemblyDismantleSteelTable",
+                     })
+            {
+                Assert.AreEqual(AssemblyWorkVfxKind.Metal,
+                    AssemblyWorkCueClassifier.ClassifyVfx(AssemblyRecipes.GetByGenericName(plainSteel)), plainSteel);
+            }
+
+            // The same repair on a door or a machine throws its hardware.
+            AssemblyStepRule repair = AssemblyRecipes.GetByGenericName("ConstructionRepairStructure");
+            Assert.AreEqual(AssemblyWorkVfxKind.Metal, AssemblyWorkCueClassifier.ClassifyVfx(repair));
+            Assert.AreEqual(AssemblyWorkVfxKind.Machinery,
+                AssemblyWorkCueClassifier.ClassifyVfx(repair, mechanism: true));
+
             Assert.AreEqual(AssemblyWorkVfxKind.Glass,
                 AssemblyWorkCueClassifier.ClassifyVfx(AssemblyRecipes.GetByGenericName("ConstructionGlazeGirder")));
             Assert.AreEqual(AssemblyWorkVfxKind.Glass,
@@ -140,7 +156,47 @@ namespace EditorTests
             }
         }
 
+        [Test]
+        public void PlainSteelWork_ThrowsNoBoltsOrMechanicParts()
+        {
+            HashSet<ParticleSystem> before = new(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None));
+            ConstructionWorkVfx.EmitWorkPulse(Vector3.zero, Vector3.forward, AssemblyWorkVfxKind.Metal);
+            ConstructionWorkVfx.EmitCompleteBurst(Vector3.zero, Vector3.forward, AssemblyWorkVfxKind.Metal);
+            List<ParticleSystem> spawned = new(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None));
+            spawned.RemoveAll(before.Contains);
+            try
+            {
+                List<ParticleSystem> debris = spawned.FindAll(p => p.textureSheetAnimation.enabled);
+                if (debris.Count == 0)
+                {
+                    Assert.Ignore("No graphics device: work VFX is client presentation only.");
+                }
+
+                foreach (ParticleSystem emitter in debris)
+                {
+                    ParticleSystem.MinMaxCurve frames = emitter.textureSheetAnimation.frameOverTime;
+                    int first = Mathf.FloorToInt(frames.constantMin * DebrisSpriteVfx.Columns);
+                    int last = Mathf.FloorToInt(frames.constantMax * DebrisSpriteVfx.Columns);
+                    for (int i = first; i <= last; i++)
+                    {
+                        StringAssert.StartsWith("ParticleMechanicalPlate",
+                            DebrisSpriteVfx.Sprites[(int)DebrisKind.Metal][i]);
+                    }
+
+                    Assert.Less(last, DebrisSpriteVfx.MetalPlateCount, "the bolted machine panel is left out");
+                }
+            }
+            finally
+            {
+                foreach (ParticleSystem particles in spawned)
+                {
+                    Object.DestroyImmediate(particles.gameObject);
+                }
+            }
+        }
+
         [TestCase(AssemblyWorkVfxKind.Metal)]
+        [TestCase(AssemblyWorkVfxKind.Machinery)]
         [TestCase(AssemblyWorkVfxKind.Glass)]
         [TestCase(AssemblyWorkVfxKind.Wood)]
         [TestCase(AssemblyWorkVfxKind.Electronics)]

@@ -61,6 +61,8 @@ namespace SS3D.Systems.Assembly
         /// <summary>True when the hidden parts container holds nothing.</summary>
         public bool IsStorageEmpty => _partsContainer == null || _partsContainer.Empty;
 
+        public bool HasMechanism => true;
+
         /// <summary>Welding a machine frame apart requires it to be empty and unbolted (decision 13).</summary>
         public bool CanDeconstruct =>
             string.Equals(Node, AssemblyNodes.FrameEmpty, StringComparison.Ordinal)

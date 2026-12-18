@@ -92,7 +92,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void TheVentsSettings_AreItsSwitchAndItsRoomTarget()
+        public void TheVentsSettings_AreItsSwitchItsTwoChecksAndTheirPressures()
         {
             var go = new GameObject("Vent");
             try
@@ -100,8 +100,8 @@ namespace EditorTests
                 VentController vent = go.AddComponent<VentController>();
                 List<SetupFieldInfo> fields = SetupFields.Describe(((IEditableSetup)vent).DescribeSetup());
 
-                Assert.AreEqual(new[] { "enabled", "targetPressureKpa" }, fields.ConvertAll(field => field.Field).ToArray());
-                Assert.AreEqual(200f, fields[1].Max, "the vent's own clamp");
+                Assert.AreEqual(new[] { "enabled", "targetPressureKpa", "checksRoom", "checksLine", "lineMinimumKpa" }, fields.ConvertAll(field => field.Field).ToArray());
+                Assert.AreEqual(AtmosPortConstants.VentMaxPressureKpa, fields[1].Max, "the vent's own clamp");
             }
             finally
             {

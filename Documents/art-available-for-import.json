@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-15T16:56:26.602190+00:00",
+  "generated_at": "2026-12-16T12:27:01.404524+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1919,
+  "count": 1914,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -7375,15 +7375,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Computers/LibraryComputer.blend"
     },
     {
-      "name": "Emitter.blend",
-      "stem": "emitter",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Engineering",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/Emitter.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/Emitter.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/Emitter.blend"
-    },
-    {
       "name": "EmitterReflectors.blend",
       "stem": "emitterreflectors",
       "extension": "blend",
@@ -7499,15 +7490,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/SupermaterCrystal.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/SupermaterCrystal.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/SupermaterCrystal.blend"
-    },
-    {
-      "name": "TeslaCoil.blend",
-      "stem": "teslacoil",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Engineering",
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaCoil.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend"
     },
     {
       "name": "ThermalElectricGenerator.blend",
@@ -9112,15 +9094,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Cosmetic/VikingHorn.blend"
     },
     {
-      "name": "AshPile.blend",
-      "stem": "ashpile",
-      "extension": "blend",
-      "category": "Models/Items/Cosmetic/Debris",
-      "ss3d_art_path": "Assets/Models/Items/Cosmetic/Debris/AshPile.blend",
-      "import_target_path": "Assets/Art/Models/Items/Cosmetic/Debris/AshPile.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Cosmetic/Debris/AshPile.blend"
-    },
-    {
       "name": "Cocoons.blend",
       "stem": "cocoons",
       "extension": "blend",
@@ -9974,15 +9947,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend"
-    },
-    {
-      "name": "GeigerCounter.blend",
-      "stem": "geigercounter",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Engineering",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/GeigerCounter.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/GeigerCounter.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/GeigerCounter.blend"
     },
     {
       "name": "RapidPipingDeviceRPD.blend",
@@ -11693,15 +11657,6 @@
       "ss3d_art_path": "Assets/Models/Structures/Pipes/HEArray.blend",
       "import_target_path": "Assets/Art/Models/Structures/Pipes/HEArray.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/HEArray.blend"
-    },
-    {
-      "name": "HEPipes.blend",
-      "stem": "hepipes",
-      "extension": "blend",
-      "category": "Models/Structures/Pipes",
-      "ss3d_art_path": "Assets/Models/Structures/Pipes/HEPipes.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Pipes/HEPipes.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/HEPipes.blend"
     },
     {
       "name": "TransitTubes.blend",

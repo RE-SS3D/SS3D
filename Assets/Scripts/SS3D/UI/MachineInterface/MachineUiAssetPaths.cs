@@ -148,6 +148,12 @@ namespace SS3D.UI.MachineInterface
         public const string WirePanelTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/WirePanelInterface.uss";
 
+        public const string SupermatterMonitorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/SupermatterMonitorInterface.uxml";
+
+        public const string SupermatterMonitorTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/SupermatterMonitorInterface.uss";
+
         public static readonly string[] CargoConsoleComponentStyles =
         {
             "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",

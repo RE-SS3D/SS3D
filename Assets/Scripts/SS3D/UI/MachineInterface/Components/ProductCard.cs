@@ -1,9 +1,9 @@
 using System;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
+    /// <summary>One thing a vending machine sells: its icon, name and remaining stock. Click to vend it.</summary>
     [UxmlElement]
     public partial class ProductCard : VisualElement
     {
@@ -11,7 +11,6 @@ namespace SS3D.UI.MachineInterface.Components
 
         public event Action<int> Clicked;
 
-        private readonly VisualElement _slotWrap;
         private readonly InventorySlot _slot;
         private readonly VisualElement _lockBadge;
         private readonly VisualElement _vendOverlay;
@@ -26,16 +25,19 @@ namespace SS3D.UI.MachineInterface.Components
         {
             AddToClassList("product-card");
 
-            _slotWrap = new VisualElement();
-            _slotWrap.AddToClassList("product-card__slot-wrap");
+            VisualElement slotWrap = new();
+            slotWrap.AddToClassList("product-card__slot-wrap");
 
             _slot = new InventorySlot { Unknown = true, Size = 48 };
-            _slotWrap.Add(_slot);
+            slotWrap.Add(_slot);
 
             _lockBadge = new VisualElement();
             _lockBadge.AddToClassList("product-card__lock-badge");
+            VisualElement lockGlyph = new();
+            lockGlyph.AddToClassList("product-card__lock-glyph");
+            _lockBadge.Add(lockGlyph);
             _lockBadge.style.display = DisplayStyle.None;
-            _slotWrap.Add(_lockBadge);
+            slotWrap.Add(_lockBadge);
 
             _vendOverlay = new VisualElement();
             _vendOverlay.AddToClassList("product-card__vend-overlay");
@@ -43,17 +45,15 @@ namespace SS3D.UI.MachineInterface.Components
             _vendDot.AddToClassList("product-card__vend-dot");
             _vendOverlay.Add(_vendDot);
             _vendOverlay.style.display = DisplayStyle.None;
-            _slotWrap.Add(_vendOverlay);
+            slotWrap.Add(_vendOverlay);
 
             _nameLabel = new Label();
             _nameLabel.AddToClassList("product-card__name");
-            _nameLabel.AddToClassList("font-body");
 
             _qtyLabel = new Label();
             _qtyLabel.AddToClassList("product-card__qty");
-            _qtyLabel.AddToClassList("font-terminal");
 
-            Add(_slotWrap);
+            Add(slotWrap);
             Add(_nameLabel);
             Add(_qtyLabel);
 
@@ -61,47 +61,19 @@ namespace SS3D.UI.MachineInterface.Components
             RegisterCallback<DetachFromPanelEvent>(_ => StopVendPulse());
         }
 
-        public void SetProduct(
-            int productIndex,
-            string name,
-            int stock,
-            bool locked,
-            bool vending,
-            bool canSelect)
+        public void SetProduct(VendingProductViewData product, bool vending)
         {
-            _productIndex = productIndex;
-            _slot.SlotLabel = string.Empty;
-            _nameLabel.text = name;
+            _productIndex = product.Index;
+            _nameLabel.text = product.Name;
+            _qtyLabel.text = $"×{product.Stock}";
+            MachineItemIcons.Apply(_slot, product.ItemId);
 
-            if (locked)
-            {
-                _qtyLabel.text = "ID REQUIRED";
-                _qtyLabel.style.color = new StyleColor(new UnityEngine.Color(0.36f, 0.35f, 0.33f));
-                _qtyLabel.EnableInClassList("product-card__qty--out-of-stock", false);
-            }
-            else if (stock <= 0)
-            {
-                _qtyLabel.text = $"x {stock}";
-                _qtyLabel.style.color = new StyleColor(new UnityEngine.Color(0.36f, 0.35f, 0.33f));
-                _qtyLabel.EnableInClassList("product-card__qty--out-of-stock", true);
-            }
-            else
-            {
-                _qtyLabel.text = $"x {stock}";
-                _qtyLabel.style.color = new StyleColor(new UnityEngine.Color(0.6f, 0.59f, 0.56f));
-                _qtyLabel.EnableInClassList("product-card__qty--out-of-stock", false);
-            }
-
-            _nameLabel.style.color = stock <= 0 || locked
-                ? new StyleColor(new UnityEngine.Color(0.36f, 0.35f, 0.33f))
-                : new StyleColor(new UnityEngine.Color(0.91f, 0.9f, 0.89f));
-
-            EnableInClassList("product-card--disabled", !canSelect);
+            EnableInClassList("product-card--disabled", !product.CanSelect);
             EnableInClassList("product-card--vending", vending);
-            EnableInClassList("product-card--locked", locked);
-            EnableInClassList("product-card--out-of-stock", stock <= 0 && !locked);
+            EnableInClassList("product-card--locked", product.Locked);
+            EnableInClassList("product-card--out-of-stock", product.Stock <= 0);
 
-            _lockBadge.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
+            _lockBadge.style.display = product.Locked ? DisplayStyle.Flex : DisplayStyle.None;
             _vendOverlay.style.display = vending ? DisplayStyle.Flex : DisplayStyle.None;
 
             if (vending)

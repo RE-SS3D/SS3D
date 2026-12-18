@@ -40,7 +40,8 @@ namespace SS3D.Systems.Inventory.Items
     [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Selectable))]
     [RequiredLayer("Items")]
-    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot, IDragTarget, IMatterStowable
+    public class Item : InteractionSource, IInteractionTarget, IWorldObjectAsset, ISetupRecordRoot, IDragTarget, IMatterStowable,
+        IFreeObject
     {
         [SerializeField]
 #if UNITY_EDITOR
@@ -158,7 +159,8 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>
         /// False for a prefab asset. When the server despawns an item in the tick it changed a SyncList holding it,
-        /// FishNet writes the item's PrefabId and the host's client reads back the prefab asset itself.
+        /// FishNet writes the item's PrefabId and the host's client reads back the prefab asset itself. Also false
+        /// while Unity destroys the DontDestroyOnLoad scene's objects at quit or Play Mode exit.
         /// </summary>
         public bool IsSceneInstance => gameObject.scene.IsValid();
 

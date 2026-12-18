@@ -12,6 +12,7 @@ namespace SS3D.Systems.Combat
         public static string[] FireFor(RangedVisualStyle style) => style switch
         {
             RangedVisualStyle.Laser => LaserFire,
+            RangedVisualStyle.Emitter => LaserFire,
             RangedVisualStyle.Ion => IonFire,
             RangedVisualStyle.Taser => TaserFire,
             _ => GunFire,

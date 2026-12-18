@@ -149,6 +149,22 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         /// <summary>
+        /// A single-port Surface device (connector port, thermomachine) takes its pipe from behind:
+        /// it faces away from the run it ends.
+        /// </summary>
+        public static bool HasUnaryPortToward(Direction facing, Direction direction) =>
+            direction == TileHelper.GetOpposite(facing);
+
+        /// <summary>The network on a single-port device's one port; None when no pipe is there.</summary>
+        public static bool TryResolveUnaryNetwork(
+            TileMap map,
+            GasPipeNetworkRegistry registry,
+            TileCoord deviceCoord,
+            Direction facing,
+            out GasPipeNetworkId networkId) =>
+            TryResolvePort(map, registry, deviceCoord, TileHelper.GetOpposite(facing), TileLayer.PipeSurface, out networkId);
+
+        /// <summary>
         /// Whether both of an inline device's ports reach a line. Reads the tilemap, like
         /// <see cref="HasPipeSegment"/>.
         /// </summary>

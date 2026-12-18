@@ -9,6 +9,12 @@ namespace SS3D.Systems.Examine
         public const string ValveOpen = "examine.canister.valve_open";
         public const string ValveOpenFallback = "Its valve is <k=warn>open</k>, releasing at {0} kPa.";
 
+        public const string Straining = "examine.canister.straining";
+        public const string StrainingFallback = "The casing is <k=danger>groaning</k> under the pressure.";
+
+        public const string NearLimit = "examine.canister.near_limit";
+        public const string NearLimitFallback = "The casing <k=warn>creaks</k> now and then. It's close to its pressure limit.";
+
         public const string Leaking = "examine.canister.leaking";
         public const string LeakingFallback = "Gas <k=danger>hisses</k> out of its punctured casing.";
 
@@ -22,6 +28,8 @@ namespace SS3D.Systems.Examine
         {
             (Gauge, GaugeFallback),
             (ValveOpen, ValveOpenFallback),
+            (Straining, StrainingFallback),
+            (NearLimit, NearLimitFallback),
             (Leaking, LeakingFallback),
             (Dented, DentedFallback),
             (Burst, BurstFallback),

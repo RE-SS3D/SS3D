@@ -186,11 +186,22 @@ namespace SS3D.UI.MachineInterface
 
         public void ApplyBool(object model, byte controlId, bool isOn, MachineOptimisticControlCallbacks callbacks)
         {
-            if (model is ScrubberInterfaceViewModel scrubber
-                && controlId == MachineInterfaceControlIds.Atmos.Power
-                && scrubber.AccessGranted)
+            if (model is not ScrubberInterfaceViewModel scrubber || !scrubber.AccessGranted)
             {
-                scrubber.Powered = isOn;
+                return;
+            }
+
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.Power:
+                    scrubber.Powered = isOn;
+                    break;
+                case MachineInterfaceControlIds.Atmos.Siphon:
+                    scrubber.Siphons = isOn;
+                    break;
+                case MachineInterfaceControlIds.Atmos.Wide:
+                    scrubber.Wide = isOn;
+                    break;
             }
         }
 
@@ -238,29 +249,60 @@ namespace SS3D.UI.MachineInterface
 
         public void ApplyBool(object model, byte controlId, bool isOn, MachineOptimisticControlCallbacks callbacks)
         {
-            if (model is VentInterfaceViewModel vent
-                && controlId == MachineInterfaceControlIds.Atmos.Power
-                && vent.AccessGranted)
+            if (model is not VentInterfaceViewModel vent || !vent.AccessGranted)
             {
-                vent.Powered = isOn;
+                return;
+            }
+
+            switch (controlId)
+            {
+                case MachineInterfaceControlIds.Atmos.Power:
+                    vent.Powered = isOn;
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksRoom:
+                    vent.ChecksRoom = isOn;
+                    break;
+                case MachineInterfaceControlIds.Atmos.ChecksLine:
+                    vent.ChecksLine = isOn;
+                    break;
             }
         }
 
         public void ApplyNumeric(object model, byte controlId, float delta, MachineOptimisticControlCallbacks callbacks)
         {
-            if (model is VentInterfaceViewModel vent
-                && controlId == MachineInterfaceControlIds.Atmos.TargetPressure
-                && vent.AccessGranted)
+            if (model is not VentInterfaceViewModel vent || !vent.AccessGranted)
             {
-                vent.TargetPressureKpa = Math.Clamp(vent.TargetPressureKpa + (int)delta, 0, 200);
+                return;
+            }
+
+            if (controlId == MachineInterfaceControlIds.Atmos.TargetPressure)
+            {
+                vent.TargetPressureKpa = VentController.StepPressureKpa(vent.TargetPressureKpa, delta);
+            }
+            else if (controlId == MachineInterfaceControlIds.Atmos.LineMinimum)
+            {
+                vent.LineMinimumKpa = VentController.StepPressureKpa(vent.LineMinimumKpa, delta);
             }
         }
 
         public void ApplyAction(object model, byte controlId, int value, MachineOptimisticControlCallbacks callbacks)
         {
-            if (model is VentInterfaceViewModel vent && controlId == MachineInterfaceControlIds.Atmos.ReadId)
+            if (model is not VentInterfaceViewModel vent)
+            {
+                return;
+            }
+
+            if (controlId == MachineInterfaceControlIds.Atmos.ReadId)
             {
                 AccessGatedOptimisticHelpers.ToggleAccessScan(vent);
+            }
+            else if (vent.AccessGranted && controlId == MachineInterfaceControlIds.Atmos.TargetPressure)
+            {
+                vent.TargetPressureKpa = VentController.ClampPressureKpa(value);
+            }
+            else if (vent.AccessGranted && controlId == MachineInterfaceControlIds.Atmos.LineMinimum)
+            {
+                vent.LineMinimumKpa = VentController.ClampPressureKpa(value);
             }
         }
     }
@@ -286,7 +328,14 @@ namespace SS3D.UI.MachineInterface
                 && pump.AccessGranted)
             {
                 int step = (int)MathF.Round(delta * 100f);
-                if (pump.Regulation == PumpRegulation.Volume)
+                if (pump.Regulation == PumpRegulation.Temperature)
+                {
+                    pump.TargetOutletPressureKpa = (int)Math.Clamp(
+                        pump.TargetOutletPressureKpa + (step / 10),
+                        AtmosThermomachine.MinTargetTemperature,
+                        AtmosThermomachine.MaxTargetTemperature);
+                }
+                else if (pump.Regulation == PumpRegulation.Volume)
                 {
                     pump.TargetLitresPerSecond = Math.Clamp(
                         pump.TargetLitresPerSecond + step,
@@ -361,7 +410,7 @@ namespace SS3D.UI.MachineInterface
                 && filter.AccessGranted)
             {
                 filter.FlowLitresPerSecond = Math.Clamp(
-                    filter.FlowLitresPerSecond + (int)MathF.Round(delta) * 5,
+                    filter.FlowLitresPerSecond + ((int)MathF.Round(delta) * AtmosPortConstants.FilterStepLitresPerSecond),
                     0,
                     AtmosPortConstants.FilterMaxLitresPerSecond);
             }
