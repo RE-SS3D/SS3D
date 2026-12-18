@@ -28,6 +28,8 @@ namespace SS3D.UI.MachineInterface
 
         public const string DisposalUnit = "sanitation.disposal-unit";
 
+        public const string DestinationTagger = "sanitation.destination-tagger";
+
         public const string OperativeUplink = "antag.operative-uplink";
         public const string HealthScanner = "medical.health-scanner";
 

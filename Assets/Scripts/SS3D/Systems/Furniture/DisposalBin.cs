@@ -1,7 +1,6 @@
 using FishNet.Component.Animating;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -50,7 +49,6 @@ namespace SS3D.Systems.Furniture
             return new IInteraction[]
             {
                 new DisposalDropInInteraction(unit),
-                new DisposalTaggerInteraction(),
                 new DisposalStuffInteraction(unit, dragged: true),
                 new DisposalStuffInteraction(unit, dragged: false),
             };

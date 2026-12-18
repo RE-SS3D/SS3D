@@ -4948,6 +4948,63 @@ MonoBehaviour:
     m_Localized: Its handle is pulled.
     m_Metadata:
       m_Items: []
+  - m_Id: 311053253258678272
+    m_Localized: You adjust the ejection force on the {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393472
+    m_Localized: Its light shows a turtle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393473
+    m_Localized: Its light shows a bumblebee.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311053253468393474
+    m_Localized: Its light shows a speeding bullet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537201577984
+    m_Localized: Parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056537235132416
+    m_Localized: A wrapped parcel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466752
+    m_Localized: Package Wrapper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056606059466753
+    m_Localized: A roll of brown paper for wrapping things to send through the disposal
+      pipes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357184
+    m_Localized: Destination Tagger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056617627357185
+    m_Localized: Sets where a wrapped parcel is bound.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243072
+    m_Localized: '{0} wraps a {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243073
+    m_Localized: '{0} tags the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311056626842243074
+    m_Localized: '{0} unwraps a parcel.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311060490811248640
+    m_Localized: It is set to {0}.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Localized: It <k=danger>creaks</k> under the pressure.
     m_Metadata:

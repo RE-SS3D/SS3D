@@ -1,20 +1,33 @@
 ﻿using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Data.Persistence;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Furniture;
+using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.Connections
 {
     /// <summary>
-    /// Connector for disposal pipes only.
+    /// A piece of disposal pipe: its kind, which ways it is open, what a sorting piece takes aside, and its mesh.
+    /// <para>
+    /// Pipes join only where both are open to each other (/tg/). A junction's ends follow the way it faces. A segment
+    /// takes its two from what it is laid against and keeps them, so two lines can run side by side; under a unit or an
+    /// outlet, a segment joined on one side at most is the trunk, with that one end.
+    /// </para>
     /// </summary>
-    public class DisposalPipeAdjacencyConnector : NetworkActor, IAdjacencyConnector, ICustomAdjacencyRecompute
+    public class DisposalPipeAdjacencyConnector : NetworkActor, IAdjacencyConnector, ICustomAdjacencyRecompute, IEditableSetup
     {
+        /// <summary>The bit of <see cref="Sorts"/> that takes wrapped parcels; the rest are destinations.</summary>
+        private const long WrappedBit = 1L;
+
         [SerializeField] private DisposalPipeConnector _pipeAdjacency;
+
+        [SerializeField] private DisposalPipeKind _kind;
 
         private AdjacencyMap _adjacencyMap;
         private MeshFilter _filter;
@@ -23,8 +36,16 @@ namespace SS3D.Systems.Tile.Connections
         private bool _initialized;
         private bool _verticalConnection;
         private Direction _direction;
+        private bool _published;
+
+        /// <summary>A segment's two ends as laid; a trunk uses only the one toward <see cref="_direction"/>.</summary>
+        private byte _shape;
+
+        private long _sorts;
 
         private readonly SyncVar<uint> _syncedAdjacencyPayload = new();
+
+        private readonly SyncVar<long> _syncedSorts = new();
 
         private uint _pendingAdjacencyPayload;
         private bool _hasPendingAdjacency;
@@ -37,14 +58,37 @@ namespace SS3D.Systems.Tile.Connections
 
         public PlacedTileObject PlacedObject => _placedObject;
 
+        public DisposalPipeKind Kind => _kind;
+
+        /// <summary>Under a unit or outlet, joined on one side at most.</summary>
         public bool VerticalConnection => _verticalConnection;
 
-        /// <summary>
-        /// Horizontal facing used for vertical mesh rotation and in-front pipe links.
-        /// </summary>
-        public Direction FacingDirection => _direction;
+        /// <summary>A trunk's one end, else the way the piece was placed.</summary>
+        public Direction FacingDirection => _verticalConnection ? _direction : PlacedDirection;
 
-        public int HorizontalConnectionCount => _adjacencyMap?.CardinalConnectionCount ?? 0;
+        /// <summary>The ways this piece is open, one <see cref="DisposalPipeRouting.Bit"/> each.</summary>
+        public byte Ends
+        {
+            get
+            {
+                Setup();
+                if (_kind != DisposalPipeKind.Segment)
+                {
+                    return DisposalPipeRouting.FixedEnds(_kind, PlacedDirection);
+                }
+
+                return _verticalConnection ? DisposalPipeRouting.Bit(_direction) : _shape;
+            }
+        }
+
+        public int HorizontalConnectionCount => DisposalPipeRouting.Count(Ends);
+
+        /// <summary>A sorting piece: wrapped parcels, or the destinations in <see cref="DisposalDestinations.Bit"/>s.</summary>
+        public long Sorts => _syncedSorts.Value == 0 || IsServerInitialized ? _sorts : _syncedSorts.Value;
+
+        public bool SortsWrapped => (Sorts & WrappedBit) != 0;
+
+        private Direction PlacedDirection => _placedObject != null ? _placedObject.Direction : Direction.North;
 
         public IConnectionRule ConnectionRule
         {
@@ -54,6 +98,10 @@ namespace SS3D.Systems.Tile.Connections
                 return _connectionRule ??= new DisposalPipeConnectionRule(this);
             }
         }
+
+        /// <summary>Whether a sorting piece takes aside what is bound for <paramref name="destination"/>.</summary>
+        public bool TakesAside(DisposalDestination destination, bool wrapped) =>
+            SortsWrapped ? wrapped : (Sorts & DisposalDestinations.Bit(destination)) != 0;
 
         private void Setup()
         {
@@ -70,6 +118,7 @@ namespace SS3D.Systems.Tile.Connections
         {
             base.OnStartServer();
 
+            _syncedSorts.Value = _sorts;
             if (_hasPendingAdjacency)
                 PublishAdjacency(AdjacencyPayload.UnpackDisposal(_pendingAdjacencyPayload));
         }
@@ -80,7 +129,7 @@ namespace SS3D.Systems.Tile.Connections
             Setup();
 
             if (!IsServerInitialized)
-                ApplyAdjacency(AdjacencyPayload.UnpackDisposal(_syncedAdjacencyPayload.Value));
+                ReceiveAdjacency(_syncedAdjacencyPayload.Value);
         }
 
         public void SetAdjacencyConnections(byte horizontalConnections)
@@ -92,27 +141,30 @@ namespace SS3D.Systems.Tile.Connections
         {
             Setup();
 
-            Direction previousFacing = _direction;
+            byte before = _published ? Ends : (byte)0;
+            bool trunk = false;
+            Direction facing = PlacedDirection;
 
-            AdjacencyMap preliminaryMap = BuildHorizontalMap(map, vertical: false, _placedObject.Direction);
-            bool vertical = DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(map, _placedObject, out _)
-                && preliminaryMap.CardinalConnectionCount < 2;
+            if (_kind == DisposalPipeKind.Segment)
+            {
+                _shape = Shape(map);
+                if (HasMachine(map))
+                {
+                    byte bound = Bound(map, _shape);
+                    if (DisposalPipeRouting.Count(bound) <= 1)
+                    {
+                        trunk = true;
+                        facing = DisposalPipeRouting.First(bound, facing);
+                    }
+                }
+            }
 
-            Direction facing = vertical
-                ? DisposalPipeConnectionRule.ResolveVerticalFacing(preliminaryMap, _placedObject.Direction)
-                : _placedObject.Direction;
+            _verticalConnection = trunk;
+            _direction = facing;
+            PublishAdjacency(AdjacencyPayload.ForDisposal(Ends, trunk, facing));
 
-            AdjacencyMap horizontalMap = vertical
-                ? BuildHorizontalMap(map, vertical: true, facing)
-                : preliminaryMap;
-
-            PublishAdjacency(
-                AdjacencyPayload.ForDisposal(
-                    horizontalMap.SerializeToByte(),
-                    vertical,
-                    facing));
-
-            if (vertical && facing != previousFacing)
+            // What opened or closed here changes what its neighbours may join.
+            if (Ends != before)
                 QueueCardinalDisposalNeighbours(map);
         }
 
@@ -176,28 +228,170 @@ namespace SS3D.Systems.Tile.Connections
             return neighbours;
         }
 
-        private AdjacencyMap BuildHorizontalMap(TileMap map, bool vertical, Direction facingDirection)
+        string IPersistentSetup.SetupKey => "disposal.pipe";
+
+        string IEditableSetup.SetupTitle => "Disposal pipe";
+
+        string IPersistentSetup.CaptureSetup()
         {
-            AdjacencyMap horizontalMap = new();
-            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
-            Direction selfFacing = vertical ? facingDirection : _placedObject.Direction;
+            if (_kind == DisposalPipeKind.Segment)
+                return _shape == 0 ? null : JsonUtility.ToJson(new PipeSetup { ends = _shape });
 
-            for (Direction direction = Direction.North; direction <= Direction.NorthWest; direction++)
+            return _sorts == 0 ? null : JsonUtility.ToJson(new PipeSetup { sorts = _sorts });
+        }
+
+        void IPersistentSetup.RestoreSetup(string json)
+        {
+            Setup();
+            PipeSetup setup = string.IsNullOrEmpty(json) ? new PipeSetup() : JsonUtility.FromJson<PipeSetup>(json);
+            _shape = (byte)setup.ends;
+            SetSorts(setup.sorts);
+
+            // Undo and redo restore a pipe already on the map; a load or placement shapes it afterwards.
+            TileMap map = _published ? SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap : null;
+            if (map != null)
             {
-                PlacedTileObject neighbour = neighbours[(int)direction];
+                map.AdjacencyEngine.QueueUpdate(_placedObject);
+                QueueCardinalDisposalNeighbours(map);
+                map.AdjacencyEngine.ProcessQueue();
+            }
+        }
 
-                bool isConnected = DisposalPipeConnectionRule.Evaluate(
-                    _placedObject,
-                    neighbour,
-                    vertical,
-                    horizontalMap.CardinalConnectionCount,
-                    selfFacing);
+        object IEditableSetup.DescribeSetup() => new PipeSetup
+        {
+            ends = _shape,
+            sorts = _sorts,
+            wrapped = SortsWrapped,
+            destination = (int)FirstDestination(_sorts),
+        };
 
-                horizontalMap.SetConnection(direction,
-                    new AdjacencyData(TileObjectGenericType.None, TileObjectSpecificType.None, isConnected));
+        bool IEditableSetup.ShowsSetupField(string field) =>
+            DisposalPipeRouting.IsSorting(_kind) && (field == nameof(PipeSetup.wrapped) || field == nameof(PipeSetup.destination));
+
+        void IEditableSetup.ApplyEditedSetup(object setup)
+        {
+            PipeSetup edited = (PipeSetup)setup;
+            long destinations = edited.sorts & ~WrappedBit;
+
+            // The panel shows one destination; a piece that sorts several keeps them unless that one changed.
+            if (edited.destination != (int)FirstDestination(edited.sorts))
+                destinations = DisposalDestinations.Bit((DisposalDestination)edited.destination);
+
+            SetSorts(destinations | (edited.wrapped ? WrappedBit : 0));
+        }
+
+        private static DisposalDestination FirstDestination(long sorts)
+        {
+            for (int i = 1; i < DisposalDestinations.Count; i++)
+            {
+                if ((sorts & (1L << i)) != 0)
+                    return (DisposalDestination)i;
             }
 
-            return horizontalMap;
+            return DisposalDestination.None;
+        }
+
+        private void SetSorts(long sorts)
+        {
+            _sorts = sorts;
+            if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
+                _syncedSorts.Value = sorts;
+        }
+
+        private bool HasMachine(TileMap map) =>
+            DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(map, _placedObject, out _);
+
+        /// <summary>
+        /// A segment's two ends. One already laid keeps them, and turns an unjoined end toward a piece that has come to
+        /// point at it. A new one joins what points at it, then pieces with an end to spare, and runs on straight.
+        /// </summary>
+        private byte Shape(TileMap map)
+        {
+            byte bound = 0;
+            byte incoming = 0;
+            byte spare = 0;
+            foreach (Direction direction in DisposalPipeRouting.Cardinals)
+            {
+                if (!TryGetNeighbour(map, direction, out DisposalPipeAdjacencyConnector other))
+                    continue;
+
+                byte bit = DisposalPipeRouting.Bit(direction);
+                if (DisposalPipeRouting.Has(other.Ends, TileHelper.GetOpposite(direction)))
+                {
+                    if ((_shape & bit) != 0)
+                        bound |= bit;
+                    else
+                        incoming |= bit;
+                }
+                else if (_shape == 0 && other.HasEndToSpare(map))
+                {
+                    spare |= bit;
+                }
+            }
+
+            if (_shape != 0 && incoming == 0)
+                return _shape;
+
+            byte ends = AddUpToTwo(bound, incoming);
+            if (_shape == 0)
+                ends = AddUpToTwo(ends, spare);
+
+            int count = DisposalPipeRouting.Count(ends);
+            if (count == 2)
+                return ends;
+
+            Direction first = DisposalPipeRouting.First(ends, PlacedDirection);
+            return (byte)(DisposalPipeRouting.Bit(first) | DisposalPipeRouting.Bit(TileHelper.GetOpposite(first)));
+        }
+
+        private bool HasEndToSpare(TileMap map)
+        {
+            Setup();
+            return _kind == DisposalPipeKind.Segment
+                && DisposalPipeRouting.Count(Bound(map, _shape)) < (HasMachine(map) ? 1 : 2);
+        }
+
+        /// <summary>The ends of <paramref name="ends"/> with a piece open back toward this one.</summary>
+        private byte Bound(TileMap map, byte ends)
+        {
+            byte bound = 0;
+            foreach (Direction direction in DisposalPipeRouting.Cardinals)
+            {
+                if (DisposalPipeRouting.Has(ends, direction)
+                    && TryGetNeighbour(map, direction, out DisposalPipeAdjacencyConnector other)
+                    && DisposalPipeRouting.Has(other.Ends, TileHelper.GetOpposite(direction)))
+                {
+                    bound |= DisposalPipeRouting.Bit(direction);
+                }
+            }
+
+            return bound;
+        }
+
+        private static byte AddUpToTwo(byte ends, byte more)
+        {
+            foreach (Direction direction in DisposalPipeRouting.Cardinals)
+            {
+                if (DisposalPipeRouting.Count(ends) >= 2)
+                    break;
+
+                if (DisposalPipeRouting.Has(more, direction))
+                    ends |= DisposalPipeRouting.Bit(direction);
+            }
+
+            return ends;
+        }
+
+        private bool TryGetNeighbour(TileMap map, Direction direction, out DisposalPipeAdjacencyConnector other)
+        {
+            other = null;
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(_placedObject.Layer, _placedObject.transform.position);
+            PlacedTileObject neighbour = neighbours[(int)direction];
+            if (neighbour == null || !neighbour.TryGetComponent(out other))
+                return false;
+
+            other.Setup();
+            return true;
         }
 
         private void QueueCardinalDisposalNeighbours(TileMap map)
@@ -213,6 +407,7 @@ namespace SS3D.Systems.Tile.Connections
 
         private void PublishAdjacency(AdjacencyPayload payload)
         {
+            _published = true;
             ApplyAdjacency(payload);
 
             _pendingAdjacencyPayload = payload.PackDisposal();
@@ -234,10 +429,32 @@ namespace SS3D.Systems.Tile.Connections
             UpdateMeshAndDirection();
         }
 
+        /// <summary>A client has no shape of its own; it takes the server's.</summary>
+        private void ReceiveAdjacency(uint packed)
+        {
+            AdjacencyPayload payload = AdjacencyPayload.UnpackDisposal(packed);
+            _shape = payload.HorizontalConnections;
+            ApplyAdjacency(payload);
+        }
+
         private void UpdateMeshAndDirection()
         {
             if (_filter == null || _adjacencyMap == null)
                 return;
+
+            // A junction's mesh is fixed: turn it so the arrow overlay points the way it sends things on.
+            if (_kind != DisposalPipeKind.Segment)
+            {
+                Direction drawn = _kind switch
+                {
+                    DisposalPipeKind.YJunction => Direction.South,
+                    DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped => Direction.West,
+                    _ => Direction.East,
+                };
+                transform.localRotation = Quaternion.Euler(0f,
+                    TileHelper.GetRotationAngle(PlacedDirection) - TileHelper.GetRotationAngle(drawn), 0f);
+                return;
+            }
 
             var info = _pipeAdjacency.GetMeshRotationShape(_adjacencyMap, _verticalConnection);
             transform.localRotation = Quaternion.identity;
@@ -267,8 +484,23 @@ namespace SS3D.Systems.Tile.Connections
             if (!asServer)
             {
                 Setup();
-                ApplyAdjacency(AdjacencyPayload.UnpackDisposal(newValue));
+                ReceiveAdjacency(newValue);
             }
+        }
+
+        /// <summary>What a map keeps of a pipe, and what the editor's panel shows of it.</summary>
+        [Serializable]
+        private sealed class PipeSetup
+        {
+            public int ends;
+
+            public long sorts;
+
+            [SetupField("Wrapped parcels")]
+            public bool wrapped;
+
+            [SetupField("Sorts", Choices = typeof(DisposalDestination))]
+            public int destination;
         }
     }
 }

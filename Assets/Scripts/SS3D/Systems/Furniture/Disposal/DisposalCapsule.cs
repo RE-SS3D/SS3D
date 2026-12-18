@@ -1,166 +1,62 @@
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// One thing riding the disposal network (design doc §5): an item, a rider, or only the air of a flush. Server-owned;
-    /// not a MonoBehaviour, so many move independently without one object and Update each.
+    /// What one flush carries through the pipes, all together (/tg/ <c>disposalholder</c>): items, riders, the flush's air,
+    /// and where its parcels are bound. Server-owned; not a MonoBehaviour.
     /// </summary>
     public sealed class DisposalCapsule
     {
-        private readonly List<Vector3> _waypoints;
-        private readonly List<DisposalSegmentKey> _keys;
+        public IReadOnlyList<Item> Items { get; }
 
-        public Item Item { get; }
+        public IReadOnlyList<GameObject> Riders { get; }
 
-        public GameObject Rider { get; }
-
-        /// <summary>The flush's air, carried by one of its capsules; null for the others.</summary>
         public DisposalAir Air { get; }
 
-        /// <summary>The terminal it is bound for; null when it is thrown out where its route ends (an open end, a break).</summary>
-        public IDisposalElement Destination { get; private set; }
+        /// <summary>What sort junctions read: a tagged parcel's destination, else <see cref="DisposalDestination.Disposals"/>.</summary>
+        public DisposalDestination Destination { get; }
 
-        public DisposalNetworkId NetworkId { get; }
+        /// <summary>There is a parcel in it, which a wrap sorter takes aside.</summary>
+        public bool Wrapped { get; }
 
-        /// <summary>Ordered pipe segments from entry to the end of the route, world-space.</summary>
-        public IReadOnlyList<Vector3> Waypoints => _waypoints;
+        /// <summary>The tile of the pipe it is in, or is leaving.</summary>
+        public Vector2Int Cell { get; set; }
 
-        public IReadOnlyList<DisposalSegmentKey> SegmentPath => _keys;
+        /// <summary>The way it goes from <see cref="Cell"/>.</summary>
+        public Direction Heading { get; set; }
 
-        /// <summary>Index of the leg being travelled.</summary>
-        public int CurrentSegmentIndex { get; private set; }
+        /// <summary>How far toward the next tile it is, 0 to 1.</summary>
+        public float Progress { get; set; }
 
-        /// <summary>Distance travelled along the current leg, in world units.</summary>
-        public float DistanceIntoSegment { get; private set; }
+        /// <summary>Pipes it has passed.</summary>
+        public int Passed { get; set; }
 
-        public bool HasArrived { get; private set; }
-
-        public DisposalCapsule(
-            Item item,
-            GameObject rider,
-            DisposalAir air,
-            IDisposalElement destination,
-            DisposalNetworkId networkId,
-            IReadOnlyList<PlacedTileObject> segmentPath)
+        public DisposalCapsule(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            DisposalDestination destination, bool wrapped, Vector2Int cell, Direction heading)
         {
-            Item = item;
-            Rider = rider;
+            Items = items?.ToArray() ?? Array.Empty<Item>();
+            Riders = riders?.ToArray() ?? Array.Empty<GameObject>();
             Air = air;
             Destination = destination;
-            NetworkId = networkId;
-
-            _waypoints = new List<Vector3>(segmentPath.Count);
-            _keys = new List<DisposalSegmentKey>(segmentPath.Count);
-            foreach (PlacedTileObject segment in segmentPath)
-            {
-                _waypoints.Add(segment.transform.position);
-                _keys.Add(DisposalSegmentKey.From(segment));
-            }
+            Wrapped = wrapped;
+            Cell = cell;
+            Heading = heading;
         }
 
-        public Vector3 CurrentPosition
+        public Vector3 CurrentPosition => Vector3.Lerp(World(Cell), World(Step(Cell, Heading)), Mathf.Clamp01(Progress));
+
+        public static Vector2Int Step(Vector2Int cell, Direction direction)
         {
-            get
-            {
-                if (_waypoints.Count == 0)
-                {
-                    return Vector3.zero;
-                }
-
-                if (CurrentSegmentIndex >= _waypoints.Count - 1)
-                {
-                    return _waypoints[_waypoints.Count - 1];
-                }
-
-                Vector3 from = _waypoints[CurrentSegmentIndex];
-                Vector3 to = _waypoints[CurrentSegmentIndex + 1];
-                float segmentLength = Vector3.Distance(from, to);
-                float t = segmentLength > 0f ? Mathf.Clamp01(DistanceIntoSegment / segmentLength) : 1f;
-                return Vector3.Lerp(from, to, t);
-            }
+            Tuple<int, int> offset = TileHelper.ToCardinalVector(direction);
+            return new Vector2Int(cell.x + offset.Item1, cell.y + offset.Item2);
         }
 
-        /// <summary>The way it is going along the floor at the end of its route.</summary>
-        public Vector3 EndHeading
-        {
-            get
-            {
-                if (_waypoints.Count < 2)
-                {
-                    return Vector3.zero;
-                }
-
-                Vector3 heading = _waypoints[_waypoints.Count - 1] - _waypoints[_waypoints.Count - 2];
-                heading.y = 0f;
-                return heading.normalized;
-            }
-        }
-
-        /// <summary>Advances by <paramref name="distance"/> world units. True once it has reached the end of its route.</summary>
-        public bool Advance(float distance)
-        {
-            if (HasArrived || _waypoints.Count <= 1)
-            {
-                HasArrived = true;
-                return true;
-            }
-
-            float remaining = distance;
-            while (remaining > 0f && CurrentSegmentIndex < _waypoints.Count - 1)
-            {
-                float segmentLength = Vector3.Distance(_waypoints[CurrentSegmentIndex], _waypoints[CurrentSegmentIndex + 1]);
-                float distanceLeftInSegment = segmentLength - DistanceIntoSegment;
-
-                if (remaining < distanceLeftInSegment)
-                {
-                    DistanceIntoSegment += remaining;
-                    remaining = 0f;
-                }
-                else
-                {
-                    remaining -= distanceLeftInSegment;
-                    CurrentSegmentIndex++;
-                    DistanceIntoSegment = 0f;
-                }
-            }
-
-            if (CurrentSegmentIndex >= _waypoints.Count - 1)
-            {
-                HasArrived = true;
-            }
-
-            return HasArrived;
-        }
-
-        /// <summary>Where <paramref name="segment"/> lies on the route from here on, or -1 when it is behind or not on it.</summary>
-        public int IndexAhead(DisposalSegmentKey segment)
-        {
-            for (int i = CurrentSegmentIndex; i < _keys.Count; i++)
-            {
-                if (_keys[i].Equals(segment))
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        /// <summary>The pipe was cut at <paramref name="index"/> ahead: the route now ends at the break.</summary>
-        public void EndAt(int index)
-        {
-            if (index < 0 || index >= _keys.Count)
-            {
-                return;
-            }
-
-            _waypoints.RemoveRange(index + 1, _waypoints.Count - index - 1);
-            _keys.RemoveRange(index + 1, _keys.Count - index - 1);
-            Destination = null;
-        }
+        public static Vector3 World(Vector2Int cell) => new(cell.x, 0f, cell.y);
     }
 }

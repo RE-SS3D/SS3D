@@ -271,7 +271,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return asset;
         }
 
-        private static void EnsureFolder(string folder)
+        public static void EnsureFolder(string folder)
         {
             if (DB.IsValidFolder(folder)) return;
             string parent = System.IO.Path.GetDirectoryName(folder).Replace('\\', '/');

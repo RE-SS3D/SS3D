@@ -58,6 +58,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPumpOn = "action.disposal_pump_on";
         public const string DisposalPumpOff = "action.disposal_pump_off";
         public const string DisposalEject = "action.disposal_eject";
+        public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
+        public const string DisposalWrapped = "action.disposal_wrapped";
+        public const string DisposalTagged = "action.disposal_tagged";
+        public const string DisposalUnwrapped = "action.disposal_unwrapped";
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
         public const string DisposalClimbedOut = "action.disposal_climbed_out";
@@ -119,6 +123,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPumpOn, "{0} switches the {1}'s pump on." },
             { DisposalPumpOff, "{0} switches the {1}'s pump off." },
             { DisposalEject, "{0} ejects what is in the {1}." },
+            { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
+            { DisposalWrapped, "{0} wraps a {1}." },
+            { DisposalTagged, "{0} tags the {1}." },
+            { DisposalUnwrapped, "{0} unwraps a parcel." },
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
             { DisposalClimbedOut, "{0} climbs out of the {1}." },

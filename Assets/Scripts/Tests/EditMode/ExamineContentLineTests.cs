@@ -3,8 +3,6 @@ using NUnit.Framework;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
-using SS3D.Systems.Furniture.Disposal;
-using SS3D.Systems.IdAccess;
 using UnityEngine;
 
 namespace EditorTests
@@ -39,29 +37,6 @@ namespace EditorTests
                 Assert.AreEqual("<k=warn>Unpowered</k>.", sections[0].Text);
                 Assert.AreEqual("<k=good>Powered</k>.", sections[1].Text);
                 Assert.AreEqual(ExamineBand.Any, sections[0].Band);
-            }
-            finally
-            {
-                Object.DestroyImmediate(host);
-            }
-        }
-
-        [Test]
-        public void DisposalTagReadsUpCloseOnlyWhenTagged()
-        {
-            GameObject host = new("Package");
-            try
-            {
-                DisposalTag tag = host.AddComponent<DisposalTag>();
-                List<ExamineSection> sections = new();
-                tag.AppendSections(null, sections);
-                Assert.IsEmpty(sections, "an untagged item says nothing");
-
-                tag.SetDestination(Department.Medical);
-                tag.AppendSections(null, sections);
-                Assert.AreEqual(1, sections.Count);
-                Assert.AreEqual("Disposal tag: Medical.", sections[0].Text);
-                Assert.AreEqual(ExamineBand.Close, sections[0].Band);
             }
             finally
             {

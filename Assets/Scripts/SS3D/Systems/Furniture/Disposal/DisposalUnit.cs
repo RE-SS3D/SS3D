@@ -215,10 +215,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             if (item.TryGetComponent(out TrashBag bag) && bag.Contents != null && !bag.Contents.Empty)
             {
-                EmptyBag(bag);
-                DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
-                Say(ActionMessageKeys.DisposalEmptyBag, actor, item.NetworkObject);
-                Publish();
+                Dump(bag.Contents, item, actor);
                 return true;
             }
 
@@ -257,21 +254,43 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
-        void IItemDropReceiver.ServerReceiveDrop(Item item, NetworkObject actor) => ServerTryInsert(item, actor);
-
-        private void EmptyBag(TrashBag bag)
+        /// <summary>Dragging a bag or box with something in it onto the unit tips it out (/tg/ storage dump).</summary>
+        void IItemDropReceiver.ServerReceiveDrop(Item item, NetworkObject actor)
         {
-            foreach (Item item in bag.Contents.Items.Where(item => item != null).ToArray())
+            AttachedContainer storage = item == null ? null : item.GetComponentsInChildren<AttachedContainer>(true)
+                .FirstOrDefault(container => container.HasUi && container.GetComponentInParent<Item>(true) == item);
+            if (!IsServerInitialized || storage == null || storage.Empty || _contents == null)
             {
-                if (Bin.AcceptsSize(item.SizeClass) && _contents.CanContainItem(item) && bag.Contents.CanRemoveItem(item))
+                ServerTryInsert(item, actor);
+                return;
+            }
+
+            if (!HasAccess(actor != null ? actor.GetComponent<HumanInventory>() : null))
+            {
+                Tell(ActionMessageKeys.DisposalLocked, actor, item);
+                return;
+            }
+
+            Dump(storage, item, actor);
+        }
+
+        private void Dump(AttachedContainer from, Item holder, NetworkObject actor)
+        {
+            foreach (Item item in from.Items.Where(item => item != null).ToArray())
+            {
+                if (Bin.AcceptsSize(item.SizeClass) && _contents.CanContainItem(item) && from.CanRemoveItem(item))
                 {
-                    bag.Contents.RemoveItem(item);
+                    from.RemoveItem(item);
                     if (!_contents.AddItem(item))
                     {
-                        bag.Contents.AddItem(item);
+                        from.AddItem(item);
                     }
                 }
             }
+
+            DisposalEffects.Play(DisposalAudioTrackIds.Insert, transform.position);
+            Say(ActionMessageKeys.DisposalEmptyBag, actor, holder.NetworkObject);
+            Publish();
         }
 
         /// <summary>Server: a thrown item dropped into the unit's mouth.</summary>

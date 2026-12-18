@@ -42,7 +42,7 @@ namespace SS3D.Tests
             Item mop = Held;
 
             string verbs = Verbs(unit);
-            foreach (string verb in new[] { "Dispose", "TagDisposal", "OpenMachineInterface" })
+            foreach (string verb in new[] { "Dispose", "OpenMachineInterface" })
             {
                 Assert.AreEqual(1, verbs.Split(new[] { ", " }, System.StringSplitOptions.None).Count(v => v == verb), verb + " once in: " + verbs);
             }
@@ -237,7 +237,7 @@ namespace SS3D.Tests
 
             Tiles.Construction.TryClearTile(cell + (Vector3.right * 2f), TileLayer.Disposal, Direction.North);
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the rider comes out", 6f);
-            Assert.Less(Body.transform.position.x, cell.x + PipeLength - 1f, "thrown out at the break, short of the far end");
+            Assert.Greater(Body.transform.position.x, cell.x + 0.5f, "thrown out of the break, the way it was going");
         }
 
         [UnityTest]
@@ -257,7 +257,7 @@ namespace SS3D.Tests
 
             Vector3 out_ = Body.transform.position - outlet.transform.position;
             out_.y = 0f;
-            Assert.Less(out_.magnitude, 2f, "By the outlet");
+            Assert.Less(out_.magnitude, 4f, "A short throw from the outlet");
             Assert.Greater(Vector3.Dot(out_, outlet.transform.forward), 0f, "In front of it");
         }
 

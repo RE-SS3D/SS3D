@@ -12,7 +12,7 @@ Four moves carry this doc:
 
 1. **One identity rail, not a database per system.** A crew member's name, job, department, access-level set, and DNA-record reference (`death-cloning-respawn.md` §4) all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
 2. **Physical possession is the gate, same as everywhere else.** An access check reads the ID the character is **wearing in their ID slot or holding in their active hand** (§3) — not a hidden player-level flag, and not a card buried in a pocket or bag. No ID presented, no access, full stop.
-3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." `disposal.md` §4 gates a restricted destination on "matching access" that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
+3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." `disposal.md` §2's secure evidence chute needs an access that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
 4. **Every consumer reads the same access levels, and the places that matter keep a log.** Doors, device firmware tiers, crate and chute locks, the AI's Area authority, the chem dispenser gate — one rule, one set of named levels, used from a dozen places. Devices that guard something worth auditing (secure doors, the ID console) keep a log of who used them (§6) — the "detectable, not prevented" doctrine `ai-cyborgs.md` §4 applies to law violations.
 
 ## 2. The crew record — identity rail
@@ -182,7 +182,7 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Door default/override requirement | `area.md` §5 |
 | Hacking interface permissions panel, three-tier model | `hacking-interface.md` §3–4 |
 | Cargo crate locks | `cargo.md` §5 |
-| Disposal chute/tagged-destination locks | `disposal.md` §2, §4 |
+| Disposal chute locks | `disposal.md` §2 |
 | AI Area authority and revocation | `ai-cyborgs.md` §3–4 |
 | Chem dispenser gate | `chemistry.md` |
 | Console diegetic screen pattern | `hacking-interface.md` §2 |

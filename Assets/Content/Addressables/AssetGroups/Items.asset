@@ -375,6 +375,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2546aab71a436b643b5d9962a60dd733
+    m_Address: DisposalSorting
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 255de64ffc3237d49b37fe96108f8dac
     m_Address: PaperBin
     m_ReadOnly: 0
@@ -412,6 +417,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 27b21cef08daec17cb2dd1b8ee0f44f1
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ChemistryAirlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27c770120b167ee4c841d0d770ddec5e
+    m_Address: Parcel
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -497,6 +507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2e9ff944342c3694287104c9480b98a2
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridGlassPanelGrille.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f5c3782e596b0a4e981f89c89725f33
+    m_Address: DestinationTagger
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -617,6 +632,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3fc5c5f676fa58a4946bf012a51a2ca9
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterDonk.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 403713194040eb9419ea05239620ce60
+    m_Address: ParcelSmall
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -757,6 +777,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 499ae480ae18519dada031cbb34b3dbe
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterSS14.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 499e3d97c8acb584589c54c7a1a838b7
+    m_Address: PackageWrapper
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1165,6 +1190,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70147d01b1ecd0349847a3a12847c63f
+    m_Address: ParcelBulky
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 708471aa7921a34309a36d553f354a84
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MaintenanceAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1330,6 +1360,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 82e6c250e7310ef41889c924e305612a
+    m_Address: DisposalJunction
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 83a34bc74bb9b0921bb46de8f7334a66
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ScienceAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1397,6 +1432,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ae2f499d25bfcd41bf26b735c852ab1
     m_Address: Assets/Content/WorldObjects/Furniture/Flora/PottedPlants/PlantExotic.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8af45c7dbafbafd4c83730ea1240b3b5
+    m_Address: DisposalSortingFlipped
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1820,6 +1860,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b5a802494e110894183f3080369c2fe6
+    m_Address: DisposalJunctionFlipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5be0a52925e2674193d081d2deb68cb
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Chemical/Medications/BrutePatch.prefab
     m_ReadOnly: 0
@@ -2037,6 +2082,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ce6f23e29a322ad458410faef95e6223
     m_Address: Assets/Content/WorldObjects/Items/Weapons/MakeshiftSpear.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cf09ee87f99ad95488e7509a92e25cda
+    m_Address: DisposalYJunction
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2512,6 +2562,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fd0327f34fda074469661b2367954728
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellHigh.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd85709668f21a641b0a80aee6ecb371
+    m_Address: ParcelHuge
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

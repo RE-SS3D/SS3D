@@ -66,10 +66,9 @@ namespace SS3D.Systems.Furniture.Disposal
                 return found is BodyDraggable;
             }
 
-            // Climbing in is for an empty hand, standing, with nobody in tow.
-            return !dragging && interactionEvent.Source is IGameObjectProvider provider
-                && provider.GameObject.GetComponentInParent<Hands>() is Hands hands && hands.SelectedHand.IsEmpty()
-                && actor.TryGetComponent(out HumanoidBodyStateMachine body) && body.Snapshot.State == BodyState.Locomotion;
+            // Climbing in is standing, with nobody in tow; whatever is in hand comes along (/tg/ stuff_mob_in).
+            return !dragging && actor.TryGetComponent(out HumanoidBodyStateMachine body)
+                && body.Snapshot.State == BodyState.Locomotion;
         }
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)

@@ -10,7 +10,6 @@ using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
@@ -23,13 +22,20 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// Server-authoritative disposal network coordinator — owns pipe topology, routes items dropped
-    /// into a chute, and ticks in-transit capsules along their route (design doc §3-§7).
-    /// Mirrors <c>ElectricitySubSystem</c>/<c>AtmosSubSystem</c>'s role for their own networks.
+    /// The server side of the pipes: moves what a flush sends from one pipe to the next, as each piece directs
+    /// (/tg/ <c>holder.dm</c>), lets it out where the run ends, and keeps every peer's hold on the bodies inside.
+    /// There is no network or planned route: the pipes are read as they are when the load gets there.
     /// </summary>
     public sealed class DisposalSubSystem : NetworkSubSystem, IWorldReady
     {
-        private DisposalNetworkRegistry _registry;
+        /// <summary>Pipes a load may pass before it gives up on finding a way out (/tg/ <c>count</c>): a loop.</summary>
+        private const int MaxPipes = 1000;
+
+        /// <summary>How far things are thrown, tiles: out of a broken pipe, and out of a unit (/tg/ <c>pipe.dm</c>, <c>eject.dm</c>).</summary>
+        private const float PipeThrow = 10f;
+
+        private const float UnitThrow = 3f;
+
         private DisposalPipeObserver _observer;
         private TileMap _map;
         private CancellationTokenSource _readinessCts;
@@ -37,7 +43,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A rider knocking about in the pipes is heard at most this often, seconds.</summary>
         private const float ClangEverySeconds = 1f;
 
-        /// <summary>How far to the side of an open end or a unit things are thrown from, m, so they start clear of it.</summary>
+        /// <summary>How far to the side of a unit things are thrown from, m, so they start clear of it.</summary>
         private const float ClearOfEnd = 0.75f;
 
         private readonly List<DisposalCapsule> _activeCapsules = new();
@@ -58,33 +64,6 @@ namespace SS3D.Systems.Furniture.Disposal
         public event Action WhenReady;
 
         public bool IsReady { get; private set; }
-
-        public DisposalNetworkRegistry Registry => _registry;
-
-        /// <summary>
-        /// Queue disposal topology mutations without rebuilding (bulk map import).
-        /// Pair with <see cref="EndDeferredNetworkRebuild"/>.
-        /// </summary>
-        public void BeginDeferredNetworkRebuild()
-        {
-            if (_observer != null)
-                _observer.SuspendRebuilds = true;
-        }
-
-        /// <summary>
-        /// Drop queued per-tile rebuilds and rebuild the whole disposal topology once.
-        /// </summary>
-        public void EndDeferredNetworkRebuild()
-        {
-            if (_observer != null)
-            {
-                _observer.SuspendRebuilds = false;
-                _observer.ClearPendingRebuilds();
-            }
-
-            if (_registry != null && _map != null)
-                _registry.RebuildAll(_map);
-        }
 
         public override void OnStartServer()
         {
@@ -136,20 +115,17 @@ namespace SS3D.Systems.Furniture.Disposal
 
             _map = tileSubSystem.CurrentMap;
 
-            if (_registry == null)
+            if (_observer == null)
             {
-                _registry = new DisposalNetworkRegistry();
-                _observer = new DisposalPipeObserver(_map, _registry, OnSegmentCut);
+                _observer = new DisposalPipeObserver(OnSegmentCut);
                 tileSubSystem.RegisterTileMutationObserver(_observer);
             }
-
-            _registry.RebuildAll(_map);
 
             IsReady = true;
             WhenReady?.Invoke();
             readiness.NotifyDisposalReady();
 
-            Log.Information(this, $"Disposal network started with {_registry.NetworkCount} network(s).");
+            Log.Information(this, "Disposal pipes ready.");
         }
 
         protected override void OnDestroyed()
@@ -168,16 +144,13 @@ namespace SS3D.Systems.Furniture.Disposal
                 tileSubSystem?.UnregisterTileMutationObserver(_observer);
 
             _observer = null;
-            _registry = null;
             base.OnDestroyed();
         }
 
         private void Update()
         {
-            if (!IsServerInitialized || _registry == null)
+            if (!IsServerInitialized || _map == null)
                 return;
-
-            _observer?.FlushPendingRebuilds();
 
             TickCapsules(Time.deltaTime);
             DropGoneRiders();
@@ -216,73 +189,161 @@ namespace SS3D.Systems.Furniture.Disposal
             for (int i = _activeCapsules.Count - 1; i >= 0; i--)
             {
                 DisposalCapsule capsule = _activeCapsules[i];
-                bool arrived = capsule.Advance(distance);
-                Vector3 position = capsule.CurrentPosition;
-                if (capsule.Item != null)
-                    capsule.Item.transform.position = position;
-
-                if (capsule.Rider != null && TryGetId(capsule.Rider, out int id))
+                capsule.Progress += distance;
+                bool left = false;
+                while (!left && capsule.Progress >= 1f)
                 {
-                    StowRegistry.Carry(capsule.Rider, position);
-                    _rides[id] = new DisposalRide { Position = position, InPipe = true };
+                    capsule.Progress -= 1f;
+                    left = Arrive(capsule);
                 }
 
-                if (arrived)
-                {
+                if (left)
                     _activeCapsules.RemoveAt(i);
-                    HandleArrival(capsule);
+                else
+                    Carry(capsule);
+            }
+        }
+
+        private void Carry(DisposalCapsule capsule)
+        {
+            Vector3 position = capsule.CurrentPosition;
+            foreach (Item item in capsule.Items)
+            {
+                if (item != null)
+                    item.transform.position = position;
+            }
+
+            foreach (GameObject rider in capsule.Riders)
+            {
+                if (rider != null && TryGetId(rider, out int id))
+                {
+                    StowRegistry.Carry(rider, position);
+                    _rides[id] = new DisposalRide { Position = position, InPipe = true };
                 }
             }
         }
 
-        private void HandleArrival(DisposalCapsule capsule)
+        /// <summary>The load reaches the next tile. True when it is out of the pipes.</summary>
+        private bool Arrive(DisposalCapsule capsule)
         {
-            if (capsule.Destination is DisposalOutlet outlet && outlet != null)
+            Vector2Int next = DisposalCapsule.Step(capsule.Cell, capsule.Heading);
+            if (!TryGetPipe(next, out DisposalPipeAdjacencyConnector pipe)
+                || !DisposalPipeRouting.Has(pipe.Ends, TileHelper.GetOpposite(capsule.Heading)))
             {
-                // Stays inside the outlet until it throws it out.
-                outlet.OnFlushArrived(capsule.Item, capsule.Rider, capsule.Air);
+                // The pipe was cut or changed since the load set off.
+                Spill(capsule, capsule.Cell, capsule.Heading);
+                return true;
+            }
+
+            capsule.Cell = next;
+            return PassThrough(capsule, pipe);
+        }
+
+        /// <summary>Picks the way on from the piece the load is in. True when there is none and it came out.</summary>
+        private bool PassThrough(DisposalCapsule capsule, DisposalPipeAdjacencyConnector pipe)
+        {
+            if (pipe.VerticalConnection
+                && DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(_map, pipe.PlacedObject, out IDisposalElement machine))
+            {
+                Deliver(capsule, machine);
+                return true;
+            }
+
+            capsule.Passed++;
+            if (capsule.Passed > MaxPipes
+                || !DisposalPipeRouting.TryExit(pipe.Kind, pipe.FacingDirection, pipe.Ends, capsule.Heading,
+                    pipe.TakesAside(capsule.Destination, capsule.Wrapped), UnityEngine.Random.value < 0.5f, out Direction exit))
+            {
+                Spill(capsule, capsule.Cell, capsule.Heading);
+                return true;
+            }
+
+            capsule.Heading = exit;
+            if (Joins(DisposalCapsule.Step(capsule.Cell, exit), exit))
+                return false;
+
+            Spill(capsule, capsule.Cell, exit);
+            return true;
+        }
+
+        private bool Joins(Vector2Int cell, Direction heading) =>
+            TryGetPipe(cell, out DisposalPipeAdjacencyConnector pipe)
+            && DisposalPipeRouting.Has(pipe.Ends, TileHelper.GetOpposite(heading));
+
+        private bool TryGetPipe(Vector2Int cell, out DisposalPipeAdjacencyConnector pipe)
+        {
+            pipe = null;
+            return _map != null
+                && _map.TryGetTileLocation(TileLayer.Disposal, DisposalCapsule.World(cell), out ITileLocation location)
+                && location.TryGetPlacedObject(out PlacedTileObject placed, Direction.North)
+                && placed.TryGetComponent(out pipe);
+        }
+
+        /// <summary>An outlet keeps the load until it throws it; a unit on the line spits it straight back out.</summary>
+        private void Deliver(DisposalCapsule capsule, IDisposalElement machine)
+        {
+            if (machine is DisposalOutlet outlet && outlet != null)
+            {
+                outlet.OnFlushArrived(capsule.Items, capsule.Riders, capsule.Air);
                 return;
             }
 
-            // An open end, a break, or another unit on the line: out it comes.
-            Vector3 way = capsule.EndHeading;
-            if (way == Vector3.zero || EndsAtUnit(capsule))
-                way = DisposalEffects.AnyWay();
-
-            DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, capsule.CurrentPosition);
-            ServerLetOut(capsule.Item, capsule.Rider, capsule.Air, capsule.CurrentPosition + (way * ClearOfEnd), way);
+            DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, machine.GameObject.transform.position);
+            ThrowBack(machine.GameObject.transform.position, capsule.Items, capsule.Riders, capsule.Air);
         }
 
-        private bool EndsAtUnit(DisposalCapsule capsule) =>
-            _map != null && capsule.SegmentPath.Count > 0
-            && DisposalPipeConnectivity.TryGetSegment(_map, capsule.SegmentPath[capsule.SegmentPath.Count - 1].Coord, out PlacedTileObject end)
-            && DisposalPipeConnectionRule.TryGetDisposalElementAbovePipe(_map, end, out IDisposalElement element)
-            && element is DisposalBin;
+        /// <summary>Out of the end of a run, or a break: thrown the way it was going.</summary>
+        private void Spill(DisposalCapsule capsule, Vector2Int cell, Direction heading)
+        {
+            Vector3 way = (DisposalCapsule.World(DisposalCapsule.Step(cell, heading)) - DisposalCapsule.World(cell)).normalized;
+            Vector3 origin = DisposalCapsule.World(cell);
+            DisposalEffects.Play(DisposalAudioTrackIds.OutletHiss, origin);
+            ServerLetOut(capsule.Items, capsule.Riders, capsule.Air, origin, way, PipeThrow);
+        }
 
         /// <summary>
-        /// Server: what left the pipes (or never got in) is thrown out at <paramref name="origin"/> along
-        /// <paramref name="way"/>, and the flush's air with it.
+        /// Server: what left the pipes is thrown <paramref name="tiles"/> from <paramref name="origin"/> along
+        /// <paramref name="way"/>, and the flush's air comes with it.
         /// </summary>
-        public void ServerLetOut(Item item, GameObject rider, DisposalAir air, Vector3 origin, Vector3 way)
+        public void ServerLetOut(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            Vector3 origin, Vector3 way, float tiles)
         {
-            if (item != null)
-                DisposalEffects.Toss(item, origin, way);
-
-            if (rider != null)
+            foreach (Item item in items)
             {
-                EndRide(rider);
-                DisposalEffects.Toss(rider, origin, way);
+                if (item != null)
+                    DisposalEffects.Toss(item, origin, way, tiles);
+            }
+
+            foreach (GameObject rider in riders)
+            {
+                if (rider != null)
+                {
+                    EndRide(rider);
+                    DisposalEffects.Toss(rider, origin, way, tiles);
+                }
             }
 
             DisposalTileAir.Release(origin, air);
         }
 
-        /// <summary>Whether a disposal pipe runs under <paramref name="element"/>.</summary>
-        public bool HasPipeUnder(IDisposalElement element) => TryGetPipeBelow(element, out _);
+        /// <summary>Whether a disposal pipe's trunk is under <paramref name="element"/>.</summary>
+        public bool HasPipeUnder(IDisposalElement element) => TryGetTrunk(element, out _, out _);
+
+        private bool TryGetTrunk(IDisposalElement element, out DisposalPipeAdjacencyConnector trunk, out Vector2Int cell)
+        {
+            trunk = null;
+            cell = default;
+            if (element == null || element.GameObject == null)
+                return false;
+
+            Vector3 at = element.GameObject.transform.position;
+            cell = new Vector2Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
+            return TryGetPipe(cell, out trunk) && trunk.VerticalConnection;
+        }
 
         /// <summary>
-        /// Server: a unit's flush. Each thing goes to where it is tagged for, the main outlet failing that, the pipe's open
-        /// end failing that, and straight back into the room when there is no pipe to go down (design disposal.md §2, §4).
+        /// Server: a unit's flush. Everything leaves together down the pipe (/tg/ one holder for one flush), or comes
+        /// straight back into the room when the unit sits on no trunk.
         /// </summary>
         public void ServerFlush(DisposalUnit unit, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
         {
@@ -300,94 +361,62 @@ namespace SS3D.Systems.Furniture.Disposal
 
             ApplyStows();
 
-            if (_registry == null || _map == null || !TryGetPipeBelow(unit.Bin, out PlacedTileObject entry)
-                || !TryGetNetwork(entry, out DisposalNetworkId networkId, out DisposalNetworkRecord network))
+            if (!TryGetTrunk(unit.Bin, out DisposalPipeAdjacencyConnector trunk, out Vector2Int cell))
             {
-                ThrowBack(unit, items, riders, air);
+                ThrowBack(unit.transform.position, items, riders, air);
                 return;
             }
 
-            DisposalAir carried = air;
-            List<Item> stuckItems = new();
-            List<GameObject> stuckRiders = new();
-
+            // Replicated on the item, so a late joiner sees it in the pipe too.
             foreach (Item item in items)
             {
-                Department tag = item.TryGetComponent(out DisposalTag label) ? label.Destination : Department.None;
-                if (!TryRoute(entry, networkId, network, tag, out IDisposalElement destination, out List<PlacedTileObject> path))
-                {
-                    stuckItems.Add(item);
-                    continue;
-                }
-
-                // Replicated on the item, so a late joiner sees it in the pipe too.
                 item.SetHolder(ItemHolder.Transit);
-                _activeCapsules.Add(new DisposalCapsule(item, null, carried, destination, networkId, path));
-                carried = null;
             }
 
-            foreach (GameObject rider in riders)
+            // A tagged parcel takes the whole load with it, unless a body is in it (/tg/ hasmob).
+            DisposalDestination destination = DisposalDestination.Disposals;
+            bool wrapped = false;
+            foreach (Item item in items)
             {
-                if (!TryRoute(entry, networkId, network, Department.None, out IDisposalElement destination, out List<PlacedTileObject> path))
+                if (item.TryGetComponent(out Parcel parcel))
                 {
-                    stuckRiders.Add(rider);
-                    continue;
+                    wrapped = true;
+                    if (riders.Count == 0 && parcel.Destination != DisposalDestination.None)
+                    {
+                        destination = parcel.Destination;
+                    }
                 }
-
-                _activeCapsules.Add(new DisposalCapsule(null, rider, carried, destination, networkId, path));
-                carried = null;
             }
 
-            // An empty flush still sends its air down the pipe, and the outlet still hears it.
-            if (carried != null && items.Count == 0 && riders.Count == 0
-                && TryRoute(entry, networkId, network, Department.None, out IDisposalElement end, out List<PlacedTileObject> route))
-            {
-                _activeCapsules.Add(new DisposalCapsule(null, null, carried, end, networkId, route));
-                carried = null;
-            }
-
-            ThrowBack(unit, stuckItems, stuckRiders, carried);
+            DisposalCapsule capsule = new(items, riders, air, destination, wrapped, cell, trunk.FacingDirection);
+            if (Joins(DisposalCapsule.Step(cell, capsule.Heading), capsule.Heading))
+                _activeCapsules.Add(capsule);
+            else
+                Spill(capsule, cell, capsule.Heading);
         }
 
-        private void ThrowBack(DisposalUnit unit, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
+        private void ThrowBack(Vector3 centre, IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
         {
-            Vector3 centre = unit.transform.position;
             foreach (Item item in items)
             {
-                Vector3 way = DisposalEffects.AnyWay();
-                ServerLetOut(item, null, null, centre + (way * ClearOfEnd) + (Vector3.up * 0.5f), way);
+                if (item != null)
+                {
+                    Vector3 way = DisposalEffects.AnyWay();
+                    DisposalEffects.Toss(item, centre + (way * ClearOfEnd) + (Vector3.up * 0.5f), way, UnitThrow);
+                }
             }
 
             foreach (GameObject rider in riders)
             {
-                Vector3 way = DisposalEffects.AnyWay();
-                ServerLetOut(null, rider, null, centre + (way * ClearOfEnd), way);
+                if (rider != null)
+                {
+                    Vector3 way = DisposalEffects.AnyWay();
+                    EndRide(rider);
+                    DisposalEffects.Toss(rider, centre + (way * ClearOfEnd), way, UnitThrow);
+                }
             }
 
             DisposalTileAir.Release(centre, air);
-        }
-
-        /// <summary>The way to the outlet for <paramref name="tag"/>, else to the pipe's open end with no destination.</summary>
-        private bool TryRoute(PlacedTileObject entry, DisposalNetworkId networkId, DisposalNetworkRecord network, Department tag,
-            out IDisposalElement destination, out List<PlacedTileObject> path)
-        {
-            if (TryResolveDestination(network, tag, out destination)
-                && DisposalPipeConnectivity.TryFindRoute(_map, entry, destination, out path))
-            {
-                return true;
-            }
-
-            destination = null;
-            return DisposalPipeConnectivity.TryFindOpenEnd(_map, entry, out path);
-        }
-
-        private bool TryGetNetwork(PlacedTileObject entry, out DisposalNetworkId networkId, out DisposalNetworkRecord network)
-        {
-            DisposalSegmentKey key = DisposalSegmentKey.From(entry);
-
-            // Rebuilt each flush: terminals go stale when an outlet is placed after the pipe formed.
-            _registry.RebuildAround(_map, key.Coord);
-            return _registry.TryGetNetworkForSegment(key, out networkId, out network);
         }
 
         private static bool TryGetId(GameObject body, out int id)
@@ -526,74 +555,19 @@ namespace SS3D.Systems.Furniture.Disposal
             }
         }
 
-        private static bool TryResolveDestination(DisposalNetworkRecord network, Department destinationTag, out IDisposalElement destination)
-        {
-            destination = null;
-            IDisposalElement mainOutlet = null;
-
-            foreach (IDisposalElement terminal in network.Terminals)
-            {
-                if (terminal is not DisposalOutlet outlet)
-                    continue;
-
-                if (destinationTag != Department.None && outlet.TargetDepartment == destinationTag)
-                {
-                    destination = outlet;
-                    return true;
-                }
-
-                if (outlet.IsMainOutlet)
-                    mainOutlet = outlet;
-            }
-
-            // No reachable outlet matches the tag (or it was untagged) — fall back to the main outlet (§4).
-            destination = mainOutlet;
-            return destination != null;
-        }
-
-        private bool TryGetPipeBelow(IDisposalElement element, out PlacedTileObject pipe)
-        {
-            pipe = null;
-            if (_map == null || element == null || element.GameObject == null)
-                return false;
-
-            if (!_map.TryGetTileLocation(TileLayer.Disposal, element.GameObject.transform.position, out ITileLocation location))
-                return false;
-
-            if (!location.TryGetPlacedObject(out pipe, Direction.North))
-                return false;
-
-            return DisposalPipeConnectivity.ParticipatesInDisposalNetwork(pipe);
-        }
-
-        /// <summary>
-        /// Pipe-cut sabotage (design doc §7): immediately spills any capsule that hasn't yet passed the
-        /// cut segment, right where the cut happened — never a hidden roll.
-        /// </summary>
-        /// <summary>
-        /// A pipe was cut: what is in that segment spills out there; what is still behind it comes out at the break when it
-        /// gets there (design disposal.md §3).
-        /// </summary>
+        /// <summary>A pipe was taken up: what was in it comes out there (design disposal.md §3).</summary>
         private void OnSegmentCut(PlacedTileObject cutSegment)
         {
-            DisposalSegmentKey key = DisposalSegmentKey.From(cutSegment);
-            Vector3 spillPosition = cutSegment.transform.position;
-
+            Vector3 at = cutSegment.transform.position;
+            Vector2Int cell = new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));
             for (int i = _activeCapsules.Count - 1; i >= 0; i--)
             {
                 DisposalCapsule capsule = _activeCapsules[i];
-                int index = capsule.IndexAhead(key);
-                if (index < 0)
+                if (capsule.Cell != cell)
                     continue;
-
-                if (index > capsule.CurrentSegmentIndex)
-                {
-                    capsule.EndAt(index);
-                    continue;
-                }
 
                 _activeCapsules.RemoveAt(i);
-                ServerLetOut(capsule.Item, capsule.Rider, capsule.Air, spillPosition, DisposalEffects.AnyWay());
+                Spill(capsule, cell, capsule.Heading);
             }
         }
     }
