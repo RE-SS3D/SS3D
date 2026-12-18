@@ -51,6 +51,22 @@ namespace SS3D.Systems.ActionMessages
         public const string HitCreatureNamed = "action.hit_creature_named";
         public const string KickCreature = "action.kick_creature";
         public const string KickCreatureNamed = "action.kick_creature_named";
+        public const string DisposalInsert = "action.disposal_insert";
+        public const string DisposalEmptyBag = "action.disposal_empty_bag";
+        public const string DisposalHandleDown = "action.disposal_handle_down";
+        public const string DisposalHandleUp = "action.disposal_handle_up";
+        public const string DisposalPumpOn = "action.disposal_pump_on";
+        public const string DisposalPumpOff = "action.disposal_pump_off";
+        public const string DisposalEject = "action.disposal_eject";
+        public const string DisposalClimbStart = "action.disposal_climb_start";
+        public const string DisposalClimbed = "action.disposal_climbed";
+        public const string DisposalClimbedOut = "action.disposal_climbed_out";
+        public const string DisposalPutStart = "action.disposal_put_start";
+        public const string DisposalPut = "action.disposal_put";
+        public const string DisposalShoved = "action.disposal_shoved";
+        public const string DisposalWontFit = "action.disposal_wont_fit";
+        public const string DisposalLocked = "action.disposal_locked";
+        public const string DisposalStuck = "action.disposal_stuck";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -96,6 +112,22 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
+            { DisposalInsert, "{0} puts the {2} into the {1}." },
+            { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
+            { DisposalHandleDown, "{0} pulls the {1}'s handle." },
+            { DisposalHandleUp, "{0} lifts the {1}'s handle." },
+            { DisposalPumpOn, "{0} switches the {1}'s pump on." },
+            { DisposalPumpOff, "{0} switches the {1}'s pump off." },
+            { DisposalEject, "{0} ejects what is in the {1}." },
+            { DisposalClimbStart, "{0} starts climbing into the {1}." },
+            { DisposalClimbed, "{0} climbs into the {1}." },
+            { DisposalClimbedOut, "{0} climbs out of the {1}." },
+            { DisposalPutStart, "{0} starts putting {1} into the {2}!" },
+            { DisposalPut, "{0} puts {1} into the {2}!" },
+            { DisposalShoved, "{0} shoves {1} into the {2}!" },
+            { DisposalWontFit, "The {2} won't fit." },
+            { DisposalLocked, "Access denied." },
+            { DisposalStuck, "You can't let go of the {2}." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

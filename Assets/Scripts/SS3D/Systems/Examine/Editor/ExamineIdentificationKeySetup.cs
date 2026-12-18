@@ -189,6 +189,11 @@ namespace SS3D.Systems.Examine.Editor
                 UpsertEntry(englishTable, key, value);
             }
 
+            foreach ((string key, string value) in SS3D.Systems.Furniture.Disposal.DisposalExamineKeys.All)
+            {
+                UpsertEntry(englishTable, key, value);
+            }
+
             // The bigger power cells (PowerCellPrefabSetup.Tiers).
             UpsertEntry(englishTable, "items.parts.power_cells.power_cell_high.name", "High-Capacity Power Cell");
             UpsertEntry(englishTable, "items.parts.power_cells.power_cell_high.desc", "Holds ten times what a standard cell does.");

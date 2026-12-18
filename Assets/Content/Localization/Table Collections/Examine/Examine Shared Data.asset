@@ -4711,6 +4711,98 @@ MonoBehaviour:
     m_Key: examine.canister.near_limit
     m_Metadata:
       m_Items: []
+  - m_Id: 311001115455295488
+    m_Key: items.tools.trash_bag.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001115530792960
+    m_Key: items.tools.trash_bag.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229842354176
+    m_Key: action.disposal_insert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045952
+    m_Key: action.disposal_empty_bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045953
+    m_Key: action.disposal_handle_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045954
+    m_Key: action.disposal_handle_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045955
+    m_Key: action.disposal_pump_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045956
+    m_Key: action.disposal_pump_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045957
+    m_Key: action.disposal_eject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045958
+    m_Key: action.disposal_climb_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045959
+    m_Key: action.disposal_climbed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045960
+    m_Key: action.disposal_climbed_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045961
+    m_Key: action.disposal_put_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045962
+    m_Key: action.disposal_put
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045963
+    m_Key: action.disposal_shoved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045964
+    m_Key: action.disposal_wont_fit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045965
+    m_Key: action.disposal_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045966
+    m_Key: action.disposal_stuck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045967
+    m_Key: examine.disposal.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045968
+    m_Key: examine.disposal.pressurizing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045969
+    m_Key: examine.disposal.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045970
+    m_Key: examine.disposal.loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045971
+    m_Key: examine.disposal.handle
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Key: examine.pipe.straining
     m_Metadata:

@@ -258,4 +258,4 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 - **Perception-altering gases** — need an effect target in health or combat that hasn't been decided.
 - **Exact numeric values** — molar masses, ignition temperatures, pump ratings, pipe pressure ratings (a balancing pass, not a design decision).
 - **Floor/ceiling and multi-level exposure** — no z-level system exists anywhere in this project.
-- **Player transit through pipes** — not this system; disposal moves items (`disposal.md`).
+- **Player transit through pipes** — not this system; disposal moves items and riders (`disposal.md` §8).

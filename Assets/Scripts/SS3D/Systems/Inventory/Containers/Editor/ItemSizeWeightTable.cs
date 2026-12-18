@@ -80,6 +80,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Food/General/Vermin/DeadRatBrown", SizeClass.Tiny, 0.2f),
             // /tg/: both are normal (code/game/objects/items/mop.dm, reagent_containers/cups/_cup.dm).
             new("Functional/Tools/Custodial/Mop", SizeClass.Normal, 1.0f),
+            new("Functional/Tools/Custodial/TrashBag", SizeClass.Normal, 0.5f),
             new("Functional/Storage/Substances/Bucket", SizeClass.Normal, 0.8f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
@@ -228,6 +229,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         {
             new("Functional/Storage/Objects/Medkits/Medkit", 3, 2, SizeClass.Normal, 6f),
             new("Functional/Storage/Objects/SurvivalBox", 3, 2, SizeClass.Small, 5f),
+            new("Functional/Tools/Custodial/TrashBag", 6, 4, SizeClass.Small, 10f),
             new("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", 4, 2, SizeClass.Bulky, 12f),
         };
 

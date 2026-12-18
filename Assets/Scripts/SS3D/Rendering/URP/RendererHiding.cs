@@ -11,7 +11,7 @@ namespace SS3D.Rendering.URP
     /// cover over underfloor objects, a gun's part that is out of the gun for a moment (a pistol's magazine mid-reload), a
     /// severed limb, a gibbed body, a baked hair mesh a style replaces, an item hidden in hand while it is worked into
     /// something, a short effect between showings (a petted pet's heart, a stream of liquid) and a body test automation
-    /// keeps out of its pictures. A renderer renders when no reason holds.
+    /// keeps out of its pictures and one shut inside a disposal unit or riding its pipes. A renderer renders when no reason holds.
     /// <para>
     /// SS3D hides a NetworkObject's renderers only through here, never with <see cref="Renderer.enabled"/>: FishNet owns that
     /// on a host and writes it back when it shows an object again (contributor-scale debt D-16 and D-18).
@@ -33,6 +33,7 @@ namespace SS3D.Rendering.URP
             InUse = 1 << 8,
             EffectIdle = 1 << 9,
             Staged = 1 << 10,
+            Stowed = 1 << 11,
         }
 
         /// <summary>The reasons that mean a body's mesh is gone, not just covered: blood and soot leave it out.</summary>

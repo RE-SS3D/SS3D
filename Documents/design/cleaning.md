@@ -101,7 +101,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 **A trash bag** is a container (`inventory-storage.md` §2) for small loose items. Used on a tile, it scoops every tiny or small item lying there into the bag in one go, as long as there's room; that's what makes clearing a field of shards and empty magazines quick. It doesn't take stains, and nothing too big for it.
 
-**Emptying it** is done at a **disposal chute** (`disposal.md` §2): use the bag on the chute and the contents go down in one action, sent wherever that chute's pipes lead. The bag stays in your hand for the next round of sweeping.
+**Emptying it** is done at a **disposal chute** (`disposal.md` §2): use the bag on the chute and the contents empty into it in one action, to go wherever its pipes lead at the next flush. The bag stays in your hand for the next round of sweeping.
 
 ## 6. Worked examples
 

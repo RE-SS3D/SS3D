@@ -867,7 +867,7 @@ namespace SS3D.Systems.Health
             if (!SubSystems.TryGet(out TileSubSystem tiles)
                 || tiles.CurrentMap == null
                 || !SubSystems.TryGet(out AtmosSubSystem atmos)
-                || atmos.Simulation == null)
+                || atmos.Simulation == null || StowRegistry.IsInPipe(gameObject)) // in a disposal pipe, disposal.md §8
             {
                 return HealthEnvironmentState.SafeDefault;
             }

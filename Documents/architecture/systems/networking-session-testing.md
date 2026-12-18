@@ -74,6 +74,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 - **A clone opens the virtual project read-only:** `NetworkSettings` role/ckey overrides for a
   clone are in-memory only (`CommandLineArgsSubSystem.ApplyMultiplayerPlayModeRole`), never written
   to the shared asset.
+- **A clone joins with an old protocol number:** after a commit the main editor hasn't reloaded since, the clone's `BuildInfoGenerator` rewrites `BuildInfo.json`, can't import it read-only, and reads 0 protocol bumps: the join fails as `Version mismatch … you have … (protocol 76)`. Run **SS3D → Build → Regenerate Build Info** in the main editor before the scenario. Hit 2026-12-16.
 
 - **Round start silently denied:** staged clients need Administrator permissions. Clear stale staged ServerMeta permissions before seeding `Config/permissions.txt`; the persistence envelope otherwise overrides it.
 - **No station / zero atmos cells:** player build directories can lack CWD map data. Stage valid fixtures; content availability and validation requirements still apply to scripted starts.

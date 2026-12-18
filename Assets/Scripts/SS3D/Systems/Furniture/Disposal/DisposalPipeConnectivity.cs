@@ -175,6 +175,81 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
+        /// <summary>
+        /// The way from <paramref name="entrySegment"/> to the nearest open end of its pipe (design disposal.md §2), where a
+        /// flush with no outlet comes out: a segment with one neighbour, or the far end of a loop. Pipes have no direction
+        /// here, so the nearest stands for /tg/'s following the pipe. False when the pipe is only that one tile.
+        /// </summary>
+        public static bool TryFindOpenEnd(TileMap map, PlacedTileObject entrySegment, out List<PlacedTileObject> path)
+        {
+            path = null;
+            if (map == null || !ParticipatesInDisposalNetwork(entrySegment))
+                return false;
+
+            Dictionary<DisposalSegmentKey, PlacedTileObject> parent = new();
+            HashSet<DisposalSegmentKey> visited = new() { DisposalSegmentKey.From(entrySegment) };
+            Queue<PlacedTileObject> queue = new();
+            queue.Enqueue(entrySegment);
+            PlacedTileObject end = null;
+            List<PlacedTileObject> connected = new();
+
+            while (queue.Count > 0)
+            {
+                PlacedTileObject current = queue.Dequeue();
+                Connected(map, current, connected);
+                if (current != entrySegment)
+                {
+                    end = current;
+                    if (connected.Count == 1)
+                        break;
+                }
+
+                foreach (PlacedTileObject neighbour in connected)
+                {
+                    DisposalSegmentKey key = DisposalSegmentKey.From(neighbour);
+                    if (!visited.Add(key))
+                        continue;
+
+                    parent[key] = current;
+                    queue.Enqueue(neighbour);
+                }
+            }
+
+            if (end == null)
+                return false;
+
+            List<PlacedTileObject> reversed = new() { end };
+            DisposalSegmentKey walkKey = DisposalSegmentKey.From(end);
+            while (parent.TryGetValue(walkKey, out PlacedTileObject previous))
+            {
+                reversed.Add(previous);
+                walkKey = DisposalSegmentKey.From(previous);
+            }
+
+            reversed.Reverse();
+            path = reversed;
+            return true;
+        }
+
+        private static void Connected(TileMap map, PlacedTileObject segment, List<PlacedTileObject> connected)
+        {
+            connected.Clear();
+            if (segment.Connector is not IEngineDrivenAdjacency engineDriven || engineDriven.ConnectionRule == null)
+                return;
+
+            AdjacencyMap adjacencyMap = AdjacencyEngine.ComputeAdjacencyMap(segment, engineDriven.ConnectionRule, map);
+            PlacedTileObject[] neighbours = map.GetNeighbourPlacedObjects(segment.Layer, segment.transform.position);
+            foreach (Direction direction in TileHelper.CardinalDirections())
+            {
+                if (!adjacencyMap.HasConnection(direction))
+                    continue;
+
+                PlacedTileObject neighbour = neighbours[(int)direction];
+                if (neighbour != null && IsPipeSegmentConnected(segment, neighbour))
+                    connected.Add(neighbour);
+            }
+        }
+
         public static bool TryGetSegment(TileMap map, TileCoord coord, out PlacedTileObject segment)
         {
             segment = null;

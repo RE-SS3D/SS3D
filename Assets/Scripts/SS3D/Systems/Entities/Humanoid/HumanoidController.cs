@@ -315,6 +315,14 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             EnsureInputReady();
             SubscribeToInput();
+            if (StowRegistry.TryGet(gameObject, out IBodyStow stow))
+            {
+                // Inside a disposal unit or its pipes: no walking, but trying to is how the body gets out, or is heard.
+                stow.OwnerInput(MovementControls.Movement.ReadValue<Vector2>().sqrMagnitude > 0.01f, RunKeyHeld, Time.deltaTime);
+                OnSpeedChanged(0);
+                return false;
+            }
+
             if (_bodyStateMachine != null && _bodyStateMachine.Snapshot.State == BodyState.Seated)
             {
                 // Seated, holding the run key stands up; the move keys spin a fixed seat or roll a rolling one, in the step

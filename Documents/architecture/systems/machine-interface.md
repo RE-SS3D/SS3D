@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/UI/MachineInterface/, Assets/Content/Systems/UI/MachineInterface/
 > Entry points: MachineInterfaceSubSystem, MachineInterfaceHost, MachineInterfaceRegistry, MachineUiAssetCatalog
 > Status: shipped
-> Verified: 7e404aaf1 — 2026-12-16
+> Verified: c060fffdb — 2026-12-16
 
 # Machine interface UI
 
@@ -31,6 +31,7 @@ UI Toolkit panels for station machines, networked via FishNet snapshots. Templat
 - `Assets/Scripts/SS3D/UI/MachineInterface/CanisterInterfaceController.cs` — gas canister and large tank panel, open to anyone as /tg/'s is: tank and room pressure, contents by share, flow status, the valve (`Atmos.Power`) and release pressure (`Atmos.TargetPressure`, steps × `CanisterRelease.ReleaseStepKpa`, clamped to /tg/'s 0.1–25 atm). A burst canister locks both. `CanisterInterface*` snapshot/serializer/mapper/view model, `Bindings/CanisterInterfaceBinder.cs`, `Templates/GasCanisterInterface.uxml` (cloned from the pump's)
 - The APC's cell cover is `ApcCover` in `Systems/Electricity/` ([electricity](electricity.md)), not in this assembly. The panel reads the cell, not a stored value: `ApcBatteryState.Missing` maps to "NO CELL" and the headline "NO POWER CELL" (a cell-less APC's screen is dark, so neither shows)
 - `Assets/Scripts/SS3D/UI/MachineInterface/SupermatterMonitorController.cs` — supermatter monitor console, read-only and open to anyone, on Equipment power: reads the nearest crystal's model and refreshes once per crystal step. `SupermatterMonitor*` snapshot/builder/serializer/mapper/view model, `Bindings/SupermatterMonitorBinder.cs` (rows open on click and stay open client-side; rows are reused, never rebuilt), `Templates/SupermatterMonitorInterface.uxml`. Rules in [supermatter](supermatter.md)
+- `Assets/Scripts/SS3D/UI/MachineInterface/DisposalUnitInterfaceController.cs` — disposal unit window: pressure gauge, contents, Handle and Pump toggles (`MachineInterfaceControlIds.Disposal`) and Eject. Open with no power and no ID gate here (the unit checks its own lock); closes a viewer who walks off, falls or climbs in. `DisposalUnitInterface*` snapshot/serializer/mapper/view model, `Bindings/DisposalUnitBinder.cs`, `Templates/DisposalUnitInterface.uxml`. Rules in [disposal](disposal.md)
 - `Assets/Scripts/SS3D/UI/MachineInterface/MachineAreaLabel.cs` — server-side panel location label: `"{room name} — {device kind}"` from the device's [area](area.md) (wall mounts use the tile in front); APC title `"APC · {ROOM}"`, air alarm `ZONE {ROOM}` line
 
 ## Extension points

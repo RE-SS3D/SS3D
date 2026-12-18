@@ -4856,6 +4856,98 @@ MonoBehaviour:
       limit.
     m_Metadata:
       m_Items: []
+  - m_Id: 311001115455295488
+    m_Localized: Trash Bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001115530792960
+    m_Localized: A black bag for the station's rubbish. Empties into a disposal unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229842354176
+    m_Localized: '{0} puts the {2} into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045952
+    m_Localized: '{0} empties the {2} into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045953
+    m_Localized: '{0} pulls the {1}''s handle.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045954
+    m_Localized: '{0} lifts the {1}''s handle.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045955
+    m_Localized: '{0} switches the {1}''s pump on.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045956
+    m_Localized: '{0} switches the {1}''s pump off.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045957
+    m_Localized: '{0} ejects what is in the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045958
+    m_Localized: '{0} starts climbing into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045959
+    m_Localized: '{0} climbs into the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045960
+    m_Localized: '{0} climbs out of the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045961
+    m_Localized: '{0} starts putting {1} into the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045962
+    m_Localized: '{0} puts {1} into the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045963
+    m_Localized: '{0} shoves {1} into the {2}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045964
+    m_Localized: The {2} won't fit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045965
+    m_Localized: Access denied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045966
+    m_Localized: You can't let go of the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045967
+    m_Localized: It is pressurized.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045968
+    m_Localized: It is pressurizing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045969
+    m_Localized: Its pump is off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045970
+    m_Localized: Something is inside.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311001229922045971
+    m_Localized: Its handle is pulled.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Localized: It <k=danger>creaks</k> under the pressure.
     m_Metadata:

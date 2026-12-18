@@ -1,0 +1,12 @@
+# Client side of mppm:disposal-unit: puts the mop in, ejects it through the window, then climbs in and rides.
+wait_timeout 120
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+disposal_client_inserts
+disposal_client_ejects
+disposal_client_rides
+disconnect

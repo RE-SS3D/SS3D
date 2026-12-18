@@ -310,6 +310,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1f837c6c402972246972ccf2613662b6
+    m_Address: TrashBag
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1fdbf899a87d5e1abae7a8b38741b651
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterDunkChips.prefab
     m_ReadOnly: 0

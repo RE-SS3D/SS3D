@@ -358,6 +358,36 @@ namespace SS3D.UI.MachineInterface
         }
     }
 
+    internal sealed class DisposalUnitOptimisticControlHandler : IMachineOptimisticControlHandler
+    {
+        public Type ViewModelType => typeof(DisposalUnitInterfaceViewModel);
+
+        public void ApplyBool(object model, byte controlId, bool isOn, MachineOptimisticControlCallbacks callbacks)
+        {
+            if (model is not DisposalUnitInterfaceViewModel unit)
+            {
+                return;
+            }
+
+            if (controlId == MachineInterfaceControlIds.Disposal.Handle && !unit.HandleLocked)
+            {
+                unit.HandleDown = isOn;
+            }
+            else if (controlId == MachineInterfaceControlIds.Disposal.Pump && !unit.PumpLocked)
+            {
+                unit.PumpOn = isOn;
+            }
+        }
+
+        public void ApplyNumeric(object model, byte controlId, float delta, MachineOptimisticControlCallbacks callbacks)
+        {
+        }
+
+        public void ApplyAction(object model, byte controlId, int value, MachineOptimisticControlCallbacks callbacks)
+        {
+        }
+    }
+
     internal sealed class CanisterOptimisticControlHandler : IMachineOptimisticControlHandler
     {
         public Type ViewModelType => typeof(CanisterInterfaceViewModel);

@@ -20,6 +20,9 @@ namespace SS3D.Systems.Furniture
     {
         private const float ClaimProximityMeters = 2.5f;
 
+        /// <summary>A flush's things arrive together: one buzz and one hiss stand for them.</summary>
+        private const float SoundEverySeconds = 0.5f;
+
         private static readonly int OpenStateHash = Animator.StringToHash("DisposalOutletOpen");
 
         [SerializeField]
@@ -35,7 +38,7 @@ namespace SS3D.Systems.Furniture
         private float _spitDistance = 0.85f;
 
         [SerializeField]
-        [Tooltip("Delay after arrival before spitting the item, so the door open animation can play first.")]
+        [Tooltip("Delay after arrival before throwing it out, so the buzz sounds and the doors open first.")]
         private float _spitDelaySeconds = 1f;
 
         [SerializeField]
@@ -45,7 +48,9 @@ namespace SS3D.Systems.Furniture
         private NetworkAnimator _networkAnimator;
 
         private readonly List<PendingArrival> _pendingArrivals = new();
-        private readonly List<PendingArrival> _pendingSpits = new();
+        private readonly List<PendingSpit> _pendingSpits = new();
+        private float _buzzedAt = float.NegativeInfinity;
+        private float _hissedAt = float.NegativeInfinity;
 
         public GameObject GameObject => this != null ? gameObject : null;
 
@@ -64,16 +69,28 @@ namespace SS3D.Systems.Furniture
             TickGraceWindow();
         }
 
-        private void TickPendingSpits()
+        // Removed or blown up with a load still waiting: it comes out now. Nothing else holds it, so a rider would stay stowed
+        // for good. A scene being unloaded takes the load with it.
+        private void OnDisable()
         {
-            if (_pendingSpits.Count == 0)
+            if (!InstanceFinder.IsServerStarted || !gameObject.scene.isLoaded)
             {
                 return;
             }
 
+            while (_pendingSpits.Count > 0)
+            {
+                PendingSpit pending = _pendingSpits[^1];
+                _pendingSpits.RemoveAt(_pendingSpits.Count - 1);
+                FinishArrival(pending);
+            }
+        }
+
+        private void TickPendingSpits()
+        {
             for (int i = _pendingSpits.Count - 1; i >= 0; i--)
             {
-                PendingArrival pending = _pendingSpits[i];
+                PendingSpit pending = _pendingSpits[i];
                 pending.RemainingSeconds -= Time.deltaTime;
 
                 if (pending.RemainingSeconds > 0f)
@@ -83,7 +100,7 @@ namespace SS3D.Systems.Furniture
                 }
 
                 _pendingSpits.RemoveAt(i);
-                FinishArrival(pending.Item);
+                FinishArrival(pending);
             }
         }
 
@@ -112,38 +129,56 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>
-        /// Called by the disposal subsystem when a capsule arrives at this outlet.
+        /// Called by the disposal subsystem when a capsule arrives at this outlet: it buzzes, and throws it out a moment
+        /// later (/tg/ <c>outlet.dm</c>). <paramref name="item"/>, <paramref name="rider"/> and <paramref name="air"/> may each
+        /// be null.
         /// </summary>
-        public void OnItemArrived(Item item)
+        public void OnFlushArrived(Item item, GameObject rider, DisposalAir air)
         {
-            if (item == null)
+            if (item != null)
             {
-                return;
+                item.transform.position = transform.position;
             }
 
-            // Stay frozen inside the outlet until spit delay elapses so the doors can open first.
-            item.transform.position = transform.position;
             PlayOpenAnimation();
-            _pendingSpits.Add(new PendingArrival(item, _spitDelaySeconds));
+            PlayOnce(DisposalAudioTrackIds.OutletBuzz, ref _buzzedAt);
+            _pendingSpits.Add(new PendingSpit(item, rider, air, _spitDelaySeconds));
         }
 
-        private void FinishArrival(Item item)
+        /// <summary><see cref="OnFlushArrived"/> for an item alone.</summary>
+        public void OnItemArrived(Item item) => OnFlushArrived(item, null, null);
+
+        private void FinishArrival(in PendingSpit pending)
         {
-            if (item == null)
+            PlayOnce(DisposalAudioTrackIds.OutletHiss, ref _hissedAt);
+
+            if (!SubSystems.TryGet(out DisposalSubSystem disposal))
             {
                 return;
             }
 
-            SpitItemOut(item);
+            Vector3 way = GetFacingDirection();
+            disposal.ServerLetOut(pending.Item, pending.Rider, pending.Air, transform.position + (way * _spitDistance), way);
 
             // Main outlet: schedule space-eject / Cargo sweep after the grace window.
             // Tagged department outlets: item sits for pickup, no timer (§6).
             // Skip the timer when nothing can claim or eject yet — otherwise grace expiry
             // despawned in place and items looked like they vanished after a few seconds.
-            if (IsMainOutlet && CanResolveUnclaimed())
+            if (pending.Item != null && IsMainOutlet && CanResolveUnclaimed())
             {
-                _pendingArrivals.Add(new PendingArrival(item, _graceWindowSeconds));
+                _pendingArrivals.Add(new PendingArrival(pending.Item, _graceWindowSeconds));
             }
+        }
+
+        private void PlayOnce(string clip, ref float playedAt)
+        {
+            if (Time.time < playedAt + SoundEverySeconds)
+            {
+                return;
+            }
+
+            playedAt = Time.time;
+            DisposalEffects.Play(clip, transform.position);
         }
 
         private bool CanResolveUnclaimed()
@@ -181,16 +216,6 @@ namespace SS3D.Systems.Furniture
             {
                 animator.Play(OpenStateHash, 0, 0f);
             }
-        }
-
-        /// <summary>
-        /// Lets the item out of the pipe just in front of the outlet along its facing direction (tile rotation), on the map.
-        /// </summary>
-        private void SpitItemOut(Item item)
-        {
-            Vector3 spitPosition = transform.position + GetFacingDirection() * _spitDistance;
-            Quaternion spitRotation = ItemPlacement.WorldRotation(item, ItemPlacement.YawOf(GetFacingDirection()));
-            ItemLifecycle.ServerReleaseToWorld(item, spitPosition, spitRotation);
         }
 
         private Vector3 GetFacingDirection()
@@ -258,6 +283,22 @@ namespace SS3D.Systems.Furniture
 
             // Off-station: gone from play.
             ItemLifecycle.ServerDelete(item);
+        }
+
+        private struct PendingSpit
+        {
+            public readonly Item Item;
+            public readonly GameObject Rider;
+            public readonly DisposalAir Air;
+            public float RemainingSeconds;
+
+            public PendingSpit(Item item, GameObject rider, DisposalAir air, float remainingSeconds)
+            {
+                Item = item;
+                Rider = rider;
+                Air = air;
+                RemainingSeconds = remainingSeconds;
+            }
         }
 
         private struct PendingArrival

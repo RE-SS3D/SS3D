@@ -39,7 +39,7 @@ namespace SS3D.Systems.Entities.Humanoid
         [Server]
         public bool ServerApplyWind(Vector3 wind)
         {
-            if (!BodyWind.Blows(wind)) return false;
+            if (!BodyWind.Blows(wind) || this.IsStowed()) return false;
             bool rush = _wind.TakeRush(wind, Time.time);
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).
             if (TryGetComponent(out EvaGearController gear) && gear.ServerAnchored()) return rush;
