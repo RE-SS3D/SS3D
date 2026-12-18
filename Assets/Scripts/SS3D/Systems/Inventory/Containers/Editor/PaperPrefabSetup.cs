@@ -489,7 +489,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <paramref name="parent"/> at the given pose (+Z out of the surface, +Y up): a one-slot container that shows
         /// its sheet at a display point, and the mount that turns the display. Rebuilt each run.
         /// </summary>
-        public static PaperMount EnsureMount(Transform parent, string name, Vector3 localPosition, Quaternion localRotation)
+        public static PaperMount EnsureMount(Transform parent, string name, Vector3 localPosition, Quaternion localRotation,
+            bool onParcel = false)
         {
             Transform existing = parent.Find(name);
             if (existing != null)
@@ -526,9 +527,40 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             settings.ApplyModifiedPropertiesWithoutUndo();
 
             PaperMount mount = mountObject.AddComponent<PaperMount>();
-            mount.EditorSet(display);
+            mount.EditorSet(display, onParcel);
             mount.PlaceDisplay();
             return mount;
+        }
+
+        /// <summary>
+        /// A parcel's place for its note (<see cref="PaperMount.OnParcel"/>), as a child of <paramref name="parent"/>,
+        /// added to whatever <paramref name="root"/> already offers.
+        /// </summary>
+        public static void EnsureParcelMount(GameObject root, Transform parent, Vector3 localPosition, Quaternion localRotation)
+        {
+            // One that is there already is only moved, so a rerun rewrites nothing.
+            Transform child = parent.Find("ParcelNote");
+            PaperMount note;
+            if (child != null && child.TryGetComponent(out note))
+            {
+                child.SetLocalPositionAndRotation(localPosition, localRotation);
+                note.PlaceDisplay();
+            }
+            else
+            {
+                note = EnsureMount(parent, "ParcelNote", localPosition, localRotation, onParcel: true);
+            }
+            PaperMounts target = root.TryGetComponent(out PaperMounts existing) ? existing : root.AddComponent<PaperMounts>();
+            SerializedObject data = new(target);
+            SerializedProperty list = data.FindProperty("_mounts");
+            PaperMount[] mounts = target.Mounts.Where(mount => mount != null && !mount.OnParcel).Append(note).ToArray();
+            list.arraySize = mounts.Length;
+            for (int i = 0; i < mounts.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = mounts[i];
+            }
+
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>The placeable doors (every prefab in the Doors folder but the access panel and the unused test and double doors).</summary>
@@ -635,7 +667,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 target = root.AddComponent<PaperMounts>();
             }
 
-            target.EditorSet(mounts, noun, clickTakesOff);
+            // A parcel's note mount is another recipe's (EnsureParcelMount): it stays.
+            PaperMount[] parcel = target.Mounts.Where(mount => mount != null && mount.OnParcel).ToArray();
+            target.EditorSet(mounts.Concat(parcel).ToArray(), noun, clickTakesOff);
             return target;
         }
 

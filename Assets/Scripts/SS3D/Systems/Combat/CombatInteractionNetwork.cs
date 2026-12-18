@@ -702,7 +702,7 @@ namespace SS3D.Systems.Combat
             }
 
             hand = ResolveSwingHand(source);
-            if (hand == null)
+            if (hand == null || Entities.Dragging.CarryHands.IsTaken(hand))
             {
                 return false;
             }

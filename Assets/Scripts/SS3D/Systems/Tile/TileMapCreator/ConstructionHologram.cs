@@ -1,4 +1,5 @@
 ﻿using Coimbra;
+using SS3D.Core;
 using SS3D.Data.Generated;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +21,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public bool ActiveSelf => Hologram.activeSelf;
         public bool SetActive { set => Hologram.SetActive(value); }
         public Vector3 TargetPosition { get => _targetPosition; set => _targetPosition = value; }
-        public float PlacementYOffset { get; private set; }
+        /// <summary>Height above the floor: the object's own offset, plus the table's top for a tabletop machine over one.</summary>
+        public float PlacementYOffset => _placementYOffset
+            + (_tile != null && _tile.tabletop ? FurnitureStacking.HeightAt(SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap, _tile, _targetPosition) : 0f);
+
+        private readonly float _placementYOffset;
+        private readonly TileObjectSo _tile;
 
         /// <summary>
         /// Degrees the ghost is turned off its direction: furniture, machines and items set at an angle by click and hold.
@@ -55,14 +61,17 @@ namespace SS3D.Systems.Tile.TileMapCreator
         /// <param name="targetTargetPosition"> the initial position of the hologram in space.</param>
         /// <param name="dir"> the expected original direction. Note that not all directions are compatible with
         /// all tile objects. If it's not, it will choose another available direction.</param>
-        public ConstructionHologram(GameObject ghostObject, Vector3 targetPosition, Direction dir, float placementYOffset = 0f, ConstructionMode mode = ConstructionMode.Valid)
+        /// <param name="tile">The tile object shown, so a tabletop machine's ghost stands on the table under it.</param>
+        public ConstructionHologram(GameObject ghostObject, Vector3 targetPosition, Direction dir, float placementYOffset = 0f, ConstructionMode mode = ConstructionMode.Valid,
+            TileObjectSo tile = null)
         {
 
             DisableBehaviours(ghostObject);
 
             Hologram = ghostObject;
             _targetPosition = targetPosition;
-            PlacementYOffset = placementYOffset;
+            _placementYOffset = placementYOffset;
+            _tile = tile;
             _direction = dir;
             // Capture the rest pose before CreateHologram overwrites the root with yaw-only (M4 -90° X, etc.).
             _worldRestRotation = ghostObject.TryGetComponent(out SS3D.Systems.Inventory.Items.Item ghostItem)
@@ -142,6 +151,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
             }
         }
 
+        /// <summary>How far above its target the ghost is drawn, so it doesn't fight what is already placed there.</summary>
+        public const float Lift = 0.1f;
+
         // How fast the cursor ghost eases onto its tile: quick enough that a click never lands while it is still sliding.
         private const float FollowRate = 30f;
 
@@ -154,7 +166,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
             float t = 1f - Mathf.Exp(-FollowRate * Time.unscaledDeltaTime);
             Hologram.transform.position = Vector3.Lerp(
                 Hologram.transform.position,
-                _targetPosition + new Vector3(0, PlacementYOffset + 0.1f, 0),
+                _targetPosition + new Vector3(0, PlacementYOffset + Lift, 0),
                 t);
             Hologram.transform.rotation = Quaternion.Slerp(Hologram.transform.rotation, TargetWorldRotation, t);
         }

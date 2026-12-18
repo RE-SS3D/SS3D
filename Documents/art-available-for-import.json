@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T14:02:06.749985+00:00",
+  "generated_at": "2026-12-18T15:35:58.570326+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1912,
+  "count": 1908,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9193,15 +9193,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/FloppyDisk.blend"
     },
     {
-      "name": "HandLabeler.blend",
-      "stem": "handlabeler",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Generic",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Generic/HandLabeler.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Generic/HandLabeler.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Generic/HandLabeler.blend"
-    },
-    {
       "name": "LaserPointer.blend",
       "stem": "laserpointer",
       "extension": "blend",
@@ -9895,24 +9886,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Sponges.blend"
     },
     {
-      "name": "ToiletPaper.blend",
-      "stem": "toiletpaper",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/ToiletPaper.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/ToiletPaper.blend"
-    },
-    {
-      "name": "Trashbag.blend",
-      "stem": "trashbag",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Custodial",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Custodial/Trashbag.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Custodial/Trashbag.blend"
-    },
-    {
       "name": "WetFloorSign.blend",
       "stem": "wetfloorsign",
       "extension": "blend",
@@ -9929,15 +9902,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/AtmosphericAnalyzer.blend"
-    },
-    {
-      "name": "RapidPipingDeviceRPD.blend",
-      "stem": "rapidpipingdevicerpd",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Engineering",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/RapidPipingDeviceRPD.blend"
     },
     {
       "name": "TRayScanner.blend",

@@ -36,9 +36,47 @@
     display: none;
 }
 
+/* ── Grid: the tools on top; browser | view | inspector; the dock under them ── */
+.ih-root {
+    flex-direction: column;
+    padding: 8px 10px;
+}
+
+.ih-top {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+/* The viewer's modes: always top left, over the browser. */
+.ih-modes {
+    padding: 4px 8px;
+    margin-right: 8px;
+}
+
+.ih-middle {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 6px 0;
+    min-height: 0;
+}
+
+.ih-view {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 40px;
+}
+
+.ih-dock {
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 /* ── Plates ──────────────────────────────────────────────────────────────── */
 .ih-plate {
-    position: absolute;
     background-color: var(--ui-editor-panel);
     border-width: var(--ui-hairline);
     border-color: var(--ui-panel-edge);
@@ -47,34 +85,27 @@
 }
 
 .ih-bar {
-    left: 50%;
-    top: 8px;
-    translate: -50% 0;
     flex-direction: row;
     align-items: flex-end;
     padding: 4px 8px;
+    max-width: 100%;
 }
 
 .ih-browser {
-    left: 10px;
-    top: 56px;
-    bottom: 34px;
     width: 280px;
+    flex-shrink: 0;
 }
 
 .ih-editor {
-    right: 10px;
-    top: 56px;
-    bottom: 34px;
     width: 330px;
+    flex-shrink: 0;
 }
 
 .ih-hint {
-    left: 50%;
-    bottom: 8px;
-    translate: -50% 0;
+    margin-top: 4px;
     padding: 3px 12px;
     border-radius: var(--ui-cell-radius);
+    max-width: 100%;
 }
 
 .ih-hint__text {
@@ -82,6 +113,8 @@
     font-size: 10px;
     color: var(--ui-text-dim);
     white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
 }
 
 .ih-spacer {
@@ -126,6 +159,7 @@
     margin: 4px 0 0 0;
     padding: 0;
     white-space: normal;
+    flex-shrink: 0;
 }
 
 .ih-note {
@@ -237,16 +271,16 @@
     border-color: var(--ih-tint);
 }
 
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
+/* ── Buttons: a 1 px edge, the panels' 2 px is too heavy at this size ──────── */
 .ih-btn {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11px;
+    font-size: 10px;
     color: var(--ui-text);
     -unity-text-align: middle-center;
-    padding: 3px 8px;
+    padding: 1px 6px;
     margin: 0;
     background-color: var(--ui-editor-button);
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: var(--ui-editor-cell-edge);
     border-radius: var(--ui-cell-radius);
     white-space: nowrap;
@@ -265,13 +299,13 @@
 
 .ih-btn--small {
     font-size: 10px;
-    padding: 2px 6px;
+    padding: 0 5px;
 }
 
 .ih-btn--bar {
     align-self: flex-end;
-    margin-left: 6px;
-    padding: 4px 10px;
+    margin-left: 5px;
+    padding: 2px 8px;
 }
 
 .ih-btn--wide {
@@ -360,6 +394,7 @@
     flex-direction: row;
     align-items: center;
     margin-bottom: 4px;
+    flex-shrink: 0;
 }
 
 .ih-search {
@@ -415,7 +450,7 @@
     height: 15px;
     padding: 0 5px 0 4px;
     margin: 0 3px 3px 0;
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     background-color: rgba(255, 255, 255, 0.04);
@@ -595,7 +630,7 @@
     font-size: 8px;
     padding: 1px 6px;
     margin: 0 3px 2px 0;
-    border-width: var(--ui-hairline);
+    border-width: 1px;
     border-color: rgba(255, 255, 255, 0.2);
     border-radius: 9px;
     color: var(--ui-text-dim);
@@ -799,6 +834,18 @@
     color: rgb(86, 178, 255);
 }
 
+/* A number's letter or caption drags sideways to scrub it (ViewerScrub): lit under the pointer and while scrubbing */
+.ih-scrub:hover,
+.ih-scrub.is-scrubbing {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+}
+
+.ih-act-setting__label.ih-scrub:hover,
+.ih-act-setting__label.is-scrubbing {
+    color: var(--ui-text);
+}
+
 /* ── Editor: hand pose ───────────────────────────────────────────────────── */
 .ih-pose-title {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
@@ -946,10 +993,8 @@
 
 /* ── Situation bar: intent, mode, a gun's hands, where it aims ────────────── */
 .ih-scene {
-    left: 50%;
-    bottom: 40px;
-    translate: -50% 0;
     padding: 4px 8px 3px 8px;
+    max-width: 100%;
 }
 
 .ih-scene__row {
@@ -1383,4 +1428,796 @@
 
 .ih-clip__text.is-warn {
     color: var(--ui-warn);
+}
+
+/* ── Actions mode: the hue, the inspector's settings ─────────────────────── */
+.ih-hue-actions {
+    --ih-hue: rgb(240, 120, 90);
+    --ih-hue-soft: rgba(240, 120, 90, 0.26);
+    --ih-hue-faint: rgba(240, 120, 90, 0.1);
+    --ih-hue-edge: rgba(240, 120, 90, 0.55);
+    --ih-tint: rgb(240, 120, 90);
+}
+
+.ih-act-facts {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0 0 0 1px;
+    padding: 0;
+    white-space: normal;
+}
+
+.ih-act-setting {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin: 0 0 2px 0;
+}
+
+.ih-act-setting__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    width: 150px;
+    margin: 0;
+    padding: 0;
+}
+
+.ih-act-num > .unity-base-field__label {
+    width: 0;
+    margin: 0;
+}
+
+/* ── Timeline: docked under the view in the Actions mode ─────────────────── */
+/* The timeline: the window's whole width, flush to its bottom, no edge (the root's padding undone) */
+.ih-timeline {
+    align-self: stretch;
+    margin: 4px -10px -8px -10px;
+    padding: 4px 10px 6px 10px;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.ih-tl__head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
+
+.ih-tl__name {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 13px;
+    color: var(--ui-text);
+    align-self: center;
+    margin: 0 4px 0 0;
+    padding: 0;
+    min-width: 70px;
+}
+
+.ih-tl__play {
+    min-width: 54px;
+    -unity-text-align: middle-center;
+}
+
+.ih-tl__group {
+    margin-left: 10px;
+}
+
+/* The picked stretch's new time: one row of choices under its caption */
+.ih-tl__stretch-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ih-tl__stretch-row > .ih-btn--bar {
+    margin-right: 3px;
+}
+
+.ih-tl__stretch-row > .ih-num {
+    flex-grow: 0;
+    flex-basis: 54px;
+    min-width: 54px;
+    height: 20px;
+    margin: 0 3px 0 0;
+}
+
+.ih-tl__time {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 11px;
+    color: var(--ui-text-dim);
+    align-self: center;
+    margin: 0;
+    padding: 0;
+}
+
+.ih-tl__body {
+    flex-direction: row;
+}
+
+.ih-tl__labels {
+    width: 54px;
+    flex-shrink: 0;
+}
+
+.ih-tl__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    height: 18px;
+    margin: 0 0 2px 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.ih-tl__label--ruler {
+    height: 16px;
+}
+
+.ih-tl__lanes {
+    flex-grow: 1;
+    flex-basis: 0;
+    position: relative;
+    margin: 0 6px;
+}
+
+.ih-tl__row {
+    height: 18px;
+    margin: 0 0 2px 0;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.ih-tl__row--ruler {
+    height: 16px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.ih-tl__tick {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    height: 4px;
+    background-color: var(--ui-text-faint);
+}
+
+.ih-tl__tick.is-major {
+    height: 7px;
+    background-color: var(--ui-text-dim);
+}
+
+.ih-tl__ruler-label {
+    position: absolute;
+    top: -1px;
+    font-size: 9px;
+    color: var(--ui-text-faint);
+    margin: 0 0 0 2px;
+    padding: 0;
+}
+
+/* After the base rule, so its margin wins. */
+.ih-tl__ruler-label--end {
+    margin: 0 2px 0 0;
+}
+
+.ih-tl__mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+}
+
+.ih-tl__mark-label {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.ih-tl__key {
+    position: absolute;
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    rotate: 45deg;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-tl__span {
+    position: absolute;
+    top: 6px;
+    height: 6px;
+    border-radius: 3px;
+}
+
+.ih-tl__span--in {
+    background-color: rgba(92, 214, 122, 0.55);
+}
+
+.ih-tl__span--out {
+    background-color: rgba(90, 200, 220, 0.55);
+}
+
+.ih-tl__playhead {
+    position: absolute;
+    top: 0;
+    bottom: 2px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--ui-text);
+}
+
+.ih-tl__playhead.is-held {
+    background-color: var(--ui-warn);
+}
+
+/* ── Actions mode colours: each action, the stance, the timing parts and the target their own hue ─ */
+.ih-hue-punch {
+    --ih-hue: rgb(240, 110, 80);
+    --ih-hue-soft: rgba(240, 110, 80, 0.26);
+    --ih-hue-faint: rgba(240, 110, 80, 0.1);
+    --ih-hue-edge: rgba(240, 110, 80, 0.55);
+    --ih-tint: rgb(240, 110, 80);
+}
+
+.ih-hue-shove {
+    --ih-hue: rgb(255, 196, 80);
+    --ih-hue-soft: rgba(255, 196, 80, 0.26);
+    --ih-hue-faint: rgba(255, 196, 80, 0.1);
+    --ih-hue-edge: rgba(255, 196, 80, 0.55);
+    --ih-tint: rgb(255, 196, 80);
+}
+
+.ih-hue-pickup {
+    --ih-hue: rgb(110, 220, 170);
+    --ih-hue-soft: rgba(110, 220, 170, 0.26);
+    --ih-hue-faint: rgba(110, 220, 170, 0.1);
+    --ih-hue-edge: rgba(110, 220, 170, 0.55);
+    --ih-tint: rgb(110, 220, 170);
+}
+
+.ih-hue-stance {
+    --ih-hue: rgb(186, 140, 255);
+    --ih-hue-soft: rgba(186, 140, 255, 0.26);
+    --ih-hue-faint: rgba(186, 140, 255, 0.1);
+    --ih-hue-edge: rgba(186, 140, 255, 0.55);
+    --ih-tint: rgb(186, 140, 255);
+}
+
+.ih-hue-guard {
+    --ih-hue: rgb(150, 150, 150);
+    --ih-hue-soft: rgba(150, 150, 150, 0.26);
+    --ih-hue-faint: rgba(150, 150, 150, 0.1);
+    --ih-hue-edge: rgba(150, 150, 150, 0.55);
+    --ih-tint: rgb(150, 150, 150);
+}
+
+.ih-hue-timing {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+    --ih-tint: rgb(255, 188, 64);
+}
+
+.ih-hue-keys {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+    --ih-tint: rgb(255, 188, 64);
+}
+
+.ih-hue-strike {
+    --ih-hue: rgb(242, 88, 74);
+    --ih-hue-soft: rgba(242, 88, 74, 0.26);
+    --ih-hue-faint: rgba(242, 88, 74, 0.1);
+    --ih-hue-edge: rgba(242, 88, 74, 0.55);
+    --ih-tint: rgb(242, 88, 74);
+}
+
+.ih-hue-contact {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+    --ih-tint: rgb(92, 214, 122);
+}
+
+.ih-hue-release {
+    --ih-hue: rgb(90, 160, 240);
+    --ih-hue-soft: rgba(90, 160, 240, 0.26);
+    --ih-hue-faint: rgba(90, 160, 240, 0.1);
+    --ih-hue-edge: rgba(90, 160, 240, 0.55);
+    --ih-tint: rgb(90, 160, 240);
+}
+
+.ih-hue-blendin {
+    --ih-hue: rgb(92, 214, 122);
+    --ih-hue-soft: rgba(92, 214, 122, 0.26);
+    --ih-hue-faint: rgba(92, 214, 122, 0.1);
+    --ih-hue-edge: rgba(92, 214, 122, 0.55);
+    --ih-tint: rgb(92, 214, 122);
+}
+
+.ih-hue-blendout {
+    --ih-hue: rgb(90, 200, 220);
+    --ih-hue-soft: rgba(90, 200, 220, 0.26);
+    --ih-hue-faint: rgba(90, 200, 220, 0.1);
+    --ih-hue-edge: rgba(90, 200, 220, 0.55);
+    --ih-tint: rgb(90, 200, 220);
+}
+
+.ih-hue-target {
+    --ih-hue: rgb(90, 200, 220);
+    --ih-hue-soft: rgba(90, 200, 220, 0.26);
+    --ih-hue-faint: rgba(90, 200, 220, 0.1);
+    --ih-hue-edge: rgba(90, 200, 220, 0.55);
+    --ih-tint: rgb(90, 200, 220);
+}
+
+.ih-hue-curve {
+    --ih-hue: rgb(115, 230, 204);
+    --ih-hue-soft: rgba(115, 230, 204, 0.26);
+    --ih-hue-faint: rgba(115, 230, 204, 0.1);
+    --ih-hue-edge: rgba(115, 230, 204, 0.55);
+    --ih-tint: rgb(115, 230, 204);
+}
+
+.ih-hue-speed {
+    --ih-hue: rgb(150, 175, 255);
+    --ih-hue-soft: rgba(150, 175, 255, 0.26);
+    --ih-hue-faint: rgba(150, 175, 255, 0.1);
+    --ih-hue-edge: rgba(150, 175, 255, 0.55);
+    --ih-tint: rgb(150, 175, 255);
+}
+
+.ih-hue-step {
+    --ih-hue: rgb(210, 210, 205);
+    --ih-hue-soft: rgba(210, 210, 205, 0.26);
+    --ih-hue-faint: rgba(210, 210, 205, 0.1);
+    --ih-hue-edge: rgba(210, 210, 205, 0.55);
+    --ih-tint: rgb(210, 210, 205);
+}
+
+.ih-hue-loop {
+    --ih-hue: rgb(186, 140, 255);
+    --ih-hue-soft: rgba(186, 140, 255, 0.26);
+    --ih-hue-faint: rgba(186, 140, 255, 0.1);
+    --ih-hue-edge: rgba(186, 140, 255, 0.55);
+    --ih-tint: rgb(186, 140, 255);
+}
+
+.ih-cap.ih-hued,
+.ih-tl__label.ih-hued,
+.ih-act-line.ih-hued {
+    color: var(--ih-hue);
+}
+
+.ih-tag.ih-hued {
+    color: var(--ih-hue);
+    border-color: var(--ih-hue-edge);
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-act-line {
+    font-size: 10px;
+    margin: 0 0 1px 1px;
+    padding: 0;
+}
+
+.ih-row.ih-hued.is-selected,
+.ih-row.ih-hued.is-selected:hover {
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-tl__row.ih-hued {
+    background-color: var(--ih-hue-faint);
+}
+
+.ih-tl__mark {
+    background-color: var(--ih-hue);
+}
+
+.ih-tl__mark .ih-tl__mark-label {
+    color: var(--ih-hue);
+}
+
+.ih-tl__key {
+    background-color: var(--ih-hue);
+}
+
+.ih-tl__span--in {
+    background-color: rgba(92, 214, 122, 0.6);
+}
+
+.ih-tl__span--out {
+    background-color: rgba(90, 200, 220, 0.6);
+}
+
+.ih-tl__head .ih-tl__name {
+    color: var(--ih-tint);
+}
+
+/* The take's keys are shown only; a clip's are picked (white) and dragged, the picked track's key under the playhead ringed */
+.ih-tl__key--take {
+    opacity: 0.45;
+}
+
+.ih-tl__key.is-selected {
+    background-color: rgb(255, 255, 255);
+    width: 11px;
+    height: 11px;
+    top: 3px;
+    margin-left: -5px;
+}
+
+.ih-tl__key.is-current {
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
+/* A box being dragged over the key rows, and a move's readout above them */
+.ih-tl__box {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(115, 230, 255, 0.9);
+    background-color: rgba(115, 230, 255, 0.12);
+}
+
+.ih-tl__sel-readout,
+.ih-tl__timing-readout {
+    position: absolute;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: rgb(225, 250, 255);
+    background-color: rgba(8, 12, 18, 0.92);
+    border-radius: 2px;
+    margin: 0;
+    padding: 0 3px;
+    white-space: nowrap;
+}
+
+.ih-tl__timing-readout {
+    top: 2px;
+    right: 4px;
+}
+
+/* The CURVES lane: every track's motion over the clip, each in its colour */
+.ih-tl__row--timing,
+.ih-tl__label--timing {
+    height: 112px;
+}
+
+.ih-tl__label--timing {
+    -unity-text-align: upper-left;
+    padding-top: 3px;
+}
+
+.ih-tl__curve-legend {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0 3px;
+    background-color: rgba(8, 12, 18, 0.75);
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.ih-tl__menu {
+    position: absolute;
+    width: 96px;
+    padding: 3px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+    background-color: rgba(12, 16, 22, 0.97);
+}
+
+.ih-tl__menu > .ih-cap {
+    margin: 0 0 2px 2px;
+}
+
+.ih-tl__menu-item {
+    margin: 0 0 1px 0;
+    padding: 2px 6px;
+    font-size: 9px;
+    -unity-text-align: middle-left;
+}
+
+.ih-tl__menu-item.is-on {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--ui-text-dim);
+}
+
+.ih-hue-pick {
+    --ih-hue: rgb(115, 230, 255);
+    --ih-hue-soft: rgba(115, 230, 255, 0.26);
+    --ih-hue-faint: rgba(115, 230, 255, 0.1);
+    --ih-hue-edge: rgba(115, 230, 255, 0.55);
+    --ih-tint: rgb(115, 230, 255);
+}
+
+/* A track's row under KEYS: thinner, its keys smaller, the picked track's row lit */
+.ih-tl__row--track,
+.ih-tl__label--track {
+    height: 12px;
+    margin: 0 0 1px 0;
+}
+
+.ih-tl__label--track {
+    font-size: 8px;
+    padding-left: 6px;
+}
+
+.ih-tl__row--track.is-picked {
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-tl__label--track.is-picked {
+    border-left-width: 2px;
+    border-color: var(--ih-hue);
+    padding-left: 4px;
+}
+
+.ih-tl__key--track {
+    top: 3px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+}
+
+.ih-tl__key--track.is-selected {
+    top: 2px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+}
+
+.ih-hue-trk-path {
+    --ih-hue: rgb(255, 188, 64);
+    --ih-hue-soft: rgba(255, 188, 64, 0.26);
+    --ih-hue-faint: rgba(255, 188, 64, 0.1);
+    --ih-hue-edge: rgba(255, 188, 64, 0.55);
+}
+
+.ih-hue-trk-elbow {
+    --ih-hue: rgb(72, 210, 232);
+    --ih-hue-soft: rgba(72, 210, 232, 0.26);
+    --ih-hue-faint: rgba(72, 210, 232, 0.1);
+    --ih-hue-edge: rgba(72, 210, 232, 0.55);
+}
+
+.ih-hue-trk-hand {
+    --ih-hue: rgb(190, 130, 255);
+    --ih-hue-soft: rgba(190, 130, 255, 0.26);
+    --ih-hue-faint: rgba(190, 130, 255, 0.1);
+    --ih-hue-edge: rgba(190, 130, 255, 0.55);
+}
+
+.ih-hue-trk-fingers {
+    --ih-hue: rgb(255, 120, 190);
+    --ih-hue-soft: rgba(255, 120, 190, 0.26);
+    --ih-hue-faint: rgba(255, 120, 190, 0.1);
+    --ih-hue-edge: rgba(255, 120, 190, 0.55);
+}
+
+.ih-hue-trk-shoulder {
+    --ih-hue: rgb(120, 220, 140);
+    --ih-hue-soft: rgba(120, 220, 140, 0.26);
+    --ih-hue-faint: rgba(120, 220, 140, 0.1);
+    --ih-hue-edge: rgba(120, 220, 140, 0.55);
+}
+
+.ih-hue-trk-torso {
+    --ih-hue: rgb(255, 140, 90);
+    --ih-hue-soft: rgba(255, 140, 90, 0.26);
+    --ih-hue-faint: rgba(255, 140, 90, 0.1);
+    --ih-hue-edge: rgba(255, 140, 90, 0.55);
+}
+
+.ih-hue-trk-head {
+    --ih-hue: rgb(110, 160, 255);
+    --ih-hue-soft: rgba(110, 160, 255, 0.26);
+    --ih-hue-faint: rgba(110, 160, 255, 0.1);
+    --ih-hue-edge: rgba(110, 160, 255, 0.55);
+}
+
+/* A clip's marks drag: a wider grip */
+.ih-tl__mark.is-draggable {
+    width: 4px;
+    margin-left: -2px;
+}
+
+/* The timeline's SPEED row: the clip's speed curve, 1x across the middle, its points dragged in time and speed */
+.ih-tl__row--curve,
+.ih-tl__label--curve {
+    height: 42px;
+}
+
+.ih-tl__row--curve.is-off {
+    opacity: 0.4;
+}
+
+/* The clip editor's hand open-ness slider: FIST [track] OPEN 60%. */
+.ih-open {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin: 3px 0 4px 0;
+}
+
+.ih-open.is-off {
+    opacity: 0.35;
+}
+
+.ih-open__end {
+    font-size: 10px;
+    color: var(--ih-hue);
+    width: 32px;
+    -unity-text-align: middle-center;
+}
+
+.ih-open__track {
+    flex-grow: 1;
+    height: 8px;
+    margin: 0 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ih-open__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    background-color: var(--ih-hue-soft);
+}
+
+.ih-open__knob {
+    position: absolute;
+    top: -4px;
+    width: 10px;
+    height: 16px;
+    margin-left: -5px;
+    border-radius: 3px;
+    background-color: var(--ih-hue);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-open__value {
+    width: 34px;
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-right;
+}
+
+.ih-tl__speed-pt {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 4px;
+    background-color: rgb(115, 230, 204);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.ih-tl__speed-pt.is-selected {
+    background-color: rgb(255, 255, 255);
+}
+
+.ih-tl__curve-readout {
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 9px;
+    color: rgb(115, 230, 204);
+    margin: 0;
+    padding: 0;
+}
+
+/* The Actions mode's top bar: the key buttons in one row under their caption */
+.ih-bar__row {
+    flex-direction: row;
+}
+
+.ih-bar__row > .ih-btn--bar {
+    margin-right: 3px;
+}
+
+.ih-group-col.is-off {
+    opacity: 0.45;
+}
+
+/* The clip's part picker: a grid of the group's name, its parts sharing the row, and a finger's BEND buttons */
+.ih-parts--clip .ih-part-row {
+    height: 20px;
+    margin-bottom: 3px;
+}
+
+.ih-parts--clip .ih-part-cells {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.ih-parts--clip .ih-part-tail {
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 50px;
+    margin: 0 0 0 6px;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.ih-parts--clip .ih-part {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 18px;
+    margin: 0 2px 0 0;
+    padding: 0;
+    font-size: 10px;
+    -unity-text-align: middle-center;
+}
+
+.ih-parts--clip .ih-part-tail .ih-part:last-child,
+.ih-parts--clip .ih-part-cells .ih-part:last-child {
+    margin-right: 0;
+}
+
+.ih-parts--clip .ih-part-tail.is-off {
+    opacity: 0.3;
+}
+
+.ih-part-what {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    color: var(--ih-hue);
+}
+
+/* The Actions inspector: the key line under the tags, CONVERT while the take plays, the key's tools off with no key */
+.ih-act-state {
+    margin: 2px 0 4px 0;
+}
+
+.ih-act-convert {
+    margin: 0 0 6px 0;
+}
+
+.ih-key-tools.is-off {
+    opacity: 0.35;
+}
+
+/* The Actions list: as tall as its rows, scrolling when the column runs short, so what is under it keeps its place. */
+.ih-act-list {
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-height: 44px;
+}
+
+/* The Actions mode's item picker (the pickup): it takes what the browser has left, and never less than a few rows. */
+.ih-act-items {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 120px;
 }

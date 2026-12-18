@@ -196,7 +196,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// The empty hand's own verb, on whatever is clicked: while the body drags something, Place it on the clicked tile
-        /// (<see cref="DragPlaceInteraction"/>). A held item is the source instead, with its own Drop.
+        /// (<see cref="DragPlaceInteraction"/>), or puts down the machine it carries (<see cref="CarryHands"/>). A held item is the source instead, with its own Drop.
         /// </summary>
         public override void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> entries, InteractionEvent context)
         {
@@ -204,6 +204,11 @@ namespace SS3D.Systems.Inventory.Containers
             if (DragPlaceInteraction.IsOfferedBy(this))
             {
                 entries.Add(InteractionEntry.SourceOnly(_placeDragged ??= new DragPlaceInteraction()));
+            }
+
+            if (CarryHands.TryGet(this, out ICarriedLoad load))
+            {
+                entries.Add(InteractionEntry.SourceOnly(load.PutDown));
             }
         }
 
@@ -216,7 +221,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return false;
             }
 
-            if (!CanUseHand)
+            if (!CanUseHand || !CarryHands.Allows(this, interaction))
             {
                 return false;
             }
@@ -250,6 +255,12 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             if (target.Container == null || !target.Container.CanContainItem(item))
+            {
+                return;
+            }
+
+            // A stack joins the one the other hand already carries rather than fill this one too.
+            if ((item.Container == null || item.Container.CanRemoveItem(item)) && hands != null && hands.ServerGather(item))
             {
                 return;
             }
@@ -397,12 +408,18 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// Place item on the floor, or on any other surface, place it out of its container.
         /// </summary>
+        /// <param name="position">Where it goes.</param>
+        /// <param name="rotation">How it lies there.</param>
+        /// <param name="thrower">The body throwing it, kept as <see cref="Item.ThrownBy"/>; null when it is only put down.</param>
         [Server]
-        public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation)
+        public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation, NetworkObject thrower = null)
         {
             if (IsEmpty())
                 return;
-            
+
+            if (thrower != null)
+                ItemInHand.ThrownBy = thrower;
+
             ItemInHand.GiveOwnership(null);
             ItemLifecycle.ServerReleaseToWorld(ItemInHand, position, rotation, onSurface: true);
         }

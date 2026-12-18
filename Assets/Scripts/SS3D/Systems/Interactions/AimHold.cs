@@ -109,9 +109,21 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         public static bool MayAim(Hands hands, CombatInteractionNetwork combat)
         {
-            return TwoHandedWeaponRules.TryGetWieldedRangedWeapon(hands, out Hand hand, out _)
-                && hand.CanUseHand
-                && (combat == null || !combat.ThrowModeActive);
+            if (combat != null && combat.ThrowModeActive)
+            {
+                return false;
+            }
+
+            return (TwoHandedWeaponRules.TryGetWieldedRangedWeapon(hands, out Hand hand, out _) && hand.CanUseHand)
+                || TryGetTool(hands, out _);
+        }
+
+        /// <summary>The selected hand's item, when it is aimed without being a gun.</summary>
+        public static bool TryGetTool(Hands hands, out IAimedTool tool)
+        {
+            tool = null;
+            Hand hand = hands != null ? hands.SelectedHand : null;
+            return hand != null && hand.CanUseHand && hand.ItemInHand != null && hand.ItemInHand.TryGetComponent(out tool);
         }
     }
 }

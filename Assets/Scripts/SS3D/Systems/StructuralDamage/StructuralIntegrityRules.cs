@@ -32,6 +32,8 @@ namespace SS3D.Systems.StructuralDamage
         public const float DefaultFurnitureMaxIntegrity = 16f;
         public const float DefaultFloorMaxIntegrity = 60f;
         public const float DefaultPlenumMaxIntegrity = 200f;
+        /// <summary>Twice the furniture's, as /tg/'s disposal pipe (200) is to its table (100).</summary>
+        public const float DefaultDisposalPipeMaxIntegrity = 32f;
 
         /// <summary>Remaining fraction at or below which the tile becomes Damaged.</summary>
         public const float DamagedFraction = 0.7f;
@@ -67,10 +69,10 @@ namespace SS3D.Systems.StructuralDamage
 
         public static bool IsSupportedTable(TileObjectSo so) => IsSteelTable(so) || IsWoodTable(so) || IsGlassTable(so);
 
-        /// <summary>Opted-in FurnitureBase objects other than supported tables: lockers, machines, chairs, plants.</summary>
+        /// <summary>Opted-in furniture other than supported tables: lockers, machines (on a table too), chairs, plants.</summary>
         public static bool IsDamageableFurniture(TileObjectSo so)
         {
-            return so != null && so.layer == TileLayer.FurnitureBase && so.structuralDamageEnabled
+            return so != null && FurnitureStacking.IsFurnitureLayer(so.layer) && so.structuralDamageEnabled
                 && !IsSupportedTable(so);
         }
 
@@ -84,6 +86,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             return so != null && !so.indestructible && (IsSupportedTable(so) || IsDamageableFurniture(so)
                 || so.layer == TileLayer.Firelock
+                || so.layer == TileLayer.Disposal
                 || (so.layer == TileLayer.Turf
                     && (so.genericType == TileObjectGenericType.Wall || so.genericType == TileObjectGenericType.Door)));
         }
@@ -101,6 +104,9 @@ namespace SS3D.Systems.StructuralDamage
             else if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
                 && furniture is PlacedTileObject table && IsStructural(table))
                 placed = table;
+            else if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
+                && top is PlacedTileObject machine && IsStructural(machine))
+                placed = machine;
 
             return placed != null;
         }
@@ -118,6 +124,8 @@ namespace SS3D.Systems.StructuralDamage
 
             if (tileObjectSo.layer == TileLayer.Plenum)
                 return DefaultPlenumMaxIntegrity;
+            if (tileObjectSo.layer == TileLayer.Disposal)
+                return DefaultDisposalPipeMaxIntegrity;
             if (tileObjectSo.layer == TileLayer.Turf && tileObjectSo.genericType == TileObjectGenericType.Floor)
                 return DefaultFloorMaxIntegrity;
 
@@ -185,6 +193,9 @@ namespace SS3D.Systems.StructuralDamage
 
             if (so.layer == TileLayer.Firelock)
                 return SteelStatic;
+
+            if (so.layer == TileLayer.Disposal)
+                return Steel;
 
             if (so.layer == TileLayer.Turf)
             {

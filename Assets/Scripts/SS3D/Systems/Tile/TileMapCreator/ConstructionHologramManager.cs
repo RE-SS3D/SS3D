@@ -828,9 +828,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (shown is TileObjectSo)
                 tileObject.transform.localRotation = Quaternion.identity;
 
-            ConstructionHologram hologram = new(tileObject, position, _lastRegisteredDirection, placementYOffset);
+            ConstructionHologram hologram = new(tileObject, position, _lastRegisteredDirection, placementYOffset, tile: shown as TileObjectSo);
             tileObject.transform.rotation = hologram.TargetWorldRotation;
-            tileObject.transform.position = hologram.TargetPosition + new Vector3(0, placementYOffset + 0.1f, 0);
+            tileObject.transform.position = hologram.TargetPosition + new Vector3(0, hologram.PlacementYOffset + 0.1f, 0);
             if (addToActive)
                 _holograms.Add(hologram);
             if (asset == null)

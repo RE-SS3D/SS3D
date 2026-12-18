@@ -1,6 +1,8 @@
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural
@@ -29,6 +31,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private float _actionWindup;
         private bool _hasActionTarget;
         private Vector3 _actionTarget;
+        /// <summary>The held item's clip for a drink or a can opening; null for every other action.</summary>
+        private string _actionClip;
         private bool _throwTargetsYaw;
         private int _shotSequence;
         private int _flinchSequence;
@@ -51,6 +55,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 _interactions.OnInteractionAnimationPlayed += OnInteractionPlayed;
             }
 
+            if (TryGetComponent(out HumanoidReachIk reach))
+            {
+                reach.PlaysClipInstead = PlayReachClip;
+            }
+
             if (_ik != null)
             {
                 _ik.OnShotKick += OnShot;
@@ -67,6 +76,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             if (_interactions != null)
             {
                 _interactions.OnInteractionAnimationPlayed -= OnInteractionPlayed;
+            }
+
+            if (TryGetComponent(out HumanoidReachIk reach))
+            {
+                reach.PlaysClipInstead = null;
             }
 
             if (_ik != null)
@@ -112,7 +126,46 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
         }
 
-        private void OnInteractionPlayed(int clip, Vector3 point) => Begin(ProceduralAction.Interact, (byte)clip, 0f, true, point);
+        /// <summary>
+        /// The last action started is done with the held item (a drink, a can opening), so the hands keep their grip points
+        /// while it has the arms (<see cref="HumanoidHoldPoses"/>).
+        /// </summary>
+        internal bool PlaysItemAction => _action == ProceduralAction.Interact && ItemActionClips.Plays(_actionVariant);
+
+        private void OnInteractionPlayed(int clip, Vector3 point)
+        {
+            // What is done with the held item turns toward nothing, and plays that item's own clip.
+            bool item = ItemActionClips.Plays(clip);
+            Begin(ProceduralAction.Interact, (byte)clip, 0f, !item, point);
+            if (item)
+            {
+                _actionClip = HeldItemClip(clip);
+            }
+        }
+
+        private string HeldItemClip(int clip)
+        {
+            Hand hand = _hands != null ? _hands.SelectedHand : null;
+            Item held = hand != null ? hand.ItemInHand : null;
+            return held != null && _procedural != null ? ItemActionClips.For(_procedural.ActionLibrary, clip, held.name) : null;
+        }
+
+        /// <summary>
+        /// A reach (a shove, a pickup) plays through the action player once its clip is saved in the action library, the hand pulled
+        /// onto the point; until then the game's <see cref="HumanoidReachIk"/> reaches (decision 44) and this returns false.
+        /// </summary>
+        private bool PlayReachClip(int clip, Vector3 point)
+        {
+            HumanoidActionLibrary library = _procedural != null && _procedural.isActiveAndEnabled ? _procedural.ActionLibrary : null;
+            if (library == null || !InteractionAnimation.TryGetClip(clip, out InteractionAnimation.Clip entry)
+                || !library.TryGet(entry.StateName, out _) || !library.TryGetClip(InteractionAnimation.ActionName(clip), out _))
+            {
+                return false;
+            }
+
+            OnInteractionPlayed(clip, point);
+            return true;
+        }
 
         private void OnShot() => _shotSequence++;
 
@@ -123,6 +176,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _actionWindup = windup;
             _hasActionTarget = hasTarget;
             _actionTarget = target;
+            _actionClip = null;
             _throwTargetsYaw = false;
             _actionSequence++;
         }
@@ -133,6 +187,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             state.Action = _action;
             state.ActionVariant = _actionVariant;
             state.ActionSequence = _actionSequence;
+            state.ActionClip = _actionClip;
             state.ActionWindup = _actionWindup;
             state.ShotSequence = _shotSequence;
             state.FlinchSequence = _flinchSequence;

@@ -8,7 +8,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Tier-B recipe (registered on <see cref="InventoryContentPrefabRecipes"/>): the furniture a wrench secures and frees.
-    /// Machines start bolted and become draggable; the lockers already are, and start loose. Idempotent.
+    /// Machines start bolted and become draggable; the lockers already are, and start loose. Tabletop machines start bolted
+    /// and are carried instead (<see cref="CarriedMachine"/>). Idempotent.
     /// </summary>
     public static class FloorBoltsPrefabSetup
     {
@@ -25,6 +26,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Generic/WaterCooler.prefab",
         };
 
+        public static readonly string[] CarriedPaths =
+        {
+            Furniture + "Machines/Kitchen/Microwave.prefab",
+            Furniture + "Machines/Kitchen/Blender.prefab",
+            Furniture + "Machines/Kitchen/TableBoozeDispenser.prefab",
+            Furniture + "Machines/Engineering/PowerCellCharger.prefab",
+        };
+
         /// <summary>How many prefabs it changed.</summary>
         public static int SetupAll()
         {
@@ -39,7 +48,66 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 changed += Setup(path, bolted: false) ? 1 : 0;
             }
 
+            foreach (string path in CarriedPaths)
+            {
+                changed += SetupCarried(path) ? 1 : 0;
+            }
+
             return changed;
+        }
+
+        /// <summary>Bolts, the carry, and a grip on each side of the model, a third of the way up, to be moved by hand for the carry pose.</summary>
+        private static bool SetupCarried(string path)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (root.TryGetComponent(out CarriedMachine _))
+                {
+                    return false;
+                }
+
+                root.AddComponent<FloorBolts>();
+                SerializedObject carried = new(root.AddComponent<CarriedMachine>());
+                Bounds bounds = default;
+                bool any = false;
+                foreach (MeshRenderer mesh in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (any)
+                    {
+                        bounds.Encapsulate(mesh.bounds);
+                    }
+                    else
+                    {
+                        bounds = mesh.bounds;
+                    }
+
+                    any = true;
+                }
+
+                // Its front faces the carrier, so their left hand is on its own right side.
+                float height = bounds.min.y + (bounds.size.y / 3f);
+                carried.FindProperty("_leftGrip").objectReferenceValue = Grip(root, "GripLeft", new Vector3(bounds.max.x, height, bounds.center.z));
+                carried.FindProperty("_rightGrip").objectReferenceValue = Grip(root, "GripRight", new Vector3(bounds.min.x, height, bounds.center.z));
+
+                // Clear of the body by a hand's breadth, whatever its depth.
+                carried.FindProperty("_holdOffset").vector3Value = new Vector3(0f, 0.95f, Mathf.Max(0.35f, 0.25f + bounds.max.z));
+                carried.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static Transform Grip(GameObject root, string name, Vector3 at)
+        {
+            Transform grip = new GameObject(name).transform;
+            grip.SetParent(root.transform, false);
+            grip.position = at;
+            return grip;
         }
 
         private static bool Setup(string path, bool bolted)

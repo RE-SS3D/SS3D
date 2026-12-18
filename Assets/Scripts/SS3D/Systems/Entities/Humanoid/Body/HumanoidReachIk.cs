@@ -191,9 +191,21 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public bool ReachFor(int clip, Vector3 point, bool rightHand)
         {
+            if (PlaysClipInstead != null && PlaysClipInstead(clip, point))
+            {
+                // The body plays its own clip for this reach (the procedural body's saved action clip), its hand pulled onto the point.
+                return true;
+            }
+
             float arrive = InteractionAnimation.ContactSeconds(clip);
             return Reach(point, rightHand, arrive > 0f ? arrive : DefaultArriveSeconds);
         }
+
+        /// <summary>
+        /// Set by the procedural body: starts its own clip for a reach (a shove, a pickup) and returns true, or returns false for this
+        /// reach to run.
+        /// </summary>
+        internal System.Func<int, Vector3, bool> PlaysClipInstead { get; set; }
 
         /// <summary>Seconds until the hand gets there when a reach's clip has no contact frame.</summary>
         private const float DefaultArriveSeconds = 0.25f;

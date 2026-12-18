@@ -102,6 +102,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The Grip tab moves the item and its hand together (the carry hold, on the item-and-hand target).</summary>
         internal bool MovesHand { get; private set; }
 
+        /// <summary>The Grip tab moves the hand on the item, which stays (the carry hold, on the hand target).</summary>
+        internal bool MovesHandOnItem { get; private set; }
+
         /// <summary>Both hands are shown and the aimed gun is held in one: the other hand holds a second gun of the same kind.</summary>
         internal bool DualWield { get; private set; }
 
@@ -222,7 +225,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 case ViewerHoldContext.Combat:
                     return CombatBlock(left);
                 default:
-                    if (MovesHand && !(left ? _facts.CanMoveLeft : _facts.CanMoveRight))
+                    if ((MovesHand || MovesHandOnItem) && !(left ? _facts.CanMoveLeft : _facts.CanMoveRight))
                     {
                         return "THIS HOLD HAS NO ARM POSE IN THE GUIDE, SO THE HAND CANNOT FOLLOW: EDIT THE GRIP ON THE ITEM, OR PICK ANOTHER HOLD.";
                     }
@@ -313,6 +316,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             CombatTarget = EditsWeapon || MovesWeaponHand ? ViewerCombatTarget.Weapon : EditsSecondary ? ViewerCombatTarget.OtherHand : ViewerCombatTarget.TriggerHand;
             HandMovesOnWeapon = combat && CombatTarget == ViewerCombatTarget.TriggerHand && !Placed && facts.HasCombatPose && facts.HeldOnScreen && facts.CanCarryHandInAim;
             MovesHand = Context == ViewerHoldContext.Carry && CarryTarget == ViewerCarryTarget.ItemAndHand;
+            MovesHandOnItem = Context == ViewerHoldContext.Carry && CarryTarget == ViewerCarryTarget.Hand;
             DualWield = HasItem && facts.OneHandedAim && facts.Hands == ViewerHands.Both && facts.Mode == ViewerHoldMode.Aim;
             Situation = Context == ViewerHoldContext.Carry
                 ? (PoseTarget == ViewerPoseTarget.Item ? HeldItemSituation.Carry : null)

@@ -63,6 +63,11 @@ namespace SS3D.Systems.Combat
                 return true;
             }
 
+            if (TryResolveBarePipe(aimRay, reachOrigin, range, tiles, out coord))
+            {
+                return true;
+            }
+
             // Same idea as hurtstructure: standing tile + cardinal step along aim. Catches adjacent
             // walls when the camera ray grazes past thin colliders or range samples miss.
             if (TryResolveCardinalAhead(attackerPosition, reachOrigin, aimRay.direction, range, tiles, out coord))
@@ -164,6 +169,29 @@ namespace SS3D.Systems.Combat
             }
 
             return false;
+        }
+
+        /// <summary>A disposal pipe lying bare has no collider: the swing finds it where the aim meets the floor.</summary>
+        private static bool TryResolveBarePipe(Ray aimRay, Vector3 reachOrigin, RangeLimit range, TileSubSystem tiles,
+            out TileCoord coord)
+        {
+            coord = default;
+            if (!new Plane(Vector3.up, Vector3.zero).Raycast(aimRay, out float distance))
+            {
+                return false;
+            }
+
+            TileCoord candidate = tiles.QueryService.WorldToTile(aimRay.GetPoint(distance), tiles.CurrentMap.MapId);
+            if (tiles.QueryService.TryGetOccupant(candidate, TileLayer.Turf, Direction.North, out _)
+                || !tiles.QueryService.TryGetOccupant(candidate, TileLayer.Disposal, Direction.North, out ITileOccupant pipe)
+                || pipe is not PlacedTileObject placed || !StructuralIntegrityRules.IsStructural(placed)
+                || !IsTileFaceInRange(tiles, candidate, reachOrigin, range))
+            {
+                return false;
+            }
+
+            coord = candidate;
+            return true;
         }
 
         private static bool TryResolveCardinalAhead(

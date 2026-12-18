@@ -94,6 +94,31 @@ namespace SS3D.UI.MachineInterface
         public const string MeterTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/GasMeterInterface.uss";
 
+        public const string DisposalUnitTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DisposalUnitInterface.uxml";
+
+        public const string DisposalUnitTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DisposalUnitInterface.uss";
+
+        public static readonly string[] DisposalUnitComponentStyles =
+        {
+            "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
+        };
+
+        public const string DestinationTaggerTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DestinationTaggerInterface.uxml";
+
+        public const string DestinationTaggerTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/DestinationTaggerInterface.uss";
+
         public const string CanisterTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/GasCanisterInterface.uxml";
 

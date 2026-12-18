@@ -19,7 +19,8 @@ Keep the PR a draft until the tests below have run. -->
 # Testing
 
 - **Ran:** <!-- validate.sh steps (Git Bash on Windows) and their result. -->
-- **Remote client:** <!-- Networked change: what a second client saw while it happened (mppm:<scenario>, or a client build against a host or server). Otherwise "not networked". -->
+- **PlayMode:** <!-- The fixtures CI runs on this PR, e.g. `LockerScenarios, DragScenarios` (~6 min of tests at most), or "none" and why. Fixtures the PR changes always run; the nightly runs everything. -->
+- **Remote client:** <!-- Networked change: what a second client saw while it happened (an existing mppm:<scenario>, or a client build against a host or server). Otherwise "not networked". -->
 - **Server and rejoin:** <!-- Networked change: does it work on a dedicated server (server mode, no host), and does a client that leaves and rejoins see the same state? Otherwise "not networked". -->
 - **Not checked:** <!-- What you didn't verify, and why. "Nothing" only if that's true. -->
 

@@ -94,7 +94,7 @@ namespace SS3D.Systems.StructuralDamage.Editor
         /// </summary>
         public static bool SetupFurniture(TileObjectSo so)
         {
-            if (so == null || so.layer != TileLayer.FurnitureBase)
+            if (so == null || !FurnitureStacking.IsFurnitureLayer(so.layer))
                 return false;
             string prefabPath = so.PrefabAsset != null ? AssetDatabase.GUIDToAssetPath(so.PrefabAsset.Id) : null;
             GameObject prefabAsset = string.IsNullOrEmpty(prefabPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);

@@ -22,9 +22,9 @@ namespace SS3D.UI.StoragePanel
     /// on the slot and stretches.
     /// </para>
     /// <para>
-    /// A panel that lands on a static HUD element (the equipment, vitals, ability bar, OOC tab) is moved up off it by
-    /// <see cref="HudLayout"/>, as a translate over its own place; panels don't move off each other there, and the move
-    /// holds still while the panel is dragged.
+    /// A panel that lands on a static HUD element (the equipment, vitals, ability bar, OOC tab) or on another panel is
+    /// moved up off it by <see cref="HudLayout"/>, as a translate over its own place. A later panel yields to an earlier
+    /// one, and every panel to the one last dragged, which itself holds still under the pointer.
     /// </para>
     /// </summary>
     public sealed class StoragePanelView : VisualElement, IContainerPanel
@@ -79,6 +79,7 @@ namespace SS3D.UI.StoragePanel
         private Vector2 _pushOffset;
         private VisualElement _anchor;
         private bool _isDragging;
+        private bool _dragMoved;
         private int _dragPointerId = PointerId.invalidPointerId;
         private Vector2 _dragStartPointer;
         private Vector2 _dragStartPosition;
@@ -105,6 +106,9 @@ namespace SS3D.UI.StoragePanel
 
         /// <summary>The host has placed the panel once, so other panels keep clear of it.</summary>
         internal bool Placed { get; set; }
+
+        /// <summary>The size it was last placed at; zero until then.</summary>
+        internal Vector2 PlacedSize { get; set; }
 
         /// <summary>The slot's bound when the tether was last pointed at it.</summary>
         internal Rect TetheredTo { get; private set; }
@@ -169,7 +173,7 @@ namespace SS3D.UI.StoragePanel
             Add(_slotGrid);
             Add(_tether);
 
-            _hudMover = new HudMover(this, HudElement.StoragePanels, HudPush.Up, blocks: false);
+            _hudMover = new HudMover(this, HudElement.StoragePanels, HudPush.Up);
             _hudMover.Moved += offset =>
             {
                 _pushOffset = offset;
@@ -321,6 +325,7 @@ namespace SS3D.UI.StoragePanel
         {
             BringToFront();
             _isDragging = true;
+            _dragMoved = false;
             _hudMover.Held = true;
             _dragPointerId = pointerId;
             _dragStartPointer = pressPosition;
@@ -339,6 +344,14 @@ namespace SS3D.UI.StoragePanel
             if (!Moved && ((Vector2)evt.position - _dragStartPointer).magnitude < StorageSlot.DragThresholdPx)
             {
                 return;
+            }
+
+            if (!_dragMoved)
+            {
+                // The push becomes part of the panel's own place, so it doesn't jump on release, and the others yield to it.
+                _dragMoved = true;
+                _dragStartPosition += _hudMover.Settle();
+                _hudMover.Prioritize();
             }
 
             // The move in the parent's units, which a HudSettings scale makes differ from screen pixels.

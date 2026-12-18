@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
+using SS3D.Systems.Furniture;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -278,7 +279,7 @@ namespace SS3D.Systems.StructuralDamage
 
         private void RemoveDestroyed(PlacedTileObject placed, TileCoord coord, StructuralDamageSource source, float force)
         {
-            if (placed.Layer == TileLayer.FurnitureBase)
+            if (FurnitureStacking.IsFurnitureLayer(placed.Layer))
             {
                 foreach (var container in placed.GetComponentsInChildren<SS3D.Systems.Inventory.Containers.AttachedContainer>(true))
                 {
@@ -302,6 +303,9 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
+            if (placed.TryGetComponent(out IStructuralBreak leaves))
+                leaves.ServerBrokenByDamage();
+
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);
             if (!clear.Success)
             {
@@ -309,6 +313,9 @@ namespace SS3D.Systems.StructuralDamage
                     "Destroyed structural tile at {coord} but TryClearTile failed",
                     Logs.Generic, coord);
             }
+
+            if (clear.Success && so.surfaceHeight > 0f)
+                FloorBolts.ServerShakeLoose(world);
 
             if (clear.Success)
                 _salvage.SpawnDestroyed(so, dropPosition, dropYaw, source, force, HasSurvivingPlenum(coord));

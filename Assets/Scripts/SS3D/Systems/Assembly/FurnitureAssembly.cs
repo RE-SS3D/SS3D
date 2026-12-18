@@ -93,7 +93,7 @@ namespace SS3D.Systems.Assembly
             }
         }
 
-        public bool IsSurfaceClear => !_checkSurfaceClutter || !HasLooseItemOnSurface();
+        public bool IsSurfaceClear => !_checkSurfaceClutter || !(HasLooseItemOnSurface() || HasMachineOnTop());
 
         public Vector3 Position => transform.position;
 
@@ -317,6 +317,10 @@ namespace SS3D.Systems.Assembly
         {
             _containers ??= GetComponentsInChildren<AttachedContainer>(true);
         }
+
+        private bool HasMachineOnTop() =>
+            _placed != null && SubSystems.TryGet(out TileSubSystem tiles)
+            && FurnitureStacking.TryGetTabletop(tiles.CurrentMap, GridWorld(_placed), out _);
 
         private bool HasLooseItemOnSurface()
         {

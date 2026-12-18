@@ -1,0 +1,67 @@
+#identity,
+#status-chip {
+    margin-bottom: 14px;
+}
+
+.disposal-gauge-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.disposal-gauge {
+    flex-grow: 1;
+    height: 14px;
+    border-width: 1px;
+    border-color: var(--ss3d-border-subtle);
+    margin-right: 12px;
+}
+
+.disposal-gauge__fill {
+    height: 100%;
+    background-color: rgb(214, 160, 62);
+}
+
+.disposal-gauge__fill--ready {
+    background-color: rgb(86, 186, 110);
+}
+
+.disposal-gauge__value {
+    font-size: 14px;
+    min-width: 46px;
+    -unity-text-align: middle-right;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.disposal-contents {
+    font-size: 11px;
+    color: var(--ss3d-text-tertiary);
+    margin-top: 10px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.disposal-controls-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.disposal-switch-column {
+    flex-direction: column;
+    align-items: center;
+    margin-right: 20px;
+}
+
+.disposal-switch-column .toggle-switch__label {
+    display: none;
+}
+
+.disposal-caption {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--ss3d-text-secondary);
+    margin-top: 8px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}

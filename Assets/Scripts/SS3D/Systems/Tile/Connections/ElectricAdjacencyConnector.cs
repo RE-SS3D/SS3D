@@ -54,6 +54,8 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     internal static class ElectricNeighbourLookup
     {
+        private static readonly TileLayer[] FurnitureLayers = { TileLayer.FurnitureBase, TileLayer.FurnitureTop };
+
         public static List<PlacedTileObject> GetNeighbours(PlacedTileObject placedObject)
         {
             if (placedObject == null)
@@ -136,8 +138,11 @@ namespace SS3D.Systems.Tile.Connections
                 return new List<PlacedTileObject>();
 
             Vector3 worldPosition = new(placedObject.WorldOrigin.x, 0f, placedObject.WorldOrigin.y);
-            IEnumerable<PlacedTileObject> electricNeighbours = map.GetCardinalNeighbourPlacedObjects(
-                    placedObject.Layer, worldPosition)
+            // Both furniture layers count as one: a cell charger on a table still links to the machine beside it.
+            TileLayer[] layers = FurnitureStacking.IsFurnitureLayer(placedObject.Layer)
+                ? FurnitureLayers : new[] { placedObject.Layer };
+            IEnumerable<PlacedTileObject> electricNeighbours = layers
+                .SelectMany(layer => map.GetCardinalNeighbourPlacedObjects(layer, worldPosition))
                 .Where(x => x != null && x.gameObject.TryGetComponent(out IElectricDevice _));
 
             return electricNeighbours.ToList();

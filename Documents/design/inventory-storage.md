@@ -24,10 +24,10 @@ One shared shape underneath every place that can hold items:
 - **Capacity** — a slot count, and a single max size-class the container accepts (§4). A satchel might be 6 slots, small-max; a supply crate might be 20 slots, bulky-max.
 - **Contents** — a list of item references. Identical stackable items collapse into one slot entry with a count (§5).
 - **Weight** — the sum of every contained item's own weight, including everything inside nested containers (§7). Always the true total. Weight never decides what fits (§4); its job is stamina (§10).
-- **Lock** — optional. When present, reuses the ID/access check (§8), same as a cargo crate or a disposal chute.
+- **Lock** — optional. When present, reuses the ID/access check (§8), same as a cargo crate.
 - **Where it lives** — a container is either worn in an equip slot, held in a hand, sitting as a freestanding world object, or nested inside another container. Same object, different context, no separate code path per case.
 
-Cargo's crate (`cargo.md` §5) and disposal's locked units (`disposal.md` §2) already independently built pieces of this — a crate is a Container with a lock and a printed-manifest examine string. Nothing about those docs needs to change functionally; they're just describable as instances of this one primitive now rather than parallel one-off objects.
+Cargo's crate (`cargo.md` §5) already built a piece of this — a crate is a Container with a lock and a printed-manifest examine string. Nothing about that doc needs to change functionally; it's just describable as an instance of this one primitive now rather than a parallel one-off object.
 
 ## 3. Equip slots
 
@@ -50,7 +50,7 @@ This doc is the natural home for a size-class taxonomy other docs have already a
 
 ## 5. Stacking
 
-Identical stackable items (metal sheets, ammunition, medication) collapse into a single slot entry with a count, the same counted-unit treatment cargo's manifests already use — *"5× Advanced Medkit"* (`cargo.md` §5). A stack still contributes its full combined weight. Splitting or combining stacks is an ordinary drag, not a separate stack-management widget.
+Identical stackable items (metal sheets, ammunition, medication) collapse into a single slot entry with a count, the same counted-unit treatment cargo's manifests already use — *"5× Advanced Medkit"* (`cargo.md` §5). A stack still contributes its full combined weight. Splitting or combining stacks is an ordinary drag, not a separate stack-management widget. In the world and on the hand slots, clicking a matching stack with a stack in hand adds it to that one, ahead of anything else the click could mean. Taking a stack while another hand already holds the same adds it to that one too, when all of it fits, rather than filling a second hand; dragging a stack onto a particular hand still puts it there.
 
 ## 6. Storage UI — the deferred panel
 
@@ -66,7 +66,7 @@ Identical stackable items (metal sheets, ammunition, medication) collapse into a
 
 **Click to take, click to put, hold to drag.** A plain click on an item in a panel takes it into the active hand, if that hand is empty. With something held, a click on an empty slot puts the held item there, if it fits. Anything else does nothing: a click with a full hand never swaps. This is what a click on a HUD slot already does. Pressing and moving the pointer is a drag, as above. A double-click on a container item opens it (§7); its single click waits a moment for that second click before taking it.
 
-**Header by default; compact is a HUD setting** (owner, 2026-12-14, changed 2026-12-16). A panel shows a header line with the container's icon, name, weight bar and ×. Compact storage panels, a project-wide HUD setting (off by default, no longer a player option), leaves the grid alone: no name, weight readout or close button, since the open button on the slot it came from opens and closes it. An unanchored world container (a toolbox, medkit or locker), which has no HUD slot to toggle it, keeps its header even in compact mode, so its close button stays reachable. A tether runs from the slot to the panel; dragging the panel (by its header, or with none by its rim or an empty cell) leaves the tether's point on the slot and stretches it. Unanchored world panels open near the container on screen, falling back to a cascade when it is off screen. A panel never covers the HUD's fixed parts: one that lands on the worn gear, the vitals, the ability bar or the OOC tab moves up off it (owner, 2026-12-16); panels may still overlap each other where the player puts them. The look is in the UI bible's `#gameplay/storage`.
+**Header by default; compact is a HUD setting** (owner, 2026-12-14, changed 2026-12-16). A panel shows a header line with the container's icon, name, weight bar and ×. Compact storage panels, a project-wide HUD setting (off by default, no longer a player option), leaves the grid alone: no name, weight readout or close button, since the open button on the slot it came from opens and closes it. An unanchored world container (a toolbox, medkit or locker), which has no HUD slot to toggle it, keeps its header even in compact mode, so its close button stays reachable. A tether runs from the slot to the panel; dragging the panel (by its header, or with none by its rim or an empty cell) leaves the tether's point on the slot and stretches it. Unanchored world panels open near the container on screen, falling back to a cascade when it is off screen. A panel never covers the HUD's fixed parts or another panel: one that lands on the worn gear, the vitals, the ability bar, the OOC tab or an earlier panel moves up off it, or down when there's no room above (owner, 2026-12-16; other panels, 2026-12-17). The panel being dragged goes where the player puts it, and the others move off it. The look is in the UI bible's `#gameplay/storage`.
 
 **Closes when not in use.** No panel is ever pinned open — walking away from a world container, or unequipping your own worn one, closes its panel, consistent with main HUD's minimal-permanent-chrome rule (§1 rule 3). Your own equipped containers reopen instantly from the gear strip at any time; closing never means losing access. Escape closes the panel opened last, one a press, before it opens the Escape menu (owner, 2026-12-14).
 
@@ -85,7 +85,7 @@ Full recursive nesting: a box can sit inside a backpack, and another box can sit
 
 ## 8. Locked storage
 
-Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates and disposal's secure chutes already established (`cargo.md` §5, `disposal.md` §2): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`, deferred).
+Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates already established (`cargo.md` §5): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`, deferred).
 
 ## 9. Picking up, dropping, and taking from others
 

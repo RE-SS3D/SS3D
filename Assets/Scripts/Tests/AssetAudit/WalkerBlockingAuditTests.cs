@@ -32,7 +32,7 @@ namespace SS3D.Tests.AssetAudit
         public void EveryFurniture_BlocksWalkersOrIsOnThePassList()
         {
             TileObjectSo[] furniture = AssetAuditUtilities.AllTileObjectSo()
-                .Where(so => so.layer == TileLayer.FurnitureBase).ToArray();
+                .Where(so => so.layer == TileLayer.FurnitureBase || so.tabletop).ToArray();
             Assert.IsNotEmpty(furniture);
             var problems = new List<string>();
             foreach (TileObjectSo so in furniture)
@@ -46,7 +46,7 @@ namespace SS3D.Tests.AssetAudit
             }
 
             IEnumerable<string> stale = WalkersPass.Except(furniture.Select(so => so.name));
-            problems.AddRange(stale.Select(name => $"WalkersPass lists {name}, which no FurnitureBase tile object is called"));
+            problems.AddRange(stale.Select(name => $"WalkersPass lists {name}, which no furniture tile object is called"));
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
@@ -54,9 +54,10 @@ namespace SS3D.Tests.AssetAudit
         public void OnlyFurniture_BlocksWalkers()
         {
             // A Draggable one is read from where it stands (NpcFootprints), so the supply crate on FurnitureTop counts.
+            // A tabletop machine is read when it stands on the floor.
             string[] elsewhere = AssetAuditUtilities.AllTileObjectSo()
                 .Where(so => so.blocksWalkers && so.layer != TileLayer.FurnitureBase
-                    && !(so.layer == TileLayer.FurnitureTop && IsDraggable(so)))
+                    && !(so.layer == TileLayer.FurnitureTop && (so.tabletop || IsDraggable(so))))
                 .Select(AssetDatabase.GetAssetPath).ToArray();
             Assert.IsEmpty(elsewhere, "blocksWalkers is read on FurnitureBase, or from a Draggable:\n" + string.Join("\n", elsewhere));
         }

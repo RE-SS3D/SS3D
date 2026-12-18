@@ -116,7 +116,11 @@ namespace SS3D.Systems.Tile
 
             Vector3 origin = new Vector3(placed.WorldOrigin.x, 0, placed.WorldOrigin.y);
             foreach (Vector2Int cell in TileFootprint.WorldCells(placed))
-                GetOrCreateTileLocation(placed.Layer, new Vector3(cell.x, 0, cell.y)).AddPlacedObject(placed, placed.Direction);
+            {
+                Vector3 cellWorld = new(cell.x, 0, cell.y);
+                GetOrCreateTileLocation(placed.Layer, cellWorld).AddPlacedObject(placed, placed.Direction);
+                FurnitureStacking.Settle(this, placed.Layer, cellWorld);
+            }
 
             NotifyTilePlaced(placed, origin);
 
@@ -145,6 +149,7 @@ namespace SS3D.Systems.Tile
                 // FishNet is already despawning it. DestroySelf would call the server-only Despawn,
                 // and one warning per tile froze the client when a chunk left its view.
                 location.TryForgetPlacedObject(placed.Direction);
+                FurnitureStacking.Settle(this, layer, cell);
             }
 
             NotifyTileCleared(placed, origin, layer);
@@ -512,23 +517,7 @@ namespace SS3D.Systems.Tile
         /// colliders on the body, and the character controller then pushes it out into the next wall.
         /// Defaults to the spawned players; EditMode tests swap it, since they have no entities.
         /// </summary>
-        public Func<Vector3, bool> IsBodyInCell { get; set; } = IsSpawnedPlayerInCell;
-
-        private static bool IsSpawnedPlayerInCell(Vector3 gridPosition)
-        {
-            if (!SubSystems.TryGet(out SS3D.Systems.Entities.EntitySubSystem entities))
-                return false;
-
-            Vector3 cell = TileHelper.GetClosestPosition(gridPosition);
-            IReadOnlyList<SS3D.Systems.Entities.Entity> players = entities.SpawnedPlayers;
-            for (int i = 0; i < players.Count; i++)
-            {
-                if (players[i] != null && TileHelper.GetClosestPosition(players[i].transform.position) == cell)
-                    return true;
-            }
-
-            return false;
-        }
+        public Func<Vector3, bool> IsBodyInCell { get; set; } = PlayersOnTiles.IsAnyIn;
 
         /// <summary>
         /// Aggregates <see cref="BuildChecker"/> failures across every cell the object occupies.
@@ -594,8 +583,8 @@ namespace SS3D.Systems.Tile
             {
                 TileChunk chunk = GetOrCreateChunk(placePosition);
                 Vector2Int origin = chunk.GetXY(placePosition);
-                PlacedTileObject placedObject = PlacedTileObject.Create(placePosition, origin, dir, tileObjectSo, MapId,
-                    setup, reportSkipped, yaw);
+                PlacedTileObject placedObject = PlacedTileObject.Create(FurnitureStacking.StandingPosition(this, tileObjectSo, placePosition),
+                    origin, dir, tileObjectSo, MapId, setup, reportSkipped, yaw);
                 placedObject.transform.SetParent(chunk.transform);
 
                 foreach (Vector2Int gridOffset in tileObjectSo.GetGridOffsetList(dir))
@@ -610,6 +599,7 @@ namespace SS3D.Systems.Tile
 
                     // Place new object
                     chunk.GetTileObject(tileObjectSo.layer, gridPosition).AddPlacedObject(placedObject, dir);
+                    FurnitureStacking.Settle(this, tileObjectSo.layer, gridPosition);
                 }
 
                 // Handle Adjacency connectors, can skip it particulary when loading the map.
@@ -692,6 +682,7 @@ namespace SS3D.Systems.Tile
             // Remove any invalid tile combinations
             if (cascade)
                 ClearLocations(BuildChecker.GetToBeClearedLocations(tileLocations), placePosition);
+            FurnitureStacking.Settle(this, layer, placePosition);
 
             if (underfloorRefreshCells != null)
             {

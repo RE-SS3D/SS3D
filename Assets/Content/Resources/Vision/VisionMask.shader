@@ -57,9 +57,8 @@ Shader "Vision/VisionMask"
                     && (LoadSceneRenderingLayer(uint2(input.positionCS.xy)) & (uint)_VisionEntityLayer) != 0)
                     return half4(1.0, 1.0, 1.0, 1.0);
 
-                return VisionIsVisibleScreenUV(input.uv)
-                    ? half4(1.0, 1.0, 1.0, 1.0)
-                    : half4(0.0, 0.0, 0.0, 0.0);
+                half brightness = VisionBrightnessScreenUV(input.uv);
+                return half4(brightness, brightness, brightness, brightness);
             }
             ENDHLSL
         }

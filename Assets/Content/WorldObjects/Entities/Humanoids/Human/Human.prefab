@@ -6212,6 +6212,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 658316473173035848}
+  - component: {fileID: 7420018853196004117}
   m_Layer: 11
   m_Name: IDHold
   m_TagString: Untagged
@@ -6219,6 +6220,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7420018853196004117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5299992164951989202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcb1ae4a72887f34ebfabb1861fc5411, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _length: 0.12
+  _gravity: 9.81
+  _damping: 4
+  _trail: 0.25
+  _maxSwing: 45
+  _maxInward: 3
+  _bounce: 0.3
+  _outward: {x: 1, y: 0, z: 0}
+  _down: {x: 0, y: -0.995, z: 0.096}
 --- !u!4 &658316473173035848
 Transform:
   m_ObjectHideFlags: 0

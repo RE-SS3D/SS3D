@@ -110,6 +110,7 @@ namespace SS3D.UI.MainHud
         private MachineInterfaceSubSystem _machineUi;
         private bool _mapEditorOpen;
         private MapEditorSubSystem _mapEditor;
+        private readonly HudNotices _notices = new();
         private StoragePanelHost _boundPanelHost;
 
         /// <summary>Every HUD well with the item it shows, for open buttons and right-click menus.</summary>
@@ -218,6 +219,7 @@ namespace SS3D.UI.MainHud
             EnsureMachineUiSubscription();
             EnsureMenuSubscription();
             EnsureMapEditorSubscription();
+            _notices.Follow(_view);
             TryBindExistingLocalPlayer();
         }
 
@@ -227,6 +229,7 @@ namespace SS3D.UI.MainHud
             UnsubscribeMachineUi();
             UnsubscribeMenu();
             UnsubscribeMapEditor();
+            _notices.Unfollow();
             UnbindLocalPlayer();
             _view?.Detach();
             InputInterface.UnregisterDocument(_document);
@@ -238,6 +241,7 @@ namespace SS3D.UI.MainHud
             EnsureMachineUiSubscription();
             EnsureMenuSubscription();
             EnsureMapEditorSubscription();
+            _notices.Follow(_view);
 
             // Late-joining clients can miss one-shot spawn events (SyncList Complete is ignored in
             // EntitySubSystem; mind may sync before Mind.player is linked). Keep trying until bound.
@@ -794,7 +798,7 @@ namespace SS3D.UI.MainHud
             _mapEditor = mapEditor;
             _mapEditor.EditorOpened += HandleMapEditorOpened;
             _mapEditor.EditorClosed += HandleMapEditorClosed;
-            _mapEditor.OpenDenied += HandleMapEditorOpenDenied;
+            _mapEditor.OpenDenied += _notices.Show;
             _mapEditorOpen = _mapEditor.IsActive;
             ApplyVisibility();
         }
@@ -808,7 +812,7 @@ namespace SS3D.UI.MainHud
 
             _mapEditor.EditorOpened -= HandleMapEditorOpened;
             _mapEditor.EditorClosed -= HandleMapEditorClosed;
-            _mapEditor.OpenDenied -= HandleMapEditorOpenDenied;
+            _mapEditor.OpenDenied -= _notices.Show;
             _mapEditor = null;
         }
 
@@ -822,11 +826,6 @@ namespace SS3D.UI.MainHud
         {
             _mapEditorOpen = false;
             ApplyVisibility();
-        }
-
-        private void HandleMapEditorOpenDenied(string message)
-        {
-            _view?.ShowNotice(message);
         }
 
         /// <summary>
@@ -866,10 +865,9 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            // Clicking the reserved badge of the hand holding a drag lets go (M15 Decision 10).
-            if (DragHands.IsDraggingHand(hand))
+            // Clicking the reserved badge of the hand holding a drag, or a carried machine, lets go (M15 Decision 10).
+            if (CarryHands.TryLetGo(hand))
             {
-                _localPlayer.GetComponent<HumanoidLivingController>()?.CmdReleaseDrag();
                 return;
             }
 
@@ -1280,9 +1278,9 @@ namespace SS3D.UI.MainHud
             _view.SetHandsDualWield(DualWieldRules.TryGet(_hands, out _, out _, out _, out _));
         }
 
-        /// <summary>The hand rests on a gun held with both hands, or holds a drag.</summary>
+        /// <summary>The hand rests on a gun held with both hands, or holds a drag or a carried machine.</summary>
         private bool IsHandReserved(Hand hand) =>
-            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
+            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || CarryHands.IsTaken(hand));
 
         private Item HandItemAt(int position)
         {

@@ -175,7 +175,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        private void CacheRagdollParts()
+        internal void CacheRagdollParts()
         {
             if (_ragdollPartsCached)
             {
@@ -770,7 +770,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
         
 		/// <summary>Switch isKinematic for each ragdoll part</summary>
-		private void ToggleKinematic(bool isKinematic)
+		internal void ToggleKinematic(bool isKinematic)
 		{
             if (_ragdollParts == null)
             {
@@ -779,7 +779,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
 			foreach (Transform part in _ragdollParts)
 			{
-				part.GetComponent<Rigidbody>().isKinematic = isKinematic;
+				part.GetComponent<Rigidbody>().isKinematic = isKinematic || this.IsStowed();
 			}
 		}
         private void ToggleController(bool enable)
@@ -793,7 +793,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 // Non-owners must keep CC off so the body's timeline can drive the server transform.
                 // Enabling CC on remotes leaves them stuck at spawn for proximity (doors, etc.).
-                _characterController.enabled = enable && IsOwner;
+                _characterController.enabled = enable && IsOwner && !this.IsStowed();
             }
         }
         private void ToggleAnimator(bool enable)

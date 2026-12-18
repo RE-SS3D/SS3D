@@ -51,6 +51,14 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet MeterTemplateStyle { get; init; }
         public StyleSheet[] MeterComponentStyles { get; init; }
 
+        public VisualTreeAsset DisposalUnitTemplate { get; init; }
+        public StyleSheet DisposalUnitTemplateStyle { get; init; }
+        public StyleSheet[] DisposalUnitComponentStyles { get; init; }
+
+        public VisualTreeAsset DestinationTaggerTemplate { get; init; }
+        public StyleSheet DestinationTaggerTemplateStyle { get; init; }
+        public StyleSheet[] DestinationTaggerComponentStyles { get; init; }
+
         public VisualTreeAsset CanisterTemplate { get; init; }
         public StyleSheet CanisterTemplateStyle { get; init; }
         public StyleSheet[] CanisterComponentStyles { get; init; }
@@ -188,6 +196,32 @@ namespace SS3D.UI.MachineInterface
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                 CreateBinder = root => new MeterInterfaceBinder(root),
             });
+
+            if (assets.DisposalUnitTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.DisposalUnit,
+                    Template = assets.DisposalUnitTemplate,
+                    TemplateStyle = assets.DisposalUnitTemplateStyle,
+                    ComponentStyles = assets.DisposalUnitComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new DisposalUnitBinder(root),
+                });
+            }
+
+            if (assets.DestinationTaggerTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.DestinationTagger,
+                    Template = assets.DestinationTaggerTemplate,
+                    TemplateStyle = assets.DestinationTaggerTemplateStyle,
+                    ComponentStyles = assets.DestinationTaggerComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new DestinationTaggerBinder(root),
+                });
+            }
 
             if (assets.CanisterTemplate != null)
             {

@@ -126,7 +126,9 @@ namespace SS3D.Systems.StructuralDamage
 
             string canonical = ExperimentalWallRules.ClassicFor(assetName);
             if (EntriesByAsset.TryGetValue(canonical, out SalvageEntry entry)
-                && entry.Layer == tileObjectSo.layer
+                // A finished machine's entry doesn't say whether it stands on a table (FurnitureTop).
+                && (entry.Layer == tileObjectSo.layer
+                    || (FurnitureStacking.IsFurnitureLayer(entry.Layer) && FurnitureStacking.IsFurnitureLayer(tileObjectSo.layer)))
                 && entry.Drops.Length > 0)
             {
                 AppendDrops(entry.Drops, results);
@@ -471,7 +473,7 @@ namespace SS3D.Systems.StructuralDamage
                 return StructuralIntegrityRules.DefaultTableMaxIntegrity;
             }
 
-            if (tileObjectSo.layer == TileLayer.FurnitureBase)
+            if (FurnitureStacking.IsFurnitureLayer(tileObjectSo.layer))
             {
                 return StructuralIntegrityRules.DefaultFurnitureMaxIntegrity;
             }

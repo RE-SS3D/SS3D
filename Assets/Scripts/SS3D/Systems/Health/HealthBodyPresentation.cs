@@ -1,4 +1,5 @@
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
@@ -89,6 +90,13 @@ namespace SS3D.Systems.Health
             if ((!lostArmControl && dropArmZones == 0) || !body.TryGetComponent(out Hands hands))
             {
                 return;
+            }
+
+            // It takes both hands, so either arm lets it fall.
+            if (body.TryGetComponent(out FishNet.Object.NetworkObject self)
+                && (lostArmControl || HandDrops(HandSide.Left, twoHanded: true, dropArmZones)))
+            {
+                CarryHands.ServerLetFall(self);
             }
 
             foreach (Hand hand in hands.PlayerHands)

@@ -33,7 +33,7 @@ namespace SS3D.Systems.StructuralDamage
 
         /// <summary>
         /// Every piece in <paramref name="coord"/> a structural hit can land on, the default first: a shut firelock, a Turf structure (its
-        /// glass, then its frame, for a glazed dual-grid window), then a FurnitureBase one.
+        /// glass, then its frame, for a glazed dual-grid window), then a FurnitureBase one, then the machine on top of it.
         /// </summary>
         public static void CollectPieces(ITileQueryService query, TileCoord coord, List<StructuralHitTarget> into)
         {
@@ -64,6 +64,16 @@ namespace SS3D.Systems.StructuralDamage
             if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
                 && furniture is PlacedTileObject table && StructuralIntegrityRules.IsStructural(table))
                 into.Add(new StructuralHitTarget(table, StructuralPiece.Whole));
+
+            if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
+                && top is PlacedTileObject machine && StructuralIntegrityRules.IsStructural(machine))
+                into.Add(new StructuralHitTarget(machine, StructuralPiece.Whole));
+
+            // A disposal pipe is under the floor: it takes a hit only where the plating is bare and nothing stands on it.
+            if (into.Count == 0 && !query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out _)
+                && query.TryGetOccupant(coord, TileLayer.Disposal, Direction.North, out ITileOccupant below)
+                && below is PlacedTileObject pipe && StructuralIntegrityRules.IsStructural(pipe))
+                into.Add(new StructuralHitTarget(pipe, StructuralPiece.Whole));
         }
 
         /// <summary>Whether <paramref name="placed"/> is a glazed window whose frame takes hits on its own.</summary>
@@ -116,6 +126,11 @@ namespace SS3D.Systems.StructuralDamage
             if (piece.Placed == null)
                 return false;
 
+            // A table and the machine on it have colliders that fit them, and furniture meshes aren't readable in a build.
+            TileObjectSo so = piece.Placed.tileObjectSO;
+            if (so != null && (so.tabletop || so.surfaceHeight > 0f))
+                return TryRaycastColliders(piece.Placed, ray, out distance);
+
             Filters.Clear();
             piece.Placed.GetComponentsInChildren(true, Filters);
             bool hit = false;
@@ -133,6 +148,19 @@ namespace SS3D.Systems.StructuralDamage
 
             Filters.Clear();
             return hit;
+        }
+
+        private static bool TryRaycastColliders(PlacedTileObject placed, Ray ray, out float distance)
+        {
+            distance = float.PositiveInfinity;
+            foreach (Collider collider in placed.GetComponentsInChildren<Collider>())
+            {
+                if (!collider.isTrigger && collider.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null
+                    && collider.Raycast(ray, out RaycastHit hit, MaxDistance) && hit.distance < distance)
+                    distance = hit.distance;
+            }
+
+            return !float.IsPositiveInfinity(distance);
         }
 
         /// <summary>Whether <paramref name="filter"/> draws <paramref name="piece"/>: its own meshes, not overlays, outlines or what it holds.</summary>

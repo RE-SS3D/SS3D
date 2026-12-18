@@ -35,6 +35,21 @@ namespace SS3D.UI.MachineInterface
             public const byte ReadId = 2;
         }
 
+        public static class Disposal
+        {
+            public const byte Handle = 0;
+
+            public const byte Pump = 1;
+
+            public const byte Eject = 2;
+        }
+
+        public static class Tagger
+        {
+            /// <summary>Set the tagger to the destination with this number.</summary>
+            public const byte Destination = 0;
+        }
+
         public static class Uplink
         {
             /// <summary>Buy the listing at this catalog index. One click, no confirmation.</summary>

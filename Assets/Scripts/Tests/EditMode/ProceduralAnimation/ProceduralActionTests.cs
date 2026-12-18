@@ -76,6 +76,25 @@ namespace EditorTests
         }
 
         [Test]
+        public void ActionCurve_ClampedStaysBetweenItsKeys()
+        {
+            // A fast frame, then a long slow stretch: the parabola's slope carries the frame's speed into the stretch.
+            float[] times = { 0f, 0.033f, 0.6f };
+            HumanoidKeyPose[] keys = { OneBone(0f), OneBone(30f), OneBone(40f) };
+            ActionCurve clamped = new(times, keys, clamped: true);
+            ActionCurve loose = new(times, keys);
+
+            float loosest = 0f;
+            for (float time = times[1]; time <= times[2]; time += 0.01f)
+            {
+                Assert.That(YawAt(clamped, time), Is.InRange(29.99f, 40.01f), $"Past its keys at {time:0.000} s.");
+                loosest = Mathf.Max(loosest, YawAt(loose, time));
+            }
+
+            Assert.That(loosest, Is.GreaterThan(60f), "Nothing to clamp: the keys no longer show the overshoot.");
+        }
+
+        [Test]
         public void ActionCurve_HoldsTheEndKeysOutsideTheKeys()
         {
             ActionCurve curve = new(new[] { 0.1f, 0.5f }, new[] { OneBone(10f, Vector3.up), OneBone(50f, Vector3.right) });
@@ -149,6 +168,21 @@ namespace EditorTests
             float afterStrike = time;
             time = ActionClock.Advance(time, 0.1f, strike, rate);
             Assert.That(time - afterStrike, Is.EqualTo(0.1f).Within(1e-5f));
+        }
+
+        [Test]
+        public void ActionClock_AReachArrivesWhenTheServerLandsIt()
+        {
+            foreach (int clip in new[] { InteractionAnimation.Reach, InteractionAnimation.Shove, InteractionAnimation.FloorPickup, InteractionAnimation.FloorPutDown })
+            {
+                // The take's own contact is the clip's, later than the game's for a reach (ReachPace).
+                Assert.IsTrue(InteractionAnimation.TryGetClip(clip, out InteractionAnimation.Clip entry));
+                float rate = ActionClock.ReachRate(entry.ContactSeconds, clip);
+                Assert.That(entry.ContactSeconds / rate, Is.EqualTo(InteractionAnimation.ContactSeconds(clip)).Within(1e-4f), entry.StateName);
+            }
+
+            float light = InteractionAnimation.All[InteractionAnimation.LightSwitch].ContactSeconds;
+            Assert.That(ActionClock.ReachRate(light, InteractionAnimation.LightSwitch), Is.EqualTo(1f), "No reach: its own speed.");
         }
 
         [Test]

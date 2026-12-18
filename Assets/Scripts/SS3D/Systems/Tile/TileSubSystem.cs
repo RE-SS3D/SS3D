@@ -498,7 +498,6 @@ namespace SS3D.Systems.Tile
 
         private IEnumerator LoadLegacyMapRoutine(SavedTileMap mapSave, bool timeSlice)
         {
-            bool hasDisposal = SubSystems.TryGet(out Furniture.Disposal.DisposalSubSystem disposal);
 
             if (SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
@@ -506,9 +505,6 @@ namespace SS3D.Systems.Tile
             }
 
             WorldSimSuspension.Scope simsPaused = WorldSimSuspension.Begin("map load");
-
-            if (hasDisposal)
-                disposal.BeginDeferredNetworkRebuild();
 
             _currentMap?.BeginBulkMutation();
 
@@ -528,8 +524,6 @@ namespace SS3D.Systems.Tile
             {
                 _currentMap?.EndBulkMutation();
 
-                if (hasDisposal)
-                    disposal.EndDeferredNetworkRebuild();
                 simsPaused.Dispose();
 
                 if (SubSystems.TryGet(out AreaSubSystem areaAfterLoad))
