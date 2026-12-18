@@ -14,6 +14,11 @@ namespace SS3D.Systems.Assembly
         FloorTile = 4,
         /// <summary>Self-conversion on a held stack (e.g. steel sheet -> rods or floor tiles); consumes <see cref="AssemblyStepRule.HostConsumeCount"/> from the host stack.</summary>
         SelfStack = 5,
+        /// <summary>
+        /// Nothing in hand: the builder has every item of <see cref="AssemblyStepRule.NearbyItems"/> in a hand, carried or
+        /// lying within <see cref="AssemblyNearby.Reach"/>, and all of them are used up.
+        /// </summary>
+        Nearby = 6,
     }
 
     public enum AssemblyOutcomeKind : byte
@@ -53,6 +58,9 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Consumes <see cref="AssemblyStepRule.HostConsumeCount"/> from an item stack (plus optional held input) and produces <see cref="AssemblyStepRule.ResultCount"/> of <see cref="AssemblyStepRule.ResultAssetName"/>.</summary>
         CraftStack = 11,
+
+        /// <summary>The host is used up and a thing that isn't an item stands where it was (<see cref="AssemblySpawns"/>).</summary>
+        BecomeThing = 12,
     }
 
     /// <summary>One required component on a circuit board's parts list.</summary>
@@ -97,6 +105,9 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Required count for <see cref="AssemblyRequirementKind.Item"/> steps.</summary>
         public int Count { get; init; }
+
+        /// <summary>The whole items (not stack units) a <see cref="AssemblyRequirementKind.Nearby"/> step needs besides its host.</summary>
+        public IReadOnlyList<AssemblyPartRequirement> NearbyItems { get; init; }
 
         /// <summary>Units consumed from the target item stack on <see cref="AssemblyOutcomeKind.CraftStack"/> or <see cref="AssemblyOutcomeKind.ConsumeAndBecome"/>.</summary>
         public int HostConsumeCount { get; init; } = 1;

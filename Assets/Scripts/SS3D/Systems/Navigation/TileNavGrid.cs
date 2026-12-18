@@ -29,6 +29,7 @@ namespace SS3D.Systems.Navigation
         private readonly NavMode _mode;
         private readonly bool _breaksThrough;
         private readonly System.Func<Vector2Int, bool> _extraBlocked;
+        private readonly System.Func<Vector2Int, bool> _opensDoor;
 
         /// <summary>Tiles already read during the current search: one occupancy read per tile per search.</summary>
         private readonly Dictionary<Vector2Int, byte> _seen = new();
@@ -42,13 +43,14 @@ namespace SS3D.Systems.Navigation
         /// (dragged lockers), which Navigation can't see. Null: none.
         /// </param>
         public TileNavGrid(TileMap map, ITileQueryService query, NavMode mode, bool breaksThrough = false,
-            System.Func<Vector2Int, bool> extraBlocked = null)
+            System.Func<Vector2Int, bool> extraBlocked = null, System.Func<Vector2Int, bool> opensDoor = null)
         {
             _map = map;
             _query = query;
             _mode = mode;
             _breaksThrough = breaksThrough;
             _extraBlocked = extraBlocked;
+            _opensDoor = opensDoor;
         }
 
         public NavMode Mode => _mode;
@@ -73,8 +75,12 @@ namespace SS3D.Systems.Navigation
         public bool IsPassableNow(Vector2Int cell)
         {
             bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
-            return NavWalkability.IsPassable(hasCell, occupancy, _mode) && !IsExtraBlocked(cell);
+            return (NavWalkability.IsPassable(hasCell, occupancy, _mode) || IsOpenable(cell, hasCell, occupancy)) && !IsExtraBlocked(cell);
         }
+
+        // A shut door on a floor that whoever is walking can open (bots.md §2).
+        private bool IsOpenable(Vector2Int cell, bool hasCell, in TileOccupancy occupancy) =>
+            _opensDoor != null && hasCell && occupancy.IsDoor && !occupancy.HasWall && occupancy.HasPlenum && _opensDoor(cell);
 
         private bool IsExtraBlocked(Vector2Int cell) => _extraBlocked != null && _extraBlocked(cell);
 
@@ -96,7 +102,7 @@ namespace SS3D.Systems.Navigation
             if (_bounds.Contains(cell))
             {
                 bool hasCell = _query.TryGetOccupancy(new TileCoord(_map.MapId, cell), out TileOccupancy occupancy);
-                if (NavWalkability.IsPassable(hasCell, occupancy, _mode))
+                if (NavWalkability.IsPassable(hasCell, occupancy, _mode) || IsOpenable(cell, hasCell, occupancy))
                 {
                     state = IsExtraBlocked(cell) ? Blocked : Open;
                 }

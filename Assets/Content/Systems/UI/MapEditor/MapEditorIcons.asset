@@ -69,6 +69,8 @@ MonoBehaviour:
     Image: {fileID: 7388822144124034973, guid: 3345fc0f1528d1ca1b704f083e78148f, type: 3}
   - Path: Assets/Art/Icons/External/delapouite/piranha.svg
     Image: {fileID: 7388822144124034973, guid: 342da690ed3656dc7a27946d469d57a0, type: 3}
+  - Path: Assets/Art/Icons/External/delapouite/path-distance.svg
+    Image: {fileID: 7388822144124034973, guid: d060995ab6304b393956e6552c9b913f, type: 3}
   _spawnAssistant: {fileID: 7388822144124034973, guid: 05a2eaa02b8cc3f0d881840632b4bfd6, type: 3}
   _spawnSecurity: {fileID: 7388822144124034973, guid: a329af8d1a6738ba4b7750ba45a72a88, type: 3}
   _spawnTraitor: {fileID: 7388822144124034973, guid: d9cefe08cafd7c20192fe4a0a44e5e4d, type: 3}

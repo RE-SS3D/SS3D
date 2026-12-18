@@ -43,6 +43,10 @@ namespace SS3D.Systems.Tile.Validation
             MapValidationReport report = MapValidator.Validate(mode, jobs, tiles.SpawnPoints.Records, hasNuke, hasDisk);
             foreach (SpawnPoints.SpawnPointRecord spawn in tiles.SpawnPoints.Records)
             {
+                // A beacon no bot can reach is the Patrol view's problem, listed with its own words.
+                if (spawn.Kind == SpawnPoints.SpawnPointKind.PatrolBeacon)
+                    continue;
+
                 if (!map.TryGetTileLocation(TileLayer.Plenum, spawn.Position, out ITileLocation floor)
                     || floor.IsFullyEmpty())
                 {

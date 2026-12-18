@@ -92,6 +92,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Logistics/ParcelSmall", SizeClass.Small, 0.5f),
             new("Functional/Tools/Logistics/RapidPipeDispenser", SizeClass.Normal, 2.0f),
             new("Functional/Storage/Substances/Bucket", SizeClass.Normal, 0.8f),
+            new("Functional/Tools/Science/ProximitySensor", SizeClass.Small, 0.2f),
+            new("Functional/Parts/Robotics/RobotArm", SizeClass.Normal, 1.5f),
             new("Functional/Materials/GlassShard", SizeClass.Tiny, 0.2f),
             new("Functional/Generic/Poster", SizeClass.Small, 0.1f),
             new("Functional/Generic/Paper/Paper", SizeClass.Tiny, 0.1f),

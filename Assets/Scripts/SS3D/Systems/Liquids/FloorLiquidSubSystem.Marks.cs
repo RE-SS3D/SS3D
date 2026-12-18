@@ -22,6 +22,7 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>Server: the footprints and drips there are.</summary>
         internal int ServerMarkCount => _marks?.Count ?? 0;
+        internal FloorMarks Marks => _marks; // For FloorMessSearch.
 
         /// <summary>
         /// Server: the liquid a foot at <paramref name="point"/> lands in, as far as its pool is drawn to reach, and how far it

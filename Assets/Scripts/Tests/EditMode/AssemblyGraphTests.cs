@@ -63,7 +63,9 @@ namespace EditorTests
             public bool IsOpen { get; set; } = true;
             public bool IsLocked { get; set; }
             public bool IsSurfaceClear { get; set; } = true;
+            public bool IsStorageEmpty { get; set; } = true;
             public bool IsRunning { get; set; }
+            public string Became { get; private set; }
             public int HostStackCount { get; set; } = 1;
             public Vector3 Position => Vector3.zero;
             public Item HostItem => null;
@@ -213,6 +215,19 @@ namespace EditorTests
                 return true;
             }
 
+            public bool TryDryRunBecome(string thing) => AllowReplace;
+
+            public bool TryBecome(string thing, Hand actorHand)
+            {
+                if (!AllowReplace || FailActualReplace)
+                {
+                    return false;
+                }
+
+                Became = thing;
+                return true;
+            }
+
             public bool TryTeardown(AssemblyBoardRecipe board)
             {
                 if (!AllowReplace || FailActualReplace)
@@ -229,6 +244,40 @@ namespace EditorTests
 
         private static AssemblyStepRule StepNamed(string genericName) =>
             AssemblyRecipes.Steps.Single(s => s.GenericName == genericName);
+
+        [Test]
+        public void ACleanbotIsBuilt_OnceFromAnEmptyBucketWithASensorAndAnArmToHand()
+        {
+            AssemblyStepRule build = StepNamed("AssemblyBuildCleanbot");
+            CollectionAssert.AreEquivalent(
+                new[] { AssemblyNames.ProximitySensor, AssemblyNames.RobotArm },
+                build.NearbyItems.Select(part => part.AssetName));
+            Assert.IsTrue(build.MenuOnly, "a plain click on the bucket must not start a build");
+            Assert.AreEqual(AssemblyRequirementKind.Nearby, build.Requirement);
+
+            FakeHost bucket = new() { Node = AssemblyNodes.Bucket, IsStorageEmpty = false };
+            FakeInput parts = new(string.Empty);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, parts), "a filled bucket");
+            Assert.AreEqual(1, parts.Count);
+
+            bucket.IsStorageEmpty = true;
+            FakeInput missing = new(string.Empty, 0);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, missing), "a part is out of reach");
+            Assert.IsNull(bucket.Became);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(bucket, build, parts));
+            Assert.AreEqual(AssemblyNames.Cleanbot, bucket.Became);
+            Assert.AreEqual(0, parts.Count, "the parts are used up");
+        }
+
+        [Test]
+        public void NoStepStillNeedsAHalfBuiltCleanbot()
+        {
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotSensor");
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotArm");
+        }
 
         [Test]
         public void EveryReferencedName_ResolvesToACatalogAsset()
@@ -276,6 +325,7 @@ namespace EditorTests
                 AssemblyNodes.WoodLog,
                 AssemblyNodes.WoodPlank,
                 AssemblyNodes.MachineFinished,
+                AssemblyNodes.Bucket,
             };
 
             foreach (string deconstructOnly in AssemblyFurnitureFamilies.DeconstructOnlyNodes())

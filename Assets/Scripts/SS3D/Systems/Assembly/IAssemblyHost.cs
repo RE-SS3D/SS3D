@@ -97,6 +97,11 @@ namespace SS3D.Systems.Assembly
         /// <summary>Server: tears down a finished machine into a bolted wired frame, dropping contents, board and parts.</summary>
         bool TryTeardown(AssemblyBoardRecipe board);
 
+        bool TryDryRunBecome(string thing) => false;
+
+        /// <summary>Server: the host goes and the thing stands where it was, or at the actor's feet if they held it.</summary>
+        bool TryBecome(string thing, Hand actorHand) => false;
+
         /// <summary>Dry-run check for stack-aware crafting (<see cref="AssemblyOutcomeKind.CraftStack"/>).</summary>
         bool TryDryRunCraftStack(string resultAssetName, int resultCount, int hostConsumeCount) => false;
 

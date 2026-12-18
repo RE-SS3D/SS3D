@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Systems.Tile.TileMapCreator;
 using UnityEngine;
 
@@ -43,6 +44,13 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         /// doesn't compete with network colours, but it never gets harder to pick: <c>MapEditorViewModel.IsLayerPickable</c>.
         /// </summary>
         public TileLayerCategory? OwnLayer;
+        /// <summary>
+        /// What the view dims so it can be read, besides <see cref="OwnLayer"/>. Null: the floors and upper objects, for a view
+        /// of the runs under them (<c>MapEditorViewModel.SystemsViewXRayLayers</c>).
+        /// </summary>
+        public IReadOnlyList<TileLayerCategory> Dims;
+        /// <summary>The one kind of spawn marker whose pins stay up, hiding the others and the gas markers. Null: all of them.</summary>
+        public SpawnPointKind? OnlyMarkers;
         /// <summary>The stripes of a hatched room (<see cref="SystemsViewRoom.Hatched"/>), for a domain that sends rooms.</summary>
         public Color RoomHatch;
         /// <summary>

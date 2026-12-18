@@ -70,6 +70,28 @@ namespace EditorTests
         }
 
         [Test]
+        public void PatrolBeacon_SurvivesASave_WithItsNameAndNextStop()
+        {
+            SpawnPointRecord beacon = SpawnPointRecord.ForPatrolBeacon("Bar", "Kitchen", new Vector3(5f, 0f, 2f), Direction.South);
+            string json = JsonUtility.ToJson(new SavedSpawnPointChunkPayload { records = new[] { SavedSpawnPointRecord.FromRecord(beacon) } });
+            StringAssert.Contains("\"beaconName\":\"Bar\"", json);
+            StringAssert.Contains("\"nextBeacon\":\"Kitchen\"", json);
+            Assert.AreEqual(beacon, JsonUtility.FromJson<SavedSpawnPointChunkPayload>(json).records[0].ToRecord());
+        }
+
+        [Test]
+        public void ASaveFromBeforeBeacons_LoadsWithNoBeaconFields()
+        {
+            // Schema 6: a crew spawn with no beaconName or nextBeacon keys at all.
+            const string old = "{\"records\":[{\"kind\":0,\"jobName\":\"Janitor\",\"antagonistCategory\":0,\"creatureId\":\"\","
+                + "\"position\":{\"x\":1.0,\"y\":0.0,\"z\":2.0},\"direction\":0}]}";
+            SpawnPointRecord record = JsonUtility.FromJson<SavedSpawnPointChunkPayload>(old).records[0].ToRecord();
+            Assert.AreEqual(SpawnPointRecord.ForJob("Janitor", new Vector3(1f, 0f, 2f), Direction.North), record);
+            Assert.AreEqual(string.Empty, record.BeaconName);
+            Assert.AreEqual(string.Empty, record.NextBeacon);
+        }
+
+        [Test]
         public void CreatureMarker_SurvivesASave_AndTheEditorCommand()
         {
             SpawnPointRecord carp = SpawnPointRecord.ForCreature("carp", new Vector3(3f, 0f, 4f), Direction.East);

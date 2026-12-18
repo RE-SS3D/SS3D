@@ -33,7 +33,7 @@ Four tabs, each sub-tab in the order a room gets built (§13 example A):
 | **Upper** | Everything the crew walks on, through, or past | **Floors** · **Walls & Windows** · **Doors** · **Wall Panels** (the panelling crew fit from floor tiles, painted face by face; cosmetic) · **Wall Mounts** (lights, switches, alarms, APCs, posters) · **Furniture** (tables, seats, plants, lockers, crates) · **Machines** (anything powered or interactive that stands on the floor: vendors, kitchen and medical machines, SMES and generators, vents and scrubbers, disposal bins) · **Decals** · **Floor Paint** (department colours; cosmetic) · **Liquids** (spills: water, blood, oil and the rest; below) |
 | **Lower** | The runs laid under the floor, dragged out tile by tile | **Subfloor** (plenum, lattice, catwalk) · **Cables** · **Gas Pipes** (with the valves, pumps, filters, mixers and meters that sit inline on them) · **Disposal Pipes** |
 | **Items** | Anything lying loose at round start, grouped by what it *is*, not who uses it | **Tools** · **Materials & Parts** · **Clothing** · **Medical** · **Food & Drink** · **Devices** (IDs, PDAs, headsets, radios) · **Weapons** · **Misc** |
-| **Scripts** | The markers of §2's list — things a player never sees as an object | **Spawn Points** (jobs and antagonists) · **Rooms** (areas, §7) · **Starting Air** · **Creatures** (space carp, `npcs.md` §7) |
+| **Scripts** | The markers of §2's list — things a player never sees as an object | **Spawn Points** (jobs and antagonists) · **Rooms** (areas, §7) · **Starting Air** · **Creatures** (space carp, `npcs.md` §7) · **Patrol** (bot patrol beacons, `bots.md` §2) |
 
 Lower mirrors §4's three run types one for one, under the subfloor they all rest on. Items are grouped by kind because each item then has exactly one obvious home; a crowbar belongs to every department but is only ever a tool. Objects a mode's fit check requires (§8), such as the nuclear device and its disk, are filed like anything else — the device with the machines, the disk with the devices — and the fit check names what's missing so search can find it.
 
@@ -56,6 +56,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 - **Items** — anything that should be lying on the map at round start, including the **nuclear device** and its **authentication disk** (`antagonist-content.md` §6).
 - **Spawn points** — job spawn points, and antagonist spawn points such as the Nuclear Operative spawn pad.
 - **Creatures** — a marker on a tile holds one creature, which is there when the round starts (/tg/ `_maps/`, mobs placed on the map). Placed while building, it comes alive at once.
+- **Patrol beacons** — a marker a patrolling bot walks to (`bots.md` §2), one to a tile and never alongside a spawn point or creature. Each has a **name** and the name of the **next** one. A new beacon joins the route after the last one placed, so placing them in walking order makes a loop; removing one joins its neighbours up again (/tg/ `_maps/`, `next_patrol`).
 - **Areas** — painted onto tiles, each with a **name, department and access** (§7).
 - **Starting air** — enclosed rooms start the round full of breathable air; the author can mark a room as vacuum or as holding something else.
 
@@ -69,7 +70,7 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 
 **The Select tool's Settings panel sets objects up without walking to them (owner, 2026-12-13).** Clicking a placed object with the Select tool opens a panel listing what can be set on it: a vent's switch and room target, a pump's switch and target, a scrubber's rate and gases, a filter's rate and the gases it takes, a mixer's settings, a canister's valve and release pressure, an air alarm's mode, a locker's door and lock, a machine's floor bolts, an SMES's input, output and starting charge, whether a fuel generator starts running, and whether an airlock opens when someone walks up to it or only when it is used, and whether it starts open or shut and bolted (owner hand test, 2026-12-13). A door that is open only because someone is walking through doesn't save as open. It's one generic panel, not one per machine, so a new setting shows up once the object declares it. Each change is an undo step and saves with the map, the same as a change made through the object's own interface.
 
-**Areas and markers are the exception.** An area's name, department and access, and a spawn point's job or antagonist role, *are* what those things are — there's no in-world interface for them — so the editor sets them in fields when you place or select them.
+**Areas and markers are the exception.** An area's name, department and access, a spawn point's job or antagonist role, and a patrol beacon's name and next stop *are* what those things are — there's no in-world interface for them — so the editor sets them in fields: an area or spawn point when you place or select it, the beacons in a list shown with the **Patrol** sub-tab.
 
 **Devices start in their prefab's default state unless the Settings panel sets them otherwise** — a portable generator starts unfuelled, and the panel doesn't change any default. A newly built section stays honest about what it needs to come online.
 
@@ -85,9 +86,9 @@ Placing the wrong type where a builder meant another is a real, visible mistake,
 
 ### Seeing what's connected
 
-Pipes and cables are the hardest part of a map to get right, and the easiest to get wrong without noticing: a vent one tile off its pipe looks finished until a round shows the room never fills. The editor therefore has two **systems views**, **Atmos** and **Power**, that show the whole station's networks and what is happening in them. They answer "what is connected to what" first, and "what is it doing" on demand. Like the palette, they are out-of-fiction (§1) and exist only while the editor is open.
+Pipes and cables are the hardest part of a map to get right, and the easiest to get wrong without noticing: a vent one tile off its pipe looks finished until a round shows the room never fills. The editor therefore has **systems views** that show the whole station's networks: **Atmos** and **Power**, with what is happening in them, and **Patrol**, for the bots' routes. They answer "what is connected to what" first, and "what is it doing" on demand. Like the palette, they are out-of-fiction (§1) and exist only while the editor is open.
 
-**Who and when.** Anyone who can open the editor gets the views, including players building on an open server (`sandbox-server.md` §5). The Power view turns on by itself on Lower › Cables, the way room painting shows rooms. The Atmos view does not turn on by itself on Lower › Gas Pipes: it dims the pipes' own Supply and Waste paint, which is what an author laying pipe runs needs to see (owner, 2026-12-13); the toolbar toggle turns it on. A toolbar toggle (Off, Atmos, Power) keeps one on from any tab, so you can place vents from the machines tab while watching their network. While a view is on, floors and upper objects are dimmed so the runs underneath show through. Turning it off restores whatever layers you had visible, unless you changed them in the meantime.
+**Who and when.** Anyone who can open the editor gets the views, including players building on an open server (`sandbox-server.md` §5). The Power view turns on by itself on Lower › Cables, the way room painting shows rooms. The Atmos view does not turn on by itself on Lower › Gas Pipes: it dims the pipes' own Supply and Waste paint, which is what an author laying pipe runs needs to see (owner, 2026-12-13); the toolbar toggle turns it on. The Patrol view turns on by itself on Scripts › Patrol. A toolbar toggle (Off, Atmos, Power, Patrol) keeps one on from any tab, so you can place vents from the machines tab while watching their network. While the Atmos or Power view is on, floors and upper objects are dimmed so the runs underneath show through. The Patrol view is about the floor itself (owner, 2026-12-17: the runs under it made it confusing): the station stays as it is, cables, pipes and disposals are dimmed, and only the beacons keep their markers. Turning a view off restores whatever layers you had visible, unless you changed them in the meantime.
 
 **Atmos view.**
 
@@ -100,6 +101,11 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 - **Every cable circuit gets its own colour**, and each APC shows which circuit it hangs off.
 - **Each room is tinted with its APC's circuit colour.** A room with no APC is hatched as unpowered.
 - **Every consumer shows a status dot**: powered, its channel switched off, or unpowered. "Why is this light off?" is answered by the room, not by a cable the light doesn't have.
+
+**Patrol view.**
+
+- **Each route is a colour**: the beacons that lead to one another, with a line along the way a bot would really walk from each to its next.
+- **Every beacon shows an arrow** setting off toward the next one.
 
 **Tracing.** With the Select tool, clicking a pipe, cable or device **traces** its network: everything else dims, the network gets a name label ("Supply 3", "Circuit 2") so nothing depends on colour alone, and a panel shows what it is doing:
 
@@ -114,6 +120,8 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 
 - **Atmos**: an open pipe end where gas leaks out; a device on no pipe; a vent or scrubber whose network has nothing feeding it or nowhere to send gas; a powered device in a room with no power.
 - **Power**: an APC on no cable; a circuit with no generator or storage; a circuit whose demand exceeds its supply; a room with machines but no APC; an SMES not on any circuit.
+
+- **Patrol**: a beacon a bot can't walk on from; a next beacon that isn't on the map; a beacon with no next one; two beacons with the same name.
 
 These are the same findings the map check reports (§8), as warnings with Locate, so a problem is caught whether the author is looking at the view or at the check. Only certain mistakes get a marker; a guess about intent (a pump that *might* point the wrong way) stays out, because false alarms teach authors to ignore markers.
 
@@ -151,7 +159,7 @@ The check runs in two places:
 
 ## 9. Saving, playtesting and promotion
 
-**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points, starting air and placed liquids. Save as often as you like, under different names.
+**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points, patrol beacons, starting air and placed liquids. Save as often as you like, under different names.
 
 **The edit → playtest → edit loop.** Editing happens inside a running round: an admin with a body opens the editor on the live station, builds, closes it and plays what they built straight away. Ending the round unloads the station, so edits must be saved before then. An admin who presses Stop with unsaved edits is asked to **save and stop, discard and stop, or cancel**. A round that ends any other way (timer, gamemode) saves unsaved edits as a separate `<map>-autosave` file and never overwrites the original. A saved map can be picked for the next round (`round-config.md` §2). That loop is the whole point of the tool.
 
@@ -224,6 +232,7 @@ The editor's palette, fields and systems views (§4) are the one deliberate depa
 | Cables, gas pipes, disposal pipes | `electricity.md` §3, `atmospherics.md` §6, `disposal.md` §3 |
 | Atmos view: networks, devices, room air | `atmospherics.md` §2, §4, §6, §7 |
 | Power view: circuits, APCs, rooms, consumers | `electricity.md` §3, §4, §5; `area.md` §5 |
+| Patrol beacons and the Patrol view | `bots.md` §2 |
 | Who may pause the simulations | `admin-tools.md` §2; `sandbox-server.md` §5 |
 | Nuclear device, disk, operative spawn | `antagonist-content.md` §6 |
 | Picking a map for a round; start blocked by the fit check | `round-config.md` §2, §5 |

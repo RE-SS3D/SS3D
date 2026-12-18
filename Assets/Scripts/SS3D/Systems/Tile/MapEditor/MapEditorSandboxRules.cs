@@ -30,6 +30,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public static bool IsDenied(MapEditorCommandDto command)
         {
             if (command.Kind is MapEditorCommandKind.PlaceSpawnPoint or MapEditorCommandKind.ClearSpawnPoint
+                    or MapEditorCommandKind.SetPatrolBeacon
                 || IsDeniedAsset(command.AssetName) || IsDeniedAsset(command.SecondaryAssetName))
                 return true;
 

@@ -86,9 +86,9 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsSix()
+        public void SchemaVersion_IsSeven()
         {
-            Assert.AreEqual(6, PersistenceEnvelope.CurrentSchemaVersion, "schema 6 gives disposal pipes their ends and junctions");
+            Assert.AreEqual(7, PersistenceEnvelope.CurrentSchemaVersion, "schema 7 gives spawn points patrol beacons");
         }
 
         [Test]

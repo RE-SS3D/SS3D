@@ -5107,6 +5107,30 @@ MonoBehaviour:
     m_Key: examine.pipe.ruptured
     m_Metadata:
       m_Items: []
+  - m_Id: 311423269439180800
+    m_Key: items.tools.proximity_sensor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423269569204224
+    m_Key: items.tools.proximity_sensor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526080
+    m_Key: items.parts.robot_arm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526081
+    m_Key: items.parts.robot_arm.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834112
+    m_Key: entities.fauna.cleanbot.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834113
+    m_Key: entities.fauna.cleanbot.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 311422199049461760
     m_Key: action.lift_machine
     m_Metadata:

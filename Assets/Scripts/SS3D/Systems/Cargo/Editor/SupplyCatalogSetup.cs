@@ -37,6 +37,9 @@ namespace SS3D.Systems.Cargo.Editor
             return Reseed();
         }
 
+        [MenuItem("SS3D/Cargo/Reseed Supply Catalog")]
+        public static void ReseedFromMenu() => Reseed();
+
         /// <summary>Overwrites the catalog asset with this table (GUID and references to it survive).</summary>
         public static SupplyCatalog Reseed()
         {
@@ -95,6 +98,9 @@ namespace SS3D.Systems.Cargo.Editor
                 Pack("supplies-lighting", Supplies, "Lighting replacements", 200, SupplyCrateStyle.Electrical,
                     "Light tubes and bulbs.",
                     ("LightTube", 6), ("LightBulb", 6)),
+                Pack("supplies-cleanbot", Supplies, "Cleanbot parts", 600, SupplyCrateStyle.Electrical,
+                    "Proximity sensors and robot arms. Bring your own buckets.",
+                    AccessLevel.Science, ("ProximitySensor", 4), ("RobotArm", 2)),
                 Pack("supplies-snacks", Supplies, "Snack crate", 150, SupplyCrateStyle.Freezer,
                     "Donk pockets and a few cans, kept cold.",
                     ("DonkPocket", 6), ("SodaCanCola", 3), ("SodaCanTonic", 3)),

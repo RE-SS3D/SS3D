@@ -105,6 +105,26 @@ namespace SS3D.Systems.Liquids
             return false;
         }
 
+        /// <summary>True if any mark on the tile is mess a cleaning bot takes (<see cref="FloorMess"/>).</summary>
+        public bool HasMess(Vector2Int tile)
+        {
+            if (!_tiles.TryGetValue(tile, out List<ushort> here))
+            {
+                return false;
+            }
+
+            foreach (ushort slot in here)
+            {
+                FloorMark mark = _marks[slot];
+                if (FloorMess.Any(_kinds, FloorLiquidMix.Unpack(mark.Kinds, mark.Shares, 1f)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Takes every mark off a tile (it is mopped). True if there were any.</summary>
         public bool Wipe(Vector2Int tile)
         {

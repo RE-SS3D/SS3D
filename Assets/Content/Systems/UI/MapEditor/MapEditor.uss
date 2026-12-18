@@ -1142,6 +1142,44 @@
     color: var(--ui-tool-room);
 }
 
+.map-editor-patrol-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    width: 340px;
+    max-height: 320px;
+    padding: 8px 12px 8px 12px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-tool-room);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-patrol-panel__title {
+    color: var(--ui-tool-room);
+}
+
+.map-editor-patrol-panel__rows {
+    flex-shrink: 1;
+}
+
+.map-editor-patrol-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.map-editor-patrol-row__name,
+.map-editor-patrol-row__next {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 0 4px 0;
+}
+
+.map-editor-patrol-row > Label {
+    margin: 0 6px 4px 6px;
+}
+
 .map-editor-room-parts {
     flex-shrink: 0;
 }

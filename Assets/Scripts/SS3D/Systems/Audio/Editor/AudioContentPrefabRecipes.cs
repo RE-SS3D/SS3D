@@ -135,6 +135,9 @@ namespace SS3D.Systems.Audio.Editor
             { "Mug", ItemCollisionMaterial.Glass },
             { "Mop", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
+            // Cleanbot parts (CleanbotRecipe): the arm is metal, the sensor a small plastic part.
+            { "RobotArm", ItemCollisionMaterial.Metal },
+            { "ProximitySensor", ItemCollisionMaterial.Plastic },
             // Disposals: the tagger, and the wrapper with the parcels it makes.
             { "DestinationTagger", ItemCollisionMaterial.Plastic },
             { "PackageWrapper", ItemCollisionMaterial.Plastic },

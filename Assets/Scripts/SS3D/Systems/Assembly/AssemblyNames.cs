@@ -71,6 +71,12 @@ namespace SS3D.Systems.Assembly
         public const string GlassShard = "GlassShard";
         public const string MakeshiftSpear = "MakeshiftSpear";
 
+        // The Cleanbot and its parts (bots.md §4). The bot itself is no item.
+        public const string Bucket = "Bucket";
+        public const string ProximitySensor = "ProximitySensor";
+        public const string RobotArm = "RobotArm";
+        public const string Cleanbot = "Cleanbot";
+
         /// <summary>Human-readable singular/plural name for examine and radial text.</summary>
         public static string DisplayName(string assetName, int count = 1)
         {
@@ -114,6 +120,8 @@ namespace SS3D.Systems.Assembly
                 WiredRod => "wired rod",
                 GlassShard => "glass shard",
                 MakeshiftSpear => "makeshift spear",
+                ProximitySensor => "proximity sensor",
+                RobotArm => "robot arm",
                 AssemblyFrame => "machine frame",
                 _ => assetName ?? string.Empty,
             };

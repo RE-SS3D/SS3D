@@ -57,6 +57,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - Panel-driven machines: subclass `MachineInterfaceBehaviour` and register UI per [machine-interface](machine-interface.md) extension recipe.
 - Wall light switches: use [area](area.md) `LightSwitchController`, not furniture scripts.
 - Another container that shows its contents in a heap: give its storage a component like `LockerContents`, with a `LockerPile` the size of its inside (measure the mesh), and gate it on its own door.
+- Something that isn't a player and opens airlocks: register an `IAirLockPasser` (position and `AccessMask`) in `SceneRegistry` ([bots](bots.md)).
 - Debug/automation door hold: `AirLockOpener.ServerDebugHoldOpen` (powered doors only; `door` console command).
 
 ## Pitfalls

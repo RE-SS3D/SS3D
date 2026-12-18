@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile.MapEditor.SystemsView;
 using SS3D.Systems.Tile.MapEditor.UI;
 using SS3D.Systems.Tile.TileMapCreator;
 
@@ -28,6 +29,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (!onlyChanged || TileLayerVisibilityService.IsGroupVisible(category) != visible)
                     TileLayerVisibilityService.SetGroupVisible(category, visible);
             }
+
+            MapMarkerEditorView.ShowOnly(SystemsViewDomains.For(viewModel.ActiveSystemsView)?.OnlyMarkers);
         }
 
         public static void Activate() => TileLayerVisibilityService.Activate();

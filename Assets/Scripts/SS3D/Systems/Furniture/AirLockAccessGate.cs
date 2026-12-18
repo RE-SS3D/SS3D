@@ -98,6 +98,21 @@ namespace SS3D.Systems.Furniture
             return TryAuthorizeInventory(inventory, out result);
         }
 
+        /// <summary>
+        /// Server: whether a card holding <paramref name="held"/> opens the door, for a passer that carries no inventory (a
+        /// bot). Nothing is written to the access log.
+        /// </summary>
+        public bool Allows(AccessMask held)
+        {
+            if ((!_requireAccess && !_hasOverride) || _emergencyAccess)
+            {
+                return true;
+            }
+
+            AccessMask required = ResolveRequiredAccess();
+            return NeedsAll ? held.HasAll(required) : held.HasAny(required);
+        }
+
         public bool TryAuthorizeInventory(HumanInventory inventory, out AccessCheckResult result)
         {
             result = AccessCheckResult.Fail(AccessCheckFailureReason.NoCredential);

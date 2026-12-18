@@ -17,7 +17,7 @@ namespace SS3D.Systems.Npc
         public const int MaxSearchesPerTick = 1;
 
         private readonly GridPathfinder _finder = new();
-        private readonly Dictionary<(NavMode, bool), TileNavGrid> _grids = new();
+        private readonly Dictionary<(NavMode, bool, System.Func<Vector2Int, bool>), TileNavGrid> _grids = new();
         private TileMap _boundMap;
         private ITileQueryService _query;
         private int _searchesLeft = MaxSearchesPerTick;
@@ -33,7 +33,7 @@ namespace SS3D.Systems.Npc
         /// </summary>
         /// <param name="breaksThrough">Closed doors and windows count as a way through, at a cost (npcs.md §5).</param>
         public bool TryFindPath(NavMode mode, Vector2Int start, Vector2Int goal, List<Vector2Int> path, out NavResult result,
-            bool breaksThrough = false)
+            bool breaksThrough = false, System.Func<Vector2Int, bool> opensDoor = null)
         {
             result = NavResult.NoPath;
             if (!Bind() || _searchesLeft <= 0)
@@ -42,15 +42,17 @@ namespace SS3D.Systems.Npc
             }
 
             _searchesLeft--;
-            result = _finder.FindPath(Grid(mode, breaksThrough), start, goal, path);
+            result = _finder.FindPath(Grid(mode, breaksThrough, opensDoor), start, goal, path);
             return true;
         }
 
         /// <summary>One tile as it is right now: a door may have shut on the path since it was found.</summary>
-        public bool IsPassableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false).IsPassableNow(cell);
+        /// <summary>Passable as the tile stands; with <paramref name="opensDoor"/>, a shut door it can open counts too.</summary>
+        public bool IsPassableNow(NavMode mode, Vector2Int cell, System.Func<Vector2Int, bool> opensDoor = null) =>
+            Bind() && Grid(mode, false, opensDoor).IsPassableNow(cell);
 
         /// <summary>A closed door or a window, right now, that a creature could bite through.</summary>
-        public bool IsBreakableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false).IsBreakableNow(cell);
+        public bool IsBreakableNow(NavMode mode, Vector2Int cell) => Bind() && Grid(mode, false, null).IsBreakableNow(cell);
 
         /// <summary>A door stands on <paramref name="cell"/> right now, open or shut.</summary>
         public bool IsDoorNow(Vector2Int cell) =>
@@ -80,14 +82,14 @@ namespace SS3D.Systems.Npc
         public bool HasFloor(Vector3 world) =>
             Bind() && _query.TryGetOccupancy(TileCoord.At(world, _boundMap.MapId), out TileOccupancy occupancy) && occupancy.HasPlenum;
 
-        private TileNavGrid Grid(NavMode mode, bool breaksThrough)
+        private TileNavGrid Grid(NavMode mode, bool breaksThrough, System.Func<Vector2Int, bool> opensDoor)
         {
-            if (!_grids.TryGetValue((mode, breaksThrough), out TileNavGrid grid))
+            if (!_grids.TryGetValue((mode, breaksThrough, opensDoor), out TileNavGrid grid))
             {
                 // A walker also goes round movable furniture where it stands now, which the tile map can't say.
                 System.Func<Vector2Int, bool> extraBlocked = mode == NavMode.Walker ? NpcFootprints.IsBlocked : null;
-                grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough, extraBlocked);
-                _grids.Add((mode, breaksThrough), grid);
+                grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough, extraBlocked, opensDoor);
+                _grids.Add((mode, breaksThrough, opensDoor), grid);
             }
 
             return grid;

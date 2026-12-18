@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -56,6 +57,9 @@ namespace SS3D.Systems.Assembly
         public Vector3 Position => transform.position;
 
         public Item HostItem => _item != null ? _item : (_item = GetComponent<Item>());
+
+        /// <summary>Nothing in it, for a step that would lose what is (a bucket made into a bot).</summary>
+        public bool IsStorageEmpty => !TryGetComponent(out SubstanceContainer liquid) || liquid.IsEmpty;
 
         private void Awake()
         {
@@ -204,5 +208,27 @@ namespace SS3D.Systems.Assembly
         }
 
         public bool TryTeardown(AssemblyBoardRecipe board) => false;
+
+        public bool TryDryRunBecome(string thing) => HostItem != null && AssemblySpawns.Has(thing);
+
+        public bool TryBecome(string thing, Hand actorHand)
+        {
+            Item current = HostItem;
+            if (current == null || !current.IsServerInitialized || !TryDryRunBecome(thing))
+            {
+                return false;
+            }
+
+            // Held, it comes to life at the actor's feet, not in mid-air at their hand. Hands with no inventory: where it is.
+            HumanInventory body = actorHand != null ? actorHand.GetComponentInParent<HumanInventory>() : null;
+            Vector3 position = current.Container != null && body != null ? body.transform.position : current.transform.position;
+            if (!AssemblySpawns.TrySpawn(thing, position, current.transform.eulerAngles.y))
+            {
+                return false;
+            }
+
+            current.Delete();
+            return true;
+        }
     }
 }
