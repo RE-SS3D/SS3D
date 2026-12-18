@@ -78,6 +78,20 @@ namespace SS3D.Tests.EditMode.Furniture
             Assert.IsTrue(passers.HasNewcomer, "the hold ended when the door opened");
         }
 
+        [Test]
+        public void AClickCloseThatWaitsForTheDoorway_KeepsThePasserHeld()
+        {
+            // A Close clicked with a person and the bot in a safeties-on doorway waits, and the door stays open meanwhile;
+            // AirLockOpener scans with letGo false until it shuts, so the bot doesn't cancel the close.
+            var passers = new AirLockPassers();
+            passers.Scan(_volume, Reach, false, null, true);
+            passers.Hold();
+
+            passers.Scan(_volume, Reach, false, null, false);
+            passers.Scan(_volume, Reach, false, null, false);
+            Assert.IsFalse(passers.HasNewcomer, "still held while the close waits");
+        }
+
         private sealed class FakePasser : IAirLockPasser
         {
             public FakePasser(Vector3 position) => Position = position;

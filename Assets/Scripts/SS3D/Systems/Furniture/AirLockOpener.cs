@@ -615,7 +615,7 @@ namespace SS3D.Systems.Furniture
             _shockTouch.Prune(_proximityScratch, ShocksOnTouch);
             _closeHeldOccupants.RemoveWhere(_notInProximity);
 
-            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value) && _authorizedOccupants.Count == 0;
+            bool isEmpty = !_passers.Scan(_proximityVolume, ProximityPadding, ShocksOnTouch, _accessGate, _isOpen.Value && _blockedCloseTimer == null) && _authorizedOccupants.Count == 0;
             if (!isEmpty)
             {
                 // With safeties off the timer runs from the opening, whoever stands in the doorway (the crusher).
