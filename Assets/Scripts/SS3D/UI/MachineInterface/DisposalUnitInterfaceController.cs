@@ -138,6 +138,7 @@ namespace SS3D.UI.MachineInterface
                 Loaded = unit.Loaded,
                 Flushing = unit.Flushing,
                 PressurePercent = (byte)unit.PressurePercent,
+                PanelOpen = unit.PanelOpen,
             };
         }
     }

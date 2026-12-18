@@ -348,6 +348,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return pose != null;
         }
 
+        public bool Remove(GameObject item) => TryGet(item, out HeldItemPose pose) && _poses.Remove(pose);
+
         public IReadOnlyList<HeldItemThrowGrip> ThrowUnderGrips => _throwUnderGrips;
 
         public IReadOnlyList<HeldItemHandPose> HandPoses => _handPoses;

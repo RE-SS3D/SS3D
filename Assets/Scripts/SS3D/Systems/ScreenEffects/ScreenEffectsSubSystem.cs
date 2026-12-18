@@ -577,6 +577,12 @@ namespace SS3D.Systems.ScreenEffects
                 AddVignette(shockBuildUp * Mathf.Lerp(0.2f, 0.9f, Heartbeat(1.2f)), new Color(0.08f, 0.06f, 0.08f));
             }
 
+            float enclosed = _currentIntensity[ScreenEffectType.Enclosed];
+            if (enclosed > 0f)
+            {
+                AddVignette(enclosed * 0.75f, Color.black);
+            }
+
             // Unconscious ends in a clean flat blackout (previous look) — do not pulse/tint it with dying.
             float unconscious = _currentIntensity[ScreenEffectType.Unconscious];
             if (unconscious > 0f)

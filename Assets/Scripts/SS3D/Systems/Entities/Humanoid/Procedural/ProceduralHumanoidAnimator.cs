@@ -511,7 +511,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private void PoseStance(float dt)
         {
             _stances.Apply(_frame, _limp.InjuredBlend, dt);
-            _actions.ApplyPose(_frame);
+            _actions.ApplyPose(_frame, _stances.Standing);
             _hurting.Apply(_frame, dt);
         }
 
@@ -580,15 +580,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             _aim.Apply(_frame, _stances.PistolCaptured, _actions.Ownership, Mathf.Max(_actions.SwingAimAside, _actions.Throw.Weight), dt);
             _throwTwist.Apply(_frame, _actions, dt);
             _actions.Throw.Apply(_frame);
-            _actions.Strike.Apply(_frame, _actions);
-            _actions.ApplyWholeBody(_frame);
-            _actions.Reach.Apply(_frame, _actions);
+            if (!TargetPullOff)
+            {
+                _actions.Strike.Apply(_frame, _actions);
+            }
+
+            _actions.ApplyWholeBody(_frame, reach: !TargetPullOff);
+
             // The look twists the torso before the head is stabilised, so the head rides the twist level, then turns it.
             _look.Track(_frame, _aim.Blend, _actions.WholeBodyWeight, dt);
             _torso.StabilizeHead(_frame, _actions.WholeBodyWeight, Mathf.Max(_stances.CombatBlend, _aim.Blend));
             _aim.LookAtAim(_frame, _actions.WholeBodyWeight);
             _look.TurnHead(_frame);
-            _actions.Throw.LookAtTarget(_frame);
+            _actions.ApplyHead(_frame);
             _recoil.Apply(_frame, dt);
             // Seated, the seat poses the whole body, so a hit tips it after (owner, 2026-12-15: a hit sitter showed nothing).
             bool seated = _seat.Active;

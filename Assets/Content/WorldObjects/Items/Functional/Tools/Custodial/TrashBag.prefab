@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1508899601519524890}
   - component: {fileID: 8518940750606334703}
   - component: {fileID: 57976260605683709}
+  - component: {fileID: 616057457911855537}
   m_Layer: 0
   m_Name: Container
   m_TagString: Untagged
@@ -66,7 +67,7 @@ MonoBehaviour:
   _displays: []
   _numberDisplay: 0
   _displayAsSlotInUI: 0
-  _size: {x: 6, y: 4}
+  _size: {x: 6, y: 5}
   _hideItems: 1
   _type: -1
   _startFilter: {fileID: 0}
@@ -129,6 +130,18 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!114 &616057457911855537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570969446840237701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e286152c4be2874590505fd05f3e6a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.Disposal.TrashBagContents
 --- !u!1 &5533951594911835035
 GameObject:
   m_ObjectHideFlags: 0
@@ -420,7 +433,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5533951594911835035}
-  m_Mesh: {fileID: 4300000, guid: 6339d07db680b0c4ea18fbd61a22b1a9, type: 2}
+  m_Mesh: {fileID: 4300000, guid: bd60ef20a8bc6d143acaf629d1e9f35d, type: 2}
 --- !u!23 &1869466377221690640
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -482,7 +495,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fff6e86dbb040274fb394c950ac7bf6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.Disposal.TrashBag
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3258417366846669140}
+  _networkObjectCache: {fileID: 0}
   _contents: {fileID: 8518940750606334703}
+  _fillMeshes:
+  - {fileID: 4300000, guid: bd60ef20a8bc6d143acaf629d1e9f35d, type: 2}
+  - {fileID: 4300000, guid: 6339d07db680b0c4ea18fbd61a22b1a9, type: 2}
+  - {fileID: 4300000, guid: ae6052ffb10b7dd45ae23fc1817408b0, type: 2}
+  - {fileID: 4300000, guid: e2cdfb726c4003e4ba35f53de73afd6b, type: 2}
 --- !u!65 &382356619207021807
 BoxCollider:
   m_ObjectHideFlags: 0

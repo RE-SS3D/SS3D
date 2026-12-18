@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using SS3D.Interactions;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -155,7 +157,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return HumanoidCombatMode.Melee;
             }
 
-            if (item.TryGetComponent(out RangedWeaponItemExtension _))
+            if (item.TryGetComponent(out RangedWeaponItemExtension _) || item.TryGetComponent(out IAimedTool _))
             {
                 return HumanoidCombatMode.Ranged;
             }
@@ -189,6 +191,12 @@ namespace SS3D.Systems.Entities.Humanoid
 
             // ServerRpc — only the owning client should request a stance change.
             if (!_bodyStateMachine.IsOwner)
+            {
+                return;
+            }
+
+            // Outside Harm the only stance is an aimed tool's, which OwnerIntent raises and lowers itself.
+            if (TryGetComponent(out InteractionController controller) && controller.CurrentIntent != IntentType.Harm)
             {
                 return;
             }
@@ -261,6 +269,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _bodyStateMachine.SetMirrorUpperBody(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands));
             bool pistol = TwoHandedWeaponRules.IsPistolHold(_hands, out bool offHandBusy);
+
+            // A tool held aimed is held out as a pistol in one hand is; lowered, it is carried as any item.
+            if (!pistol && _bodyStateMachine.CombatMode == HumanoidCombatMode.Ranged && AimHold.TryGetTool(_hands, out _))
+            {
+                pistol = true;
+                offHandBusy = true;
+            }
+
             _bodyStateMachine.SetRangedHold(pistol, offHandBusy, TwoHandedWeaponRules.IsAimedOneHanded(_hands));
         }
 

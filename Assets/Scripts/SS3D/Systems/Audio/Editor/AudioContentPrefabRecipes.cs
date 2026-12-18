@@ -58,6 +58,7 @@ namespace SS3D.Systems.Audio.Editor
             { "FloorTileCarpet", ItemCollisionMaterial.Wood },
             { "Hatchet", ItemCollisionMaterial.Metal },
             { "KitchenKnife", ItemCollisionMaterial.Metal },
+            { "BoxCutter", ItemCollisionMaterial.Metal },
             { "M4", ItemCollisionMaterial.Metal },
             { "M16A1", ItemCollisionMaterial.Metal },
             { "IonRifle", ItemCollisionMaterial.Metal },
@@ -144,6 +145,9 @@ namespace SS3D.Systems.Audio.Editor
             { "ParcelSmall", ItemCollisionMaterial.Plastic },
             { "ParcelBulky", ItemCollisionMaterial.Plastic },
             { "ParcelHuge", ItemCollisionMaterial.Plastic },
+            { "DisposalConstruct", ItemCollisionMaterial.Plastic },
+            { "CardboardTube", ItemCollisionMaterial.Plastic },
+            { "RapidPipeDispenser", ItemCollisionMaterial.Plastic },
         };
 
         private static readonly HashSet<string> SilentItems = new()

@@ -43,7 +43,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         public const int FingerJoints = 3;
 
+        /// <summary>What every finger joint's bone name starts with.</summary>
+        public const string FingerJointPrefix = "c_";
+
         /// <summary>A finger joint's bone name, e.g. <c>c_index1_l</c>; <paramref name="joint"/> counts from 1 at the knuckle.</summary>
-        public static string FingerJoint(string finger, int joint, bool left) => $"c_{finger}{joint}_{(left ? "l" : "r")}";
+        public static string FingerJoint(string finger, int joint, bool left) => $"{FingerJointPrefix}{finger}{joint}_{(left ? "l" : "r")}";
+
+        /// <summary><paramref name="boneName"/> is a finger joint's.</summary>
+        public static bool IsFingerJoint(string boneName) => boneName != null && boneName.StartsWith(FingerJointPrefix, System.StringComparison.Ordinal);
     }
 }

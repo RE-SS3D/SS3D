@@ -60,6 +60,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Until when a floor bend holds the twin's whole body.</summary>
         internal float TwinFullBodyUntil => _twinInteractFullBodyUntil;
 
+        /// <summary>Forgets the interaction under way, so the next one takes its own target (the Actions mode starting a play).</summary>
+        internal void Forget()
+        {
+            _interactTargetUntil = float.NegativeInfinity;
+            _interactFullBodyUntil = float.NegativeInfinity;
+        }
+
         internal void ResetTwin()
         {
             _twinInteractUpperUntil = float.NegativeInfinity;
@@ -125,6 +132,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// The clip the game picks for <paramref name="genericName"/> (an interaction's generic name, such as "Pickup" or
         /// "Drop") at the reach target's height, played on both bodies.
         /// </summary>
+        /// <summary>The Actions mode's reach target, lane space (what a shove pushes), or null for the height presets.</summary>
+        internal Vector3? TargetOverride { get; set; }
+
         public int InteractByName(string genericName)
         {
             Vector3 target = CurrentReachTargetLane();
@@ -191,7 +201,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         private void PlayTwinInteraction(int clip, InteractionAnimation.Clip entry)
         {
-            if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf)
+            // The Animator has no state for the drink or the can opening.
+            if (_viewer.Twin.Animator == null || !_viewer.Twin.Body.activeSelf
+                || clip is InteractionAnimation.Drink or InteractionAnimation.OpenCan)
             {
                 return;
             }
@@ -287,6 +299,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             if (Time.time < _interactTargetUntil)
             {
                 return _interactTargetLane;
+            }
+
+            if (TargetOverride.HasValue)
+            {
+                return TargetOverride.Value;
             }
 
             Vector3 spot = ReachTargetPreset(_reachTarget) + _reachTargetOffset;

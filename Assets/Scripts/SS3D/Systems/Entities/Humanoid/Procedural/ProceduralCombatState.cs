@@ -103,6 +103,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool WieldsGun;
         /// <summary>What the active hand holds (the game's <c>ArmHold</c>): a melee <see cref="ArmHoldPose.Weapon"/> is raised ready.</summary>
         public ArmHoldPose ArmHold;
+        /// <summary>
+        /// The action clip an interaction plays in place of its own: the held item's (the drink's). Null for the interaction's own.
+        /// </summary>
+        public string ActionClip;
         /// <summary>With <see cref="HumanoidCombatMode.Ranged"/>: the gun is held as a pistol (arms out to a grip on the aim line).</summary>
         public bool PistolHold;
         /// <summary>

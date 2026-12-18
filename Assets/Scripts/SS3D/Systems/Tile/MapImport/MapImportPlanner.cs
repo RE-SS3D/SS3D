@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Tile.MapImport.Dmm;
 using UnityEngine;
 
@@ -155,6 +156,7 @@ namespace SS3D.Systems.Tile.MapImport
             Ss13TypeMatch? cable = null;
             Ss13TypeMatch? disposal = null;
             DmmAtom disposalAtom = null;
+            List<string> mailSorting = null;
             Ss13TypeMatch? apc = null;
             Ss13TypeMatch? light = null;
             Ss13TypeMatch? lattice = null;
@@ -167,9 +169,17 @@ namespace SS3D.Systems.Tile.MapImport
             string furnitureSo = null;
             Direction furnitureDir = Direction.North;
             MapImportKind furnitureKind = MapImportKind.Skip;
+            IReadOnlyList<SavedSetupEntry> unitSetup = null;
 
             foreach (DmmAtom atom in cell.Atoms)
             {
+                // Markers that set up the tile's mail sorter, not things to place.
+                if (MapImportDisposalResolver.IsMailSortingHelper(atom.Path))
+                {
+                    (mailSorting ??= new List<string>()).Add(atom.Path);
+                    continue;
+                }
+
                 if (!mapper.TryMatch(atom.Path, out Ss13TypeMatch match, recordUnmapped: true))
                     continue;
 
@@ -213,6 +223,7 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     case MapImportKind.DisposalTerminal:
                     {
+                        unitSetup ??= MapImportDisposalResolver.UnitSetup(atom.Path);
                         int priority = string.Equals(match.SoName, "DisposalBin", StringComparison.Ordinal)
                             ? FurniturePriorityDisposalBin
                             : FurniturePriorityDisposalOutlet;
@@ -277,13 +288,18 @@ namespace SS3D.Systems.Tile.MapImport
 
             if (disposal.HasValue)
             {
-                placements.Add(MapImportDisposalResolver.Resolve(disposal.Value.SoName, disposalAtom));
+                placements.Add(MapImportDisposalResolver.Resolve(disposal.Value.SoName, disposalAtom, mailSorting));
                 overlays.Disposal = 1;
             }
 
             if (furnitureSo != null)
             {
-                placements.Add(new MapImportPlacement { SoName = furnitureSo, Direction = furnitureDir });
+                placements.Add(new MapImportPlacement
+                {
+                    SoName = furnitureSo,
+                    Direction = furnitureDir,
+                    Setup = furnitureSo == "DisposalBin" ? unitSetup : null,
+                });
                 switch (furnitureKind)
                 {
                     case MapImportKind.Vent:

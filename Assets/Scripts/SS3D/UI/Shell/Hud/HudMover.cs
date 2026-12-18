@@ -14,17 +14,19 @@ namespace SS3D.UI.Shell.Hud
     {
         private const float EaseSeconds = 0.06f;
 
+        private static int Created;
+        private static int Prioritized;
+
         private readonly IVisualElementScheduledItem _tick;
         private Vector2 _offset;
         private bool _snap = true;
 
-        /// <param name="blocks">Whether the movers placed after this one move off it too.</param>
-        public HudMover(VisualElement target, HudElement element, HudPush push, bool blocks = true)
+        public HudMover(VisualElement target, HudElement element, HudPush push)
         {
             Target = target;
             Element = element;
             Push = push;
-            Blocks = blocks;
+            Rank = ++Created;
             _tick = target.schedule.Execute(Tick).Every(0);
             _tick.Pause();
             target.RegisterCallback<AttachToPanelEvent>(_ => Attach());
@@ -45,8 +47,11 @@ namespace SS3D.UI.Shell.Hud
 
         public HudPush Push { get; }
 
-        /// <summary>Whether the movers placed after this one move off it. Storage panels don't: they only clear the HUD.</summary>
-        public bool Blocks { get; }
+        /// <summary>
+        /// Order among movers of one <see cref="Element"/>, lowest placed first: the older one, unless one was
+        /// <see cref="Prioritize"/>d since.
+        /// </summary>
+        internal int Rank { get; private set; }
 
         /// <summary>
         /// What the element covers on screen when <see cref="HudLayout"/> checks overlaps: every part of it that draws
@@ -86,6 +91,27 @@ namespace SS3D.UI.Shell.Hud
                 float scale = parent != null ? parent.worldTransform.lossyScale.x : 1f;
                 return scale > 0.0001f && !float.IsNaN(scale) ? scale : 1f;
             }
+        }
+
+        /// <summary>Puts this mover ahead of the others of its element: they move off it from now on.</summary>
+        public void Prioritize()
+        {
+            Rank = -++Prioritized;
+            HudLayout.Reorder();
+        }
+
+        /// <summary>
+        /// Drops the move drawn now and returns it, in the target's parent's pixels, for the owner to add to the target's
+        /// own position: a drag starts from where the element is seen.
+        /// </summary>
+        public Vector2 Settle()
+        {
+            Vector2 local = _offset / ParentScale;
+            _offset = Vector2.zero;
+            TargetOffset = Vector2.zero;
+            Target.style.translate = new Translate(0f, 0f);
+            Moved?.Invoke(Vector2.zero);
+            return local;
         }
 
         /// <summary>Takes the next move at once instead of easing to it.</summary>

@@ -90,6 +90,9 @@ namespace SS3D.Systems.Inventory.Items
         [Tooltip("same point but for the left hand, in cases where it's needed")]
         public Transform AttachmentPointAlt;
 
+        [Tooltip("the left hand takes the grip mirrored across the item's Z instead of its X: for a handle out to one side of X")]
+        public bool MirrorGripAcrossZ;
+
         [Header("Pose settings")]
 
         [Tooltip("Euler rotation the item lies at on the floor, at yaw 0 (e.g. -90 X so a long item lies on its side). "
@@ -239,6 +242,9 @@ namespace SS3D.Systems.Inventory.Items
 
         // IDragTarget: a loose item is dragged on a rope (ItemDrag); the dragger and its hand are set by ItemDrag on the server.
         public bool Dragged => _draggerObject.Value != null;
+
+        /// <summary>Server: the body that last threw it, for what it lands in to name; null if none did, or once something holds it.</summary>
+        public NetworkObject ThrownBy { get; set; }
         public NetworkObject DraggerObject { get => _draggerObject.Value; internal set => _draggerObject.Value = value; }
         public HandSide DraggerHand { get => _draggerHand.Value; internal set => _draggerHand.Value = value; }
         public GameObject GetGameObject() => gameObject;
@@ -282,6 +288,12 @@ namespace SS3D.Systems.Inventory.Items
             _traits.AddRange(traits);
             _initialised = true;
         }
+
+        /// <summary>
+        /// Renames an item whose one prefab stands for several things. Not replicated: each peer calls it from state it
+        /// already has.
+        /// </summary>
+        public void Rename(string itemName) => _name = itemName;
 
         /// <summary>
         /// The sprite that is shown in the container slot
@@ -328,6 +340,9 @@ namespace SS3D.Systems.Inventory.Items
         /// Containers call it when an item leaves them.
         /// </summary>
         public void ApplyRestScale() => _restScale.Apply(transform);
+
+        /// <summary>A parcel is sized by what is in it: that is the scale it takes back whenever it is let go of.</summary>
+        public void SetRestScale(Vector3 scale) => _restScale.Set(scale);
 
         protected override void OnStart()
         {
@@ -475,7 +490,8 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>Server: sets or lets go of <paramref name="hold"/>; physics follows at once. Only the hold's owner calls it.</summary>
         [Server]
         [SingleWriter("SS3D.Systems.StructuralDamage.TimedCharge", "SS3D.Systems.StructuralDamage.SyndicateBomb",
-            "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle")]
+            "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle",
+            "SS3D.Systems.Furniture.Disposal.DisposalConstruct")]
         public void ServerSetHold(ItemHolds hold, bool held)
         {
             if (_physics.SetHold(hold, held))
@@ -625,6 +641,12 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             _holder.Value = holder;
+            if (holder.Kind != HolderKind.None)
+            {
+                // Held, stored or piped, it is no longer a throw in flight, whoever sent it.
+                ThrownBy = null;
+            }
+
             if (holder.Kind != HolderKind.None && _physics.SetHold(_physics.Holds, false))
             {
                 // Stored or piped, nothing holds it in the world any more.

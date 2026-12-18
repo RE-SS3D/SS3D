@@ -23,6 +23,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The frame a number box last let go of the keyboard with Enter or Escape (the viewer's keys skip that key).</summary>
         internal int LeftTextFrame { get; private set; } = -10;
 
+        /// <summary>The undo a number's scrub is, by what the viewer edits now (<see cref="ViewerScrub"/>); null: none.</summary>
+        internal Func<ViewerScrubEdit> ScrubEdits { get; set; }
+
         internal static VisualElement El(VisualElement parent, params string[] classes)
         {
             VisualElement element = new();
@@ -114,12 +117,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return row;
         }
 
-        /// <summary>A number box whose letter, coloured by <paramref name="axis"/>, scrubs the value when dragged.</summary>
-        internal FloatField Number(VisualElement parent, string letter, string axis, Func<float> get, Action<float> set, string format)
+        /// <summary>
+        /// A number box whose letter, coloured by <paramref name="axis"/>, scrubs the value when dragged sideways (<see cref="ViewerScrub"/>),
+        /// or <paramref name="handle"/> does (a caption beside a box with no letter). A scrub is one undo step: of
+        /// <paramref name="edit"/>, else of what <see cref="ScrubEdits"/> gives.
+        /// </summary>
+        internal FloatField Number(VisualElement parent, string letter, string axis, Func<float> get, Action<float> set, string format,
+            VisualElement handle = null, ViewerScrubEdit edit = null)
         {
-            FloatField field = new(letter) { formatString = format };
+            // The letter is a plain label in the field's label's place, so the runtime's own drag of a field's label (a value each
+            // frame, no undo grouping, no Esc) never starts.
+            FloatField field = new(string.Empty) { formatString = format };
             field.AddToClassList("ih-num");
             field.AddToClassList(axis);
+            if (!string.IsNullOrEmpty(letter))
+            {
+                Label label = new(letter);
+                label.AddToClassList("unity-base-field__label");
+                field.Insert(0, label);
+                handle ??= label;
+            }
+
+            if (handle != null)
+            {
+                _ = new ViewerScrub(handle, get, set, format, () => edit ?? ScrubEdits?.Invoke(), field.Blur);
+            }
 
             // Typed text waits for Enter or for the box to lose the keyboard: typing 530 must not apply 5 and 53 on the way (each
             // an undo step, a jump of the item, an arm turned). A scrub of the letter applies as it goes; Escape puts the box back.

@@ -49,6 +49,28 @@ namespace EditorTests
         }
 
         [Test]
+        public void JointFor_IsWhereSolvePutsTheJoint_AndMovesNothing()
+        {
+            TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);
+            (Vector3 Target, Vector3 Pole)[] cases =
+            {
+                (new Vector3(0.1f, 0.35f, 0.2f), Vector3.forward),
+                (new Vector3(-0.2f, 0.4f, 0.3f), new Vector3(1f, 0f, 0.4f)),
+                (new Vector3(0f, -2f, 0f), Vector3.forward),
+                (new Vector3(0.05f, 0.95f, 0.02f), Vector3.right),
+            };
+
+            foreach ((Vector3 target, Vector3 pole) in cases)
+            {
+                Vector3 before = _lower.position;
+                Vector3 joint = chain.JointFor(_upper.position, target, pole);
+                Assert.AreEqual(before, _lower.position, "Asking where the joint goes moved it.");
+                chain.Solve(target, pole);
+                Assert.That(Vector3.Distance(joint, _lower.position), Is.LessThan(0.0005f), $"Joint for {target} toward {pole}.");
+            }
+        }
+
+        [Test]
         public void Solve_KeepsBoneLengths()
         {
             TwoBoneChain chain = new(_upper, _lower, _end, Vector3.forward);

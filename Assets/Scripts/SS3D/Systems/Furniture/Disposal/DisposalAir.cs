@@ -34,6 +34,17 @@ namespace SS3D.Systems.Furniture.Disposal
             Moles = total;
         }
 
+        /// <summary>Takes in all of <paramref name="other"/>, which is left empty.</summary>
+        public void Add(DisposalAir other)
+        {
+            for (int gas = 0; gas < _moles.Length; gas++)
+            {
+                Add(gas, other._moles[gas], other.Kelvin);
+            }
+
+            other.Clear();
+        }
+
         /// <summary>Everything in it, leaving it empty.</summary>
         public DisposalAir TakeAll()
         {

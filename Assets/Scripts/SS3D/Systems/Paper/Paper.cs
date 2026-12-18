@@ -108,8 +108,11 @@ namespace SS3D.Systems.Paper
 
             public OpenPaperInteraction(Paper paper) => _paper = paper;
 
-            /// <summary>Writing with a pen in hand beats picking up (which needs an empty hand anyway); reading stays below pickup.</summary>
-            public int Priority => 5;
+            /// <summary>
+            /// Writing with a pen in hand beats picking up (which needs an empty hand anyway); reading stays below pickup. A
+            /// stuck-on sheet can't be picked up, so a click on it reads, ahead of putting down what the hand holds.
+            /// </summary>
+            public int Priority => _paper != null && _paper.IsStuckOn ? 6 : 5;
 
             public string GetGenericName() => "Paper";
 

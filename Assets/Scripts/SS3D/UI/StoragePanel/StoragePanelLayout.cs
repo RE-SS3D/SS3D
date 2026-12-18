@@ -36,8 +36,8 @@ namespace SS3D.UI.StoragePanel
         }
 
         /// <summary>
-        /// A panel just added to the root. It is placed once it has a size, and again whenever its size changes (compact
-        /// mode switched) until the player moves it; its tether follows every move.
+        /// A panel just added to the root. It is placed once it has a size, and again whenever its size really changes
+        /// (compact mode switched) until the player moves it; its tether follows every move.
         /// </summary>
         public void Open(StoragePanelView view)
         {
@@ -71,7 +71,7 @@ namespace SS3D.UI.StoragePanel
                     return;
                 }
 
-                if (evt.oldRect.size != evt.newRect.size && !view.Moved)
+                if (!view.Moved && StoragePanelPlacement.Resized(view.PlacedSize, evt.newRect.size))
                 {
                     Place(view);
                 }
@@ -135,6 +135,7 @@ namespace SS3D.UI.StoragePanel
             view.style.left = position.x;
             view.style.top = position.y;
             view.Placed = true;
+            view.PlacedSize = size;
         }
 
         /// <summary>

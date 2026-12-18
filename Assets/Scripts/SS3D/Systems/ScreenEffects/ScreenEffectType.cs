@@ -25,5 +25,7 @@ namespace SS3D.Systems.ScreenEffects
         /// vignette, colour fringing, embers and a heat haze over the whole view, growing with the temperature.
         /// </summary>
         Scorching,
+        /// <summary>Shut inside a disposal unit (/tg/ <c>get_remote_view_fullscreens</c>): sight narrows to a tunnel.</summary>
+        Enclosed,
     }
 }

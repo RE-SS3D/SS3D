@@ -9,7 +9,9 @@ namespace SS3D.Systems.Entities.Humanoid.Body
     /// </summary>
     public interface IBodyStow
     {
-        /// <summary>Out of the world's reach: nothing outside harms it and it breathes nothing from the tiles it passes.</summary>
+        /// <summary>
+        /// Travelling: the air and fire of the tiles it passes don't reach it. A blast on its tile still does (/tg/).
+        /// </summary>
         bool InPipe { get; }
 
         /// <summary>Where the holder has the body now: the root a standing body's step takes.</summary>

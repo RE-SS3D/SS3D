@@ -49,10 +49,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            Item item = HeldItem(interactionEvent);
-            if (item != null && _unit != null)
+            if (CanInteract(interactionEvent))
             {
-                _unit.ServerTryInsert(item, DisposalActor.Of(interactionEvent));
+                _unit.ServerTryInsert(HeldItem(interactionEvent), DisposalActor.Of(interactionEvent));
             }
 
             return false;

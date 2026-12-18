@@ -212,6 +212,56 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        /// <summary>The item's combat grips, the two-handed aim's and the one-handed aim's, each a copy; null where it has none.</summary>
+        internal static HeldItemPose[] Entries(HeldItemPoseLibrary library, GameObject item)
+        {
+            HeldItemPose[] entries = new HeldItemPose[2];
+            if (library != null)
+            {
+                entries[0] = library.TryGet(item, out HeldItemPose aim) ? ClonePose(aim) : null;
+                entries[1] = library.TryGetOneHanded(item, out HeldItemPose oneHanded) ? ClonePose(oneHanded) : null;
+            }
+
+            return entries;
+        }
+
+        /// <summary>Makes the item's combat grips <paramref name="entries"/>, into the entries it has (the body reads them live).</summary>
+        internal static void WriteEntries(HeldItemPoseLibrary library, GameObject item, HeldItemPose[] entries)
+        {
+            if (library == null || entries == null)
+            {
+                return;
+            }
+
+            if (entries[0] == null)
+            {
+                library.Remove(item);
+            }
+            else
+            {
+                if (!library.TryGet(item, out HeldItemPose aim))
+                {
+                    aim = library.Add(new HeldItemPose { Item = item });
+                }
+
+                CopyPose(entries[0], aim);
+            }
+
+            if (entries[1] == null)
+            {
+                library.RemoveOneHanded(item);
+            }
+            else
+            {
+                if (!library.TryGetOneHanded(item, out HeldItemPose oneHanded))
+                {
+                    oneHanded = library.AddOneHanded(new HeldItemPose { Item = item });
+                }
+
+                CopyPose(entries[1], oneHanded);
+            }
+        }
+
         private static HeldItemPose ClonePose(HeldItemPose pose)
         {
             HeldItemPose copy = new() { Item = pose.Item };

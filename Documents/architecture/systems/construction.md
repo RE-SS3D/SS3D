@@ -40,6 +40,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 - **New floor tile:** add a `Kinds` row (and run the recipes menu to build the item) or a `NotPryable` row with a reason. **New wall tile:** a deconstruction rule, `TileObjectSo.reinforced`, or a `NotDeconstructible` row. `ConstructionCoverageTests` fails until one is done.
 - **New tool or material:** a `ConstructionInput` value plus the marker's kind; markers are added by `ConstructionItemRecipe`, never by hand on the prefab.
 - **Stage prefabs:** built by `GirderStageRecipe` from the girder, never edited as YAML.
+- **A system that `Assembly` depends on and needs its tool sounds or item spawner** (disposal building does): use `ConstructionToolAudio` and `ConstructionDrops`, the forwarding facades, so it adds no folder cycle; ask what a hand holds through `HeldItems` and `ConstructionTool.Is`.
 
 ## Pitfalls
 

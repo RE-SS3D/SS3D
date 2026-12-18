@@ -32,6 +32,35 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>The playing action's time, seconds at natural speed (the windup runs faster or slower in real time).</summary>
         public float ActionTime => _actions.Clock;
 
+        /// <summary>
+        /// The viewer's timeline: holds the playing action at this time (seconds at natural speed), blended in and as the take was
+        /// keyed, until set back to NaN, when it plays on from there. The game never sets it.
+        /// </summary>
+        public float ActionHeldTime
+        {
+            get => _actions.HeldTime;
+            set => _actions.HeldTime = value;
+        }
+
+        /// <summary>The playing action's source, or null (a throw is posed in code and has none).</summary>
+        public HumanoidAction PlayingAction => _actions.Throw.Playing ? null : _actions.Current?.Source;
+
+        /// <summary>Drops the playing action and held loop at once (the viewer starts them over).</summary>
+        public void StopAction()
+        {
+            _actions.Stop();
+            _actions.Loop.Drop();
+        }
+
+        /// <summary>The playing action plays mirrored (with the left hand).</summary>
+        internal bool PlayingActionMirrored => _actions.Current != null && _actions.Current.Mirrored;
+
+        /// <summary>
+        /// The viewer's clip editing: the arm is not carried onto the action's target (<see cref="StrikePull"/>,
+        /// <see cref="ReachSolver"/>), so playing the action shows the same pose as holding it. The game never sets it.
+        /// </summary>
+        internal bool TargetPullOff { get; set; }
+
         /// <summary>The windup's playback rate of the playing (or last) action.</summary>
         public float ActionWindupRate => _actions.WindupRate;
 
@@ -53,6 +82,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// </summary>
         public bool TryGetMarkTime(string markName, out float time) => _actions.TryGetMarkTime(markName, out time);
 
+        /// <summary><paramref name="bone"/>'s turn as a clip keys it (<see cref="ActionPlayer.KeyedRotation"/>).</summary>
+        internal Quaternion KeyedRotation(Transform bone) => _actions.KeyedRotation(bone);
+
         /// <summary>The playing (or last) action's kind.</summary>
         public ProceduralAction ActionKind => _actions.Kind;
 
@@ -70,6 +102,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>How much of the body the held loop holds now (0 to 1).</summary>
         public float LoopWeight => _actions.Loop.Weight;
+
+        /// <summary>Seconds into the held loop's cycle.</summary>
+        public float LoopClock => _actions.Loop.Clock;
 
         /// <summary>
         /// Where the playing interaction's hand would be at contact without the reach, world space (the capture's hold point on

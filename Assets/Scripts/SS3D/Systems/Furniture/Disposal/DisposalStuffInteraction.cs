@@ -16,7 +16,8 @@ namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
     /// Climb into a disposal unit, or put a dragged body in (design disposal.md §8, /tg/ <c>stuff_mob_in</c>): both take a
-    /// couple of seconds standing still, and whoever is near sees them begin.
+    /// couple of seconds standing still, and whoever is near sees them begin. A delivery chute takes a dragged crate or
+    /// locker the same way.
     /// </summary>
     public sealed class DisposalStuffInteraction : DelayedInteraction, IInteraction
     {
@@ -63,7 +64,7 @@ namespace SS3D.Systems.Furniture.Disposal
             bool dragging = DragRegistry.TryGetTarget(actor, out object found);
             if (_dragged)
             {
-                return found is BodyDraggable;
+                return found is BodyDraggable || Freight(found) != null;
             }
 
             // Climbing in is standing, with nobody in tow; whatever is in hand comes along (/tg/ stuff_mob_in).
@@ -73,6 +74,11 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            if (_unit.ServerRefusesSide(DisposalActor.Of(interactionEvent)))
+            {
+                return false;
+            }
+
             Say(_dragged ? ActionMessageKeys.DisposalPutStart : ActionMessageKeys.DisposalClimbStart, interactionEvent);
             return base.Start(interactionEvent, reference);
         }
@@ -80,7 +86,8 @@ namespace SS3D.Systems.Furniture.Disposal
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
-            if (actor == null || _unit == null)
+            // They may have walked round it while the bar ran.
+            if (actor == null || _unit == null || _unit.ServerRefusesSide(actor))
             {
                 return;
             }
@@ -93,7 +100,10 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             NetworkObject target = body.GetComponent<NetworkObject>();
-            if (_unit.ServerTryTakeIn(body) && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            bool taken = _dragged && body.TryGetComponent(out FurnitureParcel furniture)
+                ? _unit.ServerCatch(furniture)
+                : _unit.ServerTryTakeIn(body);
+            if (taken && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 if (_dragged)
                 {
@@ -118,8 +128,19 @@ namespace SS3D.Systems.Furniture.Disposal
                 return actor.gameObject;
             }
 
-            return DragRegistry.TryGetTarget(actor, out object found) && found is BodyDraggable dragged ? dragged.gameObject : null;
+            if (!DragRegistry.TryGetTarget(actor, out object found))
+            {
+                return null;
+            }
+
+            return found is BodyDraggable dragged ? dragged.gameObject : Freight(found)?.gameObject;
         }
+
+        /// <summary>The crate or locker they drag, if this is a chute, which takes one.</summary>
+        private FurnitureParcel Freight(object dragged) =>
+            _unit.IsChute && dragged is Draggable draggable && draggable.TryGetComponent(out FurnitureParcel furniture)
+                ? furniture
+                : null;
 
         private void Say(string key, InteractionEvent interactionEvent)
         {

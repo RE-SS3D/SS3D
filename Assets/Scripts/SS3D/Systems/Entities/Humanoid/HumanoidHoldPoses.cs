@@ -17,7 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// item sits in the hand as the gizmo shows, in every hold.
     /// Presentation only: every peer already knows what each hand holds, so no data is sent. A throw, swing or
     /// weapon stance on the Upper Body layer, an action or readied throw of the procedural body, a reach with that
-    /// hand, a full-body interaction or lying down lets go of the hold and the arm comes back to it after. Runs after
+    /// hand, a full-body interaction or lying down lets go of the hold and the arm comes back to it after. A drink or a
+    /// can opening takes the arms but keeps the grip points, so what is held stays where it sits in the hand. Runs after
     /// <see cref="HumanoidTurnLean"/> and the procedural body (<see cref="ProceduralHumanoidAnimator"/>, 10), whose
     /// walking arm the hold replaces, and before <see cref="HumanoidReachIk"/>.
     /// </summary>
@@ -61,6 +62,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private HumanoidReachIk _reach;
         /// <summary>Added at runtime when the body turns procedural; null while the Animator draws it.</summary>
         private ProceduralHumanoidAnimator _procedural;
+        private ProceduralGameBody _gameBody;
         /// <summary>Time since the holds were last eased and posed.</summary>
         private float _waitedSeconds;
         private int _upperBodyLayer = -1;
@@ -125,6 +127,11 @@ namespace SS3D.Systems.Entities.Humanoid
                 TryGetComponent(out _procedural);
             }
 
+            if (_gameBody == null)
+            {
+                TryGetComponent(out _gameBody);
+            }
+
             bool overProcedural = _procedural != null && _procedural.isActiveAndEnabled;
             _waitedSeconds += Time.deltaTime;
             // Between its full poses a procedural body shows the last one, these holds in it (RecordPose, below).
@@ -147,6 +154,9 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 upperBody = Mathf.Lerp(upperBody, _procedural.CombatBlend, _procedural.CoverWeight);
             }
+
+            // A readied throw is not a new action, so the last one may still be the drink: the throw's own grip wins.
+            bool keepsGrip = upright && overProcedural && _gameBody != null && _gameBody.PlaysItemAction && _procedural.ThrowWeight <= 0f;
 
             foreach (Arm arm in _arms)
             {
@@ -193,7 +203,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
                 if (arm.Socket != null)
                 {
-                    MoveSocket(arm, pose);
+                    // An item action has the arm, not the item's place in the hand (as in the viewer's ViewerActionItem).
+                    float grip = keepsGrip && taken > 0f && arm.Playing != HoldStyle.None ? arm.Weight : arm.Shown;
+                    MoveSocket(arm, grip > 0f ? _poses[arm.Playing] : null, grip);
                 }
             }
 
@@ -275,15 +287,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private HoldStyle Posed(HoldStyle style) => _poses != null && _poses.ContainsKey(style) ? style : HoldStyle.None;
 
         /// <summary>
-        /// Moves the hand's grip socket <see cref="Arm.Shown"/> of the way from rest to the hold's grip point. Its turn
+        /// Moves the hand's grip socket <paramref name="weight"/> of the way from rest to the hold's grip point. Its turn
         /// in the hand stays the same (knuckles along -X, the left's +X; thumb along +Z), so the hold gizmo, drawn as
         /// that hand, shows how every hold takes the item; only a hold that turns its hold bone (the Pinch, where the
         /// bone sits between the thumb and index tips, squared to them) turns the socket with it. The held item's grip point sits on
         /// the socket.
         /// </summary>
-        private static void MoveSocket(Arm arm, HoldGuide.Pose pose)
+        private static void MoveSocket(Arm arm, HoldGuide.Pose pose, float weight)
         {
-            HoldGuide.SocketPose(pose, arm.Left, arm.Shown, arm.RestPosition, arm.RestRotation, out Vector3 position, out Quaternion rotation);
+            HoldGuide.SocketPose(pose, arm.Left, weight, arm.RestPosition, arm.RestRotation, out Vector3 position, out Quaternion rotation);
             if ((arm.Socket.localPosition - position).sqrMagnitude > 1e-10f || Quaternion.Angle(arm.Socket.localRotation, rotation) > 0.01f)
             {
                 arm.Socket.SetLocalPositionAndRotation(position, rotation);

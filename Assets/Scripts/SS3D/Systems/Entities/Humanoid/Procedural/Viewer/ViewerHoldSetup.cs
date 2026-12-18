@@ -58,6 +58,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Clipboard = new ViewerHoldClipboard(this);
             Outfit = new ViewerHoldOutfit(viewer);
             Seats = new ViewerSeatEdit(this);
+            Actions = new ViewerActionStage(this);
         }
 
         /// <summary>What the last save, scan or refusal said, for the panel.</summary>
@@ -89,22 +90,27 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
+        // Which of this setup's modes runs (or ran last): Item holds, Actions or Objects.
+        private ViewerMode _stageMode = ViewerMode.ItemHolds;
+
         /// <summary>The viewer's Objects mode: this setup's stage with only the seat editor, and no item to hold.</summary>
-        internal bool ObjectsMode { get; private set; }
+        internal bool ObjectsMode => _stageMode == ViewerMode.Objects;
 
-        /// <summary>The viewer's mode: Item holds or Objects (each runs this setup), or the animation tests (neither).</summary>
-        internal ViewerMode Mode => !_active ? ViewerMode.Animation : ObjectsMode ? ViewerMode.Objects : ViewerMode.ItemHolds;
+        /// <summary>The viewer's Actions mode: the bare hands' actions on the timeline (<see cref="ViewerActionStage"/>), no item.</summary>
+        internal bool ActionsMode => _stageMode == ViewerMode.Actions;
 
-        /// <summary>Switches the viewer's mode; between Item holds and Objects the setup leaves and comes back in the other.</summary>
+        /// <summary>The viewer's mode: Item holds, Actions or Objects (each runs this setup), or the animation tests (none).</summary>
+        internal ViewerMode Mode => !_active ? ViewerMode.Animation : _stageMode;
+
+        /// <summary>Switches the viewer's mode; between this setup's modes it leaves and comes back in the other.</summary>
         internal void SetMode(ViewerMode mode)
         {
-            bool objects = mode == ViewerMode.Objects;
-            if (_active && objects != ObjectsMode)
+            if (_active && mode != _stageMode)
             {
                 Active = false;
             }
 
-            ObjectsMode = objects;
+            _stageMode = mode == ViewerMode.Animation ? _stageMode : mode;
             Active = mode != ViewerMode.Animation;
         }
 
@@ -165,6 +171,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         /// <summary>The Objects tab: the body's pose on a seat.</summary>
         internal ViewerSeatEdit Seats { get; }
+
+        /// <summary>The Actions mode: the action picked, its timeline's playhead, the target it strikes.</summary>
+        internal ViewerActionStage Actions { get; }
 
         internal ViewerHoldCatalog Catalog => _catalog;
 
@@ -392,8 +401,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             Record("revert", () =>
             {
-                _edit.Reload();
-                _edit.RevertCombat();
+                _edit.Revert(_viewer.PoseStore?.Asset);
                 WakeBody();
                 RefreshStyle();
             });
@@ -523,6 +531,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return;
             }
 
+            if (ActionsMode)
+            {
+                Guard(Actions.Tick, "Playing the action");
+                _view?.Tick();
+                return;
+            }
+
             Guard(Stage.Apply, "Setting the stance");
             Guard(SyncCombatPose, "Reading the combat hold");
 
@@ -540,6 +555,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal void PoseHolds()
         {
+            if (_active && ActionsMode)
+            {
+                Guard(Actions.PoseCarry, "Posing the carried item");
+                return;
+            }
+
             if (_active && Tab == ViewerHoldTab.Objects)
             {
                 Guard(Seats.Pose, "Posing the seat");
@@ -553,6 +574,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The item's outline and the hand axes at each shown hand, the gizmo, and the joints of the hand pose, unless hidden.</summary>
         internal void DrawGizmos()
         {
+            if (_active && ActionsMode)
+            {
+                Guard(Actions.Draw, "Drawing the action's target");
+                return;
+            }
+
             if (_active && Tab == ViewerHoldTab.Objects)
             {
                 Guard(Seats.Draw, "Drawing the seat gizmo");
@@ -585,6 +612,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         // Undo and redo -----------------------------------------------------------------------------------------------------
+
+        internal ViewerHoldHistory History => _history;
 
         /// <summary>There is an edit to undo.</summary>
         public bool CanUndo => Tab == ViewerHoldTab.Objects ? Seats.CanUndo : _history.CanUndo;
@@ -676,7 +705,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
         }
 
-        private void Restore(ViewerHoldSnapshot snapshot)
+        internal void Restore(ViewerHoldSnapshot snapshot)
         {
             if (_edit != snapshot.Edit)
             {
@@ -787,6 +816,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Outfit.Dress();
             _view ??= new ViewerHoldView(this, _viewer);
             _view.Show();
+            if (ActionsMode)
+            {
+                DisposeCopies();
+                Actions.Enter();
+                return;
+            }
+
             if (_edit == null && _catalog.Shown.Count > 0)
             {
                 Select(_catalog.Shown[0].Prefab);
@@ -806,6 +842,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void Leave()
         {
+            if (ActionsMode)
+            {
+                Actions.Leave();
+            }
+
             _active = false;
             TargetChanged();
             Gizmos.Cancel();

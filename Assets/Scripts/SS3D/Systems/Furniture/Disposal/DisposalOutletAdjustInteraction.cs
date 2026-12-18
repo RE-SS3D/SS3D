@@ -42,7 +42,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (_outlet == null)
+            if (!CanInteract(interactionEvent))
             {
                 return false;
             }

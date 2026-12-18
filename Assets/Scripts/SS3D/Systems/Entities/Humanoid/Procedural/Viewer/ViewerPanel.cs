@@ -13,7 +13,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     internal sealed class ViewerPanel
     {
         private const float PanelWidth = 340f;
-        private static readonly string[] ModeNames = { "Animation tests", "Item holds", "Objects" };
+        private static readonly string[] ModeNames = { "Animation tests", "Item holds", "Objects", "Actions" };
         private static readonly string[] ProgramNames = { "Manual", "Walk course", "Run course", "Strafe box", "Start/stop", "Turn in place", "Circle", "Aim sweep" };
         private static readonly string[] StanceNames = { "Peaceful", "Melee", "Rifle", "Pistol" };
         private static readonly string[] AimNames = { "Off", "Mouse", "Sweep", "Fixed", "Dummy" };

@@ -21,7 +21,7 @@ GameObject:
   - component: {fileID: 1869466377221690640}
   - component: {fileID: 1905290676144124438}
   - component: {fileID: 7874299223960434274}
-  - component: {fileID: 2886936422758745569}
+  - component: {fileID: 4850792953545398706}
   m_Layer: 10
   m_Name: PackageWrapper
   m_TagString: Untagged
@@ -353,7 +353,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 149b44f096d98cc47ae20fc500d9c37b, type: 2}
   - {fileID: 11400000, guid: 1f82abf98c538814cb0986a822657cae, type: 2}
   - {fileID: 11400000, guid: 03acc315d61c1ff41aeb6072ef299085, type: 2}
---- !u!65 &2886936422758745569
+  _core: {fileID: 11400000, guid: c0172024f3ff16645ae9e2d4a280b191, type: 2}
+--- !u!65 &4850792953545398706
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

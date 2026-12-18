@@ -398,7 +398,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// </summary>
         internal void DriveThrowReady(ref ProceduralCombatState state)
         {
-            if (!_setup.Active || _setup.Edit == null || !ViewerHoldModes.IsThrow(Mode) || _viewer.Procedural == null)
+            // Only the Items mode: the item and its hold mode are kept while Actions or Objects is open, the wound-back arm is not.
+            if (_setup.Mode != ViewerMode.ItemHolds || _setup.Edit == null || !ViewerHoldModes.IsThrow(Mode) || _viewer.Procedural == null)
             {
                 return;
             }
@@ -434,7 +435,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _point.ArmTurned += armTurned;
 
             // The viewer's body has no hands component to ask: a hand that shows the item keeps its grip while the arm points.
-            _point.HoldsItemOverride = side => _setup.Active && _setup.Edit != null && Carrying && _setup.ShowsHand(side == HandSide.Left);
+            _point.HoldsItemOverride = side => _setup.Active && !_setup.ActionsMode && _setup.Edit != null && Carrying
+                && _setup.ShowsHand(side == HandSide.Left);
         }
 
         /// <summary>The mode starts: the viewer's settings are kept, and set for the hold (the body standing in the lane, peaceful, without the twin or the debug lines).</summary>

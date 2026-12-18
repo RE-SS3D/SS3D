@@ -264,7 +264,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Inside the point gesture, once it has turned the arm: the item's arm turns (upper arm, forearm, wrist) for the point, on top of the gesture's line.</summary>
         internal void PointArmTurned()
         {
-            if (!_setup.Active || _setup.Edit == null)
+            // The Actions mode points an empty hand.
+            if (!_setup.Active || _setup.ActionsMode || _setup.Edit == null)
             {
                 return;
             }

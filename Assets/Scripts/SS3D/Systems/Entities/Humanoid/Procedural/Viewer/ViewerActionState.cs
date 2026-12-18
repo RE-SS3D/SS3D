@@ -42,6 +42,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             state.ShotSequence = _viewer.Guns.ShotSequence;
             _viewer.Hits.DriveProcedural(ref state);
             _viewer.Interactions.DriveProcedural(ref state);
+            _viewer.HoldSetup.Actions.Drive(ref state);
         }
     }
 }

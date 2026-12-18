@@ -510,6 +510,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 628e22d9b636a054eb839ea5ed24f6f0
+    m_Address: DisposalUnwrapRip
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 62c553d19d774207bfaccd70adc5ff2b
     m_Address: FootstepHardBarefoot1
     m_ReadOnly: 0
@@ -667,6 +672,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d8f7f4005a7408dac34329b02c5c252
     m_Address: LaserFire
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7dab0203485b3125bd7c51219b8e7a95
+    m_Address: DisposalTaggerBeep
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -837,6 +847,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a0f2dbb7371042cdbeb202925d41ab58
     m_Address: FootstepFloor2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a16204b6ee31f1143b956553e1f9fa3d
+    m_Address: DisposalPry
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1075,6 +1090,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d237423420138414983ec9310ade0f60
+    m_Address: DisposalDispense
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d33116bd70f64ce48618ea34421d37ef
     m_Address: FootstepGrass4
     m_ReadOnly: 0
@@ -1302,6 +1322,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f44e4865b10e49b3bcf7a96674abb6d0
     m_Address: FootstepCarpetBarefoot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6bc36249d21f6542b547305dcd2d8fa
+    m_Address: DisposalBoxCut
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

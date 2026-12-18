@@ -273,6 +273,10 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
+        /// <summary>The owner turned what the tool it holds aimed does, or with <paramref name="flip"/> mirrored it.</summary>
+        [ServerRpc]
+        public void CmdTurnAimedTool(bool flip) => AimedToolKey.ServerTurn(this, flip);
+
         [Client]
         private void HandleDropPressed(InputAction.CallbackContext context)
         {
@@ -393,6 +397,37 @@ namespace SS3D.Systems.Inventory.Containers
                     return;
                 }
             }
+        }
+
+        /// <summary>The hand of this body holding a stack that all of <paramref name="item"/> would merge into, or null.</summary>
+        public Hand GatheringHand(Item item)
+        {
+            foreach (Hand hand in PlayerHands)
+            {
+                if (hand != null && hand.CanStackOnto(item))
+                {
+                    return hand;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Server: adds a stack coming to this body to the matching one a hand of it holds, rather than it filling a second
+        /// hand. False, with nothing done, when no hand holds its like with room for all of it.
+        /// </summary>
+        [Server]
+        public bool ServerGather(Item item)
+        {
+            Hand hand = GatheringHand(item);
+            if (hand == null)
+            {
+                return false;
+            }
+
+            hand.StackOnto(item);
+            return true;
         }
 
         /// <summary>False while the hand is reserved by a two-hand firearm in the other grip.</summary>
