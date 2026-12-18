@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank and drinks into the stomach on the use key; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, and the vessels' flags and steps come from their real prefabs
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, and the vessels' flags and steps come from their real prefabs
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -69,9 +69,13 @@ namespace SS3D.Tests
             Assert.AreEqual(50f, mug.GetVolume(CoreReagents.Water), 0.5f,
                 $"it fills 50 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
 
-            float stomach = StomachMl();
             Controller.UseHeldItem();
-            yield return WaitFor(() => StomachMl() > stomach + 24f, "the use key drinks a gulp from a mug");
+            yield return WaitFor(() => mug.TransferAmountMl == 100, "the use key steps a mug's amount, as a beaker's: 50 → 100 mL");
+            Assert.AreEqual(50f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
+
+            float stomach = StomachMl();
+            yield return Run(mug.gameObject, mug.transform.position, "Drink");
+            yield return WaitFor(() => StomachMl() > stomach + 24f, "Drink from its menu takes a gulp");
             Assert.AreEqual(25f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
         }
 

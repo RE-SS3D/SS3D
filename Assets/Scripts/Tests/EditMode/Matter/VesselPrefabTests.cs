@@ -9,7 +9,7 @@ namespace SS3D.Tests.EditMode.Matter
     /// <summary>
     /// The lab and bar vessels as <c>VesselPrefabSetup</c> and <c>SubstancesContentPrefabSetup</c> build them (liquid-transfer plan,
     /// <c>vessels</c>, owner questions a and e): each is an open item that takes in and gives out, holds its size, pours by its own
-    /// amounts from its default, drinks first only if it's a drink vessel, and shows what it holds once it holds something.
+    /// amounts from its default, is drunk from only if it's a drink vessel, and shows what it holds once it holds something.
     /// </summary>
     public sealed class VesselPrefabTests
     {
@@ -19,7 +19,7 @@ namespace SS3D.Tests.EditMode.Matter
         [TestCase("BeakerLarge", 100f, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 10, false)]
         [TestCase("DrinkingGlass", 250f, new[] { 10, 25, 50, 100, 250 }, 50, true)]
         [TestCase("CocktailShaker", 500f, new[] { 10, 25, 50, 100, 250 }, 50, true)]
-        public void Vessel_IsAnOpenItemWithItsSizeAndAmounts(string name, float capacityMl, int[] stepsMl, int defaultMl, bool drinkFirst)
+        public void Vessel_IsAnOpenItemWithItsSizeAndAmounts(string name, float capacityMl, int[] stepsMl, int defaultMl, bool drinkable)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");
             Assert.That(prefab, Is.Not.Null, name);
@@ -33,8 +33,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(container.TransferStepsMl, Is.EqualTo(stepsMl));
             int defaultIndex = data.FindProperty("_defaultStepIndex").intValue;
             Assert.That(stepsMl[defaultIndex], Is.EqualTo(defaultMl));
-            Assert.That(container.DrinkFirst, Is.EqualTo(drinkFirst));
-            Assert.That(container.Drinkable, Is.EqualTo(drinkFirst), "only the bar's vessels are drunk from");
+            Assert.That(container.Drinkable, Is.EqualTo(drinkable), "only the bar's vessels are drunk from");
             Assert.That(prefab.TryGetComponent(out SubstanceContainerExaminable _), Is.True);
 
             LiquidSurface surface = prefab.GetComponent<LiquidSurface>();

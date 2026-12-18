@@ -1,6 +1,6 @@
 ---
 name: Liquid transfer foundation
-overview: Make moving liquid between containers work properly on the matter model, so the Bartender and Chemistry slices build on it. Pour into and fill from at a set amount per vessel, open and sealed containers, drinking, beakers and glasses, and a dispenser that fills the container placed in it. Two PRs: transfer core with the vessels, then the dispenser.
+overview: Make moving liquid between containers work properly on the matter model, so the Bartender and Chemistry slices build on it. Pour into and fill from at a set amount per vessel, open and sealed containers, drinking, beakers and glasses, and a dispenser that fills the container placed in it. Three PRs: transfer core with the vessels; dropper, syringe, shattering glass and a liquid shader; then the dispenser.
 todos:
   - id: batch-put
     content: "blind — PR1. SubstanceContainer: a server `BatchPut()` scope (try/finally) inside MoveShare. While it's open, LedgerPut adds the share and heat but defers ResolveReactionsAfterPour, OnContentsChanged and the SyncList push; disposing it runs each once. Scoop wraps its put the same way. EditMode: A→B and B→A give the same products and joules; pouring a two-reagent premix into an empty vessel raises no hazard."
@@ -41,6 +41,21 @@ todos:
   - id: vessels
     content: "rig — PR1 (was PR2, merged in by the owner 2026-12-18). Import Beakers.blend, DrinkingGlass.blend and CocktailShaker.blend from SS3D-Art through the prefab recipe: beaker 50 mL (5/10/15/20/25/30/50, default 10), large beaker 100 mL (same + 100), drinking glass 250 mL and shaker 500 mL (10/25/50/100/250, drink-first), all open, LiquidSurface. Item size and weight table rows; place a few on classic-ministation's bar and chemistry tables. EditMode prefab test per vessel (flags, steps, capacity). Owner question a."
     status: completed
+  - id: vessel-fixes
+    content: "rig — PR1. Owner's visual pass, 2026-12-18: vessels at real heights against the 15 cm mug (beaker 9 cm, large beaker and glass 13 cm, shaker 20 cm), their own VesselGlass so they read on a glass table, and E steps the amount on every vessel with more than one (owner b, revised; /tg/ attack_self). `_drinkFirst` is gone; Drink is a menu verb, and the use key's only on an opened can."
+    status: completed
+  - id: dropper
+    content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test."
+    status: pending
+  - id: syringe
+    content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan."
+    status: pending
+  - id: shatter
+    content: "blind + rig — PR2. Glass vessels (beakers, drinking glass) shatter on a hard impact, thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
+    status: pending
+  - id: liquid-shader
+    content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference."
+    status: pending
   - id: dispenser-core
     content: "blind — PR3. Systems/Substances/ReagentDispenser: authored tap ids (resolved at a [ReagentIdBoundary]), dispense kelvin or 'cell air', an AttachedContainer vessel slot with IItemPresenter as PowerCellCharger's. 'Put in' (held open refillable vessel), 'Take out', ServerDispense(tap) books from MatterAccount.Supply min(amount, room) at the dispense temperature. Its amount is dispenser state, from the vessel's step list, clamped on insert. MachinePowerConsumer load; unpowered refuses. Broken: the vessel drops to the floor; despawn takes it along. EditMode: booking to Supply balances, partial fill, clamp, no power."
     status: pending
@@ -80,7 +95,7 @@ The owner agreed to every recommendation on 2026-12-16, and asked that the pour-
 | | Question | Recommendation | Todos |
 |---|---|---|---|
 | a | Drink vessel sizes: /tg/'s 50u glass next to SS3D's 330 mL can and 100 mL mug? | Real sizes: glass 250 mL, shaker 500 mL; beakers keep /tg/'s 50 and 100 | `vessels` |
-| b | What E does on a held vessel | By vessel kind: drink vessels drink first, lab vessels step the amount first; a sealed can opens. No confirm for unknown contents | `amount-and-open-verbs`, `container-flags` |
+| b | What E does on a held vessel | By vessel kind (revised 2026-12-18 to: E steps the amount on every vessel, decision 38); a sealed can opens. No confirm for unknown contents | `amount-and-open-verbs`, `container-flags` |
 | c | Who may use the chem dispenser | Medical access (the /tg/ chemistry room is medical); booze and soda ungated, as /tg/ | `dispenser-panel` |
 | d | Dispenser in this plan or its own slice | Here, as PR3: both Chemistry and the Bartender need it | `dispenser-core`, `dispenser-panel`, `dispenser-rig` |
 | e | Step lists and defaults | Beaker 5–50 default 10; glass and shaker 10/25/50/100/250; mug 10–100 default full; bucket 250/500/1000/5000 default full; can one 25 step | `container-flags`, `retrofit-recipe`, `vessels` |
@@ -140,7 +155,11 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 34 | Vessel in the slot is stowed; broken drops it, despawn takes it | tg + SS3D | `Item.IsStowed`; `PowerCellCharger.OnStopServer` |
 | 35 | Starter taps (owner h) | taste | — |
 | 36 | Despawned container's leftovers on the books (j) | low-confidence | test in `despawn-census` |
-| 37 | Two PRs: core with the vessels, then the dispenser (owner merged the vessels into PR1, 2026-12-18: little extra review, and testers get the small steps to use) | taste | — |
+| 37 | Three PRs: core with the vessels (owner merged the vessels into PR1, 2026-12-18), then dropper, syringe, shattering and the liquid shader, then the dispenser | taste | — |
+| 38 | E steps the amount on every vessel; Drink is a menu verb (owner, 2026-12-18, revising b) | tg | `reagent_containers.dm` `attack_self`; `_cup.dm` `try_drink` on a click on yourself |
+| 39 | Glass vessels shatter on any hard impact, never when placed (owner, 2026-12-18) | taste (stricter than tg) | `cups/drinks.dm` `smash` on throw only |
+| 40 | Dropper and syringe in PR2; syringe draws from containers only | tg + adaptation | `dropper.dm`, `syringes.dm`; no blood reagent yet |
+| 41 | Liquid fill cut at a world-level plane with wobble (RE-SS3D/SS3D#1337) | SS3D | owner request; Seteron's branch |
 
 ## Phases
 
@@ -148,13 +167,15 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 - Blind: `batch-put`, `phase-aware-pour`, `container-flags`, `pour-verbs`, `amount-and-open-verbs`, `drink`, `open-gates-elsewhere`, `examine-visuals`, `despawn-census`, `retrofit-recipe` (the code), `core-tests-docs`.
 - Rig: `core-rig`, `vessels`. Testers fill beakers at a sink or from the water tank. One visual check covers the slot label, the Amount list and the new vessels.
 
+**PR2, dropper, syringe, shattering and the liquid shader.** `dropper`, `syringe`, `shatter`, `liquid-shader`.
+
 **PR3, dispenser.**
 - Blind: `dispenser-core`, `dispenser-panel`.
 - Rig: `dispenser-rig`.
 
 `plan-docs` runs in each.
 
-PR1 unblocks the content work for drinks and chemicals; PR3 closes CHM1 and BAR2. (PR3 keeps its name; there is no PR2.)
+PR1 unblocks the content work for drinks and chemicals; PR3 closes CHM1 and BAR2.
 
 ## Done when
 
@@ -193,5 +214,6 @@ PR1 unblocks the content work for drinks and chemicals; PR3 closes CHM1 and BAR2
 - **Canned air** is sealed and has no gulp: opening it vents it, and nothing drinks it.
 - **`Init` sets the authored state.** A container set up in code, not spawned from a prefab, also gets its authored open state and pour step.
 - **Tank verbs on the server.** A tank's vessel is on its `Body` child, but the server looks for a click's interaction on the root NetworkObject. The root `LeakableLiquidContainer` now offers the vessel's verbs too, and the forwarder only the tap. Without it Fill from a tank was refused (`NoSuchInteraction`).
-- **Vessels (2026-12-18).** `VesselPrefabSetup` (Inventory editor, beside the janitor's) copies the mug and swaps in the SS3D-Art mesh, with the glass slot in `PaletteGlass`; `SubstancesContentPrefabSetup` sets capacity, amounts and the surface as for the mug. Lids and the art's liquid meshes are left out; the shaker's top and cap are joined to it. The glass and shaker default to 50 mL, a fifth of a glass as /tg/'s 10 of 50. Meshes are at the art's scale (beaker about 19 cm tall, glass 35 cm): check beside the mug in the visual pass. Three beakers on the glass tables by the chem dispenser, three glasses and the shaker on the bar's wood counter. `VesselPrefabTests` checks each prefab.
+- **Vessels (2026-12-18).** `VesselPrefabSetup` (Inventory editor, beside the janitor's) copies the mug and swaps in the SS3D-Art mesh, with the glass slot in `PaletteGlass`; `SubstancesContentPrefabSetup` sets capacity, amounts and the surface as for the mug. Lids and the art's liquid meshes are left out; the shaker's top and cap are joined to it. The glass and shaker default to 50 mL, a fifth of a glass as /tg/'s 10 of 50. Scaled to real heights in `vessel-fixes`. Three beakers on the glass tables by the chem dispenser, three glasses and the shaker on the bar's wood counter. `VesselPrefabTests` checks each prefab.
+- **Visual pass (2026-12-18).** The owner found the flow good; fixed here: the vessels' scale and visibility on glass tables, and E (decision 38). New for PR2: dropper, syringe, shattering, liquid shader (39–41).
 - **Rig so far (2026-12-16).** Recipe run (mug, cans, bucket, fuel tank; the water tank inherits the fuel tank's flags). `LiquidTransferScenarios` 2/2 with the extinguisher and tank scenarios. Action and examine keys seeded. MPPM steps written for `mppm:container` were dropped unrun (2026-12-18, see `core-rig`). Visual check of the slot label and the Amount list still to do.

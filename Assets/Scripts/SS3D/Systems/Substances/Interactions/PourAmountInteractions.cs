@@ -57,8 +57,9 @@ namespace SS3D.Systems.Substances
     }
 
     /// <summary>
-    /// Steps the held vessel's pour amount: the use key's next step, wrapping (/tg/'s <c>attack_self</c>), on a vessel that
-    /// doesn't drink first; and one up or one down, stopping at the ends, for the two pour amount keys. None is listed in a
+    /// Steps the held vessel's pour amount: the use key's next step, wrapping (/tg/'s <c>attack_self</c>), on any vessel with
+    /// more than one amount (owner, 2026-12-18: E means the same on a mug as on a beaker); and one up or one down, stopping at
+    /// the ends, for the two pour amount keys. None is listed in a
     /// menu (<see cref="IAmountStepInteraction"/>), which lists the amounts themselves.
     /// </summary>
     public sealed class StepPourAmountInteraction : IInteraction, INarratedInteraction, IAmountStepInteraction
@@ -69,7 +70,7 @@ namespace SS3D.Systems.Substances
 
         public int Direction { get; }
 
-        // Over drinking on a vessel that steps first; the keys' steps never run on the use key (menu-only below).
+        // Over drinking, so the use key steps; the keys' steps never run on the use key (menu-only below).
         public int Priority => 45;
 
         public string GetName(InteractionEvent interactionEvent) =>
@@ -81,7 +82,7 @@ namespace SS3D.Systems.Substances
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
             HeldVessel.TryGetHeldTarget(interactionEvent, out SubstanceContainer vessel) && HeldVessel.IsUsable(vessel)
-            && vessel.TransferStepsMl.Count > 1 && (Direction != 0 || !vessel.DrinkFirst);
+            && vessel.TransferStepsMl.Count > 1;
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {

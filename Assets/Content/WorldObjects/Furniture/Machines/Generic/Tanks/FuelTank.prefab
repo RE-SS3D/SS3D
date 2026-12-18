@@ -464,7 +464,6 @@ MonoBehaviour:
   _refillable: 0
   _drainable: 1
   _startsOpen: 1
-  _drinkFirst: 0
   _drinkGulpMl: 0
   _transferStepsMl: 19000000
   _defaultStepIndex: 0

@@ -414,6 +414,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - food & drink
+  - AssetName: Beaker
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
+  - AssetName: BeakerLarge
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: BikeHorn
     Mode: 2
     Subcategory: 307
@@ -709,6 +727,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CocktailShaker
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: CommandAirlock
     Mode: 0
     Subcategory: 102
@@ -835,6 +862,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: DrinkingGlass
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101

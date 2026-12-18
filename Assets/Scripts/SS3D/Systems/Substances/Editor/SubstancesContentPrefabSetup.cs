@@ -43,7 +43,6 @@ namespace SS3D.Systems.Substances.Editor
             /// <summary>Open from the start; a sealed one is opened once, for good, and doesn't boil off till then (Decision 71).</summary>
             public readonly bool StartsOpen;
 
-            public readonly bool DrinkFirst;
             public readonly float DrinkGulpMl;
             public readonly int[] StepsMl;
             public readonly int DefaultStepIndex;
@@ -52,7 +51,7 @@ namespace SS3D.Systems.Substances.Editor
             public readonly bool ShowsSurface;
 
             public Vessel(string prefabPath, bool refillable, bool drainable, bool startsOpen, int[] stepsMl, int defaultStepIndex = 0,
-                bool drinkFirst = false, float drinkGulpMl = 0f, bool showsSurface = false)
+                float drinkGulpMl = 0f, bool showsSurface = false)
             {
                 PrefabPath = prefabPath;
                 Refillable = refillable;
@@ -60,7 +59,6 @@ namespace SS3D.Systems.Substances.Editor
                 StartsOpen = startsOpen;
                 StepsMl = stepsMl;
                 DefaultStepIndex = defaultStepIndex;
-                DrinkFirst = drinkFirst;
                 DrinkGulpMl = drinkGulpMl;
                 ShowsSurface = showsSurface;
             }
@@ -98,16 +96,16 @@ namespace SS3D.Systems.Substances.Editor
         // glass and shaker are real sizes (owner a) and pour a fifth of a glass by default, as /tg/'s 10 of 50.
         private static readonly Vessel[] Vessels =
         {
-            new(Mug, true, true, true, new[] { 10, 25, 50, 100 }, 3, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
-            new(SodaCan, true, true, false, new[] { 25 }, drinkFirst: true, drinkGulpMl: GulpMl),
-            new(CannedAir, true, true, false, new[] { 25 }, drinkFirst: true),
+            new(Mug, true, true, true, new[] { 10, 25, 50, 100 }, 3, drinkGulpMl: GulpMl, showsSurface: true),
+            new(SodaCan, true, true, false, new[] { 25 }, drinkGulpMl: GulpMl),
+            new(CannedAir, true, true, false, new[] { 25 }),
             new(Bucket, true, true, true, new[] { 250, 500, 1000, 5000 }, 3),
             new(FuelTank, false, true, true, new[] { 25 }),
             new(WaterTank, false, true, true, new[] { 25 }),
             new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, showsSurface: true),
             new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 1, showsSurface: true),
-            new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
-            new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
+            new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
+            new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
         };
 
         public static int SetupAll()
@@ -154,7 +152,6 @@ namespace SS3D.Systems.Substances.Editor
                 data.FindProperty("_refillable").boolValue = vessel.Refillable;
                 data.FindProperty("_drainable").boolValue = vessel.Drainable;
                 data.FindProperty("_startsOpen").boolValue = vessel.StartsOpen;
-                data.FindProperty("_drinkFirst").boolValue = vessel.DrinkFirst;
                 data.FindProperty("_drinkGulpMl").floatValue = vessel.DrinkGulpMl;
                 data.FindProperty("_defaultStepIndex").intValue = vessel.DefaultStepIndex;
                 SerializedProperty steps = data.FindProperty("_transferStepsMl");

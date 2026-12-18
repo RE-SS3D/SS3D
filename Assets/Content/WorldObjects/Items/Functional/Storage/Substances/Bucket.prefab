@@ -174,7 +174,6 @@ MonoBehaviour:
   _refillable: 1
   _drainable: 1
   _startsOpen: 1
-  _drinkFirst: 0
   _drinkGulpMl: 0
   _transferStepsMl: fa000000f4010000e803000088130000
   _defaultStepIndex: 3

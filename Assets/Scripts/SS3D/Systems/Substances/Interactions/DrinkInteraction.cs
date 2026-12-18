@@ -9,8 +9,8 @@ namespace SS3D.Systems.Substances
     /// <summary>
     /// Drinks a gulp from the vessel in your hand into your stomach (chemistry §9; /tg/'s <c>_cup.dm</c> <c>try_drink</c>,
     /// <c>gulp_size</c>): yourself only, from an open vessel you hold, of what pours; no more than the stomach has room for.
-    /// Unknown contents are still drinkable (chemistry §7), and a hot drink doesn't burn (owner g). On a vessel that drinks
-    /// first it is the use key's verb.
+    /// Unknown contents are still drinkable (chemistry §7), and a hot drink doesn't burn (owner g). Below the pour amount step,
+    /// so the use key steps a vessel with amounts and drinks only from one with a single amount (an opened can).
     /// </summary>
     public sealed class DrinkInteraction : IInteraction, INarratedInteraction
     {
@@ -18,8 +18,7 @@ namespace SS3D.Systems.Substances
         private SubstanceContainer _vessel;
         private float _drunk;
 
-        public int Priority =>
-            _vessel != null && !_vessel.DrinkFirst ? 20 : 50;
+        public int Priority => 20;
 
         public string GetName(InteractionEvent interactionEvent) => "Drink";
 

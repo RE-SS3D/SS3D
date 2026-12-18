@@ -131,6 +131,10 @@ namespace SS3D.Systems.Audio.Editor
             { "LightTubeBroken", ItemCollisionMaterial.Glass },
             { "GlassSheet", ItemCollisionMaterial.Glass },
             { "Mug", ItemCollisionMaterial.Glass },
+            { "Beaker", ItemCollisionMaterial.Glass },
+            { "BeakerLarge", ItemCollisionMaterial.Glass },
+            { "DrinkingGlass", ItemCollisionMaterial.Glass },
+            { "CocktailShaker", ItemCollisionMaterial.Metal },
             { "Mop", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
         };

@@ -49,10 +49,6 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private bool _startsOpen = true;
 
-        [Tooltip("The use key drinks from it first (a mug, a glass, a can); off, it steps the pour amount (a beaker, a bucket).")]
-        [SerializeField]
-        private bool _drinkFirst;
-
         [Tooltip("mL a drink takes, up to what the stomach has room for. 0: it can't be drunk from (a bucket, a tank).")]
         [SerializeField]
         private float _drinkGulpMl;
@@ -116,7 +112,6 @@ namespace SS3D.Systems.Substances
 
         public bool Refillable => _refillable;
         public bool Drainable => _drainable;
-        public bool DrinkFirst => _drinkFirst;
         public float DrinkGulpMl => Mathf.Max(0f, _drinkGulpMl);
         public bool Drinkable => _drinkGulpMl > 0f;
 

@@ -27,7 +27,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
         private const string Template = Folder + "Mug.prefab";
         private const string Art = "Assets/Art/Models/Items/Functional/Storage/Substances/";
-        private const string GlassMaterial = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
+        private const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
+        private const string VesselGlass = "Assets/Content/WorldObjects/World/Materials/VesselGlass.mat";
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/";
         private const string MapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage/Substances";
         private const string GripName = "Attachment";
@@ -40,29 +41,35 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         // The mug's grip, turned the same way: a hand round the side of an upright vessel.
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
-        private static readonly (string Name, string Path, string Key, string Title, string Description)[] Vessels =
+        // Metres tall, against the 15 cm mug (owner, 2026-12-18: the art's own scale made a 50 mL beaker taller than the mug).
+        private static readonly (string Name, string Path, float Height, string Key, string Title, string Description)[] Vessels =
         {
-            (Beaker, BeakerPath, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
-            (LargeBeaker, LargeBeakerPath, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
-            (DrinkingGlass, DrinkingGlassPath, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
-            (Shaker, ShakerPath, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
+            (Beaker, BeakerPath, 0.09f, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
+            (LargeBeaker, LargeBeakerPath, 0.13f, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
+            (DrinkingGlass, DrinkingGlassPath, 0.13f, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
+            (Shaker, ShakerPath, 0.2f, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
         };
 
         public static int SetupAll()
         {
-            foreach ((string name, string path, string key, string title, string description) in Vessels)
+            Material glass = EnsureVesselGlass();
+            foreach ((string name, string path, float height, string key, string title, string description) in Vessels)
             {
-                Build(name, path, key, title, description);
+                Build(name, path, height, glass, key, title, description);
             }
 
             DB.SaveAssets();
             return Vessels.Length;
         }
 
-        private static void Build(string name, string path, string key, string title, string description)
+        private static void Build(string name, string path, float height, Material glass, string key, string title, string description)
         {
             Mesh mesh = ImportedItemPrefab.BakeMesh(Art + name + ".fbx", name, Art + name + "Mesh.asset", true, out _, out Material[] source);
-            Material[] materials = WithGlass(source);
+            float scale = height / mesh.bounds.size.y;
+            mesh.vertices = mesh.vertices.Select(vertex => vertex * scale).ToArray();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            Material[] materials = WithGlass(source, glass);
             bool existed = DB.LoadAssetAtPath<GameObject>(path) != null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
@@ -104,12 +111,37 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             ImportedItemPrefab.Register(reference, path, name, MapFolder);
         }
 
-        /// <summary>The palette materials, with the source's glass slot drawn in the station's palette glass.</summary>
-        private static Material[] WithGlass(Material[] source)
+        /// <summary>The palette materials, with the source's glass slot drawn in the vessels' glass.</summary>
+        private static Material[] WithGlass(Material[] source, Material glass)
         {
-            Material glass = DB.LoadAssetAtPath<Material>(GlassMaterial);
             Material[] palette = ImportedItemPrefab.PaletteMaterials(source);
             return source.Select((material, i) => material != null && material.name.Contains("Glass") ? glass : palette[i]).ToArray();
+        }
+
+        /// <summary>
+        /// The station's glass, made to read as a small object on a glass table (owner, 2026-12-18: a beaker vanished against
+        /// one): a thicker, faintly blue film, a wider and brighter edge, and thin lines along its borders.
+        /// </summary>
+        private static Material EnsureVesselGlass()
+        {
+            Material material = DB.LoadAssetAtPath<Material>(VesselGlass);
+            if (material == null)
+            {
+                material = new Material(DB.LoadAssetAtPath<Material>(PaletteGlass));
+                DB.CreateAsset(material, VesselGlass);
+            }
+
+            material.SetColor("_Color", new Color(0.82f, 0.93f, 1f, 0.22f));
+            material.SetFloat("_TintStrength", 0.3f);
+            material.SetFloat("_EdgePower", 2.5f);
+            material.SetFloat("_EdgeFilm", 0.5f);
+            material.SetFloat("_EdgeGlow", 0.9f);
+            material.SetFloat("_EdgeLine", 1.2f);
+            material.SetFloat("_EdgeLineWidth", 1.5f);
+            material.SetFloat("_Reflect", 0.6f);
+            material.SetFloat("_GlintStrength", 0.8f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static float WeightOf(string prefabPath) => ItemSizeWeightTable.WeightOf(ItemPath(prefabPath));
