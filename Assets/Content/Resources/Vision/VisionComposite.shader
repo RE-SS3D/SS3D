@@ -1,8 +1,8 @@
 Shader "Vision/VisionComposite"
 {
     // systems/fov.md Render: the visibility mask is blurred at half resolution and the composite
-    // multiplies the scene by mask × blur(mask). Hidden pixels stay fully black (mask 0); visible ones
-    // near the edge fade toward it, so the edge softens inward only and nothing hidden lights up.
+    // multiplies the scene by min(mask, blur(mask)). Hidden pixels stay fully black (mask 0) and shaded ones at
+    // most their mask; brighter ones near an edge fade toward it, so the edge softens inward only.
     SubShader
     {
         Tags
@@ -116,12 +116,12 @@ Shader "Vision/VisionComposite"
             {
                 float2 uv = SampleUV(input.uv);
                 half mask = SAMPLE_TEXTURE2D(_VisionMaskTex, sampler_VisionMaskTex, uv).r;
-                if (mask < 0.5)
+                if (mask < 0.002)
                     return half4(0.0, 0.0, 0.0, 1.0);
 
                 half soft = saturate(SAMPLE_TEXTURE2D(_VisionBlurTex, sampler_VisionBlurTex, uv).r);
                 half4 color = SAMPLE_TEXTURE2D_X(_MainTex, sampler_MainTex, uv);
-                return half4(color.rgb * soft, color.a);
+                return half4(color.rgb * min(mask, soft), color.a);
             }
             ENDHLSL
         }

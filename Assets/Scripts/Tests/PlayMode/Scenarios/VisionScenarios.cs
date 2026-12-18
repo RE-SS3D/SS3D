@@ -172,6 +172,56 @@ namespace SS3D.Tests
             yield return WaitFor(() => !door.IsOpen && !door.PanelsInMotion, "the door closes again", 5f);
         }
 
+        // Guards: the default view, tiles: an open airlock shows the whole room behind it and a shut one hides it (fov.md §2) · Not cheaper because: the tiles come from the real wall and airlock prefabs and the door's live state, which VisionRoomsTests draws by hand
+        [UnityTest]
+        public IEnumerator TileView_AnOpenAirlockShowsTheWholeRoomBehindIt_AShutOneHidesIt()
+        {
+            VisionSubSystem vision = LiveVision(VisionMode.TileSight);
+            AirLockOpener door = TheDoor();
+            Vector3 doorPosition = door.transform.position;
+            float towardMainRoom = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
+            float floor = Body.transform.position.y;
+            const float inFrontOfTheDoor = 2f;
+            RectInt sideRoom = ScenarioAtmos.SideRoom;
+            Vector3 behindTheDoor = new(doorPosition.x - (towardMainRoom * 2f), floor + 0.5f, doorPosition.z);
+            // Off to the side of the doorway, where no straight line from your side reaches.
+            Vector3 farCorner = new(sideRoom.xMax - 1, floor + 0.5f, sideRoom.yMax - 1);
+            Vector3 nearFace = new(doorPosition.x + (towardMainRoom * 0.2f), floor + 1.5f, doorPosition.z);
+
+            yield return StandAt(new Vector3(doorPosition.x + (towardMainRoom * inFrontOfTheDoor), floor, doorPosition.z));
+            Assume.That(door.IsOpen, Is.False, "The door starts closed");
+            Assert.IsFalse(vision.IsVisible(behindTheDoor), "A shut airlock hides the room behind it");
+            Assert.IsFalse(vision.IsVisible(farCorner), "Its corners too");
+            Assert.IsTrue(vision.IsVisible(nearFace), "The door's near side shows");
+
+            try
+            {
+                Assert.IsTrue(door.ServerDebugHoldOpen(), "The door has power to open");
+                yield return WaitFor(() => door.IsOpen && !door.PanelsInMotion, "the door finishes opening", 5f);
+                yield return Hold(0.2f);
+
+                Assert.IsTrue(vision.IsVisible(behindTheDoor), "The room shows through the open doorway");
+                Assert.IsTrue(vision.IsVisible(farCorner), "All of it, past what a straight line reaches");
+            }
+            finally
+            {
+                door.ServerCloseFromInteraction();
+            }
+
+            yield return WaitFor(() => !door.IsOpen && !door.PanelsInMotion, "the door closes again", 5f);
+            yield return Hold(0.2f);
+
+            Assert.IsFalse(vision.IsVisible(behindTheDoor), "Shut again, the room behind is hidden");
+            Assert.IsFalse(vision.IsVisible(farCorner), "Its corners too");
+        }
+
+        [TearDown]
+        public void RestoreRoomView()
+        {
+            if (SubSystems.TryGet(out VisionSubSystem vision))
+                vision.Mode = VisionMode.TileSight;
+        }
+
         private static void AssertShown(Entity entity, bool shown, string message)
         {
             Renderer[] renderers = entity.GetComponentsInChildren<Renderer>(false)
@@ -188,10 +238,12 @@ namespace SS3D.Tests
                 Assert.Fail($"{entity.name}: every renderer carries the VisionEntity rendering layer, so the mask never cuts them");
         }
 
-        private static VisionSubSystem LiveVision()
+        // Most cases pin the rays; the tiles' own rules are VisionRoomsTests'.
+        private static VisionSubSystem LiveVision(VisionMode mode = VisionMode.LineOfSight)
         {
             VisionSubSystem vision = SubSystems.Get<VisionSubSystem>();
             Assume.That(vision != null && vision.ViewPoints.IsCreated, "FOV needs a graphics device");
+            vision.Mode = mode;
             Assert.AreEqual(VisionState.Active, vision.State, "A living body sees through the FOV");
             Assert.GreaterOrEqual(VisionOccluder.Layer, 0, "The sight layer exists");
             return vision;

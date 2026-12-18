@@ -115,7 +115,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
 | [player-control](systems/player-control.md) | partial | Connect/authorize/disconnect, reconnect-to-body |
-| [fov](systems/fov.md) | partial | Client fog of war: occluder layer and raycast batch, walls drawn whole, inward soft edge, whole-or-nothing people, items and wall mounts, `HasSight` |
+| [fov](systems/fov.md) | partial | Client fog of war: tile shadowcasting with rooms shown behind open doors, walls cut down the middle, rounded fading edge, whole-or-nothing people, items and wall mounts, `HasSight`; the occluder raycast view is kept as `fovmode sight` |
 | [rendering](systems/rendering.md) | partial | URP features, selection pick, decals, world-only health blackout (FOV: [fov](systems/fov.md)); [quality tiers](systems/rendering-quality-tiers.md) (AO and fixture-shadow cost per tier); [space sky](systems/rendering-space-sky.md) (the round's procedural sky, starlight on what is open to space) |
 | [rounds-lobby](systems/rounds-lobby.md) | partial | Round state machine, UITK lobby, character window and Join picker, Server Settings, pre-countdown map validation |
 | [scene-management](systems/scene-management.md) | partial | `SceneSubSystem`, scene transitions |

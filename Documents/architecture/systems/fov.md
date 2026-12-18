@@ -1,7 +1,7 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs
-> Entry points: VisionSubSystem, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe
+> Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Systems/Tile/PlacedObjects/ClientSightTiles.cs, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs
+> Entry points: VisionSubSystem, VisionRooms, ClientSightTiles, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe
 > Status: partial
-> Verified: e1aee56e4 - 2026-12-15
+> Verified: 4cbf796dc - 2026-12-17
 
 # Field of view
 
@@ -13,13 +13,31 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 - **Cast.** `VisionSubSystem` schedules one batch of 1080 level rays (3 per degree) in `LateUpdate`. The origin takes its horizontal position from `Entity.ViewPoint` and its height from `StationBounds.DeckHeight + VisionOccluder.EyeHeight`. Burst jobs (`VisionCastJobs.cs`) fill and process the batch, which completes at `RenderPipelineManager.beginContextRendering`. It writes `_VisionMap` (R16, per angular bin the distance to the first blocker) and `_VisionTiles` (R8, one texel per tile around the eye, set where a ray hit a blocker). The subsystem publishes the shared CPU and shader constants `_VisionDepthEpsilon` and `_VisionNearBubble`.
 - **Rule** (shader `VisionIsVisibleWorld`, CPU `IsVisible`). A point shows when the ray at its angle went at least that far, or when it is inside a wall tile a ray hit and more than 0.08 m above the deck. Walls in view draw whole, and the black starts at their outline (fov.md §3). The floor of a door tile keeps the depth test, so a closed leaf still hides what is behind it.
 - **People, items, wall mounts** (fov.md §4): `VisionEntityCuller` shows each whole or hides it whole (`forceRenderingOff`, so no shadow). Bodies and loose items show when the middle or either side across the line of sight is visible; held and worn items follow their holder; wall mounts follow the floor tile they face. Loose items are tested in turns, half of them each frame (`ItemTurns`), so one can show or hide a frame late. Every renderer it tracks carries rendering layer `VisionEntity` (bit 2), and the mask pass shows those pixels, so a shown person is never cut by the edge. Lights they carry are untouched.
-- **Render.** `VisionRendererFeature`: an R8 mask at full resolution (`VisionMaskRenderPass`), a separable blur at half resolution, and a composite of colour × mask × blur into a new camera colour target (`VisionCompositeRenderPass`). The edge fades inward only, over 0.5 % of screen height; hidden stays black (fov.md §3). The composite runs at `BeforeRenderingPostProcessing + 1`, before post so bloom from hidden lights can't leak into view. Anything drawn into the scene colour has to come before it: the atmos scatter, glow and distortion passes run at `BeforeRenderingPostProcessing`. Until 2026-12-01 they ran after post, and gas showed through the darkness.
+- **Render.** `VisionRendererFeature`: an R8 mask at full resolution (`VisionMaskRenderPass`), a separable blur at half resolution, and a composite of colour × min(mask, blur) into a new camera colour target (`VisionCompositeRenderPass`). The edge fades inward only, over 0.5 % of screen height; hidden stays black (fov.md §3). The composite runs at `BeforeRenderingPostProcessing + 1`, before post so bloom from hidden lights can't leak into view. Anything drawn into the scene colour has to come before it: the atmos scatter, glow and distortion passes run at `BeforeRenderingPostProcessing`. Until 2026-12-01 they ran after post, and gas showed through the darkness.
 - **State.** `VisionSubSystem.State` is `Off` (no living body: lobby, ghost, server), `Suppressed` (map editor, via `SetSuppressed`) or `Active`. It alone publishes `VisionRenderContext.Enabled`. `IsVisible` answers true unless `Active`. Ghosts: `Entity.HasFieldOfView`.
 - **Gameplay** asks `IsVisible` (examine, public action lines) for what is on screen, `IsShown` for whether a whole person or item is drawn (typing dots), or `VisionLineOfSight.HasSight(from, to)` (one linecast on the layer, works without rendering) for the rule itself. No server consumer yet.
+
+## Rooms
+
+**The default** (`VisionSubSystem.Mode`, console `fovmode tiles|rooms|sight`, not saved). Sight from the tiles instead of the occluder boxes; [fov.md](../../design/fov.md) describes this view. The bullets above describe `fovmode sight`, the older cast, kept for comparison.
+
+- **`tiles`** (the default) lights what the eye has a line to; everything else is black. `fovshade 0..1` (default 0) dims the unseen part of your own room instead, still with no people, items or wall mounts in it.
+- **`rooms`** lights the whole room you stand in and every room open to it, and what is straight across a window.
+- **What blocks** comes from `ClientSightTiles`, the walls and doors spawned on the client: walls and shut solid doors and firelocks are solid; windows, shut glass doors and bare girders are panes; an open solid airlock is a doorway; an open glass one is a glass doorway, which lines pass through and which also shows its room whole near enough; an open firelock is nothing.
+- **Line of sight** (`VisionTileSight`): symmetric shadowcasting over the tiles from all the floor you could walk to within `fovwide` tiles of yours (default 2; 0 is your tile alone). Sight can still slip between two walls that only touch at their corners. It changes only when you step to another tile or a tile changes, and is only worked out then.
+- **Open doors** (`fovdoor`, tiles, default 6). Looking through one in a line swept a wedge across the next room on every step, so sight stops at them instead, and the whole room behind each one in sight and within range shows, out to ten tiles from it; beyond range, nothing behind it. A shown one stays for 3 tiles more, so pacing at the edge of range doesn't flicker. `fovdoor 0` looks through them in a line.
+- **Glass** (windows, glass doors, bare girders) is looked through in a line at any distance, and shows no room whole.
+- **Room** (`VisionRooms`): floor spreads from your tile by its four sides, and the walls around it show, corners included. In `rooms` a window is looked through straight across, once (without that limit, space would show every room on the hull that has a window); in `tiles` the room stops at glass. A wall is cut down the middle: each side shows with the floor it faces, so you don't see the far side.
+- **Draw** (`VisionHistory`, `VisionHistory.shader`). `VisionField` writes in sight and in your room, four texels a tile, when a tile's state changes. Every frame one pass over the ground around the player averages that over a disc and cuts it at half, at eight texels a tile, so straight edges stay put and corners come out round (`fovround`, radius in tiles, default 0.45; 0 is square), and moves the last frame's picture toward it: what comes into sight lights in 0.2 s and what goes fades in 0.35 s where it is (`fovfade show hide`, seconds), and no edge travels across the floor. The mask pass samples the result. People, items and wall mounts appear at once and stay until the floor has faded.
+- **Gameplay.** `IsVisible` answers from the tiles in both, without the rounding or the fade. A body shows when its middle is in sight.
+- **Eye in a wall tile.** Hugging a wall puts the body inside its tile; sight and the room start from the floor on that side.
 
 ## Start here
 
 - `Systems/Vision/VisionSubSystem.cs` — state, cast scheduling, globals, `IsVisible`, `IsShown`, `IsWithinDepths`, `IsPartOfSeenWall`, `HitTile`
+- `Systems/Tile/PlacedObjects/ClientSightTiles.cs` — what each wall and door does to sight, for the tile view
+- `Systems/Vision/VisionRooms.cs`, `VisionTileSight.cs` — what is in sight: shadowcasting, rooms behind open doors, walls cut down the middle
+- `Systems/Vision/VisionField.cs`, `VisionHistory.cs`, `Content/Resources/Vision/VisionHistory.shader` — the tile view's picture: rounding and fades
 - `Systems/Vision/VisionCastJobs.cs` — `VisionRayCommandsJob`, `VisionHitsJob`
 - `Systems/Vision/VisionEntityCuller.cs` — whole-or-nothing culling and the rendering-layer stamp
 - `Systems/Vision/VisionLineOfSight.cs` — `HasSight`
@@ -41,6 +59,7 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Pitfalls
 
+- **The tile view's work runs on the main thread every frame.** `ClientSightTiles` keeps one flat entry for each tile of every wall and door, and `VisionField.Write` skips tiles out of sight: following every wall object each frame cost 2.3 ms on MetaStation with all 6,277 registered. Measured there on 2026-12-17 (Editor, batchmode): `Vision.Rooms` 0.4–0.5 ms standing still and 1–2 ms on a tile step, `Vision.History` 0.1 ms CPU and about 0.2 ms GPU, against 0.15 ms for the ray cast. The step is over M13's 0.5 ms; Burst jobs for `VisionRooms.Fill` and `VisionField.Write` are the next lever.
 - **Raised viewpoints can miss sight blockers.** A body on furniture can lift its viewpoint above the wall or door boxes. Keep the sight rays and visible-wall height threshold relative to the station deck.
 
 - **Raycasts that hit the occluder boxes:** every query using all layers but the ceiling (`StationBounds.WithoutCeiling(~0)`) can hit a `VisionOccluder` box. Each sits inside the Default collider of the same wall or leaf, so from outside the outer collider is hit first, and the hit's parent is the same object; a `RaycastAll` just gets an extra hit. Keep new boxes inside their object's own collider.
@@ -58,9 +77,9 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 
 ## Tests
 
-- EditMode `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
-- PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb.
-- `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings, into `artifacts/ui/vision-shots-<UTC>/`.
+- EditMode `VisionRoomsTests` — the tile view: rooms, lines of sight, doors, glass, firelocks, the half wall; `VisionFovTests` — `IsWithinDepths`, `HitTile`, `IsPartOfSeenWall`; AssetAudit `VisionOccluderAuditTests` — occluders match tiles and meshes, layer collides with nothing.
+- PlayMode `VisionScenarios` (`scenarios:Vision`) - hugging a wall at normal and raised viewpoints, a point behind a wall, an airlock opening, a person half behind a jamb (these pin `fovmode sight`), and in the default tile view an airlock showing the whole room behind it and hiding it again.
+- `VisionShots` (explicit, `scenarios:VisionShots`) — doorway, corner and person pictures at 30° (the camera's lowest tilt)/45°/80° with and without the FOV, plus `Vision.*` marker timings standing still and stepping a tile every frame (`Vision.Rooms` is the grid, `Vision.History` the picture pass's CPU side), into `artifacts/ui/vision-shots-<UTC>/`. It needs a windowed Editor: it waits on `WaitForEndOfFrame`, which never fires in batchmode, so `Tools/run_playmode_tests.sh` hangs on the first picture.
 
 ## Depends on / Used by
 

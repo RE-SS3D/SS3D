@@ -10,27 +10,36 @@ SS13 and SS14 hide everything your character can't see behind solid black, and r
 
 What 3D changes is the camera. In SS13 the camera looks straight down, so black tiles line up with the walls that cause them. Here the camera can tilt and look past a corner your character can't see round. Sight still comes from the character, never the camera, so the black has to read as "behind that wall", not as a shadow floating in the room.
 
+3D also changes how busy the edge of sight looks. /tg/ works sight out tile by tile, and so does this. Where that would make black shapes sweep across the screen as you walk, this view forgives a little instead (§2, §3): you shouldn't notice the field of view working.
+
 Four rules follow:
 
 1. **You see what your eyes reach now.** Nothing is remembered; a room you walked out of goes black behind you (§3).
 2. **Hidden is black, never dim.** Out of sight shows nothing at all, not a darkened view of the layout (§3).
 3. **People and things are shown whole or not at all.** Nobody is drawn cut in half by the edge of sight (§4).
-4. **Nothing hidden leaks.** A soft edge, a shadow or a far-side poster never gives away what's out of sight (§3, §4).
+4. **Nothing hidden leaks.** Apart from the sliver a rounded corner shows and the moment a fade takes (§3), a shadow or a far-side poster never gives away what's out of sight (§3, §4).
 
 ## 2. What blocks sight
 
-Sight is all around you, not a cone in front of you, and it runs level across the station's single plane (`vision.md` §3).
+Sight is all around you, not a cone in front of you, and it runs level across the station's single plane (`vision.md` §3). It is worked out tile by tile, as /tg/'s view is.
 
 | Blocks sight | Doesn't block sight |
 |---|---|
-| Walls, including a plated girder (`construction.md` §6) | Windows (`construction.md` §7) |
-| Closed doors and airlocks, whatever your access | Open doors; a door opening reveals the room as it opens |
+| Walls, including a plated girder (`construction.md` §6); /tg/ `turf/closed` | Windows and glass airlocks, shut or open (`construction.md` §7); /tg/ `structure/window`, `machinery/door/airlock/glass` |
+| Shut solid doors and airlocks, whatever your access; /tg/ `machinery/door` | Open doors and airlocks, within the reach below |
+| A shut solid firelock | An open firelock: it is sunk in the floor (`atmospherics.md` §5) |
 | | A bare girder (`construction.md` §6) |
 | | Furniture, machines, lockers, crates and people, however tall |
 
+**You see a little round corners.** A tile is in sight when any floor within two tiles of yours that you could walk to has a straight line to it. From one point, every doorway and corner threw long black wedges that swung with each step. A departure from /tg/.
+
+**An open door shows the whole room.** When an open door is in sight within six tiles, the room behind it shows whole, as far as ten tiles from the door, and stays shown until you are nine tiles away. Further off, the door shows nothing beyond it. A line through a doorway drew a wedge that swept the room as you walked past. A departure from /tg/, where an open door is a gap like any other.
+
+**Glass is looked through in a line**, at any distance, and shows no room whole: you see what stands straight beyond the pane. An open glass airlock is both a door and glass: you look through it at any distance, and near it the room shows whole.
+
 Furniture never blocks sight: the station reads as rooms and walls, and a vending machine is something you see past. It can still be cover or muffle a voice (§8).
 
-How far you can see is balancing, not design. It must be far enough that a lit corridor never ends on screen before it ends in the station.
+How far you can see, and the reaches above (two, six, nine and ten tiles), are balancing, not design. It must be far enough that a lit corridor never ends on screen before it ends in the station.
 
 ## 3. What hidden looks like
 
@@ -38,15 +47,17 @@ How far you can see is balancing, not design. It must be far enough that a lit c
 
 **Space stays visible.** The stars and the void beyond the hull are never hidden; there is nothing to learn from them. Anything out there, a body, debris or an operative on a spacewalk, follows §4.
 
-**A wall is seen whole.** A wall you can see any part of is drawn whole, top and faces. The black starts at the wall's outline, so it reads as "behind this wall". It never runs along the middle of a wall or blacks out a wall face standing in plain view.
+**A wall is seen from its near side.** A wall is cut down the middle: each face shows with the floor in front of it, and the far half is black. With the camera tilted, a whole wall shows its far face and top against a room you can't see, and reads as seeing into it. A departure from /tg/, which draws the whole wall tile.
 
-**Edges soften inward only.** Where sight ends, the visible side fades into the black, so edges don't look like stair steps or broken lines. The fade only darkens what you can see; it never lifts the black off something hidden.
+**Edges are rounded and soft.** The corners of what you see are rounded, so it reads as one shape and not as a stair of tiles. Rounding can show a sliver of floor past a corner.
+
+**Changes fade where they are.** What comes into sight fades up in a fifth of a second, and what goes out fades down in about a third. No edge slides across the floor: an edge that moves is something you watch.
 
 **Darkness is a different thing.** A room in sight with its power out is dark in the way `rendering-lighting.md` §4 describes: a flashlight finds shapes in it. A room out of sight is black whatever its lighting. Dark tells you something about the room; black tells you that you can't see it.
 
 ## 4. People, things and what they give away
 
-**Whole or not at all.** A person, an item or anything else that moves is shown whole as soon as any part of it, across your line of sight, is in view, and not at all otherwise. A shoulder sticking out past a door jamb shows the whole person. The edge of sight never draws someone in half.
+**Whole or not at all.** A person, an item or anything else that moves is shown, whole, when the tile they stand on is in sight, and not at all otherwise. A shoulder past a door jamb is not enough, because sight is by tile. One that leaves sight stays drawn until the floor under it has faded, so nobody blinks out on a lit floor.
 
 **Wall-mounted things belong to the floor in front of them.** A poster, an APC, an air alarm, a light fixture: you see it when you can see the spot you would stand on to use it. The poster on the far side of a wall you can see stays hidden.
 
@@ -56,7 +67,7 @@ How far you can see is balancing, not design. It must be far enough that a lit c
 
 ## 5. Sight comes from the eyes, not the camera
 
-The camera is free to tilt and turn; sight isn't. What's round the corner stays black even when the camera can see round it. Because walls in view are drawn whole (§3), the black begins at their outlines rather than in the open room.
+The camera is free to tilt and turn; sight isn't. What's round the corner stays black even when the camera can see round it. The black lies on the station's floor and walls, so turning the camera moves nothing in it.
 
 Ghosts see everything (`observer.md` §2), and authoring the station shows everything (`creative-mode.md`); neither has a field of view.
 
@@ -64,21 +75,23 @@ Ghosts see everything (`observer.md` §2), and authoring the station shows every
 
 The game decides with the same line it draws. What isn't in sight can't be examined (`examine.md` §2), isn't named when you point at it (`main-hud.md` §7), doesn't give you its public action line (`action-messages.md`), and isn't something you saw happen.
 
-The soft edge doesn't change that: something at the dim edge of view is in sight, and nothing drawn black is. Where the picture and the rule could ever disagree, the picture may hide a little more than the rule, never less.
+A room shown whole through an open door is in sight: you can examine what is in it. The rule is by tile. The picture rounds corners and fades, so it can show a sliver, or someone leaving, a moment past what the rule allows; nothing can be done to what the rule calls out of sight.
 
 ## 7. Worked examples
 
 | Situation | What you see |
 |---|---|
 | You stand at a closed airlock you have no access to | The airlock, and black behind it. You learn what's there when it opens |
-| The airlock opens | The room behind it appears as the doors part, as far as you can see through the doorway |
-| You look through a window into the next room | The room, as if the window weren't there for sight |
-| An operative waits behind a door jamb with a shoulder showing | The whole operative |
-| The same operative steps fully behind the jamb | Nothing: no body, no shadow. If they carry a flashlight, its light still falls on the floor you can see |
-| A poster hangs on the far side of a wall you're looking at | The wall, whole; not the poster |
-| You tilt the camera low next to a corner | The corner's walls in full; beyond their outlines, black floor and black walls up to the sky, which stays visible |
+| The airlock opens within six tiles of you | The room behind it fades in, whole |
+| You see an open airlock from further than nine tiles | The doorway, and black beyond it |
+| You look through a window into the next room | What stands in line beyond the window, from any distance |
+| You walk past an open firelock | Nothing changes: it is not a door to sight |
+| An operative stands behind the jamb of an open door near you | The whole operative: the room shows whole, whichever corner they chose |
+| The same operative shuts the door | The room fades to black, operative and all |
+| A poster hangs on the far side of a wall you're looking at | Your half of the wall; not the poster |
+| You tilt or turn the camera next to a corner | The black stays where it was on the floor and walls |
 | Crew build a line of bare girders across a corridor | You see through them until they're plated (`construction.md` §6) |
-| You walk out of a room | It goes black behind you; nothing is remembered |
+| A room's door shuts behind you | It goes black; nothing is remembered |
 
 ## 8. Integration notes
 

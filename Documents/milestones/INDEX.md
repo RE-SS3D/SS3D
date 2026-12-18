@@ -18,7 +18,7 @@ A 3D Space Station 13. Every gate names the [vision](../design/vision.md) pillar
 1. **Test station** (M0): an engineering closet with sheets, glass and floor tiles
 2. **Weapons** (M1c): the stun baton hand test, physical magazines, an M4 armory
 3. **Playtest readiness** (M12): OOC chat during a round is built and in review ([#1585](https://github.com/RE-SS3D/SS3D/pull/1585), [ooc-column plan](../plans/ooc-column.plan.md)); crowbar prying is in
-4. **Fog of war** (M13): confirm its cost on the Metastation
+4. **Fog of war** (M13): play the tile view in a round, and bring its cost on the Metastation under 0.5 ms
 5. **Playtest 1** itself (M6)
 
 Already shipped and owner-tested: movement (M1m), getting shot down (M1s), the nuke (M3), win/lose and the end screen (M4, M5), space and hull breaches (M8), power and lights (M9), repair and rebuild (M10), the lobby (M11), dragging and zero-g (M15, mechanics; drag animations are follow-up).
