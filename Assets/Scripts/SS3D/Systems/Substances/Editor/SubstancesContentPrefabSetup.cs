@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SS3D.Systems.Substances.Editor
 {
     /// <summary>
-    /// Rewires mug/soda/tank prefabs onto volume-first <see cref="SubstanceContainer"/> + examine provider, then sets how each
+    /// Rewires mug/soda/tank/beaker/glass/shaker prefabs onto volume-first <see cref="SubstanceContainer"/> + examine provider, then sets how each
     /// vessel pours by hand (liquid-transfer plan, owner e/f): what it takes in and gives out, whether it starts sealed, its
     /// drink and its pour amounts. The bucket and the water tank are built by their own recipes; only their flags are set here.
     /// </summary>
@@ -72,6 +72,10 @@ namespace SS3D.Systems.Substances.Editor
         private const string FuelTank = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/FuelTank.prefab";
         private const string WaterTank = "Assets/Content/WorldObjects/Furniture/Machines/Generic/Tanks/WaterTank.prefab";
         private const string Bucket = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Bucket.prefab";
+        private const string Beaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Beaker.prefab";
+        private const string LargeBeaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/BeakerLarge.prefab";
+        private const string DrinkingGlass = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/DrinkingGlass.prefab";
+        private const string Shaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/CocktailShaker.prefab";
         private const string SurfaceArt = "Assets/Content/Systems/Substances/LiquidSurface";
 
         // A gulp, mL: /tg/'s gulp_size is 5 of its units in a 50-unit glass; a mug of 100 mL drinks in four.
@@ -83,10 +87,15 @@ namespace SS3D.Systems.Substances.Editor
             new(SodaCan, 330f, "space_cola", 330f, true),
             new(CannedAir, 330f, "oxygen", 330f),
             new(FuelTank, 5000f, "welding_fuel", 5000f),
+            new(Beaker, 50f, null, 0f, true),
+            new(LargeBeaker, 100f, null, 0f, true),
+            new(DrinkingGlass, 250f, null, 0f, true),
+            new(Shaker, 500f, null, 0f, true),
         };
 
         // Owner (e), 2026-12-16: mug 10–100 default full; bucket 250/500/1000/5000 default full; a can one 25 step. A tank only
-        // gives out: Fill from it, never Pour into it.
+        // gives out: Fill from it, never Pour into it. Beakers keep /tg/'s 50 and 100 units at 1 mL a unit and its default of 10; the
+        // glass and shaker are real sizes (owner a) and pour a fifth of a glass by default, as /tg/'s 10 of 50.
         private static readonly Vessel[] Vessels =
         {
             new(Mug, true, true, true, new[] { 10, 25, 50, 100 }, 3, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
@@ -95,6 +104,10 @@ namespace SS3D.Systems.Substances.Editor
             new(Bucket, true, true, true, new[] { 250, 500, 1000, 5000 }, 3),
             new(FuelTank, false, true, true, new[] { 25 }),
             new(WaterTank, false, true, true, new[] { 25 }),
+            new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, showsSurface: true),
+            new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 1, showsSurface: true),
+            new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
+            new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkFirst: true, drinkGulpMl: GulpMl, showsSurface: true),
         };
 
         public static int SetupAll()

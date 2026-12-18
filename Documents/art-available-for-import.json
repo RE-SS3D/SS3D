@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-16T12:27:01.404524+00:00",
+  "generated_at": "2026-12-18T14:02:06.749985+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1914,
+  "count": 1912,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -9596,24 +9596,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/Beakers.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/Beakers.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/Beakers.blend"
-    },
-    {
-      "name": "CocktailShaker.blend",
-      "stem": "cocktailshaker",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Storage/Substances",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/CocktailShaker.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/CocktailShaker.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/CocktailShaker.blend"
-    },
-    {
-      "name": "DrinkingGlass.blend",
-      "stem": "drinkingglass",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Storage/Substances",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/DrinkingGlass.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/DrinkingGlass.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/DrinkingGlass.blend"
     },
     {
       "name": "DrinkingGlassSet.blend",

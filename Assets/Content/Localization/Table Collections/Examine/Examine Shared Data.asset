@@ -4765,6 +4765,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310961982099714056
     m_Key: action.stomach_full
+    m_Metadata:
+      m_Items: []
   - m_Id: 310944777208307712
     m_Key: examine.canister.straining
     m_Metadata:
@@ -4787,6 +4789,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311287809048813568
     m_Key: structures.wall_mounts.gas_sensor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614717861888
+    m_Key: items.storage.beaker.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614738833408
+    m_Key: items.storage.beaker.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087360
+    m_Key: items.storage.beaker_large.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087361
+    m_Key: items.storage.beaker_large.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716608
+    m_Key: items.storage.drinking_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716609
+    m_Key: items.storage.drinking_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511680
+    m_Key: items.storage.cocktail_shaker.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511681
+    m_Key: items.storage.cocktail_shaker.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

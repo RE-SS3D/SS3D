@@ -4909,6 +4909,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 310961982099714056
     m_Localized: You can't drink any more.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310944777208307712
     m_Localized: The casing is <k=danger>groaning</k> under the pressure.
     m_Metadata:
@@ -4933,6 +4935,38 @@ MonoBehaviour:
   - m_Id: 311287809048813568
     m_Localized: It reads the air in front of it for the air alarm of the same room,
       wherever that alarm hangs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614717861888
+    m_Localized: Beaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614738833408
+    m_Localized: A glass beaker, marked up to 50 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087360
+    m_Localized: Large beaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087361
+    m_Localized: A large glass beaker, marked up to 100 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716608
+    m_Localized: Drinking glass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716609
+    m_Localized: A plain drinking glass.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511680
+    m_Localized: Cocktail shaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511681
+    m_Localized: A steel shaker for mixing drinks.
     m_Metadata:
       m_Items: []
   references:

@@ -25,6 +25,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int janitor = JanitorPrefabSetup.SetupAll();
+            int vessels = VesselPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
@@ -42,6 +43,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 $"Pinpointer: updated {pinpointer} prefab(s).\n" +
                 $"Banana and peel: updated {banana} prefab(s).\n" +
                 $"Mop, bucket, galoshes and sink: updated {janitor} prefab(s).\n" +
+                $"Beakers, glass and shaker: updated {vessels} prefab(s).\n" +
                 $"Item size/weight: updated {sizeWeight} prefab(s).\n" +
                 $"Item rest pose: updated {restPose} prefab(s).\n" +
                 $"Handheld lights: updated {lights} prefab(s).\n" +
@@ -64,13 +66,14 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int pinpointer = PinpointerPrefabSetup.SetupAll();
             int banana = BananaPrefabSetup.SetupAll();
             int janitor = JanitorPrefabSetup.SetupAll();
+            int vessels = VesselPrefabSetup.SetupAll();
             int sizeWeight = ItemSizeWeightRecipe.SetupAll();
             int restPose = ItemRestPoseRecipe.SetupAll();
             int lights = HandheldLightPrefabSetup.SetupAll();
             int soot = ClothSootPrefabSetup.SetupAll();
             int stationBound = StationBoundPrefabSetup.SetupAll();
             Debug.Log(
-                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Survival {survival}; Storage {storage}; Lockers {lockers}; FurnitureDrag {furnitureDrag}; Seats {seats}; Pinpointer {pinpointer}; Banana {banana}; Janitor {janitor}; SizeWeight {sizeWeight}; "
+                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Survival {survival}; Storage {storage}; Lockers {lockers}; FurnitureDrag {furnitureDrag}; Seats {seats}; Pinpointer {pinpointer}; Banana {banana}; Janitor {janitor}; Vessels {vessels}; SizeWeight {sizeWeight}; "
                 + $"RestPose {restPose}; HandheldLights {lights}; ClothSoot {soot}; StationBound {stationBound}.");
 
             if (UnityEngine.Application.isBatchMode)
