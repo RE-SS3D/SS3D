@@ -37,7 +37,7 @@ namespace SS3D.Systems.Inventory.Containers
 
         /// <summary>
         /// Whether <paramref name="hand"/>'s arm rises for a point, by what the owner and the server both know: the hand can
-        /// act (<see cref="Hand.CanActNow"/>: a working arm, not getting up or staggered), it is not dragging, and no gun has
+        /// act (<see cref="Hand.CanActNow"/>: a working arm, not getting up or staggered), it is not dragging or carrying a machine, and no gun has
         /// it: one aimed in Harm, which already points where the cursor is, or one held with both hands. The owner also needs
         /// the arm free of a reach, a swing, a throw, a drop's aim or a drag's hold, which only clients pose, and passes that
         /// as <paramref name="armFree"/>.
@@ -52,7 +52,7 @@ namespace SS3D.Systems.Inventory.Containers
             Item held = hand.ItemInHand;
             bool gunHasArm = (held != null && TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _))
                 || (hands.TryGetComponent(out HumanoidBodyStateMachine body) && body.CombatMode == HumanoidCombatMode.Ranged);
-            return PointRules.CanRaiseArm(hand.CanActNow(), armFree && !DragHands.IsDraggingHand(hand), gunHasArm);
+            return PointRules.CanRaiseArm(hand.CanActNow(), armFree && !CarryHands.IsTaken(hand), gunHasArm);
         }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else a fixed height above the root.</summary>

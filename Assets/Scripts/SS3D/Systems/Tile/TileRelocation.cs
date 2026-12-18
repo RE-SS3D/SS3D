@@ -11,7 +11,7 @@ namespace SS3D.Systems.Tile
     {
         public static Vector2Int CellAt(Vector3 position) => TileCoord.At(position).Grid;
 
-        /// <summary>Whether <paramref name="placed"/> may be registered on <paramref name="cell"/>: its own tile, or one it could be built on.</summary>
+        /// <summary>Whether <paramref name="placed"/> may be registered on <paramref name="cell"/>: its own tile, or one it could be built on (its own tile too, once it is lifted).</summary>
         public static bool CanStandOn(TileMap map, PlacedTileObject placed, Vector2Int cell)
         {
             if (map == null || placed == null || placed.tileObjectSO == null || placed.tileObjectSO.IsMultiTile)
@@ -19,7 +19,7 @@ namespace SS3D.Systems.Tile
                 return false;
             }
 
-            if (cell == placed.WorldOrigin)
+            if (cell == placed.WorldOrigin && !placed.IsLifted)
             {
                 return true;
             }
@@ -38,9 +38,41 @@ namespace SS3D.Systems.Tile
                 return false;
             }
 
-            placed.transform.position = placed.tileObjectSO.GetPlacedWorldPosition(new Vector3(cell.x, 0f, cell.y));
+            placed.transform.position = StandingPosition(map, placed);
             return true;
         }
+
+        /// <summary>Server: takes <paramref name="placed"/> off its tile, which is free again, and leaves the object alone: a body carries it.</summary>
+        public static bool TryLift(TileMap map, PlacedTileObject placed)
+        {
+            if (map == null || placed == null || placed.tileObjectSO == null || placed.tileObjectSO.IsMultiTile || placed.IsLifted)
+            {
+                return false;
+            }
+
+            map.RemoveClientPlacedObject(placed);
+            placed.ServerSetLifted();
+            return true;
+        }
+
+        /// <summary>Server: stands a lifted <paramref name="placed"/> on <paramref name="cell"/>, on the table there if it goes on one, facing <paramref name="facing"/>.</summary>
+        public static bool TrySetDown(TileMap map, PlacedTileObject placed, Vector2Int cell, Direction facing)
+        {
+            if (placed == null || !placed.IsLifted || !CanStandOn(map, placed, cell))
+            {
+                return false;
+            }
+
+            placed.SetDirection(facing);
+            TryMove(map, placed, cell);
+            placed.transform.rotation = Quaternion.Euler(0f, TileHelper.GetRotationAngle(facing), 0f);
+            return true;
+        }
+
+        /// <summary>Where <paramref name="placed"/> stands on the tile it is registered on.</summary>
+        private static Vector3 StandingPosition(TileMap map, PlacedTileObject placed) =>
+            placed.tileObjectSO.GetPlacedWorldPosition(
+                FurnitureStacking.StandingPosition(map, placed.tileObjectSO, new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y)));
 
         /// <summary>Server: registers <paramref name="placed"/> on <paramref name="cell"/> without moving it (<see cref="SS3D.Systems.Furniture.DragTileFollower"/>).</summary>
         public static bool TryRegister(TileMap map, PlacedTileObject placed, Vector2Int cell)
@@ -50,10 +82,14 @@ namespace SS3D.Systems.Tile
                 return false;
             }
 
-            if (cell != placed.WorldOrigin)
+            if (cell != placed.WorldOrigin || placed.IsLifted)
             {
                 // The map's "client" pair is plain registration: in or out of the tile, with the observers told.
-                map.RemoveClientPlacedObject(placed);
+                if (!placed.IsLifted)
+                {
+                    map.RemoveClientPlacedObject(placed);
+                }
+
                 placed.ServerSetWorldOrigin(cell);
                 map.AddClientPlacedObject(placed);
             }

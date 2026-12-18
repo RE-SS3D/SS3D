@@ -56,7 +56,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 
 ## Pitfalls
 
-- **The crate is on `FurnitureTop`, not `FurnitureBase`.** The cargo pad fills the pad tile's `FurnitureBase` slot. `BuildChecker` still keeps the crate out of solid furniture on the other layer, and `NpcFootprints` blocks creatures with it from where it stands. It is `indestructible`: a damageable one would need to spill its contents (`LockerSpill`).
+- **The crate is on `FurnitureTop`, not `FurnitureBase`.** The cargo pad fills the pad tile's `FurnitureBase` slot. `FurnitureStacking` still keeps the crate out of solid furniture on the other layer, and `NpcFootprints` blocks creatures with it from where it stands. It is `indestructible`: a damageable one would need to spill its contents (`LockerSpill`).
 - **A tile object stays registered where it was placed until something moves it.** `DragTileFollower` registers the crate where it is let go or stops sliding (`Draggable.ServerCameToRest`), which frees the pad and keeps a saved map right. If that tile is taken it stays registered on the old one.
 - **Maps saved before schema 5 list crates as items.** `ItemToFurnitureMigration` places each on its tile, or the nearest free one, with its contents.
 - **Stipends post when they fall due, not when they're read.** Any call to `Tick(t)` posts every stipend due by `t`, each stamped with its own second. A test that ticks far ahead and then checks the balance gets the stipends too.

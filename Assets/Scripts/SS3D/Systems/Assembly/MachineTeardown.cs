@@ -17,6 +17,7 @@ namespace SS3D.Systems.Assembly
     /// Teardown host on a finished machine (construction.md §9a, decision 15). Sits beside a
     /// <see cref="MaintenancePanel"/>: with the panel open, a crowbar empties every container on the
     /// machine, swaps it to a bolted wired <c>AssemblyFrame</c> holding 5 cable, and drops the board and parts.
+    /// On a table there is no room for a frame, so the machine comes apart into the frame's steel and cable as well.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlacedTileObject), typeof(MaintenancePanel))]
@@ -89,7 +90,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryDryRunReplace(string resultAssetName)
         {
-            if (_placed == null || string.IsNullOrEmpty(resultAssetName))
+            if (_placed == null || _placed.IsLifted || string.IsNullOrEmpty(resultAssetName))
             {
                 return false;
             }
@@ -105,6 +106,11 @@ namespace SS3D.Systems.Assembly
             }
 
             Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
+            if (IsOnTable(tiles.CurrentMap, world))
+            {
+                return true;
+            }
+
             return tiles.CurrentMap.EvaluateBuild(frameSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
@@ -112,7 +118,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryTeardown(AssemblyBoardRecipe board)
         {
-            if (board == null || _placed == null || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
+            if (board == null || _placed == null || _placed.IsLifted || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
             {
                 return false;
             }
@@ -127,6 +133,11 @@ namespace SS3D.Systems.Assembly
             Direction direction = _placed.Direction;
             float yaw = _placed.YawOffset;
             Vector3 dropPosition = transform.position;
+
+            if (IsOnTable(tiles.CurrentMap, world))
+            {
+                return TryTakeApartOnTable(tiles, board, world, direction, dropPosition);
+            }
 
             if (tiles.CurrentMap.EvaluateBuild(frameSo, world, direction, replaceExisting: true).Length != 0)
             {
@@ -161,15 +172,40 @@ namespace SS3D.Systems.Assembly
                 }
             }
 
-            // Drop the circuit board and every part listed by the board.
+            DropBoardAndParts(board, dropPosition);
+            return true;
+        }
+
+        private bool IsOnTable(TileMap map, Vector3 world) => FurnitureStacking.HeightAt(map, _placed.tileObjectSO, world) > 0f;
+
+        private bool TryTakeApartOnTable(TileSubSystem tiles, AssemblyBoardRecipe board, Vector3 world, Direction direction, Vector3 dropPosition)
+        {
+            List<Item> released = ReleaseMachineContainers();
+            if (!tiles.Construction.TryClearTile(world, _placed.Layer, direction).Success)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < released.Count; i++)
+            {
+                AssemblyItemSpawner.PlaceLooseAt(released[i], dropPosition);
+            }
+
+            AssemblyStepRule weldApart = AssemblyRecipes.GetByGenericName("ConstructionWeldMachineFrame");
+            AssemblyItemSpawner.SpawnDropped(weldApart.ReturnAssetName, weldApart.ReturnCount, dropPosition);
+            AssemblyItemSpawner.SpawnDropped(AssemblyNames.ElectricalCable, AssemblyRecipes.WiringCableCount, dropPosition);
+            DropBoardAndParts(board, dropPosition);
+            return true;
+        }
+
+        private static void DropBoardAndParts(AssemblyBoardRecipe board, Vector3 dropPosition)
+        {
             AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, dropPosition);
             for (int i = 0; i < board.Parts.Count; i++)
             {
                 AssemblyPartRequirement part = board.Parts[i];
                 AssemblyItemSpawner.SpawnDropped(part.AssetName, part.Count, dropPosition);
             }
-
-            return true;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

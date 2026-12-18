@@ -339,7 +339,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public void Apply(MapEditorCommandContext ctx)
         {
             bool moved = false;
-            DisplacedTiles.Capture(ctx, _displaced, () => moved = TryMove(ctx, _from, _to), _erasedPaint);
+            DisplacedTiles.Capture(ctx, _displaced, () => moved = !LacksTable(ctx) && TryMove(ctx, _from, _to), _erasedPaint);
             if (!moved)
                 DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
             else
@@ -356,6 +356,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             TryMove(ctx, _to, _from);
             DisplacedTiles.Restore(ctx, _displaced, _erasedPaint);
         }
+
+        private bool LacksTable(MapEditorCommandContext ctx) =>
+            ctx.ResolveAsset(_assetName) is TileObjectSo tile && MapEditorPlacementRules.LacksTable(ctx.Map, tile, _to);
 
         private bool TryMove(MapEditorCommandContext ctx, Vector3 from, Vector3 to)
         {

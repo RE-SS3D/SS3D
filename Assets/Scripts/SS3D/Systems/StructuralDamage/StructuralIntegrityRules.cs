@@ -69,10 +69,10 @@ namespace SS3D.Systems.StructuralDamage
 
         public static bool IsSupportedTable(TileObjectSo so) => IsSteelTable(so) || IsWoodTable(so) || IsGlassTable(so);
 
-        /// <summary>Opted-in FurnitureBase objects other than supported tables: lockers, machines, chairs, plants.</summary>
+        /// <summary>Opted-in furniture other than supported tables: lockers, machines (on a table too), chairs, plants.</summary>
         public static bool IsDamageableFurniture(TileObjectSo so)
         {
-            return so != null && so.layer == TileLayer.FurnitureBase && so.structuralDamageEnabled
+            return so != null && FurnitureStacking.IsFurnitureLayer(so.layer) && so.structuralDamageEnabled
                 && !IsSupportedTable(so);
         }
 
@@ -104,6 +104,9 @@ namespace SS3D.Systems.StructuralDamage
             else if (query.TryGetOccupant(coord, TileLayer.FurnitureBase, Direction.North, out ITileOccupant furniture)
                 && furniture is PlacedTileObject table && IsStructural(table))
                 placed = table;
+            else if (query.TryGetOccupant(coord, TileLayer.FurnitureTop, Direction.North, out ITileOccupant top)
+                && top is PlacedTileObject machine && IsStructural(machine))
+                placed = machine;
 
             return placed != null;
         }

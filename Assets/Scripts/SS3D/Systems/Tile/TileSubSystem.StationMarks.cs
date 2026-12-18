@@ -26,6 +26,7 @@ namespace SS3D.Systems.Tile
         /// </summary>
         public void NotifyStationClearing()
         {
+            SS3D.Systems.Furniture.CarriedMachine.ServerSettleAll(mapGoes: true);
             if (SubSystems.TryGet(out AreaSubSystem areas))
                 areas.ResetForMapClear();
             if (IsSpawnedServer)

@@ -864,10 +864,9 @@ namespace SS3D.UI.MainHud
                 return;
             }
 
-            // Clicking the reserved badge of the hand holding a drag lets go (M15 Decision 10).
-            if (DragHands.IsDraggingHand(hand))
+            // Clicking the reserved badge of the hand holding a drag, or a carried machine, lets go (M15 Decision 10).
+            if (CarryHands.TryLetGo(hand))
             {
-                _localPlayer.GetComponent<HumanoidLivingController>()?.CmdReleaseDrag();
                 return;
             }
 
@@ -1267,9 +1266,9 @@ namespace SS3D.UI.MainHud
             _view.SetHandsDualWield(DualWieldRules.TryGet(_hands, out _, out _, out _, out _));
         }
 
-        /// <summary>The hand rests on a gun held with both hands, or holds a drag.</summary>
+        /// <summary>The hand rests on a gun held with both hands, or holds a drag or a carried machine.</summary>
         private bool IsHandReserved(Hand hand) =>
-            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || DragHands.IsDraggingHand(hand));
+            hand != null && (TwoHandedWeaponRules.IsHandReserved(hand, _hands) || CarryHands.IsTaken(hand));
 
         private Item HandItemAt(int position)
         {

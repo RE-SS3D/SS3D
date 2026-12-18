@@ -57,6 +57,7 @@ namespace SS3D.Systems.Tile.Validation
                 }
             }
             CheckRoomDevices(report, tiles, map, tileObjects);
+            CheckTabletops(report, map, tileObjects);
             CheckGasMarkerRooms(report, tiles, map);
             if (includeSystemsViews && SubSystems.TryGet(out MapEditorSubSystem editor))
             {
@@ -66,6 +67,20 @@ namespace SS3D.Systems.Tile.Validation
             }
 
             return report;
+        }
+
+        /// <summary>Machines made for a table that stand on the floor: maps from before they needed one, or whose table was removed.</summary>
+        private static void CheckTabletops(MapValidationReport report, TileMap map, IEnumerable<PlacedTileObject> tileObjects)
+        {
+            foreach (PlacedTileObject placed in tileObjects)
+            {
+                if (!placed.tileObjectSO.tabletop || FurnitureStacking.HeightAt(map, placed.tileObjectSO, placed.transform.position) > 0f)
+                    continue;
+
+                string title = $"{placed.NameString} at ({placed.WorldOrigin.x}, {placed.WorldOrigin.y}) has no table";
+                report.AddIssue($"no-table:{placed.WorldOrigin.x}:{placed.WorldOrigin.y}", true, "Furniture", title,
+                    $"{title}, so it stands on the floor. Place a table on its tile.", placed.transform.position, true, "TableSteel");
+            }
         }
 
         private static void CheckGasMarkerRooms(MapValidationReport report, TileSubSystem tiles, TileMap map)

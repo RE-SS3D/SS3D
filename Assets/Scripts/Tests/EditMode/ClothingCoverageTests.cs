@@ -150,24 +150,18 @@ namespace EditorTests
             Assert.That(Renderer("HumanHandRight").forceRenderingOff, Is.False);
         }
 
-        [Test]
-        public void HardsuitHelmet_HidesMasksEyewearEarwearAndFacialStyle_AndRestoresOnRemoval()
+        [TestCase("SyndicateHardsuitHelmet")]
+        [TestCase("RadiationHood")]
+        public void EnclosedHelmet_HidesHairMasksEyewearEarwearAndFacialStyle_AndRestoresOnRemoval(string helmetName)
         {
             ClothesDisplayer display = _human.GetComponent<ClothesDisplayer>();
             Item mask = CreateItem("FacewearGasMask");
             Item glasses = CreateItem("Sunglasses");
             Item headset = CreateItem("Headset");
-            Item helmet = CreateItem("SyndicateHardsuitHelmet");
-
-            var beardSocket = new GameObject("FacialHairSocket");
-            beardSocket.transform.SetParent(_human.transform, false);
-            var beard = new GameObject("FullBeard", typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<Renderer>();
-            beard.transform.SetParent(beardSocket.transform, false);
-
-            var browSocket = new GameObject("EyebrowSocket");
-            browSocket.transform.SetParent(_human.transform, false);
-            var brows = new GameObject("Brows", typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<Renderer>();
-            brows.transform.SetParent(browSocket.transform, false);
+            Item helmet = CreateItem(helmetName);
+            Renderer hair = StyleRenderer("HairSocket", "Mohawk");
+            Renderer beard = StyleRenderer("FacialHairSocket", "FullBeard");
+            Renderer brows = StyleRenderer("EyebrowSocket", "Brows");
 
             Change(display, mask, ClothType.Mask, true);
             Change(display, glasses, ClothType.Glasses, true);
@@ -175,6 +169,7 @@ namespace EditorTests
             Assert.That(Renderer("Mask").forceRenderingOff, Is.False);
             Assert.That(Renderer("Glasses").forceRenderingOff, Is.False);
             Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.False);
+            Assert.That(hair.forceRenderingOff, Is.False);
             Assert.That(beard.forceRenderingOff, Is.False);
             Assert.That(brows.forceRenderingOff, Is.False);
 
@@ -183,6 +178,7 @@ namespace EditorTests
             Assert.That(Renderer("Glasses").forceRenderingOff, Is.True);
             Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.True);
             Assert.That(Renderer("EarWearRight").forceRenderingOff, Is.True);
+            Assert.That(hair.forceRenderingOff, Is.True);
             Assert.That(beard.forceRenderingOff, Is.True);
             Assert.That(brows.forceRenderingOff, Is.True);
             Assert.That(Renderer("Hat").forceRenderingOff, Is.False, "Helmet must never hide its own slot");
@@ -191,8 +187,49 @@ namespace EditorTests
             Assert.That(Renderer("Mask").forceRenderingOff, Is.False);
             Assert.That(Renderer("Glasses").forceRenderingOff, Is.False);
             Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.False);
+            Assert.That(hair.forceRenderingOff, Is.False);
             Assert.That(beard.forceRenderingOff, Is.False);
             Assert.That(brows.forceRenderingOff, Is.False);
+        }
+
+        [Test]
+        public void WeldingHelmet_HidesMaskAndEyewear_ButLeavesHairEarwearAndFacialStyle()
+        {
+            ClothesDisplayer display = _human.GetComponent<ClothesDisplayer>();
+            Item mask = CreateItem("FacewearGasMask");
+            Item glasses = CreateItem("Sunglasses");
+            Item headset = CreateItem("Headset");
+            Item helmet = CreateItem("WeldingMask");
+            Renderer hair = StyleRenderer("HairSocket", "Mohawk");
+            Renderer beard = StyleRenderer("FacialHairSocket", "FullBeard");
+            Renderer brows = StyleRenderer("EyebrowSocket", "Brows");
+
+            Change(display, mask, ClothType.Mask, true);
+            Change(display, glasses, ClothType.Glasses, true);
+            Change(display, headset, ClothType.EarLeft, true);
+
+            Change(display, helmet, ClothType.Head, true);
+            Assert.That(Renderer("Mask").forceRenderingOff, Is.True);
+            Assert.That(Renderer("Glasses").forceRenderingOff, Is.True);
+            Assert.That(Renderer("EarWearLeft").forceRenderingOff, Is.False);
+            Assert.That(hair.forceRenderingOff, Is.False, "The welding helmet shows the hair");
+            Assert.That(beard.forceRenderingOff, Is.False);
+            Assert.That(brows.forceRenderingOff, Is.False);
+            Assert.That(Renderer("Hat").forceRenderingOff, Is.False, "Helmet must never hide its own slot");
+
+            Change(display, helmet, ClothType.Head, false);
+            Assert.That(Renderer("Mask").forceRenderingOff, Is.False);
+            Assert.That(Renderer("Glasses").forceRenderingOff, Is.False);
+        }
+
+        /// <summary>A spawned hair, beard or eyebrow stand-in under its style socket, as <c>HumanoidStyleApplier</c> places them.</summary>
+        private Renderer StyleRenderer(string socketName, string styleName)
+        {
+            var socket = new GameObject(socketName);
+            socket.transform.SetParent(_human.transform, false);
+            var style = new GameObject(styleName, typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<Renderer>();
+            style.transform.SetParent(socket.transform, false);
+            return style;
         }
 
         private Renderer Renderer(string name) => _human.GetComponentsInChildren<Renderer>(true).First(r => r.name == name);

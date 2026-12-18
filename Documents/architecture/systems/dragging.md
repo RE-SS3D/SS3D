@@ -1,7 +1,7 @@
-> Code paths: Assets/Scripts/SS3D/Systems/Entities/Dragging/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/BodyDraggable.cs, Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs
+> Code paths: Assets/Scripts/SS3D/Systems/Entities/Dragging/, Assets/Scripts/SS3D/Systems/Entities/Humanoid/BodyDraggable.cs, Assets/Scripts/SS3D/Systems/Furniture/Draggable.cs, Assets/Scripts/SS3D/Systems/Furniture/CarriedMachine.cs
 > Entry points: DragInteraction, BodyDraggable, Draggable, DragRegistry
 > Status: partial
-> Verified: 262a741eb — 2026-12-12
+> Verified: 58a49a2a9 — 2026-12-17
 
 # Dragging
 
@@ -42,6 +42,8 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - `Assets/Scripts/SS3D/Systems/Furniture/FloorBolts.cs`: the wrench's bolts (`IDragLock`, `IFloorAnchor`). Bolting down moves the object's tile registration to where it stands (`TileRelocation` → `PlacedTileObject.ServerSetWorldOrigin`, one `SyncVar`); loose, `BasicElectricDevice.TileObject` is null, which takes a machine off the power grid
 - `HumanoidLivingController`: `IsDragging` (reads `DragRegistry`), the walk cap, `CmdReleaseDrag` (Drop on the dragging hand, or a click on its HUD badge), and the dragged body's input (Downed holds still; standing asks to break free)
 - `HumanoidBodyStateMachine.SetBeingDragged`: server-set `IsBeingDragged` snapshot bit (bit 31, the last free one)
+- `Assets/Scripts/SS3D/Systems/Furniture/CarriedMachine.cs`, `CarryRules.cs`, `PutDownMachineInteraction.cs`: a tabletop machine carried in both hands instead of dragged. The server lifts it off the map (`TileRelocation.TryLift`, `PlacedTileObject.IsLifted`, the same `SyncVar` that moves one) and syncs the carrier's object id; every peer holds its own copy in front of that body
+- `Assets/Scripts/SS3D/Systems/Entities/Dragging/CarryHands.cs`, `ICarriedLoad.cs`: who carries what, on every peer. `CarryHands.IsTaken` (a drag or a carry) is what anything that fills a hand asks; `Hand.CanExecuteInteraction` lets full hands do nothing but put down
 - Prefab wiring: `BodyDraggablePrefabSetup` (Human, on both Human recipe Run All entry points), `LockerPrefabSetup` (three lockers), `FurnitureDragPrefabSetup` (canisters, tanks, office chairs) and `FloorBoltsPrefabSetup` (the machines, and bolts on the lockers), all on the Inventory content recipes
 - Console: `drag <dragger> <target>`, and `drag <dragger>` with no target to let go (`DragCommand`; range and cone off, other checks kept)
 
@@ -81,6 +83,8 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - **Ctrl + click on a draggable that is out of the start cone or reach does nothing,** by design: the click is swallowed so it can't turn into a pickup or an open. The menu's Drag entry follows the same rules (`DragInteraction.CanInteract`).
 - **A dragged locker went unclickable once it was taken out through a door:** the pick index (`SelectionPickContext`) files each selectable in a 4 m cell when it registers, and re-reads only those that say they move (`CanMove`); tile objects said they never do. So furniture dragged more than a cell or so from where it was placed couldn't be hovered or clicked, though it still blocked shots. `Draggable` is an `IMovableTileObject` (Selection), so its `Selectable` counts as moving (`Selectable.IsMovable`). Anything else that moves a tile object off its tile needs the same. Hit 2026-12-12 (owner hand test; `FurnitureDragPrefabTests`).
 - **The drag contract lives in `Systems/Entities/Dragging`, not Furniture:** Furniture already depends on Entities, so the other way round is a G4 folder cycle (`SystemsFolderCycleTests`).
+- **A carried machine is on no tile,** so whatever goes through the tiles misses it. A map save (`TileMapPersistenceContributor`, also a bug report with the map attached) moves nothing: `LiftedMachineSave` writes each lifted machine in on the tile it would fall to, else the one it was lifted from. `CarriedMachine.ServerSettleAll` puts each one down before the map is cleared (`NotifyStationClearing`). With no free tile near (open space) a let-go machine stays lifted where it was let go, and can be picked up again.
+- **The carry pose isn't made:** the machine hangs in front of the chest (`_holdOffset`) and the arms don't reach it. `CarriedMachine.LeftGrip` and `RightGrip` are where the hands go.
 - **Applying `BodyDraggablePrefabSetup`:** run it on its own through `execute_code`. Run All re-serialises other prefabs and can open a modal.
 - **Known issue, accepted for Playtest 1:** a modified client that ignores the tether drifts off and snags, ending the drag. Dragger-side lag on a living ragdoll (the owner round trip) is left as is; server authority over a dragged ragdoll is the fallback.
 
@@ -90,6 +94,8 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - `Testing/ui/validate.sh --steps scenarios:Drag` (`DragScenarios`): a standing SSD body trails and breaks free; a Downed body trails, holds still, can't break free, reserves the hand; a corpse slides whole; a locker stops at a wall and snags; a loose item trails and goes back to physics; a corpse holds an airlock open. `LockerScenarios` (same step): a locker dragged shut keeps its contents, dragged open it loses them.
 - `mppm:drag-furniture`: a remote client sees a canister and an office chair dragged by a server-side dummy come to rest where the server's copies do (`FurnitureDragAutomation`).
 - `mppm:bolt-furniture`: a vending machine unbolted, dragged and bolted down by the server moves to its new tile in a remote client's own map, live and after rejoining (`FurnitureDragAutomation`).
+- `CarryMachineScenarios` (`scenarios:Drag`): a cell charger unbolted, carried to a table with its cell in it, and bolted down there charges again; a fall and a save put it on a tile. EditMode `FurnitureStackingTests`: lifting, setting down, the nearest free tile, and a machine on the floor keeping its tile
+- `mppm:carry-machine`: a remote client, and the same client joining mid-carry, sees a machine in its carrier's hands and off the map, then on the tile it was put down on (`CarryMachineAutomation`).
 - `mppm:drag`: a remote client's Downed body is dragged through an airlock (dragger is a server-side combat dummy, `DragAutomation`). Built-server smoke line: `drag 1 nightly` in `smoke-set.txt`.
 
 ## Depends on / Used by

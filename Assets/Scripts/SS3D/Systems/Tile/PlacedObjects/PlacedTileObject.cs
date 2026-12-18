@@ -129,6 +129,7 @@ namespace SS3D.Systems.Tile
         private readonly SyncVar<float> _syncYawOffset = new();
 
         private static readonly Vector2Int NotMoved = new(int.MinValue, int.MinValue);
+        private static readonly Vector2Int Lifted = new(int.MaxValue, int.MaxValue);
 
         /// <summary>The world cell it was moved to since it was placed. One value, so a client never sees half a move.</summary>
         private readonly SyncVar<Vector2Int> _syncMovedTo = new(NotMoved);
@@ -151,6 +152,9 @@ namespace SS3D.Systems.Tile
         public Vector2Int Origin => _origin;
 
         public Vector2Int WorldOrigin => _worldOrigin;
+
+        /// <summary>It is on no tile: a body carries it (<see cref="TileRelocation.TryLift"/>). <see cref="WorldOrigin"/> is then the tile it came from.</summary>
+        public bool IsLifted { get; private set; }
 
         public TileObjectGenericType GenericType => _tileObjectSo.genericType;
 
@@ -551,19 +555,22 @@ namespace SS3D.Systems.Tile
                 return;
 
             _tileObjectSo = tileObjectSo;
-            bool movedTile = _clientRegistered && _syncMovedTo.Value != NotMoved && _syncMovedTo.Value != _worldOrigin;
-            if (movedTile)
+            Vector2Int movedTo = _syncMovedTo.Value;
+            bool lifted = movedTo == Lifted;
+            bool movedTile = _clientRegistered && movedTo != NotMoved && (lifted != IsLifted || (!lifted && movedTo != _worldOrigin));
+            if (movedTile && !IsLifted)
                 tileSystem.NotifyClientPlacedObjectStopped(this);
 
             _origin = new Vector2Int(_syncOriginX.Value, _syncOriginY.Value);
             _worldOrigin = new Vector2Int(_syncWorldOriginX.Value, _syncWorldOriginY.Value);
-            if (_syncMovedTo.Value != NotMoved)
-                ApplyWorldOrigin(_syncMovedTo.Value);
+            if (movedTo != NotMoved && !lifted)
+                ApplyWorldOrigin(movedTo);
 
-            if (movedTile)
+            IsLifted = lifted;
+            _dir = _syncDirection.Value;
+            if (movedTile && !lifted)
                 tileSystem.NotifyClientPlacedObjectStarted(this);
 
-            _dir = _syncDirection.Value;
             _mapId = _syncMapId.Value;
             _yawOffset = _syncYawOffset.Value;
             _asset = tileObjectSo.PrefabAsset;
@@ -591,7 +598,8 @@ namespace SS3D.Systems.Tile
                 return;
 
             _clientRegistered = true;
-            SubSystems.GetOrNull<TileSubSystem>()?.NotifyClientPlacedObjectStarted(this);
+            if (!IsLifted)
+                SubSystems.GetOrNull<TileSubSystem>()?.NotifyClientPlacedObjectStarted(this);
         }
 
         public override void OnStopClient()
@@ -607,7 +615,8 @@ namespace SS3D.Systems.Tile
                 return;
 
             _clientRegistered = false;
-            SubSystems.GetOrNull<TileSubSystem>()?.NotifyClientPlacedObjectStopped(this);
+            if (!IsLifted)
+                SubSystems.GetOrNull<TileSubSystem>()?.NotifyClientPlacedObjectStopped(this);
         }
 
         /// <summary>
@@ -716,8 +725,21 @@ namespace SS3D.Systems.Tile
         internal void ServerSetWorldOrigin(Vector2Int cell)
         {
             ApplyWorldOrigin(cell);
+            IsLifted = false;
             if (NetworkObject != null && NetworkObject.IsSpawned && IsServerInitialized)
                 _syncMovedTo.Value = cell;
+        }
+
+        /// <summary>Server: it is on no tile from now on, and square to the grid. <see cref="TileRelocation.TryLift"/> takes it off the map first.</summary>
+        internal void ServerSetLifted()
+        {
+            IsLifted = true;
+            _yawOffset = 0f;
+            if (NetworkObject == null || !NetworkObject.IsSpawned || !IsServerInitialized)
+                return;
+
+            _syncYawOffset.Value = 0f;
+            _syncMovedTo.Value = Lifted;
         }
 
         private void ApplyWorldOrigin(Vector2Int cell)

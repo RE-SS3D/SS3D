@@ -67,8 +67,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             /// </summary>
             public readonly bool FacesBack;
 
+            /// <summary>Other worn clothing slots this garment hides (<see cref="Cloth.OccludedClothTypes"/>); none by default.</summary>
+            public readonly ClothType[] OccludedClothTypes;
+
+            /// <summary>Hides beards and eyebrows while worn (<see cref="Cloth.HidesFacialStyle"/>), as an enclosed helmet does.</summary>
+            public readonly bool HidesFacialStyle;
+
+            /// <summary>Leaves the head hair visible while worn (<see cref="Cloth.HidesHair"/> off); a head garment hides it by default.</summary>
+            public readonly bool ShowsHair;
+
             public Garment(string name, string set, Slot slot, string displayName, string description, ArmorProfile? armor = null,
-                bool coversBody = false, bool facesBack = false)
+                bool coversBody = false, bool facesBack = false, ClothType[] occludesSlots = null, bool hidesFacialStyle = false,
+                bool showsHair = false)
             {
                 Name = name;
                 Set = set;
@@ -78,6 +88,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 Armor = armor;
                 CoversBody = coversBody;
                 FacesBack = facesBack;
+                OccludedClothTypes = occludesSlots ?? Array.Empty<ClothType>();
+                HidesFacialStyle = hidesFacialStyle;
+                ShowsHair = showsHair;
             }
 
             /// <summary>Examine key stem, e.g. <c>jumpsuit_captain</c>.</summary>
@@ -117,12 +130,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("BackpackSecurity", "Security", Slot.Back, "Security Backpack", "A black backpack with red trim."),
             new("HardHatYellow", "Engineering", Slot.Head, "Hard Hat", "A yellow hard hat with a lamp.", facesBack: true),
             new("ShoeWorkBoots", "Engineering", Slot.Shoes, "Work Boots", "A pair of laced yellow work boots."),
-            new("WeldingMask", "Engineering", Slot.Head, "Welding Helmet", "A dark-visored welding helmet."),
+            // Its faceplate covers the eyes and the mask under it, but the hair stays visible (owner, 2026-12-18).
+            new("WeldingMask", "Engineering", Slot.Head, "Welding Helmet", "A dark-visored welding helmet.",
+                occludesSlots: new[] { ClothType.Mask, ClothType.Glasses }, showsHair: true),
             new("GogglesMeson", "Engineering", Slot.Glasses, "Meson Goggles", "Green-lensed engineering goggles."),
             // /tg/ suits/utility.dm radiation suit and hood: they keep radiation out only together (RadiationGearSetup).
             new("RadiationSuit", "RadiationGear", Slot.Outer, "Radiation Suit",
                 "A suit that protects against radiation. The label reads, 'Made with lead. Please do not consume insulation.'", coversBody: true),
-            new("RadiationHood", "RadiationGear", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'"),
+            // An enclosed hood: it hides what the hardsuit helmet does (owner, 2026-12-18).
+            new("RadiationHood", "RadiationGear", Slot.Head, "Radiation Hood", "A hood with radiation protective properties. The label reads, 'Made with lead. Please do not consume insulation.'",
+                occludesSlots: Cloth.HardsuitHelmetOccludedClothTypes, hidesFacialStyle: true),
             new("JumpsuitSyndicate", "Syndicate", Slot.Jumpsuit, "Tactical Turtleneck", "Black fatigues with red bands. Nobody on the crew wears these.", coversBody: true),
             new("ArmorVestSyndicate", "Syndicate", Slot.Outer, "Syndicate Armor Vest", "A black plate vest with shoulder guards.", Vest(12f, 5f, 160f)),
             new("ShoeSyndicateBoots", "Syndicate", Slot.Shoes, "Combat Boots", "A pair of black combat boots."),
@@ -254,7 +271,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 item.ApplyModifiedPropertiesWithoutUndo();
 
                 ClothType type = garment.Slot == Slot.Jumpsuit ? ClothType.Jumpsuit : ClothType.ExoSuit;
-                SetCloth(root, new[] { (type, mesh) }, materials, Occluded(garment));
+                SetCloth(root, garment, new[] { (type, mesh) }, materials, Occluded(garment));
                 Hardsuit.WirePresentation(root, world, worn);
                 Finish(root, garment, path, poses, attachment.transform);
             }
@@ -297,7 +314,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 var item = new SerializedObject(root.GetComponent<Item>());
                 SetItemFields(item, garment, reference, null);
                 item.ApplyModifiedPropertiesWithoutUndo();
-                SetCloth(root, meshes, new[] { palette }, Array.Empty<string>());
+                SetCloth(root, garment, meshes, new[] { palette }, Array.Empty<string>());
                 Finish(root, garment, path, poses, root.GetComponent<Item>().AttachmentPoint);
             }
             finally
@@ -534,7 +551,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             }
         }
 
-        private static void SetCloth(GameObject root, (ClothType type, Mesh mesh)[] meshes, Material[] materials, string[] occluded)
+        private static void SetCloth(GameObject root, Garment garment, (ClothType type, Mesh mesh)[] meshes, Material[] materials, string[] occluded)
         {
             var cloth = root.GetComponent<Cloth>();
             if (cloth == null) cloth = root.AddComponent<Cloth>();
@@ -553,9 +570,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             SerializedProperty hidden = so.FindProperty("_occludedBodyRenderers");
             hidden.arraySize = occluded.Length;
             for (int i = 0; i < occluded.Length; i++) hidden.GetArrayElementAtIndex(i).stringValue = occluded[i];
-            // Copies of SyndicateHardsuit must not inherit hardsuit slot or facial occlusion.
-            so.FindProperty("_occludedClothTypes").arraySize = 0;
-            so.FindProperty("_hidesFacialStyle").boolValue = false;
+            // Copies of SyndicateHardsuit must not inherit hardsuit slot or facial occlusion: set it from the garment, never the template.
+            SerializedProperty slots = so.FindProperty("_occludedClothTypes");
+            slots.arraySize = garment.OccludedClothTypes.Length;
+            for (int i = 0; i < garment.OccludedClothTypes.Length; i++) slots.GetArrayElementAtIndex(i).intValue = (int)garment.OccludedClothTypes[i];
+            so.FindProperty("_hidesFacialStyle").boolValue = garment.HidesFacialStyle;
+            so.FindProperty("_showsHair").boolValue = garment.ShowsHair;
             // New garments start as a copy of JumpsuitGrey; its ankle-only leg meshes fit only the standard jumpsuits.
             so.FindProperty("_bodyMeshOverrides").arraySize = 0;
             so.ApplyModifiedPropertiesWithoutUndo();

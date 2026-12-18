@@ -28,6 +28,12 @@ namespace SS3D.Systems.Tile
         [Tooltip("Extra height applied when the object is placed on the tile grid. Used for inset floor furniture such as vents.")]
         public float placementYOffset;
 
+        [Tooltip("FurnitureTop: a small machine that stands on a table (microwave, blender, cell charger). Its prefab's base is at y = 0; FurnitureStacking raises it onto the table, and stands it on the floor when the table is gone. The map editor only places it on a table.")]
+        public bool tabletop;
+
+        [Tooltip("FurnitureBase: the height of the top that tabletop machines stand on. Set it on finished tables; 0 for everything else.")]
+        public float surfaceHeight;
+
         [Tooltip("The map editor may set it at any angle (drag to turn): one-off furniture and small machines such as chairs, lockers, plants and consoles. Leave off for fixed or big structures (sinks, beds, tubes, tanks), atmos machines and anything that joins its neighbours.")]
         public bool freeRotation;
 
@@ -46,7 +52,7 @@ namespace SS3D.Systems.Tile
         [Tooltip("False for structures you can see through: a bare girder (construction.md §6). Read by TileOccupancyEvaluator and VisionSubSystem; windows are see-through by type.")]
         public bool blocksVision = true;
 
-        [Tooltip("FurnitureBase: a walking creature can't pass it (lockers, machines, tanks, counters). Leave off for what it walks under (tables, chairs) or over (vents, pads). A Draggable one blocks where it stands, not where it was placed (npcs.md §8). AssetAudit WalkerBlockingAuditTests checks every FurnitureBase asset.")]
+        [Tooltip("Furniture: a walking creature can't pass it (lockers, machines, tanks, counters). A tabletop machine blocks only when it stands on the floor. Leave off for what it walks under (tables, chairs) or over (vents, pads). A Draggable one blocks where it stands, not where it was placed (npcs.md §8). AssetAudit WalkerBlockingAuditTests checks every FurnitureBase asset.")]
         public bool blocksWalkers;
 
         [Tooltip("Reinforced walls and windows: repairable, never deconstructed or built (construction.md §9, D10).")]

@@ -82,7 +82,7 @@ namespace SS3D.Tests.AssetAudit
             var missing = new List<string>();
             foreach (TileObjectSo so in AssetAuditUtilities.AllTileObjectSo())
             {
-                if (!StructuralIntegrityRules.IsStructural(so) || so.layer != TileLayer.FurnitureBase)
+                if (!StructuralIntegrityRules.IsStructural(so) || !FurnitureStacking.IsFurnitureLayer(so.layer))
                     continue;
                 GameObject prefab = PrefabOf(so);
                 if (prefab == null || prefab.GetComponent<StructuralIntegrityPresenter>() == null)

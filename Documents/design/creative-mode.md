@@ -45,6 +45,8 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 
 **Placing works like placing anything in the game.** A selected entry follows the cursor as a preview on the tile it would occupy; rotate it, then click to place. What gets placed is the **finished object** — a sealed wall, a working door, a device in its default state — with no material cost and no build stages. Placing onto a tile resolves adjacency (wall joins, pipe connections) exactly as a normal build would.
 
+**Small machines go on tables (owner, 2026-12-17).** A microwave, blender, cell charger or booze dispenser is only placed on a tile that has a table, and stands on it. If its table goes, it drops to the floor, and the map check points it out.
+
 **The eraser applies uniformly** — a tile, a device, an item or a pipe segment clears the same way, straight back to absent.
 
 **What a first-pass map needs, the editor places:**
