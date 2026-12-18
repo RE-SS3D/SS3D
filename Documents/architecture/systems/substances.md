@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
 > Entry points: SubstancesSubSystem, MatterLedger, SubstanceContainer, ReactionResolver, PourIntoInteraction, FillFromInteraction, DrinkInteraction
 > Status: partial
-> Verified: e1aee56e4 — 2026-12-15
+> Verified: bd533904d — 2026-12-18
 
 # Substances
 
@@ -31,6 +31,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - `Assets/Scripts/SS3D/Systems/Substances/ReagentIds.cs` — ids that code names (blood, water, vomit, urine, feces, welding_fuel, oil)
 - `Assets/Scripts/SS3D/Systems/Substances/ReactionResolver.cs` — what a container's mix does, over the table's container rows: match / near-miss / incompatible, against the whole mix (its catalyst aside). A match returns its row and batches; a near miss on temperature alone sets `AwaitsTemperature`
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/PourIntoInteraction.cs` — the held vessel's amount into the clicked one (a click); `FillFromInteraction.cs` the clicked one's into the held (menu only). Each says how much went, or why nothing did (`PourLines`: full, sealed, frozen)
+- `Assets/Scripts/SS3D/Systems/Inventory/Containers/Editor/VesselPrefabSetup.cs` — builds the beaker, large beaker, drinking glass and cocktail shaker from SS3D-Art (see Extension points); `RunBatch` runs it with the substances recipe and nothing else, so a batch run doesn't re-save every inventory prefab
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/DrinkInteraction.cs` — `DrinkInteraction` (a gulp into the actor's stomach through `IIngestor`, which [health](health.md)'s `BodyReagents` implements) and `OpenSealInteraction`; `HeldVessel.cs` finds the held vessel for these
 - `Assets/Scripts/SS3D/Systems/Substances/Interactions/PourAmountInteractions.cs` — the pour amount: `SetPourAmountInteraction` (one per step, in the Amount category of the wheel and the item row), `StepPourAmountInteraction` (the use key's next step on any vessel with more than one amount; Drink sits below it, so the use key drinks only from an opened can) and `KeyStepPourAmountInteraction` (the two pour amount keys, [inputs](inputs.md)); each says the new amount
 - `Assets/Scripts/SS3D/Systems/Substances/SubstanceContainerExaminable.cs` — free properties only: colour, how full in words (`FillBand`), temperature band, how much it pours at a time
@@ -44,7 +45,7 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - Code that holds an id string (`ReagentIds`) resolves it once at a `[ReagentIdBoundary]` (SS3D0010) and keeps the `ushort`; gameplay uses `CoreReagents`.
 - A new reservoir: implement `IMatterReservoirs` (a kind) or `IMatterHolder` (one site, through `MatterHolderReservoirs`) including `Total` for the census, mark the type `[MatterReservoir]` and its mutators `[SingleWriter]` naming the ledger or its own solver (SS3D0009, SS3D0011), and move matter in or out only with `TransferNow` from a site or an account.
 - Hazards: gas release, ignition and flash-freeze act on the air through `ICellAir` inside `SubstanceContainer.RaiseHazard`; the static `SubstanceContainer.HazardOccurred` fires after for other systems (structural damage's `ContainerBlast` turns `SmallBlast` into a blast, and `LiquidContainerDamageLink` detonates a flammable storage tank on its own `Ignition` hazard even when no atmos cell air is present). Foam has no consumer yet.
-- Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`.
+- Prefab consumers: register on `SubstancesContentPrefabSetup` / Human strip on `HumanPrefabRecipes`. A new held vessel from SS3D-Art: an entry in `Tools/export_item_meshes.py`, a row in `VesselPrefabSetup` (Inventory editor: mesh at a real height, `VesselGlass`, examine, hold, registration; it copies the mug), then its capacity in `SubstancesContentPrefabSetup.Targets` and its flags and amounts in `Vessels`. Also add it to `AudioContentPrefabRecipes` and `ItemSizeWeightTable`, and regenerate the map editor catalog, or EditMode fails.
 
 ## Pitfalls
 

@@ -37,7 +37,7 @@ todos:
     status: completed
   - id: core-rig
     content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. No MPPM (owner, 2026-12-18): the open state and the pour amount are plain SyncVars, and `mppm:container` already covers the contents; the PR says the remote client wasn't checked. Visual: the hand slot shows the amount; the item row's Amount list picks it."
-    status: pending
+    status: completed
   - id: vessels
     content: "rig — PR1 (was PR2, merged in by the owner 2026-12-18). Import Beakers.blend, DrinkingGlass.blend and CocktailShaker.blend from SS3D-Art through the prefab recipe: beaker 50 mL (5/10/15/20/25/30/50, default 10), large beaker 100 mL (same + 100), drinking glass 250 mL and shaker 500 mL (10/25/50/100/250, drink-first), all open, LiquidSurface. Item size and weight table rows; place a few on classic-ministation's bar and chemistry tables. EditMode prefab test per vessel (flags, steps, capacity). Owner question a."
     status: completed
