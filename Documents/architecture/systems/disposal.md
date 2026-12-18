@@ -35,7 +35,8 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 
 ## Pitfalls
 
-- **A pipe laid beside another's open end joins it:** a new segment joins what points at it, then pieces with a spare end, and keeps those two ends. A stored `ends` mask wins over the neighbours, so hand-edited map setup must be open from both sides or nothing passes.
+- **A pipe laid beside another's open end joins it:** a new segment joins what points at it, then pieces with a spare end, and keeps those two ends. A stored `ends` mask wins over the neighbours, so hand-edited map setup must be open from both sides or nothing passes. A segment with an end to spare also turns it toward a pipe that points at it, so a trunk's spare end in hand-edited setup points at an empty tile.
+- **Maps saved before schema 6** have no stored ends: a segment keeps two ends of a three-way join, and a unit or outlet partway along a run is off the pipe. Nothing migrates them; re-lay those places in the editor.
 - **A junction drawn wrong still routes right:** its mesh is fixed and only the root turns (`UpdateMeshAndDirection` knows which way each mesh's arrow was drawn). Check a new mesh by rendering it.
 - **Nothing flows after a map load:** a trunk exists only under an `IDisposalElement` with at most one side joined. `DisposalUnit.Update` also waits for `DisposalSubSystem.IsReady`; the subsystem lives on `NetworkSystemsHub` (spawned Online), not Game.unity.
 - **Examine reads wrong for a remote player:** examine lines are built on each client, so whatever they read (a parcel's tag, a tagger's and an outlet's setting) needs a `SyncVar`.
@@ -53,7 +54,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. A *
 
 ## Tests
 
-- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling); `AdjacencyEngineTests` covers bulk placing.
+- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling, sort filter, tagger and outlet settings, and every piped unit of the two shipped stations reaching an outlet); `AdjacencyEngineTests` covers bulk placing.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
 - Not covered: wrapping, tagging, unwrapping, sorting a live load, the tagger window, the outlet's throw setting.

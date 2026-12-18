@@ -103,7 +103,7 @@ All answered by the owner on 2026-12-16.
 | 15 | Auto-flush check every 60 s when loaded and ready; a flush takes 1.5 s; late items go along | tg | `bin.dm` `flush_every_ticks`, `flush`; `code/controllers/subsystem/machines.dm` |
 | 16 | 88 s from empty to ready; mapped units start ready | tg | `bin.dm` `process`, `post_machine_initialize` |
 | 17 | The unit takes real air from its tile and the flush releases it where it ends | tg | `bin.dm` `process`, `holder.dm` `vent_gas`; owner, 2026-12-16 |
-| 18 | Draws 0.05 kW idle and 0.1 kW charging, never gated, window stays lit, never reads unpowered | tg | `bin.dm` `use_power`, `process`; `code/modules/power/power.dm` `powered` |
+| 18 | Draws 0.05 kW idle and 0.1 kW charging (what happens without power: 44) | tg | `bin.dm` `use_power`, `process` |
 | 19 | Three lamps: status (amber, green, dark), contents, handle | tg | `bin.dm` `update_overlays` |
 | 20 | The status lamp blinks while pressurizing (Q4) | taste | `vision.md` §3 |
 | 21 | Lamps sit on top of the unit, status lamp largest, so every camera side reads them | adaptation | `vision.md` §3; `bin.dm` `update_overlays` |
@@ -129,7 +129,7 @@ All answered by the owner on 2026-12-16.
 | 41 | The outlet's buzz and hiss and the pipe clang are /tg/'s own sounds | tg | `outlet.dm`, `holder.dm`; owner, 2026-12-16 |
 | 42 | A pulled handle flushes 3.5 s after the unit is ready, and can be lifted in that time | SS3D | owner, 2026-12-16; /tg/ takes up to one machine tick |
 | 43 | Loads and riders travel about 20 tiles a second | tg | `holder.dm`; owner, 2026-12-16 |
-| 44 | Without power the pump stops, the window and status lamps go dark; a pulled handle and the self-flush still work | tg | `bin.dm` `process`, `update_overlays`; review of RE-SS3D/SS3D#1863 |
+| 44 | Without power the pump stops, the window and status lamps go dark; a pulled handle and the self-flush still work. The window's handle and Eject do nothing, as /tg/'s bin has no `INTERACT_MACHINE_OFFLINE` | tg | `bin.dm` `process`, `update_overlays`; review of RE-SS3D/SS3D#1863 and #1864 |
 | 45 | A stow is a reason the movement step reads; nothing outside the step writes a stowed body's root or walking controller | SS3D | `body-network.md`, TECH_DEBT §1.40; same review |
 | 46 | An outlet removed with a load waiting throws it out at once | SS3D | as a unit does with its riders; same review |
 

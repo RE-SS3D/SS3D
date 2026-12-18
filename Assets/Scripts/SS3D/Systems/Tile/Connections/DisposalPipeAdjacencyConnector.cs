@@ -84,7 +84,7 @@ namespace SS3D.Systems.Tile.Connections
         public int HorizontalConnectionCount => DisposalPipeRouting.Count(Ends);
 
         /// <summary>A sorting piece: wrapped parcels, or the destinations in <see cref="DisposalDestinations.Bit"/>s.</summary>
-        public long Sorts => IsServerInitialized || _syncedSorts.Value == 0 ? _sorts : _syncedSorts.Value;
+        public long Sorts => _syncedSorts.Value == 0 || IsServerInitialized ? _sorts : _syncedSorts.Value;
 
         public bool SortsWrapped => (Sorts & WrappedBit) != 0;
 

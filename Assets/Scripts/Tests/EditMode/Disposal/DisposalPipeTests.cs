@@ -7,7 +7,10 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
 using SS3D.Systems.Tile.MapImport;
 using SS3D.Systems.Tile.MapImport.Dmm;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -128,6 +131,105 @@ namespace EditorTests.Disposal
         }
 
         [Test]
+        public void SorterTurnsAsideItsDestinationsOrWrappedParcels()
+        {
+            DisposalPipeAdjacencyConnector sorter = Connector(CreateDisposalPipeAt(new Vector2Int(1, 1)));
+            IPersistentSetup setup = sorter;
+
+            setup.RestoreSetup("{\"sorts\":" + DisposalDestinations.Bit(DisposalDestination.Medbay) + "}");
+
+            Assert.IsTrue(sorter.TakesAside(DisposalDestination.Medbay, true));
+            Assert.IsFalse(sorter.TakesAside(DisposalDestination.Security, true));
+            Assert.IsFalse(sorter.TakesAside(DisposalDestination.None, false));
+
+            setup.RestoreSetup("{\"sorts\":1}");
+
+            Assert.IsTrue(sorter.TakesAside(DisposalDestination.None, true));
+            Assert.IsFalse(sorter.TakesAside(DisposalDestination.Medbay, false));
+        }
+
+        [Test]
+        public void TaggerKeepsOnlyARealDestination()
+        {
+            DestinationTagger tagger = Create("Tagger").AddComponent<DestinationTagger>();
+
+            tagger.ServerSetDestination(DisposalDestination.Medbay);
+            tagger.ServerSetDestination(DisposalDestination.None);
+            tagger.ServerSetDestination((DisposalDestination)DisposalDestinations.Count);
+
+            Assert.AreEqual(DisposalDestination.Medbay, tagger.Destination);
+        }
+
+        [Test]
+        public void OutletThrowCyclesThroughItsThreeSettings()
+        {
+            DisposalOutlet outlet = Create("Outlet").AddComponent<DisposalOutlet>();
+            List<int> settings = new() { outlet.ThrowTiles };
+
+            for (int i = 0; i < 3; i++)
+            {
+                outlet.ServerCycleThrow();
+                settings.Add(outlet.ThrowTiles);
+            }
+
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 2 }, settings);
+        }
+
+        // A map's pipes keep the ends they were saved with: a re-shaped segment, or a unit partway along a run, is a dead
+        // bin in the round with nothing logged.
+        [TestCase("Firststation")]
+        [TestCase("classic-ministation")]
+        public void ShippedStationCarriesEveryPipedUnitToAnOutlet(string station)
+        {
+            (Dictionary<Vector2Int, SavedPiece> pipes, List<Vector2Int> units, HashSet<Vector2Int> outlets) = ReadPipes(station);
+
+            foreach ((Vector2Int cell, SavedPiece piece) in pipes)
+            {
+                if (piece.Kind != DisposalPipeKind.Segment)
+                    continue;
+
+                Assert.AreEqual(2, DisposalPipeRouting.Count(piece.Ends), $"ends of the segment at {cell}");
+                Direction[] pointedFrom = DisposalPipeRouting.Cardinals.Where(way =>
+                    pipes.TryGetValue(Next(cell, way), out SavedPiece other)
+                    && DisposalPipeRouting.Has(other.Ends, TileHelper.GetOpposite(way))).ToArray();
+
+                // A segment with an end to spare turns it toward a pipe that points at it.
+                if (pointedFrom.Count(way => DisposalPipeRouting.Has(piece.Ends, way)) < 2)
+                {
+                    Assert.IsTrue(pointedFrom.All(way => DisposalPipeRouting.Has(piece.Ends, way)),
+                        $"a load would reshape the segment at {cell}");
+                }
+            }
+
+            foreach (Vector2Int outlet in outlets.Where(pipes.ContainsKey))
+                TrunkWay(pipes, outlet);
+
+            foreach (Vector2Int unit in units.Where(pipes.ContainsKey))
+            {
+                Vector2Int cell = unit;
+                Direction heading = TrunkWay(pipes, unit);
+                for (int passed = 0;; passed++)
+                {
+                    Assert.Less(passed, pipes.Count, $"the unit at {unit} sends its load round a loop");
+                    Vector2Int next = Next(cell, heading);
+                    Assert.IsTrue(
+                        pipes.TryGetValue(next, out SavedPiece piece)
+                        && DisposalPipeRouting.Has(piece.Ends, TileHelper.GetOpposite(heading)),
+                        $"the unit at {unit} spills after {cell}");
+                    cell = next;
+                    if (outlets.Contains(cell))
+                        break;
+
+                    Assert.IsTrue(piece.Kind == DisposalPipeKind.Segment || heading != TileHelper.GetOpposite(piece.Facing),
+                        $"the unit at {unit} runs back into the junction at {cell}");
+                    Assert.IsTrue(
+                        DisposalPipeRouting.TryExit(piece.Kind, piece.Facing, piece.Ends, heading, false, false, out heading),
+                        $"the unit at {unit} stops at {cell}");
+                }
+            }
+        }
+
+        [Test]
         public void DisposalBin_AcceptsSize_HonorsMaxSizeClassCeiling()
         {
             DisposalBin bin = CreateDisposalElement<DisposalBin>(new Vector2Int(3, 3));
@@ -137,6 +239,73 @@ namespace EditorTests.Disposal
             Assert.IsTrue(bin.AcceptsSize(SizeClass.Normal));
             Assert.IsFalse(bin.AcceptsSize(SizeClass.Bulky));
             Assert.IsFalse(bin.AcceptsSize(SizeClass.Huge));
+        }
+
+        private static Vector2Int Next(Vector2Int cell, Direction way) =>
+            cell + TileHelper.CoordinateDifferenceInFrontFacingDirection(way);
+
+        /// <summary>The one way a unit or outlet's pipe leads off, as its trunk needs.</summary>
+        private static Direction TrunkWay(Dictionary<Vector2Int, SavedPiece> pipes, Vector2Int cell)
+        {
+            Direction[] ways = DisposalPipeRouting.Cardinals.Where(way =>
+                DisposalPipeRouting.Has(pipes[cell].Ends, way)
+                && pipes.TryGetValue(Next(cell, way), out SavedPiece other)
+                && DisposalPipeRouting.Has(other.Ends, TileHelper.GetOpposite(way))).ToArray();
+
+            Assert.AreEqual(1, ways.Length, $"the unit or outlet at {cell} is not at its pipe's end");
+            return ways[0];
+        }
+
+        private static (Dictionary<Vector2Int, SavedPiece>, List<Vector2Int>, HashSet<Vector2Int>) ReadPipes(string station)
+        {
+            Dictionary<string, DisposalPipeKind> kinds = new()
+            {
+                [MapImportDisposalResolver.Pipe] = DisposalPipeKind.Segment,
+                [MapImportDisposalResolver.Junction] = DisposalPipeKind.Junction,
+                [MapImportDisposalResolver.JunctionFlipped] = DisposalPipeKind.JunctionFlipped,
+                [MapImportDisposalResolver.YJunction] = DisposalPipeKind.YJunction,
+                [MapImportDisposalResolver.Sorting] = DisposalPipeKind.Sorting,
+                [MapImportDisposalResolver.SortingFlipped] = DisposalPipeKind.SortingFlipped,
+            };
+            string json = File.ReadAllText($"Builds/Game/Data/StationTemplates/{station}.json");
+            PersistenceChunk tilemap = JsonUtility.FromJson<PersistenceEnvelope>(json).chunks
+                .Single(chunk => chunk.contributorId == "tilemap");
+
+            Dictionary<Vector2Int, SavedPiece> pipes = new();
+            List<Vector2Int> units = new();
+            HashSet<Vector2Int> outlets = new();
+            foreach (SavedTileChunk chunk in JsonUtility.FromJson<SavedTileMap>(tilemap.payloadJson).savedChunkList)
+            {
+                Vector2Int origin = new((int)chunk.originPosition.x, (int)chunk.originPosition.z);
+                foreach (ISavedTileLocation tile in chunk.savedTiles.Where(tile => tile != null))
+                {
+                    Vector2Int cell = origin + tile.Location;
+                    foreach (SavedPlacedTileObject placed in tile.GetPlacedObjects())
+                    {
+                        if (placed.tileObjectSOName == "DisposalBin")
+                            units.Add(cell);
+                        else if (placed.tileObjectSOName == "DisposalOutlet")
+                            outlets.Add(cell);
+                        else if (kinds.TryGetValue(placed.tileObjectSOName, out DisposalPipeKind kind))
+                        {
+                            byte ends = kind == DisposalPipeKind.Segment
+                                ? (byte)JsonUtility.FromJson<SegmentSetup>(
+                                    placed.setup.Single(entry => entry.key == "disposal.pipe").json).ends
+                                : DisposalPipeRouting.FixedEnds(kind, placed.dir);
+                            pipes.Add(cell, new SavedPiece(kind, placed.dir, ends));
+                        }
+                    }
+                }
+            }
+
+            return (pipes, units, outlets);
+        }
+
+        private GameObject Create(string name)
+        {
+            GameObject go = new(name);
+            _instantiated.Add(go);
+            return go;
         }
 
         private static byte Ends(params Direction[] directions)
@@ -225,6 +394,26 @@ namespace EditorTests.Disposal
                 map.AdjacencyEngine.QueueCascadeFrom(segment);
 
             map.AdjacencyEngine.ProcessQueue();
+        }
+
+        private readonly struct SavedPiece
+        {
+            public readonly DisposalPipeKind Kind;
+            public readonly Direction Facing;
+            public readonly byte Ends;
+
+            public SavedPiece(DisposalPipeKind kind, Direction facing, byte ends)
+            {
+                Kind = kind;
+                Facing = facing;
+                Ends = ends;
+            }
+        }
+
+        [Serializable]
+        private sealed class SegmentSetup
+        {
+            public int ends;
         }
 
         private static void SetPrivateField(object target, string fieldName, object value)
