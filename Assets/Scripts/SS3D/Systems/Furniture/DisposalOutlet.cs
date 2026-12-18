@@ -51,6 +51,7 @@ namespace SS3D.Systems.Furniture
         private NetworkAnimator _networkAnimator;
 
         private readonly List<Arrival> _arrivals = new();
+        private readonly DisposalDoors _doors = new();
         private float _buzzedAt = float.NegativeInfinity;
         private int _throwTiles = NearThrow;
 
@@ -103,8 +104,17 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Server: a flush's load has come down the pipes. <paramref name="air"/> may be null.</summary>
-        public void OnFlushArrived(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air)
+        public void OnFlushArrived(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air,
+            IReadOnlyList<FurnitureParcel> freight = null)
         {
+            foreach (FurnitureParcel furniture in freight ?? Array.Empty<FurnitureParcel>())
+            {
+                if (furniture != null)
+                {
+                    furniture.ServerCarry(transform.position);
+                }
+            }
+
             foreach (Item item in items)
             {
                 if (item != null)
@@ -121,7 +131,7 @@ namespace SS3D.Systems.Furniture
                 DisposalEffects.Play(DisposalAudioTrackIds.OutletBuzz, transform.position);
             }
 
-            _arrivals.Add(new Arrival(items, riders, air, buzz, Time.time + ThrowAfterSeconds));
+            _arrivals.Add(new Arrival(items, riders, air, buzz, Time.time + ThrowAfterSeconds, freight));
         }
 
         private void Throw(in Arrival arrival)
@@ -138,7 +148,7 @@ namespace SS3D.Systems.Furniture
 
             Vector3 way = GetFacingDirection();
             disposal.ServerLetOut(arrival.Items, arrival.Riders, arrival.Air, transform.position + (way * MouthDistance),
-                way, _throwTiles);
+                way, _throwTiles, arrival.Freight);
         }
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
@@ -196,6 +206,11 @@ namespace SS3D.Systems.Furniture
 
         private void PlayOpenAnimation()
         {
+            if (!_doors.TryOpen(out float from))
+            {
+                return;
+            }
+
             if (_networkAnimator == null)
             {
                 _networkAnimator = GetComponent<NetworkAnimator>();
@@ -203,13 +218,13 @@ namespace SS3D.Systems.Furniture
 
             if (_networkAnimator != null)
             {
-                _networkAnimator.Play(OpenStateHash, 0, 0f);
+                _networkAnimator.Play(OpenStateHash, 0, from);
                 return;
             }
 
             if (TryGetComponent(out Animator animator))
             {
-                animator.Play(OpenStateHash, 0, 0f);
+                animator.Play(OpenStateHash, 0, from);
             }
         }
 
@@ -259,9 +274,12 @@ namespace SS3D.Systems.Furniture
             public readonly DisposalAir Air;
             public readonly bool Hiss;
             public readonly float At;
+            public readonly IReadOnlyList<FurnitureParcel> Freight;
 
-            public Arrival(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air, bool hiss, float at)
+            public Arrival(IReadOnlyList<Item> items, IReadOnlyList<GameObject> riders, DisposalAir air, bool hiss, float at,
+                IReadOnlyList<FurnitureParcel> freight)
             {
+                Freight = freight;
                 Items = items;
                 Riders = riders;
                 Air = air;

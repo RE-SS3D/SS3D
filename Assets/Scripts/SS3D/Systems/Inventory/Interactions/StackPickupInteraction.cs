@@ -10,12 +10,18 @@ using UnityEngine;
 namespace SS3D.Systems.Inventory.Interactions
 {
     /// <summary>
-    /// Picks a loose stack up onto the matching stack in hand (floor tiles onto floor tiles). Pickup needs
-    /// an empty hand; this is its counterpart when the hand already holds the same item with room for it.
+    /// Picks a stack up onto the matching stack in hand (floor tiles onto floor tiles): a loose one, one in an open
+    /// container, or the one in the other hand. Pickup needs an empty hand; this is its counterpart when the hand already
+    /// holds the same item with room for it, and it beats whatever else a click with that stack could do.
     /// </summary>
     public sealed class StackPickupInteraction : IGrabInteraction, IClientInteractionSource, IHeldItemInteraction
     {
-        public int Priority => PickupInteraction.PickupPriority;
+        /// <summary>
+        /// Above every verb short of combat (a package wrapper would wrap its like, floor tiles would be laid on it).
+        /// </summary>
+        public const int StackPriority = 99;
+
+        public int Priority => StackPriority;
 
         public string GetName(InteractionEvent interactionEvent) => "Add to stack";
 
@@ -42,8 +48,28 @@ namespace SS3D.Systems.Inventory.Interactions
         {
             hand = interactionEvent?.Source?.GetRootSource() as Hand;
             target = interactionEvent?.Target.GetComponent<Item>();
-            return interactionEvent?.Source is Item && hand != null && target != null && OpenStorage.IsFreeToTake(target, hand)
+            return interactionEvent?.Source is Item && hand != null && target != null
+                && (OpenStorage.IsFreeToTake(target, hand) || InOtherHand(hand, target))
                 && hand.CanStackOnto(target);
+        }
+
+        private static bool InOtherHand(Hand hand, Item target)
+        {
+            Hands hands = hand.HandsController != null ? hand.HandsController : hand.GetComponentInParent<Hands>();
+            if (hands == null)
+            {
+                return false;
+            }
+
+            foreach (Hand other in hands.PlayerHands)
+            {
+                if (other != null && other != hand && other.ItemInHand == target)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

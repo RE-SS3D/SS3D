@@ -5132,6 +5132,119 @@ MonoBehaviour:
     m_Localized: It isn't welded in place yet.
     m_Metadata:
       m_Items: []
+  - m_Id: 311282015107715072
+    m_Localized: Unbolt it from the floor first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904320
+    m_Localized: 'Not enough paper: it takes three sheets.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904321
+    m_Localized: large parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904322
+    m_Localized: A large wrapped parcel.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678790303744
+    m_Localized: Unfasten it from the port first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270208
+    m_Localized: '{0} attaches a note to the parcel.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270209
+    m_Localized: This package already has a note attached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270210
+    m_Localized: '{0} snaps a destination tagger onto the disposal unit.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270211
+    m_Localized: '{0} unhooks the destination tagger from the disposal unit.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270212
+    m_Localized: It already has a tagger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270213
+    m_Localized: A destination tagger is hanging on the side.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270214
+    m_Localized: The destination tagger mount is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076181176320
+    m_Localized: Wrapping Shreds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076214730752
+    m_Localized: Torn pieces of cardboard and paper, left over from a package.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098771697664
+    m_Localized: Box Cutter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098876555264
+    m_Localized: A tool for cutting boxes, or throats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219426799616
+    m_Localized: Cardboard Tube
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219556823040
+    m_Localized: A tube... of cardboard.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238080
+    m_Localized: Rapid Pipe Dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238081
+    m_Localized: A device used to rapidly pipe things.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500992
+    m_Localized: Your movement has slowed to a stop. If you tried, you could probably
+      struggle free.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500993
+    m_Localized: You push against the thin pipe walls...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500994
+    m_Localized: You slide past and are unable to keep your grip!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500995
+    m_Localized: There's not enough room for that here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500996
+    m_Localized: The pipe dispenser is set to {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500997
+    m_Localized: It is set to lay a {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838058594304
+    m_Localized: "{0} \xB7 {1} turns it, Shift+{1} mirrors it"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838247337984
+    m_Localized: Out of reach
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Localized: It <k=danger>creaks</k> under the pressure.
     m_Metadata:

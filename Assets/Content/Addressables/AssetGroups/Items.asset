@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Items
   m_GUID: 0c7a929acec0e9043a37792976e35e97
   m_SerializeEntries:
+  - m_GUID: 0093915e8d4bab14a89227b85146dc6a
+    m_Address: CardboardTube
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0188e95eec8518246940499957802de9
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/WaterCooler.prefab
     m_ReadOnly: 0
@@ -212,6 +217,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13b6cb69f622a0846b97591259da85a2
     m_Address: ShotgunShellSpent
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 13ea143158801054d97144551f2340aa
+    m_Address: BoxCutter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -582,6 +592,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 35dfc7c3f708a5b48a206b4a44e7ab49
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanHandLeft.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 36d67562eac0bc74fb692a5feaf96aff
+    m_Address: RapidPipeDispenser
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

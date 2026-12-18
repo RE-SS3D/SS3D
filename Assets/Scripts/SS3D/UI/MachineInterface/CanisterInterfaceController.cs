@@ -1,6 +1,7 @@
 using System.Text;
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Canisters;
 using UnityEngine;
@@ -33,9 +34,12 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.Canister;
 
+        /// <summary>Under wrapping paper nothing on it can be worked, from a panel already open either.</summary>
+        private bool Wrapped => TryGetComponent(out IObjectCover cover) && cover.Covering;
+
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Atmos.Power || Canister == null || Canister.IsBurst)
+            if (controlId != MachineInterfaceControlIds.Atmos.Power || Canister == null || Canister.IsBurst || Wrapped)
             {
                 return false;
             }
@@ -50,7 +54,7 @@ namespace SS3D.UI.MachineInterface
             // The stepper sends ±1 or ±10 per click and ±NumericStepper.LimitDelta for MIN/MAX; the server bounds it
             // (TECH_DEBT §1.19), and the release setter clamps the result to the valve's range.
             if (controlId != MachineInterfaceControlIds.Atmos.TargetPressure || Canister == null || Canister.IsBurst
-                || float.IsNaN(delta) || float.IsInfinity(delta))
+                || Wrapped || float.IsNaN(delta) || float.IsInfinity(delta))
             {
                 return false;
             }

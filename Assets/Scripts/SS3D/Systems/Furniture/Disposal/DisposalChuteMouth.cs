@@ -6,8 +6,9 @@ using UnityEngine;
 namespace SS3D.Systems.Furniture.Disposal
 {
     /// <summary>
-    /// Server: the front of a delivery chute (/tg/ <c>delivery_chute/Bumped</c>). A body that walks into it and a loose
-    /// thing pushed or thrown into it go in; what only lies or stands beside it stays. The chute puts it on itself at run
+    /// Server: the front of a delivery chute (/tg/ <c>delivery_chute/Bumped</c>). A body that walks into it, a loose thing
+    /// pushed or thrown into it, and a crate or locker dragged or shoved into it go in; what only lies or stands beside it
+    /// stays. The chute puts it on itself at run
     /// time. Walking and pushing are read by overlap each physics step, since a body its own client moves raises no
     /// collision here; a throw is read from its hit, as it can reach the chute from above that space.
     /// </summary>
@@ -101,7 +102,10 @@ namespace SS3D.Systems.Furniture.Disposal
 
                 HumanoidBodyStateMachine body = Hits[i].GetComponentInParent<HumanoidBodyStateMachine>();
                 Item item = body == null ? Hits[i].GetComponentInParent<Item>() : null;
-                Component thing = body != null ? body : item;
+                FurnitureParcel furniture = body == null && item == null
+                    ? Hits[i].GetComponentInParent<FurnitureParcel>()
+                    : null;
+                Component thing = body != null ? body : item != null ? item : furniture;
                 if (thing == null || _now.ContainsKey(thing))
                 {
                     continue;
@@ -115,7 +119,9 @@ namespace SS3D.Systems.Furniture.Disposal
                 }
 
                 _now.Add(thing, ahead);
-                if (ahead > Reach || !_last.TryGetValue(thing, out float before) || before - ahead <= MovedIn)
+                // A crate's middle can't come as near as a body's; how far its front face has got is what counts.
+                float nearest = furniture != null ? ahead - HalfDepth(Hits[i].bounds, front) : ahead;
+                if (nearest > Reach || !_last.TryGetValue(thing, out float before) || before - ahead <= MovedIn)
                 {
                     continue;
                 }
@@ -127,6 +133,10 @@ namespace SS3D.Systems.Furniture.Disposal
                         _unit.ServerTryTakeIn(body.gameObject);
                     }
                 }
+                else if (furniture != null)
+                {
+                    _unit.ServerCatch(furniture);
+                }
                 else if (item.Holder.Kind == HolderKind.None)
                 {
                     _unit.ServerCatch(item);
@@ -135,5 +145,8 @@ namespace SS3D.Systems.Furniture.Disposal
 
             (_last, _now) = (_now, _last);
         }
+
+        private static float HalfDepth(Bounds bounds, Vector3 front) =>
+            (Mathf.Abs(front.x) * bounds.extents.x) + (Mathf.Abs(front.z) * bounds.extents.z);
     }
 }

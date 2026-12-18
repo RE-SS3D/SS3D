@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Tile.MapImport.Dmm;
 using UnityEngine;
 
@@ -168,6 +169,7 @@ namespace SS3D.Systems.Tile.MapImport
             string furnitureSo = null;
             Direction furnitureDir = Direction.North;
             MapImportKind furnitureKind = MapImportKind.Skip;
+            IReadOnlyList<SavedSetupEntry> unitSetup = null;
 
             foreach (DmmAtom atom in cell.Atoms)
             {
@@ -221,6 +223,7 @@ namespace SS3D.Systems.Tile.MapImport
                         break;
                     case MapImportKind.DisposalTerminal:
                     {
+                        unitSetup ??= MapImportDisposalResolver.UnitSetup(atom.Path);
                         int priority = string.Equals(match.SoName, "DisposalBin", StringComparison.Ordinal)
                             ? FurniturePriorityDisposalBin
                             : FurniturePriorityDisposalOutlet;
@@ -291,7 +294,12 @@ namespace SS3D.Systems.Tile.MapImport
 
             if (furnitureSo != null)
             {
-                placements.Add(new MapImportPlacement { SoName = furnitureSo, Direction = furnitureDir });
+                placements.Add(new MapImportPlacement
+                {
+                    SoName = furnitureSo,
+                    Direction = furnitureDir,
+                    Setup = furnitureSo == "DisposalBin" ? unitSetup : null,
+                });
                 switch (furnitureKind)
                 {
                     case MapImportKind.Vent:

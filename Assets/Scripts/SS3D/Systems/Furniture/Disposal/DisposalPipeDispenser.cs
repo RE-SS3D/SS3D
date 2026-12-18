@@ -26,7 +26,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private static readonly RadialCategorySegment Machines = new("disposal_machines", "Machines", order: 2);
 
         /// <summary>/tg/ <c>disposal_pipe_recipes</c>; a junction's or rotator's mirror is its "Flip".</summary>
-        private static readonly (DisposalPiece Piece, string Name, RadialCategorySegment Category)[] Menu =
+        internal static readonly (DisposalPiece Piece, string Name, RadialCategorySegment Category)[] Menu =
         {
             (DisposalPiece.Pipe, "Pipe", Pipes),
             (DisposalPiece.BentPipe, "Bent pipe", Pipes),

@@ -148,6 +148,9 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
         return true;
     }
 
+    /// <summary>Server: ends a slide where it is.</summary>
+    public void ServerStopSlide() => _shove?.Stop();
+
     /// <summary>True when a sibling <see cref="IDragLock"/> forbids starting a drag.</summary>
     public bool IsLocked => TryGetComponent(out IDragLock dragLock) && dragLock.DragLocked;
 

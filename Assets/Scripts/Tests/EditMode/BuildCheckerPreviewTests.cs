@@ -304,6 +304,23 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(preview.CanBuild, string.Join(", ", preview.Failures));
         }
 
+        // The build menu places in replace mode, which then clears what the cell can no longer hold.
+        [Test]
+        public void Replace_CrateOnBareFloor_StaysThere()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            TileMapTestUtilities.PlacePlenum(context, CellA);
+            TileObjectSo floor = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "SteelFloor");
+            floor.genericType = TileObjectGenericType.Floor;
+            Assert.IsTrue(context.Construction.TryPlaceTile(floor, CellA, Direction.North, replaceExisting: false).Success);
+            TileObjectSo crate = TileMapTestUtilities.CreateTileSo(TileLayer.FurnitureTop, "Crate");
+            crate.blocksWalkers = true;
+
+            Assert.IsTrue(context.Construction.TryPlaceTile(crate, CellA, Direction.North, replaceExisting: true).Success);
+
+            Assert.IsFalse(TileMapTestUtilities.IsLayerEmpty(context.Map, TileLayer.FurnitureTop, CellA));
+        }
+
         [Test]
         public void InvalidatedByReplace_PlenumSwappedForCatwalk_ClearsTurfAndMountsButKeepsWire()
         {

@@ -850,6 +850,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a16204b6ee31f1143b956553e1f9fa3d
+    m_Address: DisposalPry
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2173ea454db21a5283c7cf0029cc435
     m_Address: DogBark1
     m_ReadOnly: 0
@@ -1085,6 +1090,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d237423420138414983ec9310ade0f60
+    m_Address: DisposalDispense
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d33116bd70f64ce48618ea34421d37ef
     m_Address: FootstepGrass4
     m_ReadOnly: 0
@@ -1312,6 +1322,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f44e4865b10e49b3bcf7a96674abb6d0
     m_Address: FootstepCarpetBarefoot4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6bc36249d21f6542b547305dcd2d8fa
+    m_Address: DisposalBoxCut
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

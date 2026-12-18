@@ -19,6 +19,7 @@ namespace SS3D.Tests.AssetAudit
     {
         private static readonly Dictionary<string, MeleeWeaponProfile> MeleeProfiles = new()
         {
+            { "BoxCutter", MeleeWeaponProfile.KitchenKnife },
             { "Crowbar", MeleeWeaponProfile.Crowbar },
             { "FireExtinguisher", MeleeWeaponProfile.FireExtinguisher },
             { "Hatchet", MeleeWeaponProfile.Hatchet },
@@ -72,7 +73,7 @@ namespace SS3D.Tests.AssetAudit
         {
             foreach ((string name, MeleeWeaponProfile profile) in MeleeProfiles)
             {
-                Assert.AreEqual(name is "KitchenKnife" or "Hatchet" or "MakeshiftSpear", profile.CanSever, name);
+                Assert.AreEqual(name is "BoxCutter" or "KitchenKnife" or "Hatchet" or "MakeshiftSpear", profile.CanSever, name);
             }
 
             foreach ((string name, RangedWeaponProfile profile) in RangedProfiles)

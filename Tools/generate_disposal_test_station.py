@@ -7,12 +7,14 @@ needed. --map prints the layout.
 The hall, north up:
   north-west  a unit, a bent run and an outlet
   west        the sorting office: a unit and a delivery chute merge, then Cargo Bay, Medbay and wrapped parcels
-              are each sorted off; everything else comes out at the far end
+              are each sorted off; everything else comes out at the far end. Filled parcels of several shapes, and
+              before the chute crates and lockers, wrapped and not
   north       a unit through both rotators: right turn, then left
+  north, west of it  a unit feeding a junction and a ring back into it: whatever goes in goes round until it stops
   north-east  a unit feeding a Y-junction that splits at random
   south-east  two units merging through a mirrored junction
   outer ring  one long run, for riding
-  south       bare plating, the pipe dispenser, loose pieces and tools for building
+  south       bare plating, the pipe dispenser, rapid pipe dispensers, loose pieces and tools for building
 Pipes run over bare plating so they can be seen and clicked.
 """
 
@@ -84,6 +86,13 @@ def rest_heights():
 
 def setup(key, **values):
     return {"key": key, "json": json.dumps(values, separators=(",", ":"))}
+
+
+def holding(assets, *names):
+    """What a parcel holds: the setup its container saves."""
+    return setup("container:Container", items=[
+        {"id": assets.get(name)[0], "itemName": name, "position": {"x": index, "y": 0}, "count": 1}
+        for index, name in enumerate(names)])
 
 
 class Station:
@@ -255,6 +264,12 @@ def build_disposals(station):
     station.run(path((-2, 4), (-2, 3)), head=NORTH)
     station.outlet((-2, 3), EAST)
 
+    # A pipe loop: in from the unit, then round the ring and back into the junction's side for good.
+    station.run(path((-9, 5), (-8, 5)), tail=EAST)
+    station.unit((-9, 5))
+    station.fitting("DisposalJunction", (-7, 5), EAST)
+    station.run(path((-6, 5), (-5, 5), (-5, 4), (-7, 4)), head=WEST, tail=NORTH)
+
     # North-east: a Y-junction splitting at random.
     station.run(path((7, 7), (7, 5)), tail=SOUTH)
     station.unit((7, 7))
@@ -297,16 +312,42 @@ def build_items(station):
     station.item("PackageWrapper", 5.6, 2.0)
     station.item("DestinationTagger", 6.5, 1.0)
     station.item("DestinationTagger", 6.5, 2.0)
+    station.item("BoxCutter", 7.0, 1.0)
+    for x, z in ((7.8, -0.2), (-1.2, -3.0)):
+        station.item("RapidPipeDispenser", x, z)
 
     for spot, base in (((5.0, -0.2), 0.0), ((-4.0, -3.0), 0.0)):
         for index, tool in enumerate(("Wrench", "Welder", "Crowbar", "ScrewdriverBlue", "Multitool")):
             station.item(tool, spot[0] + index * 0.55, spot[1] + base)
 
-    # Parcels already tagged, beside the sorting office's unit.
-    for index, (name, destination) in enumerate((("Parcel", CARGO_BAY), ("ParcelSmall", MEDBAY),
-                                                 ("ParcelBulky", DISPOSALS), ("ParcelHuge", None))):
-        entries = [] if destination is None else [setup("disposal.parcel", destination=destination)]
-        station.item(name, -11.0 + index, 3.0, 0.4, *entries)
+    # Filled parcels beside the sorting office's unit, most of them tagged; each takes the shape of what is in it.
+    for index, (name, destination, content) in enumerate((
+            ("Parcel", CARGO_BAY, "Crowbar"), ("ParcelSmall", MEDBAY, "EpinephrineMedipen"),
+            ("ParcelBulky", DISPOSALS, "FireExtinguisher"), ("ParcelHuge", None, "OxygenTank"),
+            ("Parcel", None, "M16A1"))):
+        entries = [holding(station.assets, content)]
+        if destination is not None:
+            entries.append(setup("disposal.parcel", destination=destination))
+        station.item(name, -11.0 + index * 1.2, 3.0, 0.4, *entries)
+
+    # Before the chute: a wrapped crate to shove in, one to wrap, and a locker of each kind.
+    station.place("SupplyCrate", (-11, -3), SOUTH, setup("disposal.wrapping", destination=CARGO_BAY))
+    station.place("SupplyCrate", (-10, -3), SOUTH)
+    station.place("Locker", (-9, -3), SOUTH)
+    station.place("Locker", (-8, -3), SOUTH, setup("disposal.wrapping", destination=MEDBAY))
+    station.item("PackageWrapper", -10.0, -2.0)
+    station.item("DestinationTagger", -9.4, -2.0)
+    station.item("BoxCutter", -9.4, -1.5)
+    # For the shreds a torn-open parcel leaves.
+    station.item("Mop", -9.9, -1.5)
+    station.place("Sink", (-10, -1), SOUTH)
+    # Canisters to wrap, and sheets for parcel notes.
+    for x in (-7, -6):
+        station.place("CanisterAir", (x, -2), SOUTH)
+    for x in (-8.6, -8.3):
+        station.item("Paper", x, -2.0)
+    for x in (-11.8, -11.5):
+        station.item("Paper", x, 3.6)
 
     junk = ("SodaCanCola", "SodaCanTonic", "SodaCanBeepyLime", "SodaCanCannedAir", "LightTubeBroken",
             "LightBulbBroken", "SodaCanDukePurpleTea", "SodaCanBeepsSoda")
@@ -315,9 +356,12 @@ def build_items(station):
             station.item(junk[(heap + index) % len(junk)], x + (index % 3) * 0.4, z + (index // 3) * 0.4)
 
     # One of each loose piece, unwrenched, south of the building area.
-    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, BROKEN, ROTATOR)):
+    for index, piece in enumerate((PIPE, BENT, JUNCTION, SORTING, TRUNK, UNIT, OUTLET, CHUTE, ROTATOR)):
         station.item("DisposalConstruct", -4.0 + index * 1.2, -7.0, heights[piece],
                      setup("disposal.construct", piece=piece, facing=NORTH, anchored=False))
+    # A broken stub lies under the floor, so it stands on bare plating.
+    station.item("DisposalConstruct", -5.0, -6.0, 0.0,
+                 setup("disposal.construct", piece=BROKEN, facing=NORTH, anchored=True))
 
 
 def tilemap_payload(station):

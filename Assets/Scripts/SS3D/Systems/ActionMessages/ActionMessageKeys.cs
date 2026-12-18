@@ -61,9 +61,22 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalOutletAdjusted = "action.disposal_outlet_adjusted";
         public const string DisposalWrapped = "action.disposal_wrapped";
         public const string DisposalUnwrapped = "action.disposal_unwrapped";
+        public const string DisposalWrapBolted = "action.disposal_wrap_bolted";
+        public const string DisposalWrapPaper = "action.disposal_wrap_paper";
+        public const string DisposalWrapFastened = "action.disposal_wrap_fastened";
+        public const string DisposalNoteAttached = "action.disposal_note_attached";
+        public const string DisposalNoteThere = "action.disposal_note_there";
+        public const string DisposalTaggerHung = "action.disposal_tagger_hung";
+        public const string DisposalTaggerTaken = "action.disposal_tagger_taken";
+        public const string DisposalTaggerThere = "action.disposal_tagger_there";
         public const string DisposalClimbStart = "action.disposal_climb_start";
         public const string DisposalClimbed = "action.disposal_climbed";
         public const string DisposalClimbedOut = "action.disposal_climbed_out";
+        public const string DisposalStopped = "action.disposal_stopped";
+        public const string DisposalStruggle = "action.disposal_struggle";
+        public const string DisposalSlid = "action.disposal_slid";
+        public const string DisposalNoRoom = "action.disposal_no_room";
+        public const string DisposalDispenserSet = "action.disposal_dispenser_set";
         public const string DisposalPutStart = "action.disposal_put_start";
         public const string DisposalPut = "action.disposal_put";
         public const string DisposalShoved = "action.disposal_shoved";
@@ -151,9 +164,22 @@ namespace SS3D.Systems.ActionMessages
             { DisposalOutletAdjusted, "You adjust the ejection force on the {1}." },
             { DisposalWrapped, "{0} wraps a {1}." },
             { DisposalUnwrapped, "{0} unwraps a parcel." },
+            { DisposalWrapBolted, "Unbolt it from the floor first." },
+            { DisposalWrapPaper, "Not enough paper: it takes three sheets." },
+            { DisposalWrapFastened, "Unfasten it from the port first." },
+            { DisposalNoteAttached, "{0} attaches a note to the parcel." },
+            { DisposalNoteThere, "This package already has a note attached." },
+            { DisposalTaggerHung, "{0} snaps a destination tagger onto the disposal unit." },
+            { DisposalTaggerTaken, "{0} unhooks the destination tagger from the disposal unit." },
+            { DisposalTaggerThere, "It already has a tagger." },
             { DisposalClimbStart, "{0} starts climbing into the {1}." },
             { DisposalClimbed, "{0} climbs into the {1}." },
             { DisposalClimbedOut, "{0} climbs out of the {1}." },
+            { DisposalStopped, "Your movement has slowed to a stop. If you tried, you could probably struggle free." },
+            { DisposalStruggle, "You push against the thin pipe walls..." },
+            { DisposalSlid, "You slide past and are unable to keep your grip!" },
+            { DisposalNoRoom, "There's not enough room for that here." },
+            { DisposalDispenserSet, "The pipe dispenser is set to {0}." },
             { DisposalPutStart, "{0} starts putting {1} into the {2}!" },
             { DisposalPut, "{0} puts {1} into the {2}!" },
             { DisposalShoved, "{0} shoves {1} into the {2}!" },

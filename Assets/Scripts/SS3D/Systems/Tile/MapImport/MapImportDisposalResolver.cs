@@ -1,8 +1,10 @@
 using SS3D.Data.Persistence;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile.MapImport.Dmm;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapImport
 {
@@ -56,6 +58,21 @@ namespace SS3D.Systems.Tile.MapImport
             { "service/dormitories", DisposalDestination.Dormitories },
             { "service/law_office", DisposalDestination.LawOffice },
         };
+
+        /// <summary>/tg/'s unit that comes with a destination tagger hanging on it.</summary>
+        private const string TaggerUnit = "/obj/machinery/disposal/bin/tagger";
+
+        /// <summary>The setup of a unit placed for <paramref name="path"/>: its hung tagger, or null.</summary>
+        public static IReadOnlyList<SavedSetupEntry> UnitSetup(string path) =>
+            path != null && path.StartsWith(TaggerUnit, StringComparison.Ordinal)
+                ? new[]
+                {
+                    new SavedSetupEntry("container:TaggerMount", JsonUtility.ToJson(new ContainerContentsSetup.SavedContents
+                    {
+                        items = new[] { new ContainerContentsSetup.SavedContainedItem { itemName = "DestinationTagger", count = 1 } },
+                    })),
+                }
+                : null;
 
         /// <summary>Whether <paramref name="path"/> is one of /tg/'s mail sorting markers, which only a pipe reads.</summary>
         public static bool IsMailSortingHelper(string path) =>

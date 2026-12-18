@@ -2,6 +2,7 @@ using Coimbra;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -165,6 +166,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _handPoses.Adopt(itemObject, _gripLeft, _gripPose);
+            if (itemObject.TryGetComponent(out IAimedTool tool))
+            {
+                _muzzle = new GameObject("Procedural Muzzle").transform;
+                _muzzle.SetParent(itemObject.transform, false);
+                Pose muzzle = tool.MuzzleInItem;
+                _muzzle.SetLocalPositionAndRotation(muzzle.position, muzzle.rotation);
+            }
+
             if (itemObject.TryGetComponent(out RangedWeaponItemExtension weapon))
             {
                 _shotKickScale = weapon.TryGetComponent(out ShotEffects effects) ? effects.BodyKick : 1f;

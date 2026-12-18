@@ -66,6 +66,9 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>Server: what a chute holds that fits no container, loose disposal pieces pushed into it.</summary>
         private readonly List<Item> _bulk = new();
+
+        /// <summary>Server: the crates and lockers a chute has taken.</summary>
+        private readonly List<FurnitureParcel> _freight = new();
         private IDisposalRoom _room;
         private DisposalBin _bin;
         private DisposalPowerConsumer _power;
@@ -104,7 +107,8 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>The pressure gauge, 0 to 100.</summary>
         public int PressurePercent => _pressure.Value;
 
-        private bool HasAnything => (_contents != null && _contents.ItemCount > 0) || _bulk.Count > 0 || _riders.Count > 0;
+        private bool HasAnything => (_contents != null && _contents.ItemCount > 0) || _bulk.Count > 0 || _riders.Count > 0
+            || _freight.Count > 0;
 
         /// <summary>Server: every item inside.</summary>
         private Item[] Held => (_contents != null ? _contents.Items : Enumerable.Empty<Item>()).Concat(_bulk)
@@ -155,6 +159,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             _bulk.Clear();
+            LetOutFreight(transform.forward);
             DisposalTileAir.Release(transform.position, _rules.Air);
         }
 
@@ -235,6 +240,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             ServerEject(actor);
+            ServerDropTagger();
             Vector2Int cell = DisposalBuilding.CellOf(transform.position);
             Direction facing = placed.Direction;
             DisposalPiece piece = _chute ? DisposalPiece.Chute : DisposalPiece.Unit;
@@ -247,9 +253,18 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A destroyed unit leaves its loose piece behind (/tg/ <c>on_deconstruction</c>).</summary>
         void IStructuralBreak.ServerBrokenByDamage()
         {
+            ServerDropTagger();
             Direction facing = TryGetComponent(out PlacedTileObject placed) ? placed.Direction : Direction.North;
             DisposalConstruct.ServerSpawn(_chute ? DisposalPiece.Chute : DisposalPiece.Unit, facing, transform.position,
                 anchored: false);
+        }
+
+        private void ServerDropTagger()
+        {
+            if (TryGetComponent(out DisposalTaggerMount mount))
+            {
+                mount.ServerDrop();
+            }
         }
 
         /// <summary>Server: <paramref name="seconds"/> pass for the unit.</summary>
@@ -262,6 +277,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             _riders.RemoveAll(rider => rider == null);
             _bulk.RemoveAll(item => item == null);
+            _freight.RemoveAll(furniture => furniture == null);
             while (seconds > 0f)
             {
                 float step = Mathf.Min(seconds, MaxStepSeconds);
@@ -429,6 +445,21 @@ namespace SS3D.Systems.Furniture.Disposal
             return true;
         }
 
+        /// <summary>Server: a chute takes a crate or locker moving into it (/tg/ <c>delivery_chute/Bumped</c>).</summary>
+        public bool ServerCatch(FurnitureParcel furniture)
+        {
+            if (!IsServerInitialized || !_chute || furniture == null || furniture.Stowed)
+            {
+                return false;
+            }
+
+            furniture.ServerStow();
+            furniture.ServerCarry(transform.position);
+            _freight.Add(furniture);
+            TookIn();
+            return true;
+        }
+
         /// <summary>
         /// Server: what became of an item <paramref name="thrower"/> threw at it, for whoever is near and for them
         /// (/tg/ <c>hitby</c>).
@@ -493,6 +524,7 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             _bulk.Clear();
+            LetOutFreight(way);
             foreach (GameObject rider in _riders.ToArray())
             {
                 LetOut(rider);
@@ -581,6 +613,20 @@ namespace SS3D.Systems.Furniture.Disposal
             Publish();
         }
 
+        /// <summary>Server: the crates and lockers held come out onto the tile toward <paramref name="way"/>.</summary>
+        private void LetOutFreight(Vector3 way)
+        {
+            foreach (FurnitureParcel furniture in _freight)
+            {
+                if (furniture != null)
+                {
+                    furniture.ServerLetOut(transform.position + way, way, 0f);
+                }
+            }
+
+            _freight.Clear();
+        }
+
         private void LetOut(GameObject body)
         {
             _riders.Remove(body);
@@ -638,9 +684,11 @@ namespace SS3D.Systems.Furniture.Disposal
             _bulk.Clear();
             GameObject[] riders = _riders.ToArray();
             _riders.Clear();
+            FurnitureParcel[] freight = _freight.ToArray();
+            _freight.Clear();
             if (SubSystems.TryGet(out DisposalSubSystem disposal))
             {
-                disposal.ServerFlush(this, items, riders, _rules.Air.TakeAll());
+                disposal.ServerFlush(this, items, riders, _rules.Air.TakeAll(), freight);
             }
         }
 

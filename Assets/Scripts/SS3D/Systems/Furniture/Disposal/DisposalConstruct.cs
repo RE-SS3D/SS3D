@@ -87,6 +87,26 @@ namespace SS3D.Systems.Furniture.Disposal
             return construct;
         }
 
+        /// <summary>
+        /// Server: whether a unit, outlet or chute, loose or wrenched down, is already on <paramref name="cell"/>
+        /// (/tg/ <c>can_place</c>).
+        /// </summary>
+        internal static bool HasMachine(Vector2Int cell)
+        {
+            Vector3 centre = DisposalBuilding.World(cell) + (Vector3.up * 0.25f);
+            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f)))
+            {
+                DisposalConstruct other = found.GetComponentInParent<DisposalConstruct>();
+                if (other != null && DisposalPieces.IsMachine(other.Piece)
+                    && DisposalBuilding.CellOf(other.transform.position) == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -150,7 +170,8 @@ namespace SS3D.Systems.Furniture.Disposal
             _piece.Value = (byte)setup.piece;
             ServerFace((Direction)setup.facing);
             Show();
-            if (!setup.anchored)
+            // A stub is fixed where it lies, whatever an older save says.
+            if (!setup.anchored && Piece != DisposalPiece.Broken)
             {
                 return;
             }
@@ -199,6 +220,20 @@ namespace SS3D.Systems.Furniture.Disposal
             }
 
             return model;
+        }
+
+        /// <summary>How far <see cref="BuildModel"/>'s picture of <paramref name="piece"/> is lifted to stand on the floor.</summary>
+        public float RestHeightOf(DisposalPiece piece)
+        {
+            int index = (int)piece;
+            return _looks != null && index < _looks.Length ? (_looks[index].size.y * 0.5f) - _looks[index].centre.y : 0f;
+        }
+
+        /// <summary>How far above its root the middle of <see cref="BuildModel"/>'s picture of <paramref name="piece"/> is.</summary>
+        public float CentreHeightOf(DisposalPiece piece)
+        {
+            int index = (int)piece;
+            return _looks != null && index < _looks.Length ? _looks[index].centre.y : 0f;
         }
 
         /// <summary>The name, meshes and collider of the piece it is.</summary>
@@ -254,17 +289,24 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void ServerAnchorAt(Vector2Int cell)
         {
-            transform.SetPositionAndRotation(new Vector3(cell.x, RestHeight(), cell.y),
+            // A pipe or a stub goes where a laid pipe is, under the floor (/tg/ <c>undertile</c>); a machine stands on it.
+            // Their meshes are drawn that far down, so only a loose piece is lifted onto the floor.
+            bool underfloor = DisposalPieces.IsPipe(Piece) || Piece == DisposalPiece.Broken;
+            transform.SetPositionAndRotation(new Vector3(cell.x, underfloor ? 0f : RestHeight(), cell.y),
                 Quaternion.Euler(0f, TileHelper.GetRotationAngle(Facing), 0f));
             Body.ServerSetHold(ItemHolds.Bolted, true);
             _solid.Value = DisposalPieces.IsMachine(Piece);
         }
 
-        private void ServerWrench(InteractionEvent interactionEvent)
+        /// <summary>Server: wrenches it down where it lies, or back up.</summary>
+        internal void ServerWrench(InteractionEvent interactionEvent)
         {
             NetworkObject actor = DisposalActor.Of(interactionEvent);
             if (Anchored)
             {
+                // Back on top of the floor before anything lets it move.
+                Vector3 at = transform.position;
+                transform.position = new Vector3(at.x, RestHeight(), at.z);
                 Body.ServerSetHold(ItemHolds.Bolted, false);
                 _solid.Value = false;
                 ConstructionToolAudio.ServerPlayWrench(transform.position);
@@ -351,14 +393,18 @@ namespace SS3D.Systems.Furniture.Disposal
                 stub ? "Slice away" : "Weld in place");
         }
 
+        /// <summary>Everything that would stop the weld is said now, not after the welder has run its time.</summary>
         private bool MayWeld(InteractionEvent interactionEvent)
         {
-            if (Piece == DisposalPiece.Broken || Anchored)
+            string obstacle = Piece == DisposalPiece.Broken ? null
+                : !Anchored ? ActionMessageKeys.DisposalAttachFirst
+                : DisposalBuilding.Obstacle(Piece, DisposalBuilding.CellOf(transform.position));
+            if (obstacle == null)
             {
                 return true;
             }
 
-            DisposalBuilding.Warn(ActionMessageKeys.DisposalAttachFirst, DisposalActor.Of(interactionEvent));
+            DisposalBuilding.Warn(obstacle, DisposalActor.Of(interactionEvent), Piece);
             return false;
         }
 
@@ -388,8 +434,9 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Vector3 centre = DisposalBuilding.World(cell) + (Vector3.up * 0.25f);
-            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.5f, 0.45f)))
+            // A stub lies under the floor.
+            Vector3 centre = DisposalBuilding.World(cell) + (Vector3.down * 0.25f);
+            foreach (Collider found in Physics.OverlapBox(centre, new Vector3(0.45f, 0.75f, 0.45f)))
             {
                 DisposalConstruct stub = found.GetComponentInParent<DisposalConstruct>();
                 if (stub != null && stub != this && stub.Piece == DisposalPiece.Broken)

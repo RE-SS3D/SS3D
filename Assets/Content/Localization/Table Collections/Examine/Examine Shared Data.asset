@@ -4987,6 +4987,118 @@ MonoBehaviour:
     m_Key: action.disposal_not_welded
     m_Metadata:
       m_Items: []
+  - m_Id: 311282015107715072
+    m_Key: action.disposal_wrap_bolted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904320
+    m_Key: action.disposal_wrap_paper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904321
+    m_Key: examine.disposal.large_parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311282015262904322
+    m_Key: examine.disposal.large_parcel_about
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678790303744
+    m_Key: action.disposal_wrap_fastened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270208
+    m_Key: action.disposal_note_attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270209
+    m_Key: action.disposal_note_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270210
+    m_Key: action.disposal_tagger_hung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270211
+    m_Key: action.disposal_tagger_taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270212
+    m_Key: action.disposal_tagger_there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270213
+    m_Key: examine.disposal.tagger_mounted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311304678962270214
+    m_Key: examine.disposal.tagger_mount_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076181176320
+    m_Key: world.wrapping_shreds.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313076214730752
+    m_Key: world.wrapping_shreds.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098771697664
+    m_Key: items.tools.box_cutter.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311313098876555264
+    m_Key: items.tools.box_cutter.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219426799616
+    m_Key: items.tools.cardboard_tube.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333219556823040
+    m_Key: items.tools.cardboard_tube.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238080
+    m_Key: items.tools.rapid_pipe_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333229560238081
+    m_Key: items.tools.rapid_pipe_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500992
+    m_Key: action.disposal_stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500993
+    m_Key: action.disposal_struggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500994
+    m_Key: action.disposal_slid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500995
+    m_Key: action.disposal_no_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500996
+    m_Key: action.disposal_dispenser_set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311333287244500997
+    m_Key: examine.disposal.dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838058594304
+    m_Key: examine.disposal.aim_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311348838247337984
+    m_Key: examine.disposal.out_of_reach
+    m_Metadata:
+      m_Items: []
   - m_Id: 310969075591520256
     m_Key: examine.pipe.straining
     m_Metadata:

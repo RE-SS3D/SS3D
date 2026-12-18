@@ -53,6 +53,11 @@ ITEMS = {
     'BananaPeel': ('Items/Consumable/Food/General/Fruit/BananaOld', 'BananaPeelOld', [], []),
     'FireExtinguisher': ('Structures/WallMounts/FireExtinguisherCabinet', 'FireExtinguisher', [], []),
     'SurvivalBox': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', [], []),
+    # A parcel's tag label, kept with its box so it sits where the art put it, and the shreds a torn-open one leaves.
+    'ParcelTag': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBox', ['CardboardBoxBarCode'], []),
+    'WrappingShreds1': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn1', [], []),
+    'WrappingShreds2': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn2', [], []),
+    'WrappingShreds3': ('Items/Functional/Storage/Objects/CardboardBoxes', 'CardboardBoxTorn3', [], []),
     'Mop': ('Items/Functional/Tools/Custodial/Mop', 'Mop', [], ['MopFlaps']),
     'Bucket': ('Items/Functional/Storage/Substances/Bucket', 'Bucket', [], ['BucketHandle']),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
@@ -61,6 +66,9 @@ ITEMS = {
     'TrashBag': ('Items/Functional/Tools/Custodial/Trashbag', 'Trashbag', [], []),
     'HandLabeler': ('Items/Functional/Generic/HandLabeler', 'HandLabeler', [], []),
     'ToiletPaper': ('Items/Functional/Tools/Custodial/ToiletPaper', 'ToiletPaper', [], []),
+    # A tape roll's bare core: the cardboard tube a used-up package wrapper leaves.
+    'CardboardTube': ('Items/Functional/Tools/Generic/Tape', 'TapeLargeRoll', [], []),
+    'RapidPipingDeviceRPD': ('Items/Functional/Tools/Engineering/RapidPipingDeviceRPD', 'RapidPipingDeviceRPD', [], []),
 }
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the

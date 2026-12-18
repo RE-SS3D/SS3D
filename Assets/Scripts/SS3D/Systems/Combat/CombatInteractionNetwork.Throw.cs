@@ -113,7 +113,7 @@ namespace SS3D.Systems.Combat
 
         private void HandleThrowModePressed(InputAction.CallbackContext context)
         {
-            if (IsOwner)
+            if (IsOwner && !SS3D.Systems.Interactions.AimedToolKey.TryTurn(this))
             {
                 ToggleThrowMode();
             }

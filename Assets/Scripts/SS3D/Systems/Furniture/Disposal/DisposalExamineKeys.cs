@@ -26,13 +26,34 @@ namespace SS3D.Systems.Furniture.Disposal
         public const string WrapSortingPipe = "examine.disposal.wrap_sorting_pipe";
         public const string WrapSortingPipeFallback = "An underfloor disposal pipe which sorts wrapped and unwrapped objects.";
 
+        public const string LargeParcel = "examine.disposal.large_parcel";
+        public const string LargeParcelFallback = "large parcel";
+        public const string LargeParcelAbout = "examine.disposal.large_parcel_about";
+        public const string LargeParcelAboutFallback = "A large wrapped parcel.";
+
+        public const string TaggerMounted = "examine.disposal.tagger_mounted";
+        public const string TaggerMountedFallback = "A destination tagger is hanging on the side.";
+        public const string TaggerMountEmpty = "examine.disposal.tagger_mount_empty";
+        public const string TaggerMountEmptyFallback = "The destination tagger mount is empty.";
+
+        public const string DispenserSet = "examine.disposal.dispenser";
+        public const string DispenserSetFallback = "It is set to lay a {0}.";
+
+        public const string AimHint = "examine.disposal.aim_hint";
+        public const string AimHintFallback = "{0} · {1} turns it, Shift+{1} mirrors it";
+        public const string OutOfReach = "examine.disposal.out_of_reach";
+        public const string OutOfReachFallback = "Out of reach";
+
         /// <summary>Every line with its English text, for the string table seed.</summary>
         public static readonly (string Key, string Value)[] All =
         {
             (ThrowNear, ThrowNearFallback), (ThrowMiddle, ThrowMiddleFallback),
             (ThrowFar, ThrowFarFallback), (ThrowEmagged, ThrowEmaggedFallback), (Tag, TagFallback), (TaggerSet, TaggerSetFallback), (SortsThese, SortsTheseFallback),
             (SortsNothing, SortsNothingFallback), (SortsWrapped, SortsWrappedFallback), (SortingPipe, SortingPipeFallback),
-            (WrapSortingPipe, WrapSortingPipeFallback),
+            (WrapSortingPipe, WrapSortingPipeFallback), (LargeParcel, LargeParcelFallback),
+            (LargeParcelAbout, LargeParcelAboutFallback), (TaggerMounted, TaggerMountedFallback),
+            (TaggerMountEmpty, TaggerMountEmptyFallback), (DispenserSet, DispenserSetFallback),
+            (AimHint, AimHintFallback), (OutOfReach, OutOfReachFallback),
         };
     }
 }

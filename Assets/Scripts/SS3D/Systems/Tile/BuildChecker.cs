@@ -256,13 +256,24 @@ namespace SS3D.Systems.Tile
                 toBeDestroyedList.Add(tileObjects[(int)TileLayer.WallMountHigh]);
                 toBeDestroyedList.Add(tileObjects[(int)TileLayer.WallMountLow]);
             }
-            else if (tileObjects[(int)TileLayer.FurnitureBase].IsFullyEmpty())
+            else if (tileObjects[(int)TileLayer.FurnitureBase].IsFullyEmpty()
+                && !StandsOnTheFloor(tileObjects[(int)TileLayer.FurnitureTop]))
             {
                 toBeDestroyedList.Add(tileObjects[(int)TileLayer.FurnitureTop]);
             }
 
             return toBeDestroyedList;
         }
+
+        /// <summary>
+        /// Solid furniture on the upper layer (a supply crate) stands on the floor itself, not on whatever fills the
+        /// lower one, so an empty lower layer does not take it away.
+        /// </summary>
+        private static bool StandsOnTheFloor(ITileLocation upper) =>
+            upper is SingleTileLocation { PlacedObject: { } there }
+            && there != null
+            && there.tileObjectSO != null
+            && there.tileObjectSO.blocksWalkers;
 
         /// <summary>
         /// Returns the dependents a replace on <paramref name="replacedLayer"/> left invalid. A replace swaps the

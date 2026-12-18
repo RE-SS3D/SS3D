@@ -67,6 +67,9 @@ namespace SS3D.Systems.Interactions
         /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
         public bool IsAimingGun => _ownerIntent.IsAiming;
 
+        /// <summary>Owner only: a tool that isn't a gun is held aimed (<see cref="IAimedTool"/>).</summary>
+        public bool IsAimingTool => _ownerIntent.IsAimingTool;
+
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
 
@@ -894,14 +897,10 @@ namespace SS3D.Systems.Interactions
         [ServerRpc]
         private void CmdRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, Vector3 clientEye)
         {
-            if (!RpcInput.IsInStation(point))
+            if (!RpcInput.IsInStation(point)
+                || !InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
             {
                 TargetRejectInteraction(Owner);
-                return;
-            }
-
-            if (!InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
-            {
                 return;
             }
 

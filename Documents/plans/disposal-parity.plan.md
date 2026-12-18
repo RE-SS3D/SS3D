@@ -43,15 +43,12 @@ Audit of 2026-12-16, /tg/ code against ours, read and not played. Most noticeabl
 |---|---|---|
 | Two pipes crossing on one tile | /tg/ only refuses pipes sharing a direction; we keep one disposal object per tile, so imported crossings are lost. Kept as is (owner, 2026-12-17): two pipes in a tile can't yet be shown without art problems | Large |
 | Tagger, wrapper and trash bag in a normal round | Nothing spawns or stocks them; the DMM import maps none of them, nor the pipe dispenser. Kept as is (owner, 2026-12-17): map makers place the tools | Medium |
-| The handheld pipe tool (RPD disposal mode) | Builds and wrenches in one go, deletes loose pieces | Medium to large |
-| Riders stuck in a loop | /tg/ stops the load after 1000 steps and a rider struggles free, breaking the pipe, with its messages; we spill it | Medium |
-| Parcel extras | Paper notes, gift wrap, barcodes and the sales tagger, boxcutter opening, the roll's cardboard tube, and the torn paper unwrapping leaves (no art for it) | Medium |
-| A tagger mounted on a unit | Right-click on and off, with examine lines | Small to medium |
+| Parcel extras | Gift wrap (documented, not built: owner, 2026-12-17); the sales tagger and its export barcodes, which wait on cargo selling exports and on personal accounts | Medium |
 | Up and down turns (`multiz.dm`) | No levels to join | Large |
-| Wrapping closets, crates and canisters; the emag item | Left for later (owner). `IDisposalDelivery` and `IEmaggable` are ready | |
+| The emag item | Left for later (owner). `IEmaggable` is ready | |
 
 Waiting on a system we don't have: conveyors, mail, body bags, push broom, T-ray scanner, skateboard, animals in units, dish drive, MOD disposal selector, borg tagger.
 
 ## 3. Art
 
-Junctions, sorting junctions and rotators carry the markings /tg/ draws on them, and a loose straight pipe has its own collared mesh (`Tools/export_disposal_pipes.py` exports all of them). /tg/ has toggle-junction sprites but no code that uses them, so the toggle arrow and the other markings in the source file are unused. The delivery chute wears the chemical dispenser's model and the pipe dispenser the table drink dispenser's. Parcels are a cardboard box, the wrapper a toilet paper roll and the tagger the hand labeler. The unit's model stays (owner, 2026-12-16). No code-made models (owner).
+Junctions, sorting junctions and rotators carry the markings /tg/ draws on them, and a loose straight pipe has its own collared mesh (`Tools/export_disposal_pipes.py` exports all of them). /tg/ has toggle-junction sprites but no code that uses them, so the toggle arrow and the other markings in the source file are unused. The delivery chute wears the outlet's body and doors and the pipe dispenser the table drink dispenser's. The rapid pipe dispenser is the art's RPD, and the cardboard tube a tape roll's bare core. Parcels are a cardboard box, the wrapper a toilet paper roll and the tagger the hand labeler. A tagged parcel wears the art's barcode (/tg/'s destination overlay; its barcode is a sales one) and unwrapping leaves the art's torn cardboard. The box cutter is a copy of the kitchen knife until it has a model (owner, 2026-12-17). The unit's model stays (owner, 2026-12-16). No code-made models (owner).

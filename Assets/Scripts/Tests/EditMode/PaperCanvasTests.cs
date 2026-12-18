@@ -295,7 +295,7 @@ namespace SS3D.Tests.EditMode
             GameObject crate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Furniture/Storage/Crates/SupplyCrate.prefab");
             PaperMounts mounts = crate.GetComponent<PaperMounts>();
             Assert.IsNotNull(mounts, "the slip can be torn off from outside");
-            Assert.AreEqual(1, mounts.Mounts.Count);
+            Assert.AreEqual(2, mounts.Mounts.Count, "the slip, and the note taken by the wrapped crate");
             Assert.AreEqual(mounts.Mounts[0], new SerializedObject(crate.GetComponent<SS3D.Systems.Cargo.SupplyCrate>()).FindProperty("_slipMount").objectReferenceValue);
         }
 
