@@ -50,6 +50,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal void Build(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-editor");
+            _refreshers.Add(() => SetShown(plate, !_setup.ActionsMode));
             BuildObjectsHeader(plate);
             int itemFirst = plate.childCount;
             BuildHeader(plate);
@@ -103,21 +104,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             VisualElement head = El(plate, "ih-title-row");
             Txt(head, "OBJECTS", "ih-name");
-            Spacer(head);
-            ModeSwitch(_ui, _setup, head);
             _refreshers.Add(() => SetShown(head, _setup.ObjectsMode));
         }
 
-        /// <summary>TESTS, HOLDS and OBJECTS: the viewer's modes, from either panel.</summary>
+        /// <summary>The viewer's modes in the order the switch shows them.</summary>
+        private static readonly ViewerMode[] SwitchModes = { ViewerMode.Animation, ViewerMode.ItemHolds, ViewerMode.Actions, ViewerMode.Objects };
+
+        /// <summary>TESTS, ITEMS, ACTIONS and OBJECTS: the viewer's modes, from any panel.</summary>
         internal static void ModeSwitch(ViewerHoldWidgets ui, ViewerHoldSetup setup, VisualElement parent)
         {
-            ui.Segmented(parent, new[] { "TESTS", "HOLDS", "OBJECTS" }, () => (int)setup.Mode, index =>
+            ui.Segmented(parent, new[] { "TESTS", "ITEMS", "ACTIONS", "OBJECTS" }, () => Array.IndexOf(SwitchModes, setup.Mode), index =>
             {
-                if (index != (int)setup.Mode)
+                if (SwitchModes[index] != setup.Mode)
                 {
-                    setup.SetMode((ViewerMode)index);
+                    setup.SetMode(SwitchModes[index]);
                 }
-            }, new[] { null, null, "ih-hue-objects" });
+            }, new[] { null, null, "ih-hue-actions", "ih-hue-objects" }, "ih-seg--modes");
         }
 
         private void BuildHeader(VisualElement plate)
@@ -210,6 +212,29 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 text.EnableInClassList("is-warn", label != null && _setup.Clipboard.PasteBlock != null);
                 text.EnableInClassList("is-held", label != null && _setup.Clipboard.PasteBlock == null);
             });
+            BuildCopyAll(plate);
+        }
+
+        private void BuildCopyAll(VisualElement plate)
+        {
+            VisualElement clip = El(plate, "ih-clip");
+            _refreshers.Add(() => SetShown(clip, _setup.Tab != ViewerHoldTab.Objects));
+            Label copy = Btn(clip, "COPY ALL", () => _setup.Clipboard.CopyAll(), "ih-btn--small", "ih-hue-copy");
+            Label paste = Btn(clip, "PASTE ALL", () => _setup.Clipboard.PasteAll(), "ih-btn--small", "ih-hue-paste");
+            Label text = Txt(clip, string.Empty, "ih-clip__text");
+            _refreshers.Add(() =>
+            {
+                string item = _setup.Clipboard.AllItem;
+                copy.EnableInClassList("is-off", !_setup.Target.HasItem);
+                paste.EnableInClassList("is-off", item == null || !_setup.Target.HasItem);
+                string wanted = item == null ? "EVERY HOLD OF THE ITEM" : $"ALL OF {item.ToUpperInvariant()}";
+                if (text.text != wanted)
+                {
+                    text.text = wanted;
+                }
+
+                text.EnableInClassList("is-held", item != null);
+            });
         }
 
         private void Tab(VisualElement tabs, string label, ViewerHoldTab tab, Func<bool> dirty, string hue)
@@ -277,6 +302,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 }
             });
 
+            // The item's own actions, from its carry hold.
+            VisualElement acts = El(carryOnly, "ih-actions");
+            Label drink = Btn(acts, "DRINK", () => _setup.Actions.OpenItemAction(ViewerBasicActionKind.Drink, _setup.Edit.Prefab),
+                "ih-btn--wide", "ih-hue-actions");
+            Label open = Btn(acts, "OPEN", () => _setup.Actions.OpenItemAction(ViewerBasicActionKind.Open, _setup.Edit.Prefab),
+                "ih-btn--wide", "ih-hue-actions");
+            _refreshers.Add(() =>
+            {
+                GameObject prefab = _setup.Edit?.Prefab;
+                bool drinks = ViewerItemClips.Can(ViewerBasicActionKind.Drink, prefab);
+                bool opens = ViewerItemClips.Can(ViewerBasicActionKind.Open, prefab);
+                SetShown(acts, drinks || opens);
+                SetShown(drink, drinks);
+                SetShown(open, opens);
+            });
+
             // What the gizmo moves in the carry hold: the item with its hand (the arm follows), or the item in the hand.
             VisualElement moveHead = El(carryOnly, "ih-row-head");
             Txt(moveHead, "EDIT", "ih-cap");
@@ -289,6 +330,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 if (_setup.Target.MovesHand)
                 {
                     text = $"MOVES THE ITEM AND ITS HAND TOGETHER: THE ARM FOLLOWS · THIS ITEM'S OWN ARM, OVER THE {HoldName(_setup.Style)} PRESET";
+                }
+                else if (_setup.Target.MovesHandOnItem)
+                {
+                    text = "MOVES AND TURNS THE HAND, THE ITEM STAYS PUT · THIS ITEM'S OWN ARM AND GRIP";
                 }
                 else
                 {
@@ -325,7 +370,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         ViewerCombatTarget.OtherHand => "COMBAT GRIP · OTHER HAND",
                         _ => _setup.Target.OneHandedHold ? "ONE-HANDED GRIP · TRIGGER HAND" : _setup.Target.IsGun ? "TWO-HANDED GRIP · TRIGGER HAND" : "COMBAT GRIP · TRIGGER HAND",
                     },
-                    _ => _setup.Target.MovesHand ? $"ITEM + HAND · {hand}" : $"GRIP · {hand}",
+                    _ => _setup.Target.MovesHand ? $"ITEM + HAND · {hand}" : _setup.Target.MovesHandOnItem ? $"HAND · {hand}" : $"GRIP · {hand}",
                 };
                 if (gripTitle.text != text)
                 {
@@ -379,7 +424,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                         };
                         button = string.Empty;
                         break;
-                    case ViewerHoldContext.Carry when _setup.Target.MovesHand:
+                    case ViewerHoldContext.Carry when _setup.Target.MovesHand || _setup.Target.MovesHandOnItem:
                         text = "THE LEFT ARM TAKES THE RIGHT ARM'S POSE, MIRRORED";
                         button = string.Empty;
                         break;
@@ -409,6 +454,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 bool world = _setup.Grips.NumbersWorld;
                 string text = world ? $"POSITION  MM  ·  WORLD  ·  {_setup.Grips.WorldWhat}"
                     : _setup.Target.MovesHand ? "POSITION  MM  ·  LOCAL  ·  ITEM ON THE BODY"
+                    : _setup.Target.MovesHandOnItem ? "POSITION  MM  ·  LOCAL  ·  HAND ON THE ITEM"
                     : _setup.Target.MovesWeaponHand ? "POSITION  MM  ·  LOCAL  ·  WEAPON ON THE BODY"
                     : _setup.Target.Context != ViewerHoldContext.Combat ? "POSITION  MM  ·  LOCAL  ·  ON THE ITEM"
                     : _setup.Target.EditsWeapon ? $"POSITION  MM  ·  LOCAL  ·  IN THE {AnchorName(_setup.Target.CombatAnchor)} FRAME"
@@ -459,7 +505,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private static readonly string[] CombatTargets = { "WEAPON", "TRIGGER HAND", "OTHER HAND" };
 
-        private static readonly string[] CarryTargets = { "ITEM + HAND", "GRIP ON ITEM" };
+        private static readonly string[] CarryTargets = { "ITEM + HAND", "GRIP ON ITEM", "HAND" };
 
         /// <summary>
         /// A combat hold's two questions: what the weapon hangs from (the trigger hand, or placed on the chest or the body, with

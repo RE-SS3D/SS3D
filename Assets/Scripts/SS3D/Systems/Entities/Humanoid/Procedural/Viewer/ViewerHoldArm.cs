@@ -154,15 +154,36 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             position = hand.Socket.position;
             rotation = hand.Socket.rotation;
-            if (!_setup.Target.MovesHand || !CanMoveHand(hand) || !TryCarryArm(hand, out ViewerArmChain arm))
+            if (!(_setup.Target.MovesHand || _setup.Target.MovesHandOnItem) || !CanMoveHand(hand) || !TryCarryArm(hand, out ViewerArmChain arm))
             {
                 return;
             }
 
+            SocketOn(hand, arm, out position, out rotation);
+        }
+
+        /// <summary>Where the hand's grip socket rides on <paramref name="arm"/>'s hand.</summary>
+        private static void SocketOn(ViewerHoldHand hand, in ViewerArmChain arm, out Vector3 position, out Quaternion rotation)
+        {
             Transform wrist = hand.Bones[ArmBoneNames[2]];
             Quaternion toWrist = Quaternion.Inverse(wrist.rotation);
             ViewerHoldMath.Carry(arm.Wrist, arm.HandWorld, toWrist * (hand.Socket.position - wrist.position), toWrist * hand.Socket.rotation,
                 out position, out rotation);
+        }
+
+        /// <summary>The wrist as the stored carry hold lays it; false when the arm cannot be moved.</summary>
+        internal bool TryGetCarryWrist(ViewerHoldHand hand, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (hand.Socket == null || !CanMoveHand(hand) || !TryCarryArm(hand, out ViewerArmChain arm))
+            {
+                return false;
+            }
+
+            position = arm.Wrist;
+            rotation = arm.HandWorld;
+            return true;
         }
 
         private static bool TryArm(ViewerHoldHand hand, out ViewerArmChain arm)
@@ -213,6 +234,70 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             _setup.WakeBody();
+        }
+
+        /// <summary>
+        /// Moves the hand by <paramref name="move"/> and turns it by <paramref name="turn"/> about the wrist (world terms) while
+        /// the item stays where it is: the item's own carry pose takes the arm's new rotations, and the grip is written again for
+        /// where the item now is in the hand (where the arm got to, if it could not reach all the way).
+        /// </summary>
+        internal void MoveHandOnItem(Vector3 move, Quaternion turn)
+        {
+            ViewerHoldHand hand = _setup.EditedHand;
+            if (hand.Socket == null || !CanMoveHand(hand) || !TryCarryArm(hand, out ViewerArmChain arm)
+                || !TryGetItem(hand, out Vector3 itemPosition, out Quaternion itemRotation)
+                || !Reach(ref arm, arm.Wrist, move, turn))
+            {
+                return;
+            }
+
+            for (int i = 0; i < ArmBoneNames.Length; i++)
+            {
+                Quaternion local = arm.Local(i);
+                _setup.Edit.SetHandBone(HeldItemSituation.Carry, false, ArmBoneNames[i], hand.Left ? HoldGuide.MirrorRotation(local) : local);
+            }
+
+            SocketOn(hand, arm, out Vector3 socketPosition, out Quaternion socketRotation);
+            Quaternion toSocket = Quaternion.Inverse(socketRotation);
+            Vector3 scale = hand.Socket.lossyScale;
+            Vector3 local2 = toSocket * (itemPosition - socketPosition);
+            _setup.Edit.SetGrip(_setup.Target.EditLeft, ItemGrip.FromItemInSocket(_setup.Edit.Scale,
+                new Vector3(local2.x / scale.x, local2.y / scale.y, local2.z / scale.z), toSocket * itemRotation));
+            _setup.WakeBody();
+        }
+
+        /// <summary>A typed grip on the hand target: the hand goes where that grip puts it on the item, which stays.</summary>
+        internal void SetHandOnItem(ItemGrip grip)
+        {
+            ViewerHoldHand hand = _setup.EditedHand;
+            if (!TryGetItem(hand, out Vector3 itemPosition, out Quaternion itemRotation)
+                || !TryGetCarryWrist(hand, out Vector3 wrist, out _))
+            {
+                return;
+            }
+
+            SocketWorld(hand, out Vector3 now, out Quaternion nowRotation);
+            grip.ItemInSocket(_setup.Edit.Scale, out Vector3 local, out Quaternion localRotation);
+            Quaternion wantedRotation = itemRotation * Quaternion.Inverse(localRotation);
+            Vector3 wanted = itemPosition - (wantedRotation * Vector3.Scale(hand.Socket.lossyScale, local));
+            Quaternion turn = wantedRotation * Quaternion.Inverse(nowRotation);
+            MoveHandOnItem(wanted - (turn * (now - wrist)) - wrist, turn);
+        }
+
+        /// <summary>Where the stored carry hold puts the edited hand's item.</summary>
+        private bool TryGetItem(ViewerHoldHand hand, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (hand.Socket == null || _setup.Edit == null)
+            {
+                return false;
+            }
+
+            SocketWorld(hand, out Vector3 socketPosition, out Quaternion socketRotation);
+            _setup.Edit.GripOf(_setup.Target.EditLeft).ItemInSocket(_setup.Edit.Scale, out Vector3 local, out Quaternion localRotation);
+            ViewerHoldMath.Carry(socketPosition, socketRotation, Vector3.Scale(hand.Socket.lossyScale, local), localRotation, out position, out rotation);
+            return true;
         }
 
         /// <summary>

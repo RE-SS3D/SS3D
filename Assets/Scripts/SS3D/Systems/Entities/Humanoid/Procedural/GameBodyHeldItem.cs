@@ -370,13 +370,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         {
             Vector3 gripPosition = grip.Position;
             Quaternion gripRotation = grip.RotationQuaternion;
+            bool isItem = _gripItem.TryGetComponent(out Item held);
             if (_gripLeft)
             {
-                gripPosition = HoldGuide.MirrorPosition(gripPosition);
-                gripRotation = HoldGuide.MirrorRotation(gripRotation);
+                ContainerItemDisplay.MirrorGrip(isItem && held.MirrorGripAcrossZ, ref gripPosition, ref gripRotation);
             }
 
-            bool pivoted = _gripItem.TryGetComponent(out Item held) && ContainerItemDisplay.TryGetPivot(held, out Transform pivot) && pivot.parent != null;
+            bool pivoted = isItem && ContainerItemDisplay.TryGetPivot(held, out Transform pivot) && pivot.parent != null;
             Transform display = pivoted ? item.parent.parent : item.parent;
             Quaternion turned = Quaternion.Inverse(gripRotation);
             target = display.TransformPoint(turned * -Vector3.Scale(gripPosition, item.localScale));

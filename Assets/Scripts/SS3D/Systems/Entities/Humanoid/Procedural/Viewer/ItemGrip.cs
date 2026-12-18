@@ -1,4 +1,4 @@
-using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
@@ -27,8 +27,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The grip's axes in the item root's frame (the hand's: knuckles out -X on the right hand, thumb +Z).</summary>
         public Quaternion Rotation { get; }
 
-        /// <summary>The same grip across the item's X: what the left hand takes when the item has no grip of its own for it.</summary>
-        public ItemGrip Mirrored() => new(HoldGuide.MirrorPosition(Position), HoldGuide.MirrorRotation(Rotation));
+        /// <summary>
+        /// The grip's mirror image, what the left hand takes when the item has no grip of its own for it
+        /// (<see cref="ContainerItemDisplay.MirrorGrip"/>).
+        /// </summary>
+        public ItemGrip Mirrored(bool acrossZ = false)
+        {
+            Vector3 position = Position;
+            Quaternion rotation = Rotation;
+            ContainerItemDisplay.MirrorGrip(acrossZ, ref position, ref rotation);
+            return new ItemGrip(position, rotation);
+        }
 
         /// <summary>Whether two grips are the same to within a tenth of a micrometre and a hundredth of a degree.</summary>
         public bool Same(ItemGrip other) =>

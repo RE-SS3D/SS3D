@@ -179,6 +179,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             return Quaternion.Inverse(parentCorrection) * Reflect(partnerLocal) * _mirrorCorrection[i];
         }
 
+        /// <summary>A centre bone's turn in the root's frame, reflected to the other side.</summary>
+        public Quaternion MirrorRootRotation(Transform bone, Quaternion rootRotation) => Reflect(rootRotation) * _mirrorCorrection[_boneIndex[bone.name]];
+
         /// <summary>
         /// A pose in the frame of <paramref name="bone"/>'s partner across the body (an item in the right hand) as the
         /// mirrored pose in <paramref name="bone"/>'s own frame (the item in the left hand).
@@ -733,6 +736,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         /// <summary>The bone named <paramref name="boneName"/>, or null.</summary>
         public Transform FindBone(string boneName) => Bone(boneName);
+
+        /// <summary><paramref name="bone"/>'s local rotation at rest, or its current one when it is not the rig's.</summary>
+        public Quaternion RestLocalRotation(Transform bone)
+        {
+            int index = System.Array.IndexOf(_bones, bone);
+            return index >= 0 ? _restLocalRotations[index] : bone.localRotation;
+        }
 
         /// <summary>
         /// The bones an upper-body action takes over, as the Animator's upper-body mask: the spine, chest, both shoulders,

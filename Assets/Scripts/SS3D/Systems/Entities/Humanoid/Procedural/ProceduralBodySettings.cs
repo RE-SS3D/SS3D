@@ -335,6 +335,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float ThrowTwistSmoothing = 14f;
         [Tooltip("Furthest an interaction's hand is carried toward its target at contact, metres. Beyond it the reach plays as captured.")]
         public float MaxReach = 0.3f;
+        [Tooltip("A shove's hand stops this far short of the point it pushes, toward its shoulder, metres: the palm on the surface, "
+            + "not the grip inside it.")]
+        public float ShoveStandoff = 0.07f;
         [Tooltip("Seconds after contact over which the reach's correction eases off.")]
         public float ReachRecoverySeconds = 0.35f;
         [Tooltip("Share of the reach's correction the torso takes by leaning from the spine; the arm takes the rest, and the torso "

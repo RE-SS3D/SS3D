@@ -17,6 +17,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldSetup _setup;
 
         private ViewerHoldClip _clip;
+        private ViewerHoldState? _all;
+        private string _allItem;
 
         internal ViewerHoldClipboard(ViewerHoldSetup setup)
         {
@@ -26,15 +28,54 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>What is on the clipboard ("CROWBAR · CARRY GRIP"), or null when nothing was copied.</summary>
         internal string ClipLabel => _clip?.Label;
 
-        /// <summary>The open tab has something to copy.</summary>
-        internal bool CanCopy
+        /// <summary>The item COPY ALL took, or null.</summary>
+        internal string AllItem => _allItem;
+
+        /// <summary>Ctrl+Shift+C: copies every hold of the item in the view: grips, hold style and hand poses, for every mode.</summary>
+        internal void CopyAll()
         {
-            get
+            ViewerHoldEdit edit = _setup.Edit;
+            if (!_setup.Target.HasItem || edit == null)
             {
-                ViewerHoldTarget target = _setup.Target;
-                return target.HasItem && target.Tab != ViewerHoldTab.Objects && (target.Tab == ViewerHoldTab.Grip || (target.PoseShared ? target.PoseEditable : _setup.Poses.HasOwnPose));
+                _setup.Say("No item to copy.", ViewerStatusKind.Info);
+                return;
             }
+
+            _all = edit.Capture();
+            _allItem = edit.Name;
+            _setup.Say($"Copied all of {_allItem}.", ViewerStatusKind.Info);
         }
+
+        /// <summary>Ctrl+Shift+V: the item in the view gets every hold of the copied one, as an undo step.</summary>
+        internal void PasteAll()
+        {
+            ViewerHoldEdit edit = _setup.Edit;
+            if (_all is not { } all || edit == null || !_setup.Target.HasItem || _setup.Tab == ViewerHoldTab.Objects)
+            {
+                _setup.Say("Not pasted: copy an item with COPY ALL, then open the item to paste it on.", ViewerStatusKind.Info);
+                return;
+            }
+
+            _setup.Record("paste all", () =>
+            {
+                edit.PasteAll(all);
+                if (edit.CombatPose != null)
+                {
+                    _setup.TouchCombat(edit.CombatPose);
+                }
+
+                _setup.RefreshStyle();
+                _setup.WakeBody();
+            });
+            _setup.Say($"Pasted all of {_allItem} on {edit.Name}. SAVE keeps it.", ViewerStatusKind.Ok);
+        }
+
+        /// <summary>There is something to copy: with an item in hand, the arm as shown at least, for an action.</summary>
+        internal bool CanCopy => _setup.Target.HasItem && _setup.Target.Tab != ViewerHoldTab.Objects;
+
+        // The open tab has a part of its own to copy.
+        private bool CopiesTab => _setup.Target.Tab == ViewerHoldTab.Grip
+            || (_setup.Target.PoseShared ? _setup.Target.PoseEditable : _setup.Poses.HasOwnPose);
 
         /// <summary>The clipboard can be pasted on what the open tab edits now.</summary>
         internal bool CanPaste => _clip != null && PasteBlock == null;
@@ -144,13 +185,22 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return false;
         }
 
-        /// <summary>Ctrl+C: copies what the open tab edits.</summary>
+        /// <summary>
+        /// Ctrl+C: copies what the open tab edits, and the arm as it is shown for an action's PASTE and PASTE HAND.
+        /// </summary>
         internal void Copy()
         {
             ViewerHoldTarget target = _setup.Target;
             if (!CanCopy)
             {
-                _setup.Say(target.HasItem ? "This hold has no hand pose to copy." : "No item to copy.", ViewerStatusKind.Info);
+                _setup.Say("No item to copy.", ViewerStatusKind.Info);
+                return;
+            }
+
+            _setup.Actions.Editor.Tools.CopyShownArm(_setup.EditLeft);
+            if (!CopiesTab)
+            {
+                _setup.Say("Copied the arm for an action's PASTE. This hold has no hand pose of its own to copy here.", ViewerStatusKind.Info);
                 return;
             }
 
@@ -170,7 +220,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 _clip = ViewerHoldClip.OfGrip(edit.Capture(), target.Context, edit.Name);
             }
 
-            _setup.Say($"Copied {_clip.Label}.", ViewerStatusKind.Info);
+            _setup.Say($"Copied {_clip.Label}, and the arm for an action's PASTE.", ViewerStatusKind.Info);
         }
 
         /// <summary>Ctrl+V: puts the clipboard on the item (or hold style) in the view, as an undo step.</summary>

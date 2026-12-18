@@ -51,6 +51,13 @@ namespace SS3D.Tests.EditMode
                             // The right grip mirrored across the item's X.
                             point.x = -point.x;
                             axes = new Quaternion(axes.x, -axes.y, -axes.z, axes.w);
+                            if (item.MirrorGripAcrossZ)
+                            {
+                                // Across Z instead: the same, turned half round the item's up.
+                                Quaternion half = Quaternion.AngleAxis(180f, Vector3.up);
+                                point = half * point;
+                                axes = half * axes;
+                            }
                         }
 
                         ContainerItemDisplay.PlaceAtDisplay(item, socket, leftHand);

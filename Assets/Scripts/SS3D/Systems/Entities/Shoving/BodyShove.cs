@@ -21,7 +21,7 @@ namespace SS3D.Systems.Entities.Shoving
         private const float RadiusShare = 0.9f;
 
         /// <summary>A body is pushed with a light jolt (<see cref="HumanoidBodyStateMachine.ApplyFlinch"/>, 0–3); 3 would stagger it.</summary>
-        private const byte PushFlinch = 1;
+        public const byte PushFlinch = 1;
 
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static int BlockMask = -1;

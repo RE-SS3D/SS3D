@@ -55,7 +55,7 @@ namespace SS3D.Tests.EditMode
 
         [TestCase("Pickup", 0.1f, false, InteractionAnimation.FloorPickup)]
         [TestCase("Pickup", 0.85f, false, InteractionAnimation.Reach)]
-        [TestCase("Shove", 1.1f, false, InteractionAnimation.Reach)]
+        [TestCase("Shove", 1.1f, false, InteractionAnimation.Shove)]
         [TestCase("Shove", 0.05f, false, InteractionAnimation.FloorPickup)]
         [TestCase("Drop", 0.02f, false, InteractionAnimation.FloorPutDown)]
         [TestCase("Drop", 0.9f, false, InteractionAnimation.Reach)]
@@ -176,6 +176,20 @@ namespace SS3D.Tests.EditMode
             {
                 Object.DestroyImmediate(body);
             }
+        }
+
+        [Test]
+        public void Shove_PlaysTheReachsTakeAndTiming_UnderItsOwnClipName()
+        {
+            Assert.IsTrue(InteractionAnimation.TryGetClip(InteractionAnimation.Shove, out InteractionAnimation.Clip shove));
+            Assert.AreEqual(InteractionAnimation.All[InteractionAnimation.Reach].StateName, shove.StateName, "The shove left the reach's take.");
+            Assert.AreEqual(InteractionAnimation.ContactSeconds(InteractionAnimation.Reach), InteractionAnimation.ContactSeconds(InteractionAnimation.Shove),
+                "The server would time a shove differently from a reach.");
+            Assert.IsTrue(InteractionAnimation.UsesReachIk(InteractionAnimation.Shove));
+            Assert.Less(InteractionAnimation.All.Length, InteractionAnimation.Shove + 1, "The shove got an Animator state of its own.");
+            Assert.AreEqual(InteractionAnimation.ShoveActionName, InteractionAnimation.ActionName(InteractionAnimation.Shove));
+            Assert.AreEqual(shove.StateName, InteractionAnimation.ActionName(InteractionAnimation.Reach), "A pickup's clip is not its take's name.");
+            Assert.AreNotEqual(InteractionAnimation.ActionName(InteractionAnimation.Reach), InteractionAnimation.ActionName(InteractionAnimation.Shove));
         }
 
         private static float HeightAt(Animator animator, Transform bone, string state, float normalizedTime)

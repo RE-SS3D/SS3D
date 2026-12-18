@@ -31,6 +31,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private readonly ViewerHoldWidgets _ui = new();
         private readonly List<Action> _refreshers;
         private readonly ViewerHoldEditorPanel _editor;
+        private readonly ViewerActionPanels _actionPanels;
         private readonly List<Action> _dynamic = new();
         private readonly List<RowView> _rows = new();
 
@@ -51,7 +52,21 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             _setup = setup;
             _viewer = viewer;
             _refreshers = _ui.Refreshers;
+            // A number's scrub is one undo step of what the mode edits (the Actions mode's clip numbers name their own edit).
+            ViewerScrubEdit holds = ViewerScrubEdit.Steps(() => setup.History.Hold(), () => setup.History.Release(), () =>
+            {
+                bool held = setup.History.TryCancelHold(out ViewerHoldSnapshot before);
+                if (before != null)
+                {
+                    setup.Restore(before);
+                }
+
+                return held;
+            });
+            ViewerScrubEdit seats = ViewerScrubEdit.Steps(() => setup.Seats.HoldSteps(), () => setup.Seats.ReleaseSteps());
+            _ui.ScrubEdits = () => setup.Tab == ViewerHoldTab.Objects ? seats : setup.Mode == ViewerMode.ItemHolds ? holds : null;
             _editor = new ViewerHoldEditorPanel(setup, _ui);
+            _actionPanels = new ViewerActionPanels(setup, _ui);
         }
 
         /// <summary>The panel is showing (H hides it).</summary>
@@ -187,14 +202,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             // One part of the panel that throws must not stop the rest following the state (nor the gizmo after the panel).
-            foreach (Action refresh in _refreshers)
+            // By index: a refresher that builds rows (the seats, once found) adds their refreshers to the list as it runs.
+            for (int i = 0; i < _refreshers.Count; i++)
             {
-                Refresh(refresh);
+                Refresh(_refreshers[i]);
             }
 
-            foreach (Action refresh in _dynamic)
+            for (int i = 0; i < _dynamic.Count; i++)
             {
-                Refresh(refresh);
+                Refresh(_dynamic[i]);
             }
 
             if (_scrollPending)
@@ -203,12 +219,48 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 ScrollToSelected();
             }
 
-            if (UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame
-                && IsTyping && !InputInterface.IsPointerOverInterface())
+            LetGoOfInput();
+        }
+
+        /// <summary>
+        /// Nothing left behind may keep the keys or the clicks: a text box loses the keyboard to a press anywhere else (a button
+        /// does not take it) or when it is hidden, and a pointer capture whose release never came is dropped.
+        /// </summary>
+        private void LetGoOfInput()
+        {
+            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null || _root.panel == null)
             {
-                // A click in the view takes the keyboard back from the search.
-                _root.panel.focusController.focusedElement?.Blur();
+                return;
             }
+
+            if (_root.panel.focusController?.focusedElement is VisualElement focused && IsTextInput(focused)
+                && (!IsDisplayed(focused) || (mouse.leftButton.wasPressedThisFrame
+                    && !IsTextInput(_root.panel.Pick(InputInterface.ScreenToPanel(_root.panel, mouse.position.ReadValue()))))))
+            {
+                focused.Blur();
+            }
+
+            // Not on the frame of the release: the panel may not have heard it yet.
+            if (!mouse.leftButton.isPressed && !mouse.leftButton.wasReleasedThisFrame
+                && _root.panel.GetCapturingElement(PointerId.mousePointerId) is { } holder)
+            {
+                UnityEngine.Debug.LogWarning($"[ViewerHoldView] A press was never released: {holder} let go of the pointer.");
+                _root.panel.ReleasePointer(PointerId.mousePointerId);
+            }
+        }
+
+        private static bool IsDisplayed(VisualElement element)
+        {
+            for (VisualElement current = element; current != null; current = current.parent)
+            {
+                if (current.resolvedStyle.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void Refresh(Action refresh)
@@ -250,12 +302,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 UnityEngine.Debug.LogError($"[ViewerHoldView] {StylePath} is missing: the panel draws unstyled.");
             }
 #endif
-            BuildBar(_root);
-            BuildScene(_root);
-            BuildBrowser(_root);
-            _editor.Build(_root);
-            BuildHint(_root);
+            // A fixed grid, so no plate can run over another: the tools on top; the browser, the view and the inspector across
+            // the middle; the situation bar, the timeline and the hint docked at the bottom. Only the plates take the pointer.
+            VisualElement top = Region(_root, "ih-top");
+            VisualElement middle = Region(_root, "ih-middle");
+            VisualElement dock = Region(_root, "ih-dock");
+            BuildModes(top);
+            Spacer(top);
+            BuildBar(top);
+            _actionPanels.BuildBar(top);
+            Spacer(top);
+            BuildBrowser(middle);
+            _actionPanels.BuildBrowser(middle);
+            Region(middle, "ih-view");
+            _editor.Build(middle);
+            _actionPanels.BuildInspector(middle);
+            BuildScene(dock);
+            _actionPanels.BuildTimeline(dock);
+            BuildHint(dock);
             InputInterface.RegisterDocument(_document);
+        }
+
+        /// <summary>A part of the grid: lays out the plates in it and lets the pointer through to the view everywhere else.</summary>
+        private static VisualElement Region(VisualElement parent, string name)
+        {
+            VisualElement region = El(parent, name);
+            region.pickingMode = PickingMode.Ignore;
+            return region;
         }
 
         private static PanelSettings MakePanelSettings()
@@ -312,6 +385,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildBar(VisualElement root)
         {
             VisualElement bar = El(root, "ih-plate", "ih-bar");
+            // The tools edit a hold or a seat: the Actions mode has its own on the timeline.
+            _refreshers.Add(() => SetShown(bar, !_setup.ActionsMode));
             VisualElement hands = Group(bar, "HANDS", column =>
             {
                 string[] labels = { HandChoices[0].Label, HandChoices[1].Label, HandChoices[2].Label };
@@ -377,8 +452,19 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             });
         }
 
+        /// <summary>The viewer's modes, always in the same place whichever mode shows.</summary>
+        private void BuildModes(VisualElement top)
+        {
+            VisualElement plate = El(top, "ih-plate", "ih-modes");
+            Group(plate, "MODE", column =>
+            {
+                ViewerHoldEditorPanel.ModeSwitch(_ui, _setup, column);
+                return column;
+            });
+        }
+
         /// <summary>A caption over a control: its own small column, returned.</summary>
-        private static VisualElement Group(VisualElement bar, string caption, Func<VisualElement, VisualElement> build)
+        internal static VisualElement Group(VisualElement bar, string caption, Func<VisualElement, VisualElement> build)
         {
             VisualElement column = El(bar, "ih-group-col");
             Txt(column, caption, "ih-cap");
@@ -398,7 +484,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildScene(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-scene");
-            _refreshers.Add(() => SetShown(plate, !_setup.ObjectsMode));
+            _refreshers.Add(() => SetShown(plate, _setup.Mode == ViewerMode.ItemHolds));
             VisualElement row = El(plate, "ih-scene__row");
             Group(row, "INTENT", column => _ui.Segmented(column, new[] { "HELP", "HARM" }, () => (int)_setup.Stage.Intent,
                 index => _setup.Stage.Intent = (ViewerHoldIntent)index, new[] { "ih-seg__item--help", "ih-seg__item--harm" }));
@@ -450,11 +536,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
         private void BuildHint(VisualElement root)
         {
+            // Not in the Actions mode: its keys are listed under its actions, and the timeline takes the bottom.
             VisualElement hint = El(root, "ih-plate", "ih-hint");
             Label text = Txt(hint, string.Empty, "ih-hint__text");
             _refreshers.Add(() =>
             {
-                string line = !_setup.Gizmos.Shown
+                SetShown(hint, !_setup.ActionsMode);
+                string line = _setup.ActionsMode
+                    ? string.Empty
+                    : !_setup.Gizmos.Shown
                     ? "GIZMOS HIDDEN: NOTHING CAN BE DRAGGED  ·  Q OR GIZMOS SHOWS THEM  ·  H HIDES THE PANELS"
                     : _setup.Tab == ViewerHoldTab.Objects
                     ? "DRAG A RING TO TURN THE BONE, CLICK A DOT TO PICK ANOTHER  ·  ON THE HIPS W MOVES, E TURNS  ·  CTRL+Z UNDO  CTRL+S SAVE"
@@ -483,13 +573,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         private void BuildBrowser(VisualElement root)
         {
             VisualElement plate = El(root, "ih-plate", "ih-browser");
-            _refreshers.Add(() => SetShown(plate, !_setup.ObjectsMode));
+            _refreshers.Add(() => SetShown(plate, _setup.Mode == ViewerMode.ItemHolds));
             BuildOutfits(plate);
             VisualElement head = El(plate, "ih-head");
             Txt(head, "ITEMS", "ih-title");
             Label count = Txt(head, string.Empty, "ih-count");
-            Spacer(head);
-            ViewerHoldEditorPanel.ModeSwitch(_ui, _setup, head);
             _refreshers.Add(() =>
             {
                 string text = $"{_setup.Catalog.Shown.Count}/{_setup.Catalog.Total}";

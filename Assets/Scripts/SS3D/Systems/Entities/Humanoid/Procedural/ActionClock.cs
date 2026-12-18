@@ -26,6 +26,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
+        /// The rate interaction <paramref name="clip"/>'s take plays at up to its contact, <paramref name="contactTime"/> into it. A
+        /// reach (<see cref="InteractionAnimation.UsesReachIk"/>) is sped up so the hand gets there when the server lands it, sooner
+        /// than the take's own contact (<see cref="InteractionAnimation.ReachPace"/>); the rest play at natural speed.
+        /// </summary>
+        public static float ReachRate(float contactTime, int clip)
+        {
+            return InteractionAnimation.UsesReachIk(clip) ? WindupRate(contactTime, InteractionAnimation.ContactSeconds(clip)) : 1f;
+        }
+
+        /// <summary>
         /// The action time after <paramref name="deltaTime"/> real seconds from <paramref name="time"/>: at
         /// <paramref name="windupRate"/> until <paramref name="strikeTime"/>, at <paramref name="followRate"/> after (a frame
         /// that passes the strike is split there).
