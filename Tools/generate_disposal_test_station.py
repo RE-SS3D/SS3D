@@ -370,7 +370,7 @@ def envelope(station):
     def chunk(name, payload):
         return {"contributorId": name, "payloadJson": json.dumps(payload, separators=(",", ":"))}
 
-    return {"schemaVersion": 5, "envelopeType": "station-template",
+    return {"schemaVersion": 6, "envelopeType": "station-template",
             "createdAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0000000Z"),
             "gameVersion": "0.5.0",
             "chunks": [chunk("tilemap", tilemap_payload(station)), chunk("areas", areas), chunk("spawn-points", spawns)]}
