@@ -52,7 +52,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>PATH and ELBOW, then a turn track per kind of bone the arm holds.</summary>
         public IReadOnlyList<ActionClipTrack> Tracks => _tracks;
 
-        /// <summary>Every track has a key: the arm can play.</summary>
+        /// <summary>
+        /// Every track has a key and its keys' times rise: the arm can play. (A curve through times that don't rise can't be
+        /// built.)
+        /// </summary>
         public bool Playable
         {
             get
@@ -67,6 +70,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     if (track.Keys.Count == 0)
                     {
                         return false;
+                    }
+
+                    for (int k = 1; k < track.Keys.Count; k++)
+                    {
+                        if (!(track.Keys[k].Time > track.Keys[k - 1].Time))
+                        {
+                            return false;
+                        }
                     }
                 }
 

@@ -398,7 +398,62 @@ namespace EditorTests
         }
 
         [Test]
-        public void Library_PlaysAClipOnlyWithAKeyOnEveryTrack_AndDropsItByName()
+        public void ShippedClips_HaveRisingKeys_AndPlayEitherWayWithoutNaN()
+        {
+            HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
+            ProceduralRig rig = MakeRig();
+            Assert.IsNotEmpty(library.Clips);
+            foreach (ActionClip clip in library.Clips)
+            {
+                List<float> times = new() { 0f };
+                foreach (ActionClipArm arm in clip.Arms)
+                {
+                    foreach (ActionClipTrack track in arm.Tracks)
+                    {
+                        for (int k = 1; k < track.Keys.Count; k++)
+                        {
+                            Assert.Greater(track.Keys[k].Time, track.Keys[k - 1].Time, $"{clip.Name}: {track.Channel} key {k}.");
+                        }
+
+                        times.Add(track.Keys[^1].Time);
+                    }
+                }
+
+                Assert.IsTrue(library.TryGetSavedClip(clip.Name, out _), $"{clip.Name} is not played.");
+                if (clip.HasTiming)
+                {
+                    times.Add(clip.Length);
+                }
+
+                foreach (ActionMark mark in clip.Marks)
+                {
+                    times.Add(mark.Time);
+                }
+
+                foreach (bool mirrored in new[] { false, true })
+                {
+                    PreparedClip prepared = PreparedClip.Prepare(rig, Array.Empty<Transform>(), clip, mirrored);
+                    Assert.IsNotNull(prepared, clip.Name);
+                    foreach (float time in times)
+                    {
+                        rig.ResetToRest();
+                        prepared.Pose(rig, time);
+                        foreach (PreparedClip.Arm arm in prepared.Arms)
+                        {
+                            foreach (Transform bone in arm.Moved)
+                            {
+                                Quaternion turn = bone.localRotation;
+                                Assert.IsFalse(float.IsNaN(turn.x + turn.y + turn.z + turn.w),
+                                    $"{clip.Name}, mirrored {mirrored}, at {time:0.000} s: {bone.name} has no turn.");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Library_PlaysAClipOnlyWithRisingKeysOnEveryTrack_AndDropsItByName()
         {
             HumanoidActionLibrary library = ScriptableObject.CreateInstance<HumanoidActionLibrary>();
             try
@@ -409,6 +464,10 @@ namespace EditorTests
                 };
                 library.SetClip(new ActionClip("Punch", new[] { new ActionClipArm(false, Array.Empty<string>(), unkeyed, Vector3.zero, Vector3.forward) }));
                 Assert.IsFalse(library.TryGetClip("Punch", out _), "A clip with a track without keys would play.");
+                library.SetClip(new ActionClip("Punch", new[] { Arm(0f), Arm(0.2f, 0.2f) }));
+                Assert.IsFalse(library.TryGetClip("Punch", out _), "A clip whose other arm has two keys at one time would play.");
+                library.SetClip(new ActionClip("Punch", new[] { Arm(0.3f, 0.1f) }));
+                Assert.IsFalse(library.TryGetClip("Punch", out _), "A clip with keys out of order would play.");
                 library.SetClip(new ActionClip("Punch", new[] { Arm(0f) }));
                 Assert.IsTrue(library.TryGetClip("Punch", out ActionClip clip));
                 Assert.AreEqual(1, library.Clips.Count, "Setting a clip by the same name added a second.");

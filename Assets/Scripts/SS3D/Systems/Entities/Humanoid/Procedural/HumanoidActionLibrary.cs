@@ -72,7 +72,24 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Every clip plays as saved again.</summary>
         public void EndPreviews() => _previews?.Clear();
 
-        private static bool Playable(ActionClip clip) => clip != null && clip.Arm != null && clip.Arm.Playable;
+        // Every arm: a clip that can't be built leaves its take playing.
+        private static bool Playable(ActionClip clip)
+        {
+            if (clip == null || clip.Arms.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < clip.Arms.Count; i++)
+            {
+                if (!clip.Arms[i].Playable)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>Replaces the clip of the same name, or adds it.</summary>
         public void SetClip(ActionClip clip)
