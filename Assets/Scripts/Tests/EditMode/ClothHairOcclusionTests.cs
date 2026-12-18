@@ -5,7 +5,10 @@ using Cloth = SS3D.Systems.Inventory.Containers.Cloth;
 
 namespace EditorTests
 {
-    /// <summary>Anything worn on the head hides the head hair; beards, eyebrows and other slots leave it alone.</summary>
+    /// <summary>
+    /// Anything worn on the head hides the head hair (the welding helmet sets <c>_showsHair</c> and does not); beards,
+    /// eyebrows and other slots leave it alone.
+    /// </summary>
     public class ClothHairOcclusionTests
     {
         private const string Clothing = "Assets/Content/WorldObjects/Items/Clothing/";
@@ -52,6 +55,15 @@ namespace EditorTests
             Assert.That(hat.Occludes(_hair), Is.True);
             Assert.That(hat.Occludes(_beard), Is.False);
             Assert.That(hat.Occludes(_eyebrows), Is.False);
+        }
+
+        [Test]
+        public void WeldingHelmet_LeavesHairVisible()
+        {
+            Cloth helmet = Load("WeldingMask");
+
+            Assert.That(helmet.HidesHair, Is.False);
+            Assert.That(helmet.Occludes(_hair), Is.False);
         }
 
         [Test]

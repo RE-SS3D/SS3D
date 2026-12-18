@@ -57,6 +57,10 @@ namespace SS3D.Systems.Inventory.Containers
         [SerializeField]
         private bool _hidesFacialStyle;
 
+        [Tooltip("Leave the head hair visible while worn (a welding helmet sits in front of it). Off, anything worn on the head hides the hair.")]
+        [SerializeField]
+        private bool _showsHair;
+
         [SerializeField]
         private BodyMeshOverride[] _bodyMeshOverrides;
 
@@ -69,8 +73,11 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Other worn clothing slots concealed underneath this garment to prevent clipping.</summary>
         public ClothType[] OccludedClothTypes => _occludedClothTypes;
 
-        /// <summary>Anything worn on the head (hats, helmets, hoods) hides the head hair, which would poke through it.</summary>
-        public bool HidesHair => TryGetClothMesh(ClothType.Head, out _);
+        /// <summary>
+        /// Anything worn on the head (hats, helmets, hoods) hides the head hair, which would poke through it, unless the
+        /// item sets <c>_showsHair</c> (the welding helmet).
+        /// </summary>
+        public bool HidesHair => !_showsHair && TryGetClothMesh(ClothType.Head, out _);
 
         /// <summary>Whether wearing this garment hides facial hair and eyebrows (e.g. enclosed helmets).</summary>
         public bool HidesFacialStyle => _hidesFacialStyle;
