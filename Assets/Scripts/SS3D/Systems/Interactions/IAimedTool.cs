@@ -4,7 +4,7 @@ namespace SS3D.Systems.Interactions
 {
     /// <summary>
     /// A held item that isn't a gun but is aimed like a pistol: holding the right button raises it in one hand at the
-    /// cursor and shows what it will do there, and the throw key turns that (<see cref="OwnerIntent"/>). Aiming one takes
+    /// cursor and shows what it will do there, and the throw key turns that (<see cref="AimedToolKey"/>). Aiming one takes
     /// the gun's Ranged stance but leaves the intent alone.
     /// </summary>
     public interface IAimedTool
