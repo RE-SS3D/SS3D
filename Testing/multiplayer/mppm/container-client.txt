@@ -1,6 +1,5 @@
 # Client side of mppm:container: sees the host's mug fill with water, then welding fuel, then lose half to a pour; then
-# leaves, comes back and reads the same from the spawn copy; then pours a mug the host hands it into the host's, which
-# takes the 60 mL it has room for.
+# leaves, comes back and reads the same from the spawn copy.
 wait_timeout 60
 wait_connected
 wait_round Ongoing
@@ -18,10 +17,5 @@ reconnect
 wait_connected
 assert_mug water 30
 assert_mug welding_fuel 10
-assert_held_mug water 100
-pour_held_into_mug
-assert_placed_mug water 90
-assert_placed_mug welding_fuel 10
-assert_held_mug water 40
 wait_seconds 1
 disconnect

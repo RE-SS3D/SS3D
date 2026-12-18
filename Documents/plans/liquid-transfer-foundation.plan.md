@@ -36,7 +36,7 @@ todos:
     content: "blind — PR1. EditMode CanInteract gating per state (empty, full, sealed, frozen, out of range, other hand as target) and the transfer math (caps, steps, the clamp after a list shrinks). Update the substances, liquids and cleaning maps (Tests: networked pour now covered)."
     status: completed
   - id: core-rig
-    content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. MPPM: extend container-host/client so a remote client runs a real Pour into, and host and second view agree on both containers. Visual: the hand slot shows the amount; the item row's Amount list picks it."
+    content: "rig — PR1. Run the retrofit recipe. PlayMode scenario `LiquidTransferScenarios`: Mug at the sink, Pour into the Bucket, Fill from the water tank, soda can Open + Drink, health scan lists space_cola. No MPPM (owner, 2026-12-18): the open state and the pour amount are plain SyncVars, and `mppm:container` already covers the contents; the PR says the remote client wasn't checked. Visual: the hand slot shows the amount; the item row's Amount list picks it."
     status: pending
   - id: vessels
     content: "rig — PR2. Import Beakers.blend, DrinkingGlass.blend and CocktailShaker.blend from SS3D-Art through the prefab recipe: beaker 50 mL (5/10/15/20/25/30/50, default 10), large beaker 100 mL (same + 100), drinking glass 250 mL and shaker 500 mL (10/25/50/100/250, drink-first), all open, LiquidSurface. Item size and weight table rows; place a few on classic-ministation's bar and chemistry tables. EditMode prefab test per vessel (flags, steps, capacity). Owner question a."
@@ -172,7 +172,6 @@ PR1 and PR2 unblock the content work for drinks and chemicals; PR3 closes CHM1 a
 | A despawned container leaves the census balanced | blind | EditMode | `despawn-census` |
 | Examine reads relative to capacity | blind | EditMode | `examine-visuals` |
 | Mug, bucket, sink, tank and can work on a host, and a drink shows on the scan | rig | PlayMode scenario | `core-rig`, `retrofit-recipe` |
-| A remote client's pour reaches the host and another client | rig | MPPM | `core-rig` |
 | Each vessel prefab has its flags, steps and capacity | rig | EditMode prefab test | `vessels` |
 | Dispensing books from Supply, fills partially, refuses unpowered | blind | EditMode | `dispenser-core` |
 | The panel's snapshot round-trips; access gate on the chem dispenser | blind | EditMode | `dispenser-panel` |
@@ -196,4 +195,4 @@ PR1 and PR2 unblock the content work for drinks and chemicals; PR3 closes CHM1 a
 - **Canned air** is sealed and has no gulp: opening it vents it, and nothing drinks it.
 - **`Init` sets the authored state.** A container set up in code, not spawned from a prefab, also gets its authored open state and pour step.
 - **Tank verbs on the server.** A tank's vessel is on its `Body` child, but the server looks for a click's interaction on the root NetworkObject. The root `LeakableLiquidContainer` now offers the vessel's verbs too, and the forwarder only the tap. Without it Fill from a tank was refused (`NoSuchInteraction`).
-- **Rig so far (2026-12-16).** Recipe run (mug, cans, bucket, fuel tank; the water tank inherits the fuel tank's flags). `LiquidTransferScenarios` 2/2 with the extinguisher and tank scenarios. Action and examine keys seeded. MPPM steps written for `mppm:container`, not run: MPPM needs the main editor. Visual check of the slot label and the Amount list still to do.
+- **Rig so far (2026-12-16).** Recipe run (mug, cans, bucket, fuel tank; the water tank inherits the fuel tank's flags). `LiquidTransferScenarios` 2/2 with the extinguisher and tank scenarios. Action and examine keys seeded. MPPM steps written for `mppm:container` were dropped unrun (2026-12-18, see `core-rig`). Visual check of the slot label and the Amount list still to do.
