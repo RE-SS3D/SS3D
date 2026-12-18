@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Linq;
 using SS3D.Data.AssetDatabases;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances.Editor;
@@ -43,27 +44,28 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
         // Metres tall, against the 15 cm mug (owner, 2026-12-18: the art's own scale made a 50 mL beaker taller than the mug).
-        private static readonly (string Name, string Path, float Height, string Key, string Title, string Description)[] Vessels =
+        // Glass breaks on a hard hit (ShatterRules); the steel shaker only spills.
+        private static readonly (string Name, string Path, float Height, bool Glass, string Key, string Title, string Description)[] Vessels =
         {
-            (Beaker, BeakerPath, 0.09f, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
-            (LargeBeaker, LargeBeakerPath, 0.13f, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
-            (DrinkingGlass, DrinkingGlassPath, 0.13f, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
-            (Shaker, ShakerPath, 0.2f, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
+            (Beaker, BeakerPath, 0.09f, true, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
+            (LargeBeaker, LargeBeakerPath, 0.13f, true, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
+            (DrinkingGlass, DrinkingGlassPath, 0.13f, true, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
+            (Shaker, ShakerPath, 0.2f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
         };
 
         public static int SetupAll()
         {
             Material glass = EnsureVesselGlass();
-            foreach ((string name, string path, float height, string key, string title, string description) in Vessels)
+            foreach ((string name, string path, float height, bool breaks, string key, string title, string description) in Vessels)
             {
-                Build(name, path, height, glass, key, title, description);
+                Build(name, path, height, breaks, glass, key, title, description);
             }
 
             DB.SaveAssets();
             return Vessels.Length;
         }
 
-        private static void Build(string name, string path, float height, Material glass, string key, string title, string description)
+        private static void Build(string name, string path, float height, bool breaks, Material glass, string key, string title, string description)
         {
             Mesh mesh = ImportedItemPrefab.BakeMesh(Art + name + ".fbx", name, Art + name + "Mesh.asset", true, out _, out Material[] source);
             float scale = height / mesh.bounds.size.y;
@@ -94,6 +96,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 SerializedObject hold = new(root.TryGetComponent(out ItemHoldStyle style) ? style : root.AddComponent<ItemHoldStyle>());
                 hold.FindProperty("_style").intValue = (int)HoldStyle.Soda;
                 hold.ApplyModifiedPropertiesWithoutUndo();
+
+                // It spills from its rim when knocked over, thrown or walked into, as the bucket does; glass breaks instead.
+                SerializedObject spill = new(root.TryGetComponent(out Spillable spillable) ? spillable : root.AddComponent<Spillable>());
+                spill.FindProperty("_mouth").vector3Value = new Vector3(0f, mesh.bounds.max.y, 0f);
+                spill.FindProperty("_shatterSpeed").floatValue = breaks ? ShatterRules.GlassSpeed : 0f;
+                spill.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, key, ExamineFolder + name + ".asset", title, description);
                 ImportedItemPrefab.SetItem(root, reference, title, WeightOf(path), grip, rest, true, icon);

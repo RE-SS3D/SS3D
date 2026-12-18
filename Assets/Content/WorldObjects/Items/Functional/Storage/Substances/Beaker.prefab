@@ -112,7 +112,8 @@ GameObject:
   - component: {fileID: 8690804874089528105}
   - component: {fileID: 5578558951047540044}
   - component: {fileID: 766916514382862164}
-  - component: {fileID: 1451422121534765127}
+  - component: {fileID: 1290573627986992665}
+  - component: {fileID: 4878049889275549414}
   m_Layer: 10
   m_Name: Beaker
   m_TagString: Untagged
@@ -332,6 +333,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 3483542684610536844}
   AttachmentPoint: {fileID: 6999346473473230479}
   AttachmentPointAlt: {fileID: 0}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -459,7 +461,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 5
---- !u!65 &1451422121534765127
+--- !u!65 &1290573627986992665
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -480,6 +482,29 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09897626, y: 0.09, z: 0.122487456}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &4878049889275549414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7958861831329766982}
+  _networkObjectCache: {fileID: 0}
+  _mouth: {x: 0, y: 0.045, z: 0}
+  _tipAngle: 65
+  _sloshSpeed: 2.5
+  _shatterSpeed: 3
+  _reach: 0.4
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
 --- !u!1 &8447744029474271076
 GameObject:
   m_ObjectHideFlags: 0

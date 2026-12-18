@@ -52,7 +52,7 @@ todos:
     status: pending
   - id: shatter
     content: "blind + rig — PR2. Glass vessels (beakers, drinking glass) shatter on a hard impact, thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
-    status: pending
+    status: completed
   - id: liquid-shader
     content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference."
     status: pending

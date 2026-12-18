@@ -244,6 +244,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 3483542684610536844}
   AttachmentPoint: {fileID: 7319811327585371156}
   AttachmentPointAlt: {fileID: 0}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -422,6 +423,7 @@ MonoBehaviour:
   _mouth: {x: 0, y: 0.24412078, z: 0}
   _tipAngle: 65
   _sloshSpeed: 2.5
+  _shatterSpeed: 0
   _reach: 0.4
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}

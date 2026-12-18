@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Systems.Cleaning;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using UnityEditor;
@@ -10,6 +11,7 @@ namespace SS3D.Tests.EditMode.Matter
     /// The lab and bar vessels as <c>VesselPrefabSetup</c> and <c>SubstancesContentPrefabSetup</c> build them (liquid-transfer plan,
     /// <c>vessels</c>, owner questions a and e): each is an open item that takes in and gives out, holds its size, pours by its own
     /// amounts from its default, is drunk from only if it's a drink vessel, and shows what it holds once it holds something.
+    /// Each spills when knocked about; the glass ones break on a hard hit (chemistry.md §3; owner, 2026-12-18).
     /// </summary>
     public sealed class VesselPrefabTests
     {
@@ -41,6 +43,18 @@ namespace SS3D.Tests.EditMode.Matter
             Renderer liquid = (Renderer)new SerializedObject(surface).FindProperty("_surface").objectReferenceValue;
             Assert.That(liquid, Is.Not.Null);
             Assert.That(liquid.gameObject.activeSelf, Is.False, "or it is in the empty vessel's icon");
+        }
+
+        [TestCase("Beaker", true)]
+        [TestCase("BeakerLarge", true)]
+        [TestCase("DrinkingGlass", true)]
+        [TestCase("CocktailShaker", false)]
+        public void Vessel_SpillsAndGlassBreaks(string name, bool breaks)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + name + ".prefab");
+            Assert.That(prefab.TryGetComponent(out Spillable spillable), Is.True, "it spills when knocked over or thrown");
+            float shatterSpeed = new SerializedObject(spillable).FindProperty("_shatterSpeed").floatValue;
+            Assert.That(shatterSpeed, Is.EqualTo(breaks ? ShatterRules.GlassSpeed : 0f));
         }
     }
 }

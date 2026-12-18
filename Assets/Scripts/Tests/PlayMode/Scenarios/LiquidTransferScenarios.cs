@@ -7,6 +7,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -14,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, and the vessels' flags and steps come from their real prefabs
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling beaker breaks into a shard and a puddle, one set down doesn't (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -97,6 +98,54 @@ namespace SS3D.Tests
             Controller.UseHeldItem();
             yield return WaitFor(() => StomachMl() > stomach + 24f, "then it drinks");
             Assert.AreEqual(full - 25f, can.CurrentVolumeMl, 0.5f);
+        }
+
+        [UnityTest]
+        public IEnumerator ABeaker_BreaksFallingButNotSetDown()
+        {
+            ChangesRoom = true;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item resting = items.SpawnItemAtRest(Items.Beaker, new Vector3(1f, 0f, -1f));
+            Item falling = items.SpawnItem(Items.Beaker, new Vector3(-1f, 1.2f, -1f), Quaternion.identity);
+            SubstanceContainer beaker = falling.GetComponent<SubstanceContainer>();
+            beaker.Add(MatterAccount.Admin, CoreReagents.Water, 40f);
+            Vector3 under = falling.transform.position;
+            int shards = CountShards();
+
+            yield return WaitFor(() => falling == null, "a beaker falling from a hand's height breaks on the floor");
+            Assert.AreEqual(shards + 1, CountShards(), "and leaves a glass shard");
+            yield return Hold(0.5f);
+            Assert.Greater(LitresAround(under), 0.02f, "and its water on the floor");
+
+            yield return Hold(1f);
+            Assert.IsTrue(resting != null, "a beaker set down stays whole");
+        }
+
+        private static int CountShards()
+        {
+            int count = 0;
+            foreach (Item item in Object.FindObjectsByType<Item>(FindObjectsSortMode.None))
+            {
+                count += item.name.StartsWith("GlassShard") ? 1 : 0;
+            }
+
+            return count;
+        }
+
+        // The spill flies a little from the mouth, so it may come down on a neighbouring tile.
+        private static float LitresAround(Vector3 point)
+        {
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            float litres = 0f;
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int z = -1; z <= 1; z++)
+                {
+                    litres += liquids.ServerLitresAt(new Vector3(point.x + x, 0f, point.z + z));
+                }
+            }
+
+            return litres;
         }
 
         private SubstanceContainer HoldVessel(string itemId)

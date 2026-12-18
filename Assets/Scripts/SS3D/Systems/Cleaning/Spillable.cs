@@ -17,7 +17,8 @@ namespace SS3D.Systems.Cleaning
     /// where it hits, as an open cup does in /tg/; tipped over, it runs out; a hard knock slops some out; and a body that walks
     /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down, and its holder can
     /// throw out what's in it (<see cref="ThrowOutInteraction"/>). Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
-    /// and the server pours it where it comes down. Stored, it is still.
+    /// and the server pours it where it comes down. Stored, it is still. A glass one (<c>_shatterSpeed</c> over 0) breaks
+    /// instead on a hard hit (<see cref="ShatterRules"/>): all of it spills, and a glass shard lies where it was.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
     public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
@@ -49,6 +50,9 @@ namespace SS3D.Systems.Cleaning
         [Tooltip("How hard (m/s) it must hit something for some to slop out.")]
         [SerializeField] private float _sloshSpeed = 2.5f;
 
+        [Tooltip("How hard (m/s) it must hit something to break, as glass does; thrown, it breaks at the first thing it hits. 0: it never breaks.")]
+        [SerializeField] private float _shatterSpeed;
+
         [Tooltip("How close (m, flat) a body's feet come to it to walk into it.")]
         [SerializeField] private float _reach = 0.4f;
 
@@ -68,6 +72,7 @@ namespace SS3D.Systems.Cleaning
         private SubstanceContainer _container;
         private Rigidbody _rigidbody;
         private bool _thrown;
+        private bool _shattered;
         private float _calmFrom;
 
         // The hand it's in, its body, and whether that body was down at the last look.
@@ -165,8 +170,15 @@ namespace SS3D.Systems.Cleaning
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (!IsServerInitialized || _item.Container != null)
+            if (!IsServerInitialized || _item.Container != null || _shattered)
             {
+                return;
+            }
+
+            float impact = collision.relativeVelocity.magnitude;
+            if (ShatterRules.Shatters(_shatterSpeed, impact, _thrown))
+            {
+                Shatter();
                 return;
             }
 
@@ -177,11 +189,30 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
-            float speed = collision.relativeVelocity.magnitude;
-            if (speed > _sloshSpeed)
+            if (impact > _sloshSpeed)
             {
-                Spill(Mathf.Clamp(0.15f + (speed - _sloshSpeed) / (_sloshSpeed * 3f), 0.15f, 0.6f));
+                Spill(Mathf.Clamp(0.15f + (impact - _sloshSpeed) / (_sloshSpeed * 3f), 0.15f, 0.6f));
             }
+        }
+
+        // Server: it breaks where it is. Everything in it splashes out, a shard lies in its place with the glass's sound, and it
+        // is gone; the ledger books nothing, as it leaves empty.
+        private void Shatter()
+        {
+            _shattered = true;
+            _calmFrom = 0f;
+            Spill(1f);
+            Vector3 at = transform.position;
+            NetworkObject sound = NetworkObject;
+            if (SubSystems.TryGet(out ItemSubSystem items))
+            {
+                Item shard = items.SpawnItem(Data.Generated.Items.GlassShard, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                sound = shard != null ? shard.NetworkObject : sound;
+            }
+
+            CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, sound, 0.6f,
+                Random.Range(1.05f, 1.2f));
+            _item.Delete();
         }
 
         // Held in a hand: all of it goes when the holder falls down (slipped, knocked down, collapsed), on the way they were
