@@ -388,22 +388,24 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             HumanoidReachIk reach = Body.GetComponent<HumanoidReachIk>();
             Animator animator = Body.GetComponent<Animator>();
-            foreach (StorageSpot spot in new[] { StorageSpot.Pocket, StorageSpot.Belt, StorageSpot.Back, StorageSpot.Chest, StorageSpot.SuitStorage, StorageSpot.OtherHand })
+            foreach (StorageSpot spot in new[] { StorageSpot.Pocket, StorageSpot.Belt, StorageSpot.Back, StorageSpot.Chest, StorageSpot.SuitStorage, StorageSpot.OtherHand, StorageSpot.Hip, StorageSpot.HipAcross })
             {
+                bool right = spot != StorageSpot.HipAcross;
                 // A long reach, so frames fall inside its contact however slow the editor runs.
-                Assert.IsTrue(reach.ReachForStorage(spot, true, 0.6f), $"The {spot} reach plays");
+                Assert.IsTrue(reach.ReachForStorage(spot, right, 0.6f), $"The {spot} reach plays");
                 float nearest = float.PositiveInfinity;
                 while (reach.IsReaching)
                 {
                     yield return null;
                     if (reach.Weight > 0.97f)
                     {
-                        nearest = Mathf.Min(nearest, Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.RightHand).position, reach.Target));
+                        Transform hand = animator.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                        nearest = Mathf.Min(nearest, Vector3.Distance(hand.position, reach.Target));
                     }
                 }
 
-                // Reaching across to the other hand stops short: the arm only comes so far round the body.
-                Assert.Less(nearest, spot == StorageSpot.OtherHand ? 0.12f : 0.05f, $"The hand gets to the {spot} spot");
+                // Reaching across the body stops short: the arm only comes so far round it.
+                Assert.Less(nearest, spot is StorageSpot.OtherHand or StorageSpot.HipAcross ? 0.12f : 0.05f, $"The hand gets to the {spot} spot");
                 yield return Hold(0.3f);
             }
 
