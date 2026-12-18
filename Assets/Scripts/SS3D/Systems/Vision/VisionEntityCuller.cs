@@ -14,7 +14,8 @@ namespace SS3D.Systems.Vision
     /// the line of sight. A wall mount shows when the floor tile it faces is in sight. Hidden ones get
     /// <see cref="RendererHiding.Reason.OutOfSight"/>, which also drops their shadows; lights they carry keep
     /// shining. Every renderer handled also carries <see cref="VisionRenderingLayers.Entity"/>, so the mask never
-    /// cuts one that is shown. Client only; owned by <see cref="VisionSubSystem"/>.
+    /// cuts one that is shown. Under the tile views one going out of sight stays until the floor has faded, so nothing
+    /// pops on a lit floor or flickers at a tile's edge. Client only; owned by <see cref="VisionSubSystem"/>.
     /// </summary>
     internal sealed class VisionEntityCuller
     {
@@ -46,6 +47,7 @@ namespace SS3D.Systems.Vision
             public Transform Parent;
             public Vector3 FacingFloor;
             public int SeenFrame;
+            public float InSightAt;
         }
 
         private readonly Dictionary<Component, Target> _targets = new(ReferenceComparer<Component>.Instance);
@@ -57,9 +59,13 @@ namespace SS3D.Systems.Vision
         private readonly List<Renderer> _ownersScratch = new();
         private int _frame;
 
+        // How long one that left sight stays shown.
+        private float _linger;
+
         public void Cull(VisionSubSystem vision, Entity viewer)
         {
             _frame++;
+            _linger = vision.Mode == VisionMode.LineOfSight ? 0f : vision.HideSeconds;
             Vector3 eye = vision.DetectionCenter;
             float reach = VisionSubSystem.ViewRange + MaxRadius;
 
@@ -142,7 +148,8 @@ namespace SS3D.Systems.Vision
             if (vision.IsVisible(centre))
                 return true;
 
-            if (distance < 1e-3f)
+            // Tiles are seen whole, so a body is where its middle is: its sides would reach through a wall.
+            if (vision.Mode != VisionMode.LineOfSight || distance < 1e-3f)
                 return false;
 
             across *= target.Radius / distance;
@@ -244,6 +251,11 @@ namespace SS3D.Systems.Vision
 
         private void Apply(Target target, bool visible)
         {
+            if (visible)
+                target.InSightAt = Time.unscaledTime;
+            else if (!target.Hidden && target.InSightAt > 0f && Time.unscaledTime - target.InSightAt < _linger)
+                return;
+
             if (target.Hidden == !visible)
                 return;
 
