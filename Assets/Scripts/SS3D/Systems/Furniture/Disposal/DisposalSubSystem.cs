@@ -505,7 +505,13 @@ namespace SS3D.Systems.Furniture.Disposal
 
         /// <summary>Server: hides an item a chute holds that fits no container, until it goes down the pipes.</summary>
         [Server]
-        public void ServerHold(Item item) => item.SetHolder(ItemHolder.Transit);
+        public void ServerHold(Item item)
+        {
+            if (IsServerInitialized)
+            {
+                item.SetHolder(ItemHolder.Transit);
+            }
+        }
 
         /// <summary>
         /// Server: a unit's flush. Everything leaves together down the pipe (/tg/ one holder for one flush), or comes

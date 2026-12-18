@@ -139,13 +139,13 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             if (Piece == DisposalPiece.Broken)
             {
-                return new IInteraction[] { new WeldInteraction(this) };
+                return new IInteraction[] { Weld() };
             }
 
             var interactions = new List<IInteraction>
             {
                 new WrenchInteraction(this),
-                new WeldInteraction(this),
+                Weld(),
                 new TurnInteraction(this, flip: false),
                 new TurnInteraction(this, flip: true),
             };
@@ -385,6 +385,29 @@ namespace SS3D.Systems.Furniture.Disposal
             Body.Delete();
         }
 
+        /// <summary>A welder slices a stub away, or welds an attached piece down.</summary>
+        private DisposalSliceInteraction Weld()
+        {
+            bool stub = Piece == DisposalPiece.Broken;
+            return new DisposalSliceInteraction(this, stub ? SliceSeconds : WeldSeconds, _ => true, ServerWeld, MayWeld,
+                stub ? "Slice away" : "Weld in place");
+        }
+
+        /// <summary>Everything that would stop the weld is said now, not after the welder has run its time.</summary>
+        private bool MayWeld(InteractionEvent interactionEvent)
+        {
+            string obstacle = Piece == DisposalPiece.Broken ? null
+                : !Anchored ? ActionMessageKeys.DisposalAttachFirst
+                : DisposalBuilding.Obstacle(Piece, DisposalBuilding.CellOf(transform.position));
+            if (obstacle == null)
+            {
+                return true;
+            }
+
+            DisposalBuilding.Warn(obstacle, DisposalActor.Of(interactionEvent), Piece);
+            return false;
+        }
+
         private void ServerTurn(bool flip)
         {
             if (Anchored || Piece == DisposalPiece.Broken)
@@ -392,20 +415,14 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            if (!flip)
+            (DisposalPiece piece, Direction facing) = DisposalPieces.Turned(Piece, Facing, flip);
+            if (piece == Piece)
             {
-                ServerFace(DisposalPipeRouting.Right(Facing));
+                ServerFace(facing);
                 return;
             }
 
-            DisposalPiece flipped = DisposalPieces.Flipped(Piece);
-            if (flipped == Piece)
-            {
-                ServerFace(TileHelper.GetOpposite(Facing));
-                return;
-            }
-
-            _piece.Value = (byte)flipped;
+            _piece.Value = (byte)piece;
             Show();
         }
 
@@ -549,75 +566,6 @@ namespace SS3D.Systems.Furniture.Disposal
                 }
 
                 return false;
-            }
-        }
-
-        /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-        private sealed class WeldInteraction : DelayedInteraction, IInteraction, IToolInteraction
-        {
-            private readonly DisposalConstruct _construct;
-            private int _cueId;
-
-            public WeldInteraction(DisposalConstruct construct)
-            {
-                _construct = construct;
-                Delay = construct.Piece == DisposalPiece.Broken ? SliceSeconds : WeldSeconds;
-                CheckInterval = 0.1f;
-            }
-
-            public int Priority => 45;
-
-            public override string GetName(InteractionEvent interactionEvent) =>
-                _construct.Piece == DisposalPiece.Broken ? "Slice away" : "Weld in place";
-
-            public override string GetGenericName() => "WeldDisposal";
-
-            public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
-
-            public override bool CanInteract(InteractionEvent interactionEvent) =>
-                _construct != null
-                && ConstructionTool.Is(HeldItems.GetHeldItem(interactionEvent), ConstructionToolKind.Welder)
-                && InteractionExtensions.RangeCheck(interactionEvent);
-
-            public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
-            {
-                // Everything that would stop the weld is said now, not after the welder has run its time.
-                string obstacle = _construct.Piece == DisposalPiece.Broken ? null
-                    : !_construct.Anchored ? ActionMessageKeys.DisposalAttachFirst
-                    : DisposalBuilding.Obstacle(_construct.Piece, DisposalBuilding.CellOf(_construct.transform.position));
-                if (obstacle != null)
-                {
-                    DisposalBuilding.Warn(obstacle, DisposalActor.Of(interactionEvent), _construct.Piece);
-                    return false;
-                }
-
-                bool started = base.Start(interactionEvent, reference);
-                if (started && SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
-                {
-                    Vector3 point = interactionEvent.HasPoint ? interactionEvent.Point : _construct.transform.position;
-                    _cueId = cues.ServerBeginWorkCue(point, DisposalActor.PositionOf(interactionEvent, point),
-                        ConstructionInput.Welder, Delay);
-                }
-
-                return started;
-            }
-
-            protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
-            {
-                EndCue();
-                _construct.ServerWeld(interactionEvent);
-            }
-
-            public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference) => EndCue();
-
-            private void EndCue()
-            {
-                if (_cueId > 0 && SubSystems.TryGet(out ConstructionPlacementSubSystem cues))
-                {
-                    cues.ServerEndWorkCue(_cueId);
-                }
-
-                _cueId = 0;
             }
         }
 

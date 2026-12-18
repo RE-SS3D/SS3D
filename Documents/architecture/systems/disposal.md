@@ -39,6 +39,8 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 
 - New pipe art: re-export with `Tools/export_disposal_pipes.py`; Unity keys each mesh by its object's name in the source.
 - A new piece of pipe: a `DisposalPipeKind`, its ends and exit in `DisposalPipeRouting`, a prefab from `DisposalPipePrefabSetup`, a `DisposalPiece` and its look in `DisposalBuildingPrefabSetup`.
+- A new loose piece: append to `DisposalPiece` (its number is the construct prefab's look and is sent and saved; never reorder: `DisposalPieceTests` pins them). A quarter turn or a flip is `DisposalPieces.Turned`; a slice and a re-weld go through `DisposalPieces.Ends` and `Of`.
+- Another way to take a load in at a unit's place: the delivery chute is a `DisposalUnit` with `_chute` set, so one type owns the unit's state and nothing is copied; branch on `IsChute` rather than writing a second unit.
 - Something else the tagger marks and sorting reads: implement `IDisposalDelivery`.
 - A box cutter model: `BuildBoxCutter` copies the kitchen knife's prefab, so give the copy its mesh there.
 - A crate's own parcel model: a `TagLabel` child under it is what shows once tagged.
@@ -82,7 +84,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 
 ## Tests
 
-- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling, sort filter, tagger and outlet settings, and every piped unit of the two shipped stations reaching an outlet); `AdjacencyEngineTests` covers bulk placing.
+- EditMode: `Disposal/DisposalUnitRulesTests` (charge, flush timing, auto flush, power, locks), `Disposal/StowRegistryTests` (what a stowed body loses and gets back), `Disposal/DisposalUnitPanelTests` (window snapshot and mapper), `Disposal/DisposalPieceTests` (the pieces' numbers, a slice and a re-weld, turns and flips), `Disposal/DisposalPipeTests` (routing by piece, corners, trunks, saved setup, DMM resolver, size ceiling, sort filter, tagger and outlet settings, and every piped unit of the two shipped stations reaching an outlet); `AdjacencyEngineTests` covers bulk placing.
 - PlayMode: `Scenarios/DisposalUnitScenarios` (category `Disposal`): insert, window, flush to the open end, riding, thrown items, trash bag, HUD drag, destruction.
 - Two-player: `mppm:disposal-unit` (`Systems/Testing/DisposalAutomation.cs`).
 - Not covered: wrapping (items, crates and lockers), a crate in the pipes, parcel shapes, filling a parcel in the map editor, parcel notes, the tagger's hook, tagging and its label, unwrapping and its shreds, the box cutter, sorting a live load, the tagger window, the outlet's throw setting, the delivery chute, building, cutting and breaking, both dispensers, a load stopping in a loop and a rider breaking out, the roll's tube, the trash bag's gathering.

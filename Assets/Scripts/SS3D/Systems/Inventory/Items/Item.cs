@@ -240,7 +240,7 @@ namespace SS3D.Systems.Inventory.Items
         // IDragTarget: a loose item is dragged on a rope (ItemDrag); the dragger and its hand are set by ItemDrag on the server.
         public bool Dragged => _draggerObject.Value != null;
 
-        /// <summary>Server: the body that last threw it, for what it lands in to name; null if none did.</summary>
+        /// <summary>Server: the body that last threw it, for what it lands in to name; null if none did, or once something holds it.</summary>
         public NetworkObject ThrownBy { get; set; }
         public NetworkObject DraggerObject { get => _draggerObject.Value; internal set => _draggerObject.Value = value; }
         public HandSide DraggerHand { get => _draggerHand.Value; internal set => _draggerHand.Value = value; }
@@ -638,6 +638,12 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             _holder.Value = holder;
+            if (holder.Kind != HolderKind.None)
+            {
+                // Held, stored or piped, it is no longer a throw in flight, whoever sent it.
+                ThrownBy = null;
+            }
+
             if (holder.Kind != HolderKind.None && _physics.SetHold(_physics.Holds, false))
             {
                 // Stored or piped, nothing holds it in the world any more.

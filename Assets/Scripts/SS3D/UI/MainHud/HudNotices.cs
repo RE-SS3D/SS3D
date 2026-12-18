@@ -4,8 +4,8 @@ using SS3D.Systems.ActionMessages;
 namespace SS3D.UI.MainHud
 {
     /// <summary>
-    /// The HUD's notice line for what is said outside it: the client's action warnings and the map editor's refusals.
-    /// Kept out of <see cref="MainHudSubSystem"/>, which is at its class-size ratchet.
+    /// The HUD's notice line for what is said outside it: it follows the client's action warnings and the map editor's
+    /// refusals, and shows each as a notice.
     /// </summary>
     public sealed class HudNotices
     {
