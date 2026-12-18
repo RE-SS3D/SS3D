@@ -24,9 +24,9 @@ namespace SS3D.Systems.Bots
         /// <summary>What one welding gives back: /tg/'s 10 of 25, on 40.</summary>
         public const float RepairHealth = 16f;
 
-        [Tooltip("It patrols from the start (the map editor's patrolling Cleanbot).")]
+        [Tooltip("It patrols from the start; the Patrol verb switches it either way.")]
         [SerializeField]
-        private bool _patrolsAtStart;
+        private bool _patrolsAtStart = true;
 
         private readonly SyncVar<bool> _on = new();
         private readonly SyncVar<bool> _locked = new();

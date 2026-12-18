@@ -4735,14 +4735,6 @@ MonoBehaviour:
     m_Key: items.parts.robot_arm.desc
     m_Metadata:
       m_Items: []
-  - m_Id: 311423281254535168
-    m_Key: items.parts.cleanbot_assembly.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311423281254535169
-    m_Key: items.parts.cleanbot_assembly.desc
-    m_Metadata:
-      m_Items: []
   - m_Id: 311423285599834112
     m_Key: entities.fauna.cleanbot.name
     m_Metadata:

@@ -684,6 +684,14 @@ namespace SS3D.Systems.Assembly
                     yield return step.ItemAssetName;
                 }
 
+                if (step.NearbyItems != null)
+                {
+                    foreach (AssemblyPartRequirement part in step.NearbyItems)
+                    {
+                        yield return part.AssetName;
+                    }
+                }
+
                 // A BecomeThing step's result is no catalog asset (AssemblySpawns).
                 if (!string.IsNullOrEmpty(step.ResultAssetName) && step.Outcome != AssemblyOutcomeKind.BecomeThing)
                 {

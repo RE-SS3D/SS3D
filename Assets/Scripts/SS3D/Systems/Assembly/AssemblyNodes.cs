@@ -47,6 +47,5 @@ namespace SS3D.Systems.Assembly
         public const string WoodLog = AssemblyNames.WoodLog;
         public const string WoodPlank = AssemblyNames.WoodPlank;
         public const string Bucket = AssemblyNames.Bucket;
-        public const string CleanbotAssembly = AssemblyNames.CleanbotAssembly;
     }
 }

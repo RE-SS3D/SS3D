@@ -17,7 +17,7 @@ namespace EditorTests
     public sealed class AssemblyWorkFeedbackTests
     {
         [Test]
-        public void ShouldHideHeldItem_HidesTimedConsumablesAndNeverTools()
+        public void ShouldHideHeldItem_HidesTimedConsumablesAndNeverTools_OrWhatNothingHolds()
         {
             int toolCount = 0;
             int hiddenCount = 0;
@@ -29,6 +29,10 @@ namespace EditorTests
                 {
                     toolCount++;
                     Assert.IsFalse(hidden, $"Tool step '{step.GenericName}' ({step.Tool}) must never hide the held tool");
+                }
+                else if (step.Requirement == AssemblyRequirementKind.Nearby)
+                {
+                    Assert.IsFalse(hidden, $"Step '{step.GenericName}' holds nothing, so it hides nothing");
                 }
                 else if (step.Seconds > 0f)
                 {

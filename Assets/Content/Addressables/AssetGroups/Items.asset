@@ -1585,11 +1585,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 9cf81c249a83ec04db59cd5fb87ec9ed
-    m_Address: CleanbotAssembly
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9daf1a6a8fdf5b309126aca81e30d8c6
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterAI.prefab
     m_ReadOnly: 0

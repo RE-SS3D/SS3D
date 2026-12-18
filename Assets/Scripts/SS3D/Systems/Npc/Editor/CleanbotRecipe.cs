@@ -16,10 +16,9 @@ using Object = UnityEngine.Object;
 namespace SS3D.Systems.Npc.Editor
 {
     /// <summary>
-    /// Tier-B recipe (2026-07_editor-tooling-tiers.md) for the Cleanbot (bots.md §4): its parts as items, the half-built
-    /// bot, the bucket that starts it, the bot and its patrolling twin, then the cargo catalog that sells the parts. Art
-    /// from Tools/export_cleanbot.py and Tools/export_item_meshes.py. Safe to rerun; profiles and controller are filled
-    /// only when first made.
+    /// Tier-B recipe (2026-07_editor-tooling-tiers.md) for the Cleanbot (bots.md §4): its parts as items, the bucket
+    /// that is built into it, the bot, then the cargo catalog that sells the parts. Art from Tools/export_cleanbot.py
+    /// and Tools/export_item_meshes.py. Safe to rerun; profiles and controller are filled only when first made.
     /// </summary>
     public static class CleanbotRecipe
     {
@@ -28,7 +27,6 @@ namespace SS3D.Systems.Npc.Editor
 
         private const string SensorModel = "Assets/Art/Models/Items/Functional/Tools/Science/ProximitySensor.fbx";
         private const string ArmModel = "Assets/Art/Models/Entities/Sillicon/Cyborgs/RobotArm.fbx";
-        private const string BucketMesh = "Assets/Art/Models/Items/Functional/Storage/Substances/BucketMesh.asset";
         private const string BucketPrefab = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/Bucket.prefab";
         private const string BucketReference = "Assets/Content/Data/ObjectAssetReferences/Bucket.asset";
         private const string ItemTemplate = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MicroLaser.prefab";
@@ -50,16 +48,13 @@ namespace SS3D.Systems.Npc.Editor
                 "Used for scanning and alerting when someone enters a certain proximity.");
             ObjectAssetReference arm = BuildItem("RobotArm", "Parts/Robotics", "Parts/Robotics", ArmModel, "robot arm",
                 "items.parts.robot_arm", "A skeletal limb wrapped in pseudomuscles, with a low-conductivity case.");
-            BuildAssembly(sensor);
             AddAssemblyToBucket();
 
             ObjectAssetReference bucket = Load<ObjectAssetReference>(BucketReference);
             SetLooping("Clean", "Drive");
-            NpcActor bot = NpcPrefabBuilder.Build(Spec("Cleanbot", "cleanbot", false, bucket, sensor, arm));
-            NpcActor patrolling = NpcPrefabBuilder.Build(Spec("CleanbotPatrolling", "cleanbotpatrolling", true, bucket,
-                sensor, arm));
+            NpcActor bot = NpcPrefabBuilder.Build(Spec(bucket, sensor, arm));
             AssetDatabase.SaveAssets();
-            Debug.Log($"[CleanbotRecipe] Built {bot.name} and {patrolling.name}");
+            Debug.Log($"[CleanbotRecipe] Built {bot.name}");
 
             if (!EditorApplication.ExecuteMenuItem(SupplyCatalogMenu))
             {
@@ -67,14 +62,14 @@ namespace SS3D.Systems.Npc.Editor
             }
         }
 
-        private static NpcPrefabSpec Spec(string name, string id, bool patrols, ObjectAssetReference bucket,
-            ObjectAssetReference sensor, ObjectAssetReference arm) => new()
+        private static NpcPrefabSpec Spec(ObjectAssetReference bucket, ObjectAssetReference sensor,
+            ObjectAssetReference arm) => new()
         {
-            Name = name,
+            Name = "Cleanbot",
             Folder = Folder,
             ModelPath = ModelPath,
             ControllerName = "Cleanbot",
-            CatalogId = id,
+            CatalogId = BotSpawns.CleanbotId,
             IconPath = Icon,
             ExamineKey = "cleanbot",
             ExamineName = "Cleanbot",
@@ -85,7 +80,7 @@ namespace SS3D.Systems.Npc.Editor
             ColliderLength = 0.5f,
             InitProfile = InitProfile,
             BuildController = BuildController,
-            Extend = root => Extend(root, patrols, bucket, sensor, arm),
+            Extend = root => Extend(root, bucket, sensor, arm),
         };
 
         /// <summary>
@@ -167,7 +162,7 @@ namespace SS3D.Systems.Npc.Editor
             importer.SaveAndReimport();
         }
 
-        private static void Extend(GameObject root, bool patrols, ObjectAssetReference bucket, ObjectAssetReference sensor,
+        private static void Extend(GameObject root, ObjectAssetReference bucket, ObjectAssetReference sensor,
             ObjectAssetReference arm)
         {
             Transform visual = root.transform.Find("Visual");
@@ -177,9 +172,6 @@ namespace SS3D.Systems.Npc.Editor
             }
 
             BotControls controls = root.AddComponent<BotControls>();
-            SerializedObject controlsSo = new(controls);
-            controlsSo.FindProperty("_patrolsAtStart").boolValue = patrols;
-            controlsSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject mind = new(root.AddComponent<BotMind>());
             mind.FindProperty("_bucket").objectReferenceValue = bucket;
@@ -210,25 +202,6 @@ namespace SS3D.Systems.Npc.Editor
             Mesh mesh = ImportedItemPrefab.BakeMesh(modelPath, name, meshPath, true, out _, out Material[] sources);
             return SaveItem(name, folder, mapFolder, displayName, examineKey, description, mesh,
                 ImportedItemPrefab.PaletteMaterials(sources), _ => { });
-        }
-
-        /// <summary>A bucket with the sensor stuck on its front, waiting for its arm.</summary>
-        private static void BuildAssembly(ObjectAssetReference sensor)
-        {
-            Mesh bucket = Load<Mesh>(BucketMesh);
-            Material[] bucketMaterials = Load<GameObject>(BucketPrefab).GetComponent<MeshRenderer>().sharedMaterials;
-            GameObject sensorPrefab = Load<GameObject>(AssetDatabase.GUIDToAssetPath(sensor.Id));
-            Mesh eye = sensorPrefab.GetComponent<MeshFilter>().sharedMesh;
-            Material[] eyeMaterials = sensorPrefab.GetComponent<MeshRenderer>().sharedMaterials;
-            Vector3 front = bucket.bounds.center + Vector3.forward * bucket.bounds.extents.z;
-
-            SaveItem("CleanbotAssembly", "Parts/Robotics", "Parts/Robotics", "incomplete cleanbot assembly",
-                "items.parts.cleanbot_assembly", "It's a bucket with a sensor attached.", bucket, bucketMaterials,
-                root =>
-                {
-                    ImportedItemPrefab.EnsureMeshChild(root, "Sensor", eye, eyeMaterials, front);
-                    AddAssembly(root);
-                });
         }
 
         private static ObjectAssetReference SaveItem(string name, string folder, string mapFolder, string displayName,

@@ -7,9 +7,9 @@
 
 ## Overview
 
-Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls onto it, mops it dry, walks the map's patrol beacons, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. A proximity sensor on an empty bucket and then a robot arm builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
+Simple robots the server runs ([bots.md](../../design/bots.md)). The first is the Cleanbot: it finds mess, rolls onto it, mops it dry, walks the map's patrol beacons, opens a Janitor's doors, can be switched off, locked and welded, and drops its parts when destroyed. Right-clicking an empty bucket with a proximity sensor and a robot arm to hand builds one. Plan: [cleanbot](../../plans/cleanbot.plan.md).
 
-**Not yet played.** The prefabs are built (`spawnnpc cleanbot`, `spawnnpc cleanbotpatrolling`, the map editor's Creatures tab, or a sensor on an empty bucket and then an arm), but no one has run one.
+**Not yet played.** The prefab is built (`spawnnpc cleanbot`, the map editor's Creatures tab, or a bucket built up with its parts), but no one has run one. There is one Cleanbot, not a copy per mode: patrol is its `BotControls` switch, on at the start.
 
 A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
@@ -20,7 +20,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 - `BotControls` (networked): on, locked, patrols, cleaning and damage SyncVars; radial verbs and the empty-hand switch; welder repair; examine lines.
 - `CleanbotLook` (clients): the sensor's glow, the arm sweep (the Animator's `Cleaning`) and the brush spin.
 - Doors: the mind's `OpensDoor` lets `TileNavGrid` path through a shut door, `NpcMover` waits at it, and `AirLockProximityService` opens it for an `IAirLockPasser` whose `AccessMask` the gate allows.
-- Building: `AssemblyOutcomeKind.BecomeThing` hands the finished assembly to whatever registered its name in `AssemblySpawns`; `BotSpawns` registers the Cleanbot.
+- Building: one `Nearby` assembly step on the bucket (`AssemblyBuildCleanbot`): `AssemblyNearby` finds the sensor and the arm in a hand, carried or lying within 2 m, `AssemblyOutcomeKind.BecomeThing` hands the bucket's place to whatever registered the name in `AssemblySpawns` (`BotSpawns` registers the Cleanbot), and the parts are used up with it. No half-built item.
 
 ## Start here
 
@@ -34,7 +34,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 | `Assets/Scripts/SS3D/Systems/Tile/SpawnPoints/PatrolBeaconRoute.cs` | how placing, renaming and removing change the route |
 | `Assets/Scripts/SS3D/Systems/Bots/BotAccess.cs` | which doors it opens, who works its controls |
 | `Assets/Scripts/SS3D/Systems/Npc/INpcMind.cs` | the seam into `NpcActor` |
-| `Assets/Scripts/SS3D/Systems/Npc/Editor/CleanbotRecipe.cs` | items, both bot prefabs, supply catalog |
+| `Assets/Scripts/SS3D/Systems/Npc/Editor/CleanbotRecipe.cs` | items, the bot prefab, supply catalog |
 | `Tools/export_cleanbot.py` | the rigged FBX and its clips from SS3D-Art |
 
 ## Extension points

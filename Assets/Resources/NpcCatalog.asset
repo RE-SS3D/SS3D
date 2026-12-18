@@ -39,7 +39,3 @@ MonoBehaviour:
     Prefab: {fileID: 5545411240155625527, guid: ceb48ad1ab6169a44b305e0d976b1b66, type: 3}
     Variants: []
     Icon: {fileID: 7388822144124034973, guid: 7204ff9b58b850b898fb8c3bc023e01f, type: 3}
-  - Id: cleanbotpatrolling
-    Prefab: {fileID: 2601466022374744066, guid: b23c3e7451fd0c2478cb8ff8a6384bc0, type: 3}
-    Variants: []
-    Icon: {fileID: 7388822144124034973, guid: 7204ff9b58b850b898fb8c3bc023e01f, type: 3}

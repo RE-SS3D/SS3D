@@ -246,23 +246,37 @@ namespace EditorTests
             AssemblyRecipes.Steps.Single(s => s.GenericName == genericName);
 
         [Test]
-        public void ACleanbotIsBuilt_FromASensorOnAnEmptyBucketAndThenAnArm()
+        public void ACleanbotIsBuilt_OnceFromAnEmptyBucketWithASensorAndAnArmToHand()
         {
+            AssemblyStepRule build = StepNamed("AssemblyBuildCleanbot");
+            CollectionAssert.AreEquivalent(
+                new[] { AssemblyNames.ProximitySensor, AssemblyNames.RobotArm },
+                build.NearbyItems.Select(part => part.AssetName));
+            Assert.IsTrue(build.MenuOnly, "a plain click on the bucket must not start a build");
+            Assert.AreEqual(AssemblyRequirementKind.Nearby, build.Requirement);
+
             FakeHost bucket = new() { Node = AssemblyNodes.Bucket, IsStorageEmpty = false };
-            FakeInput sensor = new(AssemblyNames.ProximitySensor);
-            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, StepNamed("AssemblyCleanbotSensor"), sensor), "a filled bucket");
-            Assert.AreEqual(1, sensor.Count);
+            FakeInput parts = new(string.Empty);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, parts), "a filled bucket");
+            Assert.AreEqual(1, parts.Count);
 
             bucket.IsStorageEmpty = true;
-            Assert.IsTrue(AssemblyEngine.TryExecute(bucket, StepNamed("AssemblyCleanbotSensor"), sensor));
-            Assert.AreEqual(AssemblyNames.CleanbotAssembly, bucket.ReplacedWith);
-            Assert.AreEqual(0, sensor.Count);
+            FakeInput missing = new(string.Empty, 0);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, missing), "a part is out of reach");
+            Assert.IsNull(bucket.Became);
 
-            FakeHost assembly = new() { Node = AssemblyNodes.CleanbotAssembly };
-            FakeInput arm = new(AssemblyNames.RobotArm);
-            Assert.IsTrue(AssemblyEngine.TryExecute(assembly, StepNamed("AssemblyCleanbotArm"), arm));
-            Assert.AreEqual(AssemblyNames.Cleanbot, assembly.Became);
-            Assert.AreEqual(0, arm.Count);
+            Assert.IsTrue(AssemblyEngine.TryExecute(bucket, build, parts));
+            Assert.AreEqual(AssemblyNames.Cleanbot, bucket.Became);
+            Assert.AreEqual(0, parts.Count, "the parts are used up");
+        }
+
+        [Test]
+        public void NoStepStillNeedsAHalfBuiltCleanbot()
+        {
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotSensor");
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotArm");
         }
 
         [Test]

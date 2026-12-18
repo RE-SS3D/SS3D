@@ -4881,14 +4881,6 @@ MonoBehaviour:
       case.
     m_Metadata:
       m_Items: []
-  - m_Id: 311423281254535168
-    m_Localized: incomplete cleanbot assembly
-    m_Metadata:
-      m_Items: []
-  - m_Id: 311423281254535169
-    m_Localized: It's a bucket with a sensor attached.
-    m_Metadata:
-      m_Items: []
   - m_Id: 311423285599834112
     m_Localized: Cleanbot
     m_Metadata:

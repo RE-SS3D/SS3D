@@ -1,6 +1,6 @@
 ---
 name: Cleanbot
-overview: The first bot. A server-run robot that finds mess, rolls to it, mops it dry and can be switched off, locked or welded back together. It opens the doors a janitor could. Later it is built from an empty bucket, a proximity sensor and a robot arm, with parts sold by cargo. Delivered in two PRs, A (the bot) and B (building and supply).
+overview: The first bot. A server-run robot that finds mess, rolls to it, mops it dry and can be switched off, locked or welded back together. It opens the doors a janitor could. It is built in one step from an empty bucket, a proximity sensor and a robot arm to hand, with parts sold by cargo. Delivered in two PRs, A (the bot) and B (building and supply).
 todos:
   - id: mess-query
     content: "blind, PR A — Liquids: a pure mess rule (FloorLiquidTraits: Drying != DriesUp && Slip != Lube); a query for mess cells near a point over pools and marks (films included), skipping burning cells and cells where water + lube exceed FloorLiquidCatalog.FilmLitres; ServerWipeClean(point, yaw) reusing TryWipe to MatterAccount.Structure with no film, raising ObserversMopped. EditMode"
@@ -18,25 +18,25 @@ todos:
     content: "blind, PR A — new Systems/Bots: BotBrain (plain C#: wait, go to mess, clean 2 s, patrol, 3 min ignore list, shared claims, one look every 3 s) and BotMind : INpcMind. Depends on Npc, Liquids, IdAccess, Furniture; nothing depends on it. No using of Systems.Cleaning. EditMode (BotBrainTests)"
     status: completed
   - id: bot-controls
-    content: "blind, PR A — on/off, locked and patrol SyncVars (on and locked at spawn, patrol off); access rule Service or Science; radial verbs and empty-hand switch, no petting; welder repair (16 health, 1 s, anyone); refusal line; examine lines (on/off, lock, /tg/'s three damage lines), each read from synced state (NpcHealthBand splits at 50 % and can't carry the 30 % line). EditMode"
+    content: "blind, PR A — on/off, locked and patrol SyncVars (on, locked and patrolling at spawn); access rule Service or Science; radial verbs and empty-hand switch, no petting; welder repair (16 health, 1 s, anyone); refusal line; examine lines (on/off, lock, /tg/'s three damage lines), each read from synced state (NpcHealthBand splits at 50 % and can't carry the 30 % line). EditMode"
     status: completed
   - id: bot-death-parts
     content: "blind, PR A — proximity sensor and robot arm item definitions and their editor recipe code (run in bot-prefab-art); on death drop an empty bucket, a sensor, the arm at 50 %, then despawn. EditMode for the drop rule"
     status: completed
   - id: bot-prefab-art
-    content: "rig, PR A — export CleanBot.blend, ProximitySensor.blend and the arm mesh; CleanBotPrefabRecipe on NpcPrefabBuilder (health 40, 1.5 m/s, walker, not solid, no Draggable, regen 0, atmos damage 0, Stuns false, CountsTowardCap false); NpcCatalog entries Cleanbot and Cleanbot (patrolling); item prefabs; light lit only while on; brush spin, clean and drive clips, sounds"
+    content: "rig, PR A — export CleanBot.blend, ProximitySensor.blend and the arm mesh; CleanBotPrefabRecipe on NpcPrefabBuilder (health 40, 1.5 m/s, walker, not solid, no Draggable, regen 0, atmos damage 0, Stuns false, CountsTowardCap false); an NpcCatalog entry, Cleanbot; item prefabs; light lit only while on; brush spin, clean and drive clips, sounds"
     status: completed
   - id: bot-scenarios
-    content: "rig, PR A — CleanbotScenarios (blood and water: blood goes, water stays, no film; patrol through a public door, not the armory; destroyed drops parts; built from a sensor, an empty bucket and an arm, a filled one refused) and an mppm check that a remote client and a late joiner see on/off, the wipe and the door"
+    content: "rig, PR A — CleanbotScenarios (blood and water: blood goes, water stays, no film; patrol through a public door, not the armory; destroyed drops parts; the build is CleanbotBuildScenarios) and an mppm check that a remote client and a late joiner see on/off, the wipe and the door"
     status: pending
   - id: assembly-steps
-    content: "blind, PR B — AssemblyCraftingRecipes: sensor on an empty bucket gives the incomplete assembly (a new empty-container requirement); arm on it gives the bot through a spawn hook Assembly owns and Bots registers; assembly node names and editor recipe. EditMode (AssemblyGraphTests)"
+    content: "blind, PR B — AssemblyCraftingRecipes: one Nearby step on the bucket (an empty-container requirement; the sensor and arm in a hand, carried or within 2 m, found by AssemblyNearby and used up) gives the bot through a spawn hook Assembly owns and Bots registers; assembly node names and editor recipe. EditMode (AssemblyGraphTests)"
     status: completed
   - id: cargo-pack
     content: "blind, PR B — SupplyCatalogSetup: Cleanbot parts (4 proximity sensors, 2 robot arms), Supplies, 600, locked to Science. AssetAudit (SupplyCatalogAssetTests)"
     status: completed
   - id: assembly-prefab
-    content: "rig, PR B — incomplete cleanbot assembly item prefab (bucket and sensor meshes); run the assembly and supply catalog recipes"
+    content: "rig, PR B — run the assembly and supply catalog recipes (the half-built assembly item was dropped: nothing to build)"
     status: completed
   - id: system-map
     content: "blind, PR A and B — Documents/architecture/systems/bots.md and the INDEX row (update-system-docs)"
@@ -96,9 +96,9 @@ None blocks the build.
 | 1 | Bots are not creatures; similar movement, own rules | owner | chat, 2026-12-17 |
 | 2 | Own design doc | SS3D | Documents/SKILL.md, "Starting a new domain" |
 | 3 | Two PRs: the bot, then building and cargo; sensor and arm items go in the first so death drops are complete | SS3D | AGENTS.md (a branch may carry steps of one plan); A is playable without B |
-| 4 | Map markers and `spawnnpc` place it | tg | `_maps/map_files/MetaStation/MetaStation.dmm` places `/mob/living/basic/bot/cleanbot` and `/autopatrol` |
-| 5 | Sensor on bucket, then arm on assembly | tg | `modules/reagents/reagent_containers/cups/_cup.dm`; `modules/mob/living/simple_animal/bot/construction.dm` |
-| 6 | 2 s per step | SS14 | `Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbot.yml` |
+| 4 | Map markers and `spawnnpc` place it; one Cleanbot, patrol is its switch and starts on | owner | `_maps/map_files/MetaStation/MetaStation.dmm` places `/mob/living/basic/bot/cleanbot` and `/autopatrol`; chat, 2026-12-18 (no copy per mode) |
+| 5 | One build step from an empty bucket, with the sensor and arm in a hand, carried or within 2 m; no half-built item | owner | chat, 2026-12-18; /tg/ builds it in two steps (`modules/reagents/reagent_containers/cups/_cup.dm`; `modules/mob/living/simple_animal/bot/construction.dm`) |
+| 6 | 4 s, SS14's two 2 s steps added up | SS14 | `Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbot.yml` |
 | 7 | A filled bucket is refused; the bot drops a new empty one | adaptation | tg keeps the bucket inside (`construction.dm`); SS3D's assembly replaces items and would destroy the liquid |
 | 8 | Built bot is on and locked, where the assembly was | tg | `modules/mob/living/basic/bots/_bots.dm`; `construction.dm` |
 | 9 | Cargo sells 4 sensors and 2 arms, 600, locked | adaptation | tg `modules/cargo/packs/science.dm` robotics pack; SS3D has no exosuit fabricator |
@@ -111,7 +111,7 @@ None blocks the build.
 | 14 | Looks every 3 s, 5 tiles, line of sight, path ≤ 15, 2 s per tile, ignores unreachable 3 min | tg | `bots/cleanbot/cleanbot.bt.json`, `cleanbot_ai.dm` |
 | 15 | Cleans its own tile or a neighbour, never through a barrier | tg + adaptation | `cleanbot.bt.json` `required_dist` 1 |
 | 16 | Two bots don't take one tile | adaptation | tg `TRAIT_CURRENTLY_CLEANING` |
-| 17 | Patrol toggle, off by default; beacons, a stroll where there are none | owner | tg `_bots.dm` patrol control |
+| 17 | Patrol toggle, on from the start (owner, 2026-12-18); beacons, a stroll where there are none | owner | tg `_bots.dm` patrol control |
 | 18 | Opens doors its access allows | tg + adaptation | `game/machinery/doors/door.dm` `Bumped`; `bots/bot_ai.dm` `get_access` |
 | 19 | Its access is a Janitor's (service, maintenance, crew); not Science | adaptation | tg card is robotics + janitor; SS3D's Science opens the whole wing |
 | 20 | Controls need Service or Science while locked; starts on and locked | tg + adaptation | `cleanbot.dm` `req_one_access`; `_bots.dm` |
@@ -152,7 +152,7 @@ None blocks the build.
 | A: destroyed, it drops a bucket, a sensor and sometimes the arm | blind, rig | EditMode, scenario | bot-death-parts, bot-scenarios |
 | A: a remote client and a late joiner see on/off, the wipe and the door | rig | MPPM | bot-scenarios |
 | A: it looks like a robot mopping | rig | hand test | bot-prefab-art |
-| B: a sensor on an empty bucket, then an arm, gives a Cleanbot; a filled bucket is refused | blind, rig | EditMode, scenario | assembly-steps, assembly-prefab |
+| B: an empty bucket with a sensor and an arm to hand gives a Cleanbot; a filled bucket, or a part out of reach, is refused | blind, rig | EditMode, scenario | assembly-steps, assembly-prefab |
 | B: cargo delivers the parts crate | blind, rig | AssetAudit, scenario | cargo-pack, assembly-prefab |
 
 ## 8. Risks
@@ -175,8 +175,8 @@ None blocks the build.
 - **Beacons** are spawn markers of kind `PatrolBeacon`; the bot reads them through `IPatrolBeacon`, so a crew-built one plugs in there.
 - **Station routes** (owner, 2026-12-17): Firststation and classic-ministation ship with one loop each round their hallways, placed with the Map Editor's own command and save. Neither map is a /tg/ import, so there were no source beacons to copy. The legacy ministation, kept for tests, has none.
 - **Mess search** is `FloorMessSearch` beside `FloorLiquidSubSystem`, which is at the class-size cap. The wipe is `ServerMop` with no mop rather than a new `ServerWipeClean`.
-- **No palette label:** the two catalog entries show the Cleanbot's one name.
-- **Building** ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`.
+- **One catalog entry:** the first build had a second, patrolling Cleanbot in the catalog (so two in the map editor's Creatures tab and `spawnnpc`); it is gone, and patrol starts on (owner, 2026-12-18).
+- **Building** is one step of a new kind, `AssemblyRequirementKind.Nearby` (`AssemblyNearby` finds the parts), and ends in a new assembly outcome, `BecomeThing`, resolved by `AssemblySpawns`. The half-built assembly item the first build made is gone (owner, 2026-12-18); `CleanbotBuildScenarios` builds a bot from a bucket, a sensor in hand and an arm on the floor.
 - **Controls** want an empty hand, so a held tool or weapon keeps its own click.
 - **Arm mesh** (Q1): the engineering borg's arm and hand. To swap it, change `RobotArm` in `Tools/export_item_meshes.py`.
 - **Clips:** the source's actions hold the arm at rest height, so `Tools/export_cleanbot.py` lays their movement over the saved pose, with the brush on the floor.

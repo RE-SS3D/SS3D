@@ -75,7 +75,6 @@ namespace SS3D.Systems.Assembly
         public const string Bucket = "Bucket";
         public const string ProximitySensor = "ProximitySensor";
         public const string RobotArm = "RobotArm";
-        public const string CleanbotAssembly = "CleanbotAssembly";
         public const string Cleanbot = "Cleanbot";
 
         /// <summary>Human-readable singular/plural name for examine and radial text.</summary>
@@ -123,7 +122,6 @@ namespace SS3D.Systems.Assembly
                 MakeshiftSpear => "makeshift spear",
                 ProximitySensor => "proximity sensor",
                 RobotArm => "robot arm",
-                CleanbotAssembly => "incomplete cleanbot assembly",
                 AssemblyFrame => "machine frame",
                 _ => assetName ?? string.Empty,
             };

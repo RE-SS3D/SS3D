@@ -22,7 +22,7 @@ Where this doc is silent, /tg/station's bot is the default.
 - **Examine** says whether it is on, whether its controls are locked, and how damaged it is: in pristine condition; its parts look loose; its parts look very loose, below 30% (/tg/ `_bots.dm` `examine`).
 - **It opens airlocks** its own access allows, as /tg/'s bots do (`code/game/machinery/doors/door.dm` `Bumped`). Its access is a Janitor's: public, maintenance and service doors. A bolted, welded, unpowered, electrified or firelocked door stops it, and so does an external airlock. Creatures still can't open doors ([npcs.md](npcs.md)).
 - **It keeps working with nobody watching**, while it is on (/tg/ `RUN_WHILE_UNWATCHED`). A switched-off bot stands where it is and does nothing.
-- **Patrol** is off at first, and the bot stays put until it sees something to do. With patrol on and nothing to do, it walks the map's **patrol beacons**: to the nearest one first, then to the one that beacon names next, and so on (/tg/ `code/game/machinery/navbeacon.dm`). It cleans what it finds on the way and then carries on. A beacon it can't walk to is skipped for that one's next. On a map with no beacons it goes to a random spot it can reach within about 10 tiles, then another.
+- **Patrol** is on from the start: one Cleanbot, and patrol is a mode of it, switched with the **Patrol** verb. With patrol off, the bot stays put until it sees something to do. With patrol on and nothing to do, it walks the map's **patrol beacons**: to the nearest one first, then to the one that beacon names next, and so on (/tg/ `code/game/machinery/navbeacon.dm`). It cleans what it finds on the way and then carries on. A beacon it can't walk to is skipped for that one's next. On a map with no beacons it goes to a random spot it can reach within about 10 tiles, then another. /tg/ maps place two kinds of bot, one that patrols and one that doesn't; SS3D has the one (owner, 2026-12-18).
 - **Its body** is walked over, not solid, and it rolls at about a walking pace. It has 40 health (/tg/'s 25, scaled as creatures' are, [npcs.md](npcs.md) §8). Weapons damage it, but stamina and knockdown do nothing to it (/tg/ `_bots.dm`). It throws sparks when it is damaged and when it is destroyed (/tg/ `_bots.dm`). Vacuum and bad air don't hurt it.
 - **A welder repairs it.** After a moment's work a welder on a damaged bot gives back 16 of its 40 health (/tg/'s 10 of 25, `_bots.dm` `welder_act`). Anyone holding a welder can: /tg/ first makes you unlock the bot and unscrew its maintenance panel, and SS3D's bots have no panel.
 - **Destroyed, it leaves no body**: it drops the parts it was built from.
@@ -40,23 +40,22 @@ Where this doc is silent, /tg/station's bot is the default.
 
 ## 4. Building and placing one
 
-Built by hand assembly ([crafting.md](crafting.md) §2a), as /tg/'s is:
+Built by hand ([crafting.md](crafting.md) §2a) from three parts at once. /tg/ builds it in two steps through a half-built assembly (`code/modules/mob/living/simple_animal/bot/construction.dm`); SS3D has no such item (owner, 2026-12-18):
 
 | On | Use | Time | Gives | /tg/ precedent |
 |---|---|---|---|---|
-| Empty bucket | Proximity sensor | 2 s | Incomplete cleanbot assembly | `code/modules/reagents/reagent_containers/cups/_cup.dm` |
-| Incomplete cleanbot assembly | Robot arm | 2 s | Cleanbot | `code/modules/mob/living/simple_animal/bot/construction.dm` |
+| Empty bucket (right-click it, **Build Cleanbot**) | A proximity sensor and a robot arm in a hand, carried or lying within about 2 m | 4 s | Cleanbot | `code/modules/reagents/reagent_containers/cups/_cup.dm`; `construction.dm` |
 
-The times are SS14's (`Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbot.yml`). A bucket with anything in it is refused: empty it first. /tg/ keeps the filled bucket inside the bot; SS3D won't destroy what's in it. The new Cleanbot stands where the assembly lay, or at your feet if you held it, **on and locked**, even if you can't unlock it. An assembly can't be taken apart.
+The 4 s is SS14's two 2 s steps added up (`Resources/Prototypes/Recipes/Crafting/Graphs/bots/cleanbot.yml`). The verb shows only when the bucket is empty and both parts are to hand; the parts count whether you hold them, carry them (a pocket, a worn backpack, a bag inside it) or they lie within reach, but not in a locker or crate, or in someone else's hands. A bucket with anything in it is refused: empty it first. /tg/ keeps the filled bucket inside the bot; SS3D won't destroy what's in it. The bucket, sensor and arm are used up, and the new Cleanbot stands where the bucket lay, or at your feet if you held it, **on and locked**, even if you can't unlock it, and **patrolling**.
 
 **Parts.** Cargo sells **Cleanbot parts**: four proximity sensors and two robot arms for 600 credits, in a crate locked to Science (its orderer can open it too). /tg/'s robotics pack sells sensors and cleanbot assemblies (`code/modules/cargo/packs/science.dm`); ours ships arms because SS3D has nothing that prints them. Buckets are already on the station.
 
-**Mappers** place Cleanbots in the map editor, patrolling or not ([creative-mode.md](creative-mode.md) §2), as /tg/ maps have both, and the **patrol beacons** they walk between. One is there when the round starts. Firststation and classic-ministation ship with a patrol loop round their hallways (owner, 2026-12-17), kept honest by `ShippedMapPatrolScenarios`; the legacy ministation, kept for tests, has none. **Admins** can spawn them and clear them away as they do creatures.
+**Mappers** place the Cleanbot in the map editor ([creative-mode.md](creative-mode.md) §2), where it is one entry, and the **patrol beacons**
 
 ## 5. Worked examples
 
 - **A fight in the hallway.** The Cleanbot walking its beacons past the bar rolls round the corner, sees the blood, and mops it a tile at a time without leaving the floor wet. Security, who wanted to follow that trail, unlocks it with a Science card or breaks it.
-- **Building one.** A crew member orders Cleanbot parts, gets the crate out, puts a sensor in an empty bucket and adds an arm. It starts at once and locked: without the access to unlock it, they can't switch it off.
+- **Building one.** A crew member orders Cleanbot parts, gets the crate out, picks up an empty bucket with the sensor and the arm beside it, right-clicks the bucket and chooses **Build Cleanbot**. It starts at once, locked and on patrol: without the access to unlock it, they can't switch it off.
 - **A flooded toilet.** Someone bleeds into it. The Cleanbot sees blood under a span of standing water and leaves the tile alone. That's a job for a drain or a Janitor.
 
 ## 6. Integration notes

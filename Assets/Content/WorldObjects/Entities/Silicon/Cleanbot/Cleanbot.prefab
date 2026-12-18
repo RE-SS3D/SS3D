@@ -312,7 +312,7 @@ MonoBehaviour:
   _componentIndexCache: 3
   _addedNetworkObject: {fileID: 2455428882994145073}
   _networkObjectCache: {fileID: 2455428882994145073}
-  _patrolsAtStart: 0
+  _patrolsAtStart: 1
 --- !u!114 &8144137718417539462
 MonoBehaviour:
   m_ObjectHideFlags: 0

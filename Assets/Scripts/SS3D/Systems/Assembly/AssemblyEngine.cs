@@ -178,6 +178,11 @@ namespace SS3D.Systems.Assembly
                 case AssemblyRequirementKind.SelfStack:
                     return step.HostConsumeCount > 0 && host.HostStackCount >= step.HostConsumeCount;
 
+                // Whether the parts are to hand is the input's to say (CanSpend), as it holds them.
+                case AssemblyRequirementKind.Nearby:
+                    spendCount = 1;
+                    return step.NearbyItems is { Count: > 0 };
+
                 default:
                     return false;
             }

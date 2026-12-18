@@ -154,30 +154,22 @@ namespace SS3D.Systems.Assembly
                 ResultAssetName = AssemblyNames.MakeshiftSpear,
             },
 
-            // The Cleanbot (bots.md §4, /tg/ construction.dm): a proximity sensor on an empty bucket, then a robot arm.
+            // The Cleanbot (bots.md §4, /tg/ construction.dm builds it in two steps; here one, from the parts to hand):
+            // right-click an empty bucket while a proximity sensor and a robot arm are in a hand, carried or within reach.
             new AssemblyStepRule
             {
-                GenericName = "AssemblyCleanbotSensor",
-                Verb = "Add proximity sensor",
+                GenericName = "AssemblyBuildCleanbot",
+                Verb = "Build Cleanbot",
                 FromNode = AssemblyNodes.Bucket,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.ProximitySensor,
-                Count = 1,
+                Requirement = AssemblyRequirementKind.Nearby,
+                NearbyItems = new[]
+                {
+                    new AssemblyPartRequirement(AssemblyNames.ProximitySensor, 1),
+                    new AssemblyPartRequirement(AssemblyNames.RobotArm, 1),
+                },
                 RequiresEmptyStorage = true,
-                Seconds = 2f,
-                Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
-                ResultAssetName = AssemblyNames.CleanbotAssembly,
-                Priority = 36,
-            },
-            new AssemblyStepRule
-            {
-                GenericName = "AssemblyCleanbotArm",
-                Verb = "Add robot arm",
-                FromNode = AssemblyNodes.CleanbotAssembly,
-                Requirement = AssemblyRequirementKind.Item,
-                ItemAssetName = AssemblyNames.RobotArm,
-                Count = 1,
-                Seconds = 2f,
+                MenuOnly = true,
+                Seconds = 4f,
                 Outcome = AssemblyOutcomeKind.BecomeThing,
                 ResultAssetName = AssemblyNames.Cleanbot,
                 Priority = 36,

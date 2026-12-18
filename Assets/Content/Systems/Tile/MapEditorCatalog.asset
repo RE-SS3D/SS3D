@@ -709,15 +709,6 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
-  - AssetName: CleanbotAssembly
-    Mode: 2
-    Subcategory: 301
-    Heading: 
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - item
-    - materials & parts
   - AssetName: CommandAirlock
     Mode: 0
     Subcategory: 102
