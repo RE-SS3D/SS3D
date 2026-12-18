@@ -188,7 +188,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         private void Tell(string key, NetworkObject actor)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(key, actor, actor, NetworkObject, ActionVisibility.TargetOnly);
             }

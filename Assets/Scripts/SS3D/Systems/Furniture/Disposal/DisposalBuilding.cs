@@ -101,7 +101,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// </summary>
         public static void Tell(string key, FishNet.Object.NetworkObject actor, DisposalPiece piece)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Tell(key, actor, DisposalPieces.Name(piece));
             }
@@ -110,7 +110,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>Warns <paramref name="actor"/> why it didn't work, naming the piece as <c>{0}</c> if one is given.</summary>
         public static void Warn(string key, FishNet.Object.NetworkObject actor, DisposalPiece? piece = null)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Warn(key, actor, piece.HasValue ? DisposalPieces.Name(piece.Value) : null);
             }
@@ -119,7 +119,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A line only <paramref name="actor"/> gets.</summary>
         public static void Tell(string key, FishNet.Object.NetworkObject actor, Item item = null)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(key, actor, actor, item != null ? item.NetworkObject : null, ActionVisibility.TargetOnly);
             }

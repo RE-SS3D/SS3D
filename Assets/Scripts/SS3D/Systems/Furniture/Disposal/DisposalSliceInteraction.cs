@@ -9,7 +9,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.Furniture.Disposal
 {
-    /// <summary>A welder cuts a disposal pipe, unit or outlet off its floorweld (/tg/ <c>welder_act</c>).</summary>
+    /// <summary>
+    /// A welder works a disposal piece: it cuts a pipe, unit or outlet off its floorweld, slices a stub away, or welds a
+    /// loose piece down (/tg/ <c>welder_act</c>).
+    /// </summary>
     /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
     internal sealed class DisposalSliceInteraction : DelayedInteraction, IInteraction, IToolInteraction
     {
@@ -17,6 +20,7 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly Func<InteractionEvent, bool> _offered;
         private readonly Action<InteractionEvent> _slice;
         private readonly Func<InteractionEvent, bool> _starts;
+        private readonly string _name;
         private int _cueId;
 
         /// <param name="target">What is cut.</param>
@@ -24,9 +28,11 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <param name="offered">Whether a welder is offered the cut.</param>
         /// <param name="slice">Server: the cut is through.</param>
         /// <param name="starts">Server: whether the cut may begin; it says why not itself.</param>
+        /// <param name="name">What the menu calls it.</param>
         public DisposalSliceInteraction(Component target, float seconds, Func<InteractionEvent, bool> offered,
-            Action<InteractionEvent> slice, Func<InteractionEvent, bool> starts = null)
+            Action<InteractionEvent> slice, Func<InteractionEvent, bool> starts = null, string name = "Slice off floorweld")
         {
+            _name = name;
             _target = target;
             _offered = offered;
             _slice = slice;
@@ -37,7 +43,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public int Priority => 45;
 
-        public override string GetName(InteractionEvent interactionEvent) => "Slice off floorweld";
+        public override string GetName(InteractionEvent interactionEvent) => _name;
 
         public override string GetGenericName() => "WeldDisposal";
 

@@ -87,6 +87,21 @@ namespace SS3D.Systems.Furniture.Disposal
             _ => piece,
         };
 
+        /// <summary>
+        /// /tg/ <c>simple_rotation</c>: a quarter turn right, or with <paramref name="flip"/> the mirrored piece; a piece
+        /// with no mirror turns right round.
+        /// </summary>
+        public static (DisposalPiece Piece, Direction Facing) Turned(DisposalPiece piece, Direction facing, bool flip)
+        {
+            if (!flip)
+            {
+                return (piece, DisposalPipeRouting.Right(facing));
+            }
+
+            DisposalPiece mirrored = Flipped(piece);
+            return mirrored != piece ? (mirrored, facing) : (piece, TileHelper.GetOpposite(facing));
+        }
+
         /// <summary>The two ends of a straight or bent pipe facing <paramref name="facing"/>.</summary>
         public static byte Ends(DisposalPiece piece, Direction facing)
         {

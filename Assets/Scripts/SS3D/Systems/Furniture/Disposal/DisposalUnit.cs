@@ -664,7 +664,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A line everyone near hears.</summary>
         private void Say(string key, NetworkObject actor, NetworkObject item)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Narrate(key, actor, NetworkObject, item, ActionVisibility.Public);
             }
@@ -673,7 +673,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>A line only <paramref name="actor"/> gets.</summary>
         private static void Warn(string key, NetworkObject actor, Item item)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+            if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
             {
                 messages.Warn(key, actor, item: item != null ? item.NetworkObject : null);
             }
