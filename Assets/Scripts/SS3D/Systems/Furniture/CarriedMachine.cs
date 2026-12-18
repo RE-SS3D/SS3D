@@ -75,11 +75,20 @@ namespace SS3D.Systems.Furniture
 
         public Transform RightGrip => _rightGrip;
 
+        /// <summary>Where the carrier stands, or where it was let go when nobody carries it.</summary>
+        internal Vector3 Feet => _carrier != null ? _carrier.transform.position : transform.position - (Vector3.up * _holdOffset.y);
+
+        /// <summary>The way it faces when it is set down: towards its carrier.</summary>
+        internal Direction Facing => FacingCarrier();
+
         private static TileMap Map => SubSystems.TryGet(out TileSubSystem tiles) ? tiles.CurrentMap : null;
 
         private PlacedTileObject Placed => GetComponent<PlacedTileObject>();
 
-        /// <summary>Server: before the map is saved or cleared, every carried machine goes back on a tile. One with no tile to go to is deleted when <paramref name="mapGoes"/>.</summary>
+        /// <summary>
+        /// Server: before the map is cleared, every carried machine goes back on a tile. One with no tile to go to is deleted when
+        /// <paramref name="mapGoes"/>. A save doesn't settle them: <see cref="LiftedMachineSave"/> writes them in where they would land.
+        /// </summary>
         public static void ServerSettleAll(bool mapGoes)
         {
             if (!InstanceFinder.IsServerStarted)
@@ -162,8 +171,7 @@ namespace SS3D.Systems.Furniture
                 return;
             }
 
-            Vector3 feet = _carrier != null ? _carrier.transform.position : transform.position - (Vector3.up * _holdOffset.y);
-            if (CarryRules.TryFindNear(Map, Placed, feet, FacingCarrier(), out Vector2Int cell) && ServerStandOn(cell))
+            if (CarryRules.TryFindNear(Map, Placed, Feet, FacingCarrier(), out Vector2Int cell) && ServerStandOn(cell))
             {
                 return;
             }

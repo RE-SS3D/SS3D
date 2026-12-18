@@ -29,9 +29,9 @@ namespace SS3D.Systems.Persistence
 
         public object Capture()
         {
-            CarriedMachine.ServerSettleAll(mapGoes: false); // A map is saved by its tiles, and a carried machine is on none.
             TileSubSystem tileSubSystem = _tileSubSystemProvider();
             SavedTileMap saved = tileSubSystem.CurrentMap.Save();
+            LiftedMachineSave.AppendTo(tileSubSystem.CurrentMap, saved); // A carried machine is on no tile; the save puts it on one.
             saved.savedAreas = null;
             return saved;
         }

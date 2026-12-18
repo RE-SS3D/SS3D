@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
@@ -12,6 +13,7 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Persistence;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -20,8 +22,9 @@ namespace SS3D.Tests
 {
     // Guards: carrying a tabletop machine (construction.md, Carrying a machine): bolted it can't be lifted; loose it can, with
     // both hands free, and keeps its cell; the hands then do nothing but put it down, on a table or the floor; it is bolted
-    // down and charges again; a knockdown, and saving the map, put it on a tile · Not cheaper because: the interaction path,
-    // the hands' rules, the synced carrier and the power grid only meet on spawned, networked objects
+    // down and charges again; a knockdown puts it on a tile; a map save writes it in on a tile and leaves it in the hands ·
+    // Not cheaper because: the interaction path, the hands' rules, the synced carrier and the power grid only meet on
+    // spawned, networked objects
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Drag)]
     public sealed class CarryMachineScenarios : ScenarioFixture
@@ -107,8 +110,13 @@ namespace SS3D.Tests
             Assert.IsNull(Run(machine.gameObject, "LiftMachine"));
             yield return WaitFor(() => machine.IsCarried, "it is carried");
 
+            SavedTileMap saved = (SavedTileMap)new TileMapPersistenceContributor(() => Tiles).Capture();
+            Assert.IsTrue(machine.IsCarried && placed.IsLifted, "a save leaves it in their hands");
+            Assert.IsTrue(saved.savedChunkList.SelectMany(chunk => chunk.savedTiles).OfType<SavedTileSingleLocation>().Any(
+                tile => tile.Layer == TileLayer.FurnitureTop && tile._placedSaveObject.tileObjectSOName == placed.tileObjectSO.NameString),
+                "and writes it in on a tile");
             CarriedMachine.ServerSettleAll(mapGoes: false);
-            Assert.IsFalse(machine.IsCarried || placed.IsLifted, "a save finds it on a tile");
+            Assert.IsFalse(machine.IsCarried || placed.IsLifted, "clearing the map would put it on a tile");
             yield return Hold(0.2f);
 
             StandFacing(new Vector3(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y + 1f), machine.transform.position);
