@@ -35,7 +35,7 @@ namespace SS3D.Systems.Furniture.Disposal
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             DestinationTagger tagger = Tagger(interactionEvent);
-            if (tagger == null || _parcel is not Object tagged || tagged == null)
+            if (!CanInteract(interactionEvent) || tagger == null)
             {
                 return false;
             }

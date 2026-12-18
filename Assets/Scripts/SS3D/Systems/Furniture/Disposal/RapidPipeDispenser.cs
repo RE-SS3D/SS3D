@@ -43,6 +43,16 @@ namespace SS3D.Systems.Furniture.Disposal
         private readonly ConstructionGhostPresenter _ghost = new();
         private bool _aimed;
 
+        // What the ghost last said about the tile it is over: the checks overlap boxes and query tiles, so they are asked
+        // when the aim moves to another tile or the piece changes, and a few times a second while it holds still.
+        private const float AimRefreshSeconds = 0.25f;
+        private Vector2Int _aimCell;
+        private DisposalPiece _aimPiece;
+        private bool _aimWrenches;
+        private float _aimAt = float.NegativeInfinity;
+        private string _aimProblem;
+        private string _aimText;
+
         public DisposalPiece Piece => (DisposalPiece)_piece.Value;
 
         public Direction Facing => (Direction)_facing.Value;
@@ -88,7 +98,7 @@ namespace SS3D.Systems.Furniture.Disposal
                 return;
             }
 
-            Turned(flip, out DisposalPiece piece, out Direction facing);
+            (DisposalPiece piece, Direction facing) = DisposalPieces.Turned(Piece, Facing, flip);
             _piece.Value = (byte)piece;
             _facing.Value = (byte)facing;
         }
@@ -105,25 +115,6 @@ namespace SS3D.Systems.Furniture.Disposal
         {
             _ghost.Hide();
             base.OnDisabled();
-        }
-
-        /// <summary>A quarter turn, or the mirrored piece; a piece with no mirror turns right round.</summary>
-        private void Turned(bool flip, out DisposalPiece piece, out Direction facing)
-        {
-            piece = Piece;
-            facing = Facing;
-            if (!flip)
-            {
-                facing = DisposalPipeRouting.Right(facing);
-            }
-            else if (DisposalPieces.Flipped(piece) != piece)
-            {
-                piece = DisposalPieces.Flipped(piece);
-            }
-            else
-            {
-                facing = TileHelper.GetOpposite(facing);
-            }
         }
 
         /// <summary>Owner: the ghost on the tile a click would lay on.</summary>
@@ -145,11 +136,19 @@ namespace SS3D.Systems.Furniture.Disposal
 
             Vector3 spot = DisposalBuilding.World(cell);
 
-            string problem = Problem(hands, hand, cell);
-            var keys = SubSystems.GetOrNull<InputSubSystem>();
-            string key = keys != null ? keys.Inputs.Hotkeys.ThrowMode.GetBindingDisplayString() : "R";
-            string text = problem ?? ExamineText.Get(DisposalExamineKeys.AimHint, DisposalExamineKeys.AimHintFallback,
-                DisposalPieces.Title(Piece), key);
+            if (cell != _aimCell || Piece != _aimPiece || Wrenches != _aimWrenches
+                || Time.unscaledTime - _aimAt >= AimRefreshSeconds)
+            {
+                _aimProblem = Problem(hands, hand, cell);
+                var keys = SubSystems.GetOrNull<InputSubSystem>();
+                string key = keys != null ? keys.Inputs.Hotkeys.ThrowMode.GetBindingDisplayString() : "R";
+                _aimText = _aimProblem ?? ExamineText.Get(DisposalExamineKeys.AimHint, DisposalExamineKeys.AimHintFallback,
+                    DisposalPieces.Title(Piece), key);
+                _aimCell = cell;
+                _aimPiece = Piece;
+                _aimWrenches = Wrenches;
+                _aimAt = Time.unscaledTime;
+            }
             var cameras = SubSystems.GetOrNull<CameraSubSystem>();
             var player = cameras != null ? cameras.PlayerCamera : null;
             Camera camera = player != null ? player.GetComponent<Camera>() : Camera.main;
@@ -162,8 +161,8 @@ namespace SS3D.Systems.Furniture.Disposal
             bool buried = Wrenches && DisposalPieces.IsPipe(piece);
             float height = buried ? -prefab.CentreHeightOf(piece) - ConstructionHologram.Lift : prefab.RestHeightOf(piece);
             Vector3 position = spot + (Vector3.up * height);
-            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, buried ? spot : position, text,
-                problem == null, camera);
+            _ghost.ShowModel(piece, () => prefab.BuildModel(piece), position, Facing, buried ? spot : position, _aimText,
+                _aimProblem == null, camera);
         }
 
         /// <summary>Why the piece would not go down on <paramref name="cell"/>, in the server's words; null where it would.</summary>
@@ -381,7 +380,7 @@ namespace SS3D.Systems.Furniture.Disposal
                     return false;
                 }
 
-                _dispenser.Turned(_flip, out DisposalPiece piece, out Direction facing);
+                (DisposalPiece piece, Direction facing) = DisposalPieces.Turned(_dispenser.Piece, _dispenser.Facing, _flip);
                 _dispenser.ServerChoose(piece, facing, DisposalActor.Of(interactionEvent));
                 return false;
             }
