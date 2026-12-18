@@ -2,7 +2,6 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Bots;
-using SS3D.Systems.Firefighting;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Navigation;
@@ -186,9 +185,6 @@ namespace SS3D.Systems.Npc.Editor
             mind.FindProperty("_bucket").objectReferenceValue = bucket;
             mind.FindProperty("_sensor").objectReferenceValue = sensor;
             mind.FindProperty("_arm").objectReferenceValue = arm;
-            SerializedProperty sounds = mind.FindProperty("_cleanSounds");
-            sounds.arraySize = 1;
-            sounds.GetArrayElementAtIndex(0).stringValue = FirefightingAudioTrackIds.Spray;
             mind.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject look = new(root.AddComponent<CleanbotLook>());

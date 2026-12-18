@@ -328,8 +328,6 @@ MonoBehaviour:
   _bucket: {fileID: 11400000, guid: 4937e05dc2940524f978fe34350f86e6, type: 2}
   _sensor: {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
   _arm: {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
-  _cleanSounds:
-  - 6cd945e409b2710caa76d60393d7aa8a
 --- !u!114 &7408268924890763459
 MonoBehaviour:
   m_ObjectHideFlags: 0

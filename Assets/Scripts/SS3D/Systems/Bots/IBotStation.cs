@@ -11,6 +11,9 @@ namespace SS3D.Systems.Bots
 
         bool HasMess(Vector2Int tile);
 
+        /// <summary>The bot stands on the middle of <paramref name="tile"/>, not just somewhere on it.</summary>
+        bool IsCentred(Vector2Int tile);
+
         /// <summary>The bot's own tile or one of the eight around it, with no wall, window or shut door between.</summary>
         bool InReach(Vector2Int from, Vector2Int tile);
 
@@ -19,6 +22,9 @@ namespace SS3D.Systems.Bots
 
         /// <summary>A tile to patrol to from <paramref name="from"/>, with a way there.</summary>
         BotRoute PatrolPoint(Vector2Int from, out Vector2Int goal);
+
+        /// <summary>The bot couldn't get to the last patrol point.</summary>
+        void PatrolBlocked();
 
         void Clean(Vector2Int tile);
     }

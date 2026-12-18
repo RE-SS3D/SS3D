@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
-using SS3D.Systems.Audio;
+using SS3D.Systems.Electricity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -12,7 +12,6 @@ using SS3D.Systems.Npc;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Vision;
 using UnityEngine;
-using AudioType = SS3D.Systems.Audio.AudioType;
 using Random = UnityEngine.Random;
 
 namespace SS3D.Systems.Bots
@@ -31,7 +30,10 @@ namespace SS3D.Systems.Bots
 
         private const int PatrolTries = 8;
         private const float EyeHeight = 1.2f;
-        private const float SoundRange = 10f;
+        private const float SparkHeight = 0.3f;
+
+        /// <summary>This close to a tile's middle (m) counts as on it.</summary>
+        private const float CentredDistance = 0.1f;
 
         private static readonly BotClaims Claims = new();
 
@@ -44,16 +46,18 @@ namespace SS3D.Systems.Bots
         [SerializeField]
         private ObjectAssetReference _arm;
 
-        [SerializeField]
-        private string[] _cleanSounds = Array.Empty<string>();
-
         private readonly List<Vector2Int> _path = new();
+        private readonly List<PatrolBeacon> _beacons = new();
+        private readonly BotPatrolRoute _patrol = new();
         private NpcActor _actor;
         private BotControls _controls;
         private BotBrain _brain;
         private NpcNavigator _navigator;
         private Comparison<Vector2Int> _nearestFirst;
         private Vector2Int _sortFrom;
+        private Vector3 _position;
+        private bool _wanderNext;
+        private bool _headingToBeacon;
 
         public bool StaysAwake => _controls != null && _controls.IsOn;
 
@@ -89,12 +93,8 @@ namespace SS3D.Systems.Bots
             }
 
             _navigator = navigator;
+            _position = senses.Position;
             BotOrder order = _brain.Think(senses.Now, navigator.ToCell(senses.Position), _controls.Patrols, senses.PathFailed, this);
-            if (order.Cleaning && !_controls.IsCleaning)
-            {
-                PlayCleanSound();
-            }
-
             _controls.ServerSetCleaning(order.Cleaning);
             if (order.Moving)
             {
@@ -106,11 +106,21 @@ namespace SS3D.Systems.Bots
             return intent;
         }
 
-        public void ServerHit(in CreatureHit hit) => _controls.ServerRefreshDamage();
+        public void ServerHit(in CreatureHit hit)
+        {
+            _controls.ServerRefreshDamage();
+
+            // /tg/ bots spark when something hurts them, not when a stun weapon hits (_bots.dm attack_effects).
+            if (hit.Brute + hit.Burn > 0f && !_actor.IsDead)
+            {
+                Spark();
+            }
+        }
 
         public void ServerDestroyed()
         {
             _brain.Stop();
+            Spark();
             if (!SubSystems.TryGet(out ItemSubSystem items))
             {
                 return;
@@ -147,6 +157,13 @@ namespace SS3D.Systems.Bots
         public bool HasMess(Vector2Int tile) =>
             SubSystems.TryGet(out FloorLiquidSubSystem liquids) && FloorMessSearch.ServerHasMess(liquids, _navigator.ToWorld(tile));
 
+        public bool IsCentred(Vector2Int tile)
+        {
+            Vector3 off = _position - _navigator.ToWorld(tile);
+            off.y = 0f;
+            return off.sqrMagnitude <= CentredDistance * CentredDistance;
+        }
+
         public bool InReach(Vector2Int from, Vector2Int tile)
         {
             Vector2Int step = tile - from;
@@ -177,6 +194,47 @@ namespace SS3D.Systems.Bots
         }
 
         public BotRoute PatrolPoint(Vector2Int from, out Vector2Int goal)
+        {
+            PatrolBeacons.Collect(_beacons);
+            _headingToBeacon = false;
+            if (!_wanderNext && _patrol.TryGetTarget(_beacons, from, out PatrolBeacon beacon))
+            {
+                goal = beacon.Cell;
+                // However far the next beacon is: the pathfinder's own limit is the only one.
+                BotRoute way = Route(from, goal, int.MaxValue);
+                _headingToBeacon = way == BotRoute.Open;
+                if (way == BotRoute.None)
+                {
+                    SkipBeacon();
+                }
+
+                return way;
+            }
+
+            BotRoute wander = WanderPoint(from, out goal);
+            _wanderNext &= wander == BotRoute.NotYet;
+            return wander;
+        }
+
+        public void PatrolBlocked()
+        {
+            // Only a beacon is given up on: a stroll's end was picked at random anyway.
+            if (_headingToBeacon)
+            {
+                SkipBeacon();
+            }
+        }
+
+        // Somewhere it can't get to: on to the next one, after a stroll that may open another way.
+        private void SkipBeacon()
+        {
+            _patrol.Skip();
+            _wanderNext = true;
+            _headingToBeacon = false;
+        }
+
+        // With no beacons on the map the bot strolls (bots.md §3).
+        private BotRoute WanderPoint(Vector2Int from, out Vector2Int goal)
         {
             for (int i = 0; i < PatrolTries; i++)
             {
@@ -249,13 +307,6 @@ namespace SS3D.Systems.Bots
             }
         }
 
-        private void PlayCleanSound()
-        {
-            if (_cleanSounds.Length > 0 && SubSystems.TryGet(out AudioSubSystem audio))
-            {
-                audio.PlayAudioSource(AudioType.Sfx, _cleanSounds[Random.Range(0, _cleanSounds.Length)], transform.position,
-                    _actor.NetworkObject, volume: 0.6f, maxRange: SoundRange);
-            }
-        }
+        private void Spark() => Sparks.ServerEmit(transform.position + (Vector3.up * SparkHeight), this);
     }
 }

@@ -112,7 +112,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             foreach (SpawnPointRecord record in _boundSpawnPoints.Records)
-                _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record), record.Direction));
+                _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record),
+                    record.Kind == SpawnPointKind.PatrolBeacon ? null : record.Direction));
 
             foreach (GasMarkerRecord record in _boundGasMarkers.Records)
             {
@@ -222,15 +223,19 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         private static Color ColorFor(SpawnPointRecord record) =>
-            record.Kind == SpawnPointKind.Job
-                ? new Color(0.25f, 0.75f, 1f, 0.95f)
-                : new Color(1f, 0.35f, 0.25f, 0.95f);
+            record.Kind switch
+            {
+                SpawnPointKind.Job => new Color(0.25f, 0.75f, 1f, 0.95f),
+                SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.95f),
+                _ => new Color(1f, 0.35f, 0.25f, 0.95f),
+            };
 
         private static string ShortLabel(SpawnPointRecord record) =>
             record.Kind switch
             {
                 SpawnPointKind.Job => record.JobName,
                 SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
+                SpawnPointKind.PatrolBeacon => record.BeaconName,
                 _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
             };
 

@@ -21,6 +21,9 @@ namespace SS3D.Systems.Bots
 
         public const float PatrolPauseSeconds = 1f;
 
+        /// <summary>Once in reach, the longest it takes getting onto the middle of its spot before it mops from where it is.</summary>
+        public const float SettleSeconds = 2.5f;
+
         private readonly BotClaims _claims;
         private readonly int _bot;
         private readonly Dictionary<Vector2Int, float> _ignoredUntil = new();
@@ -35,6 +38,7 @@ namespace SS3D.Systems.Bots
         private float _giveUpAt;
         private float _nextLookAt;
         private float _nextPatrolAt;
+        private float _settleBy;
 
         public BotBrain(BotClaims claims, int bot)
         {
@@ -70,7 +74,9 @@ namespace SS3D.Systems.Bots
                 }
                 else if (station.InReach(tile, mess))
                 {
-                    return StartCleaning(now);
+                    // Drive onto the middle of the spot first, but not for ever: something may be standing there.
+                    _settleBy = Mathf.Min(_settleBy, now + SettleSeconds);
+                    return pathFailed || now >= _settleBy || OnSpot(tile, station) ? StartCleaning(now) : BotOrder.MoveTo(_stand);
                 }
                 else if (pathFailed || now >= _giveUpAt)
                 {
@@ -110,13 +116,6 @@ namespace SS3D.Systems.Bots
                     continue;
                 }
 
-                if (station.InReach(tile, mess))
-                {
-                    Take(mess, tile);
-                    order = StartCleaning(now);
-                    return true;
-                }
-
                 BotRoute route = station.RouteTo(tile, mess, out Vector2Int stand);
                 if (route == BotRoute.NotYet)
                 {
@@ -126,13 +125,19 @@ namespace SS3D.Systems.Bots
 
                 if (route == BotRoute.None)
                 {
-                    Ignore(now, mess);
-                    continue;
+                    if (!station.InReach(tile, mess))
+                    {
+                        Ignore(now, mess);
+                        continue;
+                    }
+
+                    // No way to a better spot, but it reaches from here.
+                    stand = tile;
                 }
 
                 Take(mess, stand);
                 _giveUpAt = now + GiveUpSeconds;
-                order = BotOrder.MoveTo(stand);
+                order = OnSpot(tile, station) ? StartCleaning(now) : BotOrder.MoveTo(stand);
                 return true;
             }
 
@@ -146,6 +151,11 @@ namespace SS3D.Systems.Bots
                 if (tile != goal && !pathFailed && now < _giveUpAt)
                 {
                     return BotOrder.MoveTo(goal);
+                }
+
+                if (tile != goal && pathFailed)
+                {
+                    station.PatrolBlocked();
                 }
 
                 _patrol = null;
@@ -169,6 +179,8 @@ namespace SS3D.Systems.Bots
             _giveUpAt = now + GiveUpSeconds;
             return BotOrder.MoveTo(next);
         }
+
+        private bool OnSpot(Vector2Int tile, IBotStation station) => tile == _stand && station.IsCentred(_stand);
 
         private BotOrder StartCleaning(float now)
         {
@@ -199,6 +211,7 @@ namespace SS3D.Systems.Bots
             _claims.Take(mess, _bot);
             _mess = mess;
             _stand = stand;
+            _settleBy = float.PositiveInfinity;
             _patrol = null;
         }
 

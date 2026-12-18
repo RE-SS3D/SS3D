@@ -36,6 +36,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     CreatePlaceSpawnPoint(dto, ctx),
                 MapEditorCommandKind.ClearSpawnPoint =>
                     CreateClearSpawnPoint(dto.Position, ctx),
+                MapEditorCommandKind.SetPatrolBeacon =>
+                    new EditPatrolBeaconCommand(dto.Position, dto.BeaconName, dto.BeaconNext),
                 MapEditorCommandKind.PlaceGasMarker =>
                     CreatePlaceGasMarker(dto.GasMarker, ctx),
                 MapEditorCommandKind.ClearGasMarker =>
@@ -76,7 +78,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             MapEditorCommandKind.PlaceTile or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.ClearTile
             or MapEditorCommandKind.ClearItem or MapEditorCommandKind.MoveTile or MapEditorCommandKind.SetFloorDecal
             or MapEditorCommandKind.ClearFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
-            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.PlaceGasMarker
+            or MapEditorCommandKind.ClearSpawnPoint or MapEditorCommandKind.SetPatrolBeacon or MapEditorCommandKind.PlaceGasMarker
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
             or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
             or MapEditorCommandKind.SetWallPanels or MapEditorCommandKind.StoreItems
@@ -320,9 +322,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             return new SetFloorDecalCommand(position, decalId, previous);
         }
 
-        private static PlaceSpawnPointCommand CreatePlaceSpawnPoint(
+        private static IMapEditorCommand CreatePlaceSpawnPoint(
             MapEditorCommandDto dto, MapEditorCommandContext ctx)
         {
+            if (string.Equals(dto.AssetName, MapEditorSpawnCatalog.BeaconKey, StringComparison.OrdinalIgnoreCase))
+                return new PlacePatrolBeaconCommand(dto.Position, dto.Direction);
+
             SpawnPointRecord record = MapEditorSpawnCatalog.ToRecord(dto.AssetName, dto.Position, dto.Direction);
             SpawnPointRecord previous = default;
             bool hadPrevious = ctx?.SpawnPoints != null &&
@@ -344,12 +349,15 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             return new ClearGasMarkerCommand(position, hadPrevious, previous);
         }
 
-        private static ClearSpawnPointCommand CreateClearSpawnPoint(
+        private static IMapEditorCommand CreateClearSpawnPoint(
             Vector3 position, MapEditorCommandContext ctx)
         {
             SpawnPointRecord previous = default;
             bool hadPrevious = ctx?.SpawnPoints != null &&
                                ctx.SpawnPoints.TryGetAt(position, out previous);
+            if (hadPrevious && PatrolBeaconRoute.IsBeacon(previous))
+                return new RemovePatrolBeaconCommand(position);
+
             return new ClearSpawnPointCommand(position, hadPrevious, previous);
         }
     }

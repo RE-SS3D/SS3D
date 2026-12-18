@@ -280,6 +280,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public static SystemsViewKind SystemsViewFor(MapEditorSubcategory subcategory) => subcategory switch
         {
             MapEditorSubcategory.Cables => SystemsViewKind.Power,
+            MapEditorSubcategory.Patrol => SystemsViewKind.Patrol,
             _ => SystemsViewKind.Off,
         };
 

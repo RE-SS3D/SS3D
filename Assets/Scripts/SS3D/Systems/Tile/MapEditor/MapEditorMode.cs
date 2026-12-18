@@ -54,5 +54,7 @@ namespace SS3D.Systems.Tile.MapEditor
         Rooms = 401,
         StartingAir = 402,
         Creatures = 403,
+        /// <summary>Bots' patrol beacons; the Patrol view draws the routes between them.</summary>
+        Patrol = 404,
     }
 }

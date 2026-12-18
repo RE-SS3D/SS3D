@@ -14,6 +14,12 @@ namespace EditorTests.Bots
             public readonly HashSet<Vector2Int> Unreachable = new();
             public readonly List<Vector2Int> Cleaned = new();
             public Vector2Int? Patrol;
+            public bool Centred = true;
+            public int Blocked;
+
+            public bool IsCentred(Vector2Int tile) => Centred;
+
+            public void PatrolBlocked() => Blocked++;
 
             public void FindMess(Vector2Int from, List<Vector2Int> found)
             {
@@ -66,14 +72,17 @@ namespace EditorTests.Bots
             _brain.Think(now, tile, patrols, pathFailed, _station);
 
         [Test]
-        public void MessBesideIt_IsCleanedAfterTwoSeconds()
+        public void MessBesideIt_IsRolledOntoAndCleanedAfterTwoSeconds()
         {
             _station.Mess.Add(Beside);
 
-            Assert.IsTrue(Think(0f, Home).Cleaning);
-            Assert.IsTrue(Think(1.9f, Home).Cleaning);
+            BotOrder order = Think(0f, Home);
+            Assert.IsTrue(order.Moving);
+            Assert.AreEqual(Beside, order.Goal);
+            Assert.IsTrue(Think(0.5f, Beside).Cleaning);
+            Assert.IsTrue(Think(2.4f, Beside).Cleaning);
             Assert.IsEmpty(_station.Cleaned);
-            Think(2f, Home);
+            Think(2.5f, Beside);
             CollectionAssert.AreEqual(new[] { Beside }, _station.Cleaned);
         }
 
@@ -85,7 +94,34 @@ namespace EditorTests.Bots
             BotOrder order = Think(0f, Home);
             Assert.IsTrue(order.Moving);
             Assert.AreEqual(Far, order.Goal);
-            Assert.IsTrue(Think(1f, new Vector2Int(3, 0)).Cleaning);
+            Assert.IsTrue(Think(1f, new Vector2Int(3, 0)).Moving, "in reach, but not on it yet");
+            Assert.IsTrue(Think(2f, Far).Cleaning);
+        }
+
+        [Test]
+        public void ItDrivesToTheMiddleOfTheTileBeforeCleaning()
+        {
+            _station.Mess.Add(Home);
+            _station.Centred = false;
+
+            BotOrder order = Think(0f, Home);
+            Assert.IsTrue(order.Moving);
+            Assert.AreEqual(Home, order.Goal);
+            Assert.IsFalse(Think(0.5f, Home).Cleaning);
+
+            _station.Centred = true;
+            Assert.IsTrue(Think(1f, Home).Cleaning);
+        }
+
+        [Test]
+        public void SomethingOnTheSpot_IsMoppedFromWhereItGot()
+        {
+            _station.Mess.Add(Beside);
+            _station.Centred = false;
+            Think(0f, Home);
+
+            Assert.IsTrue(Think(1f, Home).Moving);
+            Assert.IsTrue(Think(1f + BotBrain.SettleSeconds, Home).Cleaning);
         }
 
         [Test]
@@ -136,7 +172,7 @@ namespace EditorTests.Bots
         [Test]
         public void MessSomeoneElseMops_IsDropped()
         {
-            _station.Mess.Add(Beside);
+            _station.Mess.Add(Home);
             Assert.IsTrue(Think(0f, Home).Cleaning);
 
             _station.Mess.Clear();
@@ -154,6 +190,17 @@ namespace EditorTests.Bots
             BotOrder order = Think(1f, Home, patrols: true);
             Assert.IsTrue(order.Moving);
             Assert.AreEqual(_station.Patrol.Value, order.Goal);
+        }
+
+        [Test]
+        public void ABlockedPatrol_IsToldToTheStation()
+        {
+            _station.Patrol = new Vector2Int(7, 3);
+            Think(0f, Home, patrols: true);
+
+            Think(1f, Home, patrols: true, pathFailed: true);
+
+            Assert.AreEqual(1, _station.Blocked);
         }
     }
 }
