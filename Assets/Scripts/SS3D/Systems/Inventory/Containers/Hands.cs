@@ -273,6 +273,10 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
+        /// <summary>The owner turned what the tool it holds aimed does, or with <paramref name="flip"/> mirrored it.</summary>
+        [ServerRpc]
+        public void CmdTurnAimedTool(bool flip) => AimedToolKey.ServerTurn(this, flip);
+
         [Client]
         private void HandleDropPressed(InputAction.CallbackContext context)
         {

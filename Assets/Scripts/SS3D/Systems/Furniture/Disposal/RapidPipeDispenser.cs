@@ -5,7 +5,6 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
-using SS3D.Systems.Assembly;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inputs;

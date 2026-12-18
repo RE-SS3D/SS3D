@@ -87,7 +87,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 3258417366846669140}
   _asset: {fileID: 11400000, guid: c0172024f3ff16645ae9e2d4a280b191, type: 2}
   _name: Cardboard Tube
-  _weight: 0.05
+  _weight: 0.1
   _sizeClass: 0
   _tooHeavyToLift: 0
   _maxStackSize: 1

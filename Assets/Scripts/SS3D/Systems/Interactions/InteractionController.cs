@@ -67,28 +67,8 @@ namespace SS3D.Systems.Interactions
         /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
         public bool IsAimingGun => _ownerIntent.IsAiming;
 
-        /// <summary>Owner: with a tool held aimed, the throw key turns what it does; false leaves the key to throwing.</summary>
-        [Client]
-        public bool TryTurnAimedTool(bool flip)
-        {
-            if (!_ownerIntent.IsAimingTool)
-            {
-                return false;
-            }
-
-            CmdTurnAimedTool(flip);
-            return true;
-        }
-
-        [AuthorityCheck(AuthorityKind.ServerDerived, "the tool in the caller's own selected hand")]
-        [ServerRpc]
-        private void CmdTurnAimedTool(bool flip)
-        {
-            if (AimHold.TryGetTool(GetComponent<Hands>(), out IAimedTool tool))
-            {
-                tool.ServerTurn(flip);
-            }
-        }
+        /// <summary>Owner only: a tool that isn't a gun is held aimed (<see cref="IAimedTool"/>).</summary>
+        public bool IsAimingTool => _ownerIntent.IsAimingTool;
 
         /// <summary>The local player's controller (owning client), or null.</summary>
         public static InteractionController Local { get; private set; }
@@ -917,13 +897,8 @@ namespace SS3D.Systems.Interactions
         [ServerRpc]
         private void CmdRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, Vector3 clientEye)
         {
-            if (!RpcInput.IsInStation(point))
-            {
-                TargetRejectInteraction(Owner);
-                return;
-            }
-
-            if (!InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
+            if (!RpcInput.IsInStation(point)
+                || !InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
             {
                 TargetRejectInteraction(Owner);
                 return;
