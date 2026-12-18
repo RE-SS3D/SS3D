@@ -91,14 +91,15 @@ namespace SS3D.Tests.EditMode
             AssertBarrelFollowsTheGrip(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab"));
 
         /// <summary>
-        /// The ID slot isn't a hand: it hangs each item by its <c>WornPoint</c>, so a card or PDA lies on the chest
-        /// face out as it did before the hold guide (its top, item +Z, up the slot's +Y), whatever its hand grip.
+        /// The ID slot isn't a hand: it hangs each item by its <c>WornPoint</c>, so a card or PDA hangs on the right
+        /// hip with its face away from the body (the slot's +X) and its top up (+Y), whatever its hand grip. A PDA's
+        /// face and top are its +Z and +Y, a card's +Y and +Z.
         /// </summary>
-        [TestCase("Identification/IDCard")]
-        [TestCase("Identification/SecurityIDCard")]
-        [TestCase("Identification/PDA")]
-        [TestCase("Identification/SecurityPDA")]
-        public void IdSlotItem_HangsByItsWornPoint(string name)
+        [TestCase("Identification/IDCard", false)]
+        [TestCase("Identification/SecurityIDCard", false)]
+        [TestCase("Identification/PDA", true)]
+        [TestCase("Identification/SecurityPDA", true)]
+        public void IdSlotItem_HangsByItsWornPoint(string name, bool isPda)
         {
             GameObject torso = AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanTorso.prefab");
@@ -109,7 +110,10 @@ namespace SS3D.Tests.EditMode
             Transform point = prefab.transform.Find(slot.ItemPoint);
             Assert.IsNotNull(point, prefab.name + " has a WornPoint");
             Quaternion inSlot = Quaternion.Inverse(Quaternion.Inverse(prefab.transform.rotation) * point.rotation);
-            Assert.Less(Vector3.Angle(inSlot * Vector3.forward, Vector3.up), 15f, prefab.name + " lies with its top up the slot");
+            Vector3 face = isPda ? Vector3.forward : Vector3.up;
+            Vector3 top = isPda ? Vector3.up : Vector3.forward;
+            Assert.Less(Vector3.Angle(inSlot * face, Vector3.right), 15f, prefab.name + " faces away from the body");
+            Assert.Less(Vector3.Angle(inSlot * top, Vector3.up), 15f, prefab.name + " hangs with its top up");
         }
 
         /// <summary>

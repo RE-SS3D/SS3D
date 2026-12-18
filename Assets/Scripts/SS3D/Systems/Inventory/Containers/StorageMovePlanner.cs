@@ -97,7 +97,7 @@ namespace SS3D.Systems.Inventory.Containers
                         return false;
                     }
 
-                    spot = BodyStorageSpots.For(slot.Type);
+                    spot = BodyStorageSpots.For(slot.Type, acting.Side == HandSide.Right);
                     // Storage held in the acting hand itself has nowhere to reach to.
                     return slot.Type != ContainerType.Hand || slot != acting.Container;
                 }

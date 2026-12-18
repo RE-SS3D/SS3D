@@ -83,6 +83,18 @@ namespace EditorTests
         }
 
         [Test]
+        public void HumanPrefab_IdSlotHangsFromADanglingHold()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
+            Assert.IsNotNull(prefab, $"Could not load prefab at {HumanPrefabPath}");
+
+            ContainerItemDisplay slot = prefab.GetComponentsInChildren<ContainerItemDisplay>(true).Single(d => d.ItemPoint == "WornPoint");
+            Transform hold = slot.attachedContainer.Displays[0];
+            Assert.AreEqual("IDHold", hold.name, "The ID slot shows its item on the right hip's IDHold.");
+            Assert.IsNotNull(hold.GetComponent<DanglingHold>(), "IDHold must swing its PDA or card (Run All Human Prefab Recipes).");
+        }
+
+        [Test]
         public void HumanPrefab_HasCombatInteractionNetworkBesideController()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HumanPrefabPath);
