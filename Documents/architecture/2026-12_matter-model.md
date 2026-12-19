@@ -147,7 +147,7 @@ Taken while building phase 1 (2026-12-15), with the owner away; each is cheap to
 | 28 | The registry hash travels in its own broadcast before the hello, like the identity, since the hello and result can't gain fields. A client refused at its own protocol reads it as a content mismatch. |
 | 29 | Substances no longer reaches into atmos or tile: atmos reads the registry, so the reverse would add a Systems folder cycle. Containers read the air temperature through `ICellTemperatures` (phase 2's `ICellAir`), which atmos provides; `GasVisualProfile` moved to substances with the gas form. |
 | 30 | String ids stay on the container's API at the edges (`Add(string, …)`), for code that names a reagent by `ReagentIds`; the mix, the SyncList and the resolver go by index. |
-| 30a | After review (2026-12-15): atmos reads the registry from the substances subsystem instead of a field of its own, so the registry the handshake hashes is the only one. Before the network hub is up (a dedicated server's scene objects start first) `SubstancesSubSystem.CurrentRegistry` is the hub prefab's, the same asset, so a container still seeds its contents, and an authored id the registry lacks logs an error. The handshake's rule is `ProtocolVersion.Accepts`. `mppm:container` has a remote client read a mug's contents as the host fills and pours it, and again after it reconnects. |
+| 30a | After review (2026-12-15): atmos reads the registry from the substances subsystem instead of a field of its own, so the registry the handshake hashes is the only one. Before the network hub is up (a dedicated server's scene objects start first) `SubstancesSubSystem.CurrentRegistry` is the hub prefab's, the same asset, so a container still seeds its contents, and an authored id the registry lacks logs an error. The handshake's rule is `ProtocolVersion.Accepts`. `mppm:container` (removed 2026-12-19) had a remote client read a mug's contents as the host fills and pours it, and again after it reconnects. |
 
 | # | Decision |
 |---|---|
@@ -261,7 +261,7 @@ Phase numbers follow the build order (Decision 17). The phases ship as three PRs
 | **C: Matter tick** | 4, 5, 6 | The liquid port, ledger and reaction engine depend on each other and run in one tick, so they are profiled and reviewed together. |
 | **D: Performance** | 7 | Decision 59: the budget pass over all of C, measured on `matter_perf.py`'s room. |
 
-A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session. The networked checks (a remote client over MPPM, a dedicated server and a rejoin) run once at the end of the plan, over every phase, not per PR (owner, 2026-12-15): PR B (#1814) and phase 4's `gate` leave `mppm:gib` and the dedicated smoke line to that pass.
+A PR opens upstream only once its last phase passes validation; upstream develop is merged into the active branch at the start of every session. The networked checks (a remote client over MPPM, a dedicated server and a rejoin) run once at the end of the plan, over every phase, not per PR (owner, 2026-12-15): PR B (#1814) and phase 4's `gate` leave the dedicated smoke line to that pass.
 
 ### Phase 0: baselines
 
@@ -364,7 +364,7 @@ Where a step goes, the room's flood (Profiler capture, ms a step): hazards 13.5 
 
 **Rig lane** (one visit, editor and player builds):
 
-- [x] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` no worse than `perf-big-room`'s numbers on the room and the station (Decision 59: Decision 58's budget waits for phase 7); `scenarios:Environment`. `mppm:gib` and the dedicated-server smoke line wait for the networked pass at the end of the plan (Phases). Done 2026-12-15, numbers below; it found that kinds past a mix's four slots changed temperature (fixed: a flow carries its heat capacity beside its joules, and the tile keeps its temperature when litres change kind; `FloorLiquidTileHeatTests.KindsPastTheSlots_KeepTheTemperature_PouredOrRunIn`) and welding fuel's density (Decision 61).
+- [x] `gate`: `liquid_perf.py` no worse on every sample; `matter_perf.py` no worse than `perf-big-room`'s numbers on the room and the station (Decision 59: Decision 58's budget waits for phase 7); `scenarios:Environment`. The dedicated-server smoke line waits for the networked pass at the end of the plan (Phases). Done 2026-12-15, numbers below; it found that kinds past a mix's four slots changed temperature (fixed: a flow carries its heat capacity beside its joules, and the tile keeps its temperature when litres change kind; `FloorLiquidTileHeatTests.KindsPastTheSlots_KeepTheTemperature_PouredOrRunIn`) and welding fuel's density (Decision 61).
 **`gate`'s numbers** (development players in headless gamescope, Ryzen 7 5700X, 2026-12-15). `liquid_perf.py`, two runs each, develop's tip (`5d509a674`) against this branch with the fix; liquid ms a frame (Step and Frame):
 
 | Sample | develop | phase 4 |
@@ -391,7 +391,6 @@ Every check passed in both phase 4 runs; develop's first run failed "what 514 ti
 | Matter dependencies point one way, reagents go by index at runtime, the tick runs in order | blind | EditMode, analyzer | `guardrails` |
 | The liquid step no slower than `perf-big-room`'s run (Decision 59) | rig | `matter_perf.py` | `perf-big-room`, `gate` |
 | Floods, wading, spills and clearing no slower | rig | `liquid_perf.py` | `gate` |
-| A remote client sees the same pools | rig | `mppm:gib` | `gate` |
 | A dedicated server starts, floods, ends a round and stops without leaking | rig | smoke | `gate` |
 | A flood, a breach and a spill look as they did | rig | hand test | `eye-check` |
 

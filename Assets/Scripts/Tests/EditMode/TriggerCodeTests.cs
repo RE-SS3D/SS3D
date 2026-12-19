@@ -4,7 +4,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 namespace EditorTests
 {
     // Guards: a one-shot's trigger, variant and windup survive the code its event carries · Not cheaper because: pure
-    // encoding (the replication itself is mppm:oneshots)
+    // encoding
     public class TriggerCodeTests
     {
         [Test]

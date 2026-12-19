@@ -51,7 +51,6 @@ Consumers: the examine cue (holding examine on someone within `CueRange`, one pe
 
 - EditMode: `ActionMessageTests` (recipient split per level, cue rate limit, formatting, the point's keys and coloured names, markup guard, `Strip`, ranker tiers, toggle narration).
 - PlayMode: `ExplosivesScenarios.AttachedCharge_FallsWhenItsWallIsDestroyed` (plant narration on a live host).
-- Multiplayer: `Testing/ui/validate.sh --steps mppm:action-line` (a host-narrated target-only line reaches the remote client and is formatted there).
 - AssetAudit: `ServerRpcAuthorityAuditTests` lists `CmdExamineCue` as Revalidated.
 
 ## Depends on / Used by

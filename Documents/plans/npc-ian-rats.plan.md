@@ -60,7 +60,7 @@ todos:
     content: "rig — NpcWalkerScenarios under scenarios:Combat: Ian walks round a locker dragged into his path; Ian holds an airlock but never idles in its doorway; petting line + heart; Ian dies to 2 pistol shots and leaves a draggable corpse; a rat passes under a table; a rat flees the host to 3 tiles; a rat dies to one punch and leaves a DeadRat; a pistol kills a rat on the floor at 2 m; a hostile rat bites an undressed dummy's leg; a walker in a vented room loses health"
     status: completed
   - id: mppm-walkers
-    content: "rig — mppm:walkers (beside CarpAutomation): a remote client sees the pet line and heart and the rat's death swap; after rejoining, the DeadRat item is there and the NPC isn't"
+    content: "rig — mppm:walkers (removed 2026-12-19, with CarpAutomation): a remote client sees the pet line and heart and the rat's death swap; after rejoining, the DeadRat item is there and the NPC isn't"
     status: completed
   - id: perf-capture
     content: "rig — measure what NPCs cost (owner 2026-12-12: prove it rather than set a cap): server tick time and client bandwidth on Firststation with 10, 30, 60 and 100 awake rats, plus the same counts of carp, pinned clocks (perf-capture-method). Record per-NPC cost in the system map; a cap or a distance ObserverCondition only if the numbers call for it. Done for corgis and carp 2026-12-12 (npcs.md Performance; crowd gather fixed); rerun with rats in PR B"

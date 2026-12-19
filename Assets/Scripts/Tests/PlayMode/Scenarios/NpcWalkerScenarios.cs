@@ -101,7 +101,7 @@ namespace SS3D.Tests
                     .RunInteractionForTesting(ian.gameObject, ian.transform.position, "Pet", IntentType.Help);
                 Assert.IsNull(refused, refused);
                 yield return WaitFor(() => heart, "a heart pops up", 2f);
-                // The actor gets no line of their own; mppm:walkers checks the words an onlooker reads.
+                // The actor gets no line of their own.
                 Assert.Contains(ActionMessageKeys.PetNamed, lines, "onlookers read \"X pets Ian\"");
                 Assert.IsTrue(ian.GetComponentInChildren<SpriteRenderer>(true).enabled, "the heart is drawn");
             }

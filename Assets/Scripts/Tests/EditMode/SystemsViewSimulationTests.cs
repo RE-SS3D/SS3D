@@ -69,7 +69,7 @@ namespace SS3D.Tests.EditMode
             NetworkConnection player = new() { ClientId = 2 };
             Func<NetworkConnection, bool> roles = MapEditorPermissions.HostOrAdministrator;
             MapEditorPermissions.HostOrAdministrator = conn => conn == host || conn == admin;
-            // Lets every player in, as the open-build authorizer (-sandbox, mppm's editor_for_clients) does.
+            // Lets every player in, as the open-build authorizer (-sandbox) does.
             MapEditorPermissions.SetAuthorizer(new Authorizer(_ => true));
             try
             {

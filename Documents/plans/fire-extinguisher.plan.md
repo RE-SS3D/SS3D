@@ -12,7 +12,7 @@ todos:
     content: "Cabinets on the shipped maps"
     status: completed
   - id: checks
-    content: "EditMode and scenario tests, mppm:extinguisher"
+    content: "EditMode and scenario tests, mppm:extinguisher (removed 2026-12-19)"
     status: completed
   - id: hand-test
     content: "Owner hand test: the spray's look, the grip, the cabinets' places"

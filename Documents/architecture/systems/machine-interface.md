@@ -100,7 +100,6 @@ Dev harness: `MachineInterfaceDevHarness.cs`; editor previews via `SS3D → Mach
 
 ## Tests
 
-- `mppm:vending` (`VendingAutomation`): a remote client reads and buys while the host stays locked, and the reverse.
 - PlayMode: `VendingScenarios` (`--steps scenarios:Access`): locked on open, refused without the access, vends and hands over after a read, rechecked on take, locked again on walk-off.
 - EditMode: `MachineInterfaceSnapshotTests`, `OperativeUplinkTests` (rules, serializer, mapper, content), `GasPanelSnapshotTests`, `MachineInterfaceAccessReaderTests`, `AirAlarmInterfaceInteractionTests`.
 - EditMode: `GasCanisterTests` (canister panel round trip, burst mapping, optimistic stepper range).
