@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using EditorTests;
 using NUnit.Framework;
+using SS3D.Data.Persistence;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Construction.Posters;
 using SS3D.Systems.Examine;
@@ -147,7 +148,7 @@ namespace SS3D.Tests.EditMode
         public void EveryWallPoster_CanBeClickedAndTakenDown()
         {
             List<string> missing = new();
-            foreach (TileObjectSo poster in PosterTiles())
+            foreach (TileObjectSo poster in PosterTiles().Where(tile => !IsRemnant(tile.NameString)))
             {
                 GameObject prefab = PrefabOf(poster.NameString);
                 if (prefab == null || prefab.GetComponent<WallPoster>() == null || prefab.GetComponent<WallPosterExamineHint>() == null
@@ -162,6 +163,52 @@ namespace SS3D.Tests.EditMode
                 + ". Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
         }
 
+        [TestCase(RippedPoster.VerticalTileName, "PosterVertical")]
+        [TestCase(RippedPoster.HorizontalTileName, "PosterHorizontal")]
+        public void EachRippedPoster_IsAWallMountShapedLikeItsPoster(string remnant, string poster)
+        {
+            TileObjectSo ripped = PosterTiles().SingleOrDefault(tile => tile.NameString == remnant);
+            Assert.IsNotNull(ripped, "Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
+            Assert.AreEqual(TileLayer.WallMountLow, ripped.layer);
+            Assert.IsTrue(ripped.isLarge, "Its strips keep the poster's slot, faces beside it included");
+
+            GameObject prefab = PrefabOf(remnant);
+            Assert.IsNotNull(prefab);
+            Assert.IsNotNull(prefab.GetComponent<RippedPoster>(), "Wirecutters clear it");
+            Assert.IsNull(prefab.GetComponent<WallPoster>(), "It can't be ripped again or rolled up");
+            Assert.IsFalse(RolledPoster.IsPosterKind(ripped), "Nobody hangs a ripped poster");
+            Assert.IsNotNull(prefab.GetComponent<Selectable>());
+            Assert.IsNotNull(prefab.GetComponentInChildren<Collider>(true));
+            Assert.AreEqual(remnant, prefab.GetComponentInChildren<MeshFilter>().sharedMesh.name, "It draws the torn mesh");
+            Assert.AreEqual(PrefabOf(poster).GetComponentInChildren<MeshRenderer>().sharedMaterial,
+                prefab.GetComponentInChildren<MeshRenderer>().sharedMaterial,
+                "Until a torn kind is set, it shows the print of the poster it is shaped like");
+        }
+
+        [Test]
+        public void EveryWallPoster_NamesTheRemnantOfItsShape()
+        {
+            List<string> wrong = new();
+            foreach (TileObjectSo poster in PosterTiles().Where(tile => !IsRemnant(tile.NameString)))
+            {
+                GameObject prefab = PrefabOf(poster.NameString);
+                WallPoster wall = prefab != null ? prefab.GetComponent<WallPoster>() : null;
+                Mesh mesh = prefab != null ? prefab.GetComponentInChildren<MeshFilter>().sharedMesh : null;
+                if (wall == null || mesh == null)
+                {
+                    continue;
+                }
+
+                string expected = mesh.name == "PosterHorizontal" ? RippedPoster.HorizontalTileName : RippedPoster.VerticalTileName;
+                if (wall.RippedTile != expected)
+                {
+                    wrong.Add($"{poster.NameString} ({mesh.name}) leaves {wall.RippedTile}");
+                }
+            }
+
+            Assert.IsEmpty(wrong, "A rip leaves the remnant shaped like the poster: " + string.Join(", ", wrong));
+        }
+
         [Test]
         public void ThePosterItem_IsARolledPoster()
         {
@@ -170,6 +217,54 @@ namespace SS3D.Tests.EditMode
             Assert.IsNotNull(item.GetComponent<RolledPoster>(), "Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
             Assert.IsNotNull(item.GetComponent<RolledPosterExamineName>(), "The rolled poster is named for its kind (PosterPrefabRecipe)");
         }
+
+        [Test]
+        public void ARolledPostersKind_SurvivesASave()
+        {
+            RolledPoster poster = Instance<RolledPoster>("Assets/Content/WorldObjects/Items/Functional/Generic/Poster.prefab");
+            IPersistentSetup setup = poster;
+            Assert.IsNull(setup.CaptureSetup(), "An unset poster is the default kind and saves nothing");
+
+            poster.ServerSetKind("PosterAI");
+            string json = setup.CaptureSetup();
+            setup.RestoreSetup(null);
+            Assert.AreEqual(PosterHangRules.DefaultKind, poster.Kind, "No setup is the default kind");
+            setup.RestoreSetup(json);
+            Assert.AreEqual("PosterAI", poster.Kind, "The saved kind comes back");
+
+            poster.ServerSetKind(PosterHangRules.DefaultKind);
+            Assert.IsNull(setup.CaptureSetup(), "Set back to the default, it saves nothing again");
+        }
+
+        [Test]
+        public void ARippedPostersTornKind_SurvivesASave()
+        {
+            RippedPoster remnant = Instance<RippedPoster>("Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterVerticalRipped.prefab");
+            IPersistentSetup setup = remnant;
+            Assert.IsNull(setup.CaptureSetup(), "Torn from the default kind, it saves nothing");
+
+            remnant.ServerSetTorn("PosterAI");
+            string json = setup.CaptureSetup();
+            setup.RestoreSetup(null);
+            Assert.AreEqual(PosterHangRules.DefaultKind, remnant.Torn, "No setup is the default kind");
+            setup.RestoreSetup(json);
+            Assert.AreEqual("PosterAI", remnant.Torn, "The saved print comes back");
+        }
+
+        private T Instance<T>(string prefabPath)
+            where T : Component
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.IsNotNull(prefab, prefabPath);
+            GameObject instance = Object.Instantiate(prefab);
+            _objects.Add(instance);
+            T component = instance.GetComponent<T>();
+            Assert.IsNotNull(component, $"{typeof(T).Name} on {prefabPath}");
+            return component;
+        }
+
+        private static bool IsRemnant(string tileName) =>
+            tileName is RippedPoster.VerticalTileName or RippedPoster.HorizontalTileName;
 
         private static TileObjectSo Poster(string name)
         {

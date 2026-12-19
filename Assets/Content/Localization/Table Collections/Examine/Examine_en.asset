@@ -5486,6 +5486,15 @@ MonoBehaviour:
     m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:
       m_Items: []
+  - m_Id: 312020494509244416
+    m_Localized: Ripped poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494601519104
+    m_Localized: You can't make out anything from the poster's original print. It's
+      ruined. Wirecutters clear what's left.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

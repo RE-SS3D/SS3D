@@ -16,17 +16,24 @@ namespace SS3D.Systems.Construction.Posters
 {
     /// <summary>
     /// A poster on a wall (/tg/ <c>/obj/structure/sign/poster</c>): wirecutters take it down whole and hand it back rolled
-    /// up, and a bare hand rips it down for good (construction.md §9c). Both only from the floor in front of it. Plain
-    /// MonoBehaviour, so adding it leaves the prefab's NetworkObject as it was; <c>PosterPrefabRecipe</c> puts it on every
-    /// wall poster.
+    /// up, and a bare hand rips it down for good, leaving a <see cref="RippedPoster"/> (construction.md §9c). Both only from the
+    /// floor in front of it. Plain MonoBehaviour, so adding it leaves the prefab's NetworkObject as it was;
+    /// <c>PosterPrefabRecipe</c> puts it on every wall poster.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlacedTileObject))]
     public sealed class WallPoster : MonoBehaviour, IInteractionTarget, IGameObjectProvider
     {
+        [SerializeField]
+        [Tooltip("The ripped poster a bare hand leaves; empty is the portrait one. PosterPrefabRecipe sets it on landscape posters.")]
+        private string _rippedTile;
+
         private PlacedTileObject _placed;
 
         public GameObject GameObject => gameObject;
+
+        /// <summary>The tile a rip leaves here: the remnant shaped like this poster.</summary>
+        public string RippedTile => string.IsNullOrEmpty(_rippedTile) ? RippedPoster.VerticalTileName : _rippedTile;
 
         private PlacedTileObject Placed => _placed != null ? _placed : _placed = GetComponent<PlacedTileObject>();
 
@@ -36,31 +43,8 @@ namespace SS3D.Systems.Construction.Posters
             new RipInteraction(this),
         };
 
-        /// <summary>Whether the player behind <paramref name="interactionEvent"/> stands on the cell in front of the poster.</summary>
-        private bool InFront(InteractionEvent interactionEvent, out NetworkObject actor)
-        {
-            actor = ActorOf(interactionEvent);
-            return actor != null && Placed != null
-                && TileRelocation.CellAt(actor.transform.position) == PosterHangRules.FrontCell(Placed.WorldOrigin, Placed.Direction);
-        }
-
-        /// <summary>Server: takes the poster off the wall; false when it was already gone.</summary>
-        private bool ServerClear() =>
-            Placed != null && SubSystems.TryGet(out TileSubSystem tiles)
-            && tiles.Construction.TryClearTile(ConstructionApply.GridWorld(Placed), Placed.Layer, Placed.Direction).Success;
-
-        private static NetworkObject ActorOf(InteractionEvent interactionEvent)
-        {
-            if (interactionEvent?.Source is not IGameObjectProvider provider || provider.GameObject == null)
-            {
-                return null;
-            }
-
-            HumanoidBodyStateMachine body = provider.GameObject.GetComponentInParent<HumanoidBodyStateMachine>();
-            return body != null ? body.NetworkObject : null;
-        }
-
-        private static Hand HandOf(InteractionEvent interactionEvent) => interactionEvent?.Source?.GetRootSource() as Hand;
+        private bool InFront(InteractionEvent interactionEvent, out NetworkObject actor) =>
+            PosterMount.InFront(Placed, interactionEvent, out actor);
 
         /// <summary>Wirecutters take the poster down whole, rolled up into a free hand (/tg/ <c>wirecutter_act</c>, instant).</summary>
         private sealed class TakeDownInteraction : IToolInteraction
@@ -79,7 +63,7 @@ namespace SS3D.Systems.Construction.Posters
 
             public bool CanInteract(InteractionEvent interactionEvent)
             {
-                Hand hand = HandOf(interactionEvent);
+                Hand hand = PosterMount.HandOf(interactionEvent);
                 return _poster != null && hand != null && interactionEvent.Source is Item held && held == hand.ItemInHand
                     && AssemblyToolCheck.MatchesTool(held, AssemblyToolKind.Wirecutters)
                     && _poster.InFront(interactionEvent, out _) && InteractionExtensions.RangeCheck(interactionEvent);
@@ -94,7 +78,7 @@ namespace SS3D.Systems.Construction.Posters
 
                 string kind = _poster.Placed.NameString;
                 Vector3 wall = _poster.transform.position;
-                if (!_poster.ServerClear())
+                if (!PosterMount.ServerClear(_poster.Placed))
                 {
                     return false;
                 }
@@ -112,14 +96,14 @@ namespace SS3D.Systems.Construction.Posters
                     poster.ServerSetKind(kind);
                 }
 
-                AssemblyItemSpawner.GiveOrDrop(rolled, HandOf(interactionEvent), feet);
+                AssemblyItemSpawner.GiveOrDrop(rolled, PosterMount.HandOf(interactionEvent), feet);
                 return false;
             }
         }
 
         /// <summary>
-        /// An empty hand rips the poster down in one go, and it's gone (/tg/ <c>attack_hand</c>, <c>tear_poster</c>). /tg/
-        /// leaves a ripped poster on the wall; SS3D has no art for one yet.
+        /// An empty hand rips the poster down in one go, leaving its torn edges on the wall as a <see cref="RippedPoster"/>
+        /// (/tg/ <c>attack_hand</c>, <c>tear_poster</c>).
         /// </summary>
         private sealed class RipInteraction : IInteraction
         {
@@ -146,15 +130,21 @@ namespace SS3D.Systems.Construction.Posters
                     return false;
                 }
 
-                Vector3 wall = _poster.transform.position;
+                PlacedTileObject placed = _poster.Placed;
+                string kind = placed.NameString;
+                Vector3 wall = ConstructionApply.GridWorld(placed);
+                Direction face = placed.Direction;
+                string remnant = _poster.RippedTile;
+                Vector3 sound = _poster.transform.position;
                 if (SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
                     messages.Narrate(ActionMessageKeys.PosterRip, actor, null, null, ActionVisibility.Public);
                 }
 
-                if (_poster.ServerClear())
+                if (PosterMount.ServerClear(placed))
                 {
-                    PosterAudio.ServerPlayRip(wall);
+                    PosterAudio.ServerPlayRip(sound);
+                    RippedPoster.ServerPlace(wall, face, kind, remnant);
                 }
 
                 return false;

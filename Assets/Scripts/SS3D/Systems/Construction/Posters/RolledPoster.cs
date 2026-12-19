@@ -34,9 +34,17 @@ namespace SS3D.Systems.Construction.Posters
         public string Kind => string.IsNullOrEmpty(_kind.Value) ? PosterHangRules.DefaultKind : _kind.Value;
 
         /// <summary>Server: what this poster holds. The default kind is stored as unset, so a save stays sparse.</summary>
-        [Server]
-        public void ServerSetKind(string kind) =>
+        public void ServerSetKind(string kind)
+        {
+            // FishNet's [Server] does nothing in builds; a save restores this before the object spawns, when FishNet hasn't
+            // initialized it and NetworkObject is still null, so only a client-only copy is refused.
+            if (NetworkObject != null && NetworkObject.IsClientOnlyInitialized)
+            {
+                return;
+            }
+
             _kind.Value = string.IsNullOrEmpty(kind) || kind == PosterHangRules.DefaultKind ? string.Empty : kind;
+        }
 
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
@@ -113,16 +121,6 @@ namespace SS3D.Systems.Construction.Posters
                 : null;
         }
 
-        private static NetworkObject ActorOf(InteractionEvent interactionEvent)
-        {
-            if (interactionEvent?.Source is not IGameObjectProvider provider || provider.GameObject == null)
-            {
-                return null;
-            }
-
-            HumanoidBodyStateMachine body = provider.GameObject.GetComponentInParent<HumanoidBodyStateMachine>();
-            return body != null ? body.NetworkObject : null;
-        }
 
         [Serializable]
         private struct KindSetup
@@ -165,20 +163,15 @@ namespace SS3D.Systems.Construction.Posters
                     return false;
                 }
 
-                PosterRefusal refusal = Evaluate(interactionEvent, out PlacedTileObject wall, out _, out _);
+                PosterRefusal refusal = Evaluate(interactionEvent, out _, out _, out _);
                 if (refusal != PosterRefusal.None)
                 {
                     Warn(interactionEvent, refusal);
                     return false;
                 }
 
-                bool started = base.Start(interactionEvent, reference);
-                if (started && _poster.IsServerInitialized)
-                {
-                    PosterAudio.ServerPlayHang(ConstructionApply.GridWorld(wall) + (Vector3.up * 1.2f));
-                }
-
-                return started;
+                // Silent: /tg/'s poster_being_created.ogg is a mechanical whir that doesn't fit paper (owner, 2026-12-19).
+                return base.Start(interactionEvent, reference);
             }
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
@@ -219,7 +212,7 @@ namespace SS3D.Systems.Construction.Posters
                 wall = WallOf(interactionEvent.Target);
                 face = Direction.North;
                 kind = null;
-                NetworkObject actor = ActorOf(interactionEvent);
+                NetworkObject actor = InteractionActor.Of(interactionEvent);
                 if (wall == null || actor == null)
                 {
                     return PosterRefusal.NotInLine;
@@ -262,7 +255,7 @@ namespace SS3D.Systems.Construction.Posters
 
             private static void Warn(InteractionEvent interactionEvent, PosterRefusal refusal)
             {
-                NetworkObject actor = ActorOf(interactionEvent);
+                NetworkObject actor = InteractionActor.Of(interactionEvent);
                 if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 {
                     messages.Warn(PosterHangRules.MessageKey(refusal), actor);

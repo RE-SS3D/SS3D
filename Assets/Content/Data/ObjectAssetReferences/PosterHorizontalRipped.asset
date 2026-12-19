@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d8ba336da0014235becfe02dce35b6ca, type: 3}
-  m_Name: PosterHang
+  m_Name: PosterHorizontalRipped
   m_EditorClassIdentifier: SS3D.Data::SS3D.Data.AssetDatabases.ObjectAssetReference
-  Id: b54daeed079349bb904d051c84215975
-  Database: 43b69e36c49203a44bf20042cd83de81
+  Id: f5d0c496c245987499ca7a77ed48455c
+  Database: c2644d7b34e956743a0bc485e7ca5e37

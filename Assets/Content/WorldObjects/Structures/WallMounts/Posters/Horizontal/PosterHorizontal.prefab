@@ -308,6 +308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a536bb5fa29d41a299fe88fae84d437a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.Posters.WallPoster
+  _rippedTile: PosterHorizontalRipped
 --- !u!114 &8218007898371846174
 MonoBehaviour:
   m_ObjectHideFlags: 0
