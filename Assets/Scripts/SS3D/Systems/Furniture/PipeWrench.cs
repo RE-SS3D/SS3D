@@ -87,7 +87,7 @@ namespace SS3D.Systems.Furniture
                 if (burst)
                 {
                     Throw(actor, world, PipeWrenchRules.ThrowSpeed(lineKpa, roomKpa));
-                    PipeCells.Warn(ActionMessageKeys.PipeBurst, actor);
+                    PipeCells.Narrate(ActionMessageKeys.PipeBurst, actor, placed.GetComponent<NetworkObject>());
                 }
 
                 return false;
@@ -103,7 +103,7 @@ namespace SS3D.Systems.Furniture
             {
                 PlayGush(world);
                 Throw(actor, world, PipeWrenchRules.ThrowSpeed(lineKpa, roomKpa));
-                PipeCells.Warn(ActionMessageKeys.PipeThrown, actor);
+                PipeCells.Narrate(ActionMessageKeys.PipeThrown, actor, null);
             }
 
             return true;
@@ -191,7 +191,7 @@ namespace SS3D.Systems.Furniture
                 if (PipeWrenchRules.Warns(lineKpa, roomKpa))
                 {
                     _wrench.PlayHiss();
-                    PipeCells.Warn(ActionMessageKeys.PipeUnsafe, PipeCells.ActorOf(interactionEvent));
+                    PipeCells.Narrate(ActionMessageKeys.PipeUnsafe, PipeCells.ActorOf(interactionEvent), _wrench.GetComponent<NetworkObject>());
                 }
 
                 return true;

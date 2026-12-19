@@ -5592,7 +5592,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312040130565349376
-    m_Localized: Air gushes out as you start on the pipe. Maybe you should reconsider.
+    m_Localized: Air hisses out of the {1} as {0} starts on it!
     m_Metadata:
       m_Items: []
   - m_Id: 312049257538625536
@@ -5600,11 +5600,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312040130582126593
-    m_Localized: The gas throws you back!
+    m_Localized: '{0} is blown back by the escaping gas!'
     m_Metadata:
       m_Items: []
   - m_Id: 312040130582126594
-    m_Localized: The pipe bursts in your hands!
+    m_Localized: The {1} bursts in {0}'s hands!
     m_Metadata:
       m_Items: []
   - m_Id: 312049257521848320

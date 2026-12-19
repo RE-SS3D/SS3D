@@ -50,6 +50,13 @@ namespace SS3D.Systems.Furniture
             return body != null ? body.NetworkObject : null;
         }
 
+        /// <summary>A line everyone nearby sees about <paramref name="actor"/>, on the same label as pointing.</summary>
+        public static void Narrate(string key, NetworkObject actor, NetworkObject target)
+        {
+            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+                messages.Narrate(key, actor, target, null, ActionVisibility.Public);
+        }
+
         public static void Warn(string key, NetworkObject actor, string word = null)
         {
             if (key != null && actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
