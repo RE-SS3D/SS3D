@@ -78,9 +78,43 @@ namespace SS3D.Tests.EditMode
             Assert.IsTrue(TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out Hand holding, out _));
             Assert.AreSame(_left, holding);
             Assert.IsTrue(TwoHandedWeaponRules.IsAimedOneHanded(_hands));
-            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out _, out _));
+            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out _, out _));
             Assert.IsFalse(TwoHandedWeaponRules.IsHandReserved(_right, _hands), "the other hand is free for something else");
             Assert.IsTrue(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands), "a gun in the left hand is posed from the left, like a pistol");
+        }
+
+        // A tool aimed as a gun (the rapid pipe dispenser) is held by the same rules as a gun of its hold style, and
+        // never fires: nothing that fires reads it.
+        [Test]
+        public void AToolHeldAsARifle_IsAimedFromTheHip_TakesBothHands_AndIsNoWeapon()
+        {
+            Item tool = CreateRangedTool(WeaponHoldStyle.Rifle);
+            _right.Container.AddItem(tool);
+
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetWieldedRangedItem(_hands, out Hand holding, out RangedItemExtension wielded));
+            Assert.AreSame(_right, holding);
+            Assert.AreSame(tool.GetComponent<RangedItemExtension>(), wielded);
+            Assert.IsFalse(TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out _), "it does not fire");
+            Assert.AreSame(tool, TwoHandedWeaponRules.ResolvePresentationItem(_hands));
+            Assert.IsTrue(TwoHandedWeaponRules.IsAimedOneHanded(_hands), "one hand on a rifle-held tool aims it from the hip");
+            Assert.IsFalse(TwoHandedWeaponRules.IsPistolHold(_hands, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryFindGripCandidate(_hands, out _, out _, out RangedItemExtension candidate), "the other hand can go on it");
+            Assert.AreSame(wielded, candidate);
+
+            SetGrip(true);
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out _, out _));
+            Assert.IsFalse(TwoHandedWeaponRules.IsAimedOneHanded(_hands), "both hands on it, it is held as a rifle at the shoulder");
+            Assert.IsTrue(TwoHandedWeaponRules.IsHandReserved(_left, _hands));
+        }
+
+        [Test]
+        public void AToolHeldAsAPistol_IsHeldOutInOneHand()
+        {
+            _right.Container.AddItem(CreateRangedTool(WeaponHoldStyle.Pistol));
+
+            Assert.IsTrue(TwoHandedWeaponRules.IsPistolHold(_hands, out bool offHandBusy));
+            Assert.IsTrue(offHandBusy, "aimed with one hand, held out on the aim line");
+            Assert.IsFalse(TwoHandedWeaponRules.IsAimedOneHanded(_hands));
         }
 
         [Test]
@@ -105,7 +139,7 @@ namespace SS3D.Tests.EditMode
 
             SetGrip(true);
 
-            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out _, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out _, out _));
             Assert.IsTrue(TwoHandedWeaponRules.IsPistolHold(_hands, out offHandBusy));
             Assert.IsFalse(offHandBusy, "both hands on it: the other one cups it");
             Assert.IsTrue(TwoHandedWeaponRules.IsHandReserved(_left, _hands));
@@ -174,7 +208,7 @@ namespace SS3D.Tests.EditMode
             Select(_left);
             SetGrip(true);
 
-            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out Hand gunHand, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out Hand gunHand, out _));
             Assert.AreSame(_right, gunHand);
             Assert.IsTrue(TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out Hand wielded, out _));
             Assert.AreSame(_right, wielded, "the gripped gun is wielded from its hand whichever hand is selected");
@@ -206,7 +240,7 @@ namespace SS3D.Tests.EditMode
             _right.Container.AddItem(CreateItem());
             SetGrip(true);
 
-            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out _, out _), "the other hand holds something");
+            Assert.IsFalse(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out _, out _), "the other hand holds something");
             Assert.IsFalse(TwoHandedWeaponRules.IsHandReserved(_right, _hands));
             Assert.IsTrue(_hands.CanSelectHand(_right));
         }
@@ -219,7 +253,7 @@ namespace SS3D.Tests.EditMode
             Select(_left);
             SetGrip(true);
 
-            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out Hand gunHand, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out Hand gunHand, out _));
             Assert.AreSame(_left, gunHand, "the gun stays in the hand it was gripped from");
             Assert.IsTrue(TwoHandedWeaponRules.IsHandReserved(_right, _hands));
             Assert.IsTrue(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands), "the stance is mirrored for the left hand");
@@ -287,7 +321,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreSame(m4, _right.ItemInHand, "the right hand was selected");
             Assert.IsTrue(_left.IsEmpty(), "the left hand is free to rest on it");
             SetGrip(true);
-            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedWeapon(_hands, out Hand gripped, out _));
+            Assert.IsTrue(TwoHandedWeaponRules.TryGetGrippedItem(_hands, out Hand gripped, out _));
             Assert.AreSame(_right, gripped);
         }
 
@@ -359,6 +393,13 @@ namespace SS3D.Tests.EditMode
             Item item = CreateItem();
             RangedWeaponItemExtension weapon = item.gameObject.AddComponent<RangedWeaponItemExtension>();
             typeof(RangedWeaponItemExtension).GetField("_profile", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(weapon, profile);
+            return item;
+        }
+
+        private Item CreateRangedTool(WeaponHoldStyle holdStyle)
+        {
+            Item item = CreateItem();
+            RangedItemExtension.SetUp(item.gameObject, holdStyle, Vector3.forward * 0.3f, Quaternion.identity);
             return item;
         }
 

@@ -118,12 +118,15 @@ namespace SS3D.Systems.Interactions
                 || TryGetTool(hands, out _);
         }
 
-        /// <summary>The selected hand's item, when it is aimed without being a gun.</summary>
+        /// <summary>
+        /// The wielded item held as a gun (<see cref="TwoHandedWeaponRules.TryGetWieldedRangedItem"/>) when it is a tool, not a
+        /// gun: aimed, it does what its <see cref="IAimedTool"/> does.
+        /// </summary>
         public static bool TryGetTool(Hands hands, out IAimedTool tool)
         {
             tool = null;
-            Hand hand = hands != null ? hands.SelectedHand : null;
-            return hand != null && hand.CanUseHand && hand.ItemInHand != null && hand.ItemInHand.TryGetComponent(out tool);
+            return TwoHandedWeaponRules.TryGetWieldedRangedItem(hands, out Hand hand, out Combat.Interactions.RangedItemExtension item)
+                && item is not Combat.Interactions.RangedWeaponItemExtension && hand.CanUseHand && item.TryGetComponent(out tool);
         }
     }
 }

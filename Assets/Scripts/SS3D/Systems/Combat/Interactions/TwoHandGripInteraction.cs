@@ -9,15 +9,15 @@ using UnityEngine;
 namespace SS3D.Systems.Combat.Interactions
 {
     /// <summary>
-    /// The gun's menu entry for holding it with both hands, or letting go with one: the same toggle as clicking the gun's well with
+    /// The menu entry of a gun, or any item held as one (<see cref="RangedItemExtension"/>), for holding it with both hands, or letting go with one: the same toggle as clicking the gun's well with
     /// the other hand empty, and X twice (<see cref="Hands.RequestToggleTwoHandGrip"/>). Offered while the gun is the selected hand's item,
     /// under any intent (it works while aiming), and never on a plain click.
     /// </summary>
     public sealed class TwoHandGripInteraction : IInteraction, IMenuOnlyInteraction, IAnyIntentInteraction
     {
-        private readonly RangedWeaponItemExtension _weapon;
+        private readonly RangedItemExtension _weapon;
 
-        public TwoHandGripInteraction(RangedWeaponItemExtension weapon)
+        public TwoHandGripInteraction(RangedItemExtension weapon)
         {
             _weapon = weapon;
         }
@@ -37,9 +37,9 @@ namespace SS3D.Systems.Combat.Interactions
                 return false;
             }
 
-            return TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out RangedWeaponItemExtension gripped)
+            return TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out RangedItemExtension gripped)
                 ? gripped == _weapon
-                : TwoHandedWeaponRules.TryFindGripCandidate(hands, out _, out _, out RangedWeaponItemExtension candidate) && candidate == _weapon;
+                : TwoHandedWeaponRules.TryFindGripCandidate(hands, out _, out _, out RangedItemExtension candidate) && candidate == _weapon;
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
@@ -53,7 +53,7 @@ namespace SS3D.Systems.Combat.Interactions
             return false;
         }
 
-        private static bool IsGripped(Hands hands) => TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _);
+        private static bool IsGripped(Hands hands) => TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _);
 
         private static Hands ResolveHands(IInteractionSource source)
         {

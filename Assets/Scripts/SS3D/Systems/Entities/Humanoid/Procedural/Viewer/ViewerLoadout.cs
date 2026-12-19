@@ -155,7 +155,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             }
 
             ViewerItemKind kind = KindFor(_viewer.Stance);
-            if (ChosenItem == null || (!KeepChosenItem && ViewerHeldItem.KindOf(ChosenItem) != kind))
+            if (ChosenItem == null || (!KeepChosenItem && ViewerHeldItem.LoadoutKindOf(ChosenItem) != kind))
             {
                 ChosenItem = FirstItem(kind);
             }
@@ -238,7 +238,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             foreach (GameObject item in _viewer.HeldItems)
             {
-                if (item != null && ViewerHeldItem.KindOf(item) == kind)
+                if (item != null && ViewerHeldItem.LoadoutKindOf(item) == kind)
                 {
                     return item;
                 }
@@ -308,7 +308,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             ProceduralStrikePoint = null;
             TwinStrikePoint = null;
-            if (Weapon == null || ViewerHeldItem.KindOf(Weapon) != ViewerItemKind.Melee || _viewer.ProceduralAnimator.Rig == null)
+            if (Weapon == null || ViewerHeldItem.LoadoutKindOf(Weapon) != ViewerItemKind.Melee || _viewer.ProceduralAnimator.Rig == null)
             {
                 return;
             }
@@ -323,7 +323,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             foreach (GameObject item in _viewer.HeldItems)
             {
-                if (item != null && ViewerHeldItem.KindOf(item) == ViewerItemKind.Rifle
+                if (item != null && ViewerHeldItem.LoadoutKindOf(item) == ViewerItemKind.Rifle
                     && item.TryGetComponent(out RangedWeaponItemExtension gun) && gun.Magazine != null)
                 {
                     return item;
@@ -353,7 +353,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             List<GameObject> choices = new();
             foreach (GameObject item in _viewer.HeldItems)
             {
-                if (item != null && ViewerHeldItem.KindOf(item) == kind)
+                if (item != null && ViewerHeldItem.LoadoutKindOf(item) == kind)
                 {
                     choices.Add(item);
                 }

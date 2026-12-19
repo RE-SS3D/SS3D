@@ -79,9 +79,6 @@ namespace SS3D.Systems.Furniture.Disposal
             return interactions;
         }
 
-        // The model's open ring, its head, is at -Z; the angled piece at +Z is the pistol grip.
-        Pose IAimedTool.MuzzleInItem => new(new Vector3(0f, 0.045f, -0.22f), Quaternion.Euler(0f, 180f, 0f));
-
         void IAimedTool.SetAimed(bool aimed)
         {
             _aimed = aimed;

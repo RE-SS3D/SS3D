@@ -15,11 +15,10 @@ namespace SS3D.Systems.Combat.Interactions
     /// A gun with an <see cref="IManualFeed"/> (the debug double-barrel) takes its rounds from that instead: it never starts a
     /// timed reload, and each round it fires is the feed's.
     /// </summary>
-    public class RangedWeaponItemExtension : MonoBehaviour, IInteractionSourceExtension, ICombatReadout
+    /// <remarks>How it is held and aimed is the <see cref="RangedItemExtension"/> it is, its hold style the profile's.</remarks>
+    public class RangedWeaponItemExtension : RangedItemExtension, ICombatReadout
     {
         [SerializeField] private RangedWeaponProfile _profile = RangedWeaponProfile.M4;
-        [Tooltip("Barrel tip — muzzle flash and future aim alignment. Wired by RangedPrefabSetup.")]
-        [SerializeField] private Transform _muzzle;
 
         [Header("Reload magazine handoff")]
         [Tooltip("Detachable magazine mesh (child of the weapon). The wielder's left hand carries it during the reload clip. Null keeps it on the gun.")]
@@ -58,8 +57,8 @@ namespace SS3D.Systems.Combat.Interactions
 
         public RangedWeaponProfile Profile => _profile;
 
-        /// <summary>Barrel tip transform when the prefab recipe has wired one; otherwise null.</summary>
-        public Transform Muzzle => _muzzle != null ? _muzzle : transform.Find("Muzzle");
+        /// <summary>A gun is held as its profile says.</summary>
+        public override WeaponHoldStyle HoldStyle => _profile.HoldStyle;
 
         /// <summary>Detachable magazine mesh, or null when the weapon has none.</summary>
         public Transform Magazine => _magazine;
@@ -187,11 +186,10 @@ namespace SS3D.Systems.Combat.Interactions
             TryCompleteReloadIfDue();
         }
 
-        public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
+        public override void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
         {
             // Fire is Harm-primary on InteractionController — not a discovered Hit.
-            // Any gun takes both hands, as any gun is held with one.
-            interactions.Add(InteractionEntry.SourceOnly(new TwoHandGripInteraction(this)));
+            base.GetSourceInteractions(targets, interactions, context);
             if (_profile.HasAutoFire)
             {
                 interactions.Add(InteractionEntry.SourceOnly(new FireModeInteraction(this)));
@@ -322,24 +320,6 @@ namespace SS3D.Systems.Combat.Interactions
         public float CurrentSpreadDegrees(float horizontalSpeed, float aimDistanceMeters, float exertionPenalty = 0f)
         {
             return AccuracyCone.ComputeSpreadDegrees(_profile, RecoilStacks, horizontalSpeed, aimDistanceMeters, exertionPenalty);
-        }
-
-        /// <summary>
-        /// World pose for muzzle flash / presentation. Uses the wired socket when present;
-        /// otherwise a short offset along the item forward so flash still reads without a recipe re-run.
-        /// </summary>
-        public void GetMuzzleWorldPose(out Vector3 position, out Vector3 forward)
-        {
-            Transform muzzle = Muzzle;
-            if (muzzle != null && muzzle != transform)
-            {
-                position = muzzle.position;
-                forward = muzzle.forward.sqrMagnitude > 0.0001f ? muzzle.forward.normalized : transform.forward;
-                return;
-            }
-
-            forward = transform.forward.sqrMagnitude > 0.0001f ? transform.forward.normalized : Vector3.forward;
-            position = transform.position + (forward * 0.35f);
         }
 
         private bool IsServerAuthority()

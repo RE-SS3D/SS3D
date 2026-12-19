@@ -22,17 +22,33 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public static class ViewerHeldItem
     {
-        /// <summary>The stance the game uses for <paramref name="prefab"/>: guns by their profile's hold style, anything else melee.</summary>
+        /// <summary>
+        /// The stance the game uses for <paramref name="prefab"/>: anything held as a gun (a gun, or a tool aimed like one) by its
+        /// hold style, anything else melee.
+        /// </summary>
         public static ViewerItemKind KindOf(GameObject prefab)
         {
-            RangedWeaponItemExtension weapon = prefab != null ? prefab.GetComponent<RangedWeaponItemExtension>() : null;
+            RangedItemExtension weapon = prefab != null ? prefab.GetComponent<RangedItemExtension>() : null;
             if (weapon == null)
             {
                 return ViewerItemKind.Melee;
             }
 
-            return weapon.Profile.HoldStyle == WeaponHoldStyle.Pistol ? ViewerItemKind.Pistol : ViewerItemKind.Rifle;
+            return weapon.HoldStyle == WeaponHoldStyle.Pistol ? ViewerItemKind.Pistol : ViewerItemKind.Rifle;
         }
+
+        /// <summary>
+        /// An item aimed as a gun without being one (the rapid pipe dispenser): the game carries it as any item and holds it as a gun only
+        /// while it is aimed, so the viewer shows it carried, and aimed only when asked.
+        /// </summary>
+        public static bool IsAimedTool(GameObject prefab)
+        {
+            RangedItemExtension item = prefab != null ? prefab.GetComponent<RangedItemExtension>() : null;
+            return item != null && item is not RangedWeaponItemExtension;
+        }
+
+        /// <summary>The kind the stances' loadout files the item under: an aimed tool is carried as any item, so with the melee items.</summary>
+        public static ViewerItemKind LoadoutKindOf(GameObject prefab) => IsAimedTool(prefab) ? ViewerItemKind.Melee : KindOf(prefab);
 
         /// <summary>
         /// Where <paramref name="prefab"/> is gripped, as the game measures it (<see cref="ContainerItemDisplay.GripInItem"/>): its
@@ -101,14 +117,14 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             itemRoot = copy;
             PlaceByGrip(pivot.transform, copy, gripPosition, gripRotation);
 
-            RangedWeaponItemExtension weapon = prefab.GetComponent<RangedWeaponItemExtension>();
+            RangedItemExtension weapon = prefab.GetComponent<RangedItemExtension>();
             if (weapon != null)
             {
                 Transform source = weapon.Muzzle;
                 muzzle = source != null && source != prefab.transform ? copy.Find(PathFrom(prefab.transform, source)) : null;
                 if (muzzle == null)
                 {
-                    // As RangedWeaponItemExtension.GetMuzzleWorldPose: no muzzle transform means 35 cm along the item's forward.
+                    // As RangedItemExtension.GetMuzzleWorldPose: no muzzle transform means 35 cm along the item's forward.
                     muzzle = new GameObject("Muzzle").transform;
                     muzzle.SetParent(copy, false);
                     muzzle.localPosition = Vector3.forward * 0.35f;

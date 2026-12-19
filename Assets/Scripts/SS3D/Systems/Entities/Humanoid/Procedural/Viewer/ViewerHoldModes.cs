@@ -62,10 +62,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
     /// </summary>
     public static class ViewerHoldModes
     {
-        /// <summary>The mode an item is shown in by default in an intent: a gun in Harm is aimed, everything else is carried.</summary>
-        public static ViewerHoldMode DefaultMode(ViewerItemKind kind, ViewerHoldIntent intent)
+        /// <summary>
+        /// The mode an item is shown in by default in an intent: a gun in Harm is aimed, everything else is carried, an aimed tool
+        /// (<paramref name="aimedTool"/>, <see cref="ViewerHeldItem.IsAimedTool"/>) too.
+        /// </summary>
+        public static ViewerHoldMode DefaultMode(ViewerItemKind kind, ViewerHoldIntent intent, bool aimedTool = false)
         {
-            return intent == ViewerHoldIntent.Harm && kind != ViewerItemKind.Melee ? ViewerHoldMode.Aim : ViewerHoldMode.Carry;
+            return intent == ViewerHoldIntent.Harm && kind != ViewerItemKind.Melee && !aimedTool ? ViewerHoldMode.Aim : ViewerHoldMode.Carry;
         }
 
         /// <summary>The mode is a throw, from above the head or from below the waist.</summary>
@@ -125,9 +128,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>
         /// The stance the body stands in. Help carries (Peaceful) unless the item is aimed; Harm is the stance of the item
         /// (a gun's, else Melee), its own kind's whatever hands it is wielded with: a pistol's is held out (with the other hand on it,
-        /// or off it in one hand), any other gun's is aimed from the hip in one hand and shouldered in two.
+        /// or off it in one hand), any other gun's is aimed from the hip in one hand and shouldered in two. An aimed tool
+        /// (<paramref name="aimedTool"/>) takes its gun stance only aimed; carried in Harm it is a melee item, as the game holds it.
         /// </summary>
-        public static ViewerStance StanceFor(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode, ViewerHoldWield wield)
+        public static ViewerStance StanceFor(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode, ViewerHoldWield wield,
+            bool aimedTool = false)
         {
             bool combat = intent == ViewerHoldIntent.Harm || (mode == ViewerHoldMode.Aim && CanAim(kind));
             if (!combat)
@@ -135,7 +140,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 return ViewerStance.Peaceful;
             }
 
-            if (!CanAim(kind))
+            if (!CanAim(kind) || (aimedTool && mode != ViewerHoldMode.Aim))
             {
                 return ViewerStance.Melee;
             }
@@ -158,16 +163,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>The label for the one thing the mode's button does.</summary>
-        public static string ActionLabel(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode)
+        public static string ActionLabel(ViewerItemKind kind, ViewerHoldIntent intent, ViewerHoldMode mode, bool aimedTool = false)
         {
             switch (mode)
             {
                 case ViewerHoldMode.Aim:
-                    return "FIRE";
+                    return aimedTool ? null : "FIRE";
                 case ViewerHoldMode.Throw:
                 case ViewerHoldMode.ThrowUnder:
                     return "THROW";
-                case ViewerHoldMode.Carry when intent == ViewerHoldIntent.Harm && kind == ViewerItemKind.Melee:
+                case ViewerHoldMode.Carry when intent == ViewerHoldIntent.Harm && (kind == ViewerItemKind.Melee || aimedTool):
                     return "SWING";
                 default:
                     return null;
