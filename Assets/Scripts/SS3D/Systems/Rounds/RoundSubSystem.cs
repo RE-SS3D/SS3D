@@ -209,7 +209,6 @@ namespace SS3D.Systems.Rounds
 
             RoundSeconds = _warmupSeconds.Value;
             _forceStart = false;
-            _forceEnd = false;
             CancelTick();
             TickCancellationToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             System.TimeSpan second = System.TimeSpan.FromSeconds(1);

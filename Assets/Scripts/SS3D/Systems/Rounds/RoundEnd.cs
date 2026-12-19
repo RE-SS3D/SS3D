@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -29,8 +28,6 @@ namespace SS3D.Systems.Rounds
         /// <summary>Beat length for the next round end; only automation changes it (<c>SetEndBeatSecondsForTesting</c>).</summary>
         private int _endBeatSeconds = RoundEndBeat.Seconds;
         private RoundOutcome _pendingOutcome;
-        /// <summary>The next summary beat is skipped (<see cref="RoundAdminAction.ForceEnd"/> on an ongoing round).</summary>
-        private bool _forceEnd;
         /// <summary>Set by the squad draw (<see cref="FallBackToExtended"/>) when Secret/Nuclear Emergency ran as Extended.</summary>
         private bool _roundFellBackToExtended;
 
@@ -109,49 +106,10 @@ namespace SS3D.Systems.Rounds
             string mode = hasGamemodes ? gamemodes.CurrentGamemodeName : "";
             // Objectives resolve here, at the trigger instant, like everything else on the outcome.
             IEnumerable<RoundOutcomeObjective> objectives = hasGamemodes ? gamemodes.ResolveObjectives(request) : null;
-            RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, ModeDisplayName(mode),
-                _stationName.Value, RoundSeconds, CollectRoster(), "Operatives", objectives);
+            RoundOutcome outcome = RoundOutcomeBuilder.Build(request, _roundId.Value, Settings.Mode, RoundEndSupport.ModeDisplayName(mode),
+                _stationName.Value, RoundSeconds, RoundEndSupport.CollectRoster(), "Operatives", objectives);
             outcome.ServerRestarts = RestartsAfterThisRound;
             return outcome;
-        }
-
-        /// <summary>The gamemode asset name, as players know the mode.</summary>
-        private static string ModeDisplayName(string gamemodeName) =>
-            gamemodeName switch
-            {
-                null or "" or "unknown" => "",
-                "Extended" => "Extended",
-                _ when gamemodeName.IndexOf("nuke", StringComparison.OrdinalIgnoreCase) >= 0 => "Nuclear Emergency",
-                _ => gamemodeName,
-            };
-
-        /// <summary>Everyone who took a body, as their current body stands: a ghost counts as dead; observers are left out.</summary>
-        [Server]
-        private List<RoundOutcomePlayer> CollectRoster()
-        {
-            List<RoundOutcomePlayer> roster = new();
-            if (!SubSystems.TryGet(out EntitySubSystem entities))
-                return roster;
-
-            SubSystems.TryGet(out RoleSubSystem roles);
-            foreach (Entity entity in entities.SpawnedPlayers)
-            {
-                Player player = entity != null && entity.Mind != null ? entity.Mind.player.Value : null;
-                // Observers never took a body; the summary shows them as not having played.
-                if (player == null || entities.IsObserver(player))
-                    continue;
-
-                roster.Add(new RoundOutcomePlayer
-                {
-                    Ckey = player.Ckey,
-                    Name = entity.Mind.DisplayName,
-                    Job = roles != null && roles.TryGetRole(player, out RoleData role) ? role.Name : "",
-                    Alive = entity.GetComponent<HumanoidGhostController>() == null,
-                    Antagonist = roles != null && roles.IsOperative(player),
-                });
-            }
-
-            return roster;
         }
 
         [Server]
@@ -169,18 +127,10 @@ namespace SS3D.Systems.Rounds
         private async UniTask RunEndBeat(CancellationToken cancellationToken)
         {
             _endBeat.Begin(_endBeatSeconds);
-            // An admin's Force End on the ongoing round: the summary still goes out, but the wait is skipped.
-            if (_forceEnd)
-            {
-                _forceEnd = false;
-                _endBeat.Skip();
-            }
-
             SyncEndBeat();
             try
             {
                 TimeSpan second = TimeSpan.FromSeconds(1);
-                // Not running any more means an admin skipped it (Force End), which also ends a held beat.
                 while (_endBeat.Running)
                 {
                     await UniTask.Delay(second, ignoreTimeScale: true, cancellationToken: cancellationToken);
@@ -204,10 +154,7 @@ namespace SS3D.Systems.Rounds
             _endHeld.Value = _endBeat.Held;
         }
 
-        /// <summary>
-        /// Admin Force End while the beat runs: the rest of it is skipped, a hold included (the admin chose to end
-        /// the round now), and the round goes on to Stopped.
-        /// </summary>
+        /// <summary>Admin Force End while the beat runs: the rest of it is skipped, a hold included.</summary>
         [Server]
         private bool SkipEndBeat(string ckey)
         {
@@ -215,26 +162,20 @@ namespace SS3D.Systems.Rounds
                 return false;
 
             SyncEndBeat();
-            string notice = $"{ckey} ended the round-end summary early.";
-            Log.Information(this, notice, Logs.ServerOnly);
-            if (SubSystems.TryGet(out CommsSubSystem comms))
-                comms.PostOocSystem(OocChannel.Admin, notice);
+            RoundEndSupport.NoticeAdmins(this, $"{ckey} ended the round-end summary early.");
             return true;
         }
 
         /// <summary>
-        /// Admin Force End while the round is ongoing: the stop of an admin's Stop (map-editor save prompt included),
-        /// whose summary beat is then skipped. The flag is dropped again when the stop only opened that prompt, so a
-        /// later timer end keeps its full beat.
+        /// Admin Force End on an ongoing round: Stop, then the summary beat is skipped. An unanswered map-editor save
+        /// prompt leaves the round Ongoing with no outcome; the skip is then dropped, so a later end keeps its beat.
         /// </summary>
         [Server]
-        private void ForceEndOngoingRound(NetworkConnection sender)
+        private void ForceEndOngoingRound(FishNet.Connection.NetworkConnection sender)
         {
-            _forceEnd = true;
+            _endBeat.SkipNext = true;
             RequestPlayerRoundStop(sender);
-            // A started end holds its outcome until Ending begins; an unanswered prompt leaves the round Ongoing with none.
-            if (_pendingOutcome == null && IsOngoing)
-                _forceEnd = false;
+            _endBeat.SkipNext &= _pendingOutcome != null || !IsOngoing;
         }
 
         /// <summary>Admin hold/resume of the summary beat; the same wedge as holding the countdown.</summary>
@@ -245,12 +186,7 @@ namespace SS3D.Systems.Rounds
                 return;
 
             SyncEndBeat();
-            string notice = held
-                ? $"{ckey} is holding the round-end summary."
-                : $"{ckey} resumed the round-end summary.";
-            Log.Information(this, notice, Logs.ServerOnly);
-            if (SubSystems.TryGet(out CommsSubSystem comms))
-                comms.PostOocSystem(OocChannel.Admin, notice);
+            RoundEndSupport.NoticeAdmins(this, held ? $"{ckey} is holding the round-end summary." : $"{ckey} resumed the round-end summary.");
         }
     }
 }

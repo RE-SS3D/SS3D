@@ -200,6 +200,20 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Beat_SkipNext_SkipsTheNextBeatOnce()
+        {
+            RoundEndBeat beat = new() { SkipNext = true };
+
+            beat.Begin(30);
+            Assert.IsFalse(beat.Running, "the skipped beat is over as it begins");
+            Assert.IsFalse(beat.SkipNext, "used up");
+
+            beat.Begin(30);
+            Assert.IsTrue(beat.Running, "the one after runs in full");
+            Assert.AreEqual(30, beat.SecondsLeft);
+        }
+
+        [Test]
         public void Beat_Skip_DoesNothing_WhenNotRunning()
         {
             RoundEndBeat beat = new();
