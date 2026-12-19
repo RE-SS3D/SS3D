@@ -5328,11 +5328,12 @@
             calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
                 'Each tier colours the device: crew blue, engineer yellow, hacker red.',
                 'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
-        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Chem dispenser', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10',
-            needs: 'The dispenser machine. Substances and reactions are in game.',
-            summary: 'Base reagents as tiles in their own colour, an amount, Dispense, and the beaker drawn as bands of what it holds.',
+        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Reagent dispensers', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10; liquid-transfer-foundation.plan.md PR3',
+            needs: 'The dispenser machine (PR 3a builds it with radial verbs first; this panel is PR 3b).',
+            summary: 'One panel for the chem and drinks dispensers: taps that pour the moment they are pressed, the amount from the vessel’s own list, and the vessel drawn as bands of what it holds, in mL, with its temperature.',
             calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
-                'Twelve base reagents and their colours are examples; the data gives each reagent its colour.'] },
+                'Taps are authored per dispenser: the chem one ships water and the three placeholder precursors, the drinks one water and space cola. The longer list state shows /tg/’s elements as an example of the grid filling out.',
+                'No Empty or remove buttons: what is in the vessel leaves it by pouring, as everywhere else.'] },
         { id: 'grinder', group: 'Medical and chemistry', name: 'Reagent grinder', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §10',
             needs: 'The grinder machine, and items worth grinding.',
             summary: 'One item in, its reagent out into a beaker.',
@@ -6227,6 +6228,41 @@
     // When a change is approved and ported, its entry leaves this list (the system docs keep the record).
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
+        {
+            id: 'reagent-dispenser', rev: '2026-12-19', area: 'gameplay', surface: 'chem-dispenser',
+            title: 'Reagent dispensers: chem and drinks, redrawn for the liquid transfer',
+            asked: 'For number 2 [the dispenser panel], I first would like to see something in the UI Bible for this before building it. And also, of course, making sure that it has all the right functionality.',
+            changed: [
+                ['Tap', 'Pick a reagent, then press Dispense', 'A press pours at once, as /tg/’s; the tap flashes and the status chip says what went in'],
+                ['Amount', 'Fixed 5 / 10 / 20 / 50', 'The vessel’s own amounts (a beaker 5–50, a glass 10–250), picked here; the same setting E steps on the vessel'],
+                ['Units', 'u', 'mL, as everywhere in SS3D'],
+                ['Taps', 'Twelve /tg/ elements', 'Authored per dispenser: water and the placeholder precursors on the chem one, water and space cola on the drinks one'],
+                ['Vessel', 'A beaker, with Eject and Empty', 'Any open vessel you can pour into, named; its contents in mL, its temperature, and Take out. No Empty'],
+                ['Drinks dispenser', '–', 'New states: the same panel in the bar’s colour, pours chilled, no access gate'],
+                ['Recipes', '–', 'A greyed spot for /tg/’s recorded recipes, built once there are real recipes'],
+                ['Full vessel', '–', 'Taps grey out with “Full”, as the pour verbs refuse'],
+            ],
+            shots: [
+                ['chem-dispenser', 'ready', 'chem: ready'],
+                ['chem-dispenser', 'pressed', 'a tap pressed'],
+                ['chem-dispenser', 'full', 'vessel full'],
+                ['chem-dispenser', 'no-vessel', 'no vessel'],
+                ['chem-dispenser', 'bar-ready', 'drinks: ready'],
+                ['chem-dispenser', 'locked', 'locked (Medical)'],
+            ],
+            look: [['Every state', '#gameplay/chem-dispenser']],
+            decide: [
+                'One press pours (/tg/) rather than pick then Dispense. Keep?',
+                'No way to take liquid back out at the machine; pour it away instead. Keep?',
+                'Recorded recipes: a greyed spot now, built with the real chemistry content. Keep the spot, or leave it off until then?',
+                'Temperature as °C with a word (room temperature, chilled). Or Kelvin, as the atmos panels?',
+                'Area power only, so just “No power”, no charge bar as /tg/’s. Keep?',
+            ],
+            code: [
+                'PR 3a: `ReagentDispenser` (Substances) holds the vessel and the taps, pours from Supply through the ledger at the tap’s temperature, and offers Put in, Take out, Dispense <tap> and the amount as radial verbs until this panel lands.',
+                'PR 3b: a machine-interface panel as vending’s (snapshot, mapper, serializer, view model, controller), `substances.reagent-dispenser`; the chem one behind `AccessGatedMachineInterfaceBehaviour` (Medical).',
+            ],
+        },
         {
             id: 'vitals-column', rev: '2026-12-14 (9)', area: 'gameplay', surface: 'vitals',
             title: 'Vitals: health, body and internals down the right edge',

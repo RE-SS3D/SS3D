@@ -258,38 +258,68 @@
     });
 
     // ══ Machines ════════════════════════════════════════════════════════════
+    // Reagent colours: the registry's own for what is in the game, examples for the later tap list.
     const REAGENT = {
-        Water: 'rgb(90, 160, 255)', Oxygen: 'rgb(150, 210, 255)', Carbon: 'rgb(120, 120, 126)', Hydrogen: 'rgb(214, 224, 235)',
-        Nitrogen: 'rgb(185, 188, 194)', Sodium: 'rgb(240, 214, 120)', Chlorine: 'rgb(176, 214, 90)', Sulfur: 'rgb(240, 200, 60)',
-        Silicon: 'rgb(150, 160, 150)', Phosphorus: 'rgb(228, 120, 70)', Iron: 'rgb(180, 110, 90)', Ethanol: 'rgb(200, 150, 255)',
+        Water: 'rgb(102, 153, 230)', 'Precursor A': 'rgb(179, 217, 77)', 'Precursor B': 'rgb(77, 128, 230)', 'Heat Precursor': 'rgb(230, 128, 51)',
+        'Space Cola': 'rgb(110, 60, 30)',
+        Oxygen: 'rgb(150, 210, 255)', Carbon: 'rgb(120, 120, 126)', Hydrogen: 'rgb(214, 224, 235)', Nitrogen: 'rgb(185, 188, 194)',
+        Sodium: 'rgb(240, 214, 120)', Chlorine: 'rgb(176, 214, 90)', Sulfur: 'rgb(240, 200, 60)', Silicon: 'rgb(150, 160, 150)',
+        Phosphorus: 'rgb(228, 120, 70)', Iron: 'rgb(180, 110, 90)', Ethanol: 'rgb(200, 150, 255)',
     };
-    // A beaker: its volume as bands of each reagent's own colour.
+    // A vessel: its volume as bands of each reagent's own colour, in mL of its capacity.
     const beaker = (parts, cap_ = 100) => {
         const total = parts.reduce((a, [, v]) => a + v, 0);
         return col('n-beaker',
             col('n-beaker__glass', parts.slice().reverse().map(([name, v]) => vars({ '--c': REAGENT[name] || 'var(--ui-cat-medical)', '--at': (v / cap_ * 100) + '%' }, box('n-beaker__band')))),
-            row('n-beaker__total', cap('n-beaker__n', String(total)), txt('n-beaker__unit', '/ ' + cap_ + ' u')));
+            row('n-beaker__total', cap('n-beaker__n', String(total)), txt('n-beaker__unit', '/ ' + cap_ + ' mL')));
     };
-    const reagentRow = (name, v, extra) => vars({ '--c': REAGENT[name] || 'var(--ui-cat-medical)' }, row('n-holds', box('n-swatch'), txt('n-holds__name', name), cap('n-holds__n', v + ' u'), extra));
+    const reagentRow = (name, v, extra) => vars({ '--c': REAGENT[name] || 'var(--ui-cat-medical)' }, row('n-holds', box('n-swatch'), txt('n-holds__name', name), cap('n-holds__n', v + ' mL'), extra));
 
+    // The reagent dispenser (chemistry §3, §10; liquid-transfer-foundation PR3): one machine, its taps authored per
+    // dispenser. A tap dispenses the moment it is pressed, at the amount picked from the vessel's own amounts (/tg/).
     define('chem-dispenser', () => {
-        const tiles = (on, off) => box('n-tiles', Object.keys(REAGENT).map(name => vars({ '--c': REAGENT[name] },
-            row('n-tile' + (name === on ? ' is-on' : '') + (off ? ' u-disabled' : ''), box('n-swatch'), cap('n-tile__name', name)))));
-        const amounts = (on, off) => section('Amount', 'sliders', 'medical', row('n-split n-confirm', seg([['5'], ['10'], ['20'], ['50']], on), box('n-grow'),
-            btn(off ? 'Dispense' : 'Dispense 10 u', 'drop', 'blue', { off })));
-        const dev = (opts, ...body) => shell('chem', 'CD-2 · chemical dispenser', { title: 'Dispenser', sub: 'Medbay', width: 640, ...opts }, ...body);
-        const holding = section('Beaker', 'beaker', 'medical', col('n-center', beaker([['Water', 30], ['Carbon', 10]])),
-            reagentRow('Water', 30), reagentRow('Carbon', 10), row('n-actions', btn('Eject', 'arrow'), btn('Empty', 'trash', 'danger')));
+        const BEAKER = [5, 10, 15, 20, 25, 30, 50];
+        const GLASS = [10, 25, 50, 100, 250];
+        const CHEM = ['Water', 'Precursor A', 'Precursor B', 'Heat Precursor'];
+        const tiles = (names, { pressed, off } = {}) => box('n-tiles', names.map(name => vars({ '--c': REAGENT[name] },
+            row('n-tile' + (name === pressed ? ' is-on' : '') + (off ? ' u-disabled' : ''), box('n-swatch'), cap('n-tile__name', name)))));
+        const taps = (names, opts, words = 'Press a tap to pour') => section('Taps', 'drop', 'medical', tiles(names, opts), txt('n-hint', words));
+        const amounts = (steps, on, off) => section('Each press', 'sliders', 'medical',
+            row('n-wrap', seg(steps.map(n => [String(n)]), off ? -1 : steps.indexOf(on), off ? 'u-disabled' : '')), txt('n-hint', off ? 'The vessel’s amounts' : 'mL, the vessel’s own amounts'));
+        const recipes = section('Recipes', 'list', 'medical', row('n-split', txt('n-hint n-grow', 'Later: record a run of presses, replay it in one'), btn('Record', 'plus', '', { off: true })));
+        const vessel = (name, parts, capMl, kelvinWords, full) => section(name, 'beaker', 'medical', col('n-center', beaker(parts, capMl)),
+            parts.map(([n, v]) => reagentRow(n, v)), lbl('thermo', kelvinWords, 'n-temp'),
+            full && tag('warn', 'Full', 'warn'), row('n-actions', btn('Take out', 'arrow')));
+        const emptySlot = words => section('Vessel', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'No vessel')), txt('n-hint', words));
+        const chem = (opts, ...body) => shell('chem', 'CD-2 · chemical dispenser', { title: 'Chem dispenser', sub: 'Chemistry', width: 660, ...opts }, ...body);
+        const bar = (opts, ...body) => shell('bar', 'BD-1 · drinks dispenser', { title: 'Drinks dispenser', sub: 'Bar', width: 620, ...opts }, ...body);
+        const held = [['Water', 10], ['Precursor A', 10]];
         return [
-            state('ready', 'ready', [720, 600], dev({ state: chip('success', 'Ready') }, row('n-two',
-                col('n-grow', section('Reagents', 'drop', 'medical', tiles('Carbon')), amounts(1)), col('n-side', holding)))),
-            state('no-beaker', 'no beaker', [720, 600], dev({ state: chip('warning', 'No beaker', 'Insert one') }, row('n-two',
-                col('n-grow', section('Reagents', 'drop', 'medical', tiles(null, true)), amounts(1, true)),
-                col('n-side', section('Beaker', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'Empty slot'))))))),
-            state('locked', 'locked', [720, 460], dev({ state: chip('neutral', 'Locked', 'Medical ID') },
+            state('ready', 'ready', [740, 640], chem({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', taps(CHEM), amounts(BEAKER, 10), recipes),
+                col('n-side', vessel('Beaker', held, 50, '22 °C · room temperature'))))),
+            state('pressed', 'tap pressed', [740, 640], chem({ state: chip('success', '+10 mL', 'Precursor B') }, row('n-two',
+                col('n-grow', taps(CHEM, { pressed: 'Precursor B' }, 'Poured 10 mL of Precursor B'), amounts(BEAKER, 10), recipes),
+                col('n-side', vessel('Beaker', [...held, ['Precursor B', 10]], 50, '22 °C · room temperature'))))),
+            state('full', 'vessel full', [740, 640], chem({ state: chip('warning', 'Full', 'Take it out') }, row('n-two',
+                col('n-grow', taps(CHEM, { off: true }, 'The beaker is full'), amounts(BEAKER, 10), recipes),
+                col('n-side', vessel('Beaker', [['Water', 20], ['Precursor A', 20], ['Precursor B', 10]], 50, '22 °C · room temperature', true))))),
+            state('no-vessel', 'no vessel', [740, 600], chem({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
+                col('n-grow', taps(CHEM, { off: true }, 'Put a vessel in first'), amounts(BEAKER, 10, true), recipes),
+                col('n-side', emptySlot('Use an open vessel on the machine: a beaker, a glass, a mug'))))),
+            state('later-list', 'a full tap list (later)', [740, 700], chem({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', taps(Object.keys(REAGENT).filter(n => n !== 'Space Cola' && !n.includes('Precursor')), {}, 'The real list is the chemistry slice’s content'), amounts(BEAKER, 10), recipes),
+                col('n-side', vessel('Beaker', [['Water', 15], ['Carbon', 10]], 50, '22 °C · room temperature'))))),
+            state('locked', 'locked', [740, 460], chem({ state: chip('neutral', 'Locked', 'Medical ID') },
                 col('n-gate', ic('lock'), cap('n-gate__title', 'Medical access'), btn('Swipe ID', 'card', 'blue')))),
-            state('no-power', 'no power', [720, 460], dev({ power: false, state: chip('danger', 'No power') },
+            state('no-power', 'no power', [740, 460], chem({ power: false, state: chip('danger', 'No power') },
                 col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
+            state('bar-ready', 'drinks: ready', [700, 600], bar({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', taps(['Water', 'Space Cola']), cat('trade', amounts(GLASS, 50)), txt('n-hint', 'Pours chilled, at 1.4 °C. Open to anyone')),
+                col('n-side', vessel('Drinking glass', [['Space Cola', 50]], 250, '1.4 °C · chilled'))))),
+            state('bar-no-vessel', 'drinks: no vessel', [700, 560], bar({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
+                col('n-grow', taps(['Water', 'Space Cola'], { off: true }, 'Put a glass in first'), amounts(GLASS, 50, true)),
+                col('n-side', emptySlot('A glass, a mug, a shaker'))))),
         ];
     });
 
