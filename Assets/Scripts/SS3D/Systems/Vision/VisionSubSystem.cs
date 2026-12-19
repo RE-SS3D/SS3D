@@ -155,6 +155,14 @@ namespace SS3D.Systems.Vision
         public VisionState State { get; private set; }
 
         /// <summary>
+        /// Editor only: the toolbar's FOV/FoW toggle turns the field of view off for the whole session, showing
+        /// everything as <see cref="VisionState.Suppressed"/> does. It is separate from <see cref="SetSuppressed"/> so
+        /// closing the map editor doesn't switch it back on. Static so it holds across Play Modes and is there before
+        /// the subsystem is.
+        /// </summary>
+        public static bool EditorFieldOfViewOff { get; set; }
+
+        /// <summary>
         /// How bright your room is where you have no line of sight, 0 (black: a tile is seen or it isn't) to 1. The
         /// <c>fovshade</c> console command sets it.
         /// </summary>
@@ -386,7 +394,7 @@ namespace SS3D.Systems.Vision
             if (!_clientVisionInitialized || Target == null)
                 SetState(VisionState.Off);
             else
-                SetState(_suppressed ? VisionState.Suppressed : VisionState.Active);
+                SetState(_suppressed || EditorFieldOfViewOff ? VisionState.Suppressed : VisionState.Active);
         }
 
         private void SetState(VisionState state)

@@ -145,7 +145,8 @@ namespace SS3D.Systems.Rounds
                     + "{ready} ready players for a squad", Logs.ServerOnly, _settings.RoundLengthMinutes,
                     _settings.MinimumConnected, _settings.MinimumReadyForNukeOps);
             }
-            _bootMap = MapFrom(Environment.GetCommandLineArgs());
+            // The editor toolbar's Quickplay map plays like a -map= flag: the default until an admin picks another.
+            _bootMap = MapFrom(Environment.GetCommandLineArgs()) ?? SS3D.Application.MultiplayerPlayModePlayer.QuickplayMap;
             ApplyServerRules();
             PublishPublicSettings();
             _serverBuild.Value = BuildInfo.Label;
