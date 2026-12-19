@@ -6,10 +6,18 @@ Release zips ship `Builds/Update_SS3D.bat` and `Builds/Update_SS3D.ps1` beside t
 scripts. Double-click `Update_SS3D.bat` with the game closed, or pass `-CheckOnly` to check
 without installing. This updates the existing folder, preserving `Game/Config`, custom and
 modified maps, exports, server state and logs. Player settings outside the install are untouched.
-Unmodified bundled maps refresh using hashes recorded in `.ss3d-release.json`. A bundled map name
-always holds the new release's map: a local map that differs (edited, or dropped in by hand) is
-kept beside it as `<map> (local copy).json`, and the updater prints that name. Older downloads
-without metadata treat every map that differs from the new release this way.
+Official maps live in `Game/Data/Maps/Official/`, which each release replaces whole; the player's own
+maps stay in `Game/Data/StationTemplates/`. A file there that is named like an official or retired map
+and is byte-identical to a revision of one that `official.json` lists is an untouched official copy:
+it is dropped, and the updater says how many. Everything else is kept under its name (2026-12 map
+lifecycle, Updater rules). Unmodified bundled maps from releases before the official folder refresh
+using hashes recorded in `.ss3d-release.json`. A bundled name always holds the new release's file: a
+local file that differs is kept beside it as `<map> (local copy).json`, and the updater prints that
+name. Older downloads without metadata treat every map that differs from the new release this way.
+
+The updater that runs is the one already installed, so a release must satisfy every older updater:
+they require `Game/Data/StationTemplates/ministation.json`, which releases ship as a placeholder the
+game ignores (`Tools/maps/manifest.py`). Current updaters require `Game/Data/Maps/Official/official.json`.
 
 Only **published, non-prerelease `vMAJOR.MINOR.PATCH` releases** are selected, by highest version.
 Drafts, prereleases and nightlies never reach this channel. CI publishes numbered releases as

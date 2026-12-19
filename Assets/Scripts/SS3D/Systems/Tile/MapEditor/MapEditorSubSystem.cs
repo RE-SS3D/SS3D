@@ -1230,8 +1230,8 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            System.IO.Directory.CreateDirectory(SS3D.Data.Persistence.MapFileSharing.StationTemplatesFolder);
-            SS3D.Data.Persistence.MapFileSharing.Reveal(SS3D.Data.Persistence.MapFileSharing.StationTemplatesFolder);
+            System.IO.Directory.CreateDirectory(SS3D.Data.Persistence.MapFileSharing.UserMapsFolder);
+            SS3D.Data.Persistence.MapFileSharing.Reveal(SS3D.Data.Persistence.MapFileSharing.UserMapsFolder);
         }
 
         private void OnLoadMapRequested(string name)
@@ -1565,10 +1565,10 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             // The export's own toast follows, so the save only marks the map saved.
-            if (!TrySaveFor(conn, mapName, true, out _, announce: false))
+            if (!TrySaveFor(conn, mapName, true, out string savedAs, announce: false))
                 return;
 
-            if (!SS3D.Data.Persistence.MapFileSharing.TryExport(mapName, out string zipPath, out string error))
+            if (!SS3D.Data.Persistence.MapFileSharing.TryExport(savedAs, out string zipPath, out string error))
             {
                 Log.Error(this, "Map export failed: {error}", Logs.ServerOnly, error);
                 TargetToast(conn, $"Saved {mapName}, but could not export it: {error}");
@@ -1598,10 +1598,11 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <param name="announce">Tell the player it worked (the Save buttons do; Save &amp; Export has its own message).</param>
-        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out bool hasWarnings, bool announce = true)
+        /// <param name="savedAs">The map written: in a player build, saving an official map writes the user's copy of it.</param>
+        private bool TrySaveFor(NetworkConnection conn, string mapName, bool overwrite, out string savedAs, bool announce = true)
         {
-            hasWarnings = false;
-            if (_persistence.Exists(mapName) && !MapEditorPermissions.MayReplaceMapFile(conn, mapName))
+            string target = savedAs = SS3D.Data.Persistence.StationMaps.Current().SaveTarget(mapName).Reference;
+            if (_persistence.Exists(target) && !MapEditorPermissions.MayReplaceMapFile(conn, target))
             {
                 TargetToastAs(conn, $"Not saved: {mapName} belongs to someone else on this server. Save under a new name.", 5f,
                     MapEditorToastKind.Error);
@@ -1610,20 +1611,19 @@ namespace SS3D.Systems.Tile.MapEditor
 
             try
             {
-                if (!_persistence.Save(mapName, overwrite))
+                if (!_persistence.Save(mapName, overwrite, out savedAs))
                 {
                     TargetToastAs(conn, $"Not saved: could not write {mapName}. Your edits are still unsaved.", 5f,
                         MapEditorToastKind.Error);
                     return false;
                 }
-                MapEditorPermissions.RecordSave(conn, mapName);
-                TargetRememberTemplate(conn, mapName);
+                MapEditorPermissions.RecordSave(conn, savedAs);
+                TargetRememberTemplate(conn, savedAs);
                 string mode = SubSystems.Get<SS3D.Systems.Rounds.ServerSettingsService>().Current.Mode;
                 Validation.MapValidationReport report = Validation.MapValidationService.Validate(_tileSystem, mode);
                 TargetMapValidation(conn, report.Issues.ToArray(), mode, false);
                 TargetRefreshMapList(conn);
-                hasWarnings = report.HasIssues;
-                TargetMapSaved(conn, mapName, hasWarnings, announce);
+                TargetMapSaved(conn, savedAs, report.HasIssues, announce);
                 return true;
             }
             catch (Exception exception)
@@ -1646,12 +1646,8 @@ namespace SS3D.Systems.Tile.MapEditor
             if (!announce)
                 return;
 
-            string time = DateTime.Now.ToString("HH:mm");
-            _viewModel.ShowToast(
-                hasWarnings
-                    ? $"Saved \"{mapName}\" at {time}. Map Check still lists warnings."
-                    : $"Saved \"{mapName}\" at {time}.",
-                MapEditorToastKind.Success);
+            string saved = $"Saved {SS3D.Data.Persistence.StationMaps.Describe(mapName)} at {DateTime.Now:HH:mm}.";
+            _viewModel.ShowToast(hasWarnings ? saved + " Map Check still lists warnings." : saved, MapEditorToastKind.Success);
             _toastTimer = 3.5f;
         }
 
@@ -1724,8 +1720,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            _persistence.Delete(mapName);
-            TargetToast(conn, $"Deleted {mapName}.");
+            TargetToast(conn, _persistence.Delete(mapName) ? $"Deleted {mapName}." : $"Not deleted: {mapName} is an official map.");
             TargetRefreshMapList(conn);
         }
 

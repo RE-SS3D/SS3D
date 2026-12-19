@@ -97,7 +97,7 @@ function Expand-SS3DRelease([string]$Zip, [string]$Destination, [string]$Tag, [s
     $root = Join-Path $Destination "SS3D-Windows-$Tag"
     foreach ($required in @('Game/SS3D.exe', 'Game/UnityPlayer.dll', 'Game/SS3D_Data/globalgamemanagers',
             'Game/Config/permissions.txt', 'Game/Config/network.json',
-            'Game/Data/StationTemplates/ministation.json', 'README.txt', 'TESTERS.md', 'Update_SS3D.ps1')) {
+            'Game/Data/Maps/Official/official.json', 'README.txt', 'TESTERS.md', 'Update_SS3D.ps1')) {
         if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
             throw "Incomplete Windows release: missing $required"
         }
@@ -131,10 +131,44 @@ function Get-SS3DLocalCopyName([string]$Relative, [string]$OldRoot, [string]$New
     }
 }
 
-# Carries local files into the new release. Outputs Map and Copy (its new name) for each map moved aside.
+# Official maps live here, replaced whole by each release. official.json lists the sha256 of every revision of every
+# official map, so a copy of one left in a user folder can be recognised (2026-12_map-lifecycle.md, Updater rules).
+$OfficialMaps = 'Game/Data/Maps/Official'
+
+# Adds to $Into the names (file stems and ids) of every official map in $Root's official.json, current or retired, and
+# the sha256 of every revision of them. PowerShell hashtables ignore case, matching Get-FileHash's upper-case hex.
+function Add-SS3DOfficialMaps([string]$Root, [hashtable]$Into) {
+    $path = Join-Path $Root "$OfficialMaps/official.json"
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    try { $official = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json } catch { return }
+    foreach ($entry in @($official.maps)) {
+        foreach ($name in @($entry.id, [IO.Path]::GetFileNameWithoutExtension([string]$entry.file))) {
+            if ($name -is [string] -and $name) { $Into.Names[$name] = $true }
+        }
+        foreach ($hash in @($entry.sha256) + @($entry.revisions)) {
+            if ($hash -is [string] -and $hash) { $Into.Hashes[$hash] = $true }
+        }
+    }
+}
+
+# An untouched copy of an official map: named like one (a "(local copy)" too) and byte-identical to a revision of one.
+# Only bytes a release shipped match; a map saved in the game never does, and a copy renamed by hand is kept.
+function Test-SS3DOfficialCopy([string]$Relative, [string]$Path, [hashtable]$Official) {
+    if (-not ($Relative.StartsWith('Game/Data/StationTemplates/', [StringComparison]::OrdinalIgnoreCase) -or
+            $Relative.StartsWith('Game/Data/Tilemaps/', [StringComparison]::OrdinalIgnoreCase))) { return $false }
+    $stem = [IO.Path]::GetFileNameWithoutExtension($Relative) -replace ' \(local copy( [0-9]+)?\)$', ''
+    return $Official.Names.ContainsKey($stem) -and
+        $Official.Hashes.ContainsKey((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash)
+}
+
+# Carries local files into the new release. Outputs Map and Copy (its new name) for each map moved aside, and Dropped
+# for each untouched copy of an official map left behind.
 function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
     $defaults = Get-SS3DMapHashes $OldRoot
     $shipped = Get-SS3DMapHashes $NewRoot
+    $official = @{ Names = @{}; Hashes = @{} }
+    Add-SS3DOfficialMaps $NewRoot $official
+    Add-SS3DOfficialMaps $OldRoot $official
     foreach ($folder in @('Game/Config', 'Game/Data', 'Game/Logs')) {
         $source = Join-Path $OldRoot $folder
         if (-not (Test-Path -LiteralPath $source)) { continue }
@@ -145,9 +179,16 @@ function Copy-SS3DLocalData([string]$OldRoot, [string]$NewRoot) {
         }
         foreach ($file in $entries | Where-Object { -not $_.PSIsContainer }) {
             $relative = $folder + '/' + $file.FullName.Substring($source.Length + 1).Replace('\', '/')
+            # The new release's official folder replaces this one whole.
+            if ($relative.StartsWith("$OfficialMaps/", [StringComparison]::OrdinalIgnoreCase)) { continue }
             # Refresh unmodified shipped maps. Preserve custom/modified maps, including name collisions.
             if ($defaults.ContainsKey($relative) -and
                 (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -eq $defaults[$relative]) {
+                continue
+            }
+            # An untouched official copy is no one's work: the official folder has the map.
+            if (Test-SS3DOfficialCopy $relative $file.FullName $official) {
+                [pscustomobject]@{ Dropped = $relative }
                 continue
             }
             # A bundled name always holds the bundled map; otherwise one local edit would hide
@@ -343,7 +384,9 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         }
         @{ tag = $tag; defaults = $defaults } | ConvertTo-Json -Depth 4 |
             Set-Content -LiteralPath (Join-Path $newRoot '.ss3d-release.json') -Encoding UTF8
-        $moved = @(Copy-SS3DLocalData $Root $newRoot)
+        $carried = @(Copy-SS3DLocalData $Root $newRoot)
+        $moved = @($carried | Where-Object { $_.PSObject.Properties['Copy'] })
+        $dropped = @($carried | Where-Object { $_.PSObject.Properties['Dropped'] })
         Assert-SS3DClosed
         $backup = Join-Path $Root ('.ss3d-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         Install-SS3DRelease $Root $newRoot $backup
@@ -353,6 +396,9 @@ function Update-SS3D([string]$Root, [switch]$CheckOnly) {
         Write-Host "Updated to $tag. Start Game\SS3D.exe as usual."
         foreach ($map in $moved) {
             Write-Host "$($map.Map) now has the $tag map. Your own version was kept as $($map.Copy)"
+        }
+        if ($dropped.Count) {
+            Write-Host "Removed $($dropped.Count) unchanged copies of official maps; $OfficialMaps has the current ones."
         }
         Write-Host "Previous installation: $backup"
         if ($removed) { Write-Host "Removed $removed older backup(s); only the previous installation is kept." }

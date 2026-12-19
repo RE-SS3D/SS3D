@@ -84,16 +84,24 @@ if ($UseRepoUpdater) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\Builds\Update_SS3D.ps1') -Destination (Join-Path $root 'Update_SS3D.ps1') -Force
     Write-Host 'Using this checkout''s Builds/Update_SS3D.ps1 instead of the shipped one'
 }
-# Updaters that know local copies put the shipped map back under its own name and move an edited one aside.
-$movesMapsAside = [IO.File]::ReadAllText((Join-Path $root 'Update_SS3D.ps1')).Contains('Get-SS3DLocalCopyName')
+# Releases since the map lifecycle's Phase 2 keep official maps in Data\Maps\Official and leave StationTemplates to
+# the player's own maps; older ones shipped the official maps in StationTemplates.
+$fromMaps = if (Test-Path -LiteralPath (Join-Path $root 'Game\Data\Maps\Official')) { 'Game\Data\Maps\Official' } else { 'Game\Data\StationTemplates' }
+$toMaps = if (Test-Path -LiteralPath (Join-Path $expected 'Game\Data\Maps\Official')) { 'Game\Data\Maps\Official' } else { 'Game\Data\StationTemplates' }
+# Updaters that know local copies put the shipped map back under its own name and move an edited one aside. A release
+# with the official folder ships no map under StationTemplates, so an edited copy keeps its name.
+$movesMapsAside = [IO.File]::ReadAllText((Join-Path $root 'Update_SS3D.ps1')).Contains('Get-SS3DLocalCopyName') -and
+    $toMaps -eq 'Game\Data\StationTemplates'
 $originalPs1 = Get-Hash (Join-Path $root 'Update_SS3D.ps1')
 $originalBat = Get-Hash (Join-Path $root 'Update_SS3D.bat')
 
 # Seed local data the update must carry over.
 $network = Join-Path $root 'Game\Config\network.json'
 [IO.File]::WriteAllText($network, ([IO.File]::ReadAllText($network) -replace '^\s*\{', "{`r`n  `"e2eMarker`": 1,"))
-Copy-Item (Join-Path $root 'Game\Data\StationTemplates\classic-ministation.json') (Join-Path $root 'Game\Data\StationTemplates\my custom map.json')
+Copy-Item (Join-Path $root "$fromMaps\classic-ministation.json") (Join-Path $root 'Game\Data\StationTemplates\my custom map.json')
+# The player's edited Firststation: the shipped file edited in place, or a saved copy beside the official folder.
 $edited = Join-Path $root 'Game\Data\StationTemplates\Firststation.json'
+if ($fromMaps -ne 'Game\Data\StationTemplates') { Copy-Item (Join-Path $root "$fromMaps\Firststation.json") $edited }
 [IO.File]::AppendAllText($edited, ' ')
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'Game\Data\ServerMeta'), (Join-Path $root 'Game\Logs') | Out-Null
 [IO.File]::WriteAllText((Join-Path $root 'Game\Data\ServerMeta\bugs.jsonl'), "{`"id`":`"e2e`"}`n")
@@ -132,8 +140,11 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $expected 'Game') -Recur
     if (-not (Test-Path -LiteralPath $installed) -or (Get-Hash $installed) -ne (Get-Hash $file.FullName)) { $mismatches += $relative }
 }
 Assert ($mismatches.Count -eq 0) "Installed Game files match $toTag ($($mismatches -join ', '))"
-Assert ((Get-Hash (Join-Path $root 'Game\Data\StationTemplates\classic-ministation.json')) -eq
-    (Get-Hash (Join-Path $expected 'Game\Data\StationTemplates\classic-ministation.json'))) 'Unmodified bundled map is the new release copy'
+Assert ((Get-Hash (Join-Path $root "$toMaps\classic-ministation.json")) -eq
+    (Get-Hash (Join-Path $expected "$toMaps\classic-ministation.json"))) 'Unmodified bundled map is the new release copy'
+if ($toMaps -ne 'Game\Data\StationTemplates') {
+    Assert (-not (Test-Path -LiteralPath (Join-Path $root 'Game\Data\StationTemplates\classic-ministation.json'))) 'No untouched official map is left among the player''s maps'
+}
 Assert ((Get-Hash (Join-Path $root 'Update_SS3D.bat')) -eq $originalBat) 'Update_SS3D.bat is left alone'
 
 $backups = @(Get-ChildItem -LiteralPath (Join-Path $root '.ss3d-backups') -Directory)

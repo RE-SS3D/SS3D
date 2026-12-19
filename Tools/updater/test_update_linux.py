@@ -6,6 +6,7 @@ import fcntl
 import importlib.util
 import io
 import json
+import hashlib
 from pathlib import Path
 import shutil
 import stat
@@ -18,6 +19,10 @@ spec = importlib.util.spec_from_file_location(
     "updater", Path(__file__).resolve().parents[2] / "Builds/update_ss3d.py")
 updater = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(updater)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 class UpdaterTests(unittest.TestCase):
@@ -35,11 +40,14 @@ class UpdaterTests(unittest.TestCase):
         (self.new / "play_ss3d_opengl.sh").chmod(0o755)
         self.write(self.new, "Game/UnityCrashHandler64", "native helper")
         (self.new / "Game/UnityCrashHandler64").chmod(0o755)
+        # The official folder: Firststation as shipped, and every revision the release knows of it and a retired map.
+        self.write(self.new, "Game/Data/Maps/Official/Firststation.json", "official v3")
+        self.write(self.new, "Game/Data/Maps/Official/official.json", json.dumps({"default": "firststation", "maps": [
+            {"id": "firststation", "file": "Firststation.json", "class": "station", "sha256": digest("official v3"),
+             "revisions": sorted(digest(v) for v in ("official v1", "official v2", "official v3"))},
+            {"id": "teststation", "class": "retired", "revisions": [digest("old teststation")]}]}))
         self.archive = self.base / "release.zip"
-        with zipfile.ZipFile(self.archive, "w") as archive:
-            for path in self.new.rglob("*"):
-                if path.is_file():
-                    archive.write(path, path.relative_to(self.new.parent))
+        self.zip_release(self.new, self.archive)
         # The installed copy predates the main menu and still has the retired launch scripts.
         for name in ("Game/SS3D-Client", "start_ss3d_host.sh", "start_ss3d_client.sh", "README.txt", "TESTERS.md",
                      "update_ss3d.py", "update_ss3d.sh", "Game/Config/network.json", "Game/Data/StationTemplates/ministation.json",
@@ -57,6 +65,13 @@ class UpdaterTests(unittest.TestCase):
         self.latest = self.patch("latest_release", return_value=self.release)
         self.closed = self.patch("assert_closed")
         self.download = self.patch("download", side_effect=lambda url, dest: shutil.copyfile(self.archive, dest))
+
+    @staticmethod
+    def zip_release(folder, archive_path):
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            for path in folder.rglob("*"):
+                if path.is_file():
+                    archive.write(path, path.relative_to(folder.parent))
 
     def patch(self, name, **kwargs):
         patcher = mock.patch.object(updater, name, **kwargs)
@@ -97,6 +112,57 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(len(backups), 1)
         for name in ("Game/SS3D-Client", "start_ss3d_host.sh", "start_ss3d_client.sh", "update_ss3d.py"):
             self.assertEqual((backups[0] / name).read_text(), "local data")
+
+    def test_official_folder_is_replaced_whole_and_untouched_official_copies_go(self):
+        maps = self.root / "Game/Data"
+        for name, text in (("Maps/Official/Firststation.json", "official v2"), ("Maps/Official/gone.json", "retired"),
+                           ("StationTemplates/Firststation.json", "official v1"),
+                           ("StationTemplates/Firststation (local copy).json", "my edits"),
+                           ("StationTemplates/scratch.json", "my own map"),
+                           ("StationTemplates/renamed.json", "official v2"),
+                           ("Tilemaps/teststation.json", "old teststation"),
+                           ("Tilemaps/teststation (local copy).json", "my teststation")):
+            self.write(maps, name, text)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            updater.update(self.root)
+        self.assertEqual((maps / "Maps/Official/Firststation.json").read_text(), "official v3")
+        self.assertFalse((maps / "Maps/Official/gone.json").exists(), "the official folder is the release's alone")
+        self.assertFalse((maps / "StationTemplates/Firststation.json").exists(), "an untouched official revision goes")
+        self.assertFalse((maps / "Tilemaps/teststation.json").exists(), "so does an untouched retired map")
+        for name, text in (("StationTemplates/Firststation (local copy).json", "my edits"),
+                           ("StationTemplates/scratch.json", "my own map"),
+                           ("StationTemplates/renamed.json", "official v2"),  # a copy renamed by hand is the player's
+                           ("Tilemaps/teststation (local copy).json", "my teststation")):
+            self.assertEqual((maps / name).read_text(), text, name)
+        self.assertIn("Removed 2 unchanged copies of official maps", output.getvalue())
+
+    def test_an_edited_official_map_updated_twice_is_one_user_copy(self):
+        # The install predates the official folder: Firststation shipped in StationTemplates, and the player edited it.
+        self.write(self.root, "Game/Data/StationTemplates/Firststation.json", "my edits")
+        self.metadata["defaults"]["Game/Data/StationTemplates/Firststation.json"] = digest("official v1")
+        self.write(self.root, ".ss3d-release.json", json.dumps(self.metadata))
+        self.update()
+        later = self.base / "payload/SS3D-Linux-Client-v0.4.0"
+        shutil.copytree(self.new, later)
+        self.write(later, "Game/Data/Maps/Official/Firststation.json", "official v4")
+        self.zip_release(later, self.archive)
+        self.release.update(tag_name="v0.4.0", assets=[{
+            "name": "SS3D-Linux-Client-v0.4.0.zip", "digest": "sha256:" + updater.sha256(self.archive),
+            "browser_download_url": f"https://github.com/{updater.REPO}/releases/download/v0.4.0/SS3D-Linux-Client-v0.4.0.zip"}])
+        self.update()
+        maps = self.root / "Game/Data"
+        self.assertEqual(updater.metadata(self.root)["tag"], "v0.4.0")
+        self.assertEqual((maps / "StationTemplates/Firststation.json").read_text(), "my edits")
+        self.assertEqual((maps / "Maps/Official/Firststation.json").read_text(), "official v4")
+        self.assertEqual(list(maps.rglob("Firststation*local copy*")), [])
+
+    def test_a_release_without_the_official_folder_is_incomplete(self):
+        (self.new / "Game/Data/Maps/Official/official.json").unlink()
+        self.zip_release(self.new, self.archive)
+        with tempfile.TemporaryDirectory(dir=self.base) as dest:
+            with self.assertRaisesRegex(RuntimeError, "missing Game/Data/Maps/Official/official.json"):
+                updater.expand_release(self.archive, Path(dest), "v0.3.0")
 
     def test_updater_replaces_itself_but_keeps_shell_launcher(self):
         self.update()
