@@ -23,6 +23,9 @@ Shader "Vision/VisionComposite"
         SAMPLER(sampler_VisionMaskTex);
         TEXTURE2D(_VisionBlurTex);
         SAMPLER(sampler_VisionBlurTex);
+        // fov.md §6a: the meson scanner picture (R = intensity), drawn by VisionMesonRenderPass.
+        TEXTURE2D(_VisionMesonTex);
+        SAMPLER(sampler_VisionMesonTex);
 
         // Blur step in UV: x for the horizontal pass, y for the vertical one.
         float4 _VisionBlurStep;
@@ -122,6 +125,33 @@ Shader "Vision/VisionComposite"
                 half soft = saturate(SAMPLE_TEXTURE2D(_VisionBlurTex, sampler_VisionBlurTex, uv).r);
                 half4 color = SAMPLE_TEXTURE2D_X(_MainTex, sampler_MainTex, uv);
                 return half4(color.rgb * min(mask, soft), color.a);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "VisionCompositeMeson"
+
+            // fov.md §6a: with meson goggles worn, sight fades into a green scanner picture of the walls and floors
+            // instead of into black, and the world in sight takes a faint green tint (/tg/ wearable_client_colour).
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            static const half3 MesonGreen = half3(0.08, 0.36, 0.14);
+            static const half3 LensTint = half3(0.93, 1.0, 0.93);
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float2 uv = SampleUV(input.uv);
+                half mask = SAMPLE_TEXTURE2D(_VisionMaskTex, sampler_VisionMaskTex, uv).r;
+                half soft = saturate(SAMPLE_TEXTURE2D(_VisionBlurTex, sampler_VisionBlurTex, uv).r);
+                half seen = mask < 0.002 ? 0.0 : min(mask, soft);
+                half4 color = SAMPLE_TEXTURE2D_X(_MainTex, sampler_MainTex, uv);
+                half meson = SAMPLE_TEXTURE2D(_VisionMesonTex, sampler_VisionMesonTex, uv).r;
+                half3 result = (color.rgb * LensTint * seen) + (MesonGreen * meson * (1.0 - seen));
+                return half4(result, color.a);
             }
             ENDHLSL
         }

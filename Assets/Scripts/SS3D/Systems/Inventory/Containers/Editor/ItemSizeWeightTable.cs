@@ -138,6 +138,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Generic/FlashlightBlue", SizeClass.Small, 0.4f),
             new("Functional/Tools/Generic/Pinpointer", SizeClass.Small, 0.3f),
             new("Functional/Tools/Engineering/GeigerCounter", SizeClass.Small, 0.4f),
+            // /tg/ t_scanner: w_class SMALL, belt slot.
+            new("Functional/Tools/Engineering/TRayScanner", SizeClass.Small, 0.3f),
             new("Cosmetic/Debris/AshPile", SizeClass.Small, 0.1f),
             new("Functional/Tools/Medical/Dropper", SizeClass.Tiny, 0.1f),
             new("Functional/Tools/Medical/HealthScanner", SizeClass.Small, 0.4f),
