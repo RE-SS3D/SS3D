@@ -17,17 +17,20 @@ namespace SS3D.Interactions.Interfaces
 
     /// <summary>
     /// A line to narrate: a key in the Examine table's <c>action.</c> range, its visibility level
-    /// (the values of <c>ActionVisibility</c>: 0 public, 1 close, 2 target-only) and who/what it is about.
+    /// (the values of <c>ActionVisibility</c>: 0 public, 1 close, 2 target-only), who/what it is about and, for a line that
+    /// says how much moved, an amount in mL (NaN for none).
     /// </summary>
     public readonly struct InteractionNarration
     {
-        public InteractionNarration(string key, byte level, NetworkObject actor, NetworkObject target, NetworkObject item)
+        public InteractionNarration(string key, byte level, NetworkObject actor, NetworkObject target, NetworkObject item,
+            float amountMl = float.NaN)
         {
             Key = key;
             Level = level;
             Actor = actor;
             Target = target;
             Item = item;
+            AmountMl = amountMl;
         }
 
         public string Key { get; }
@@ -39,6 +42,9 @@ namespace SS3D.Interactions.Interfaces
         public NetworkObject Target { get; }
 
         public NetworkObject Item { get; }
+
+        /// <summary>The amount the line says, in mL ({3} in its template); NaN when it says none.</summary>
+        public float AmountMl { get; }
 
         /// <summary>Server: raised for every narration an interaction produced.</summary>
         public static event Action<InteractionNarration> ServerNarrated;

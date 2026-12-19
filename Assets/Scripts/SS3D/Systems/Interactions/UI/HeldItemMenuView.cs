@@ -22,6 +22,10 @@ namespace SS3D.Systems.Interactions.UI
     /// bar, closes it. Opening and closing it on the right button is <see cref="RadialInteractionSubSystem"/>'s.
     /// </para>
     /// <para>
+    /// Categories open as the wheel's do (<see cref="RadialMenuNavigator"/>): picking one, a held mug's Amount, lays the row out
+    /// again with its entries, after a Back container standing in for the wheel's hub.
+    /// </para>
+    /// <para>
     /// A container grows with a long name, so the bar's width is only known once it is laid out: it is placed as it opens from
     /// its last width and placed again when its layout changes (<see cref="OnBarLaidOut"/>).
     /// </para>
@@ -49,6 +53,7 @@ namespace SS3D.Systems.Interactions.UI
 
         private readonly List<Verb> _verbPool = new();
         private readonly List<Rect> _cells = new();
+        private readonly RadialMenuNavigator _navigator = new();
 
         private VisualElement _overlayRoot;
         private VisualElement _menuRoot;
@@ -107,6 +112,7 @@ namespace SS3D.Systems.Interactions.UI
             _animator.CancelImmediate();
             IsShown = false;
             _bar?.UnregisterCallback<GeometryChangedEvent>(OnBarLaidOut);
+            _navigator.Clear();
             _menuRoot = null;
             _bar = null;
             _slice = null;
@@ -129,7 +135,8 @@ namespace SS3D.Systems.Interactions.UI
             Vector2 max = _overlayRoot.WorldToLocal(slot.max);
             _slot = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
 
-            PopulateVerbs(interactions, interactionEvent);
+            _navigator.Reset(RadialMenuTreeBuilder.Build(interactions, interactionEvent));
+            PopulateVerbs();
             PlaceOverSlot();
             SetOverlayInteractive(true);
             _animator.PlayOpen(_menuRoot);
@@ -152,6 +159,7 @@ namespace SS3D.Systems.Interactions.UI
             _animator.PlayClose(_menuRoot, onComplete: () =>
             {
                 ClearVerbs();
+                _navigator.Clear();
                 SetOverlayInteractive(false);
                 onComplete?.Invoke();
             });
@@ -183,20 +191,40 @@ namespace SS3D.Systems.Interactions.UI
             _overlayRoot.Add(_menuRoot);
         }
 
-        private void PopulateVerbs(IReadOnlyList<IInteraction> interactions, InteractionEvent interactionEvent)
+        /// <summary>Lays out the navigator's current level: its nodes, after Back inside a category.</summary>
+        private void PopulateVerbs()
         {
             ClearVerbs();
 
-            int count = Mathf.Min(interactions.Count, _maxVerbs);
+            IReadOnlyList<RadialMenuNode> nodes = _navigator.CurrentNodes;
+            bool atRoot = _navigator.IsAtRoot;
+            int count = HeldItemMenuRules.CellCount(nodes.Count, atRoot, _maxVerbs);
             _count = count;
             for (int i = 0; i < count; i++)
             {
-                IInteraction interaction = interactions[i];
-                Sprite icon = interaction.GetIcon(interactionEvent);
+                int node = HeldItemMenuRules.NodeAt(i, atRoot);
                 Verb verb = GetOrCreateVerb(i);
-                verb.Set(interaction, icon != null ? icon : _missingIcon, interaction.GetName(interactionEvent));
+                if (node < 0)
+                {
+                    Sprite back = InteractionIconLookup.Return;
+                    verb.Set(back != null ? back : _missingIcon, "Back");
+                }
+                else
+                {
+                    verb.Set(nodes[node].Icon != null ? nodes[node].Icon : _missingIcon, nodes[node].Label);
+                }
+
                 _bar.Add(verb.Root);
             }
+        }
+
+        /// <summary>A category picked or Back: the row shows the other level in place, its light put out until the pointer moves.</summary>
+        private void SwitchLevel()
+        {
+            Point(-1);
+            KillSlide();
+            PopulateVerbs();
+            PlaceOverSlot();
         }
 
         private Verb GetOrCreateVerb(int index)
@@ -254,14 +282,32 @@ namespace SS3D.Systems.Interactions.UI
             evt.StopPropagation();
 
             int verb = VerbAt(evt.position);
-            IInteraction interaction = verb >= 0 ? _verbPool[verb].Interaction : null;
-            if (interaction != null)
+            if (verb < 0)
             {
-                InteractionSelected?.Invoke(interaction);
+                CloseRequested?.Invoke();
                 return;
             }
 
-            CloseRequested?.Invoke();
+            int node = HeldItemMenuRules.NodeAt(verb, _navigator.IsAtRoot);
+            if (node < 0)
+            {
+                if (_navigator.TryGoBack())
+                {
+                    SwitchLevel();
+                }
+
+                return;
+            }
+
+            RadialSelectResult result = _navigator.Select(node);
+            if (result.Kind == RadialSelectKind.OpenedCategory)
+            {
+                SwitchLevel();
+            }
+            else if (result.Kind == RadialSelectKind.SelectedInteraction && result.Interaction != null)
+            {
+                InteractionSelected?.Invoke(result.Interaction);
+            }
         }
 
         /// <summary>
@@ -367,7 +413,7 @@ namespace SS3D.Systems.Interactions.UI
             _menuRoot.style.display = interactive ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>One verb's container: the radial petal's icon over name. It draws only; the view does the picking.</summary>
+        /// <summary>One verb's container, a category's or Back: the radial petal's icon over name. It draws only; the view does the picking.</summary>
         private sealed class Verb
         {
             private readonly VisualElement _icon;
@@ -393,18 +439,14 @@ namespace SS3D.Systems.Interactions.UI
 
             public VisualElement Root { get; }
 
-            public IInteraction Interaction { get; private set; }
-
-            public void Set(IInteraction interaction, Sprite icon, string label)
+            public void Set(Sprite icon, string label)
             {
-                Interaction = interaction;
                 _icon.style.backgroundImage = icon != null ? new StyleBackground(icon) : StyleKeyword.None;
                 _label.text = label ?? string.Empty;
             }
 
             public void Clear()
             {
-                Interaction = null;
                 _icon.style.backgroundImage = StyleKeyword.None;
                 _label.text = string.Empty;
             }

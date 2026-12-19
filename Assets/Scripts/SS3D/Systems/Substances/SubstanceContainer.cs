@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Logging;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace SS3D.Systems.Substances
 {
@@ -21,7 +22,11 @@ namespace SS3D.Systems.Substances
     [MatterReservoir]
     public class SubstanceContainer : InteractionTargetNetworkBehaviour
     {
+        /// <summary>Server: a bad mix's consequence happened here (<see cref="ContainerHazards"/>).</summary>
         public static event Action<SubstanceContainer, HazardKind, Vector3> HazardOccurred;
+
+        internal static void RaiseHazardOccurred(SubstanceContainer container, HazardKind hazard, Vector3 position) =>
+            HazardOccurred?.Invoke(container, hazard, position);
 
         [SerializeField]
         private List<AuthoredMixtureEntry> _initialMixture = new();
@@ -29,17 +34,43 @@ namespace SS3D.Systems.Substances
         [SerializeField]
         private float _defaultVolumeMl = 100f;
 
-        [Tooltip("Pours into and out of other containers by hand: a mug, a bucket, a tank. Off for a mop, which holds liquid "
-                 + "but is wetted and used its own way.")]
+        [Tooltip("Offers the hand verbs (pour into, fill from, the amount, drink, open): a mug, a bucket, a tank. Off for a mop, "
+                 + "which holds liquid but is wetted and used its own way.")]
         [SerializeField]
         private bool _poursByHand = true;
 
-        [Tooltip("Open to the air: at its boiling point what it holds boils off while it is loose or in a hand. A soda can and a "
-                 + "fuel tank are sealed; sealed keeps the matter in, not the heat (2026-12_matter-model.md Decision 71).")]
+        [Tooltip("Liquid may be poured into it while it is open (/tg/'s REFILLABLE): a mug, a beaker. Off for a tank.")]
         [SerializeField]
-        private bool _isOpen = true;
+        private bool _refillable = true;
+
+        [Tooltip("Liquid may be poured or drunk out of it while it is open (/tg/'s DRAINABLE): a mug, a beaker, a tank.")]
+        [SerializeField]
+        private bool _drainable = true;
+
+        [Tooltip("Open to the air when it spawns. A soda can starts sealed and opens once, by hand; sealed keeps the matter in, "
+                 + "not the heat, and nothing boils off (2026-12_matter-model.md Decision 71).")]
+        [FormerlySerializedAs("_isOpen")]
+        [SerializeField]
+        private bool _startsOpen = true;
+
+        [Tooltip("mL a drink takes, up to what the stomach has room for. 0: it can't be drunk from (a bucket, a tank).")]
+        [SerializeField]
+        private float _drinkGulpMl;
+
+        [Tooltip("The amounts it pours at a time, in mL, smallest first (/tg/'s possible_transfer_amounts). Empty pours "
+                 + "PourSteps.FallbackMl.")]
+        [SerializeField]
+        private int[] _transferStepsMl = { 25 };
+
+        [Tooltip("The step it pours when it spawns, an index into the steps.")]
+        [SerializeField]
+        private int _defaultStepIndex;
 
         private readonly SyncVar<float> _capacityMl = new();
+
+        private readonly SyncVar<bool> _isOpen = new();
+
+        private readonly SyncVar<byte> _stepIndex = new();
 
         private readonly SyncVar<float> _currentVolumeMl = new();
 
@@ -62,15 +93,62 @@ namespace SS3D.Systems.Substances
         // Server: the mix matched a recipe but for its temperature, so a heat step tries it again.
         private bool _awaitsTemperature;
 
+        // Server: its open BatchPut scopes.
+        private readonly PutBatch _batch = new();
+
         public float CapacityMl => _capacityMl.Value;
         public float CurrentVolumeMl => _currentVolumeMl.Value;
         public float RemainingVolumeMl => Mathf.Max(0f, _capacityMl.Value - _currentVolumeMl.Value);
         public float TemperatureKelvin => _temperatureKelvin.Value;
         public bool Locked => _locked.Value;
+
+        /// <summary>Offers the hand verbs at all: off for the mop, which holds liquid but is used its own way.</summary>
         public bool PoursByHand => _poursByHand;
-        public bool IsOpen => _isOpen;
+
+        /// <summary>Open to the air: things can be poured in or out and what is above its boiling point boils off.</summary>
+        public bool IsOpen => _isOpen.Value;
+
+        /// <summary>How it starts, as authored: sealed ones open once, by hand.</summary>
+        public bool StartsOpen => _startsOpen;
+
+        public bool Refillable => _refillable;
+        public bool Drainable => _drainable;
+        public float DrinkGulpMl => Mathf.Max(0f, _drinkGulpMl);
+        public bool Drinkable => _drinkGulpMl > 0f;
+
+        /// <summary>Liquid may go in now: refillable, open and not locked.</summary>
+        public bool CanTakeIn => _refillable && IsOpen && CanTransfer;
+
+        /// <summary>Liquid may come out now, poured or drunk: drainable, open and not locked.</summary>
+        public bool CanGiveOut => _drainable && IsOpen && CanTransfer;
+
         public bool CanTransfer => !_locked.Value;
         public bool IsEmpty => _currentVolumeMl.Value <= SubstanceConstants.VolumeEpsilonMl;
+
+        /// <summary>The amounts it pours at a time, in mL (<see cref="PourSteps"/>).</summary>
+        public IReadOnlyList<int> TransferStepsMl => _transferStepsMl ?? System.Array.Empty<int>();
+
+        /// <summary>The step it pours now, clamped to its list.</summary>
+        public int StepIndex => PourSteps.Clamp(_stepIndex.Value, TransferStepsMl.Count);
+
+        /// <summary>The mL it pours at a time now.</summary>
+        public int TransferAmountMl => PourSteps.AmountMl(TransferStepsMl, StepIndex);
+
+        /// <summary>mL it holds that pours at its temperature; frozen reagents stay (chemistry §2).</summary>
+        public float LooseVolumeMl
+        {
+            get
+            {
+                SyncWorkingFromNetworked();
+                return MixtureOperations.LooseVolumeMl(_working, Registry, ServerOrSyncedKelvin);
+            }
+        }
+
+        /// <summary>Holds something that would pour.</summary>
+        public bool HasLoose => LooseVolumeMl > SubstanceConstants.VolumeEpsilonMl;
+
+        // The server's kelvin from its heat, which a batch keeps current before it syncs; a client's synced one.
+        private float ServerOrSyncedKelvin => _heatCapacity > 0f ? _heatJoules / _heatCapacity : _temperatureKelvin.Value;
 
         /// <summary>Server: the heat in joules it holds, contents and vessel.</summary>
         public float HeatJoules => _heatJoules;
@@ -104,6 +182,15 @@ namespace SS3D.Systems.Substances
 
         public event Action<SubstanceContainer> ContentsChanged;
 
+        /// <summary>mL of <paramref name="reagent"/> in it.</summary>
+        public float GetVolume(ushort reagent) => MixtureOperations.GetVolume(Entries, reagent);
+
+        /// <summary>Its reagents' colours blended by volume (its surface, examine's words, a spill's drops); a faint white before the substances system is up.</summary>
+        public Color GetBlendColor() =>
+            SubSystems.TryGet(out SubstancesSubSystem substances)
+                ? MixtureOperations.BlendColor(Entries, substances.Registry)
+                : new Color(1f, 1f, 1f, 0.2f);
+
         protected override void OnAwake()
         {
             base.OnAwake();
@@ -133,6 +220,7 @@ namespace SS3D.Systems.Substances
                     _capacityMl.Value = _defaultVolumeMl;
                 }
 
+                SetAuthoredState();
                 ResetHeat(SampleAirKelvin());
                 if (_initialMixture != null)
                 {
@@ -185,8 +273,16 @@ namespace SS3D.Systems.Substances
 
             _capacityMl.Value = capacityMl;
             _locked.Value = locked;
+            SetAuthoredState();
             ResetHeat(SubstanceConstants.DefaultAmbientKelvin);
             _initialised.Value = true;
+        }
+
+        /// <summary>Opens it as authored and sets its authored pour amount: once, when it is first set up.</summary>
+        private void SetAuthoredState()
+        {
+            _isOpen.Value = _startsOpen;
+            _stepIndex.Value = (byte)PourSteps.Clamp(_defaultStepIndex, Mathf.Min(TransferStepsMl.Count, byte.MaxValue));
         }
 
         [Server]
@@ -234,24 +330,128 @@ namespace SS3D.Systems.Substances
             return definition.MolesToVolumeMl(ledger.TransferNow(Site, MatterSite.External(to), reagent, definition.VolumeMlToMoles(volumeMl)));
         }
 
-        /// <summary>Server: pours <paramref name="volumeMl"/> of its mix, in its shares, into <paramref name="other"/> through the ledger.</summary>
+        /// <summary>
+        /// Server: pours up to <paramref name="volumeMl"/> of what pours in its mix, in its shares, into <paramref name="other"/>
+        /// through the ledger, as one pour: <paramref name="other"/> judges its recipes on the whole of it (<see cref="BatchPut"/>).
+        /// Frozen reagents stay. Returns the mL that went: no more than what pours or <paramref name="other"/>'s room.
+        /// </summary>
         [Server]
-        public void TransferVolume(SubstanceContainer other, float volumeMl)
+        public float TransferVolume(SubstanceContainer other, float volumeMl)
+        {
+            if (other == null || other == this || other.LedgerSlot < 0 || !other.CanTransfer)
+            {
+                return 0f;
+            }
+
+            using (other.BatchPut())
+            {
+                return TransferToSite(other.Site, volumeMl, other.RemainingVolumeMl);
+            }
+        }
+
+        /// <summary>
+        /// Server: moves up to <paramref name="volumeMl"/> of what pours, capped at <paramref name="roomMl"/>, to another
+        /// reservoir's <paramref name="site"/> (a drink to a stomach), arriving at <paramref name="kelvin"/> with the difference
+        /// in heat booked to <paramref name="remainder"/>. Returns the mL that went.
+        /// </summary>
+        [Server]
+        public float TransferToSite(MatterSite site, float volumeMl, float roomMl, float kelvin = 0f,
+            MatterAccount remainder = MatterAccount.Structure)
         {
             MatterLedger ledger = Ledger;
-            if (other == null || ledger == null || LedgerSlot < 0 || other.LedgerSlot < 0 || !CanTransfer || !other.CanTransfer
-                || volumeMl <= 0f || IsEmpty)
+            if (ledger == null || LedgerSlot < 0 || site.IsNone || !CanTransfer || volumeMl <= 0f)
             {
-                return;
+                return 0f;
             }
 
-            float transfer = Mathf.Min(volumeMl, CurrentVolumeMl, other.RemainingVolumeMl);
+            float loose = LooseVolumeMl;
+            float transfer = Mathf.Min(volumeMl, loose, Mathf.Max(0f, roomMl));
             if (transfer <= SubstanceConstants.VolumeEpsilonMl)
             {
+                return 0f;
+            }
+
+            float before = CurrentVolumeMl;
+            MoveShare(ledger, site, transfer / loose, looseOnly: true, kelvin, remainder);
+            return Mathf.Max(0f, before - CurrentVolumeMl);
+        }
+
+        /// <summary>Server: opens it for good (a soda can's tab). Its contents may then boil off, as any open vessel's.</summary>
+        [Server]
+        public void ServerOpen()
+        {
+            if (!_isOpen.Value)
+            {
+                _isOpen.Value = true;
+                if (_heatRegistered && !HeatAwake && SubSystems.TryGet(out SubstancesSubSystem substances))
+                {
+                    substances.WakeContainer(this);
+                }
+            }
+        }
+
+        /// <summary>Server: sets the step it pours (<see cref="PourSteps"/>), clamped to its list. Returns the mL it now pours.</summary>
+        [Server]
+        public int ServerSetStep(int index)
+        {
+            _stepIndex.Value = (byte)PourSteps.Clamp(index, Mathf.Min(TransferStepsMl.Count, byte.MaxValue));
+            return TransferAmountMl;
+        }
+
+        /// <summary>
+        /// Server: from here to the last scope's end, puts into it (and takes from it) keep its heat in step but wait to sync,
+        /// report the change and react; then it does each once, on the whole of what arrived. A pour of several reagents is
+        /// then judged as one mixture (chemistry §3–§4), whatever order the shares came in. Dispose it, with <c>using</c>.
+        /// </summary>
+        [Server]
+        public BatchScope BatchPut()
+        {
+            if (!_batch.IsOpen)
+            {
+                SyncWorkingFromNetworked();
+            }
+
+            _batch.Open();
+            return new BatchScope(this);
+        }
+
+        // Closes a BatchPut; the last one syncs, reports and reacts on what arrived.
+        private void EndBatch()
+        {
+            if (!_batch.Close(out bool changed, out bool put))
+            {
                 return;
             }
 
-            MoveShare(ledger, other.Site, transfer / CurrentVolumeMl);
+            if (changed)
+            {
+                PushWorkingToNetworked();
+                RecalculateVolume();
+                RecalculateHeatCapacity();
+                PublishTemperature();
+                OnContentsChanged();
+            }
+
+            if (put)
+            {
+                ResolveReactionsAfterPour();
+            }
+        }
+
+        /// <summary>An open <see cref="BatchPut"/>; disposing it closes it.</summary>
+        public readonly struct BatchScope : IDisposable
+        {
+            private readonly SubstanceContainer _container;
+
+            internal BatchScope(SubstanceContainer container) => _container = container;
+
+            public void Dispose()
+            {
+                if (_container != null)
+                {
+                    _container.EndBatch();
+                }
+            }
         }
 
         /// <summary>Server: <paramref name="volumeMl"/> of its mix, in its shares, out to <paramref name="to"/> through the ledger (a spill into space).</summary>
@@ -261,7 +461,7 @@ namespace SS3D.Systems.Substances
             MatterLedger ledger = Ledger;
             if (ledger != null && LedgerSlot >= 0 && !IsEmpty && volumeMl > 0f)
             {
-                MoveShare(ledger, MatterSite.External(to), Mathf.Clamp01(volumeMl / CurrentVolumeMl));
+                MoveShare(ledger, MatterSite.External(to), Mathf.Clamp01(volumeMl / CurrentVolumeMl), looseOnly: false);
             }
         }
 
@@ -272,27 +472,33 @@ namespace SS3D.Systems.Substances
             MatterLedger ledger = Ledger;
             if (ledger != null && LedgerSlot >= 0 && !IsEmpty)
             {
-                MoveShare(ledger, MatterSite.External(to), 1f);
+                MoveShare(ledger, MatterSite.External(to), 1f, looseOnly: false);
             }
         }
 
-        // Moves a share of every reagent it holds to a site, each through the ledger.
-        private void MoveShare(MatterLedger ledger, MatterSite to, float share)
+        // Moves a share of every reagent it holds (of those that pour, when looseOnly) to a site, each through the ledger, as
+        // one change of its own: it syncs and reports once, after the last share.
+        private void MoveShare(MatterLedger ledger, MatterSite to, float share, bool looseOnly, float kelvin = 0f,
+            MatterAccount remainder = MatterAccount.Structure)
         {
             ReagentRegistry registry = Registry;
-            SyncWorkingFromNetworked();
-            _moving.Clear();
-            _moving.AddRange(_working);
-            for (int i = 0; i < _moving.Count; i++)
+            using (BatchPut())
             {
-                ReagentDefinition definition = registry?.Get(_moving[i].Reagent);
-                if (definition != null)
+                float sourceKelvin = ServerOrSyncedKelvin;
+                _moving.Clear();
+                _moving.AddRange(_working);
+                for (int i = 0; i < _moving.Count; i++)
                 {
-                    ledger.TransferNow(Site, to, _moving[i].Reagent, definition.VolumeMlToMoles(_moving[i].VolumeMl * share));
+                    ReagentDefinition definition = registry?.Get(_moving[i].Reagent);
+                    if (definition != null && (!looseOnly || MixtureOperations.IsLoose(registry, _moving[i].Reagent, sourceKelvin)))
+                    {
+                        ledger.TransferNow(Site, to, _moving[i].Reagent, definition.VolumeMlToMoles(_moving[i].VolumeMl * share), kelvin,
+                            remainder);
+                    }
                 }
-            }
 
-            _moving.Clear();
+                _moving.Clear();
+            }
         }
 
         // Its authored starting contents (Decision 67: a reservoir's starting state isn't a move), at the air's temperature.
@@ -347,50 +553,22 @@ namespace SS3D.Systems.Substances
             }
             else if (raiseHazards && result.Outcome is ReactionOutcome.NearMiss or ReactionOutcome.Incompatible)
             {
-                RaiseHazard(result.Hazard);
+                ContainerHazards.Raise(this, result.Hazard);
             }
-        }
-
-        public float GetVolume(ushort reagent)
-        {
-            SyncWorkingFromNetworked();
-            return MixtureOperations.GetVolume(_working, reagent);
         }
 
         private static ushort IndexOf(string reagentId) => SubstancesSubSystem.IndexOf(reagentId);
 
-        private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
+        internal static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
 
-        private static ICellAir CellAir =>
+        internal static ICellAir CellAir =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
 
-        private static MatterLedger Ledger =>
+        internal static MatterLedger Ledger =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
 
-        public Color GetBlendColor()
-        {
-            SyncWorkingFromNetworked();
-            if (!SubSystems.TryGet(out SubstancesSubSystem substances))
-            {
-                return new Color(1f, 1f, 1f, 0.2f);
-            }
-
-            return MixtureOperations.BlendColor(_working, substances.Registry);
-        }
-
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
-        {
-            if (!_poursByHand)
-            {
-                return System.Array.Empty<IInteraction>();
-            }
-
-            return new IInteraction[]
-            {
-                new TransferSubstanceInteraction(),
-                new PourSubstanceInteraction(),
-            };
-        }
+        /// <summary>Its hand verbs (<see cref="VesselVerbs"/>).</summary>
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this);
 
         [Server]
         private void MaybeIgniteFromFlash()
@@ -408,89 +586,10 @@ namespace SS3D.Systems.Substances
             // raised (and logged) Ignition every frame.
             if (aboveFlashPoint && !_aboveFlashPoint)
             {
-                RaiseHazard(HazardKind.Ignition);
+                ContainerHazards.Raise(this, HazardKind.Ignition);
             }
 
             _aboveFlashPoint = aboveFlashPoint;
-        }
-
-        /// <summary>
-        /// Server: a bad mix's consequence (chemistry §6, Decision 20). Gas release, ignition and flash-freeze act on the
-        /// cell's air through <see cref="ICellAir"/>; a small blast is the blast model's, which listens to
-        /// <see cref="HazardOccurred"/>; foam waits for the chemistry gameplay plan.
-        /// </summary>
-        [Server]
-        private void RaiseHazard(HazardKind hazard)
-        {
-            if (hazard == HazardKind.None)
-            {
-                return;
-            }
-
-            Vector3 position = transform.position;
-            ICellAir air = CellAir;
-            switch (hazard)
-            {
-                case HazardKind.GasRelease:
-                    ReleaseGases(air, position);
-                    break;
-                case HazardKind.Ignition:
-                    air?.ExposeFlame(position, SubstanceConstants.FlameKelvin);
-                    break;
-                case HazardKind.FlashFreeze:
-                    FlashFreeze(air, position);
-                    break;
-            }
-
-            HazardOccurred?.Invoke(this, hazard, position);
-            Log.Information(this, "Substance hazard {hazard} at {pos}", Logs.Generic, hazard, position);
-        }
-
-        /// <summary>
-        /// Server: what in the mix has a gas form goes into the cell's air through the ledger, at the mix's temperature; the
-        /// heat between the liquid that left and the gas that arrives is the structure's (Decision 67).
-        /// </summary>
-        [Server]
-        private void ReleaseGases(ICellAir air, Vector3 position)
-        {
-            ReagentRegistry registry = Registry;
-            MatterLedger ledger = Ledger;
-            if (air == null || registry == null || ledger == null || LedgerSlot < 0 || !air.TryGetSite(position, out MatterSite cell))
-            {
-                return;
-            }
-
-            SyncWorkingFromNetworked();
-            float kelvin = TemperatureKelvin;
-            for (int i = _working.Count - 1; i >= 0; i--)
-            {
-                MixtureEntry entry = _working[i];
-                if (registry.TryGet(entry.Reagent, out ReagentDefinition definition) && definition.HasGasForm)
-                {
-                    ledger.TransferNow(Site, cell, entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl), kelvin);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Server: the mix bursts into frost, taking <see cref="SubstanceConstants.FlashFreezeJoulesPerMl"/> from its own heat
-        /// and as much from the cell's air: an endothermic burst, so the heat goes into the reaction, not anywhere else.
-        /// </summary>
-        [Server]
-        private void FlashFreeze(ICellAir air, Vector3 position)
-        {
-            MatterLedger ledger = Ledger;
-            if (ledger == null || LedgerSlot < 0)
-            {
-                return;
-            }
-
-            float joules = SubstanceConstants.FlashFreezeJoulesPerMl * CurrentVolumeMl;
-            ledger.HeatNow(Site, MatterSite.External(MatterAccount.Structure), joules);
-            if (air != null && air.TryGetSite(position, out MatterSite cell))
-            {
-                ledger.HeatNow(cell, MatterSite.External(MatterAccount.Structure), joules);
-            }
         }
 
         private void HandleEntriesChanged(SyncListOperation op, int index, MixtureEntry oldItem, MixtureEntry newItem, bool asServer)
@@ -505,6 +604,12 @@ namespace SS3D.Systems.Substances
         [MatterCopy("mirrors the synced list into the working list")]
         private void SyncWorkingFromNetworked()
         {
+            // Inside a batch the working list is ahead of the synced one until it closes.
+            if (_batch.IsOpen)
+            {
+                return;
+            }
+
             _working.Clear();
             for (int i = 0; i < _entries.Count; i++)
             {
@@ -626,7 +731,7 @@ namespace SS3D.Systems.Substances
 
             bool settle = Mathf.Abs(TemperatureKelvin - airKelvin) <= ContainerHeat.SleepKelvin;
             ledger.PostHeatLink(Site, cell, ContainerHeat.Conductance(_capacityMl.Value), deltaTime, settle);
-            if (_isOpen && !(TryGetComponent(out IMatterStowable stowable) && stowable.IsStowed))
+            if (_isOpen.Value && !(TryGetComponent(out IMatterStowable stowable) && stowable.IsStowed))
             {
                 BoilOff(ledger, cell, deltaTime);
             }
@@ -690,7 +795,7 @@ namespace SS3D.Systems.Substances
                 return 0f;
             }
 
-            float kelvin = TemperatureKelvin;
+            float kelvin = ServerOrSyncedKelvin;
             SyncWorkingFromNetworked();
             float removed = MixtureOperations.Remove(_working, reagent, definition.MolesToVolumeMl(moles));
             if (removed <= 0f)
@@ -699,9 +804,17 @@ namespace SS3D.Systems.Substances
             }
 
             float joules = ContainerHeat.HeatCapacityOf(registry, reagent, removed) * kelvin;
+            _heatJoules -= joules;
+            if (_batch.IsOpen)
+            {
+                RecalculateVolume();
+                RecalculateHeatCapacity();
+                _batch.MarkTaken();
+                return joules;
+            }
+
             PushWorkingToNetworked();
             RecalculateVolume();
-            _heatJoules -= joules;
             RecalculateHeatCapacity();
             PublishTemperature();
             OnContentsChanged();
@@ -720,9 +833,18 @@ namespace SS3D.Systems.Substances
 
             SyncWorkingFromNetworked();
             MixtureOperations.Add(_working, reagent, definition.MolesToVolumeMl(moles), float.MaxValue);
+            _heatJoules += joules;
+            if (_batch.IsOpen)
+            {
+                // The rest of the pour is still coming: react on the whole of it once the batch closes.
+                RecalculateVolume();
+                RecalculateHeatCapacity();
+                _batch.MarkPut();
+                return;
+            }
+
             PushWorkingToNetworked();
             RecalculateVolume();
-            _heatJoules += joules;
             RecalculateHeatCapacity();
             PublishTemperature();
             OnContentsChanged();

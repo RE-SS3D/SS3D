@@ -6,14 +6,17 @@ using UnityEngine;
 
 namespace SS3D.Systems.Cleaning
 {
-    /// <summary>A container open enough to fill at a tap and tip out: a mug, a can or a bucket, not a gas tank or a mop.</summary>
+    /// <summary>
+    /// A container open enough to fill at a tap and tip out: a mug, an opened can or a bucket, not a sealed can, a gas tank or
+    /// a mop.
+    /// </summary>
     internal static class OpenVessel
     {
         public static bool TryGet(GameObject vessel, out SubstanceContainer container)
         {
             container = null;
             return vessel != null && vessel.TryGetComponent(out PourOutExtension _) && vessel.TryGetComponent(out container)
-                   && !container.Locked;
+                   && !container.Locked && container.IsOpen;
         }
 
         /// <summary>The one in the hand that does <paramref name="interactionEvent"/>.</summary>

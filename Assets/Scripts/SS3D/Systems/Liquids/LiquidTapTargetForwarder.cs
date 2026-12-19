@@ -11,7 +11,8 @@ namespace SS3D.Systems.Liquids
     /// Placed on a child <c>Selectable</c> mesh (such as a tank's <c>Body</c>) when the parent <c>NetworkObject</c>
     /// root owns <see cref="LeakableLiquidContainer"/>. Ensures client hover/clicks on the child mesh discover the
     /// wrench tap interaction and examine lines, while server <c>CmdRunInteraction</c> revalidation finds the same
-    /// <see cref="LeakableLiquidContainer"/> directly on the <c>NetworkObject</c> root.
+    /// <see cref="LeakableLiquidContainer"/> directly on the <c>NetworkObject</c> root. The tank's vessel verbs come from
+    /// its own <see cref="SS3D.Systems.Substances.SubstanceContainer"/> here and from the root on the server.
     /// </summary>
     public sealed class LiquidTapTargetForwarder : MonoBehaviour, IInteractionTarget, IExamineContentProvider
     {
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Liquids
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
             LeakableLiquidContainer tank = ResolveParent();
-            return tank != null ? tank.CreateTargetInteractions(interactionEvent) : Array.Empty<IInteraction>();
+            return tank != null ? tank.TapInteractions() : Array.Empty<IInteraction>();
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

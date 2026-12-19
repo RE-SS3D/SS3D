@@ -40,22 +40,29 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>
-        /// Pours <paramref name="volumeMl"/> of a container's mix, in its shares, onto the floor under
-        /// <paramref name="point"/>; its gases go to the air there. What the floor can't take stays in the container.
+        /// Pours <paramref name="volumeMl"/> of what pours in a container's mix, in its shares, onto the floor under
+        /// <paramref name="point"/>; its gases go to the air there. Frozen reagents, and what the floor can't take, stay in the
+        /// container.
         /// </summary>
         public bool PourOut(Vector3 point, SubstanceContainer container, float volumeMl)
         {
-            if (container == null || container.LedgerSlot < 0 || container.CurrentVolumeMl <= 0f)
+            float loose = container != null ? container.LooseVolumeMl : 0f;
+            if (container == null || container.LedgerSlot < 0 || loose <= 0f)
             {
                 return false;
             }
 
-            float share = Mathf.Clamp01(volumeMl / container.CurrentVolumeMl);
+            float share = Mathf.Clamp01(volumeMl / loose);
+            ReagentRegistry registry = SubstancesSubSystem.CurrentRegistry;
+            float kelvin = container.TemperatureKelvin;
             Stage();
             IReadOnlyList<MixtureEntry> entries = container.Entries;
             for (int i = 0; i < entries.Count; i++)
             {
-                AddMl(entries[i].Reagent, entries[i].VolumeMl * share);
+                if (MixtureOperations.IsLoose(registry, entries[i].Reagent, kelvin))
+                {
+                    AddMl(entries[i].Reagent, entries[i].VolumeMl * share);
+                }
             }
 
             bool landed = Land(point, container.Site, float.NaN, asDrip: false);

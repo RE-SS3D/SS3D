@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-17T16:42:22.280261+00:00",
+  "generated_at": "2026-12-19T11:11:56.405291+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6036
+      "file_count": 6044
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2525
+      "file_count": 2521
     }
   },
   "summary": {
-    "in_game_files": 6036,
+    "in_game_files": 6044,
     "ss3d_art_files": 2521,
-    "unique_assets": 8171,
-    "imported": 386,
-    "in_game_only": 5660,
-    "ss3d_art_only": 2125,
-    "available_for_import": 1910,
+    "unique_assets": 8175,
+    "imported": 390,
+    "in_game_only": 5664,
+    "ss3d_art_only": 2121,
+    "available_for_import": 1906,
     "artwork_only": 215
   },
   "categories": [
@@ -34,10 +34,10 @@
     {
       "path": "Artwork",
       "in_game": 0,
-      "ss3d_art": 217,
+      "ss3d_art": 216,
       "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 216
+      "ss3d_art_only": 215
     },
     {
       "path": "Font",
@@ -73,11 +73,11 @@
     },
     {
       "path": "Models",
-      "in_game": 223,
+      "in_game": 231,
       "ss3d_art": 752,
-      "imported": 111,
-      "in_game_only": 112,
-      "ss3d_art_only": 641
+      "imported": 115,
+      "in_game_only": 116,
+      "ss3d_art_only": 637
     },
     {
       "path": "Sound",
@@ -380,10 +380,10 @@
     {
       "path": "Artwork/Wallpapers/Horizontal",
       "in_game": 0,
-      "ss3d_art": 65,
+      "ss3d_art": 64,
       "imported": 0,
       "in_game_only": 0,
-      "ss3d_art_only": 65
+      "ss3d_art_only": 64
     },
     {
       "path": "Artwork/Wallpapers/Square",
@@ -1307,19 +1307,19 @@
     },
     {
       "path": "Models/Entities/Sillicon/Cyborgs",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 6,
       "imported": 0,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 6
     },
     {
       "path": "Models/Entities/Sillicon/Robots",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 11,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 11
+      "ss3d_art_only": 10
     },
     {
       "path": "Models/Entities/Vehicles",
@@ -1460,10 +1460,10 @@
     {
       "path": "Models/Furniture/Machines/Engineering",
       "in_game": 7,
-      "ss3d_art": 21,
+      "ss3d_art": 20,
       "imported": 6,
       "in_game_only": 1,
-      "ss3d_art_only": 15
+      "ss3d_art_only": 14
     },
     {
       "path": "Models/Furniture/Machines/Generic",
@@ -1828,9 +1828,9 @@
     {
       "path": "Models/Items/Functional/Parts",
       "in_game": 4,
-      "ss3d_art": 4,
-      "imported": 4,
-      "in_game_only": 0,
+      "ss3d_art": 3,
+      "imported": 3,
+      "in_game_only": 1,
       "ss3d_art_only": 0
     },
     {
@@ -1851,11 +1851,11 @@
     },
     {
       "path": "Models/Items/Functional/Storage/Substances",
-      "in_game": 2,
+      "in_game": 6,
       "ss3d_art": 18,
-      "imported": 2,
-      "in_game_only": 0,
-      "ss3d_art_only": 16
+      "imported": 4,
+      "in_game_only": 2,
+      "ss3d_art_only": 14
     },
     {
       "path": "Models/Items/Functional/Tools/Antagonist",
@@ -1915,11 +1915,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Science",
-      "in_game": 0,
+      "in_game": 1,
       "ss3d_art": 11,
-      "imported": 0,
+      "imported": 1,
       "in_game_only": 0,
-      "ss3d_art_only": 11
+      "ss3d_art_only": 10
     },
     {
       "path": "Models/Items/Functional/Tools/Security",
@@ -2124,17 +2124,17 @@
     {
       "path": "Models/Structures/Pipes",
       "in_game": 6,
-      "ss3d_art": 7,
-      "imported": 5,
-      "in_game_only": 1,
+      "ss3d_art": 6,
+      "imported": 4,
+      "in_game_only": 2,
       "ss3d_art_only": 2
     },
     {
       "path": "Models/Structures/WallMounts",
-      "in_game": 10,
+      "in_game": 11,
       "ss3d_art": 25,
       "imported": 7,
-      "in_game_only": 3,
+      "in_game_only": 4,
       "ss3d_art_only": 18
     },
     {
@@ -3445,8 +3445,8 @@
   "extensions": {
     "svg": 4258,
     "png": 2160,
-    "blend": 646,
-    "fbx": 413,
+    "blend": 642,
+    "fbx": 421,
     "ogg": 399,
     "wav": 200,
     "ttf": 31,
@@ -7802,17 +7802,6 @@
       "in_game_path": null,
       "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Researcher.png",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Researcher.png",
-      "import_target_path": null,
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Revolt.png",
-      "stem": "revolt",
-      "extension": "png",
-      "category": "Artwork/Wallpapers/Horizontal",
-      "in_game_path": null,
-      "ss3d_art_path": "Artwork/Wallpapers/Horizontal/Revolt.png",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Artwork/Wallpapers/Horizontal/Revolt.png",
       "import_target_path": null,
       "status": "ss3d_art_only"
     },
@@ -70990,6 +70979,17 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "RobotArm.fbx",
+      "stem": "robotarm",
+      "extension": "fbx",
+      "category": "Models/Entities/Sillicon/Cyborgs",
+      "in_game_path": "Assets/Art/Models/Entities/Sillicon/Cyborgs/RobotArm.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "StandardCyborg.blend",
       "stem": "standardcyborg",
       "extension": "blend",
@@ -71056,15 +71056,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "CleanBot.blend",
+      "name": "CleanBot.fbx",
       "stem": "cleanbot",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Entities/Sillicon/Robots",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Entities/Sillicon/Robots/CleanBot.fbx",
       "ss3d_art_path": "Assets/Models/Entities/Sillicon/Robots/CleanBot.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Sillicon/Robots/CleanBot.blend",
       "import_target_path": "Assets/Art/Models/Entities/Sillicon/Robots/CleanBot.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "CorgiBot.blend",
@@ -72264,17 +72264,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaCoil.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaCoil.fbx",
       "status": "imported"
-    },
-    {
-      "name": "TeslaGroundRod.blend",
-      "stem": "teslagroundrod",
-      "extension": "blend",
-      "category": "Models/Furniture/Machines/Engineering",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Machines/Engineering/TeslaGroundRod.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Machines/Engineering/TeslaGroundRod.fbx",
-      "status": "ss3d_art_only"
     },
     {
       "name": "ThermalElectricGenerator.blend",
@@ -75483,10 +75472,10 @@
       "extension": "fbx",
       "category": "Models/Items/Functional/Parts",
       "in_game_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Parts/MegaCells.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Parts/MegaCells.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Parts/MegaCells.fbx",
-      "status": "imported"
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "PowerCells.fbx",
@@ -75654,6 +75643,28 @@
       "status": "in_game_only"
     },
     {
+      "name": "Beaker.fbx",
+      "stem": "beaker",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Substances",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/Beaker.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "BeakerLarge.fbx",
+      "stem": "beakerlarge",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Storage/Substances",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/BeakerLarge.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Beakers.blend",
       "stem": "beakers",
       "extension": "blend",
@@ -75676,26 +75687,26 @@
       "status": "imported"
     },
     {
-      "name": "CocktailShaker.blend",
+      "name": "CocktailShaker.fbx",
       "stem": "cocktailshaker",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Substances",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/CocktailShaker.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/CocktailShaker.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/CocktailShaker.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/CocktailShaker.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
-      "name": "DrinkingGlass.blend",
+      "name": "DrinkingGlass.fbx",
       "stem": "drinkingglass",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Storage/Substances",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Storage/Substances/DrinkingGlass.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Storage/Substances/DrinkingGlass.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Storage/Substances/DrinkingGlass.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Storage/Substances/DrinkingGlass.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "DrinkingGlassSet.blend",
@@ -76611,15 +76622,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "ProximitySensor.blend",
+      "name": "ProximitySensor.fbx",
       "stem": "proximitysensor",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Science",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Science/ProximitySensor.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Science/ProximitySensor.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Science/ProximitySensor.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Science/ProximitySensor.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "RapidPartExchangeDeviceRPED.blend",
@@ -78772,10 +78783,10 @@
       "extension": "fbx",
       "category": "Models/Structures/Pipes",
       "in_game_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
-      "ss3d_art_path": "Assets/Models/Structures/Pipes/ThermoMachines.blend",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/Pipes/ThermoMachines.blend",
-      "import_target_path": "Assets/Art/Models/Structures/Pipes/ThermoMachines.fbx",
-      "status": "imported"
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "TransitTubes.blend",
@@ -78908,6 +78919,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Structures/WallMounts/GasSensor&Igniter.blend",
       "import_target_path": "Assets/Art/Models/Structures/WallMounts/GasSensor&Igniter.fbx",
       "status": "ss3d_art_only"
+    },
+    {
+      "name": "GasSensor.fbx",
+      "stem": "gassensor",
+      "extension": "fbx",
+      "category": "Models/Structures/WallMounts",
+      "in_game_path": "Assets/Art/Models/Structures/WallMounts/GasSensor.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "Intercom.blend",

@@ -4703,6 +4703,70 @@ MonoBehaviour:
     m_Key: examine.weapon.broken_open
     m_Metadata:
       m_Items: []
+  - m_Id: 310961982036799488
+    m_Key: examine.substance.fill.splash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325440
+    m_Key: examine.substance.fill.quarter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325441
+    m_Key: examine.substance.fill.half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325442
+    m_Key: examine.substance.fill.three_quarters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325443
+    m_Key: examine.substance.fill.nearly_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325444
+    m_Key: examine.substance.fill.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325445
+    m_Key: examine.substance.pours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714048
+    m_Key: action.pour_into
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714049
+    m_Key: action.fill_from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714050
+    m_Key: action.drink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714051
+    m_Key: action.open_vessel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714052
+    m_Key: action.pour_amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714053
+    m_Key: action.vessel_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714054
+    m_Key: action.vessel_sealed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714055
+    m_Key: action.vessel_frozen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714056
+    m_Key: action.stomach_full
+    m_Metadata:
+      m_Items: []
   - m_Id: 310944777208307712
     m_Key: examine.canister.straining
     m_Metadata:
@@ -5147,6 +5211,36 @@ MonoBehaviour:
     m_Key: structures.wall_mounts.gas_sensor.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 311655614717861888
+    m_Key: items.storage.beaker.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614738833408
+    m_Key: items.storage.beaker.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087360
+    m_Key: items.storage.beaker_large.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087361
+    m_Key: items.storage.beaker_large.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716608
+    m_Key: items.storage.drinking_glass.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716609
+    m_Key: items.storage.drinking_glass.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511680
+    m_Key: items.storage.cocktail_shaker.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511681
+    m_Key: items.storage.cocktail_shaker.desc
   - m_Id: 311671699023953920
     m_Key: items.parts.circuit_boards.emitter.name
     m_Metadata:

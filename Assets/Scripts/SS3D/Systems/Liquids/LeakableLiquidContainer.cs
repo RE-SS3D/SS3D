@@ -139,7 +139,29 @@ namespace SS3D.Systems.Liquids
             base.OnDestroyed();
         }
 
+        /// <summary>
+        /// The tap, and the tank vessel's own verbs (a held mug's Fill from): its vessel sits on a child, so the server, which
+        /// looks for a click's interaction on the root, finds them here.
+        /// </summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
+        {
+            IInteraction[] tap = TapInteractions();
+            SubstanceContainer vessel = Container;
+            if (vessel == null || vessel.gameObject == gameObject)
+                return tap;
+
+            IInteraction[] hand = vessel.CreateTargetInteractions(interactionEvent);
+            if (tap.Length == 0)
+                return hand;
+
+            var all = new IInteraction[tap.Length + hand.Length];
+            tap.CopyTo(all, 0);
+            hand.CopyTo(all, tap.Length);
+            return all;
+        }
+
+        /// <summary>The wrench tap alone: what <see cref="LiquidTapTargetForwarder"/> adds on the child, which has the vessel's verbs already.</summary>
+        public IInteraction[] TapInteractions()
         {
             if (!_hasTap || _ruptured.Value)
                 return Array.Empty<IInteraction>();

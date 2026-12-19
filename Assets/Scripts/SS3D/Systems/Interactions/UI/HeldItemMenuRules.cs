@@ -73,5 +73,15 @@ namespace SS3D.Systems.Interactions.UI
 
             return nearest;
         }
+
+        /// <summary>
+        /// Which of the navigator's nodes the row's cell <paramref name="cell"/> shows: inside a category (the wheel's Amount
+        /// list, say) the first cell is Back, the wheel's hub, and is -1 here; at the root the cells are the nodes.
+        /// </summary>
+        public static int NodeAt(int cell, bool atRoot) => atRoot ? cell : cell - 1;
+
+        /// <summary>How many cells the row has for <paramref name="nodes"/> nodes at most <paramref name="maxCells"/>, Back included.</summary>
+        public static int CellCount(int nodes, bool atRoot, int maxCells) =>
+            Mathf.Min(atRoot ? nodes : nodes + 1, maxCells);
     }
 }

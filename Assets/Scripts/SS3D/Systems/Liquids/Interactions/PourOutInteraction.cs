@@ -9,8 +9,9 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Empties the held container onto the floor where the player clicked (cleaning.md §2): everything in it at once, as a
-    /// splash does in /tg/. Under Drop, so a plain click with a mug still puts the mug down.
+    /// Empties the held container onto the floor where the player clicked (cleaning.md §2): everything in it that pours at
+    /// once, as a splash does in /tg/; what is frozen stays. Only from an open, drainable one. Under Drop, so a plain click
+    /// with a mug still puts the mug down.
     /// </summary>
     public sealed class PourOutInteraction : IInteraction
     {
@@ -25,7 +26,7 @@ namespace SS3D.Systems.Liquids
             return interactionEvent.HasPoint
                    && interactionEvent.Source.GetRootSource() is Hand
                    && TryGetContainer(interactionEvent, out SubstanceContainer container)
-                   && !container.Locked && HoldsLiquid(container)
+                   && container.CanGiveOut && HoldsLiquid(container)
                    && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
                    && FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
         }
@@ -35,7 +36,7 @@ namespace SS3D.Systems.Liquids
             if (TryGetContainer(interactionEvent, out SubstanceContainer container)
                 && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.Moves.PourOut(interactionEvent.Point, container, container.CurrentVolumeMl);
+                liquids.Moves.PourOut(interactionEvent.Point, container, container.LooseVolumeMl);
             }
 
             return false;
@@ -55,9 +56,10 @@ namespace SS3D.Systems.Liquids
                 return false;
             }
 
+            ReagentRegistry registry = SubstancesSubSystem.CurrentRegistry;
             foreach (MixtureEntry entry in container.Entries)
             {
-                if (kinds.TryGetKind(entry.Reagent, out byte _))
+                if (kinds.TryGetKind(entry.Reagent, out byte _) && MixtureOperations.IsLoose(registry, entry.Reagent, container.TemperatureKelvin))
                 {
                     return true;
                 }

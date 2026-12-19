@@ -124,6 +124,15 @@ namespace SS3D.Systems.Inputs
         /// </summary>
         public InputAction Metabolism => _metabolism;
 
+        /// <summary>
+        /// Steps the pour amount of the vessel in the selected hand one up or one down (chemistry §11). Unbound by default and
+        /// rebindable; live in the Gameplay context only. <c>InteractionController</c> runs them.
+        /// </summary>
+        public InputAction PourAmountUp => _pourAmountUp;
+
+        /// <inheritdoc cref="PourAmountUp"/>
+        public InputAction PourAmountDown => _pourAmountDown;
+
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
@@ -142,6 +151,8 @@ namespace SS3D.Systems.Inputs
         private InputAction _alternativeSnapLeft;
         private InputAction _alternativeSnapRight;
         private InputAction _metabolism;
+        private InputAction _pourAmountUp;
+        private InputAction _pourAmountDown;
 
         private InputArbiter _arbiter;
         private Dictionary<InputContext, InputContextDefinition> _contexts;
@@ -274,6 +285,11 @@ namespace SS3D.Systems.Inputs
             // M opens a menu to pee or poop on the floor or into a container under the cursor (owner, 2026-12-11: out of the
             // ordinary, so no click or right-click menu ever offers it).
             _metabolism = _systemMap.AddAction("Metabolism", InputActionType.Button, MetabolismKey);
+            // No default key: the menu over the hand slot lists the amounts (owner, 2026-12-16).
+            _pourAmountUp = _systemMap.AddAction("PourAmountUp", InputActionType.Button);
+            _pourAmountUp.AddBinding("");
+            _pourAmountDown = _systemMap.AddAction("PourAmountDown", InputActionType.Button);
+            _pourAmountDown.AddBinding("");
         }
 
         private List<InputAction> CollectAllActions()
@@ -323,7 +339,7 @@ namespace SS3D.Systems.Inputs
                         consoleOpen, tileToggle, _detailedExamine, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
-                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism,
+                        _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _pourAmountUp, _pourAmountDown,
                     }),
 
                 // Build menu: keep looking around and placing; drop world interactions/hotkeys.

@@ -172,7 +172,12 @@ MonoBehaviour:
   _initialMixture: []
   _defaultVolumeMl: 5000
   _poursByHand: 1
-  _isOpen: 1
+  _refillable: 1
+  _drainable: 1
+  _startsOpen: 1
+  _drinkGulpMl: 0
+  _transferStepsMl: fa000000f4010000e803000088130000
+  _defaultStepIndex: 3
 --- !u!114 &504346258757062986
 MonoBehaviour:
   m_ObjectHideFlags: 0

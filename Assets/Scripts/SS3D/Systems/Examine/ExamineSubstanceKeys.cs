@@ -1,25 +1,30 @@
 namespace SS3D.Systems.Examine
 {
     /// <summary>
-    /// String-table keys for substance container lines on examine (chemistry: free diegetic
-    /// properties only — rough volume, temperature by touch, visible colour). Every line is fine print.
+    /// String-table keys for substance container lines on examine (chemistry §7, §11: free diegetic
+    /// properties only — how full, how much it pours, temperature by touch, visible colour). Every line is fine print.
     /// </summary>
     public static class ExamineSubstanceKeys
     {
         public const string Empty = "examine.substance.empty";
         public const string EmptyFallback = "Empty.";
 
-        public const string Contains = "examine.substance.contains";
-        public const string ContainsFallback = "Contains about {0} of liquid.";
+        // How full it is, as a share of what it holds: a 5 L bucket with 100 mL is a splash, not "a large amount".
+        public const string FillSplash = "examine.substance.fill.splash";
+        public const string FillSplashFallback = "It holds just a splash.";
+        public const string FillQuarter = "examine.substance.fill.quarter";
+        public const string FillQuarterFallback = "It's about a quarter full.";
+        public const string FillHalf = "examine.substance.fill.half";
+        public const string FillHalfFallback = "It's about half full.";
+        public const string FillThreeQuarters = "examine.substance.fill.three_quarters";
+        public const string FillThreeQuartersFallback = "It's about three-quarters full.";
+        public const string FillNearlyFull = "examine.substance.fill.nearly_full";
+        public const string FillNearlyFullFallback = "It's nearly full.";
+        public const string FillFull = "examine.substance.fill.full";
+        public const string FillFullFallback = "It's full.";
 
-        public const string VolumeFew = "examine.substance.volume.few";
-        public const string VolumeFewFallback = "a few milliliters";
-        public const string VolumeSmall = "examine.substance.volume.small";
-        public const string VolumeSmallFallback = "a small amount";
-        public const string VolumeModerate = "examine.substance.volume.moderate";
-        public const string VolumeModerateFallback = "a moderate amount";
-        public const string VolumeLarge = "examine.substance.volume.large";
-        public const string VolumeLargeFallback = "a large amount";
+        public const string PoursAtATime = "examine.substance.pours";
+        public const string PoursAtATimeFallback = "Pours {0} at a time.";
 
         public const string Feels = "examine.substance.feels";
         public const string FeelsFallback = "Feels {0}.";
@@ -60,9 +65,10 @@ namespace SS3D.Systems.Examine
         /// <summary>Every key with its English text, for the table seed.</summary>
         public static readonly (string Key, string English)[] All =
         {
-            (Empty, EmptyFallback), (Contains, ContainsFallback),
-            (VolumeFew, VolumeFewFallback), (VolumeSmall, VolumeSmallFallback),
-            (VolumeModerate, VolumeModerateFallback), (VolumeLarge, VolumeLargeFallback),
+            (Empty, EmptyFallback),
+            (FillSplash, FillSplashFallback), (FillQuarter, FillQuarterFallback), (FillHalf, FillHalfFallback),
+            (FillThreeQuarters, FillThreeQuartersFallback), (FillNearlyFull, FillNearlyFullFallback), (FillFull, FillFullFallback),
+            (PoursAtATime, PoursAtATimeFallback),
             (Feels, FeelsFallback),
             (TempFrozen, TempFrozenFallback), (TempCold, TempColdFallback), (TempCool, TempCoolFallback),
             (TempWarm, TempWarmFallback), (TempHot, TempHotFallback), (TempScalding, TempScaldingFallback),

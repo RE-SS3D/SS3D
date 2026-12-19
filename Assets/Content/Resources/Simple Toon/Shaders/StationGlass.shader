@@ -41,6 +41,12 @@ Shader "SS3D/Station Glass"
         [Header(Inside the glass)][Space(5)]
         _Slab ("Slab thickness (things inside it stay clear)", Range(0,0.6)) = 0
 
+        [Header(Layering)][Space(5)]
+        // Equal + IncrementSaturate: one glass layer per pixel, so panes over panes don't stack. Always + Keep: a small glass
+        // object (a beaker) that draws over other glass instead of vanishing behind a glass table, and leaves the count alone.
+        [Enum(UnityEngine.Rendering.CompareFunction)] _GlassStencilComp ("Layer test (Equal = one layer per pixel; Always = over other glass)", Float) = 3
+        [Enum(UnityEngine.Rendering.StencilOp)] _GlassStencilPass ("Layer count (IncrementSaturate; Keep with Always)", Float) = 3
+
         [Header(Glints)][Space(5)]
         _GlintStrength ("Strength", Range(0,4)) = 0.6
         _GlintPower ("Tightness", Range(4,512)) = 90
@@ -77,13 +83,14 @@ Shader "SS3D/Station Glass"
             // One glass layer per pixel: bits 0-1 count the layers drawn. This pass draws on 0 and
             // makes it 1; Surface then draws on that 1 and makes it 2, so a second pane over the
             // same pixel skips both passes, in whichever order URP runs them.
+            // A material with _GlassStencilComp Always (vessel glass) draws whatever the count and leaves it.
             Stencil
             {
                 Ref 0
                 ReadMask 3
                 WriteMask 3
-                Comp Equal
-                Pass IncrSat
+                Comp [_GlassStencilComp]
+                Pass [_GlassStencilPass]
             }
 
             HLSLPROGRAM
@@ -113,8 +120,8 @@ Shader "SS3D/Station Glass"
                 Ref 1
                 ReadMask 3
                 WriteMask 3
-                Comp Equal
-                Pass IncrSat
+                Comp [_GlassStencilComp]
+                Pass [_GlassStencilPass]
             }
 
             HLSLPROGRAM

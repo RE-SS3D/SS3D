@@ -5,9 +5,9 @@ using UnityEngine;
 namespace SS3D.Systems.Substances
 {
     /// <summary>
-    /// Free diegetic properties only: approximate volume, qualitative temperature, and visible color.
-    /// Chemical identity is observer knowledge (chemistry gameplay) — not shown here. All lines are
-    /// fine print (examine.md §2).
+    /// Free diegetic properties only (chemistry §7, §11): how full it is as a share of what it holds, how much it pours at a
+    /// time, qualitative temperature, and visible color. Chemical identity is observer knowledge (chemistry gameplay) — not
+    /// shown here. All lines are fine print (examine.md §2).
     /// </summary>
     public sealed class SubstanceContainerExaminable : SimpleExaminable, IExamineContentProvider
     {
@@ -35,8 +35,14 @@ namespace SS3D.Systems.Substances
             }
             else
             {
-                (string key, string fallback) = ApproximateVolume(_container.CurrentVolumeMl);
-                sections.Add(Line(ExamineSubstanceKeys.Contains, ExamineSubstanceKeys.ContainsFallback, Word(key, fallback)));
+                (string key, string fallback) = FillLine(Band(_container.CurrentVolumeMl, _container.CapacityMl));
+                sections.Add(Line(key, fallback, null));
+            }
+
+            if (_container.PoursByHand)
+            {
+                sections.Add(Line(ExamineSubstanceKeys.PoursAtATime, ExamineSubstanceKeys.PoursAtATimeFallback,
+                    PourSteps.Label(_container.TransferAmountMl)));
             }
 
             (string tempKey, string tempFallback) = TemperatureBand(_container.TemperatureKelvin);
@@ -54,25 +60,60 @@ namespace SS3D.Systems.Substances
         private static ExamineSection Line(string key, string fallback, string argument) =>
             new(argument == null ? ExamineText.Get(key, fallback) : ExamineText.Get(key, fallback, argument), ExamineBand.Close);
 
-        private static (string, string) ApproximateVolume(float volumeMl)
+        /// <summary>How full a vessel is, by the share of its capacity it holds.</summary>
+        internal enum FillBand
         {
-            if (volumeMl < 5f)
-            {
-                return (ExamineSubstanceKeys.VolumeFew, ExamineSubstanceKeys.VolumeFewFallback);
-            }
-
-            if (volumeMl < 30f)
-            {
-                return (ExamineSubstanceKeys.VolumeSmall, ExamineSubstanceKeys.VolumeSmallFallback);
-            }
-
-            if (volumeMl < 80f)
-            {
-                return (ExamineSubstanceKeys.VolumeModerate, ExamineSubstanceKeys.VolumeModerateFallback);
-            }
-
-            return (ExamineSubstanceKeys.VolumeLarge, ExamineSubstanceKeys.VolumeLargeFallback);
+            Empty,
+            Splash,
+            Quarter,
+            Half,
+            ThreeQuarters,
+            NearlyFull,
+            Full,
         }
+
+        /// <summary>The band <paramref name="volumeMl"/> of <paramref name="capacityMl"/> reads as: the nearest quarter, a splash under a tenth, full from 98 %.</summary>
+        internal static FillBand Band(float volumeMl, float capacityMl)
+        {
+            if (volumeMl <= SubstanceConstants.VolumeEpsilonMl || capacityMl <= 0f)
+            {
+                return FillBand.Empty;
+            }
+
+            float share = volumeMl / capacityMl;
+            if (share >= 0.98f)
+            {
+                return FillBand.Full;
+            }
+
+            if (share >= 0.875f)
+            {
+                return FillBand.NearlyFull;
+            }
+
+            if (share >= 0.625f)
+            {
+                return FillBand.ThreeQuarters;
+            }
+
+            if (share >= 0.375f)
+            {
+                return FillBand.Half;
+            }
+
+            return share >= 0.1f ? FillBand.Quarter : FillBand.Splash;
+        }
+
+        internal static (string, string) FillLine(FillBand band) => band switch
+        {
+            FillBand.Empty => (ExamineSubstanceKeys.Empty, ExamineSubstanceKeys.EmptyFallback),
+            FillBand.Splash => (ExamineSubstanceKeys.FillSplash, ExamineSubstanceKeys.FillSplashFallback),
+            FillBand.Quarter => (ExamineSubstanceKeys.FillQuarter, ExamineSubstanceKeys.FillQuarterFallback),
+            FillBand.Half => (ExamineSubstanceKeys.FillHalf, ExamineSubstanceKeys.FillHalfFallback),
+            FillBand.ThreeQuarters => (ExamineSubstanceKeys.FillThreeQuarters, ExamineSubstanceKeys.FillThreeQuartersFallback),
+            FillBand.NearlyFull => (ExamineSubstanceKeys.FillNearlyFull, ExamineSubstanceKeys.FillNearlyFullFallback),
+            _ => (ExamineSubstanceKeys.FillFull, ExamineSubstanceKeys.FillFullFallback),
+        };
 
         private static (string, string) TemperatureBand(float kelvin)
         {

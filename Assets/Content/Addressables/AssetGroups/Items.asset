@@ -735,6 +735,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44f50fdb7dbdb872588f0f669e8cb463
+    m_Address: CocktailShaker
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44f6e0ca76e49544cb7a65b5ec76d351
     m_Address: HumanArmRightHand
     m_ReadOnly: 0
@@ -1020,6 +1025,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 590309f5abc1c17aba62957529db3756
+    m_Address: DrinkingGlass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 599ccce5e855589f8e05e8f5220ea8b6
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterFunPolice.prefab
     m_ReadOnly: 0
@@ -1272,6 +1282,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 74a20ef2c17fffa4aa10c5dc9a31ff4f
     m_Address: DoubleBarrelShotgun
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 74a7378bcc38250ffba32830dbd7b375
+    m_Address: BeakerLarge
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1832,6 +1847,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: aa1b0762755b4bc7586ef3c2f2a6459a
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerGenetics.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aa94c6e77b25ea57d97727fe9b0e3868
+    m_Address: Beaker
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

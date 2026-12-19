@@ -42,6 +42,7 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly VisualElement _reservedBadge;
         private readonly Label _stackCount;
         private int _stackCountValue;
+        private string _labelValue;
         private bool _unknown = true;
         private bool _reserved;
         private float _size = 48f;
@@ -309,7 +310,7 @@ namespace SS3D.UI.MachineInterface.Components
             set => EnableInClassList("inventory-slot--pending", value);
         }
 
-        /// <summary>Units in the held stack; shown as "×N" in the well's corner when above 1.</summary>
+        /// <summary>Units in the held stack; shown as "×N" in the well's corner when above 1 (<see cref="Label"/>).</summary>
         public int StackCount
         {
             get => _stackCountValue;
@@ -321,8 +322,26 @@ namespace SS3D.UI.MachineInterface.Components
                 }
 
                 _stackCountValue = value;
-                bool show = value > 1;
-                _stackCount.text = show ? $"×{value}" : string.Empty;
+                Label = SlotLabelRules.StackCount(value);
+            }
+        }
+
+        /// <summary>
+        /// The short text in the well's corner, or none: a stack's "×N", a vessel's pour amount ("10 mL"; chemistry §11).
+        /// </summary>
+        public string Label
+        {
+            get => _labelValue;
+            set
+            {
+                if (_labelValue == value)
+                {
+                    return;
+                }
+
+                _labelValue = value;
+                bool show = !string.IsNullOrEmpty(value);
+                _stackCount.text = show ? value : string.Empty;
                 _stackCount.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }

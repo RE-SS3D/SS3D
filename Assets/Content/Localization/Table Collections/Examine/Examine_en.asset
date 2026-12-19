@@ -4847,6 +4847,70 @@ MonoBehaviour:
     m_Localized: Broken <k=warn>open</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 310961982036799488
+    m_Localized: It holds just a splash.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325440
+    m_Localized: It's about a quarter full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325441
+    m_Localized: It's about half full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325442
+    m_Localized: It's about three-quarters full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325443
+    m_Localized: It's nearly full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325444
+    m_Localized: It's full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982091325445
+    m_Localized: Pours {0} at a time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714048
+    m_Localized: You pour {3} into the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714049
+    m_Localized: You take {3} from the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714050
+    m_Localized: You drink {3} from the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714051
+    m_Localized: You open the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714052
+    m_Localized: Pouring {3}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714053
+    m_Localized: The {2} is full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714054
+    m_Localized: The {2} is sealed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714055
+    m_Localized: It's frozen solid.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 310961982099714056
+    m_Localized: You can't drink any more.
+    m_Metadata:
+      m_Items: []
   - m_Id: 310944777208307712
     m_Localized: The casing is <k=danger>groaning</k> under the pressure.
     m_Metadata:
@@ -5295,6 +5359,36 @@ MonoBehaviour:
       wherever that alarm hangs.
     m_Metadata:
       m_Items: []
+  - m_Id: 311655614717861888
+    m_Localized: Beaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655614738833408
+    m_Localized: A glass beaker, marked up to 50 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087360
+    m_Localized: Large beaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655617939087361
+    m_Localized: A large glass beaker, marked up to 100 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716608
+    m_Localized: Drinking glass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655620715716609
+    m_Localized: A plain drinking glass.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511680
+    m_Localized: Cocktail shaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311655623517511681
+    m_Localized: A steel shaker for mixing drinks.
   - m_Id: 311671699023953920
     m_Localized: Emitter circuit board
     m_Metadata:

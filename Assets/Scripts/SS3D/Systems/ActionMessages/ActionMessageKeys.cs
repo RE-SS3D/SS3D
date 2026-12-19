@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using SS3D.Systems.Substances;
 
 namespace SS3D.Systems.ActionMessages
 {
     /// <summary>
     /// Action line keys in the Examine string table with their English templates. Arguments: {0} the
     /// actor's name, {1} the target's, {2} the item's, each formatted by the viewer
-    /// (examine feedback Decision 10). The text never travels on the wire, only the key.
+    /// (examine feedback Decision 10), and {3} an amount in mL in words. The text never travels on the wire, only the key
+    /// and the number.
     /// </summary>
     public static class ActionMessageKeys
     {
@@ -141,6 +143,15 @@ namespace SS3D.Systems.ActionMessages
             { SlippedOnFloor, "{0} slips on the wet floor!" },
             { MopIsDry, "Your mop is dry." },
             { IsEmpty, "The {2} is empty." },
+            { PourLines.PouredInto, "You pour {3} into the {2}." },
+            { PourLines.FilledFrom, "You take {3} from the {2}." },
+            { PourLines.Drank, "You drink {3} from the {2}." },
+            { PourLines.Opened, "You open the {2}." },
+            { PourLines.AmountSet, "Pouring {3}" },
+            { PourLines.IsFull, "The {2} is full." },
+            { PourLines.IsSealed, "The {2} is sealed." },
+            { PourLines.IsFrozen, "It's frozen solid." },
+            { PourLines.StomachFull, "You can't drink any more." },
             { ThrowsUp, "{0} throws up!" },
             { Pees, "{0} pees on the floor." },
             { Poops, "{0} poops on the floor." },

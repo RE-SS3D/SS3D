@@ -175,5 +175,27 @@ namespace SS3D.Systems.Substances
 
             return lowest;
         }
+
+        /// <summary>
+        /// Whether a reagent pours at <paramref name="kelvin"/>: above its freezing point (chemistry §2). Frozen, it stays in its
+        /// vessel; one the registry doesn't know pours.
+        /// </summary>
+        public static bool IsLoose(ReagentRegistry registry, ushort reagent, float kelvin) =>
+            registry == null || !registry.TryGet(reagent, out ReagentDefinition definition) || kelvin > definition.FreezingPointKelvin;
+
+        /// <summary>The mL of <paramref name="entries"/> that pours at <paramref name="kelvin"/>; the frozen rest stays.</summary>
+        public static float LooseVolumeMl(IReadOnlyList<MixtureEntry> entries, ReagentRegistry registry, float kelvin)
+        {
+            float total = 0f;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (IsLoose(registry, entries[i].Reagent, kelvin))
+                {
+                    total += entries[i].VolumeMl;
+                }
+            }
+
+            return total;
+        }
     }
 }

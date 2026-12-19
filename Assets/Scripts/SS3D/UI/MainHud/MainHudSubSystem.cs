@@ -1231,13 +1231,13 @@ namespace SS3D.UI.MainHud
         }
 
         /// <summary>
-        /// Stack counts change without a container event (a construction step spends sheets in hand), so
-        /// read them each frame; the slot ignores unchanged values.
+        /// Stack counts and pour amounts change without a container event (a construction step spends sheets in hand, a pick
+        /// from the Amount list), so read them each frame; the slot ignores unchanged values.
         /// </summary>
         private void RefreshStackCounts()
         {
-            _view.SetHandStackCount(HandsGearStrip.HandSlot.Left, StackCountOf(HandItemAt(0)));
-            _view.SetHandStackCount(HandsGearStrip.HandSlot.Right, StackCountOf(HandItemAt(1)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Left, SlotLabelRules.ForHeld(HandItemAt(0)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Right, SlotLabelRules.ForHeld(HandItemAt(1)));
             foreach (HandsGearStrip.GearSlot slot in GearSlots)
             {
                 _view.SetGearStackCount(slot, StackCountOf(GearSlotContainers.ItemIn(_inventory, slot)));

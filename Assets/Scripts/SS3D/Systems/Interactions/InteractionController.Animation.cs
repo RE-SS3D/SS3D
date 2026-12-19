@@ -52,7 +52,7 @@ namespace SS3D.Systems.Interactions
         /// Decision 15, Q5: one pending hand action at a time).
         /// </summary>
         [Client]
-        private bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
+        internal bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
             if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))

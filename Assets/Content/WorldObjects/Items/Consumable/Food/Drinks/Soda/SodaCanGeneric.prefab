@@ -353,7 +353,12 @@ MonoBehaviour:
     VolumeMl: 330
   _defaultVolumeMl: 330
   _poursByHand: 1
-  _isOpen: 0
+  _refillable: 1
+  _drainable: 1
+  _startsOpen: 0
+  _drinkGulpMl: 25
+  _transferStepsMl: 19000000
+  _defaultStepIndex: 0
 --- !u!114 &26888054055148692
 MonoBehaviour:
   m_ObjectHideFlags: 0
