@@ -3,6 +3,7 @@ using SS3D.Interactions;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using System;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat
@@ -93,15 +94,6 @@ namespace SS3D.Systems.Combat
 
             return TryResolveCardinalAhead(attackerPosition, reachOrigin, facingDirection, range, tiles, out coord);
         }
-        /// <summary>
-        /// The point of <paramref name="collider"/> the swing's reach is measured to. A dual-grid wall is a non-convex mesh
-        /// collider, which has no nearest point (Unity logs an error and hands back the query point, a reach of 0), so its
-        /// bounds stand in.
-        /// </summary>
-        public static Vector3 ReachPoint(Collider collider, Vector3 reachOrigin) => collider is MeshCollider { convex: false }
-            ? collider.ClosestPointOnBounds(reachOrigin)
-            : collider.ClosestPoint(reachOrigin);
-
 
         private static bool TryResolveFromRaycast(
             Ray aimRay,
@@ -131,7 +123,7 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
-                Vector3 reachPoint = ReachPoint(hit.collider, reachOrigin);
+                Vector3 reachPoint = hit.collider.NearestPoint(reachOrigin);
                 if (!range.IsInRange(reachOrigin, reachPoint))
                 {
                     continue;

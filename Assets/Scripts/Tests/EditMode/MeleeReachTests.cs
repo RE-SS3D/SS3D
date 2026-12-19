@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using SS3D.Interactions;
-using SS3D.Systems.Combat;
+using SS3D.Utils;
 using SS3D.Systems.Health;
 using UnityEngine;
 
@@ -44,7 +44,7 @@ namespace SS3D.Tests.EditMode
 
         // A dual-grid wall is a non-convex mesh collider with no nearest point: a swing from 6 m must not read as touching it.
         [Test]
-        public void StructuralReach_ToANonConvexMeshWall_IsItsDistance_NotZero()
+        public void NearestPoint_OfANonConvexMeshWall_IsItsDistance_NotZero()
         {
             _target = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.DestroyImmediate(_target.GetComponent<Collider>());
@@ -55,7 +55,7 @@ namespace SS3D.Tests.EditMode
             Physics.SyncTransforms();
             Vector3 shoulder = new(0f, 1f, 0f);
 
-            Vector3 reachPoint = MeleeStructuralHitResolver.ReachPoint(wall, shoulder);
+            Vector3 reachPoint = wall.NearestPoint(shoulder);
 
             Assert.AreEqual(6f, Vector3.Distance(shoulder, reachPoint), 1e-3f, "the wall's near face, 6 m off");
             Assert.IsFalse(HandReach.IsInRange(shoulder, reachPoint), "out of a hand's reach");

@@ -1,3 +1,4 @@
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -67,10 +68,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 Vector3 middle = standAt + ((bottom + top) * 0.5f);
                 for (int i = 0; i < count; i++)
                 {
-                    // A non-convex mesh (a dual-grid wall) has no nearest point, so its bounds stand in.
-                    Vector3 closest = Overlaps[i] is MeshCollider { convex: false }
-                        ? Overlaps[i].ClosestPointOnBounds(middle)
-                        : Overlaps[i].ClosestPoint(middle);
+                    Vector3 closest = Overlaps[i].NearestPoint(middle);
                     Vector3 away = middle - closest;
                     away.y = 0f;
                     float distance = away.magnitude;
