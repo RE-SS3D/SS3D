@@ -54,8 +54,8 @@ todos:
     content: "blind + rig — PR2. The drinking glass shatters on a hard impact (beakers only spill: owner, 2026-12-19, lab glass, and a broken beaker would wreck the chemist's job; vessels pour out, only the bucket throws out), thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
     status: completed
   - id: liquid-shader
-    content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference."
-    status: pending
+    content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference. Rescoped 2026-12-19 (decision 51): no shader; LiquidSurface's disc stays level with the world (up to 35° off the vessel's axis) and sloshes, a spring on the vessel's acceleration over gravity plus a kick from its swing. Every vessel with a surface gets it, the bucket too. Owner look check pending."
+    status: in_progress
   - id: dispenser-core
     content: "blind — PR3. Systems/Substances/ReagentDispenser: authored tap ids (resolved at a [ReagentIdBoundary]), dispense kelvin or 'cell air', an AttachedContainer vessel slot with IItemPresenter as PowerCellCharger's. 'Put in' (held open refillable vessel), 'Take out', ServerDispense(tap) books from MatterAccount.Supply min(amount, room) at the dispense temperature. Its amount is dispenser state, from the vessel's step list, clamped on insert. MachinePowerConsumer load; unpowered refuses. Broken: the vessel drops to the floor; despawn takes it along. EditMode: booking to Supply balances, partial fill, clamp, no power."
     status: pending
@@ -169,6 +169,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 48 | Held vessels hold the real amount, models at 1.5x real height: mug 300 mL (25/50/100/300, default full), large beaker 11 cm, glass 15 cm, soda cans 17 cm; bucket and tanks excepted | owner | 2026-12-19; amends a and e; guarded by `VesselScaleTests` |
 | 49 | Large beaker is a real 250 mL beaker at 14 cm (5–250 mL, default 10), not /tg/'s 2:1 | owner | 2026-12-19: at 100 mL it was too close to the 50 mL beaker to tell apart; amends a and 48 |
 | 50 | An empty syringe draws up with a plain click, as the dropper; Draw in its menu tops it up | agent | 2026-12-19: /tg/ draws on right click, which SS3D doesn't have; a menu-only draw on an empty syringe left its plain click doing nothing. Owner may revert to menu-only |
+| 51 | The liquid wobble is the existing surface disc kept level and sloshing, not a cut-mesh shader | owner | 2026-12-19: "add some kind of interesting wobble to make it clear that there's a liquid in there"; no need to port Seteron's look (amends 41) |
 
 ## Phases
 
