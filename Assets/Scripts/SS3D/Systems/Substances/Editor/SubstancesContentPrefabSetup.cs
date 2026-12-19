@@ -93,7 +93,7 @@ namespace SS3D.Systems.Substances.Editor
             new(CannedAir, 330f, "oxygen", 330f),
             new(FuelTank, 5000f, "welding_fuel", 5000f),
             new(Beaker, 50f, null, 0f, true),
-            new(LargeBeaker, 100f, null, 0f, true),
+            new(LargeBeaker, 250f, null, 0f, true),
             new(DrinkingGlass, 250f, null, 0f, true),
             new(Shaker, 500f, null, 0f, true),
         };
@@ -110,7 +110,7 @@ namespace SS3D.Systems.Substances.Editor
             new(FuelTank, false, true, true, new[] { 25 }),
             new(WaterTank, false, true, true, new[] { 25 }),
             new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, showsSurface: true),
-            new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 1, showsSurface: true),
+            new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 1, showsSurface: true),
             new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
             // Closed but for a narrow spout: what's in it isn't seen (owner, 2026-12-19).
             new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, hidesSurface: true),

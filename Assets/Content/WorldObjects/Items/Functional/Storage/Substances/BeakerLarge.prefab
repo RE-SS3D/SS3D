@@ -144,7 +144,7 @@ GameObject:
   - component: {fileID: 2796070252193297466}
   - component: {fileID: 1658725710044412288}
   - component: {fileID: 6880691390390625473}
-  - component: {fileID: 708554776034896792}
+  - component: {fileID: 5401642519037458060}
   m_Layer: 10
   m_Name: BeakerLarge
   m_TagString: Untagged
@@ -289,13 +289,13 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 7958861831329766982}
   _initialMixture: []
-  _defaultVolumeMl: 100
+  _defaultVolumeMl: 250
   _poursByHand: 1
   _refillable: 1
   _drainable: 1
   _startsOpen: 1
   _drinkGulpMl: 0
-  _transferStepsMl: 050000000a0000000f00000014000000190000001e0000003200000064000000
+  _transferStepsMl: 050000000a0000000f00000014000000190000001e0000003200000064000000fa000000
   _defaultStepIndex: 1
 --- !u!114 &504346258757062986
 MonoBehaviour:
@@ -420,8 +420,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.LiquidSurface
   _container: {fileID: 6104096848888808967}
   _surface: {fileID: 2520816844725651027}
-  _height: {x: -0.044, y: 0.044}
-  _radius: {x: 0.037416145, y: 0.042404965}
+  _height: {x: -0.056, y: 0.056}
+  _radius: {x: 0.04762055, y: 0.053969957}
 --- !u!33 &2812142287133424266
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -507,7 +507,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 0}
-  _mouth: {x: 0, y: 0.055, z: 0}
+  _mouth: {x: 0, y: 0.07, z: 0}
   _tipAngle: 65
   _sloshSpeed: 2.5
   _throwsOut: 0
@@ -516,7 +516,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &708554776034896792
+--- !u!65 &5401642519037458060
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -535,5 +535,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.09977639, y: 0.11, z: 0.12347764}
+  m_Size: {x: 0.12698813, y: 0.14, z: 0.15715335}
   m_Center: {x: 0, y: 0, z: 0}

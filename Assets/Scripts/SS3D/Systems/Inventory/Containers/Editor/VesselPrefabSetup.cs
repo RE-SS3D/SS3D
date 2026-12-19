@@ -44,13 +44,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
         // Metres tall: the real vessel's height at 1.5 times, as every vessel's model is (substances.md, Vessel sizes; owner,
-        // 2026-12-19): a 6 cm 50 mL beaker, a 7.3 cm 100 mL one, a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker. The drinking
+        // 2026-12-19): a 6 cm 50 mL beaker, a 9.5 cm 250 mL one (owner, 2026-12-19: a 100 mL one stood too close to the 50 mL to tell apart), a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker. The drinking
         // glass breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel, so they only
         // spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job).
         private static readonly (string Name, string Path, float Height, bool Breaks, string Key, string Title, string Description)[] Vessels =
         {
             (Beaker, BeakerPath, 0.09f, false, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
-            (LargeBeaker, LargeBeakerPath, 0.11f, false, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
+            (LargeBeaker, LargeBeakerPath, 0.14f, false, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 250 mL."),
             (DrinkingGlass, DrinkingGlassPath, 0.15f, true, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
             (Shaker, ShakerPath, 0.32f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
         };

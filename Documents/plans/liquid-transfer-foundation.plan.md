@@ -167,6 +167,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 46 | Pour out and Scoop up move the vessel's pour amount | SS3D | owner 2026-12-19: a shaker filled by 250 mL and emptied all at once; a bucket's amount is all of it |
 | 47 | The shaker hides its liquid; the mug's static full-cup mesh is removed so its surface shows | owner | 2026-12-19 hand test |
 | 48 | Held vessels hold the real amount, models at 1.5x real height: mug 300 mL (25/50/100/300, default full), large beaker 11 cm, glass 15 cm, soda cans 17 cm; bucket and tanks excepted | owner | 2026-12-19; amends a and e; guarded by `VesselScaleTests` |
+| 49 | Large beaker is a real 250 mL beaker at 14 cm (5–250 mL, default 10), not /tg/'s 2:1 | owner | 2026-12-19: at 100 mL it was too close to the 50 mL beaker to tell apart; amends a and 48 |
 
 ## Phases
 

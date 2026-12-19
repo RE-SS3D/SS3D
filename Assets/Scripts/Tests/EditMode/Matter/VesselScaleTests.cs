@@ -18,7 +18,7 @@ namespace SS3D.Tests.EditMode.Matter
         private const float Tolerance = 0.08f;
 
         [TestCase("Functional/Storage/Substances/Beaker", 50f, 6f)]
-        [TestCase("Functional/Storage/Substances/BeakerLarge", 100f, 7.3f)]
+        [TestCase("Functional/Storage/Substances/BeakerLarge", 250f, 9.5f)]
         [TestCase("Functional/Storage/Substances/DrinkingGlass", 250f, 10f)]
         [TestCase("Functional/Storage/Substances/CocktailShaker", 500f, 21.3f)]
         [TestCase("Functional/Storage/Substances/Mug", 300f, 10.2f)]

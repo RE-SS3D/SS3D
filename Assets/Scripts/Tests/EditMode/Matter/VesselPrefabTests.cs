@@ -19,7 +19,7 @@ namespace SS3D.Tests.EditMode.Matter
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
 
         [TestCase("Beaker", 50f, new[] { 5, 10, 15, 20, 25, 30, 50 }, 10, false, true)]
-        [TestCase("BeakerLarge", 100f, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 10, false, true)]
+        [TestCase("BeakerLarge", 250f, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 10, false, true)]
         [TestCase("DrinkingGlass", 250f, new[] { 10, 25, 50, 100, 250 }, 50, true, true)]
         [TestCase("CocktailShaker", 500f, new[] { 10, 25, 50, 100, 250 }, 50, true, false)]
         [TestCase("Mug", 300f, new[] { 25, 50, 100, 300 }, 300, true, true)]
