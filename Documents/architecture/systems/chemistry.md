@@ -13,7 +13,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 **Verbs.** By hand only Put in / Swap vessel and Take out, as /tg/'s use-a-beaker-on-it; dispensing, the amount and the charge are the panel's (`ReagentDispenserInterfaceController`, [machine-interface](machine-interface.md); the UI bible's `#gameplay/chem-dispenser`), never the radial. Take out sits below the panel's Open, so an empty-handed click opens the panel. The panel's amount sets the *vessel's* pour step (`ServerSetStep`), the same setting E steps on the held vessel (decision 56).
 
-**Prefabs.** `DispenserPrefabSetup.SetupAll` wires `ChemicalDispenser` (water, precursor_a, precursor_b, heat_precursor; room temperature) and `TableBoozeDispenser` (water, space_cola; 274.5 K): the slot, the dispenser, an `ElectricDeviceAdjacencyConnector` and the power draw. Both already carry `MachineCellStock` (the board's cell, kept for teardown); the dispenser's store is separate from it.
+**Prefabs.** `DispenserPrefabSetup.SetupAll` wires `ChemicalDispenser` (water, precursor_a, precursor_b, heat_precursor; room temperature) and `TableBoozeDispenser` (water, space_cola; 274.5 K): the slot, the dispenser, an `ElectricDeviceAdjacencyConnector` and the power draw. Both already carry `MachineComponentParts` (the board's parts and cell, kept for teardown); the dispenser's store is separate from it.
 
 ## Start here
 

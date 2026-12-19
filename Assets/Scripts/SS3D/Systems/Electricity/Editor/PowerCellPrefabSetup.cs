@@ -115,7 +115,6 @@ namespace SS3D.Systems.Electricity.Editor
             done += SetupApc();
             done += SetupCharger();
             done += SetupSmes();
-            done += SetupDispenserCells();
             DB.SaveAssets();
             return done;
         }
@@ -427,13 +426,20 @@ namespace SS3D.Systems.Electricity.Editor
             GameObject root = PrefabUtility.LoadPrefabContents(SmesPath);
             try
             {
-                AttachedContainer bank = EnsureSlot(root.transform, name: SmesBankName, count: SmesBattery.CellCount);
+                AttachedContainer bank = EnsureSlot(root.transform, name: SmesBankName, count: SmesBattery.BankSlots);
+                // The bank is the SMES's parts container too (board, capacitor, cells): it saves what it holds, and the
+                // parts holder, not the SMES, packs the starting megacells (AssemblyMachineTeardownRecipe).
+                SerializedObject bankSo = new(bank);
+                bankSo.FindProperty("_saveContents").boolValue = true;
+                bankSo.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Huge;
+                bankSo.FindProperty("_maxWeight").floatValue = 100f;
+                bankSo.ApplyModifiedPropertiesWithoutUndo();
+
                 GameObject cell = DB.LoadAssetAtPath<GameObject>($"{CellFolder}/{SmesCellName}.prefab");
                 float capacityKwh = SmesBattery.CellCount * cell.GetComponent<PowerCellItem>().MaxCapacityKwh;
 
                 SerializedObject smes = new(root.GetComponent<SmesBattery>());
                 smes.FindProperty("_cellBank").objectReferenceValue = bank;
-                smes.FindProperty("_startingCell").objectReferenceValue = cell;
                 // What the cells add up to, so the prefab reads right before they spawn.
                 smes.FindProperty("_maxCapacityKwh._value").floatValue = capacityKwh;
                 smes.FindProperty("_storedEnergyKwh._value").floatValue = capacityKwh;
@@ -448,46 +454,6 @@ namespace SS3D.Systems.Electricity.Editor
             }
 
             return 1;
-        }
-
-        /// <summary>/tg/'s chem and booze dispenser boards each take a power cell, which the machine keeps.</summary>
-        public static readonly string[] CellDispenserPaths =
-        {
-            "Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab",
-            "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab",
-        };
-
-        private static int SetupDispenserCells()
-        {
-            GameObject cell = DB.LoadAssetAtPath<GameObject>($"{CellFolder}/PowerCell.prefab");
-            int done = 0;
-            foreach (string path in CellDispenserPaths)
-            {
-                GameObject root = PrefabUtility.LoadPrefabContents(path);
-                try
-                {
-                    AttachedContainer slot = EnsureSlot(root.transform);
-                    if (!root.TryGetComponent(out MachineCellStock stock))
-                    {
-                        stock = root.AddComponent<MachineCellStock>();
-                    }
-
-                    SerializedObject so = new(stock);
-                    so.FindProperty("_slot").objectReferenceValue = slot;
-                    so.FindProperty("_startingCell").objectReferenceValue = cell;
-                    so.ApplyModifiedPropertiesWithoutUndo();
-
-                    NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
-                    PrefabUtility.SaveAsPrefabAsset(root, path);
-                    done++;
-                }
-                finally
-                {
-                    PrefabUtility.UnloadPrefabContents(root);
-                }
-            }
-
-            return done;
         }
 
         /// <summary>

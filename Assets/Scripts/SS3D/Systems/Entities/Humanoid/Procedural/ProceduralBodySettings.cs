@@ -80,6 +80,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public float HeelBack = 0.05f;
         [Tooltip("Legs straighten to at most this fraction of their length.")]
         public float MaxLegExtension = 0.99f;
+        [Tooltip("The most a foot's ground can be above the body's floor, metres: a ramp or a kerb. Anything taller (a table, a "
+            + "chair seat, a low machine) is not ground, so the feet stay on the floor beside it.")]
+        public float FootStepUp = 0.3f;
         [Tooltip("A planted leg that would be out of reach this far ahead, seconds, with its heel lifted StretchHeelShare of "
             + "the way up, steps now.")]
         public float StepAheadSeconds = 0f;

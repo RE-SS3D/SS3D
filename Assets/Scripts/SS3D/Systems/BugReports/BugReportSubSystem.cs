@@ -39,9 +39,6 @@ namespace SS3D.Systems.BugReports
         private const float ResultTimeoutSeconds = 15f;
         private const int NetworkScreenshotWidth = 960;
 
-        /// <summary>Maps that ship in <c>Builds/Game/Data/StationTemplates/</c>; any other map defaults the map option on.</summary>
-        private static readonly string[] ShippedMaps = { "ministation", "classic-ministation", "Firststation" };
-
         private BugReportAssetCatalog _catalog;
         private bool _catalogFailed;
         private BugReportView _view;
@@ -272,7 +269,8 @@ namespace SS3D.Systems.BugReports
                 string map = _info.map.Length > 32 ? _info.map.Substring(0, 31) + "…" : _info.map;
                 model.MapOptionLabel = $"Include current map ({map}, unsaved edits included)";
                 model.MapOptionDefault = _info.unsavedEdits || _editorUsedInRound == _info.roundId
-                    || !ShippedMaps.Contains(_info.map, StringComparer.OrdinalIgnoreCase);
+                    // A map the official list doesn't ship can't be read from a release, so the report carries it.
+                    || MapManifest.Load().ClassOf(_info.map) == MapClass.User;
             }
 
             float now = Time.unscaledTime;

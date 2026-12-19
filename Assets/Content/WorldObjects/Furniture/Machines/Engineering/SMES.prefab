@@ -112,6 +112,7 @@ MonoBehaviour:
   - {fileID: 3918526211917721676}
   - {fileID: 2643330616922828985}
   - {fileID: 3794183236016425916}
+  - {fileID: 5223145071413582110}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -167,7 +168,6 @@ MonoBehaviour:
     NetworkBehaviour: {fileID: 0}
     _value: 50
   _cellBank: {fileID: 3794183236016425916}
-  _startingCell: {fileID: 6422559577486812313, guid: fd0327f34fda074469661b2367954728, type: 3}
   _smesSkinnedMesh: {fileID: 755838239801065349}
   _updateLightPeriod: 3
 --- !u!114 &-7870356800615129184
@@ -450,6 +450,7 @@ GameObject:
   m_Component:
   - component: {fileID: 943116922017838393}
   - component: {fileID: 3794183236016425916}
+  - component: {fileID: 5223145071413582110}
   m_Layer: 0
   m_Name: CellBank
   m_TagString: Untagged
@@ -487,7 +488,7 @@ MonoBehaviour:
   _componentIndexCache: 5
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: -5414623717715724467}
-  _saveContents: 0
+  _saveContents: 1
   _automaticContainerSetUp: 0
   ContainerInteractive: {fileID: 0}
   ContainerItemDisplay: {fileID: 0}
@@ -505,9 +506,27 @@ MonoBehaviour:
   _displays: []
   _numberDisplay: 0
   _displayAsSlotInUI: 0
-  _size: {x: 5, y: 1}
+  _size: {x: 8, y: 1}
   _hideItems: 1
   _type: 0
   _startFilter: {fileID: 0}
-  _maxSizeClass: 1
-  _maxWeight: 1
+  _maxSizeClass: 4
+  _maxWeight: 100
+--- !u!114 &5223145071413582110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6103462498431217716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 770e8140a1a44894b8f77d54e2f6f7a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineComponentParts
+  _componentIndexCache: 6
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+  _container: {fileID: 3794183236016425916}
+  _startingParts:
+  - MegacellHigh

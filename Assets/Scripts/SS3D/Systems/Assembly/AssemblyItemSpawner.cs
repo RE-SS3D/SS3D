@@ -199,6 +199,25 @@ namespace SS3D.Systems.Assembly
             DeliverStack(assetName, count, actorHand, worldPosition);
 
         /// <summary>
+        /// Server: hands an already-spawned <paramref name="item"/> into a free hand of <paramref name="actorHand"/>'s body,
+        /// falling back to leaving it loose at <paramref name="worldPosition"/> (/tg/ <c>put_in_hands</c>, else the floor).
+        /// For an item that carries state of its own, which a spawn by asset name can't set.
+        /// </summary>
+        public static void GiveOrDrop(Item item, Hand actorHand, Vector3 worldPosition)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            Hands hands = actorHand != null ? actorHand.GetComponentInParent<Hands>() : null;
+            if (!TryPlaceInHands(item, hands, null))
+            {
+                PlaceOnFloor(item, worldPosition + (Vector3.up * DropLift));
+            }
+        }
+
+        /// <summary>
         /// Server: lets an already-spawned item go at rest on the floor, out of any container it is in, and puts it on the map.
         /// </summary>
         public static void PlaceLooseAt(Item item, Vector3 worldPosition)

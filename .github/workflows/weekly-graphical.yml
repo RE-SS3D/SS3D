@@ -10,7 +10,7 @@ name: Weekly Graphical Run
 on:
   workflow_dispatch: {}
   schedule:
-    # Sunday 02:17 UTC, clear of the 04:00 nightly and 05:00 release.
+    # Sunday 02:17 UTC, clear of the 04:00 nightly release and the tests it starts.
     - cron: "17 2 * * 0"
 jobs:
   weekly-graphical:

@@ -16,7 +16,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
 
         public override string Name => "round";
         public override CommandCategory Category => CommandCategory.Admin;
-        public override string Description => "Start, force, extend, cancel or end the round, or hold the end screen";
+        public override string Description => "Start, force, extend, cancel or end the round, force the end, or hold the end screen";
         public override ServerRoleTypes AccessLevel => ServerRoleTypes.Administrator;
         public override CommandType Type => CommandType.Server;
         public override string Example => "end";
@@ -32,6 +32,8 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
             Mode("cancel", "Stop the countdown and hold auto-start", RoundAdminAction.CancelCountdown, "Countdown cancelled", "no countdown is running"),
             Mode("end", "End the running round; the reveal and summary still run", RoundAdminAction.Stop,
                 "Round end requested (unsaved map edits open the save prompt in your lobby)", "no round is running"),
+            Mode("forceend", "End the round and return to the lobby now, skipping the summary wait (also while it is held)",
+                RoundAdminAction.ForceEnd, "Round ended; returning to the lobby", "no round is running or ending"),
             Mode("hold", "Hold the end screen", RoundAdminAction.HoldEnd, "End screen held", "the round isn't ending"),
             Mode("resume", "Release a held end screen", RoundAdminAction.ResumeEnd, "End screen released", "the round isn't ending"),
         };

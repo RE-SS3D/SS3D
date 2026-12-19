@@ -77,8 +77,19 @@ namespace SS3D.UI.MachineInterface
         {
             _battery = GetComponent<SmesBattery>();
             base.OnStartServer();
+            _battery.PartsRefreshed += HandlePartsRefreshed;
             ApplyOutputEnabled(_outputEnabled.Value);
-            ApplyInputSettings();
+            HandlePartsRefreshed();
+        }
+
+        public override void OnStopServer()
+        {
+            if (_battery != null)
+            {
+                _battery.PartsRefreshed -= HandlePartsRefreshed;
+            }
+
+            base.OnStopServer();
         }
 
         protected override void SendOpenToViewer(NetworkConnection conn)
@@ -138,11 +149,6 @@ namespace SS3D.UI.MachineInterface
                 case MachineInterfaceControlIds.Smes.Output:
                 {
                     _outputMaxKw.Value = Mathf.Clamp(_outputMaxKw.Value + delta, MinRateKw, MaxRateKw);
-                    if (_battery != null)
-                    {
-                        _battery.Init(_outputMaxKw.Value, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled.Value ? _inputMaxKw.Value : 0f);
-                    }
-
                     return true;
                 }
 
@@ -227,8 +233,9 @@ namespace SS3D.UI.MachineInterface
                 ? _battery.StoredEnergyKwh / _battery.MaxCapacityKwh
                 : 0f;
 
-            float inputKw = Mathf.Min(stats.TotalSupplyKw, _inputMaxKw.Value);
-            float outputKw = Mathf.Min(stats.TotalDemandKw, _outputMaxKw.Value);
+            int rateScale = _battery != null ? _battery.RateScale : 1;
+            float inputKw = Mathf.Min(stats.TotalSupplyKw, _inputMaxKw.Value * rateScale);
+            float outputKw = Mathf.Min(stats.TotalDemandKw, _outputMaxKw.Value * rateScale);
             bool inputActive = _inputEnabled.Value && stats.TotalSupplyKw > 0f;
             bool outputActive = _outputEnabled.Value && _battery is { IsOn: true } && outputKw > 0f;
 
@@ -271,7 +278,7 @@ namespace SS3D.UI.MachineInterface
             if (_battery != null)
             {
                 ApplyOutputEnabled(_outputEnabled.Value);
-                ApplyInputSettings();
+                ApplyRates();
             }
 
             RefreshAllViewers();
@@ -284,11 +291,7 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
-            if (_battery != null)
-            {
-                _battery.Init(_outputMaxKw.Value, _battery.MaxCapacityKwh, _battery.StoredEnergyKwh, _inputEnabled.Value ? _inputMaxKw.Value : 0f);
-            }
-
+            ApplyRates();
             RefreshAllViewers();
         }
 
@@ -300,14 +303,38 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        private void ApplyInputSettings()
+        /// <summary>
+        /// Server: its parts changed. A setup restored before its cells arrived sets their charge now, once (see
+        /// <c>SmesController.Setup</c>); then the limits are applied again.
+        /// </summary>
+        private void HandlePartsRefreshed()
         {
-            if (_battery == null)
+            SmesBattery battery = Battery;
+            if (battery != null && battery.HasAllCells && _chargePercentOnCells >= 0)
+            {
+                battery.StoredEnergyKwh = battery.MaxCapacityKwh * _chargePercentOnCells / FullPercent;
+                _chargePercentOnCells = -1;
+            }
+
+            ApplyRates();
+        }
+
+        /// <summary>
+        /// Server: the panel is the only writer of the battery's limits: its input and output rates times the capacitor's
+        /// grade (/tg/ <c>RefreshParts</c>), and no charging with the input off. Runs again on every part change, so a swap
+        /// or a load keeps the panel's settings.
+        /// </summary>
+        private void ApplyRates()
+        {
+            SmesBattery battery = Battery;
+            if (battery == null)
             {
                 return;
             }
 
-            _battery.MaxChargeRateKw = _inputEnabled.Value ? _inputMaxKw.Value : 0f;
+            int scale = battery.RateScale;
+            battery.Init(_outputMaxKw.Value * scale, battery.MaxCapacityKwh, battery.StoredEnergyKwh,
+                _inputEnabled.Value ? _inputMaxKw.Value * scale : 0f);
         }
     }
 }

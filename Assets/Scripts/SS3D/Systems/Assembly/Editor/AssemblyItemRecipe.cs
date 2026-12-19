@@ -84,12 +84,12 @@ namespace SS3D.Systems.Assembly.Editor
                     AssemblyExamineKeys.SleeperBoardDescKey, new string[] { "Cpu", "Stdmod", "Motherboard" }),
             };
 
-        private const string MachinePartsFbx = "Assets/Art/Models/Items/Functional/Parts/MachineParts.fbx";
+        internal const string MachinePartsFbx = "Assets/Art/Models/Items/Functional/Parts/MachineParts.fbx";
         private const string SpearFbx = "Assets/Art/Models/Items/Functional/Materials/SteelRod&MakeshiftSpears.fbx";
         private const string CircuitBoardsFbx = "Assets/Art/Models/Items/Functional/Parts/CircuitBoards.fbx";
 
         private const string SteelRodExamine = "Assets/Content/Data/Examine/String/Items/Functional/Materials/SteelRod.asset";
-        private const string MicroLaserExamine = "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/MicroLaser.asset";
+        internal const string MicroLaserExamine = "Assets/Content/Data/Examine/String/Items/Functional/Parts/MachineParts/MicroLaser.asset";
 
         private const string MaterialsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Materials/";
         private const string MachinePartsTileFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Parts/MachineParts/";
@@ -210,7 +210,7 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static int SetupMachinePart(string prefabPath, string assetName, string displayName,
+        internal static int SetupMachinePart(string prefabPath, string assetName, string displayName,
             string nameKey, string descKey, string meshName)
         {
             AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, prefabPath);
@@ -401,7 +401,7 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static void ApplyItemBasics(GameObject root, SS3D.Data.AssetDatabases.ObjectAssetReference reference,
+        internal static void ApplyItemBasics(GameObject root, SS3D.Data.AssetDatabases.ObjectAssetReference reference,
             string displayName, ExamineData examine, string tablePath, ItemCollisionMaterial collisionMaterial)
         {
             if (root.TryGetComponent(out Item item))
@@ -441,7 +441,7 @@ namespace SS3D.Systems.Assembly.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CenterAttachmentPoint(GameObject root, Vector3 localCenter)
+        internal static void CenterAttachmentPoint(GameObject root, Vector3 localCenter)
         {
             if (root.TryGetComponent(out Item item) && item.AttachmentPoint != null)
             {
@@ -449,7 +449,7 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static void RebuildNetwork(GameObject root)
+        internal static void RebuildNetwork(GameObject root)
         {
             if (root.TryGetComponent(out NetworkObject networkObject))
             {

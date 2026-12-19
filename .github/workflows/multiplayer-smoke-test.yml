@@ -2,16 +2,17 @@
 # The nightly on the self-hosted runner (labels: self-hosted,linux,x64,unity):
 #   1. playmode: tier 2 scenarios + nightly-only PlayMode tests in a batchmode host editor on the
 #      runner's headless GPU display (:0), with its own warm Library stash.
-#   2. multiplayer-smoke-test: builds a real headless dedicated-server binary and a real client
-#      binary, then runs the curated smoke set (Testing/multiplayer/smoke-set.txt) against them.
+#   2. multiplayer-smoke-test: runs the curated smoke set (Testing/multiplayer/smoke-set.txt) against a real
+#      headless dedicated-server binary and a real client binary. The nightly takes them from the nightly
+#      release run that started it (`build_run`), so it tests what ships without a second 30-minute build;
+#      every other run builds its own.
 #   3. report (nightly runs only): opens, updates or closes the `nightly-failure` issue.
 # Each job prints its wall-clock time against its budget (D7/D9 in
 # Documents/architecture/2026-11_testing-philosophy.md). Opt-in for PRs from branches of this
 # repository (label test:multiplayer; nightly-only smoke scenarios are skipped there), manual
-# dispatch, and nightly on develop: a dispatcher on the TomNAS host starts it at 04:00 UTC
-# (`-f nightly=true`, run name "Nightly"), because GitHub's `schedule` trigger started it 8-11 hours
-# late, in the middle of the day. PRs from forks never run on the self-hosted runner: a maintainer
-# who has read the change runs them with
+# dispatch, and nightly on develop: the nightly develop-release.yml run starts it once its Linux build
+# is done (`-f nightly=true -f build_run=<its run id>`, run name "Nightly"; owner, 2026-12-17).
+# PRs from forks never run on the self-hosted runner: a maintainer who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
 # PR events and `pr` dispatches both test the PR merged into develop (GitHub's test merge), not its bare head.
 #
@@ -48,9 +49,13 @@ on:
         type: boolean
         default: true
       nightly:
-        description: "The nightly run on develop (started by the TomNAS dispatcher); reports to the nightly issue"
+        description: "The nightly run on develop (started by the nightly release); reports to the nightly issue"
         type: boolean
         default: false
+      build_run:
+        description: "A develop-release.yml run whose Linux client + server smoke runs against; empty = build them here"
+        type: string
+        default: ""
 jobs:
   fork_pr_notice:
     name: Smoke waits for a maintainer (PR from a fork)
@@ -373,6 +378,10 @@ jobs:
     runs-on: [self-hosted, linux, x64, unity]
     environment:
       name: unity_tests
+    permissions:
+      contents: read
+      # Downloads the release run's Linux builds.
+      actions: read
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       # Host-side warm Library cache under ~/.cache/ss3d/ (same filesystem as the runner workdir —
@@ -393,20 +402,39 @@ jobs:
         run: |
           echo "::error::PlayMode found no test merge for PR #${{ inputs.pr }} (see its first step); nothing to build"
           exit 1
+      - name: Find the release run's commit
+        # The harness scripts come from the commit the downloaded build was made from.
+        id: release
+        if: inputs.build_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          read -r workflow sha <<< "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.path) \(.head_sha)"')"
+          if [[ "$workflow" != .github/workflows/develop-release.yml* ]]; then
+            echo "::error::Run $RUN is $workflow, not a develop-release.yml run"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Smoke runs against the Linux build of run $RUN ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          # The same test merge PlayMode ran; empty for a PR event (its own merge commit) and the nightly.
-          ref: ${{ needs.playmode.outputs.merge }}
+          # The release build's commit; else the same test merge PlayMode ran; empty for a PR event (its own merge
+          # commit) and a nightly without a build.
+          ref: ${{ steps.release.outputs.sha || needs.playmode.outputs.merge }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
           # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).
           persist-credentials: false
       - name: Restore Unity Library stash
+        if: inputs.build_run == ''
         uses: ./.github/actions/restore-library-stash
         with:
           stash-name: ${{ env.SS3D_UNITY_LIBRARY_STASH_NAME }}
       - name: Validate Unity CI secrets
+        if: inputs.build_run == ''
         run: |
           missing=0
           if [ -z "${{ secrets.UNITY_LICENSE }}" ] && [ -z "${{ secrets.UNITY_SERIAL }}" ]; then
@@ -419,13 +447,16 @@ jobs:
           fi
           exit $missing
       - name: Keep the Unity package cache between jobs
+        if: inputs.build_run == ''
         uses: ./.github/actions/persistent-upm-cache
       - name: Pre-create game-ci license dir as the runner user
+        if: inputs.build_run == ''
         # game-ci's entrypoint mkdirs $GITHUB_WORKSPACE/_activate-license~ as root, then su's to the
         # host user (runAsHostUser), which cannot write UnityLicenseFile.ulf into it ("Permission
         # denied"). mkdir -p keeps an existing dir, so creating it here gives the host user ownership.
         run: rm -rf "$GITHUB_WORKSPACE/_activate-license~" && mkdir -p "$GITHUB_WORKSPACE/_activate-license~"
       - name: Build dedicated server and client
+        if: inputs.build_run == ''
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -441,6 +472,18 @@ jobs:
           versioning: None
           unityVersion: 6000.3.28f1
           runAsHostUser: true
+      - name: Download the release run's Linux builds
+        if: inputs.build_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: develop-release-linux-builds
+          path: build
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+      - name: Restore the binaries' exec bit
+        # upload-artifact drops file modes.
+        if: inputs.build_run != ''
+        run: chmod +x "$SERVER_BUILD_DIR/$SERVER_BIN_NAME" "$CLIENT_BUILD_DIR/$CLIENT_BIN_NAME"
       - name: Verify server binary exists
         run: |
           set -euo pipefail
@@ -448,7 +491,7 @@ jobs:
           test -x "$CLIENT_BUILD_DIR/$CLIENT_BIN_NAME"
           ls -la "$SERVER_BUILD_DIR/$SERVER_BIN_NAME" "$CLIENT_BUILD_DIR/$CLIENT_BIN_NAME"
       - name: Save Unity Library stash
-        if: success()
+        if: success() && inputs.build_run == ''
         run: |
           set -euo pipefail
           stash="${HOME}/.cache/ss3d/${SS3D_UNITY_LIBRARY_STASH_NAME}"
@@ -463,7 +506,7 @@ jobs:
             echo "No workspace Library/ to stash"
           fi
       - name: Discard Library after failed build
-        if: failure()
+        if: failure() && inputs.build_run == ''
         run: |
           # Do not stash a failed Library (incomplete PackageCache poisons the next warm run).
           set -euo pipefail
@@ -477,9 +520,11 @@ jobs:
           SS3D_SERVER_BIN_NAME: ${{ env.SERVER_BIN_NAME }}
           SS3D_CLIENT_BIN_NAME: ${{ env.CLIENT_BIN_NAME }}
           SMOKE_ARGS: ${{ (github.event_name == 'pull_request' || inputs.pr) && '--skip-nightly-only' || '' }}
+          BUILD_RUN: ${{ inputs.build_run }}
         run: |
           chmod +x "$SERVER_BUILD_DIR/$SERVER_BIN_NAME" "$CLIENT_BUILD_DIR/$CLIENT_BIN_NAME"
-          echo "Client + server build: $(( ($(date +%s) - SS3D_JOB_START) / 60 ))m (outside the smoke budget)" | tee -a "$GITHUB_STEP_SUMMARY"
+          how=build; [[ -z "$BUILD_RUN" ]] || how="download from run $BUILD_RUN"
+          echo "Client + server $how: $(( ($(date +%s) - SS3D_JOB_START) / 60 ))m (outside the smoke budget)" | tee -a "$GITHUB_STEP_SUMMARY"
           smoke_start=$(date +%s)
           set +e
           ./Testing/multiplayer/run_smoke_set.sh $SMOKE_ARGS

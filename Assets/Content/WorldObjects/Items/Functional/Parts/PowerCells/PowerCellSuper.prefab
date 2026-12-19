@@ -64,6 +64,14 @@ PrefabInstance:
       propertyPath: _maxCapacityKwh
       value: 0.055555556
       objectReference: {fileID: 0}
+    - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _tier
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _displayName
+      value: super-capacity power cell
+      objectReference: {fileID: 0}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _asset
       value: 

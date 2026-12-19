@@ -1314,7 +1314,6 @@ namespace SS3D.Systems.Tile.MapEditor
             _viewModel.NotifyChanged();
         }
 
-
         private void OnCameraSettingsChanged(float fov, float zoomSpeed, float rotationSpeed)
         {
             Camera cam = PickCamera;
@@ -1743,6 +1742,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             _tileSystem.CurrentMap.Clear();
             _tileSystem.ClearMarkers();
+            _templatePersistence?.ForgetCarriedStationChunks();
             _commandService.MarkNewMap();
             EditingTemplateName = null;
             _hologramManager.DestroyHolograms();

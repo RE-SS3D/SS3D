@@ -25,6 +25,9 @@ namespace SS3D.Systems.Health
         private const float RecheckFrom = 0.05f;
         private const float RecheckReach = 0.1f;
 
+        // Metres round a splat's middle that still holds a collider it may be inside of.
+        private const float RecheckInside = 0.01f;
+
         // Metres a removed object's bounds grow by, to take in splats floating off its faces.
         private const float RemovedMargin = 0.05f;
 
@@ -32,7 +35,8 @@ namespace SS3D.Systems.Health
         private const float RemovedSettle = 0.25f;
 
         // Metres out from a splat's surface to the tile it belongs to, and how high over its floor a tile's walls reach.
-        private const float OffWall = 0.1f;
+        // Far enough that a splat on a wall's drawn face (0.22 m from its middle, GibSurface) is out in the next tile.
+        private const float OffWall = 0.4f;
         private const float WallHeight = 3f;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -199,7 +203,9 @@ namespace SS3D.Systems.Health
                 }
 
                 Vector3 normal = Vertices[v].Normal;
-                if (!FloorLiquidGround.RaycastSolid(middle + normal * RecheckFrom, -normal, RecheckReach, out RaycastHit _))
+                // A splat on a drawn face can lie inside its collider (GibSurface), where the ray from outside finds nothing.
+                if (!FloorLiquidGround.RaycastSolid(middle + normal * RecheckFrom, -normal, RecheckReach, out RaycastHit _)
+                    && !Physics.CheckSphere(middle, RecheckInside, FloorLiquidGround.Mask, QueryTriggerInteraction.Ignore))
                 {
                     Erase(splat);
                 }

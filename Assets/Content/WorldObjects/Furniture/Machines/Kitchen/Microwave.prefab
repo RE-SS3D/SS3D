@@ -73,6 +73,7 @@ Transform:
   - {fileID: 608453462504062702}
   - {fileID: 1194576522161752050}
   - {fileID: 7687269014911608384}
+  - {fileID: 5010964505587125968}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &-6797522191161373784
@@ -123,6 +124,10 @@ MonoBehaviour:
   NetworkBehaviours:
   - {fileID: 3946472046996131805}
   - {fileID: 820214995827683569}
+  - {fileID: 7350712296727492339}
+  - {fileID: 8575605997295488762}
+  - {fileID: 3833158082640755052}
+  - {fileID: 724605020328797682}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -254,10 +259,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: -6797522191161373784}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -6797522191161373784}
   _boltedByDefault: 1
+  _wrenchSeconds: 2
 --- !u!114 &8575605997295488762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,9 +276,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ee44b25ff1f1ab67bb7ba2d270c0121, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.CarriedMachine
-  _componentIndexCache: 255
+  _componentIndexCache: 3
   _addedNetworkObject: {fileID: -6797522191161373784}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -6797522191161373784}
   _holdOffset: {x: 0, y: 0.95, z: 0.5062585}
   _leftGrip: {fileID: 1194576522161752050}
   _rightGrip: {fileID: 7687269014911608384}
@@ -481,6 +487,95 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.7627542, y: 0.48953733, z: 0.45154896}
   m_Center: {x: -0.00000017881393, y: 0.2447686, z: 0.013495445}
+--- !u!1 &4745577059414038330
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5010964505587125968}
+  - component: {fileID: 3833158082640755052}
+  - component: {fileID: 724605020328797682}
+  m_Layer: 0
+  m_Name: ComponentParts
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5010964505587125968
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4745577059414038330}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8033135651520204425}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3833158082640755052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4745577059414038330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: -6797522191161373784}
+  _networkObjectCache: {fileID: -6797522191161373784}
+  _saveContents: 1
+  _automaticContainerSetUp: 0
+  ContainerInteractive: {fileID: 0}
+  ContainerItemDisplay: {fileID: 0}
+  _attachmentOffset: {x: 0, y: 0, z: 0}
+  _onlyStoreWhenOpen: 0
+  _openWhenContainerViewed: 0
+  _attachItems: 1
+  _initialized: 0
+  _maxDistance: 5
+  _isOpenable: 0
+  _isInteractive: 0
+  _hasUi: 0
+  _hasCustomInteraction: 0
+  _hasCustomDisplay: 0
+  _displays: []
+  _numberDisplay: 0
+  _displayAsSlotInUI: 0
+  _size: {x: 8, y: 1}
+  _hideItems: 1
+  _type: 0
+  _startFilter: {fileID: 0}
+  _maxSizeClass: 4
+  _maxWeight: 100
+--- !u!114 &724605020328797682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4745577059414038330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 770e8140a1a44894b8f77d54e2f6f7a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineComponentParts
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: -6797522191161373784}
+  _networkObjectCache: {fileID: -6797522191161373784}
+  _container: {fileID: 3833158082640755052}
+  _startingParts: []
 --- !u!1 &7151118797407190034
 GameObject:
   m_ObjectHideFlags: 0

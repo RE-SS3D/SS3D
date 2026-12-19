@@ -246,7 +246,7 @@ namespace SS3D.Systems.Assembly
             List<Item> matching = new();
             foreach (Item item in _partsContainer.Items)
             {
-                if (item != null && string.Equals(AssemblyToolCheck.ResolveAssetName(item), assetName, StringComparison.Ordinal))
+                if (item != null && FillsSlot(item, assetName))
                 {
                     matching.Add(item);
                 }
@@ -263,7 +263,7 @@ namespace SS3D.Systems.Assembly
                 if (item.IsStackable && item.StackCount > remaining)
                 {
                     item.SetStackCount(item.StackCount - remaining);
-                    AssemblyItemSpawner.SpawnDropped(assetName, remaining, spots.Next());
+                    AssemblyItemSpawner.SpawnDropped(AssemblyToolCheck.ResolveAssetName(item), remaining, spots.Next());
                     remaining = 0;
                     break;
                 }
@@ -441,6 +441,53 @@ namespace SS3D.Systems.Assembly
 
         private static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
 
+        /// <summary>
+        /// Server: an RPED used on a boarded frame (/tg/ <c>install_parts_from_part_replacer</c>) moves in the best-grade parts
+        /// it carries for every stock-part slot still empty. Cable, glass and steel still go in by hand. Returns how many.
+        /// </summary>
+        public int ServerFillFromReplacer(AttachedContainer replacer)
+        {
+            if (!CanWriteState || replacer == null || _partsContainer == null
+                || !string.Equals(Node, AssemblyNodes.FrameBoarded, StringComparison.Ordinal))
+            {
+                return 0;
+            }
+
+            AssemblyRecipes.GetMissingParts(this, MissingScratch);
+            List<(string SlotKey, int Count)> missing = new();
+            foreach (AssemblyPartRequirement part in MissingScratch)
+            {
+                if (StockPartCatalog.IsStockPart(part.AssetName))
+                {
+                    missing.Add((part.AssetName, part.Count));
+                }
+            }
+
+            List<Item> carried = new();
+            List<string> names = new();
+            foreach (Item item in replacer.Items)
+            {
+                if (item != null)
+                {
+                    carried.Add(item);
+                    names.Add(AssemblyToolCheck.ResolveAssetName(item));
+                }
+            }
+
+            int moved = 0;
+            foreach (int pick in PartExchange.PlanFill(missing, names))
+            {
+                Item item = carried[pick];
+                if (_partsContainer.TryFindPositionFor(item, out Vector2Int slot) && replacer.TransferItemToOther(item, slot, _partsContainer))
+                {
+                    moved++;
+                }
+            }
+
+            ServerRefreshStoredCounts();
+            return moved;
+        }
+
         /// <summary>Server: initializes a freshly placed teardown frame as wired with 5 cable stored inside.</summary>
         public void ServerInitializeWired()
         {
@@ -562,7 +609,7 @@ namespace SS3D.Systems.Assembly
                         continue;
                     }
 
-                    string assetName = AssemblyToolCheck.ResolveAssetName(item);
+                    string assetName = StockPartCatalog.SlotKey(AssemblyToolCheck.ResolveAssetName(item));
                     if (string.IsNullOrEmpty(assetName))
                     {
                         continue;
@@ -607,7 +654,7 @@ namespace SS3D.Systems.Assembly
             int total = 0;
             foreach (Item item in _partsContainer.Items)
             {
-                if (item != null && string.Equals(AssemblyToolCheck.ResolveAssetName(item), assetName, StringComparison.Ordinal))
+                if (item != null && FillsSlot(item, assetName))
                 {
                     total += item.IsStackable ? Math.Max(1, item.StackCount) : 1;
                 }
@@ -615,6 +662,10 @@ namespace SS3D.Systems.Assembly
 
             return total;
         }
+
+        // Counts, releases and the synced counts go by slot: a high-capacity megacell fills a megacell slot.
+        private static bool FillsSlot(Item item, string slotKey) =>
+            string.Equals(StockPartCatalog.SlotKey(AssemblyToolCheck.ResolveAssetName(item)), slotKey, StringComparison.Ordinal);
 
         private bool TryFindMergeableStack(string assetName, int addCount, out Item stack)
         {

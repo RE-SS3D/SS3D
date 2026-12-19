@@ -241,7 +241,8 @@ namespace SS3D.Tests.EditMode
 
             var problems = new List<string>();
             int machines = 0;
-            foreach (string path in Directory.GetFiles("Builds/Game/Data/StationTemplates", "*.json"))
+            foreach (string path in Directory.GetFiles("Builds/Game/Data/StationTemplates", "*.json")
+                .Where(path => !MapManifest.IsManifest(Path.GetFileNameWithoutExtension(path))))
             {
                 var envelope = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(path));
                 var map = JsonUtility.FromJson<SavedTileMap>(envelope.chunks.Single(chunk => chunk.contributorId == "tilemap").payloadJson);

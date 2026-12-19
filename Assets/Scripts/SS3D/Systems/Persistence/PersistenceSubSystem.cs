@@ -31,6 +31,10 @@ namespace SS3D.Systems.Persistence
         private readonly List<IPersistenceContributor> _contributors = new();
         private bool _serverMetaLoaded;
 
+        // Chunks the last loaded file held that no contributor here reads (metadata a newer build added, such as a
+        // map's lineage). They are written back on save, so an older build doesn't strip them.
+        private readonly Dictionary<PersistenceLayer, List<PersistenceChunk>> _carriedChunks = new();
+
         // Only successful operations establish an editor save point / template identity.
         public bool IsRestoringStationTemplate { get; private set; }
         private bool _incompleteStationRestore;
@@ -115,6 +119,12 @@ namespace SS3D.Systems.Persistence
         public bool SaveStationTemplate(string templateName, bool overwrite)
         {
             if (IsRestoringStationTemplate || _incompleteStationRestore) return false;
+            if (MapManifest.IsManifest(templateName))
+            {
+                Log.Warning(this, "{templateName} is the official map list's name; save the map under another", Logs.Generic, templateName);
+                return false;
+            }
+
             string path = GetStationTemplatePath(templateName);
             PersistenceEnvelope envelope = CaptureStationTemplate(templateName);
             bool saved = _store.TrySave(path, envelope, overwrite);
@@ -217,51 +227,80 @@ namespace SS3D.Systems.Persistence
             // Testers import shared maps by dropping a zip into StationTemplates/.
             MapFileSharing.ImportDroppedArchives();
 
+            return ListTemplateNames().OrderBy(name => name).ToList();
+        }
+
+        /// <summary>
+        /// Every station template with its class from the official map list (<see cref="MapManifest"/>), official
+        /// stations first, then dev maps, then user maps.
+        /// </summary>
+        public IReadOnlyList<MapListing> ListStationMaps() => MapManifest.Load().Classify(ListStationTemplates());
+
+        /// <summary>Template names in both map folders, without the official map list.</summary>
+        private HashSet<string> ListTemplateNames()
+        {
             var names = new HashSet<string>(_store.List(PersistencePaths.StationTemplates));
             foreach (string legacyName in _store.List(PersistencePaths.LegacyTilemaps))
             {
                 names.Add(legacyName);
             }
 
-            return names.OrderBy(name => name).ToList();
+            names.RemoveWhere(MapManifest.IsManifest);
+            names.RemoveWhere(name => MapManifest.IsPlaceholder(
+                SS3D.Data.Paths.GetPath(SS3D.Data.GamePaths.Data, true) + TemplateFilePath(name) + ".json"));
+            return names;
         }
 
-        private void RegisterBuiltInContributors()
+        /// <summary>
+        /// A map editor's New Map starts a map that descends from nothing, so the last loaded file's unread chunks
+        /// don't follow it into its first save.
+        /// </summary>
+        public void ForgetCarriedStationChunks() => _carriedChunks.Remove(PersistenceLayer.StationTemplate);
+
+        /// <summary>Every contributor the game registers. Their providers resolve subsystems only when called.</summary>
+        public static IEnumerable<IPersistenceContributor> CreateBuiltInContributors()
         {
-            RegisterContributor(new TileMapPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new MapInfoPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new AreaPersistenceContributor(
+            yield return new TileMapPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new MapInfoPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new AreaPersistenceContributor(
                 () => SubSystems.Get<AreaSubSystem>(),
-                () => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new LiquidPersistenceContributor());
-            RegisterContributor(new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>()));
+                () => SubSystems.Get<TileSubSystem>());
+            yield return new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new LiquidPersistenceContributor();
+            yield return new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>());
         }
 
-        private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
+        /// <summary>
+        /// The chunks of <paramref name="envelope"/> that none of <paramref name="contributors"/> reads, in file order.
+        /// </summary>
+        public static List<PersistenceChunk> UnreadChunks(
+            PersistenceEnvelope envelope,
+            IEnumerable<IPersistenceContributor> contributors)
         {
-            if (!InstanceFinder.IsServerStarted)
-            {
-                return;
-            }
-
-            SaveServerMeta();
+            var read = new HashSet<string>(contributors.Select(contributor => contributor.ContributorId));
+            return envelope?.chunks?.Where(chunk => chunk != null && !read.Contains(chunk.contributorId)).ToList()
+                ?? new List<PersistenceChunk>();
         }
 
-        private PersistenceEnvelope CaptureServerMeta()
+        /// <summary>
+        /// A new envelope with each contributor's captured payload, in load order, then the carried chunks unchanged.
+        /// A contributor's own chunk wins over a carried one with the same id.
+        /// </summary>
+        public static PersistenceEnvelope BuildEnvelope(
+            string envelopeType,
+            IEnumerable<IPersistenceContributor> contributors,
+            IEnumerable<PersistenceChunk> carried)
         {
-            OnBeforeCapture?.Invoke(PersistenceLayer.ServerMeta);
-
             var envelope = new PersistenceEnvelope
             {
                 schemaVersion = PersistenceEnvelope.CurrentSchemaVersion,
-                envelopeType = PersistenceEnvelope.ServerMetaType,
+                envelopeType = envelopeType,
                 createdAt = DateTime.UtcNow.ToString("o"),
                 gameVersion = UnityEngine.Application.version,
             };
 
-            foreach (IPersistenceContributor contributor in GetContributors(PersistenceLayer.ServerMeta))
+            foreach (IPersistenceContributor contributor in contributors)
             {
                 object payload = contributor.Capture();
                 if (payload == null)
@@ -276,12 +315,52 @@ namespace SS3D.Systems.Persistence
                 });
             }
 
+            foreach (PersistenceChunk chunk in carried ?? Enumerable.Empty<PersistenceChunk>())
+            {
+                if (envelope.chunks.All(existing => existing.contributorId != chunk.contributorId))
+                {
+                    envelope.chunks.Add(chunk);
+                }
+            }
+
             return envelope;
+        }
+
+        private void RegisterBuiltInContributors()
+        {
+            foreach (IPersistenceContributor contributor in CreateBuiltInContributors())
+            {
+                RegisterContributor(contributor);
+            }
+        }
+
+        private void CarryUnreadChunks(PersistenceEnvelope envelope, PersistenceLayer layer) =>
+            _carriedChunks[layer] = UnreadChunks(envelope, GetContributors(layer));
+
+        private IEnumerable<PersistenceChunk> CarriedChunks(PersistenceLayer layer) =>
+            _carriedChunks.TryGetValue(layer, out List<PersistenceChunk> carried) ? carried : null;
+
+        private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
+        {
+            if (!InstanceFinder.IsServerStarted)
+            {
+                return;
+            }
+
+            SaveServerMeta();
+        }
+
+        private PersistenceEnvelope CaptureServerMeta()
+        {
+            OnBeforeCapture?.Invoke(PersistenceLayer.ServerMeta);
+            return BuildEnvelope(PersistenceEnvelope.ServerMetaType, GetContributors(PersistenceLayer.ServerMeta),
+                CarriedChunks(PersistenceLayer.ServerMeta));
         }
 
         private void RestoreServerMeta(PersistenceEnvelope envelope)
         {
             OnBeforeRestore?.Invoke(PersistenceLayer.ServerMeta);
+            CarryUnreadChunks(envelope, PersistenceLayer.ServerMeta);
 
             var context = new PersistenceContext
             {
@@ -312,31 +391,8 @@ namespace SS3D.Systems.Persistence
         private PersistenceEnvelope CaptureStationTemplate(string templateName)
         {
             OnBeforeCapture?.Invoke(PersistenceLayer.StationTemplate);
-
-            var envelope = new PersistenceEnvelope
-            {
-                schemaVersion = PersistenceEnvelope.CurrentSchemaVersion,
-                envelopeType = PersistenceEnvelope.StationTemplateType,
-                createdAt = DateTime.UtcNow.ToString("o"),
-                gameVersion = UnityEngine.Application.version,
-            };
-
-            foreach (IPersistenceContributor contributor in GetContributors(PersistenceLayer.StationTemplate))
-            {
-                object payload = contributor.Capture();
-                if (payload == null)
-                {
-                    continue;
-                }
-
-                envelope.chunks.Add(new PersistenceChunk
-                {
-                    contributorId = contributor.ContributorId,
-                    payloadJson = JsonUtility.ToJson(payload),
-                });
-            }
-
-            return envelope;
+            return BuildEnvelope(PersistenceEnvelope.StationTemplateType, GetContributors(PersistenceLayer.StationTemplate),
+                CarriedChunks(PersistenceLayer.StationTemplate));
         }
 
         private void RestoreStationTemplate(PersistenceEnvelope envelope, string templateName, bool timeSlice)
@@ -371,6 +427,7 @@ namespace SS3D.Systems.Persistence
             }
 
             OnBeforeRestore?.Invoke(PersistenceLayer.StationTemplate);
+            CarryUnreadChunks(envelope, PersistenceLayer.StationTemplate);
 
             // Direct notify — WorldReadiness is DDOL and may not have bound to OnBeforeRestore yet
             // when Persistence lives on the Online hub.
@@ -486,30 +543,18 @@ namespace SS3D.Systems.Persistence
             return PersistencePaths.StationTemplates + "/" + templateName;
         }
 
+        /// <summary>The template written last across both folders. The official map list is not a map.</summary>
         private string GetMostRecentTemplateName()
         {
-            string stationTemplate = LocalStorage.GetMostRecentFileName(PersistencePaths.StationTemplates);
-            string legacyTemplate = LocalStorage.GetMostRecentFileName(PersistencePaths.LegacyTilemaps);
-
-            if (string.IsNullOrEmpty(stationTemplate))
-            {
-                return legacyTemplate;
-            }
-
-            if (string.IsNullOrEmpty(legacyTemplate))
-            {
-                return stationTemplate;
-            }
-
-            // Prefer the file with the latest write time across both folders.
-            string stationPath = PersistencePaths.StationTemplates + "/" + stationTemplate;
-            string legacyPath = PersistencePaths.LegacyTilemaps + "/" + legacyTemplate;
-            if (LocalStorage.GetLastWriteTimeUtc(stationPath) >= LocalStorage.GetLastWriteTimeUtc(legacyPath))
-            {
-                return stationTemplate;
-            }
-
-            return legacyTemplate;
+            return ListTemplateNames()
+                .OrderByDescending(name => LocalStorage.GetLastWriteTimeUtc(TemplateFilePath(name)))
+                .FirstOrDefault();
         }
+
+        /// <summary>Where a template's file is: StationTemplates when it holds the name, else the legacy Tilemaps folder.</summary>
+        private static string TemplateFilePath(string templateName) =>
+            (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, templateName)
+                ? PersistencePaths.StationTemplates
+                : PersistencePaths.LegacyTilemaps) + "/" + templateName;
     }
 }

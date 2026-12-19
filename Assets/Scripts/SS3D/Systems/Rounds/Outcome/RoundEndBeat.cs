@@ -18,12 +18,20 @@ namespace SS3D.Systems.Rounds
 
         public bool Running { get; private set; }
 
+        /// <summary>The next <see cref="Begin"/> skips its beat at once (Force End on an ongoing round).</summary>
+        public bool SkipNext { get; set; }
+
         /// <param name="seconds">Beat length; <see cref="Seconds"/> in play. Automation shortens it (min 1).</param>
         public void Begin(int seconds = Seconds)
         {
             SecondsLeft = Math.Max(1, seconds);
             Held = false;
             Running = true;
+            if (SkipNext)
+            {
+                SkipNext = false;
+                Skip();
+            }
         }
 
         /// <summary>Advances one second unless held; true exactly when the beat is over.</summary>
@@ -47,6 +55,22 @@ namespace SS3D.Systems.Rounds
                 return false;
 
             Held = held;
+            return true;
+        }
+
+        /// <summary>
+        /// Ends the beat now, held or not (an admin's Force End). False when there is no beat to skip. The
+        /// beat is no longer <see cref="Running"/>; whoever ticks it checks that, as <see cref="Tick"/> only
+        /// reports the end it counts down to.
+        /// </summary>
+        public bool Skip()
+        {
+            if (!Running)
+                return false;
+
+            SecondsLeft = 0;
+            Held = false;
+            Running = false;
             return true;
         }
 

@@ -32,7 +32,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 - `Assets/Scripts/SS3D/Systems/Testing/RemoteProofAutomation.cs` — routes an opcode to the `IRemoteProofSteps` class that runs it
 - `Assets/Scripts/SS3D/Systems/Testing/AutomationScript.cs` — instruction parsing
 - `Assets/Scripts/SS3D/Systems/Testing/TestSignal.cs` — structured readiness/completion signals
-- `.github/workflows/multiplayer-smoke-test.yml` — the nightly: PlayMode job, then build + smoke set, then the `nightly-failure` issue; also manual and labelled-PR
+- `.github/workflows/multiplayer-smoke-test.yml` — the nightly (started by the nightly release): PlayMode job, then the smoke set on the release's Linux build, then the `nightly-failure` issue; also manual and labelled-PR
 
 ## Extension points
 
@@ -41,7 +41,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 - Add the steps a remote proof needs as a class in `Systems/Testing/` that implements `IRemoteProofSteps`. It is found by type, so no list or switch changes; an opcode that two classes handle throws when it runs.
 - Expose deterministic assertions through `console` commands or DSL instructions. Emit distinctive signals and return `CommandResult.Error` from a `Local` assert command on a failed check: a plain `console` line then throws so the runner emits `ScriptFailed`, and `wait_console` retries until the check holds. Server and Client commands answer asynchronously, so only `Local` commands can fail a script line.
 - Graphical clients also accept `ui_wait`, `ui_text`, `ui_submit`, `os_click`, `os_type`, `os_key` and `screenshot`. `ui_submit` is synthetic navigation; the remote pilot services `os_*` through the OS-input bridge.
-- Override builds with `SS3D_SERVER_BUILD_DIR`, `SS3D_CLIENT_BUILD_DIR`, `SS3D_SERVER_BIN_NAME` and `SS3D_CLIENT_BIN_NAME`. Both runners accept `SS3D_TILEMAP_FIXTURES` and `SS3D_STATION_FIXTURES` for map data.
+- Override builds with `SS3D_SERVER_BUILD_DIR`, `SS3D_CLIENT_BUILD_DIR`, `SS3D_SERVER_BIN_NAME` and `SS3D_CLIENT_BIN_NAME`. Both runners accept `SS3D_STATION_FIXTURES` for map data.
 - Use structured `Test signal` records for waits. Keep compact JSON file logging enabled; Unity exceptions also require checking `unity.log`.
 
 ## Pitfalls
