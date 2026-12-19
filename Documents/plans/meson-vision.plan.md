@@ -4,31 +4,31 @@ overview: Meson goggles, always on while worn, show walls and floors through wal
 todos:
   - id: carried-abilities
     content: "blind — Systems/Abilities: ICarriedAbilityProvider (Switches: IReadOnlyList<IAbilitySwitch>; ServerTrySet(index, on)); CarriedAbilities NetworkBehaviour on the Human root: watches the hands, pockets, belt and clothing containers of the body the local client owns (not nested storage); per-frame ownership + lock poll (Health.Snapshot.CanUseArms, no EvaGearController reference); rebuilds only when one of those containers changes; registers providers' switches in grant order; owner-only ServerRpc CmdSetCarriedSwitch(container, slot, index, on), bounded and checked on the server (container on this body, slot in range, item there, provider, index, arms lock); listed in OfflineHumanoid.StripNetworking. Commit trailer Protocol-Bump: yes"
-    status: pending
+    status: completed
   - id: meson-goggles
     content: "blind — MesonGoggles marker component (no state, no switch: always on while worn, owner 2026-12-19); MesonViewState (client): active while the local living owned body wears an item with MesonGoggles in its Glasses slot"
-    status: pending
+    status: completed
   - id: tray-scanner
     content: "blind — TRayScanner : NetworkBehaviour + ICarriedAbilityProvider: SyncVar On, default off, not saved; offers its switch while held, pocketed, on the belt or worn; a use-in-hand interaction calls the same server path; toggle sound at the item, heard nearby; examine line; TRayViewState (client): active while on and carried by the local living owned body"
-    status: pending
+    status: completed
   - id: structure-set
     content: "blind — Systems/Vision/MesonStructureSet (client): the 15×15 tiles around the eye; per tile the Turf floor, else the Plenum; Wall generic-type objects whole; MesonFloorPart renderers on airlock and window/glass-panel tiles; cached (mesh, submesh, matrix) groups rebuilt only on a tile step or tile change beside ClientSightTiles.Stamp; Vision.Meson profiler marker"
-    status: pending
+    status: completed
   - id: tray-set
     content: "blind — Systems/Vision/TRayRevealSet (client): the 7×7 tiles around the eye (Chebyshev 3); objects on the Wire, Disposal, PipeLeft/Middle/Right and PipeManifold layers, read from their MeshFilters (so FishNet's host hiding and the cover forceRenderingOff don't matter); grouped by mesh, submesh and source material (palette _MainTex/_Color through a property block); rebuilt on a tile step or a change on those layers; Vision.TRay marker"
-    status: pending
+    status: completed
   - id: vision-passes
     content: "blind (code) — in VisionRendererFeature: VisionMesonPass, only while MesonViewState is active: DrawMeshInstanced of the structure set with an unlit instanced scanner shader (normal shading, 1 m world grid, edge lines, fade over the 7th tile) into an R8 + D16 RenderGraph transient; VisionComposite under _VISION_MESON: scene×v + meson×(1−v), v = min(mask, blur). VisionTRayPass, only while TRayViewState is active: DrawMeshInstanced of the T-ray set into the camera colour before the vision composite (so the sight mask still blacks out what's out of sight), unlit palette colour at alpha 0.5, ZTest Always, ZWrite Off. Off = no pass, no target, keyword off. Spike first: DrawMeshInstanced inside a RenderGraph raster pass on MetaStation; fallback single draws"
-    status: pending
+    status: completed
   - id: tint-and-lift
     content: "blind — while MesonViewState is active: ScreenEffectsSubSystem drives ColorAdjustments colorFilter only (overrideState on that parameter, per screen-effects Pitfall), faint light green; a client-local high-priority StationShading volume override lifts Ambient a little, green-tinted (/tg/ REAL_LOW 4.5, 5/15/5); both weight 0 while off"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind — EditMode CarriedAbilitiesTests (T-ray slot in hand, pocket, belt, worn, not in a backpack; MesonViewState only for goggles in the Glasses slot; drops on removal and on ownership loss; locked while !CanUseArms with the effect kept; grant order; defaults; out-of-range container/slot/index refused; a body that doesn't carry the item refused); MesonStructureSetTests (Turf over Plenum, walls whole, doors/panes/furniture/pipes excluded, MesonFloorPart included, 7-tile reach); TRayRevealSetTests (underfloor layers only, Chebyshev 3, covered runs included, PipeSurface and furniture excluded)"
-    status: pending
+    status: completed
   - id: docs-blind
     content: "blind — abilities.md (carried-item seam built: CarriedAbilities, ICarriedAbilityProvider; Pitfalls), fov.md map (meson and T-ray passes, the two sets, budget), screen-effects map line; ENG15 and ENG19 status"
-    status: pending
+    status: completed
   - id: tray-art
     content: "rig (Blender + Unity) — export SS3D-Art Assets/Models/Items/Functional/Tools/Engineering/TRayScanner.blend to Assets/Art/Models/Items/Functional/Tools/Engineering/TRayScanner.fbx; regenerate the art index (python3 Tools/generate_art_index.py)"
     status: pending
@@ -128,6 +128,11 @@ Answered by the owner on 2026-12-19:
 | 29 | Tier-B recipes for the components, the T-ray prefab, the ability assets, the loadout, `CarriedAbilities`, `MesonFloorPart` | SS3D | agent-first composition; editor tooling tiers |
 | 30 | The T-ray model is exported from SS3D-Art's `.blend` to FBX under `Assets/Art/`, then the art index is regenerated | SS3D | art-asset-index.md import steps |
 | 31 | Tests as in **Done when** | SS3D | testing philosophy |
+| 32 | Built simpler than planned: one switch per carried item (`ICarriedAbilityProvider` in `Systems/Inventory/Items`, not `Systems/Abilities`, since Abilities may use only Inputs); the press is `CmdToggle(NetworkObject)`, and the server finds the item in this body's containers again instead of taking container, slot and index | adaptation | SystemsFolderCycleTests; no carried item has two switches yet |
+| 33 | The lens tint is in the meson composite (`LensTint`) and the dark lift a `_SS3DEyewearAmbient` global added in `StationFlatLighting.hlsl`, not ColorAdjustments and a StationShading volume: no volume weight to manage, and the tint is off exactly when the composite's meson pass is | adaptation | rendering-lighting.md §4 |
+| 34 | T-ray draws its runs flattened just over the floor, depth tested (not ZTest Always), so a person or a crate still hides the pipe under it; stencil bit 7 keeps a run's overlapping triangles from stacking | adaptation | fov.md §6b "only under floors in sight" |
+| 35 | PipeManifold is left out of the T-ray set: `TileUnderfloorVisibility` doesn't hide it, so it is already in sight above the floor | SS3D | TileUnderfloorVisibility.IsUnderfloorLayer |
+| 36 | EditMode covers the pure rules (`MesonVisionTests`); the body-side checks the plan listed for `CarriedAbilitiesTests` (refused when not carried, locked, ownership loss) need a spawned body, so they move to `scenarios:Meson` | adaptation | testing philosophy: test where the behaviour lives |
 
 ## Phases
 

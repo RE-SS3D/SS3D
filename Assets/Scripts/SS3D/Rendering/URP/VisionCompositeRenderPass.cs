@@ -19,12 +19,14 @@ namespace SS3D.Rendering.URP
         const int HorizontalPass = 0;
         const int VerticalPass = 1;
         const int CompositePass = 2;
+        const int CompositeMesonPass = 3;
 
         static readonly MaterialPropertyBlock PropertyBlock = new();
         static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         static readonly int MaskTexId = Shader.PropertyToID("_VisionMaskTex");
         static readonly int BlurTexId = Shader.PropertyToID("_VisionBlurTex");
         static readonly int BlurStepId = Shader.PropertyToID("_VisionBlurStep");
+        static readonly int MesonTexId = Shader.PropertyToID("_VisionMesonTex");
 
         readonly Material _material;
         VisionRendererFeature _feature;
@@ -76,15 +78,18 @@ namespace SS3D.Rendering.URP
             Vector4 step = new(stepX, stepY, 0f, 0f);
 
             TextureHandle mask = _feature.MaskTexture;
-            AddPass(renderGraph, "Vision Blur Horizontal", HorizontalPass, blurH, step, TextureHandle.nullHandle, mask, TextureHandle.nullHandle);
-            AddPass(renderGraph, "Vision Blur Vertical", VerticalPass, blur, step, TextureHandle.nullHandle, TextureHandle.nullHandle, blurH);
-            AddPass(renderGraph, "Vision Composite", CompositePass, output, step, resourceData.activeColorTexture, mask, blur);
+            TextureHandle meson = _feature.MesonTexture;
+            AddPass(renderGraph, "Vision Blur Horizontal", HorizontalPass, blurH, step, TextureHandle.nullHandle, mask, TextureHandle.nullHandle, TextureHandle.nullHandle);
+            AddPass(renderGraph, "Vision Blur Vertical", VerticalPass, blur, step, TextureHandle.nullHandle, TextureHandle.nullHandle, blurH, TextureHandle.nullHandle);
+            // fov.md §6a: with meson goggles on, what sight doesn't reach shows the scanner picture instead of black.
+            AddPass(renderGraph, "Vision Composite", meson.IsValid() ? CompositeMesonPass : CompositePass, output, step,
+                resourceData.activeColorTexture, mask, blur, meson);
 
             resourceData.cameraColor = output;
         }
 
         void AddPass(RenderGraph renderGraph, string name, int pass, TextureHandle target, Vector4 step,
-            TextureHandle color, TextureHandle mask, TextureHandle blur)
+            TextureHandle color, TextureHandle mask, TextureHandle blur, TextureHandle meson)
         {
             using IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass(name, out PassData passData, profilingSampler);
             passData.Material = _material;
@@ -93,6 +98,7 @@ namespace SS3D.Rendering.URP
             passData.Color = color;
             passData.Mask = mask;
             passData.Blur = blur;
+            passData.Meson = meson;
 
             if (color.IsValid())
                 builder.UseTexture(color, AccessFlags.Read);
@@ -100,6 +106,8 @@ namespace SS3D.Rendering.URP
                 builder.UseTexture(mask, AccessFlags.Read);
             if (blur.IsValid())
                 builder.UseTexture(blur, AccessFlags.Read);
+            if (meson.IsValid())
+                builder.UseTexture(meson, AccessFlags.Read);
 
             builder.SetRenderAttachment(target, 0, AccessFlags.Write);
 
@@ -112,6 +120,8 @@ namespace SS3D.Rendering.URP
                     PropertyBlock.SetTexture(MaskTexId, data.Mask);
                 if (data.Blur.IsValid())
                     PropertyBlock.SetTexture(BlurTexId, data.Blur);
+                if (data.Meson.IsValid())
+                    PropertyBlock.SetTexture(MesonTexId, data.Meson);
                 PropertyBlock.SetVector(BlurStepId, data.Step);
 
                 context.cmd.DrawProcedural(Matrix4x4.identity, data.Material, data.Pass, MeshTopology.Triangles, 3, 1, PropertyBlock);
@@ -126,6 +136,7 @@ namespace SS3D.Rendering.URP
             public TextureHandle Color;
             public TextureHandle Mask;
             public TextureHandle Blur;
+            public TextureHandle Meson;
         }
     }
 }
