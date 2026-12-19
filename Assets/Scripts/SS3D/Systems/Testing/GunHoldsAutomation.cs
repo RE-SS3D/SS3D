@@ -171,7 +171,7 @@ namespace SS3D.Systems.Testing
                 bool reached = seen.Count switch
                 {
                     0 => rifle && !hands.TwoHandGrip && state.Snapshot.OneHandedAim,
-                    1 => rifle && hands.TwoHandGrip && TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _) && !state.Snapshot.OneHandedAim,
+                    1 => rifle && hands.TwoHandGrip && TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _) && !state.Snapshot.OneHandedAim,
                     2 => rifle && !hands.TwoHandGrip && state.Snapshot.OneHandedAim,
                     3 => rifle && rifleGun.IsAutomatic,
                     4 => rifle && rifleGun.IsAutomatic && leftHand.ItemInHand != null && leftHand.ItemInHand.gameObject == rifleGun.gameObject,
