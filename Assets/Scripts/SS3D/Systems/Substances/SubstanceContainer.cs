@@ -22,7 +22,11 @@ namespace SS3D.Systems.Substances
     [MatterReservoir]
     public class SubstanceContainer : InteractionTargetNetworkBehaviour
     {
+        /// <summary>Server: a bad mix's consequence happened here (<see cref="ContainerHazards"/>).</summary>
         public static event Action<SubstanceContainer, HazardKind, Vector3> HazardOccurred;
+
+        internal static void RaiseHazardOccurred(SubstanceContainer container, HazardKind hazard, Vector3 position) =>
+            HazardOccurred?.Invoke(container, hazard, position);
 
         [SerializeField]
         private List<AuthoredMixtureEntry> _initialMixture = new();
@@ -328,27 +332,15 @@ namespace SS3D.Systems.Substances
         [Server]
         public float TransferVolume(SubstanceContainer other, float volumeMl)
         {
-            MatterLedger ledger = Ledger;
-            if (other == null || other == this || ledger == null || LedgerSlot < 0 || other.LedgerSlot < 0 || !CanTransfer
-                || !other.CanTransfer || volumeMl <= 0f)
+            if (other == null || other == this || other.LedgerSlot < 0 || !other.CanTransfer)
             {
                 return 0f;
             }
 
-            float loose = LooseVolumeMl;
-            float transfer = Mathf.Min(volumeMl, loose, other.RemainingVolumeMl);
-            if (transfer <= SubstanceConstants.VolumeEpsilonMl)
-            {
-                return 0f;
-            }
-
-            float before = other.CurrentVolumeMl;
             using (other.BatchPut())
             {
-                MoveShare(ledger, other.Site, transfer / loose, looseOnly: true);
+                return TransferToSite(other.Site, volumeMl, other.RemainingVolumeMl);
             }
-
-            return Mathf.Max(0f, other.CurrentVolumeMl - before);
         }
 
         /// <summary>
@@ -564,76 +556,22 @@ namespace SS3D.Systems.Substances
             }
             else if (raiseHazards && result.Outcome is ReactionOutcome.NearMiss or ReactionOutcome.Incompatible)
             {
-                RaiseHazard(result.Hazard);
+                ContainerHazards.Raise(this, result.Hazard);
             }
-        }
-
-        public float GetVolume(ushort reagent)
-        {
-            SyncWorkingFromNetworked();
-            return MixtureOperations.GetVolume(_working, reagent);
         }
 
         private static ushort IndexOf(string reagentId) => SubstancesSubSystem.IndexOf(reagentId);
 
-        private static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
+        internal static ReagentRegistry Registry => SubstancesSubSystem.CurrentRegistry;
 
-        private static ICellAir CellAir =>
+        internal static ICellAir CellAir =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.CellAir : null;
 
-        private static MatterLedger Ledger =>
+        internal static MatterLedger Ledger =>
             SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Ledger : null;
 
-        public Color GetBlendColor()
-        {
-            SyncWorkingFromNetworked();
-            if (!SubSystems.TryGet(out SubstancesSubSystem substances))
-            {
-                return new Color(1f, 1f, 1f, 0.2f);
-            }
-
-            return MixtureOperations.BlendColor(_working, substances.Registry);
-        }
-
-        /// <summary>
-        /// Its hand verbs (chemistry §3, §9, §11): poured into or filled from with a held vessel; held, drunk from, opened, and
-        /// its amount picked from the Amount list, stepped by the use key or the two pour amount keys. Each says when it applies.
-        /// </summary>
-        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
-        {
-            if (!_poursByHand)
-            {
-                return System.Array.Empty<IInteraction>();
-            }
-
-            int steps = TransferStepsMl.Count;
-            var interactions = new IInteraction[7 + (steps > 1 ? steps : 0)];
-            interactions[0] = new PourIntoInteraction();
-            interactions[1] = new FillFromInteraction();
-            interactions[2] = new DrinkInteraction(this);
-            interactions[3] = new OpenSealInteraction();
-            interactions[4] = new StepPourAmountInteraction(0);
-            interactions[5] = new KeyStepPourAmountInteraction(1);
-            interactions[6] = new KeyStepPourAmountInteraction(-1);
-            for (int i = 0; i < steps && steps > 1; i++)
-            {
-                interactions[7 + i] = new SetPourAmountInteraction(i);
-            }
-
-            return interactions;
-        }
-
-        /// <summary>Server: something was poured into <paramref name="into"/> by hand; the liquids play the slosh there.</summary>
-        public static event Action<SubstanceContainer> ServerPoured;
-
-        /// <summary>Server: raises <see cref="ServerPoured"/> for a hand pour into <paramref name="into"/>.</summary>
-        public static void RaiseServerPoured(SubstanceContainer into)
-        {
-            if (into != null)
-            {
-                ServerPoured?.Invoke(into);
-            }
-        }
+        /// <summary>Its hand verbs (<see cref="VesselVerbs"/>).</summary>
+        public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => VesselVerbs.For(this);
 
         [Server]
         private void MaybeIgniteFromFlash()
@@ -651,89 +589,10 @@ namespace SS3D.Systems.Substances
             // raised (and logged) Ignition every frame.
             if (aboveFlashPoint && !_aboveFlashPoint)
             {
-                RaiseHazard(HazardKind.Ignition);
+                ContainerHazards.Raise(this, HazardKind.Ignition);
             }
 
             _aboveFlashPoint = aboveFlashPoint;
-        }
-
-        /// <summary>
-        /// Server: a bad mix's consequence (chemistry §6, Decision 20). Gas release, ignition and flash-freeze act on the
-        /// cell's air through <see cref="ICellAir"/>; a small blast is the blast model's, which listens to
-        /// <see cref="HazardOccurred"/>; foam waits for the chemistry gameplay plan.
-        /// </summary>
-        [Server]
-        private void RaiseHazard(HazardKind hazard)
-        {
-            if (hazard == HazardKind.None)
-            {
-                return;
-            }
-
-            Vector3 position = transform.position;
-            ICellAir air = CellAir;
-            switch (hazard)
-            {
-                case HazardKind.GasRelease:
-                    ReleaseGases(air, position);
-                    break;
-                case HazardKind.Ignition:
-                    air?.ExposeFlame(position, SubstanceConstants.FlameKelvin);
-                    break;
-                case HazardKind.FlashFreeze:
-                    FlashFreeze(air, position);
-                    break;
-            }
-
-            HazardOccurred?.Invoke(this, hazard, position);
-            Log.Information(this, "Substance hazard {hazard} at {pos}", Logs.Generic, hazard, position);
-        }
-
-        /// <summary>
-        /// Server: what in the mix has a gas form goes into the cell's air through the ledger, at the mix's temperature; the
-        /// heat between the liquid that left and the gas that arrives is the structure's (Decision 67).
-        /// </summary>
-        [Server]
-        private void ReleaseGases(ICellAir air, Vector3 position)
-        {
-            ReagentRegistry registry = Registry;
-            MatterLedger ledger = Ledger;
-            if (air == null || registry == null || ledger == null || LedgerSlot < 0 || !air.TryGetSite(position, out MatterSite cell))
-            {
-                return;
-            }
-
-            SyncWorkingFromNetworked();
-            float kelvin = TemperatureKelvin;
-            for (int i = _working.Count - 1; i >= 0; i--)
-            {
-                MixtureEntry entry = _working[i];
-                if (registry.TryGet(entry.Reagent, out ReagentDefinition definition) && definition.HasGasForm)
-                {
-                    ledger.TransferNow(Site, cell, entry.Reagent, definition.VolumeMlToMoles(entry.VolumeMl), kelvin);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Server: the mix bursts into frost, taking <see cref="SubstanceConstants.FlashFreezeJoulesPerMl"/> from its own heat
-        /// and as much from the cell's air: an endothermic burst, so the heat goes into the reaction, not anywhere else.
-        /// </summary>
-        [Server]
-        private void FlashFreeze(ICellAir air, Vector3 position)
-        {
-            MatterLedger ledger = Ledger;
-            if (ledger == null || LedgerSlot < 0)
-            {
-                return;
-            }
-
-            float joules = SubstanceConstants.FlashFreezeJoulesPerMl * CurrentVolumeMl;
-            ledger.HeatNow(Site, MatterSite.External(MatterAccount.Structure), joules);
-            if (air != null && air.TryGetSite(position, out MatterSite cell))
-            {
-                ledger.HeatNow(cell, MatterSite.External(MatterAccount.Structure), joules);
-            }
         }
 
         private void HandleEntriesChanged(SyncListOperation op, int index, MixtureEntry oldItem, MixtureEntry newItem, bool asServer)
@@ -922,7 +781,7 @@ namespace SS3D.Systems.Substances
         {
             ReagentRegistry registry = Registry;
             return registry != null && registry.TryGet(reagent, out ReagentDefinition definition)
-                ? definition.VolumeMlToMoles(GetVolume(reagent))
+                ? definition.VolumeMlToMoles(this.GetVolume(reagent))
                 : 0f;
         }
 

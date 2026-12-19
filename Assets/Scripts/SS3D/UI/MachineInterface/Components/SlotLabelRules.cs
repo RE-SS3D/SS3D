@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 
 namespace SS3D.UI.MachineInterface.Components
@@ -13,5 +14,16 @@ namespace SS3D.UI.MachineInterface.Components
 
         /// <summary>A vessel's pour amount: "10 mL", "5 L".</summary>
         public static string PourAmount(float millilitres) => PourSteps.Label(millilitres);
+
+        /// <summary>A held item's corner text: a vessel's pour amount, always, else a stack's count.</summary>
+        public static string ForHeld(Item item)
+        {
+            if (item != null && item.TryGetComponent(out SubstanceContainer vessel) && vessel.PoursByHand)
+            {
+                return PourAmount(vessel.TransferAmountMl);
+            }
+
+            return StackCount(item != null && item.IsStackable ? item.StackCount : 0);
+        }
     }
 }

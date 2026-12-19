@@ -8,6 +8,7 @@ using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Paper;
 using UnityEngine;
 using UnityEngine.TestTools;
+using SS3D.Systems.Interactions;
 
 namespace SS3D.Tests
 {
