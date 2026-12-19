@@ -5328,8 +5328,8 @@
             calls: ['Crew see “nothing else” (§4), yet the rail keeps all seven names dimmed so the device keeps one shape. Hide them instead?',
                 'Each tier colours the device: crew blue, engineer yellow, hacker red.',
                 'The first pass the design calls believable is crew and engineer only, on the multitool.'] },
-        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Reagent dispensers', layer: MI_DOC, status: 'drawn', fresh: true, design: 'chemistry.md §3, §10; liquid-transfer-foundation.plan.md PR3',
-            needs: 'The dispenser machine (PR 3a builds it with radial verbs first; this panel is PR 3b).',
+        { id: 'chem-dispenser', group: 'Medical and chemistry', name: 'Reagent dispensers', layer: MI_DOC, status: 'ported', fresh: true, design: 'chemistry.md §3, §10; liquid-transfer-foundation.plan.md PR3',
+            needs: 'Ported in PR 3b (`ReagentDispenserInterface.uxml`); the recipes spot stays greyed until the chemistry slice.',
             summary: 'One panel for the chem and drinks dispensers: taps that pour the moment they are pressed, the amount from the vessel’s own list, and the vessel drawn as bands of what it holds, in mL, with its temperature.',
             calls: ['`chemistry.md` says the screen is rendered on the machine; `main-hud.md` §4 centres a machine screen and hides the HUD, as every shipped machine does. Drawn as the shipped device. The same holds for the grinder, pill press and fabricator.',
                 'Taps are authored per dispenser: the chem one ships water and the three placeholder precursors, the drinks one water and space cola. The longer list state shows /tg/’s elements as an example of the grid filling out.',
@@ -6256,8 +6256,8 @@
             decide: [],
             then: 'Owner, 2026-12-19: one press pours; nothing removed at the machine; a greyed recipe spot; °C; and, against the first draft, an energy store with a charge bar and no ID gate.',
             code: [
-                'PR 3a: `ReagentDispenser` (Substances) holds the vessel and the taps, pours from Supply through the ledger at the tap’s temperature, and offers Put in (swapping), Take out, Dispense <tap> and the amount as radial verbs until this panel lands; each mL costs its store 100 J, refilled at 300 W while powered.',
-                'PR 3b: a machine-interface panel as vending’s (snapshot, mapper, serializer, view model, controller), `substances.reagent-dispenser`; no access gate; the charge bar reads the dispenser’s store.',
+                'PR 3a: `ReagentDispenser` (Substances) holds the vessel and the taps, pours from Supply through the ledger at the tap’s temperature, and offers Put in (swapping) and Take out by hand, never a radial Dispense or amount; each mL costs its store 100 J, refilled at 300 W while powered.',
+                'PR 3b: `ReagentDispenserInterfaceController` and its snapshot, mapper, serializer, view model and binder, as vending’s; `substances.reagent-dispenser`; no access gate; the charge bar reads the dispenser’s store. The drinks dispenser wears trade on every section (the drawing left its taps and vessel medical).',
             ],
         },
         {

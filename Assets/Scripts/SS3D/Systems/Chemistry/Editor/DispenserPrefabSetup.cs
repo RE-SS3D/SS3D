@@ -4,6 +4,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.Connections;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Chemistry.Editor
 {
     /// <summary>
     /// Makes the chem and drinks dispensers work (liquid-transfer-foundation PR3): a slot for one vessel where the model
-    /// holds it, the <see cref="ReagentDispenser"/> with its taps, and machine power on the Equipment channel. The starter
+    /// holds it, the <see cref="ReagentDispenser"/> with its taps and its panel, and machine power on the Equipment channel. The starter
     /// taps are the owner's answer h; the real lists are the chemistry and bar slices' content.
     /// </summary>
     public static class DispenserPrefabSetup
@@ -33,8 +34,8 @@ namespace SS3D.Systems.Chemistry.Editor
 
         public static int SetupAll()
         {
-            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 0.98f, 0f));
-            Setup(DrinksPath, DrinksTaps, DrinksKelvin, new Vector3(0.03f, 0.02f, 0.22f));
+            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 0.98f, 0f), drinks: false);
+            Setup(DrinksPath, DrinksTaps, DrinksKelvin, new Vector3(0.03f, 0.02f, 0.22f), drinks: true);
             return 2;
         }
 
@@ -49,7 +50,7 @@ namespace SS3D.Systems.Chemistry.Editor
             }
         }
 
-        private static void Setup(string path, string[] taps, float kelvin, Vector3 slotAt)
+        private static void Setup(string path, string[] taps, float kelvin, Vector3 slotAt, bool drinks)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -77,6 +78,15 @@ namespace SS3D.Systems.Chemistry.Editor
 
                 so.FindProperty("_dispenseKelvin").floatValue = kelvin;
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                if (!root.TryGetComponent(out ReagentDispenserInterfaceController panel))
+                {
+                    panel = root.AddComponent<ReagentDispenserInterfaceController>();
+                }
+
+                SerializedObject panelSo = new(panel);
+                panelSo.FindProperty("_drinks").boolValue = drinks;
+                panelSo.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject power = new(root.GetComponent<MachinePowerConsumer>());
                 power.FindProperty("_powerConsumptionIdle").floatValue = IdleKw;

@@ -137,6 +137,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _disposalUnitComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _reagentDispenserTemplate;
+
+        [SerializeField]
+        private StyleSheet _reagentDispenserTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _reagentDispenserComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _destinationTaggerTemplate;
 
         [SerializeField]
@@ -239,6 +248,9 @@ namespace SS3D.UI.MachineInterface
                 DisposalUnitTemplate = _disposalUnitTemplate,
                 DisposalUnitTemplateStyle = _disposalUnitTemplateStyle,
                 DisposalUnitComponentStyles = _disposalUnitComponentStyles,
+                ReagentDispenserTemplate = _reagentDispenserTemplate,
+                ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
+                ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
                 DestinationTaggerTemplate = _destinationTaggerTemplate,
                 DestinationTaggerTemplateStyle = _destinationTaggerTemplateStyle,
                 DestinationTaggerComponentStyles = _destinationTaggerComponentStyles,
@@ -357,7 +369,10 @@ namespace SS3D.UI.MachineInterface
             VisualTreeAsset wirePanelTemplate,
             StyleSheet wirePanelTemplateStyle,
             VisualTreeAsset supermatterMonitorTemplate,
-            StyleSheet supermatterMonitorTemplateStyle)
+            StyleSheet supermatterMonitorTemplateStyle,
+            VisualTreeAsset reagentDispenserTemplate,
+            StyleSheet reagentDispenserTemplateStyle,
+            StyleSheet[] reagentDispenserComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -419,6 +434,9 @@ namespace SS3D.UI.MachineInterface
             _wirePanelTemplateStyle = wirePanelTemplateStyle;
             _supermatterMonitorTemplate = supermatterMonitorTemplate;
             _supermatterMonitorTemplateStyle = supermatterMonitorTemplateStyle;
+            _reagentDispenserTemplate = reagentDispenserTemplate;
+            _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
+            _reagentDispenserComponentStyles = reagentDispenserComponentStyles;
         }
 #endif
     }

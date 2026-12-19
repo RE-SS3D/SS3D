@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 4141940190850160885}
   - component: {fileID: 5889950931305281790}
   - component: {fileID: 932433877491700976}
+  - component: {fileID: 9178165455921788783}
   m_Layer: 0
   m_Name: TableBoozeDispenser
   m_TagString: Untagged
@@ -104,6 +105,7 @@ MonoBehaviour:
   - {fileID: 4141940190850160885}
   - {fileID: 5889950931305281790}
   - {fileID: 932433877491700976}
+  - {fileID: 9178165455921788783}
   - {fileID: 4780433654775264498}
   - {fileID: 3655453349796786470}
   InitializedParentNetworkBehaviour: {fileID: 0}
@@ -333,6 +335,22 @@ MonoBehaviour:
   _storeJoules: 100000
   _joulesPerMl: 100
   _rechargeWatts: 300
+--- !u!114 &9178165455921788783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918783493706165866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df602007ed816a56bb2fb24cc981a385, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.ReagentDispenserInterfaceController
+  _componentIndexCache: 8
+  _addedNetworkObject: {fileID: -5414623717715724467}
+  _networkObjectCache: {fileID: -5414623717715724467}
+  _drinks: 1
 --- !u!1 &2248702177145528556
 GameObject:
   m_ObjectHideFlags: 0
@@ -377,7 +395,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 8
+  _componentIndexCache: 9
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: -5414623717715724467}
   _saveContents: 0
@@ -804,7 +822,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 9
+  _componentIndexCache: 10
   _addedNetworkObject: {fileID: -5414623717715724467}
   _networkObjectCache: {fileID: -5414623717715724467}
   _saveContents: 1

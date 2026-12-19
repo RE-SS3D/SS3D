@@ -1,0 +1,621 @@
+/*
+ * The UI bible's reagent dispensers (gameplay "Reagent dispensers"), laid over the shared diegetic components. Everything
+ * here is scoped under .dispenser-interface, so the other machine panels keep their look. Colours are ui-tokens.uss: the
+ * chem dispenser wears medical, the drinks one (.dispenser-interface--drinks) trade.
+ * UI Toolkit has no gap or grid, so spacing is margins and the taps wrap. It blends in linear space, so a white or coloured
+ * wash is written here at a much lower alpha than the bible's, to land on the bible's shade over these near-black plates.
+ */
+
+/* ── Fonts: Kode Mono for text, Disket Mono for titles ── */
+.dispenser-interface Label,
+.dispenser-interface Button {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.dispenser-interface .diegetic-device-shell__model-label,
+.dispenser-interface .device-identity-block__title,
+.dispenser-interface .panel-section__header-title,
+.dispenser-interface .glanceable-status-chip__headline {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* ── Chassis ── */
+.dispenser-interface.diegetic-device-shell {
+    width: 660px;
+    padding: 8px;
+    background-color: var(--ui-float);
+    border-color: var(--ui-panel-edge);
+    border-top-width: 3px;
+    border-top-color: var(--ui-cat-medical);
+    border-radius: var(--ui-panel-radius);
+}
+
+.dispenser-interface.dispenser-interface--drinks.diegetic-device-shell {
+    width: 620px;
+    border-top-color: var(--ui-cat-trade);
+}
+
+.dispenser-interface .diegetic-device-shell__chassis-header {
+    padding: 0 0 6px 4px;
+}
+
+.dispenser-interface .diegetic-device-shell__model-group {
+    height: 20px;
+    padding-left: 24px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-medical);
+}
+
+.dispenser-interface--drinks .diegetic-device-shell__model-group {
+    background-image: url("project://database/Assets/Art/Icons/External/guard13007/soda-can.svg");
+    -unity-background-image-tint-color: var(--ui-cat-trade);
+}
+
+.dispenser-interface .diegetic-device-shell__model-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text);
+}
+
+/* Power is a lit symbol; words only when there is none. */
+.dispenser-interface .diegetic-device-shell__power-group {
+    min-width: 13px;
+    height: 13px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.dispenser-interface .diegetic-device-shell__power-group .status-dot,
+.dispenser-interface .diegetic-device-shell__power-label {
+    display: none;
+}
+
+.dispenser-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
+    background-image: none;
+}
+
+.dispenser-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+    display: flex;
+    margin-left: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-danger);
+}
+
+.dispenser-interface .diegetic-device-shell__close {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.dispenser-interface .diegetic-device-shell__bezel {
+    padding: 4px;
+    background-color: rgb(0, 0, 0);
+    border-radius: var(--ui-panel-radius);
+}
+
+.dispenser-interface .diegetic-device-shell__screen {
+    padding: 10px 12px;
+    background-color: var(--ui-float);
+}
+
+/* ── Name and state on one line ── */
+.dispenser-interface .dispenser-titlerow {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+.dispenser-interface #identity {
+    flex-shrink: 0;
+    justify-content: center;
+    margin: 0 8px 0 0;
+}
+
+.dispenser-interface .device-identity-block__title {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .device-identity-block__subtitle {
+    font-size: 13px;
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+/* The chip answers the name beside it in two lines: the state, and under it what to do. */
+.dispenser-interface .glanceable-status-chip {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6px 10px;
+    border-width: 0;
+    border-left-width: 3px;
+    border-radius: var(--ui-cell-radius);
+}
+
+.dispenser-interface .glanceable-status-chip .status-badge {
+    display: none;
+}
+
+.dispenser-interface .glanceable-status-chip__headline {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    margin: 0;
+    padding: 0 0 0 25px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/CheckCircle.png");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.dispenser-interface .glanceable-status-chip.tone-bg-warning .glanceable-status-chip__headline {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.dispenser-interface .glanceable-status-chip.tone-bg-danger .glanceable-status-chip__headline {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.dispenser-interface .glanceable-status-chip__right {
+    font-size: 10px;
+    margin: 1px 0 0 25px;
+    padding: 0;
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-left;
+}
+
+/* ── Columns ── */
+.dispenser-interface .dispenser-columns {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.dispenser-interface .dispenser-main {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.dispenser-interface .dispenser-side {
+    width: 220px;
+    flex-shrink: 0;
+}
+
+/* ── Sections wear the machine's colour: the icon in it, and a wash of it under the title ── */
+.dispenser-interface .panel-section {
+    margin: 0 0 8px 0;
+    border-width: 0;
+    background-color: rgba(255, 255, 255, 0.015);
+    border-radius: var(--ui-cell-radius);
+}
+
+.dispenser-interface .dispenser-side .panel-section {
+    margin-bottom: 0;
+    flex-grow: 1;
+}
+
+.dispenser-interface .panel-section__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: rgba(70, 220, 190, 0.035);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(70, 220, 190, 0.16);
+    border-top-left-radius: var(--ui-cell-radius);
+    border-top-right-radius: var(--ui-cell-radius);
+}
+
+.dispenser-interface--drinks .panel-section__header {
+    background-color: rgba(240, 158, 90, 0.035);
+    border-bottom-color: rgba(240, 158, 90, 0.16);
+}
+
+.dispenser-interface .panel-section__header-title {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .panel-section__content {
+    padding: 8px 10px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* ── Icons ── */
+.dispenser-interface .dispenser-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-cat-medical);
+}
+
+.dispenser-interface--drinks .dispenser-icon {
+    -unity-background-image-tint-color: var(--ui-cat-trade);
+}
+
+.dispenser-interface .dispenser-icon--drop {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/drop.svg");
+}
+
+.dispenser-interface .dispenser-icon--sliders {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Adjustments.png");
+}
+
+.dispenser-interface .dispenser-icon--battery {
+    background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
+}
+
+.dispenser-interface .dispenser-icon--list {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ClipboardList.png");
+}
+
+.dispenser-interface .dispenser-icon--beaker {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
+}
+
+.dispenser-interface .dispenser-icon--thermo {
+    width: 12px;
+    height: 12px;
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/thermometer-scale.svg");
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.dispenser-interface--drinks .dispenser-icon--thermo {
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.dispenser-interface .dispenser-icon--warn {
+    width: 11px;
+    height: 11px;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.dispenser-interface--drinks .dispenser-icon--warn {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+/* ── Words under a control ── */
+.dispenser-interface .dispenser-hint {
+    font-size: 10px;
+    color: var(--ui-text-faint);
+    margin: 5px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.dispenser-interface .dispenser-pour {
+    margin: 0 0 8px 2px;
+}
+
+.dispenser-interface .dispenser-grow {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 10px 0 0;
+}
+
+/* ── Taps: three to a row, each in its reagent's colour; a press lights it white ── */
+.dispenser-interface .dispenser-tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-right: -4px;
+}
+
+.dispenser-interface .dispenser-tile {
+    flex-direction: row;
+    align-items: center;
+    width: 32.5%;
+    min-height: 28px;
+    margin: 0 0.8% 4px 0;
+    padding: 0 8px;
+    border-left-width: 3px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.dispenser-interface .dispenser-tile:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.dispenser-interface .dispenser-tile:active {
+    background-color: rgba(255, 255, 255, 0.065);
+}
+
+.dispenser-interface .dispenser-tile.is-on {
+    background-color: var(--ui-menu-selected);
+}
+
+.dispenser-interface .dispenser-tile__name {
+    font-size: 10px;
+    color: var(--ui-text);
+    margin: 0 0 0 6px;
+    padding: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dispenser-interface .dispenser-tile.is-on .dispenser-tile__name {
+    color: var(--ui-text-on-light);
+}
+
+.dispenser-interface .dispenser-tiles:disabled,
+.dispenser-interface .dispenser-seg:disabled {
+    opacity: 0.35;
+}
+
+.dispenser-interface .dispenser-swatch {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 5px;
+}
+
+/* ── The vessel's amounts: a row of equal choices, the picked one the white plate ── */
+.dispenser-interface .dispenser-seg {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    padding: 2px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-menu-field);
+}
+
+.dispenser-interface .dispenser-seg__item {
+    justify-content: center;
+    align-items: center;
+    min-height: 22px;
+    padding: 3px 10px;
+    margin-right: 2px;
+    border-radius: 3px;
+}
+
+.dispenser-interface .dispenser-seg__item:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.dispenser-interface .dispenser-seg__item.is-on {
+    background-color: var(--ui-menu-selected);
+}
+
+.dispenser-interface .dispenser-seg__text {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-seg__item.is-on .dispenser-seg__text {
+    color: var(--ui-text-on-light);
+}
+
+/* ── Charge ── */
+.dispenser-interface .dispenser-bar {
+    height: 8px;
+    min-width: 40px;
+    border-radius: 4px;
+    background-color: var(--ui-viewport);
+    overflow: hidden;
+}
+
+.dispenser-interface .dispenser-bar__fill {
+    height: 100%;
+    background-color: var(--ui-ok);
+}
+
+.dispenser-interface .dispenser-bar--low .dispenser-bar__fill {
+    background-color: var(--ui-warn);
+}
+
+/* ── Recipes, greyed until the chemistry slice ── */
+.dispenser-interface .dispenser-split {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* ── Buttons ── */
+.dispenser-interface .dispenser-button .steel-button__control {
+    min-height: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px 0 26px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.018);
+    border-width: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: rgba(0, 0, 0, 0.5);
+    border-radius: var(--ui-cell-radius);
+    background-size: 13px 13px;
+    background-position-x: left 9px;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-text);
+}
+
+.dispenser-interface .dispenser-button .steel-button__control:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.dispenser-interface .dispenser-button .steel-button__control:active {
+    margin-top: 0;
+    padding-top: 0;
+    background-color: rgba(255, 255, 255, 0.065);
+}
+
+.dispenser-interface .dispenser-button .steel-button__control:disabled {
+    color: var(--ui-text-faint);
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.dispenser-interface .dispenser-button--take .steel-button__control {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowRight.png");
+}
+
+.dispenser-interface .dispenser-button--record .steel-button__control {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Plus.png");
+}
+
+/* ── The vessel: its volume as bands of each reagent's colour, then what's in it ── */
+.dispenser-interface .dispenser-beaker {
+    align-self: center;
+    align-items: center;
+    width: 72px;
+    margin-bottom: 6px;
+}
+
+.dispenser-interface .dispenser-beaker__glass {
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 56px;
+    height: 124px;
+    overflow: hidden;
+    border-width: 2px;
+    border-top-width: 0;
+    border-color: var(--ui-line-frame);
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    background-color: var(--ui-viewport);
+}
+
+.dispenser-interface .dispenser-beaker__band {
+    flex-shrink: 0;
+}
+
+.dispenser-interface .dispenser-beaker__total {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-top: 4px;
+}
+
+.dispenser-interface .dispenser-beaker__n {
+    font-size: 14px;
+    color: var(--ui-text);
+    margin: 0 3px 0 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-beaker__unit {
+    font-size: 10px;
+    color: var(--ui-text-faint);
+    margin: 0 0 1px 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-holds {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+    margin-bottom: 5px;
+    padding: 0 8px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-editor-field);
+}
+
+.dispenser-interface .dispenser-holds__name {
+    flex-grow: 1;
+    flex-basis: 0;
+    font-size: 11px;
+    color: var(--ui-text);
+    margin: 0 0 0 6px;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-holds__n {
+    font-size: 10px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-temp {
+    flex-direction: row;
+    align-items: center;
+    margin: 1px 0 5px 0;
+}
+
+.dispenser-interface .dispenser-temp__text {
+    font-size: 11px;
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-tag {
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-start;
+    margin-bottom: 5px;
+    padding: 2px 6px;
+    border-width: 1px;
+    border-color: var(--ui-warn);
+    border-radius: 9px;
+    background-color: var(--ui-warn-soft);
+}
+
+.dispenser-interface .dispenser-tag__text {
+    font-size: 9px;
+    color: var(--ui-warn);
+    margin: 0;
+    padding: 0;
+}
+
+.dispenser-interface .dispenser-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+/* ── No vessel ── */
+.dispenser-interface .dispenser-empty {
+    align-items: center;
+    justify-content: center;
+    min-height: 84px;
+    padding: 10px;
+    border-width: 2px;
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.dispenser-interface .dispenser-empty__icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 4px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Beaker.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-faint);
+}
+
+.dispenser-interface .dispenser-empty__text {
+    font-size: 11px;
+    color: var(--ui-text-faint);
+    margin: 0;
+    padding: 0;
+}

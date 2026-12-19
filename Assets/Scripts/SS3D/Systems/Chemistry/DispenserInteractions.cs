@@ -71,10 +71,10 @@ namespace SS3D.Systems.Chemistry
         }
     }
 
-    /// <summary>Takes the vessel out into the empty hand.</summary>
+    /// <summary>Takes the vessel out into the empty hand. Below the panel's Open (60), so an empty-handed click opens the panel.</summary>
     public sealed class TakeVesselOutInteraction : IInteraction
     {
-        public int Priority => 61;
+        public int Priority => 59;
 
         public string GetName(InteractionEvent interactionEvent) => "Take out";
 

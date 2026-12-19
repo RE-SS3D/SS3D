@@ -151,6 +151,24 @@ namespace SS3D.Systems.Chemistry
             return definition != null ? definition.DisplayName : "Tap";
         }
 
+        /// <summary>Tap <paramref name="tap"/>'s colour, the reagent's own, opaque.</summary>
+        public Color TapColor(int tap)
+        {
+            ReagentDefinition definition = SubstancesSubSystem.CurrentRegistry?.Get(TapReagent(tap));
+            Color color = definition != null ? definition.Color : Color.gray;
+            color.a = 1f;
+            return color;
+        }
+
+        /// <summary>Kelvin it pours at; 0 is the air's around it.</summary>
+        public float DispenseKelvin => _dispenseKelvin;
+
+        /// <summary>mL a full store pays for.</summary>
+        public float StoreMl => DispenserRules.AffordableMl(_storeJoules, _joulesPerMl);
+
+        /// <summary>mL a second its store refills while powered.</summary>
+        public float RechargeMlPerSecond => _joulesPerMl > 0f ? _rechargeWatts / _joulesPerMl : 0f;
+
         /// <summary>Whether <paramref name="vessel"/> may go in: open, refillable, poured by hand and not locked.</summary>
         public static bool Accepts(SubstanceContainer vessel) =>
             vessel != null && vessel.PoursByHand && vessel.CanTakeIn;

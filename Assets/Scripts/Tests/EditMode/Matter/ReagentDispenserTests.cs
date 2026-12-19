@@ -5,6 +5,7 @@ using SS3D.Systems.Chemistry;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Substances;
 using SS3D.Tests;
+using SS3D.UI.MachineInterface;
 using UnityEditor;
 using UnityEngine;
 
@@ -167,6 +168,45 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.IsTrue(beaker.IsEmpty);
         }
 
+        [Test]
+        public void ThePanelReadsItsTapsChargeAndVessel()
+        {
+            ReagentDispenser dispenser = Dispenser("water", "precursor_a");
+            SubstanceContainer beaker = Vessel(50f, new[] { 5, 10 }, defaultStep: 1);
+            PrivateFields.Set(dispenser, "_vessel", beaker);
+            dispenser.ServerDispense(1);
+
+            ReagentDispenserInterfaceSnapshot snapshot = ReagentDispenserInterfaceController.Snapshot(dispenser, false, "Chem", 1, 10f);
+
+            Assert.AreEqual(2, snapshot.Taps.Length);
+            Assert.AreEqual(dispenser.TapName(1), snapshot.Taps[1].Name);
+            Assert.AreEqual(990f, snapshot.ChargeMl, 0.01f, "1000 mL a full store, 10 poured");
+            Assert.AreEqual(1000f, snapshot.StoreMl, 0.01f);
+            Assert.AreEqual(3f, snapshot.RefillMlPerSecond, 0.001f, "300 W at 100 J a mL");
+            Assert.IsTrue(snapshot.HasVessel);
+            Assert.IsTrue(snapshot.VesselOpen);
+            Assert.AreEqual(50f, snapshot.CapacityMl, 0.01f);
+            Assert.AreEqual(10f, snapshot.VolumeMl, 0.01f);
+            CollectionAssert.AreEqual(new[] { 5, 10 }, snapshot.StepsMl);
+            Assert.AreEqual(1, snapshot.StepIndex);
+            Assert.AreEqual(1, snapshot.Contents.Length);
+            Assert.AreEqual(dispenser.TapName(1), snapshot.Contents[0].Name);
+            Assert.AreEqual(10f, snapshot.Contents[0].Ml, 0.01f);
+            Assert.AreEqual(1, snapshot.PouredTap);
+        }
+
+        [Test]
+        public void WithNoVesselThePanelShowsAnEmptySlot()
+        {
+            ReagentDispenserInterfaceSnapshot snapshot =
+                ReagentDispenserInterfaceController.Snapshot(Dispenser("water"), true, "Bar", -1, 0f);
+
+            Assert.IsFalse(snapshot.HasVessel);
+            Assert.IsTrue(snapshot.Drinks);
+            Assert.AreEqual(0, snapshot.StepsMl.Length);
+            Assert.AreEqual(0, snapshot.Contents.Length);
+        }
+
         [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", 4, 0f)]
         [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab", 2, 274.5f)]
         public void EachDispenserPrefabHasItsSlotTapsAndPower(string path, int taps, float kelvin)
@@ -177,6 +217,9 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.IsNotNull(dispenser, "the dispenser");
             Assert.IsNotNull(dispenser.VesselSlot, "its vessel slot");
             Assert.IsNotNull(prefab.GetComponent<MachinePowerConsumer>(), "machine power");
+            ReagentDispenserInterfaceController panel = prefab.GetComponent<ReagentDispenserInterfaceController>();
+            Assert.IsNotNull(panel, "its panel");
+            Assert.AreEqual(kelvin > 0f, new SerializedObject(panel).FindProperty("_drinks").boolValue, "the drinks one wears the bar's panel");
             var serialized = new SerializedObject(dispenser);
             Assert.AreEqual(taps, serialized.FindProperty("_tapIds").arraySize);
             Assert.AreEqual(kelvin, serialized.FindProperty("_dispenseKelvin").floatValue, 0.01f);
