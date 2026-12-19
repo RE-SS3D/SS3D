@@ -75,10 +75,12 @@ def problems(folder=OFFICIAL):
                 found.append(f"{map_id}: a retired map has no file")
             continue
         name = entry.get("file") or ""
-        if not name.endswith(".json") or name == MANIFEST:
+        if not name.endswith(".json"):
             found.append(f"{map_id}: needs a .json map file")
         elif name.lower() in files:
             found.append(f"{map_id}: file {name} is listed twice")
+        elif name == MANIFEST:
+            found.append(f"{map_id}: {name} is the manifest's own name")
         elif not (folder / name).is_file():
             found.append(f"{map_id}: {name} is not in {folder.name}/")
         files.add(name.lower())

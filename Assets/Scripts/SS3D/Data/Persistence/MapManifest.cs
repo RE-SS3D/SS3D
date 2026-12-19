@@ -171,7 +171,7 @@ namespace SS3D.Data.Persistence
                 }
 
                 if (string.IsNullOrEmpty(entry.file) || !entry.file.EndsWith(".json", StringComparison.Ordinal))
-                    problems.Add($"{id}: needs a .json file");
+                    problems.Add($"{id}: needs a .json map file");
                 else if (!files.Add(entry.file))
                     problems.Add($"{id}: file {entry.file} is listed twice");
                 else if (IsManifest(entry.TemplateName))
@@ -201,8 +201,6 @@ namespace SS3D.Data.Persistence
     {
         private const string PrefsKey = "ShowDevMaps";
 
-        public static event Action Changed;
-
         public static bool Show
         {
             get => PlayerPrefs.GetInt(PrefsKey, 0) != 0;
@@ -211,7 +209,6 @@ namespace SS3D.Data.Persistence
                 if (value == Show) return;
                 PlayerPrefs.SetInt(PrefsKey, value ? 1 : 0);
                 PlayerPrefs.Save();
-                Changed?.Invoke();
             }
         }
 

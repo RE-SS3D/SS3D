@@ -8,7 +8,8 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 import manifest  # noqa: E402
 
 
@@ -51,15 +52,13 @@ class Problems(unittest.TestCase):
             self.assertIn("test: test.json is not in official/",
                           manifest.problems(write_folder(tmp, [ALPHA, TEST], ["Alpha.json"])))
 
-    def test_bad_entries_each_say_why(self):
-        entries = [ALPHA, dict(ALPHA, file="B.json"), {"id": "Upper", "file": "u.json", "name": "U", "class": "dev"},
-                   {"id": "odd", "file": "o.json", "name": "O", "class": "official"},
-                   {"id": "gone", "file": "g.json", "class": "retired"}, {"id": "nameless", "file": "n.json", "class": "dev"}]
+    def test_the_shared_bad_manifest_yields_exactly_its_expected_problems(self):
+        # MapManifestTests.Problems_MatchTheSharedBadManifest reads the same file, so both checkers keep the same rules.
+        bad = json.loads((HERE / "testdata" / "bad_manifest.json").read_text(encoding="utf8"))
+        files = {e["file"] for e in bad["maps"] if e.get("class") in ("station", "dev") and e.get("file", "").endswith(".json")}
         with tempfile.TemporaryDirectory() as tmp:
-            found = manifest.problems(write_folder(tmp, entries, ["Alpha.json", "B.json", "u.json", "o.json", "n.json"]))
-        for expected in ('id "alpha" is listed twice', 'id "Upper" must be lowercase', 'class "official"',
-                         "gone: a retired map has no file", "nameless: needs a display name"):
-            self.assertTrue(any(expected in line for line in found), f"{expected!r} not in {found}")
+            folder = write_folder(tmp, bad["maps"], sorted(files - {manifest.MANIFEST}), default=bad["default"])
+            self.assertEqual(bad["expected"], manifest.problems(folder))
 
     def test_the_default_must_be_a_station(self):
         with tempfile.TemporaryDirectory() as tmp:

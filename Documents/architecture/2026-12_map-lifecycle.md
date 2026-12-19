@@ -248,6 +248,9 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 ### Phase 1 as built
 
 - `MapManifest` (C#) and `Tools/maps/manifest.py` (Python) read the same `maps.json`. The release job ships maps through `manifest.py package`; `Tilemaps/` no longer ships, and the updater drops an untouched old copy because the new release lacks it.
+- The validation rules are written twice, in `MapManifest.Problems` and `manifest.py problems`, because the release job has no Unity. Both tests check one shared fixture, `Tools/maps/testdata/bad_manifest.json`, against its exact list of messages, so a rule added on one side only fails the other side's test.
+- Accepted until Phase 2: `MapManifest.ClassOf` matches by file name, so a tester who re-saves Firststation overwrites the shipped file and the picker still calls it official. **Del** on an official map asks no confirmation either. Phase 2's copy-on-write saves and user-only delete end both.
+- The editor's Load list orders user maps quicksaves first, newest first; the lobby's map picker orders them A–Z. Kept on purpose: in the editor the latest quicksave is usually the map being worked on, while the lobby picks a map by name.
 - The "every map file has an entry" check counts git-tracked files only, because a developer's own Editor saves sit untracked in the same folder until Phase 2 moves them. Without git, the EditMode test is ignored and the docs-check job's Python test still runs.
 - The admin's map list now carries each map's class (`MapListing[]`), so the server-settings RPC changed: `Protocol-Bump: yes`.
 - **Show dev maps** sits under the admin's map picker and above the editor's Load list. A selected dev map stays in the picker while the box is unticked.

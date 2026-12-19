@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Data.Persistence;
+using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
@@ -88,24 +90,21 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(MapClass.User, manifest.ClassOf("Alpha Station"), "a display name is not a file");
         }
 
-        [Test]
-        public void Problems_NameEachBrokenEntry()
+        [Serializable]
+        private sealed class BadManifest
         {
-            MapManifest manifest = MapManifest.Parse(@"{ ""default"": ""test"", ""maps"": [
-                { ""id"": ""Upper"", ""file"": ""u.json"", ""name"": ""U"", ""class"": ""station"" },
-                { ""id"": ""test"", ""file"": ""test.json"", ""name"": ""Test"", ""class"": ""dev"" },
-                { ""id"": ""test"", ""file"": ""t2.json"", ""name"": ""T"", ""class"": ""dev"" },
-                { ""id"": ""odd"", ""file"": ""o.json"", ""name"": ""O"", ""class"": ""official"" },
-                { ""id"": ""gone"", ""file"": ""g.json"", ""class"": ""retired"" },
-                { ""id"": ""self"", ""file"": ""maps.json"", ""name"": ""S"", ""class"": ""dev"" } ] }");
+            public string[] expected;
+        }
 
-            string problems = string.Join("\n", manifest.Problems());
-            StringAssert.Contains("\"Upper\" must be lowercase", problems);
-            StringAssert.Contains("\"test\" is listed twice", problems);
-            StringAssert.Contains("class \"official\"", problems);
-            StringAssert.Contains("gone: a retired map has no file", problems);
-            StringAssert.Contains("self: maps.json is the manifest's own name", problems);
-            StringAssert.Contains("default \"test\" is not a station", problems);
+        /// <summary>
+        /// Tools/maps/test_manifest.py checks the same file against manifest.py, so a rule added to one checker only
+        /// fails the other's test.
+        /// </summary>
+        [Test]
+        public void Problems_MatchTheSharedBadManifest()
+        {
+            string json = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Tools", "maps", "testdata", "bad_manifest.json"));
+            CollectionAssert.AreEqual(JsonUtility.FromJson<BadManifest>(json).expected, MapManifest.Parse(json).Problems());
         }
 
         [Test]

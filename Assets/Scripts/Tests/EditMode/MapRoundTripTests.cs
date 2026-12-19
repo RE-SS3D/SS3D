@@ -95,6 +95,37 @@ namespace SS3D.Tests.EditMode
             StringAssert.Contains("now", saved.chunks[0].payloadJson);
         }
 
+        /// <summary>
+        /// The subsystem itself carries what it didn't read: a template loaded and saved keeps a newer build's chunk,
+        /// and New Map (<see cref="PersistenceSubSystem.ForgetCarriedStationChunks"/>) drops it. The static tests above
+        /// would stay green if the load stopped carrying.
+        /// </summary>
+        [Test]
+        public void PersistenceSubSystem_CarriesAnUnreadChunkUntilNewMap()
+        {
+            string templateName = "carry-test-" + System.Guid.NewGuid().ToString("N");
+            string storePath = PersistencePaths.StationTemplates + "/" + templateName;
+            var gameObject = new GameObject(templateName);
+            try
+            {
+                PersistenceSubSystem persistence = gameObject.AddComponent<PersistenceSubSystem>();
+                persistence.RegisterContributor(new LoadedWorld(new MapInfoPersistenceContributor(() => null), new SavedMapInfoPayload()));
+                Assert.IsTrue(new EnvelopePersistenceStore().TrySave(storePath,
+                    Template(Chunk("from-a-newer-build", "{\"kept\":true}")), true));
+
+                Assert.IsTrue(persistence.LoadStationTemplate(templateName));
+                StringAssert.Contains("from-a-newer-build", persistence.CaptureStationTemplateJson(templateName));
+
+                persistence.ForgetCarriedStationChunks();
+                StringAssert.DoesNotContain("from-a-newer-build", persistence.CaptureStationTemplateJson(templateName));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gameObject);
+                SS3D.Data.Management.LocalStorage.DeleteFile(storePath);
+            }
+        }
+
         private static PersistenceEnvelope ReSave(PersistenceEnvelope loaded)
         {
             List<IPersistenceContributor> contributors = StationContributors();
