@@ -78,7 +78,7 @@ namespace SS3D.Systems.Chemistry
         public bool CanInteract(InteractionEvent interactionEvent)
         {
             Hand hand = DispenserVerbs.HandOf(interactionEvent);
-            return interactionEvent?.Target is ReagentDispenser && interactionEvent.Source is Item held
+            return interactionEvent?.Target is ReagentDispenser dispenser && interactionEvent.Source is Item held && dispenser.Fits(held)
                    && held.TryGetComponent(out SubstanceContainer vessel) && ReagentDispenser.Accepts(vessel)
                    && hand != null && hand.CanActNow() && InteractionExtensions.RangeCheck(interactionEvent);
         }

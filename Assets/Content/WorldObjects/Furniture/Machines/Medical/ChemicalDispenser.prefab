@@ -1,5 +1,76 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1310917581751871940
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7311277274826084782}
+  - component: {fileID: 5532722902461387326}
+  m_Layer: 0
+  m_Name: VesselSlot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7311277274826084782
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1310917581751871940}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.24, y: 0.98, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3122138567367328197}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5532722902461387326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1310917581751871940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
+  _componentIndexCache: 7
+  _addedNetworkObject: {fileID: 6421321388902000205}
+  _networkObjectCache: {fileID: 6421321388902000205}
+  _saveContents: 1
+  _automaticContainerSetUp: 0
+  ContainerInteractive: {fileID: 0}
+  ContainerItemDisplay: {fileID: 0}
+  _attachmentOffset: {x: 0, y: 0, z: 0}
+  _onlyStoreWhenOpen: 0
+  _openWhenContainerViewed: 0
+  _attachItems: 1
+  _initialized: 0
+  _maxDistance: 5
+  _isOpenable: 0
+  _isInteractive: 0
+  _hasUi: 0
+  _hasCustomInteraction: 0
+  _hasCustomDisplay: 0
+  _displays: []
+  _numberDisplay: 0
+  _displayAsSlotInUI: 0
+  _size: {x: 1, y: 1}
+  _hideItems: 0
+  _type: 0
+  _startFilter: {fileID: 0}
+  _maxSizeClass: 1
+  _maxWeight: 2
 --- !u!1 &2314780735993174911
 GameObject:
   m_ObjectHideFlags: 0
@@ -18,6 +89,9 @@ GameObject:
   - component: {fileID: 2906861357697623045}
   - component: {fileID: 1973732442553043232}
   - component: {fileID: 7307393466419388865}
+  - component: {fileID: 7542883817045627582}
+  - component: {fileID: 6926144518407376102}
+  - component: {fileID: 5133693640017111185}
   m_Layer: 0
   m_Name: ChemicalDispenser
   m_TagString: Untagged
@@ -41,6 +115,7 @@ Transform:
   - {fileID: 911049348718985462}
   - {fileID: 7281307253856664604}
   - {fileID: 7094830690692050250}
+  - {fileID: 7311277274826084782}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6421321388902000205
@@ -92,7 +167,11 @@ MonoBehaviour:
   - {fileID: 8549593908839212085}
   - {fileID: 2906861357697623045}
   - {fileID: 7307393466419388865}
+  - {fileID: 7542883817045627582}
+  - {fileID: 6926144518407376102}
+  - {fileID: 5133693640017111185}
   - {fileID: 7972404824482580064}
+  - {fileID: 5532722902461387326}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -229,6 +308,64 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 6421321388902000205}
   _slot: {fileID: 7972404824482580064}
   _startingCell: {fileID: 2402587210622244651, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+--- !u!114 &7542883817045627582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.ElectricDeviceAdjacencyConnector
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: 6421321388902000205}
+  _networkObjectCache: {fileID: 6421321388902000205}
+--- !u!114 &6926144518407376102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea15f8a26dac4e4193bb75335cb9e9cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.MachinePowerConsumer
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 6421321388902000205}
+  _networkObjectCache: {fileID: 6421321388902000205}
+  _powerConsumptionIdle: 0.05
+  _powerConsumptionInUse: 0.35
+  isIdle: 1
+--- !u!114 &5133693640017111185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2314780735993174911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 737c291c7ce30fc42b5a806b38fb5a5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Chemistry.ReagentDispenser
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: 6421321388902000205}
+  _networkObjectCache: {fileID: 6421321388902000205}
+  _vesselSlot: {fileID: 5532722902461387326}
+  _tapIds:
+  - water
+  - precursor_a
+  - precursor_b
+  - heat_precursor
+  _dispenseKelvin: 0
+  _storeJoules: 100000
+  _joulesPerMl: 100
+  _rechargeWatts: 300
 --- !u!1 &3518580019346823106
 GameObject:
   m_ObjectHideFlags: 0
@@ -363,7 +500,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 3
+  _componentIndexCache: 6
   _addedNetworkObject: {fileID: 6421321388902000205}
   _networkObjectCache: {fileID: 6421321388902000205}
   _saveContents: 0

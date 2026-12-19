@@ -1,0 +1,130 @@
+using FishNet.Object;
+using SS3D.Editor.PrefabKit;
+using SS3D.Systems.Electricity;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile.Connections;
+using UnityEditor;
+using UnityEngine;
+
+namespace SS3D.Systems.Chemistry.Editor
+{
+    /// <summary>
+    /// Makes the chem and drinks dispensers work (liquid-transfer-foundation PR3): a slot for one vessel where the model
+    /// holds it, the <see cref="ReagentDispenser"/> with its taps, and machine power on the Equipment channel. The starter
+    /// taps are the owner's answer h; the real lists are the chemistry and bar slices' content.
+    /// </summary>
+    public static class DispenserPrefabSetup
+    {
+        public const string ChemPath = "Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab";
+        public const string DrinksPath = "Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab";
+
+        public const string SlotName = "VesselSlot";
+
+        // Idle draw, and idle plus the store's 300 W refill (/tg/'s recharge_amount).
+        private const float IdleKw = 0.05f;
+        private const float RechargingKw = 0.35f;
+
+        public static readonly string[] ChemTaps = { "water", "precursor_a", "precursor_b", "heat_precursor" };
+        public static readonly string[] DrinksTaps = { "water", "space_cola" };
+
+        // /tg/'s soda dispenser: 274.5 K, where ice doesn't melt and water doesn't freeze.
+        public const float DrinksKelvin = 274.5f;
+
+        public static int SetupAll()
+        {
+            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 0.98f, 0f));
+            Setup(DrinksPath, DrinksTaps, DrinksKelvin, new Vector3(0.03f, 0.02f, 0.22f));
+            return 2;
+        }
+
+        /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Chemistry.Editor.DispenserPrefabSetup.RunBatch</c></summary>
+        public static void RunBatch()
+        {
+            int done = SetupAll();
+            Debug.Log($"[DispenserPrefabSetup] {done} prefab(s).");
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(0);
+            }
+        }
+
+        private static void Setup(string path, string[] taps, float kelvin, Vector3 slotAt)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (!root.TryGetComponent(out ElectricDeviceAdjacencyConnector _))
+                {
+                    root.AddComponent<ElectricDeviceAdjacencyConnector>();
+                }
+
+                if (!root.TryGetComponent(out ReagentDispenser dispenser))
+                {
+                    dispenser = root.AddComponent<ReagentDispenser>();
+                }
+
+                AttachedContainer slot = EnsureSlot(root.transform, slotAt);
+
+                SerializedObject so = new(dispenser);
+                so.FindProperty("_vesselSlot").objectReferenceValue = slot;
+                SerializedProperty tapIds = so.FindProperty("_tapIds");
+                tapIds.arraySize = taps.Length;
+                for (int i = 0; i < taps.Length; i++)
+                {
+                    tapIds.GetArrayElementAtIndex(i).stringValue = taps[i];
+                }
+
+                so.FindProperty("_dispenseKelvin").floatValue = kelvin;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                SerializedObject power = new(root.GetComponent<MachinePowerConsumer>());
+                power.FindProperty("_powerConsumptionIdle").floatValue = IdleKw;
+                power.FindProperty("_powerConsumptionInUse").floatValue = RechargingKw;
+                power.FindProperty("isIdle").boolValue = true;
+                power.ApplyModifiedPropertiesWithoutUndo();
+
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        // One slot the vessel sits in, shown, with no UI or default interactions: the dispenser's verbs are the only way in.
+        private static AttachedContainer EnsureSlot(Transform parent, Vector3 at)
+        {
+            Transform existing = parent.Find(SlotName);
+            GameObject slotObject = existing != null ? existing.gameObject : new GameObject(SlotName);
+            if (existing == null)
+            {
+                slotObject.transform.SetParent(parent, false);
+            }
+
+            slotObject.transform.SetLocalPositionAndRotation(at, Quaternion.identity);
+            if (!slotObject.TryGetComponent(out AttachedContainer slot))
+            {
+                slot = slotObject.AddComponent<AttachedContainer>();
+            }
+
+            SerializedObject so = new(slot);
+            so.FindProperty("_size").vector2IntValue = Vector2Int.one;
+            so.FindProperty("_attachItems").boolValue = true;
+            so.FindProperty("_hideItems").boolValue = false;
+            so.FindProperty("_isInteractive").boolValue = false;
+            so.FindProperty("_hasUi").boolValue = false;
+            so.FindProperty("_hasCustomInteraction").boolValue = false;
+            so.FindProperty("_hasCustomDisplay").boolValue = false;
+            so.FindProperty("_isOpenable").boolValue = false;
+            so.FindProperty("_saveContents").boolValue = true;
+            so.FindProperty("_startFilter").objectReferenceValue = null;
+            so.FindProperty("_type").intValue = (int)ContainerType.None;
+            so.FindProperty("_maxSizeClass").enumValueIndex = (int)SizeClass.Small;
+            so.FindProperty("_maxWeight").floatValue = 2f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return slot;
+        }
+    }
+}

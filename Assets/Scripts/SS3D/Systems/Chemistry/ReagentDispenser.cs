@@ -156,14 +156,16 @@ namespace SS3D.Systems.Chemistry
         public static bool Accepts(SubstanceContainer vessel) =>
             vessel != null && vessel.PoursByHand && vessel.CanTakeIn;
 
+        /// <summary>Whether <paramref name="item"/> is small enough for its slot (a beaker or a glass; a bucket isn't).</summary>
+        public bool Fits(Item item) => item != null && _vesselSlot != null && item.SizeClass <= _vesselSlot.MaxSizeClass;
+
         /// <summary>
         /// Server: puts the held vessel <paramref name="item"/> in. One already in goes to the hand it came from, as /tg/'s
         /// <c>replace_beaker</c> swaps them. Returns whether it went in.
         /// </summary>
         public bool ServerPutIn(Item item, Hand hand)
         {
-            if (!CanWriteState || _vesselSlot == null || item == null || !item.TryGetComponent(out SubstanceContainer vessel)
-                || !Accepts(vessel))
+            if (!CanWriteState || !Fits(item) || !item.TryGetComponent(out SubstanceContainer vessel) || !Accepts(vessel))
             {
                 return false;
             }

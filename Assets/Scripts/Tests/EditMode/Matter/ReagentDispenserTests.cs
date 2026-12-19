@@ -167,6 +167,25 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.IsTrue(beaker.IsEmpty);
         }
 
+        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Medical/ChemicalDispenser.prefab", 4, 0f)]
+        [TestCase("Assets/Content/WorldObjects/Furniture/Machines/Kitchen/TableBoozeDispenser.prefab", 2, 274.5f)]
+        public void EachDispenserPrefabHasItsSlotTapsAndPower(string path, int taps, float kelvin)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.IsNotNull(prefab, path);
+            ReagentDispenser dispenser = prefab.GetComponent<ReagentDispenser>();
+            Assert.IsNotNull(dispenser, "the dispenser");
+            Assert.IsNotNull(dispenser.VesselSlot, "its vessel slot");
+            Assert.IsNotNull(prefab.GetComponent<MachinePowerConsumer>(), "machine power");
+            var serialized = new SerializedObject(dispenser);
+            Assert.AreEqual(taps, serialized.FindProperty("_tapIds").arraySize);
+            Assert.AreEqual(kelvin, serialized.FindProperty("_dispenseKelvin").floatValue, 0.01f);
+            for (int i = 0; i < taps; i++)
+            {
+                Assert.AreNotEqual(ReagentRegistry.None, dispenser.TapReagent(i), $"tap {i} is a known reagent");
+            }
+        }
+
         private ReagentDispenser Dispenser(params string[] taps)
         {
             var go = new GameObject("Dispenser");
