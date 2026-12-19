@@ -272,8 +272,8 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 8821890722175567762}
   AttachmentPointAlt: {fileID: 0}
   MirrorGripAcrossZ: 0
-  _restRotation: {x: 0, y: 0, z: 0}
-  _restsUpright: 1
+  _restRotation: {x: 270, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
 --- !u!114 &3379094397588441500
