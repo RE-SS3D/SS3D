@@ -144,7 +144,7 @@ GameObject:
   - component: {fileID: 1783159974027490291}
   - component: {fileID: 3947925933073244537}
   - component: {fileID: 749128798438020749}
-  - component: {fileID: 7032285048827072225}
+  - component: {fileID: 3622307142909485211}
   m_Layer: 10
   m_Name: DrinkingGlass
   m_TagString: Untagged
@@ -516,7 +516,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &7032285048827072225
+--- !u!65 &3622307142909485211
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

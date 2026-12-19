@@ -18,7 +18,7 @@ namespace SS3D.Systems.Cleaning
     /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down, and its holder can
     /// throw out what's in it (<see cref="ThrowOutInteraction"/>) when it's a bucket (<c>_throwsOut</c>); a cup only pours out. Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
     /// and the server pours it where it comes down. Stored, it is still. A glass one (<c>_shatterSpeed</c> over 0) breaks
-    /// instead on a hard hit (<see cref="ShatterRules"/>): all of it spills, and a glass shard lies where it was.
+    /// instead on a hard hit (<see cref="ShatterRules"/>): all of it spills, and sometimes a glass shard lies where it was.
     /// </summary>
     [RequireComponent(typeof(Item), typeof(SubstanceContainer))]
     public sealed class Spillable : NetworkBehaviour, IThrowReleaseHandler, IInteractionSourceExtension
@@ -204,22 +204,21 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        // Server: it breaks where it is. Everything in it splashes out, a shard lies in its place with the glass's sound, and it
-        // is gone; the ledger books nothing, as it leaves empty.
+        // Server: it breaks where it is. Everything in it splashes out, one time in three a shard lies in its place
+        // (ShatterRules.ShardChance), the glass's sound plays where it was, and it is gone; the ledger books nothing, as it
+        // leaves empty.
         private void Shatter()
         {
             _shattered = true;
             _calmFrom = 0f;
             Spill(1f);
             Vector3 at = transform.position;
-            NetworkObject sound = NetworkObject;
-            if (SubSystems.TryGet(out ItemSubSystem items))
+            if (Random.value < ShatterRules.ShardChance && SubSystems.TryGet(out ItemSubSystem items))
             {
-                Item shard = items.SpawnItem(Data.Generated.Items.GlassShard, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-                sound = shard != null ? shard.NetworkObject : sound;
+                items.SpawnItem(Data.Generated.Items.GlassShard, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             }
 
-            CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, sound, 0.6f,
+            CleaningSounds.ServerPlay(CleaningSounds.GlassBreak[Random.Range(0, CleaningSounds.GlassBreak.Length)], at, null, 0.6f,
                 Random.Range(1.05f, 1.2f));
             _item.Delete();
         }

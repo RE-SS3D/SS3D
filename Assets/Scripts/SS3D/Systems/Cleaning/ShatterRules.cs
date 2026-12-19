@@ -12,6 +12,12 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Metres a second a glass vessel must hit something at to break: under a knock off a table, over a set-down.</summary>
         public const float GlassSpeed = 3f;
 
+        /// <summary>
+        /// The chance a break leaves a glass shard as well as the splash: /tg/'s <c>broken_bottle.mimic_broken</c> drops a
+        /// <c>/obj/item/shard</c> one time in three (owner, 2026-12-19).
+        /// </summary>
+        public const float ShardChance = 1f / 3f;
+
         public static bool Shatters(float shatterSpeed, float impactSpeed, bool thrown) =>
             shatterSpeed > 0f && (thrown || impactSpeed >= shatterSpeed);
     }

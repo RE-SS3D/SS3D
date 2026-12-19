@@ -46,13 +46,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         // Metres tall, against the 15 cm mug (owner, 2026-12-18: the art's own scale made a 50 mL beaker taller than the mug).
         // The drinking glass breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel,
         // so they only spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job). The shaker stands a little over
-        // a mug and a half (owner, 2026-12-19: at 20 cm it read as tiny).
+        // two mugs (owner, 2026-12-19: at 20 cm, then 26 cm, it read as small for its 500 mL).
         private static readonly (string Name, string Path, float Height, bool Breaks, string Key, string Title, string Description)[] Vessels =
         {
             (Beaker, BeakerPath, 0.09f, false, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
             (LargeBeaker, LargeBeakerPath, 0.13f, false, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
             (DrinkingGlass, DrinkingGlassPath, 0.13f, true, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
-            (Shaker, ShakerPath, 0.26f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
+            (Shaker, ShakerPath, 0.32f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
         };
 
         public static int SetupAll()

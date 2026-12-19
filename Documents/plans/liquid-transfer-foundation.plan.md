@@ -162,7 +162,10 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 41 | Liquid fill cut at a world-level plane with wobble (RE-SS3D/SS3D#1337) | SS3D | owner request; Seteron's branch |
 | 42 | Only the drinking glass breaks; beakers and the shaker only spill | owner | 2026-12-19 hand test: lab glass is hardened, and breaking beakers would wreck the chemist's job (amends 39) |
 | 43 | Held vessels pour out, only the bucket throws out | owner | 2026-12-19 hand test: Throw out beside Pour out on a floor was two verbs for one thing |
-| 44 | Cocktail shaker 26 cm tall | owner | 2026-12-19 hand test: 20 cm read as tiny |
+| 44 | Cocktail shaker 32 cm tall | owner | 2026-12-19 hand tests: 20 cm, then 26 cm, read as small for 500 mL |
+| 45 | A break leaves a shard one time in three | tg | owner 2026-12-19; `glassbottle.dm` `mimic_broken` `prob(33)` |
+| 46 | Pour out and Scoop up move the vessel's pour amount | SS3D | owner 2026-12-19: a shaker filled by 250 mL and emptied all at once; a bucket's amount is all of it |
+| 47 | The shaker hides its liquid; the mug's static full-cup mesh is removed so its surface shows | owner | 2026-12-19 hand test |
 
 ## Phases
 

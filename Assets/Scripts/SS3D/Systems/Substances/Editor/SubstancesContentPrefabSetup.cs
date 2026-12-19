@@ -50,8 +50,11 @@ namespace SS3D.Systems.Substances.Editor
             /// <summary>Gets a <see cref="LiquidSurface"/> on its open top.</summary>
             public readonly bool ShowsSurface;
 
+            /// <summary>Loses any surface it has: it's closed, so what's in it isn't seen. Neither flag leaves it to its own recipe.</summary>
+            public readonly bool HidesSurface;
+
             public Vessel(string prefabPath, bool refillable, bool drainable, bool startsOpen, int[] stepsMl, int defaultStepIndex = 0,
-                float drinkGulpMl = 0f, bool showsSurface = false)
+                float drinkGulpMl = 0f, bool showsSurface = false, bool hidesSurface = false)
             {
                 PrefabPath = prefabPath;
                 Refillable = refillable;
@@ -61,6 +64,7 @@ namespace SS3D.Systems.Substances.Editor
                 DefaultStepIndex = defaultStepIndex;
                 DrinkGulpMl = drinkGulpMl;
                 ShowsSurface = showsSurface;
+                HidesSurface = hidesSurface;
             }
         }
 
@@ -75,6 +79,7 @@ namespace SS3D.Systems.Substances.Editor
         private const string DrinkingGlass = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/DrinkingGlass.prefab";
         private const string Shaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/CocktailShaker.prefab";
         private const string SurfaceArt = "Assets/Content/Systems/Substances/LiquidSurface";
+        private const string StaticLiquidMaterial = "Assets/Content/Systems/Substances/SubstanceMaterial.mat";
 
         // A gulp, mL: /tg/'s gulp_size is 5 of its units in a 50-unit glass; a mug of 100 mL drinks in four.
         private const float GulpMl = 25f;
@@ -105,7 +110,8 @@ namespace SS3D.Systems.Substances.Editor
             new(Beaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50 }, 1, showsSurface: true),
             new(LargeBeaker, true, true, true, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 1, showsSurface: true),
             new(DrinkingGlass, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
-            new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, showsSurface: true),
+            // Closed but for a narrow spout: what's in it isn't seen (owner, 2026-12-19).
+            new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, hidesSurface: true),
         };
 
         public static int SetupAll()
@@ -167,6 +173,10 @@ namespace SS3D.Systems.Substances.Editor
                 {
                     EnsureSurface(root, container);
                 }
+                else if (vessel.HidesSurface)
+                {
+                    RemoveSurface(root);
+                }
 
                 PrefabUtility.SaveAsPrefabAsset(root, vessel.PrefabPath);
                 return true;
@@ -201,6 +211,7 @@ namespace SS3D.Systems.Substances.Editor
             }
 
             surface.gameObject.layer = root.layer;
+            RemoveStaticLiquid(root);
             surface.GetComponent<MeshFilter>().sharedMesh = disc;
             MeshRenderer renderer = surface.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
@@ -229,6 +240,35 @@ namespace SS3D.Systems.Substances.Editor
             data.FindProperty("_height").vector2Value = new Vector2(foot + (depth * 0.1f), rim - (depth * 0.1f));
             data.FindProperty("_radius").vector2Value = new Vector2(wall * 0.75f, wall * 0.85f);
             data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // A vessel that doesn't show what's in it has no surface to show.
+        private static void RemoveSurface(GameObject root)
+        {
+            if (root.TryGetComponent(out LiquidSurface liquid))
+            {
+                Object.DestroyImmediate(liquid, true);
+            }
+
+            Transform surface = root.transform.Find("LiquidSurface");
+            if (surface != null)
+            {
+                Object.DestroyImmediate(surface.gameObject, true);
+            }
+        }
+
+        // The mug's art came with a full cup of liquid always drawn (SubstanceMaterial), which nothing fills or empties; at the
+        // rim, it covered the surface under it (owner, 2026-12-19: a mug showed nothing of what was in it).
+        private static void RemoveStaticLiquid(GameObject root)
+        {
+            Material still = AssetDatabase.LoadAssetAtPath<Material>(StaticLiquidMaterial);
+            foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (still != null && renderer.sharedMaterial == still)
+                {
+                    Object.DestroyImmediate(renderer.gameObject, true);
+                }
+            }
         }
 
         private static bool Setup(Target target)

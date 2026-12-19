@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a shard and a puddle, one set down doesn't, and a falling beaker survives (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, and a falling beaker survives (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -110,27 +110,14 @@ namespace SS3D.Tests
             Item falling = items.SpawnItem(Items.DrinkingGlass, new Vector3(-1f, 1.2f, -1f), Quaternion.identity);
             falling.GetComponent<SubstanceContainer>().Add(MatterAccount.Admin, CoreReagents.Water, 40f);
             Vector3 under = falling.transform.position;
-            int shards = CountShards();
 
             yield return WaitFor(() => falling == null, "a glass falling from a hand's height breaks on the floor");
-            Assert.AreEqual(shards + 1, CountShards(), "and leaves a glass shard");
             yield return Hold(0.5f);
             Assert.Greater(LitresAround(under), 0.02f, "and its water on the floor");
 
             yield return Hold(1f);
             Assert.IsTrue(resting != null, "a glass set down stays whole");
             Assert.IsTrue(beaker != null, "a beaker is lab glass and takes the fall");
-        }
-
-        private static int CountShards()
-        {
-            int count = 0;
-            foreach (Item item in Object.FindObjectsByType<Item>(FindObjectsSortMode.None))
-            {
-                count += item.name.StartsWith("GlassShard") ? 1 : 0;
-            }
-
-            return count;
         }
 
         // The spill flies a little from the mouth, so it may come down on a neighbouring tile.
