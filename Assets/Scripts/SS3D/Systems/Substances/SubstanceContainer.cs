@@ -93,11 +93,8 @@ namespace SS3D.Systems.Substances
         // Server: the mix matched a recipe but for its temperature, so a heat step tries it again.
         private bool _awaitsTemperature;
 
-        // Server: open BatchPut scopes. While one is, the working list is the truth: puts and takes keep the heat in step but
-        // wait to sync, report the change and react until the last scope closes.
-        private int _batchDepth;
-        private bool _batchChanged;
-        private bool _batchPut;
+        // Server: its open BatchPut scopes.
+        private readonly PutBatch _batch = new();
 
         public float CapacityMl => _capacityMl.Value;
         public float CurrentVolumeMl => _currentVolumeMl.Value;
@@ -184,6 +181,15 @@ namespace SS3D.Systems.Substances
         }
 
         public event Action<SubstanceContainer> ContentsChanged;
+
+        /// <summary>mL of <paramref name="reagent"/> in it.</summary>
+        public float GetVolume(ushort reagent) => MixtureOperations.GetVolume(Entries, reagent);
+
+        /// <summary>Its reagents' colours blended by volume (its surface, examine's words, a spill's drops); a faint white before the substances system is up.</summary>
+        public Color GetBlendColor() =>
+            SubSystems.TryGet(out SubstancesSubSystem substances)
+                ? MixtureOperations.BlendColor(Entries, substances.Registry)
+                : new Color(1f, 1f, 1f, 0.2f);
 
         protected override void OnAwake()
         {
@@ -400,32 +406,23 @@ namespace SS3D.Systems.Substances
         [Server]
         public BatchScope BatchPut()
         {
-            if (_batchDepth == 0)
+            if (!_batch.IsOpen)
             {
                 SyncWorkingFromNetworked();
             }
 
-            _batchDepth++;
+            _batch.Open();
             return new BatchScope(this);
         }
 
+        // Closes a BatchPut; the last one syncs, reports and reacts on what arrived.
         private void EndBatch()
         {
-            if (_batchDepth <= 0)
+            if (!_batch.Close(out bool changed, out bool put))
             {
                 return;
             }
 
-            _batchDepth--;
-            if (_batchDepth > 0)
-            {
-                return;
-            }
-
-            bool changed = _batchChanged;
-            bool put = _batchPut;
-            _batchChanged = false;
-            _batchPut = false;
             if (changed)
             {
                 PushWorkingToNetworked();
@@ -608,7 +605,7 @@ namespace SS3D.Systems.Substances
         private void SyncWorkingFromNetworked()
         {
             // Inside a batch the working list is ahead of the synced one until it closes.
-            if (_batchDepth > 0)
+            if (_batch.IsOpen)
             {
                 return;
             }
@@ -781,7 +778,7 @@ namespace SS3D.Systems.Substances
         {
             ReagentRegistry registry = Registry;
             return registry != null && registry.TryGet(reagent, out ReagentDefinition definition)
-                ? definition.VolumeMlToMoles(this.GetVolume(reagent))
+                ? definition.VolumeMlToMoles(GetVolume(reagent))
                 : 0f;
         }
 
@@ -808,11 +805,11 @@ namespace SS3D.Systems.Substances
 
             float joules = ContainerHeat.HeatCapacityOf(registry, reagent, removed) * kelvin;
             _heatJoules -= joules;
-            if (_batchDepth > 0)
+            if (_batch.IsOpen)
             {
                 RecalculateVolume();
                 RecalculateHeatCapacity();
-                _batchChanged = true;
+                _batch.MarkTaken();
                 return joules;
             }
 
@@ -837,13 +834,12 @@ namespace SS3D.Systems.Substances
             SyncWorkingFromNetworked();
             MixtureOperations.Add(_working, reagent, definition.MolesToVolumeMl(moles), float.MaxValue);
             _heatJoules += joules;
-            if (_batchDepth > 0)
+            if (_batch.IsOpen)
             {
                 // The rest of the pour is still coming: react on the whole of it once the batch closes.
                 RecalculateVolume();
                 RecalculateHeatCapacity();
-                _batchChanged = true;
-                _batchPut = true;
+                _batch.MarkPut();
                 return;
             }
 
