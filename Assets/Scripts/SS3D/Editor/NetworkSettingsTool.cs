@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using Coimbra;
 using JetBrains.Annotations;
 using SS3D.Networking;
@@ -11,33 +12,30 @@ using Random = UnityEngine.Random;
 namespace SS3D.Editor
 {
     /// <summary>
-    /// Adds a dropdown to the right side of the main editor toolbar for viewing and changing the
-    /// <see cref="NetworkSettings.NetworkType"/> and <see cref="NetworkSettings.ServerPort"/>. The
-    /// label reflects the current values and is kept in sync with changes made elsewhere (such as the
-    /// Project Settings window) by <see cref="PollForExternalChanges"/>. It also sets this editor's
-    /// <see cref="SimulatedLag"/>, kept in EditorPrefs so every Play Mode, and an MPPM virtual player started
-    /// after it, joins with the same lag.
+    /// A dropdown on the right side of the main editor toolbar for how this editor joins a game: its
+    /// <see cref="NetworkSettings.NetworkType"/> (a colour-coded icon and name: green Host, blue Client, purple dedicated
+    /// Server) and <see cref="NetworkSettings.ServerPort"/>, plus this editor's <see cref="SimulatedLag"/>, shown in
+    /// amber when on. The label is kept in sync with changes made elsewhere (such as the Project Settings window) by
+    /// <see cref="PollForExternalChanges"/>. The lag is kept in EditorPrefs so every Play Mode, and an MPPM virtual
+    /// player started after it, joins with the same lag.
     /// </summary>
     [InitializeOnLoad]
     public static class NetworkSettingsTool
-    {  
+    {
         private const string ToolbarPath = "Tools/Network Settings";
 
-        private const string TooltipText = "Configure network settings.";
+        private const string LagPrefKey = "SS3D.SimulatedLagMs";
+
+        /// <summary>The port a fresh <see cref="NetworkSettings"/> uses.</summary>
+        private const ushort DefaultPort = 1151;
 
         private static readonly NetworkSettings NetworkSettings = ScriptableSettings.GetOrFind<NetworkSettings>();
         private static NetworkType LastNetworkType = NetworkSettings.NetworkType;
         private static ushort LastServerPort = NetworkSettings.ServerPort;
         private static string LastLag = SimulatedLag.Describe();
 
-        private const string LagPrefKey = "SS3D.SimulatedLagMs";
-
         /// <summary>The round trips the dropdown offers, in ms; the <c>lag</c> console command takes any value.</summary>
         private static readonly int[] LagChoices = { 50, 100, 150, 250, 400 };
-
-        private static readonly Texture2D Icon = EditorGUIUtility.IconContent("Assets/FishNet/Runtime/Editor/Textures/Icon/fishnet_light.png").image as Texture2D;
-
-        private static readonly MainToolbarDropdown Dropdown = new(GetToolbarContent(), ShowDropdown);
 
         /// <summary>
         /// Subscribes <see cref="PollForExternalChanges"/> to the editor update loop on load.
@@ -59,6 +57,7 @@ namespace SS3D.Editor
         private static void PollForExternalChanges()
         {
             string lag = SimulatedLag.Describe();
+
             if (LastNetworkType == NetworkSettings.NetworkType && LastServerPort == NetworkSettings.ServerPort && LastLag == lag)
             {
                 return;
@@ -71,65 +70,104 @@ namespace SS3D.Editor
         }
 
         /// <summary>
-        /// Registers the toolbar dropdown and refreshes its content from the current settings each
-        /// time the toolbar rebuilds the element.
+        /// Registers the toolbar dropdown, built from the current settings each time the toolbar rebuilds the element.
         /// </summary>
         [NotNull]
-        [MainToolbarElement(ToolbarPath, defaultDockPosition = MainToolbarDockPosition.Right)]
+        [MainToolbarElement(ToolbarPath, defaultDockPosition = MainToolbarDockPosition.Right, defaultDockIndex = 1001)]
         private static MainToolbarElement NetworkToolbar()
         {
-            Dropdown.content = GetToolbarContent();
-
-            return Dropdown;
+            return new MainToolbarDropdown(GetToolbarContent(), ShowDropdown);
         }
 
         /// <summary>
-        /// Builds the toolbar label from the current network type and server port, with the FishNet icon.
+        /// Builds the label: the network type and port, with an icon in the type's colour. Simulated lag shows after them
+        /// and turns the icon amber, so a slowed session can't be mistaken for a normal one.
         /// </summary>
-        private static MainToolbarContent GetToolbarContent() => new()
+        private static MainToolbarContent GetToolbarContent()
         {
-            text = $"{NetworkSettings.NetworkType.ToString()}|{NetworkSettings.ServerPort}"
-                + (SimulatedLag.IsOn ? $"|lag {SimulatedLag.Describe()}" : string.Empty),
-            image = Icon,
-            tooltip = TooltipText,
-        };
+            NetworkType type = NetworkSettings.NetworkType;
+            Color color = SimulatedLag.IsOn ? ToolbarStyle.Caution : ColorOf(type);
+            string lag = SimulatedLag.IsOn ? $" · lag {SimulatedLag.Describe()}" : string.Empty;
+
+            return new MainToolbarContent
+            {
+                text = $"{NameOf(type)} · {NetworkSettings.ServerPort}{lag}",
+                image = ToolbarStyle.Icon(ToolbarGlyph.Network, color),
+                tooltip = $"{DescriptionOf(type)} Port {NetworkSettings.ServerPort}. Click to change how this editor plays.",
+            };
+        }
 
         /// <summary>
-        /// Builds the dropdown: one checked entry per <see cref="NetworkType"/> (the active one is
-        /// ticked) plus an entry that assigns a random server port.
+        /// Builds the dropdown: how to play (the active one is ticked), the port, and simulated lag.
         /// </summary>
         private static void ShowDropdown(Rect rect)
         {
             GenericMenu menu = new();
 
-            foreach (string type in Enum.GetNames(typeof(NetworkType)))
+            foreach (NetworkType type in Enum.GetValues(typeof(NetworkType)))
             {
-                menu.AddItem(new(type), NetworkSettings.NetworkType.ToString() == type, () => OnNetworkTypeSelected(type));
-            }
-            
-            menu.AddSeparator(string.Empty);
-            
-            menu.AddItem(new($"Port: {NetworkSettings.ServerPort}"), false, OnServerPortSelected);
+                NetworkType choice = type;
 
-            menu.AddSeparator(string.Empty);
+                menu.AddItem(
+                    new GUIContent($"Play as/{NameOf(type)}: {DescriptionOf(type)}"),
+                    NetworkSettings.NetworkType == type,
+                    () => OnNetworkTypeSelected(choice));
+            }
+
+            menu.AddItem(new GUIContent($"Port/Random (now {NetworkSettings.ServerPort})"), false, OnRandomPortSelected);
+            menu.AddItem(new GUIContent($"Port/Default ({DefaultPort})"), NetworkSettings.ServerPort == DefaultPort, OnDefaultPortSelected);
 
             // A client's extra round trip (SimulatedLag); a host or server ignores it, so in MPPM it lags the virtual players.
-            menu.AddItem(new("Simulated lag/Off"), !SimulatedLag.IsOn, () => OnLagSelected(0));
+            menu.AddItem(new GUIContent("Simulated lag/Off"), !SimulatedLag.IsOn, () => OnLagSelected(0));
+
             foreach (int ms in LagChoices)
             {
-                menu.AddItem(new($"Simulated lag/{ms} ms round trip"), SimulatedLag.IsOn && SimulatedLag.RoundTripMs == ms
-                    && SimulatedLag.JitterMs == 0 && SimulatedLag.LossPercent == 0, () => OnLagSelected(ms));
+                bool selected = SimulatedLag.IsOn && SimulatedLag.RoundTripMs == ms
+                    && SimulatedLag.JitterMs == 0 && SimulatedLag.LossPercent == 0;
+
+                menu.AddItem(new GUIContent($"Simulated lag/{ms} ms round trip"), selected, () => OnLagSelected(ms));
             }
 
             menu.DropDown(rect);
         }
 
+        private static string NameOf(NetworkType type) => type switch
+        {
+            NetworkType.DedicatedServer => "Server",
+            _ => type.ToString(),
+        };
+
+        private static string DescriptionOf(NetworkType type) => type switch
+        {
+            NetworkType.Host => "you play and serve.",
+            NetworkType.Client => "you join a server that is already running.",
+            NetworkType.DedicatedServer => "serves with no player of its own.",
+            _ => string.Empty,
+        };
+
+        private static Color ColorOf(NetworkType type) => type switch
+        {
+            NetworkType.Host => ToolbarStyle.Go,
+            NetworkType.Client => ToolbarStyle.Join,
+            NetworkType.DedicatedServer => ToolbarStyle.Server,
+            _ => ToolbarStyle.Off,
+        };
+
         /// <summary>
         /// Assigns a random server port, then persists the change.
         /// </summary>
-        private static void OnServerPortSelected()
+        private static void OnRandomPortSelected()
         {
             NetworkSettings.ServerPort = (ushort)Random.Range(1000, 10000);
+            OnNetworkSettingsModified();
+        }
+
+        /// <summary>
+        /// Puts the server port back to its default, then persists the change.
+        /// </summary>
+        private static void OnDefaultPortSelected()
+        {
+            NetworkSettings.ServerPort = DefaultPort;
             OnNetworkSettingsModified();
         }
 
@@ -145,9 +183,9 @@ namespace SS3D.Editor
         /// <summary>
         /// Applies the selected network type, then persists the change.
         /// </summary>
-        private static void OnNetworkTypeSelected(string type)
+        private static void OnNetworkTypeSelected(NetworkType type)
         {
-            NetworkSettings.NetworkType = Enum.Parse<NetworkType>(type);
+            NetworkSettings.NetworkType = type;
             OnNetworkSettingsModified();
         }
 
@@ -161,3 +199,4 @@ namespace SS3D.Editor
         }
     }
 }
+#endif
