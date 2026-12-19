@@ -144,7 +144,7 @@ GameObject:
   - component: {fileID: 2796070252193297466}
   - component: {fileID: 1658725710044412288}
   - component: {fileID: 6880691390390625473}
-  - component: {fileID: 2374520573179335460}
+  - component: {fileID: 708554776034896792}
   m_Layer: 10
   m_Name: BeakerLarge
   m_TagString: Untagged
@@ -420,8 +420,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.LiquidSurface
   _container: {fileID: 6104096848888808967}
   _surface: {fileID: 2520816844725651027}
-  _height: {x: -0.051999997, y: 0.051999997}
-  _radius: {x: 0.044219077, y: 0.050114956}
+  _height: {x: -0.044, y: 0.044}
+  _radius: {x: 0.037416145, y: 0.042404965}
 --- !u!33 &2812142287133424266
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -507,7 +507,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 0}
-  _mouth: {x: 0, y: 0.065, z: 0}
+  _mouth: {x: 0, y: 0.055, z: 0}
   _tipAngle: 65
   _sloshSpeed: 2.5
   _throwsOut: 0
@@ -516,7 +516,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &2374520573179335460
+--- !u!65 &708554776034896792
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -535,5 +535,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.11791754, y: 0.13, z: 0.14592811}
+  m_Size: {x: 0.09977639, y: 0.11, z: 0.12347764}
   m_Center: {x: 0, y: 0, z: 0}

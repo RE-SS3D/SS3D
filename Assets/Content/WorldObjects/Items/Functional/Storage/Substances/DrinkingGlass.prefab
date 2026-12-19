@@ -144,7 +144,7 @@ GameObject:
   - component: {fileID: 1783159974027490291}
   - component: {fileID: 3947925933073244537}
   - component: {fileID: 749128798438020749}
-  - component: {fileID: 3622307142909485211}
+  - component: {fileID: 5250208179617406398}
   m_Layer: 10
   m_Name: DrinkingGlass
   m_TagString: Untagged
@@ -420,8 +420,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.LiquidSurface
   _container: {fileID: 6104096848888808967}
   _surface: {fileID: 6360843479435594273}
-  _height: {x: -0.051999997, y: 0.051999997}
-  _radius: {x: 0.028975055, y: 0.032838397}
+  _height: {x: -0.060000002, y: 0.060000002}
+  _radius: {x: 0.03343276, y: 0.037890464}
 --- !u!33 &3341186414491493112
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -507,7 +507,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 0}
-  _mouth: {x: 0, y: 0.065, z: 0}
+  _mouth: {x: 0, y: 0.075, z: 0}
   _tipAngle: 65
   _sloshSpeed: 2.5
   _throwsOut: 0
@@ -516,7 +516,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &3622307142909485211
+--- !u!65 &5250208179617406398
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -535,5 +535,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.07726681, y: 0.13, z: 0.07726682}
+  m_Size: {x: 0.08915403, y: 0.15, z: 0.08915403}
   m_Center: {x: 0, y: 0, z: 0}

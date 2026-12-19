@@ -113,7 +113,7 @@ GameObject:
   - component: {fileID: 5578558951047540044}
   - component: {fileID: 766916514382862164}
   - component: {fileID: 4878049889275549414}
-  - component: {fileID: 4896120084519299762}
+  - component: {fileID: 4459382030251596968}
   m_Layer: 10
   m_Name: Beaker
   m_TagString: Untagged
@@ -485,7 +485,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &4896120084519299762
+--- !u!65 &4459382030251596968
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

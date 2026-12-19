@@ -34,27 +34,27 @@ namespace SS3D.Tests
             ChangesRoom = true;
             SubstanceContainer mug = HoldVessel(Items.Mug);
             yield return Hold(0.3f);
-            Assert.AreEqual(100, mug.TransferAmountMl, "a mug pours its fill by default");
+            Assert.AreEqual(300, mug.TransferAmountMl, "a mug pours its fill by default");
 
             GameObject sink = Place("Sink", SinkCell, Direction.East);
             Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
             yield return Run(sink, sink.transform.position + (Vector3.up * 0.9f), "FillAtSink");
-            yield return WaitFor(() => mug.CurrentVolumeMl > 99f, "the sink fills it to its amount");
+            yield return WaitFor(() => mug.CurrentVolumeMl > 299f, "the sink fills it to its amount");
 
             Item bucketItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Bucket, new Vector3(-1f, 0.1f, -1f), Quaternion.identity);
             SubstanceContainer bucket = bucketItem.GetComponent<SubstanceContainer>();
             yield return Hold(0.5f);
             float inBucket = bucket.CurrentVolumeMl;
             yield return Run(bucketItem.gameObject, bucketItem.transform.position, "PourInto");
-            yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 99f, "it pours its 100 mL into the bucket");
+            yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 299f, "it pours its 300 mL into the bucket");
 
             Assert.IsTrue(Controller.TryStepHeldAmount(-1), "the pour amount down key steps the held mug");
-            yield return WaitFor(() => mug.TransferAmountMl == 50, "one step down: 50 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 100, "one step down: 100 mL");
             yield return Run(mug.gameObject, mug.transform.position, "PourAmount0");
-            yield return WaitFor(() => mug.TransferAmountMl == 10, "picked from the Amount list: 10 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 25, "picked from the Amount list: 25 mL");
             yield return Run(mug.gameObject, mug.transform.position, "PourAmount2");
-            yield return WaitFor(() => mug.TransferAmountMl == 50, "and back to 50 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 100, "and back to 100 mL");
 
             // A click lands on the tank's Body, where its vessel is.
             SubstanceContainer tankVessel = Place("WaterTank", TankCell, Direction.North).GetComponentInChildren<SubstanceContainer>();
@@ -67,17 +67,17 @@ namespace SS3D.Tests
             yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFrom");
             yield return WaitFor(() => mug.CurrentVolumeMl > 1f, "it fills from the tank");
             yield return Hold(0.5f);
-            Assert.AreEqual(50f, mug.GetVolume(CoreReagents.Water), 0.5f,
-                $"it fills 50 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
+            Assert.AreEqual(100f, mug.GetVolume(CoreReagents.Water), 0.5f,
+                $"it fills 100 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
 
             Controller.UseHeldItem();
-            yield return WaitFor(() => mug.TransferAmountMl == 100, "the use key steps a mug's amount, as a beaker's: 50 → 100 mL");
-            Assert.AreEqual(50f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
+            yield return WaitFor(() => mug.TransferAmountMl == 300, "the use key steps a mug's amount, as a beaker's: 100 → 300 mL");
+            Assert.AreEqual(100f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
 
             float stomach = StomachMl();
             yield return Run(mug.gameObject, mug.transform.position, "Drink");
             yield return WaitFor(() => StomachMl() > stomach + 24f, "Drink from its menu takes a gulp");
-            Assert.AreEqual(25f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
+            Assert.AreEqual(75f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
         }
 
         [UnityTest]

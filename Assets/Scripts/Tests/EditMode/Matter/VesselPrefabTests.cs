@@ -22,7 +22,7 @@ namespace SS3D.Tests.EditMode.Matter
         [TestCase("BeakerLarge", 100f, new[] { 5, 10, 15, 20, 25, 30, 50, 100 }, 10, false, true)]
         [TestCase("DrinkingGlass", 250f, new[] { 10, 25, 50, 100, 250 }, 50, true, true)]
         [TestCase("CocktailShaker", 500f, new[] { 10, 25, 50, 100, 250 }, 50, true, false)]
-        [TestCase("Mug", 100f, new[] { 10, 25, 50, 100 }, 100, true, true)]
+        [TestCase("Mug", 300f, new[] { 25, 50, 100, 300 }, 300, true, true)]
         public void Vessel_IsAnOpenItemWithItsSizeAndAmounts(string name, float capacityMl, int[] stepsMl, int defaultMl, bool drinkable,
             bool showsLiquid)
         {

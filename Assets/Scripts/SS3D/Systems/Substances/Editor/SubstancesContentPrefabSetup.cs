@@ -81,12 +81,14 @@ namespace SS3D.Systems.Substances.Editor
         private const string SurfaceArt = "Assets/Content/Systems/Substances/LiquidSurface";
         private const string StaticLiquidMaterial = "Assets/Content/Systems/Substances/SubstanceMaterial.mat";
 
-        // A gulp, mL: /tg/'s gulp_size is 5 of its units in a 50-unit glass; a mug of 100 mL drinks in four.
+        // A gulp, mL: /tg/'s gulp_size is 5 of its units in a 50-unit glass, ten to a glass; a 250 mL glass drinks in ten, a mug in twelve.
         private const float GulpMl = 25f;
 
+        // What each holds is what the real thing does; its model is the real thing at 1.5 times (substances.md, Vessel sizes;
+        // owner, 2026-12-19). The bucket and tanks are gameplay sizes.
         private static readonly Target[] Targets =
         {
-            new(Mug, 100f, null, 0f, true),
+            new(Mug, 300f, null, 0f, true),
             new(SodaCan, 330f, "space_cola", 330f, true),
             new(CannedAir, 330f, "oxygen", 330f),
             new(FuelTank, 5000f, "welding_fuel", 5000f),
@@ -101,7 +103,7 @@ namespace SS3D.Systems.Substances.Editor
         // glass and shaker are real sizes (owner a) and pour a fifth of a glass by default, as /tg/'s 10 of 50.
         private static readonly Vessel[] Vessels =
         {
-            new(Mug, true, true, true, new[] { 10, 25, 50, 100 }, 3, drinkGulpMl: GulpMl, showsSurface: true),
+            new(Mug, true, true, true, new[] { 25, 50, 100, 300 }, 3, drinkGulpMl: GulpMl, showsSurface: true),
             new(SodaCan, true, true, false, new[] { 25 }, drinkGulpMl: GulpMl),
             new(CannedAir, true, true, false, new[] { 25 }),
             new(Bucket, true, true, true, new[] { 250, 500, 1000, 5000 }, 3),

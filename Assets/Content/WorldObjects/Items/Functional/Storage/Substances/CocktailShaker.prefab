@@ -53,7 +53,7 @@ GameObject:
   - component: {fileID: 6868200701126141454}
   - component: {fileID: 3495349564926885856}
   - component: {fileID: 8287941363349572319}
-  - component: {fileID: 7251042691277592510}
+  - component: {fileID: 7845456875384147661}
   m_Layer: 10
   m_Name: CocktailShaker
   m_TagString: Untagged
@@ -408,7 +408,7 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
---- !u!65 &7251042691277592510
+--- !u!65 &7845456875384147661
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

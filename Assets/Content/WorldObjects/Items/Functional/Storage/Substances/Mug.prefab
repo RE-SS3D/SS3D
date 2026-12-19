@@ -399,13 +399,13 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7958861831329766982}
   _networkObjectCache: {fileID: 7958861831329766982}
   _initialMixture: []
-  _defaultVolumeMl: 100
+  _defaultVolumeMl: 300
   _poursByHand: 1
   _refillable: 1
   _drainable: 1
   _startsOpen: 1
   _drinkGulpMl: 25
-  _transferStepsMl: 0a000000190000003200000064000000
+  _transferStepsMl: 1900000032000000640000002c010000
   _defaultStepIndex: 3
 --- !u!114 &504346258757062986
 MonoBehaviour:
