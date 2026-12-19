@@ -31,7 +31,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 - **This folder can't live under `Substances`:** Inventory depends on Substances (`Item.cs`), so a machine there that uses slots and hands makes a folder cycle (`SystemsFolderCycleTests`). Nothing may depend on `Chemistry`.
 - **`Log.Error` is silent in EditMode:** it goes through Serilog, unconfigured outside play, so `LogAssert.Expect` never sees it. Assert the outcome instead.
-- **The chem model has its own beaker mesh** (`ChemicalDispenserContainer`) where the slot sits; a vessel in the slot overlaps it. `Renderer.enabled` has a single writer (SS3D0009), so the setup doesn't hide it.
+- **The chem model's `ChemicalDispenserContainer` is its reservoir, not a vessel:** the canister in the ring, with a window onto red liquid. The vessel stands on the drip tray in front of it, like a cup under a coffee machine's spout. With the slot at the canister's pivot, a beaker sat hidden inside the ring. The 2023 import also left a loose copy of the canister at the prefab root; `DispenserPrefabSetup` deletes that copy and keeps the model's own. Hit 2026-12-19.
 
 ## Tests
 

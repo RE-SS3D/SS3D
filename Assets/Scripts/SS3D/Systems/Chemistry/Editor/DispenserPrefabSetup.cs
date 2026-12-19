@@ -22,6 +22,12 @@ namespace SS3D.Systems.Chemistry.Editor
 
         public const string SlotName = "VesselSlot";
 
+        /// <summary>
+        /// The chem model's reservoir: the canister in the ring, with a window onto its liquid. The 2023 import left a second
+        /// copy loose at the prefab root, on top of the model's own; the loose one goes, the model's stays.
+        /// </summary>
+        public const string LooseReservoirName = "ChemicalDispenserContainer";
+
         // Idle draw, and idle plus the store's 300 W refill (/tg/'s recharge_amount).
         private const float IdleKw = 0.05f;
         private const float RechargingKw = 0.35f;
@@ -34,7 +40,8 @@ namespace SS3D.Systems.Chemistry.Editor
 
         public static int SetupAll()
         {
-            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 0.98f, 0f), drinks: false);
+            // On the drip tray in front of the reservoir, as a cup under a coffee machine's spout.
+            Setup(ChemPath, ChemTaps, 0f, new Vector3(-0.24f, 1.107f, 0.195f), drinks: false);
             Setup(DrinksPath, DrinksTaps, DrinksKelvin, new Vector3(0.03f, 0.02f, 0.22f), drinks: true);
             return 2;
         }
@@ -65,6 +72,7 @@ namespace SS3D.Systems.Chemistry.Editor
                     dispenser = root.AddComponent<ReagentDispenser>();
                 }
 
+                RemoveLooseReservoir(root.transform);
                 AttachedContainer slot = EnsureSlot(root.transform, slotAt);
 
                 SerializedObject so = new(dispenser);
@@ -100,6 +108,15 @@ namespace SS3D.Systems.Chemistry.Editor
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void RemoveLooseReservoir(Transform root)
+        {
+            Transform loose = root.Find(LooseReservoirName);
+            if (loose != null)
+            {
+                Object.DestroyImmediate(loose.gameObject);
             }
         }
 
