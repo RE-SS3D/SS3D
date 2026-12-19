@@ -307,6 +307,7 @@ MonoBehaviour:
   _initialStackCount: 1
   _startingTraits:
   - {fileID: 11400000, guid: 9fce2bd65c51b5b40ad2346bedb63121, type: 2}
+  - {fileID: 11400000, guid: ad83a93d7a5440d4a18cc93b877558d9, type: 2}
   _rigidbody: {fileID: 7971893193691774296}
   AttachmentPoint: {fileID: 5498809548548644902}
   AttachmentPointAlt: {fileID: 5498809548548644902}
