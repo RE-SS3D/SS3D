@@ -659,11 +659,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239901
-    m_Localized: Poster
+    m_Localized: Rolled poster
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239902
-    m_Localized: Placed on walls, usually.
+    m_Localized: A poster rolled up for carrying. Hang it on a finished wall.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239903
@@ -1122,11 +1122,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240016
-    m_Localized: Lusty Xenomorph Poster
+    m_Localized: Lusty Xenomorph
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240017
-    m_Localized: A poster that is taller than wide.
+    m_Localized: A heretical poster depicting the titular star of an equally heretical
+      book.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240034
@@ -5479,6 +5480,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311700870173392896
     m_Localized: Bolt the frame down with a wrench before that board goes in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311999701997944832
+    m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:
       m_Items: []
   references:

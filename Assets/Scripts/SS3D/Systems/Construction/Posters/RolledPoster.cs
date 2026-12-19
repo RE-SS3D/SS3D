@@ -9,11 +9,9 @@ using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Localization;
 using SS3D.Logging;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities.Humanoid.Body;
-using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -28,10 +26,8 @@ namespace SS3D.Systems.Construction.Posters
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Item))]
-    public sealed class RolledPoster : NetworkActor, IInteractionSourceExtension, IExamineNameProvider, IPersistentSetup
+    public sealed class RolledPoster : NetworkActor, IInteractionSourceExtension, IPersistentSetup
     {
-        private static readonly Dictionary<string, string> KindTitles = new();
-
         private readonly SyncVar<string> _kind = new();
 
         /// <summary>The wall poster this unrolls into: its tile asset name, <see cref="PosterHangRules.DefaultKind"/> when unset.</summary>
@@ -65,8 +61,6 @@ namespace SS3D.Systems.Construction.Posters
                 return;
             }
         }
-
-        string IExamineNameProvider.ExamineName(string name) => PosterHangRules.ItemTitle(name, TitleOf(Kind));
 
         string IPersistentSetup.SetupKey => "poster.kind";
 
@@ -103,25 +97,8 @@ namespace SS3D.Systems.Construction.Posters
             return prefab != null && prefab.GetComponent<WallPoster>() != null;
         }
 
-        /// <summary>The poster kind's own examine name ("Lusty Xenomorph"), cached per kind.</summary>
-        private static string TitleOf(string kind)
-        {
-            if (KindTitles.TryGetValue(kind, out string title))
-            {
-                return title;
-            }
-
-            GameObject prefab = PrefabOf(ResolveKind(kind));
-            IExaminable examinable = prefab != null ? prefab.GetComponent<IExaminable>() : null;
-            ExamineData data = examinable?.GetData();
-            title = data != null ? LocalizedTextService.GetString(data.Name) : string.Empty;
-            if (!string.IsNullOrEmpty(title))
-            {
-                KindTitles[kind] = title;
-            }
-
-            return title;
-        }
+        /// <summary>The wall poster prefab for <paramref name="kind"/> (resolved as <see cref="ResolveKind"/> does).</summary>
+        public static GameObject PrefabOfKind(string kind) => PrefabOf(ResolveKind(kind));
 
         private static GameObject PrefabOf(TileObjectSo tile) =>
             tile != null && tile.PrefabAsset != null ? Assets.Get<GameObject>(tile.PrefabAsset) : null;

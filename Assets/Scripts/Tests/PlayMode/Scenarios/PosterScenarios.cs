@@ -1,0 +1,242 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Systems.Construction;
+using SS3D.Systems.Construction.Posters;
+using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Selection;
+using SS3D.Systems.Screens;
+using SS3D.Systems.Tile;
+using SS3D.UI.Shell;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace SS3D.Tests
+{
+    // Guards: the rolled poster hangs on the wall face in front of the player, wirecutters roll it back up at its kind and it
+    // hangs again, a bare hand rips it to nothing, a diagonal stance hangs nothing, and the cursor picks the hung poster
+    // over its wall (construction.md §9c) · Not cheaper because: each verb runs through the client interaction path into
+    // the server's tile placement and item spawn, and the hover is the URP selection pick over the live station
+    [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Construction)]
+    public class PosterScenarios : ScenarioFixture
+    {
+        private const string PosterItem = "b044d7bdb55405046a9055726a779eb1";
+        private const string Wirecutters = "41a1c8c211dc32c4d8ffca5f0892f9dc";
+
+        private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
+
+        [UnityTest]
+        public IEnumerator Poster_Hangs_ComesDownWithWirecutters_HangsAgain_AndRips()
+        {
+            ChangesRoom = true;
+            (PlacedTileObject wall, Direction face) = FreeFace();
+            yield return StandAt(PosterHangRules.FrontCell(wall.WorldOrigin, face), face);
+
+            Hand hand = HoldNew(PosterItem);
+            yield return Hold(0.3f);
+            yield return Hang(wall, face, hand);
+
+            WallPoster hung = PosterOn(wall, face);
+            Assert.AreEqual(PosterHangRules.DefaultKind, hung.GetComponent<PlacedTileObject>().NameString,
+                "An unset rolled poster is the Lusty Xenomorph");
+
+            HoldNew(Wirecutters);
+            yield return Hold(0.3f);
+            yield return Run(hung.gameObject, "PosterTakeDown");
+            yield return WaitFor(() => PosterOn(wall, face) == null, "wirecutters take the poster down", 3f);
+            Hand free = Body.GetComponent<Hands>().PlayerHands.FirstOrDefault(h => RolledIn(h) != null);
+            Assert.IsNotNull(free, "The poster rolls up into the free hand");
+            Assert.AreEqual(PosterHangRules.DefaultKind, RolledIn(free).Kind, "and keeps its kind");
+
+            // Hang it again from the hand it came back to.
+            Hand cutters = Body.GetComponent<Hands>().SelectedHand;
+            cutters.ItemInHand.Delete();
+            yield return Hold(0.3f);
+            Body.GetComponent<Hands>().ServerSelectHand(free);
+            yield return Hold(0.3f);
+            yield return Hang(wall, face, free);
+
+            EmptyHands(Body);
+            yield return Hold(0.3f);
+            yield return Run(PosterOn(wall, face).gameObject, "PosterRip");
+            yield return WaitFor(() => PosterOn(wall, face) == null, "a bare hand rips the poster down", 3f);
+            yield return Hold(0.5f);
+            Assert.IsEmpty(Object.FindObjectsByType<RolledPoster>(FindObjectsSortMode.None),
+                "A ripped poster leaves nothing to roll up");
+        }
+
+        [UnityTest]
+        public IEnumerator StandingDiagonal_HangsNothing_AndKeepsThePosterInHand()
+        {
+            ChangesRoom = true;
+            (PlacedTileObject wall, Direction face) = FreeFace();
+            Vector2Int front = PosterHangRules.FrontCell(wall.WorldOrigin, face);
+            Vector2Int along = face is Direction.North or Direction.South ? Vector2Int.right : Vector2Int.up;
+            yield return StandAt(front + along, face);
+
+            Hand hand = HoldNew(PosterItem);
+            yield return Hold(0.3f);
+            yield return Run(wall.gameObject, "PosterHang");
+            yield return Hold(PosterHangRules.HangSeconds + 1f);
+            Assert.IsNull(PosterOn(wall, face), "Out of line, no poster goes up");
+            Assert.IsNotNull(RolledIn(hand), "and the poster stays in the hand");
+        }
+
+        [UnityTest]
+        public IEnumerator HungPoster_IsWhatTheCursorPicks_OverItsWall()
+        {
+            ChangesRoom = true;
+            (PlacedTileObject wall, Direction face) = FreeFace();
+            yield return StandAt(PosterHangRules.FrontCell(wall.WorldOrigin, face), face);
+            Hand hand = HoldNew(PosterItem);
+            yield return Hold(0.3f);
+            yield return Hang(wall, face, hand);
+            WallPoster poster = PosterOn(wall, face);
+            yield return Hold(1f);
+
+            // The pick is a render pass: a batchmode editor renders no camera unless asked, and the pick skips the world under
+            // any HUD element, so hide the HUD (as SelectionHoverScenarios does).
+            using System.IDisposable rendering = BatchModeCameraDriver.Render();
+            VisualElement hud = SubSystems.TryGet(out UiShellSubSystem shell) && shell.TryGetLayer(UiLayer.Hud, out VisualElement layer)
+                ? layer
+                : null;
+            StyleEnum<DisplayStyle> hudDisplay = hud != null ? hud.style.display : default;
+            Mouse mouse = InputSystem.AddDevice<Mouse>("PosterScenarioMouse");
+            try
+            {
+                if (hud != null)
+                {
+                    hud.style.display = DisplayStyle.None;
+                }
+
+                yield return Hold(0.3f);
+                Camera camera = Camera.main;
+                Assert.IsNotNull(camera, "The player camera is up");
+                Renderer art = poster.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.enabled);
+                Assert.IsNotNull(art, "The poster has a visible renderer");
+
+                yield return ExpectHover(mouse, camera, wall.gameObject, TopOf(wall.gameObject), "its wall's top");
+                yield return ExpectHover(mouse, camera, poster.gameObject, art.bounds.center, "the poster");
+            }
+            finally
+            {
+                if (hud != null)
+                {
+                    hud.style.display = hudDisplay;
+                }
+
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        private static IEnumerator ExpectHover(Mouse mouse, Camera camera, GameObject target, Vector3 point, string what)
+        {
+            Vector3 screen = camera.WorldToScreenPoint(point);
+            Assert.Greater(screen.z, 0f, $"{what} is in front of the camera");
+            SelectionSubSystem selection = SubSystems.Get<SelectionSubSystem>();
+            float start = Time.time;
+            Selectable hovered = null;
+            while (Time.time - start < 3f)
+            {
+                // Every frame: in a batchmode editor another mouse becomes Mouse.current again, at (0, 0).
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+                InputSystem.Update();
+                mouse.MakeCurrent();
+                yield return null;
+                hovered = selection.GetCurrentSelectable();
+                if (hovered != null && hovered.transform.IsChildOf(target.transform))
+                {
+                    yield break;
+                }
+            }
+
+            Assert.Fail($"Hovering {what} at {screen} picks {(hovered != null ? hovered.name : "nothing")}, not {target.name}");
+        }
+
+        private static Vector3 TopOf(GameObject target)
+        {
+            Bounds bounds = target.GetComponentsInChildren<Renderer>().Where(r => r.enabled)
+                .Aggregate((Bounds?)null, (sum, r) => sum is Bounds b ? Grow(b, r.bounds) : r.bounds) ?? new Bounds(target.transform.position, Vector3.zero);
+            return new Vector3(bounds.center.x, bounds.max.y - 0.01f, bounds.center.z);
+        }
+
+        private static Bounds Grow(Bounds bounds, Bounds other)
+        {
+            bounds.Encapsulate(other);
+            return bounds;
+        }
+
+        private IEnumerator Hang(PlacedTileObject wall, Direction face, Hand hand)
+        {
+            yield return Run(wall.gameObject, "PosterHang");
+            yield return WaitFor(() => PosterOn(wall, face) != null, "the poster goes up on the wall face",
+                PosterHangRules.HangSeconds + 3f);
+            yield return WaitFor(() => hand.ItemInHand == null, "and leaves the hand", 2f);
+        }
+
+        private IEnumerator Run(GameObject target, string genericName)
+        {
+            string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(target,
+                target.transform.position + (Vector3.up * 0.1f), genericName, IntentType.Help);
+            Assert.IsNull(refusal, refusal);
+            yield return null;
+        }
+
+        /// <summary>A finished wall face nearest the body with open floor in front and room for a poster.</summary>
+        private (PlacedTileObject Wall, Direction Face) FreeFace()
+        {
+            TileObjectSo poster = RolledPoster.ResolveKind(PosterHangRules.DefaultKind);
+            TileMap map = Tiles.CurrentMap;
+            Direction[] faces = { Direction.North, Direction.East, Direction.South, Direction.West };
+            var found = Object.FindObjectsByType<PlacedTileObject>(FindObjectsSortMode.None)
+                .Where(tile => tile.Layer == TileLayer.Turf && PosterHangRules.IsFinishedWall(tile.GenericType, tile.NameString))
+                .OrderBy(tile => (tile.transform.position - Body.transform.position).sqrMagnitude)
+                .SelectMany(tile => faces.Select(face => (Wall: tile, Face: face)))
+                .FirstOrDefault(pair => OpenFloor(PosterHangRules.FrontCell(pair.Wall.WorldOrigin, pair.Face))
+                    && map.EvaluateBuild(poster, ConstructionApply.GridWorld(pair.Wall), pair.Face, false).Length == 0);
+            Assert.IsNotNull(found.Wall, "The test room has a bare wall face with open floor in front");
+            return found;
+        }
+
+        private static bool OpenFloor(Vector2Int cell) =>
+            Tiles.QueryService.TryGetOccupancy(Tiles.QueryService.WorldToTile(new Vector3(cell.x, 0f, cell.y), Tiles.CurrentMap.MapId),
+                out TileOccupancy tile)
+            && tile.HasPlenum && tile.BlockedEdges == 0;
+
+        private IEnumerator StandAt(Vector2Int cell, Direction face)
+        {
+            Teleport(Body, new Vector3(cell.x, Body.transform.position.y, cell.y));
+            Vector2Int toward = -TileHelper.CoordinateDifferenceInFrontFacingDirection(face);
+            Body.transform.rotation = Quaternion.LookRotation(new Vector3(toward.x, 0f, toward.y));
+            yield return Hold(0.5f);
+            Physics.SyncTransforms();
+        }
+
+        private Hand HoldNew(string itemId)
+        {
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(itemId, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(item), $"{item.name} goes in the hand");
+            return hand;
+        }
+
+        private static RolledPoster RolledIn(Hand hand) =>
+            hand.ItemInHand != null ? hand.ItemInHand.GetComponent<RolledPoster>() : null;
+
+        private static WallPoster PosterOn(PlacedTileObject wall, Direction face) =>
+            Object.FindObjectsByType<WallPoster>(FindObjectsSortMode.None).FirstOrDefault(poster =>
+            {
+                PlacedTileObject placed = poster.GetComponent<PlacedTileObject>();
+                return placed.WorldOrigin == wall.WorldOrigin && placed.Direction == face;
+            });
+    }
+}

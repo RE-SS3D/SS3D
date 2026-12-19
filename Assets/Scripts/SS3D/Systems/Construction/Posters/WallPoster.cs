@@ -7,7 +7,6 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Humanoid.Body;
-using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -23,13 +22,8 @@ namespace SS3D.Systems.Construction.Posters
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlacedTileObject))]
-    public sealed class WallPoster : MonoBehaviour, IInteractionTarget, IGameObjectProvider, IExamineDescriptionProvider
+    public sealed class WallPoster : MonoBehaviour, IInteractionTarget, IGameObjectProvider
     {
-        /// <summary>Examine table key of the line that says how a poster comes down.</summary>
-        public const string HintKey = "structures.wall_mounts.posters.hint";
-
-        public const string HintEnglish = "Wirecutters take it down; a bare hand rips it.";
-
         private PlacedTileObject _placed;
 
         public GameObject GameObject => gameObject;
@@ -41,12 +35,6 @@ namespace SS3D.Systems.Construction.Posters
             new TakeDownInteraction(this),
             new RipInteraction(this),
         };
-
-        public string Describe(string staticDescription)
-        {
-            string hint = ExamineText.Get(HintKey, HintEnglish);
-            return string.IsNullOrEmpty(staticDescription) ? hint : staticDescription + "\n" + hint;
-        }
 
         /// <summary>Whether the player behind <paramref name="interactionEvent"/> stands on the cell in front of the poster.</summary>
         private bool InFront(InteractionEvent interactionEvent, out NetworkObject actor)

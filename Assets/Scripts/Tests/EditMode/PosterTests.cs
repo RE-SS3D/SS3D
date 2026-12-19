@@ -5,6 +5,7 @@ using EditorTests;
 using NUnit.Framework;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Construction.Posters;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEditor;
@@ -149,14 +150,15 @@ namespace SS3D.Tests.EditMode
             foreach (TileObjectSo poster in PosterTiles())
             {
                 GameObject prefab = PrefabOf(poster.NameString);
-                if (prefab == null || prefab.GetComponent<WallPoster>() == null || prefab.GetComponent<Selectable>() == null
+                if (prefab == null || prefab.GetComponent<WallPoster>() == null || prefab.GetComponent<WallPosterExamineHint>() == null
+                    || prefab.GetComponent<Selectable>() == null
                     || prefab.GetComponentInChildren<Collider>(true) == null)
                 {
                     missing.Add(poster.NameString);
                 }
             }
 
-            Assert.IsEmpty(missing, "Wall posters without WallPoster, a Selectable or a collider: " + string.Join(", ", missing)
+            Assert.IsEmpty(missing, "Wall posters without WallPoster, its examine hint, a Selectable or a collider: " + string.Join(", ", missing)
                 + ". Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
         }
 
@@ -166,6 +168,7 @@ namespace SS3D.Tests.EditMode
             GameObject item = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Generic/Poster.prefab");
             Assert.IsNotNull(item);
             Assert.IsNotNull(item.GetComponent<RolledPoster>(), "Run SS3D → Construction → Run Content Prefab Recipes (PosterPrefabRecipe).");
+            Assert.IsNotNull(item.GetComponent<RolledPosterExamineName>(), "The rolled poster is named for its kind (PosterPrefabRecipe)");
         }
 
         private static TileObjectSo Poster(string name)

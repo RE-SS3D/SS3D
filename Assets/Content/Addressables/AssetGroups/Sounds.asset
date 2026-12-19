@@ -185,6 +185,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 20cecae856f044d5910ea3176b102a56
+    m_Address: PosterRip
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 20dfd8951d434ceeafedf9f0f4048a6f
     m_Address: Gunshot3
     m_ReadOnly: 0
@@ -967,6 +972,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b3fa120200584dabaf5298cc2ecef90e
     m_Address: TgIonRifle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b54daeed079349bb904d051c84215975
+    m_Address: PosterHang
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

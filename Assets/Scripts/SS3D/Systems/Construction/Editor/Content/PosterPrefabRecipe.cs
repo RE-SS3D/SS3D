@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using SS3D.Systems.Construction.Posters;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers.Editor;
 using SS3D.Systems.Tile;
 using UnityEditor;
@@ -12,8 +13,8 @@ using UnityEngine.Localization.Tables;
 namespace SS3D.Systems.Construction.Editor
 {
     /// <summary>
-    /// Posters (construction.md §9c): <see cref="WallPoster"/> on every wall poster prefab, <see cref="RolledPoster"/> on the
-    /// rolled <c>Poster</c> item, the /tg/ hang and rip sounds, and the English examine strings: <c>PosterVertical</c> is
+    /// Posters (construction.md §9c): <see cref="WallPoster"/> and its examine hint on every wall poster prefab, <see cref="RolledPoster"/>
+    /// and its examine name on the rolled <c>Poster</c> item, the /tg/ hang and rip sounds, and the English examine strings: <c>PosterVertical</c> is
     /// /tg/'s Lusty Xenomorph, the item is a rolled poster, and wall posters say how they come down. Safe to rerun.
     /// </summary>
     public static class PosterPrefabRecipe
@@ -35,14 +36,16 @@ namespace SS3D.Systems.Construction.Editor
                 string path = tile != null && tile.PrefabAsset != null ? PrefabPath(tile.NameString) : null;
                 if (path == null)
                 {
-                    Debug.LogWarning($"[PosterPrefabRecipe] no prefab for poster {tile?.name}");
+                    Debug.LogWarning($"[PosterPrefabRecipe] no prefab for poster {(tile != null ? tile.name : guid)}");
                     continue;
                 }
 
                 changes += Ensure<WallPoster>(path) ? 1 : 0;
+                changes += Ensure<WallPosterExamineHint>(path) ? 1 : 0;
             }
 
             changes += Ensure<RolledPoster>(ItemPath) ? 1 : 0;
+            changes += Ensure<RolledPosterExamineName>(ItemPath) ? 1 : 0;
             ImportedItemPrefab.RegisterSound(HangSoundPath);
             ImportedItemPrefab.RegisterSound(RipSoundPath);
             changes += SetEnglish(
@@ -50,7 +53,7 @@ namespace SS3D.Systems.Construction.Editor
                 (LustyXenoKey + ".desc", "A heretical poster depicting the titular star of an equally heretical book."),
                 (ItemKey + ".name", "Rolled poster"),
                 (ItemKey + ".desc", "A poster rolled up for carrying. Hang it on a finished wall."),
-                (WallPoster.HintKey, WallPoster.HintEnglish));
+                (WallPosterExamineHint.HintKey, WallPosterExamineHint.HintEnglish));
             AssetDatabase.SaveAssets();
             return changes;
         }

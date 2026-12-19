@@ -34,19 +34,19 @@ todos:
     status: completed
   - id: run-recipe
     content: "rig: run the recipe menu, commit the ~50 one-component prefab diffs and the item"
-    status: pending
+    status: completed
   - id: examine-strings
     content: "rig: run by PosterPrefabRecipe (run-recipe): PosterVertical becomes Lusty Xenomorph with /tg/'s desc, the item a Rolled poster, and the hint key; check the table diff"
-    status: pending
+    status: completed
   - id: scenarios
     content: "rig: PlayMode PosterScenarios (NUnit category Posters, step scenarios:Posters): hang, cut, back in hand, hang again; rip; diagonal stance refused; occupied face refused"
-    status: pending
+    status: completed
   - id: mppm
     content: "rig: mppm:posters (Testing/multiplayer/mppm/posters-host.txt, posters-client.txt): host hangs and the client sees it; host cuts and the client sees it gone; client rips and the host sees it gone"
     status: pending
   - id: hover-check
     content: "rig: in round, hover and click reach a hung poster ahead of the wall's collider on classic, panelled and dual-grid faces; fix if not"
-    status: pending
+    status: completed
 ---
 
 # Poster hanging
@@ -151,10 +151,12 @@ Validate with `Testing/ui/validate.sh --steps compile,editmode`.
 
 ## Implementation notes
 
-The blind lane landed on 2026-12-19; it compiles with the SS3D analyzer gate, and the EditMode tests haven't run yet (no editor on the worktree).
+The blind lane landed on 2026-12-19. The same day, headless Unity on the worktree ran the recipe (63 wall posters, the item, the strings and sounds), the full EditMode suite (12,255 passed, 0 failed) and `PosterScenarios` (3 of 3). `mppm:posters` is still open.
 
 - **Refusals are action lines, not ring text.** `DelayedCancelReason` has no free text, so "Hang poster" is offered on any wall in reach and a refused start or completion warns the player (`action.poster_not_in_line`, `action.poster_not_a_wall`, `action.poster_no_room`), as /tg/'s balloon alerts do. Take down and rip are simply not offered away from the front cell.
 - **The rip line names no poster** ("X rips down a poster in a single, decisive motion!"): the poster despawns in the same step, before viewers would format its name.
 - **The recipe writes the examine strings** (Lusty Xenomorph, Rolled poster, the hint), so `examine-strings` is part of `run-recipe`.
-- **Until the recipe runs**, `PosterTests.EveryWallPoster_CanBeClickedAndTakenDown` and `ThePosterItem_IsARolledPoster` fail by design: they name the menu to run.
+- **Examine text lives in Examine.** The name and hint providers are `RolledPosterExamineName` and `WallPosterExamineHint` in `Systems/Examine`, beside `RolledPoster` and `WallPoster`: implementing them in Construction added a Construction ↔ Examine folder cycle (G4 ratchet, 51 of 50).
+- **Hover:** the selection pick reaches a hung poster ahead of its wall (`PosterScenarios.HungPoster_IsWhatTheCursorPicks_OverItsWall`, on a classic wall); panelled and dual-grid faces aren't covered by a scenario.
+- **Scenarios** run in the `Construction` category, not a separate `Posters` one, like the other construction scenarios. An occupied face is checked in EditMode (`PosterTests.ATakenFace_OrATakenFaceBeside_IsNoRoom`), not in a scenario.
 - **Sounds** were imported with fixed GUIDs (`PosterAudioTrackIds`); the recipe registers them in the Sounds database.

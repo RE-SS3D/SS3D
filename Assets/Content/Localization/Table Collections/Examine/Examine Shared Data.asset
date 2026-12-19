@@ -5333,6 +5333,10 @@ MonoBehaviour:
     m_Key: action.assembly_bolt_frame_first
     m_Metadata:
       m_Items: []
+  - m_Id: 311999701997944832
+    m_Key: structures.wall_mounts.posters.hint
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
