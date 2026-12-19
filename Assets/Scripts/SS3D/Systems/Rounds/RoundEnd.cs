@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -28,6 +29,8 @@ namespace SS3D.Systems.Rounds
         /// <summary>Beat length for the next round end; only automation changes it (<c>SetEndBeatSecondsForTesting</c>).</summary>
         private int _endBeatSeconds = RoundEndBeat.Seconds;
         private RoundOutcome _pendingOutcome;
+        /// <summary>The next summary beat is skipped (<see cref="RoundAdminAction.ForceEnd"/> on an ongoing round).</summary>
+        private bool _forceEnd;
         /// <summary>Set by the squad draw (<see cref="FallBackToExtended"/>) when Secret/Nuclear Emergency ran as Extended.</summary>
         private bool _roundFellBackToExtended;
 
@@ -166,11 +169,19 @@ namespace SS3D.Systems.Rounds
         private async UniTask RunEndBeat(CancellationToken cancellationToken)
         {
             _endBeat.Begin(_endBeatSeconds);
+            // An admin's Force End on the ongoing round: the summary still goes out, but the wait is skipped.
+            if (_forceEnd)
+            {
+                _forceEnd = false;
+                _endBeat.Skip();
+            }
+
             SyncEndBeat();
             try
             {
                 TimeSpan second = TimeSpan.FromSeconds(1);
-                while (true)
+                // Not running any more means an admin skipped it (Force End), which also ends a held beat.
+                while (_endBeat.Running)
                 {
                     await UniTask.Delay(second, ignoreTimeScale: true, cancellationToken: cancellationToken);
                     if (_endBeat.Tick())
@@ -191,6 +202,39 @@ namespace SS3D.Systems.Rounds
         {
             _endSecondsLeft.Value = _endBeat.SecondsLeft;
             _endHeld.Value = _endBeat.Held;
+        }
+
+        /// <summary>
+        /// Admin Force End while the beat runs: the rest of it is skipped, a hold included (the admin chose to end
+        /// the round now), and the round goes on to Stopped.
+        /// </summary>
+        [Server]
+        private bool SkipEndBeat(string ckey)
+        {
+            if (!_endBeat.Skip())
+                return false;
+
+            SyncEndBeat();
+            string notice = $"{ckey} ended the round-end summary early.";
+            Log.Information(this, notice, Logs.ServerOnly);
+            if (SubSystems.TryGet(out CommsSubSystem comms))
+                comms.PostOocSystem(OocChannel.Admin, notice);
+            return true;
+        }
+
+        /// <summary>
+        /// Admin Force End while the round is ongoing: the stop of an admin's Stop (map-editor save prompt included),
+        /// whose summary beat is then skipped. The flag is dropped again when the stop only opened that prompt, so a
+        /// later timer end keeps its full beat.
+        /// </summary>
+        [Server]
+        private void ForceEndOngoingRound(NetworkConnection sender)
+        {
+            _forceEnd = true;
+            RequestPlayerRoundStop(sender);
+            // A started end holds its outcome until Ending begins; an unanswered prompt leaves the round Ongoing with none.
+            if (_pendingOutcome == null && IsOngoing)
+                _forceEnd = false;
         }
 
         /// <summary>Admin hold/resume of the summary beat; the same wedge as holding the countdown.</summary>

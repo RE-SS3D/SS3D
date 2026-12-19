@@ -50,6 +50,22 @@ namespace SS3D.Systems.Rounds
             return true;
         }
 
+        /// <summary>
+        /// Ends the beat now, held or not (an admin's Force End). False when there is no beat to skip. The
+        /// beat is no longer <see cref="Running"/>; whoever ticks it checks that, as <see cref="Tick"/> only
+        /// reports the end it counts down to.
+        /// </summary>
+        public bool Skip()
+        {
+            if (!Running)
+                return false;
+
+            SecondsLeft = 0;
+            Held = false;
+            Running = false;
+            return true;
+        }
+
         public void Reset()
         {
             SecondsLeft = 0;

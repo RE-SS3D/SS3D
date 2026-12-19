@@ -184,6 +184,33 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Beat_Skip_EndsARunningBeat_HeldOrNot()
+        {
+            RoundEndBeat beat = new();
+            beat.Begin();
+            beat.Tick();
+            Assert.IsTrue(beat.SetHeld(true));
+
+            Assert.IsTrue(beat.Skip());
+
+            Assert.IsFalse(beat.Running);
+            Assert.IsFalse(beat.Held);
+            Assert.AreEqual(0, beat.SecondsLeft);
+            Assert.IsFalse(beat.Tick());
+        }
+
+        [Test]
+        public void Beat_Skip_DoesNothing_WhenNotRunning()
+        {
+            RoundEndBeat beat = new();
+            Assert.IsFalse(beat.Skip());
+
+            beat.Begin();
+            Assert.IsTrue(beat.Skip());
+            Assert.IsFalse(beat.Skip());
+        }
+
+        [Test]
         public void Countdown_Text_AndProgress()
         {
             Assert.AreEqual("Returning to lobby in 0:24", RoundSummaryModel.Countdown(24, held: false, shortForm: false));

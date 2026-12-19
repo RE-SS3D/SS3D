@@ -88,6 +88,8 @@ namespace SS3D.UI.Lobby
             AddRoundAction(controls, "Extend Timer", "server-extend", RoundAdminAction.ExtendTimer);
             AddRoundAction(controls, "Cancel Countdown", "server-cancel", RoundAdminAction.CancelCountdown, "warn");
             AddRoundAction(controls, "Stop Round", "server-stop", RoundAdminAction.Stop, "danger");
+            // Ends the round and skips the 30 s summary wait, or just the wait once the round is ending (held or not).
+            AddRoundAction(controls, "Force End", "server-force-end", RoundAdminAction.ForceEnd, "danger");
             // The 30 s round-end summary: hold it for a discussion, resume to return everyone to the lobby.
             AddRoundAction(controls, "Hold Summary", "server-hold-end", RoundAdminAction.HoldEnd, "warn");
             AddRoundAction(controls, "Resume Summary", "server-resume-end", RoundAdminAction.ResumeEnd);
@@ -327,6 +329,9 @@ namespace SS3D.UI.Lobby
             stop.style.display = round == RoundState.Ongoing ? DisplayStyle.Flex : DisplayStyle.None;
             stop.SetEnabled(round == RoundState.Ongoing);
             bool ending = round == RoundState.Ending;
+            Button forceEnd = _form.Q<Button>("server-force-end");
+            forceEnd.style.display = round is RoundState.Ongoing or RoundState.Ending ? DisplayStyle.Flex : DisplayStyle.None;
+            forceEnd.SetEnabled(round is RoundState.Ongoing or RoundState.Ending);
             Button holdEnd = _form.Q<Button>("server-hold-end");
             holdEnd.style.display = ending && !_session.EndHeld ? DisplayStyle.Flex : DisplayStyle.None;
             holdEnd.SetEnabled(ending && !_session.EndHeld);
