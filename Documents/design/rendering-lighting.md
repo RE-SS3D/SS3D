@@ -58,7 +58,7 @@ Each Area's lighting sits in one of three states, driven by its APC's power stat
 
 **Dark is genuinely dark, not dim.** This is where §1's "no ambient fallback sun" rule actually gets tested — if base ambient light quietly keeps a "dark" room visible anyway, this state doesn't mean anything.
 
-**Eyewear made for it lifts the dark for its wearer only.** Switched-on meson goggles lift a dark room a little, with a green tint, on the wearer's screen and nobody else's, as /tg/'s meson `LIGHTING_CUTOFF_REAL_LOW` does (`code/modules/mob/living/living.dm` `update_sight`; `fov.md` §6a). The room is still dark for everyone else, and still tells the wearer it is dark.
+**Eyewear made for it lifts the dark for its wearer only.** Meson goggles lift a dark room a little, with a green tint, on the wearer's screen and nobody else's, as /tg/'s meson `LIGHTING_CUTOFF_REAL_LOW` does (`code/modules/mob/living/living.dm` `update_sight`; `fov.md` §6a). The room is still dark for everyone else, and still tells the wearer it is dark.
 
 ## 5. Occlusion — a fourth consumer of the shared raycast
 

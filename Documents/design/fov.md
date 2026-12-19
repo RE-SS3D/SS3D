@@ -84,9 +84,9 @@ Meson goggles let an engineer read the station's layout through walls, as /tg/'s
 - **What shows: walls and floors only.** Out of sight, within seven tiles of your eyes, walls (including a plated girder) and floors show, and so does the plating where a floor tile is gone. The floor of a doorway or a window tile shows; the door, the pane and the frame don't. Nothing else does: furniture, machines, wall mounts, pipes and cable, people and items stay black. This is /tg/'s rule: `SEE_TURFS` shows turfs, not objects, and an airlock or a window is an object standing on a floor turf. So mesons never tell you whether a hidden door is open, or where a locker or a person is.
 - **It reads as a scanner, not as sight.** What mesons show out of sight is drawn as an unlit green picture: the shape of each surface, a faint tile grid on the floors and lines along the edges, with none of the room's own colour, light, gas or fire. Where your real sight ends, sight fades into the scanner picture instead of into black. Black still means you can't see it. Green means the goggles know the station is built there.
 - **Seven tiles, whatever the zoom.** /tg/'s view is fifteen tiles across (`code/__DEFINES/hud.dm` `SQUARE_VIEWPORT_SIZE`). The picture fades out over the last tile and is black beyond it, even when the camera shows further.
-- **The rest of the screen.** While mesons are on, the world takes a faint green tint (/tg/'s lens colour, `wearable_client_colour`). Rooms in sight are lifted a little out of the dark, as /tg/'s `LIGHTING_CUTOFF_REAL_LOW` does (`rendering-lighting.md` §4). The HUD is not tinted.
+- **The rest of the screen.** While you wear mesons, the world takes a faint green tint (/tg/'s lens colour, `wearable_client_colour`). Rooms in sight are lifted a little out of the dark, as /tg/'s `LIGHTING_CUTOFF_REAL_LOW` does (`rendering-lighting.md` §4). The HUD is not tinted.
 - **Still out of sight.** A wall you see only through mesons is out of sight by §6: you can't examine it or point at it, and nothing that happens there gives you its public line. A departure from /tg/, where a turf you see with `SEE_TURFS` can be examined: the scanner picture is information about the station, not sight of it.
-- **Only for the wearer.** Mesons work while they are worn over your eyes and switched on. Nobody else sees a difference. Their switch is on the ability bar (`main-hud.md` §8a).
+- **Always on while worn.** Mesons work whenever they are worn over your eyes, with no switch, as /tg/'s are (their `clothing_traits` apply while worn; owner, 2026-12-19: "Always on it is then"). Take them off to stop. Only the wearer sees a difference.
 - **Not here:** /tg/'s supermatter madness immunity (SS3D has no hallucinations), night-vision mesons (a research item in /tg/), and /tg/'s engineering scanner goggles, which put mesons and a T-ray in one pair. The T-ray scanner (§6b) does the T-ray's job.
 
 ## 6b. T-ray scanner
@@ -115,7 +115,7 @@ The T-ray scanner shows the pipes, cable and disposal runs under an intact floor
 | Crew build a line of bare girders across a corridor | You see through them until they're plated (`construction.md` §6) |
 | A room's door shuts behind you | It goes black; nothing is remembered |
 | You hold a switched-on T-ray scanner over an intact floor | The cable and pipes under the three tiles around you, faint over the floor; you still need a crowbar to reach them |
-| You wear switched-on mesons next to a shut airlock | The airlock in sight; behind it, the next room's walls and floor as a green scanner picture within seven tiles, with nobody in it and no machines |
+| You wear mesons next to a shut airlock | The airlock in sight; behind it, the next room's walls and floor as a green scanner picture within seven tiles, with nobody in it and no machines |
 
 ## 8. Integration notes
 
@@ -127,7 +127,7 @@ The T-ray scanner shows the pipes, cable and disposal runs under an intact floor
 - `rendering-lighting.md` §4–§5 — darkness and light are separate from sight (§3, §4). Light round a corner shows; its source doesn't.
 - `construction.md` §6–§7 — girder, plated girder and window sight rules are theirs; listed in §2.
 - `observer.md` §2, `creative-mode.md` — no field of view for ghosts or authoring.
-- `main-hud.md` §8a, `rendering-lighting.md` §4 — the switches of mesons and the T-ray scanner are on the ability bar, and mesons lift the dark a little for their wearer (§6a, §6b).
+- `main-hud.md` §8a, `rendering-lighting.md` §4 — the T-ray scanner's switch is on the ability bar (§6b), and mesons lift the dark a little for their wearer (§6a).
 
 ## 9. Out of scope for this pass
 
