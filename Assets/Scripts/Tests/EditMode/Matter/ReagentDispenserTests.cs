@@ -159,6 +159,9 @@ namespace SS3D.Tests.EditMode.Matter
         [Test]
         public void AnUnknownTapPoursNothing()
         {
+            // The dispenser logs the unknown tap as an error. Whether that reaches Unity depends on an earlier test having
+            // called LogManager.Initialize (Serilog is silent until then), so neither Expect nor its absence holds in every order.
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             ReagentDispenser dispenser = Dispenser("not_a_reagent");
             SubstanceContainer beaker = Vessel(50f, new[] { 10 });
             PrivateFields.Set(dispenser, "_vessel", beaker);
