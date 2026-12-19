@@ -24,8 +24,8 @@ namespace SS3D.Rendering.URP
         /// <summary>Centre of the meson picture (the eye, at deck height) and its reach in metres, for the edge fade.</summary>
         public static Vector4 MesonCenterAndReach { get; private set; }
 
-        /// <summary>The height T-ray draws its runs at: just over the floor's top.</summary>
-        public static float TRayFloorHeight { get; private set; }
+        /// <summary>Centre of the T-ray picture (the eye, at deck height) and its reach in metres, for the edge fade.</summary>
+        public static Vector4 TRayCenterAndReach { get; private set; }
 
         public static void PublishMeson(bool active, Vector3 center, float reach)
         {
@@ -33,10 +33,10 @@ namespace SS3D.Rendering.URP
             MesonCenterAndReach = new Vector4(center.x, center.y, center.z, reach);
         }
 
-        public static void PublishTRay(bool active, float floorHeight)
+        public static void PublishTRay(bool active, Vector3 center, float reach)
         {
             TRayActive = active;
-            TRayFloorHeight = floorHeight;
+            TRayCenterAndReach = new Vector4(center.x, center.y, center.z, reach);
         }
     }
 }

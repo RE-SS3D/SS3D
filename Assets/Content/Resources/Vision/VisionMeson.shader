@@ -1,8 +1,9 @@
 Shader "Vision/VisionMeson"
 {
     // fov.md §6a: the meson scanner picture. Walls and floors near the eye, drawn instanced by VisionMesonRenderPass into
-    // a target of their own as one intensity: unlit (it ignores the room's light), shaded by facing, with a faint
-    // one-metre grid on floors and a brighter rim where a surface turns away. It fades out over the last tile of reach.
+    // a target of their own as one intensity: unlit (it ignores the room's light), dim, shaded by facing, with a faint
+    // one-metre grid on floors and a brighter rim where a surface turns away. Both sides draw, so a mesh open at the top shows its inside, not a black hole. It
+    // fades out over the last tile of reach.
     SubShader
     {
         Tags
@@ -16,7 +17,7 @@ Shader "Vision/VisionMeson"
 
             ZWrite On
             ZTest LEqual
-            Cull Back
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -52,13 +53,13 @@ Shader "Vision/VisionMeson"
                 return output;
             }
 
-            half Frag(Varyings input) : SV_Target
+            half Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
-                float3 normal = normalize(input.normalWS);
+                float3 normal = normalize(input.normalWS) * (front ? 1.0 : -1.0);
                 float3 toCamera = normalize(GetCameraPositionWS() - input.positionWS);
 
                 // Facing: tops brightest, walls a step down, so a corridor reads as floor between walls.
-                half shade = 0.32 + (0.28 * saturate(normal.y)) + (0.12 * abs(normal.x));
+                half shade = 0.10 + (0.12 * saturate(normal.y)) + (0.05 * abs(normal.x));
 
                 // A faint tile grid on what faces up (tiles are one metre, centred on whole numbers).
                 float2 cell = abs(frac(input.positionWS.xz + 0.5) - 0.5);
@@ -72,7 +73,8 @@ Shader "Vision/VisionMeson"
                 float2 offset = abs(input.positionWS.xz - _MesonCenterReach.xz);
                 half fade = 1.0 - smoothstep(_MesonCenterReach.w - 1.0, _MesonCenterReach.w, max(offset.x, offset.y));
 
-                return saturate(shade + (0.35 * grid) + (0.4 * rim)) * fade;
+                // Kept dim, so the picture reads as a scan in the dark and not as lit floor; the grid and edges carry the shape.
+                return saturate(shade + (0.30 * grid) + (0.35 * rim)) * fade;
             }
             ENDHLSL
         }

@@ -31,13 +31,13 @@ todos:
     status: completed
   - id: tray-art
     content: "rig (Blender + Unity) — export SS3D-Art Assets/Models/Items/Functional/Tools/Engineering/TRayScanner.blend to Assets/Art/Models/Items/Functional/Tools/Engineering/TRayScanner.fbx; regenerate the art index (python3 Tools/generate_art_index.py)"
-    status: pending
+    status: completed
   - id: recipes
     content: "rig — tier-B recipes: MesonGoggles marker on GogglesMeson (clothing Run All); TRayScanner item prefab from the imported model (small, belt slot, Engineering), its examine string, audio collision material and Items.cs entry; AbilityDefinition TRay (lorc/radar-sweep.svg) under Assets/Content/Systems/Abilities/; the Engineer loadout gets a T-ray scanner in a pocket (/tg/ station_engineer.dm r_pocket); CarriedAbilities on Human.prefab via the Human Run All; MesonFloorPart via AirlockSkinSetup, ExternalAirlockSetup and the window/glass-panel recipe; AssetAudit MesonFloorPartAuditTests"
-    status: pending
+    status: completed
   - id: scenario
     content: "rig — scenarios:Meson (batchmode): Engineer spawn → meson view active, no meson slot, T-ray slot off; switch the scanner through the RPC and see the SyncVar; taking the goggles off ends the meson view; use in hand switches the scanner; the T-ray slot leaves when the scanner goes into a backpack; passes and targets exist only while on; a wall point behind a wall stays out of sight (IsVisible false, examine refused); a covered cable shown by T-ray can't be clicked or examined"
-    status: pending
+    status: completed
   - id: visual-and-perf
     content: "rig — VisionShots pictures (windowed): mesons on/off at a corner; a hidden airlock shut vs open gives the same picture (region diff); no black ring at the sight edge; T-ray over an intact floor (runs shown within 3 tiles, none behind a wall); Vision.Meson and Vision.TRay CPU and GPU on MetaStation at 1440p High against budget; remote-client hand check with a second MPPM client (the scanner's switch holds, follows a handover, nothing shows on the other client; the host sees covered runs through T-ray too)"
     status: pending
@@ -133,39 +133,8 @@ Answered by the owner on 2026-12-19:
 | 34 | T-ray draws its runs flattened just over the floor, depth tested (not ZTest Always), so a person or a crate still hides the pipe under it; stencil bit 7 keeps a run's overlapping triangles from stacking | adaptation | fov.md §6b "only under floors in sight" |
 | 35 | PipeManifold is left out of the T-ray set: `TileUnderfloorVisibility` doesn't hide it, so it is already in sight above the floor | SS3D | TileUnderfloorVisibility.IsUnderfloorLayer |
 | 36 | EditMode covers the pure rules (`MesonVisionTests`); the body-side checks the plan listed for `CarriedAbilitiesTests` (refused when not carried, locked, ownership loss) need a spawned body, so they move to `scenarios:Meson` | adaptation | testing philosophy: test where the behaviour lives |
-
-## Phases
-
-**Blind** (no running game):
-
-1. `carried-abilities`, `meson-goggles`, `tray-scanner`.
-2. `structure-set`, `tray-set`, then `vision-passes` (code and shaders; its spike needs the rig and runs first in phase 4), `tint-and-lift`.
-3. `editmode-tests`, `docs-blind`. Validate with `Testing/ui/validate.sh --steps compile,editmode`.
-
-**Rig** (one visit to the owner's machine):
-
-4. The `vision-passes` spike, `tray-art`, then `recipes`.
-5. `scenario`, `visual-and-perf`, `update-docs`. Validate with `--steps compile,editmode,scenarios:Meson,visual` plus `scenarios:VisionShots` in a windowed Editor.
-
-## Done when
-
-| Check | Lane | Tier |
-|---|---|---|
-| An Engineer spawns wearing mesons (view on, no slot) and a T-ray scanner off in a pocket, whose slot and key switch it | rig | scenario `scenarios:Meson` |
-| Slot rules: where each item must be, drops on removal and death, lock without arms (effect kept), grant order, defaults | blind | EditMode `CarriedAbilitiesTests` |
-| The server refuses a switch for an item the caller doesn't carry, and out-of-range containers, slots or indices | blind | EditMode `CarriedAbilitiesTests` |
-| Walls and floors behind a wall show as the scanner picture within 7 tiles; doors, furniture, people and items don't; the picture is the same with a hidden airlock shut or open | blind + rig | EditMode `MesonStructureSetTests`; `VisionShots` region diff |
-| Every airlock and window floor half carries `MesonFloorPart` | rig | AssetAudit `MesonFloorPartAuditTests` |
-| T-ray shows covered cable and pipes within 3 tiles under floors in sight, on a remote client and on the host, and nothing behind a wall | blind + rig | EditMode `TRayRevealSetTests`; `VisionShots`; hand check |
-| A meson-drawn wall and a T-ray-drawn cable are not clickable or examinable | rig | scenario `scenarios:Meson` |
-| Sight fades into the meson picture with no black ring; tint and lift only while on | rig | `VisionShots` (visual) |
-| Off costs nothing; on stays within budget on MetaStation | rig | `VisionShots` `Vision.Meson`, `Vision.TRay` + GPU timing |
-| A remote client's scanner switch holds, follows a handover, and shows nothing on other clients | rig | hand check, second MPPM client |
-
-## Risks
-
-1. **`DrawMeshInstanced` in a RenderGraph pass misses the GPU budget, or misbehaves on some backend.** The spike on MetaStation shows it first, and single draws from the cached sets are the fallback.
-2. **Underfloor materials may not all follow the palette convention** (`_MainTex` × `_Color`), so some runs draw in the wrong colour through T-ray. The first T-ray picture shows it. Fall back to a flat per-layer colour.
-3. **Character materials may not read `_SS3DStationAmbient`.** If so, the meson lift brightens walls but not people. Check in the first rig visit with one look in a dark room.
-4. **The tile step is already over M13's 0.5 ms** (systems/fov.md Pitfalls), and two set rebuilds add to it. The markers measure them separately. Move the rebuilds into Burst beside `VisionRooms.Fill` if needed.
-5. **Adding `CarriedAbilities` to Human.prefab** may break the offline preview body. `OfflineHumanoidTests` goes red at once.
+| 37 | Doors and windows show the plating under them plus an airlock's floor halves, found under its `AirlockFloorVisual` (built at run time, so no recipe can mark them); `MesonFloorPart` stays as the marker for any other floor part, and no prefab carries it yet | adaptation | AirlockFloorVisual; both are on the Turf layer, so the plating is their floor |
+| 38 | The meson and T-ray passes draw with URP's own camera matrices, never their own: `GL.GetGPUProjectionMatrix(…, true)` mirrored both pictures vertically on D3D11 (seen in the first MesonShots) | SS3D | MesonShots 2026-12-19 |
+| 39 | What each tile shows and each object's draws are cached until the map changes, and the stale-mesh check runs only on the once-a-second refresh: a tile step went 1.09 → 0.40 ms (meson) and 0.21 → 0.05 ms (T-ray), Editor in Debug code mode on Classic MiniStation. Meson is still over the 0.1 ms plan budget in the Editor; a player build is unmeasured | low-confidence | MesonShots report; settle with a Release-mode or player measurement |
+| 40 | The meson picture is dim: the fill about a third of the first cut and the green under half, with the grid and edges carrying the shape; both sides of a surface draw, so an open-topped mesh shows no black hole. What is in sight is drawn as before, never lifted or tinted toward the picture | taste | owner, 2026-12-19: "the out of view green shadowed part is too bright", "even darker"; the grid was tried out and brought back |
+| 41 | T-ray draws each run's real 3D shape as an x-ray instead of flattening it on the floor: a see-through body with glowing edges, a round soft fade over the last tile and a half, and hidden by the camera depth only where something stands more than about 0.35 to 0.9 m in front of it (`ShowThrough`/`HideBehind` in `VisionTRay.shader`) | taste | owner, 2026-12-19: "more of a 3D x-ray like vision", "smooth out at the edges" |

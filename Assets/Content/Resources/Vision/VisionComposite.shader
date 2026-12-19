@@ -139,7 +139,7 @@ Shader "Vision/VisionComposite"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            static const half3 MesonGreen = half3(0.22, 0.95, 0.38);
+            static const half3 MesonGreen = half3(0.08, 0.36, 0.14);
             static const half3 LensTint = half3(0.93, 1.0, 0.93);
 
             half4 Frag(Varyings input) : SV_Target

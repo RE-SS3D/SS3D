@@ -26,12 +26,17 @@ namespace SS3D.Systems.Vision
             TileLayer.PipeRight,
         };
 
-        private readonly Dictionary<PlacedTileObject, MeshFilter[]> _filters = new();
+        private readonly VisionMeshCache _cache = new();
+        private readonly Dictionary<Vector2Int, PlacedTileObject[]> _tiles = new();
+        private readonly List<PlacedTileObject> _found = new();
         private readonly HashSet<PlacedTileObject> _seen = new();
-        private readonly List<Material> _materials = new();
+        private readonly List<MeshFilter> _scratch = new();
+        private readonly System.Func<PlacedTileObject, IReadOnlyList<MeshFilter>> _filters;
+
+        public TRayRevealSet() => _filters = Filters;
 
         /// <summary>Fills <paramref name="list"/> with the runs under the tiles within <see cref="Reach"/> of <paramref name="center"/>.</summary>
-        public void Build(TileMap map, Vector2Int center, VisionDrawList list)
+        public void Build(TileMap map, Vector2Int center, VisionDrawList list, bool validate = false)
         {
             list.Clear();
             _seen.Clear();
@@ -42,29 +47,49 @@ namespace SS3D.Systems.Vision
             {
                 for (int y = center.y - Reach; y <= center.y + Reach; y++)
                 {
-                    Vector3 world = new(x, 0f, y);
-                    for (int i = 0; i < Layers.Length; i++)
+                    Vector2Int cell = new(x, y);
+                    if (!_tiles.TryGetValue(cell, out PlacedTileObject[] runs))
                     {
-                        if (!map.TryGetTileLocation(Layers[i], world, out ITileLocation location)
-                            || !location.TryGetPlacedObject(out PlacedTileObject placed)
-                            || placed == null
-                            || !_seen.Add(placed))
-                            continue;
+                        runs = Read(map, cell);
+                        _tiles.Add(cell, runs);
+                    }
 
-                        if (!_filters.TryGetValue(placed, out MeshFilter[] filters))
-                        {
-                            filters = placed.GetComponentsInChildren<MeshFilter>(true);
-                            _filters[placed] = filters;
-                        }
-
-                        for (int f = 0; f < filters.Length; f++)
-                            MesonStructureSet.AddFilter(filters[f], _materials, list);
+                    for (int i = 0; i < runs.Length; i++)
+                    {
+                        if (_seen.Add(runs[i]))
+                            _cache.Add(runs[i], _filters, true, validate, list);
                     }
                 }
             }
         }
 
+        /// <summary>The runs under one tile, read from the map once until it changes.</summary>
+        private PlacedTileObject[] Read(TileMap map, Vector2Int cell)
+        {
+            Vector3 world = new(cell.x, 0f, cell.y);
+            _found.Clear();
+            for (int i = 0; i < Layers.Length; i++)
+            {
+                if (map.TryGetTileLocation(Layers[i], world, out ITileLocation location)
+                    && location.TryGetPlacedObject(out PlacedTileObject placed)
+                    && placed != null)
+                    _found.Add(placed);
+            }
+
+            return _found.Count == 0 ? System.Array.Empty<PlacedTileObject>() : _found.ToArray();
+        }
+
         /// <summary>Forgets cached renderers, for when the map's objects changed.</summary>
-        public void Forget() => _filters.Clear();
+        public void Forget()
+        {
+            _cache.Forget();
+            _tiles.Clear();
+        }
+
+        private IReadOnlyList<MeshFilter> Filters(PlacedTileObject placed)
+        {
+            placed.GetComponentsInChildren(true, _scratch);
+            return _scratch;
+        }
     }
 }

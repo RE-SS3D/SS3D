@@ -58,6 +58,11 @@ namespace SS3D.Systems.Roles.Editor
             AddToStorage(doctor, ContainerType.Bag, "PortableDefibrillator");
             Save(doctor);
 
+            // The engineer's right pocket holds a T-ray scanner (/tg/ station_engineer.dm r_pocket; fov.md §6b).
+            RoleLoadout engineer = Load("EngineerLoadout");
+            AddMissing(engineer.PocketAssets, "TRayScanner", 1);
+            Save(engineer);
+
             // Crew carry their mask, emergency tank and medipen packed in a box in the backpack, as in /tg/.
             foreach (string crew in CrewLoadouts)
             {

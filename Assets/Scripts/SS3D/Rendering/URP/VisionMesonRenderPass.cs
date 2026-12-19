@@ -36,7 +36,6 @@ namespace SS3D.Rendering.URP
                 return;
 
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
-            UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
             if (!resourceData.activeColorTexture.IsValid() || resourceData.isActiveTargetBackBuffer)
                 return;
 
@@ -64,12 +63,9 @@ namespace SS3D.Rendering.URP
             {
                 passData.Material = _material;
                 passData.List = VisionAidsRenderContext.Meson;
-                passData.View = cameraData.GetViewMatrix();
-                passData.Projection = GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), true);
 
                 builder.SetRenderAttachment(color, 0, AccessFlags.Write);
                 builder.SetRenderAttachmentDepth(depth, AccessFlags.Write);
-                builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc((PassData data, RasterGraphContext context) => Draw(data, context.cmd));
             }
 
@@ -79,7 +75,6 @@ namespace SS3D.Rendering.URP
         private static void Draw(PassData data, RasterCommandBuffer cmd)
         {
             cmd.ClearRenderTarget(true, true, Color.clear);
-            cmd.SetViewProjectionMatrices(data.View, data.Projection);
             DrawList(cmd, data.List, data.Material, null);
         }
 
@@ -111,8 +106,6 @@ namespace SS3D.Rendering.URP
         {
             public Material Material;
             public VisionDrawList List;
-            public Matrix4x4 View;
-            public Matrix4x4 Projection;
         }
     }
 

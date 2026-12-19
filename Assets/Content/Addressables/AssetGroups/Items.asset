@@ -125,6 +125,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c0ad4d6c46f53b4ca6672595da64fa5
+    m_Address: TRayScanner
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c0cae8961a5eeb349497cbd45a5c0e2
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockGlass.prefab
     m_ReadOnly: 0

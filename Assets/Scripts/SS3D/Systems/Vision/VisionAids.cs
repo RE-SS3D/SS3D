@@ -25,9 +25,6 @@ namespace SS3D.Systems.Vision
         /// <summary>Rebuilds at least this often while in use, for changes the map's version doesn't count.</summary>
         private const float RefreshSeconds = 1f;
 
-        /// <summary>Just over the floor's top, where T-ray lays the runs.</summary>
-        private const float TRayLift = 0.02f;
-
         private static readonly int EyewearAmbientId = Shader.PropertyToID("_SS3DEyewearAmbient");
         private static readonly ProfilerMarker MesonMarker = new("Vision.Meson");
         private static readonly ProfilerMarker TRayMarker = new("Vision.TRay");
@@ -86,7 +83,7 @@ namespace SS3D.Systems.Vision
             if (_wearsMesons && (tile != _mesonTile || now - _mesonBuiltAt > RefreshSeconds))
             {
                 using (MesonMarker.Auto())
-                    _structure.Build(map, tile, VisionAidsRenderContext.Meson);
+                    _structure.Build(map, tile, VisionAidsRenderContext.Meson, validate: tile == _mesonTile);
                 _mesonTile = tile;
                 _mesonBuiltAt = now;
             }
@@ -94,14 +91,14 @@ namespace SS3D.Systems.Vision
             if (tRayOn && (tile != _tRayTile || now - _tRayBuiltAt > RefreshSeconds))
             {
                 using (TRayMarker.Auto())
-                    _tRay.Build(map, tile, VisionAidsRenderContext.TRay);
+                    _tRay.Build(map, tile, VisionAidsRenderContext.TRay, validate: tile == _tRayTile);
                 _tRayTile = tile;
                 _tRayBuiltAt = now;
             }
 
             Vector3 center = new(tile.x, StationBounds.DeckHeight, tile.y);
             VisionAidsRenderContext.PublishMeson(_wearsMesons, center, MesonStructureSet.Reach + 0.5f);
-            VisionAidsRenderContext.PublishTRay(tRayOn, StationBounds.DeckHeight + TRayLift);
+            VisionAidsRenderContext.PublishTRay(tRayOn, center, TRayRevealSet.Reach + 0.5f);
             Shader.SetGlobalVector(EyewearAmbientId, _wearsMesons ? MesonAmbient : Vector4.zero);
             _published = true;
 
@@ -120,7 +117,7 @@ namespace SS3D.Systems.Vision
 
             _published = false;
             VisionAidsRenderContext.PublishMeson(false, Vector3.zero, 0f);
-            VisionAidsRenderContext.PublishTRay(false, 0f);
+            VisionAidsRenderContext.PublishTRay(false, Vector3.zero, 0f);
             VisionAidsRenderContext.Meson.Clear();
             VisionAidsRenderContext.TRay.Clear();
             Shader.SetGlobalVector(EyewearAmbientId, Vector4.zero);

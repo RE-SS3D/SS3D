@@ -4169,6 +4169,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: TRayScanner
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: TableBoozeDispenser
     Mode: 0
     Subcategory: 105
