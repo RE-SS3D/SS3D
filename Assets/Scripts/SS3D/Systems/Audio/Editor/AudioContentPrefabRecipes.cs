@@ -163,6 +163,19 @@ namespace SS3D.Systems.Audio.Editor
             { "DisposalConstruct", ItemCollisionMaterial.Plastic },
             { "CardboardTube", ItemCollisionMaterial.Plastic },
             { "RapidPipeDispenser", ItemCollisionMaterial.Plastic },
+            // Loose pipe lengths (PipeItemRecipe).
+            { "PipeItemSupply", ItemCollisionMaterial.Metal },
+            { "PipeItemWaste", ItemCollisionMaterial.Metal },
+            { "PipeItemMixed", ItemCollisionMaterial.Metal },
+            { "PipeItemHeatExchange", ItemCollisionMaterial.Metal },
+            { "PipeItemSurface", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceBlue", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceCyan", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceGreen", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceOrange", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfacePurple", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceRed", ItemCollisionMaterial.Metal },
+            { "PipeItemSurfaceYellow", ItemCollisionMaterial.Metal },
         };
 
         private static readonly HashSet<string> SilentItems = new()
