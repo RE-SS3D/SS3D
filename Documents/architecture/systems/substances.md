@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Substances/
 > Entry points: SubstancesSubSystem, MatterLedger, SubstanceContainer, ReactionResolver, PourIntoInteraction, FillFromInteraction, DrinkInteraction
 > Status: partial
-> Verified: bd533904d — 2026-12-18
+> Verified: 68c1f9a6f — 2026-12-19
 
 # Substances
 
