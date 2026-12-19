@@ -188,7 +188,7 @@ namespace SS3D.Systems.Audio.Editor
         {
             "Backpack", "BrutePatch", "BurnPatch", "DonkPocket", "Doodad", "GloveInsulated", "JumpsuitGrey",
             "MedicalPatch", "Gauze", "Poster", "ShoeHiTops", "ShoeJackboots", "SyndicateHardsuit", "SyndicateHardsuitHelmet",
-            "Toolbelt", "TruckerCap",
+            "Toolbelt", "MedicalBelt", "TruckerCap",
             // Job clothing (ClothingImportSetup); its hard hats, helmets and glasses are Plastic above.
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",
             "CapSecurity", "GloveSyndicate", "JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat",

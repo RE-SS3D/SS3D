@@ -20,24 +20,34 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             public readonly SizeClass MaxSizeClass;
             public readonly float MaxWeight;
 
-            public Target(string prefabPath, int width, int height, SizeClass maxSizeClass, float maxWeight)
+            /// <summary>Name of the <see cref="Filter"/> asset under <see cref="FilterFolder"/> that limits what the storage takes, or null for any item.</summary>
+            public readonly string FilterAsset;
+
+            public Target(string prefabPath, int width, int height, SizeClass maxSizeClass, float maxWeight, string filterAsset = null)
             {
                 PrefabPath = prefabPath;
                 Size = new Vector2Int(width, height);
                 MaxSizeClass = maxSizeClass;
                 MaxWeight = maxWeight;
+                FilterAsset = filterAsset;
             }
         }
+
+        private const string FilterFolder = "Assets/Content/Data/Filters/";
 
         private static readonly Target[] Targets =
         {
             // plans/item-size-weight-balance.plan.md: backpack 4x3 takes Normal (it is a Bulky item itself, so
-            // bags never nest in bags), toolbelt 5x1 Small, lockers take anything including full gas tanks.
+            // bags never nest in bags), toolbelt 6x1 Normal but only for tools (the Toolbelt filter, as /tg/'s belt
+            // holds only tools: a Normal crowbar fits, a medkit does not; six slots so the engineer's five tools and a
+            // crowbar each have one), the doctor's medical belt 5x1 Small and only for Medical items (as /tg/'s medical
+            // belt is apart from its utility belt), lockers take anything including full gas tanks.
             new("Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab", 4, 3, SizeClass.Normal, 25f),
             new("Assets/Content/WorldObjects/Items/Clothing/BackpackCommand.prefab", 4, 3, SizeClass.Normal, 25f),
             new("Assets/Content/WorldObjects/Items/Clothing/BackpackMedical.prefab", 4, 3, SizeClass.Normal, 25f),
             new("Assets/Content/WorldObjects/Items/Clothing/BackpackSecurity.prefab", 4, 3, SizeClass.Normal, 25f),
-            new("Assets/Content/WorldObjects/Items/Clothing/Toolbelt.prefab", 5, 1, SizeClass.Small, 6f),
+            new("Assets/Content/WorldObjects/Items/Clothing/Toolbelt.prefab", 6, 1, SizeClass.Normal, 6f, "Toolbelt"),
+            new("Assets/Content/WorldObjects/Items/Clothing/MedicalBelt.prefab", 5, 1, SizeClass.Small, 6f, "MedicalBelt"),
             new("Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab", 4, 4, SizeClass.Huge, 80f),
             new("Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerSecure.prefab", 4, 4, SizeClass.Huge, 80f),
             new("Assets/Content/WorldObjects/Furniture/Storage/Lockers/SecurityLocker.prefab", 4, 4, SizeClass.Huge, 80f),
@@ -152,7 +162,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             so.FindProperty("_maxDistance").floatValue = 5f;
             so.FindProperty("_size").vector2IntValue = target.Size;
             so.FindProperty("_type").intValue = (int)ContainerType.None;
-            so.FindProperty("_startFilter").objectReferenceValue = null;
+            so.FindProperty("_startFilter").objectReferenceValue = target.FilterAsset == null
+                ? null
+                : AssetDatabase.LoadAssetAtPath<Filter>(FilterFolder + target.FilterAsset + ".asset");
             so.FindProperty("_maxSizeClass").enumValueIndex = (int)target.MaxSizeClass;
             so.FindProperty("_maxWeight").floatValue = target.MaxWeight;
             so.ApplyModifiedPropertiesWithoutUndo();

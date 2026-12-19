@@ -1705,6 +1705,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
+    m_Address: MedicalBelt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97dce40f8d2611022992adb6518078e8
     m_Address: StunBaton
     m_ReadOnly: 0

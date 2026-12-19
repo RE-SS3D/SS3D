@@ -5519,6 +5519,14 @@ MonoBehaviour:
     m_Key: items.parts.machine_parts.bluespace_matter_bin.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 312066474847862784
+    m_Key: items.clothing.medical_belt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Key: items.clothing.medical_belt.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
