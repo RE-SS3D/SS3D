@@ -5390,6 +5390,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Localized: A steel shaker for mixing drinks.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311671699023953920
     m_Localized: Emitter circuit board
     m_Metadata:
@@ -5482,6 +5484,148 @@ MonoBehaviour:
     m_Localized: Bolt the frame down with a wrench before that board goes in.
     m_Metadata:
       m_Items: []
+  - m_Id: 312038469792931840
+    m_Localized: Supply pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038469813903360
+    m_Localized: A length of supply pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473991430144
+    m_Localized: Mixed pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473995624448
+    m_Localized: A length of mixed pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422720
+    m_Localized: Waste pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422721
+    m_Localized: A length of waste pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643136
+    m_Localized: Surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643137
+    m_Localized: A length of surface pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778112
+    m_Localized: Red surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778113
+    m_Localized: A length of red surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050432
+    m_Localized: Orange surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050433
+    m_Localized: A length of orange surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517056
+    m_Localized: Yellow surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517057
+    m_Localized: A length of yellow surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846336
+    m_Localized: Green surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846337
+    m_Localized: A length of green surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232576
+    m_Localized: Cyan surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232577
+    m_Localized: A length of cyan surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007424
+    m_Localized: Blue surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007425
+    m_Localized: A length of blue surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199360
+    m_Localized: Purple surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199361
+    m_Localized: A length of purple surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191936
+    m_Localized: Heat-exchange pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191937
+    m_Localized: A length of heat-exchange pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130565349376
+    m_Localized: You feel air rushing past the fitting, and the pipe hisses loudly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257538625536
+    m_Localized: '{0} starts wrenching the {1} down.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126593
+    m_Localized: The escaping gas throws you off your feet!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126594
+    m_Localized: The pipe bursts open in your hands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257521848320
+    m_Localized: '{0} starts unwrenching the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126596
+    m_Localized: There's no plating here to fasten the pipe to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126597
+    m_Localized: A pipe can't go in a wall or under a door.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126598
+    m_Localized: Pry the floor tile up first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126599
+    m_Localized: There's already something on that line here.
   - m_Id: 311999701997944832
     m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:

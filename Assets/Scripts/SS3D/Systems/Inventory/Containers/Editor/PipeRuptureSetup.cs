@@ -9,8 +9,9 @@ using DB = UnityEditor.AssetDatabase;
 namespace SS3D.Systems.Atmospherics.Editor
 {
     /// <summary>
-    /// Gives every plain and heat-exchange pipe what it needs to burst and be welded shut (atmospherics.md §8): its torn stubs
-    /// from <c>AtmosphericPipes.fbx</c>, <see cref="RupturablePipe"/> and <see cref="PipeRepair"/>. Tier B recipe — no MenuItem.
+    /// Gives every plain and heat-exchange pipe what it needs to burst, be welded shut and be wrenched out (atmospherics.md §8): its torn stubs
+    /// from <c>AtmosphericPipes.fbx</c>, <see cref="RupturablePipe"/>, <see cref="PipeRepair"/> and the
+    /// <see cref="PipeWrench"/> that takes it out. Tier B recipe — no MenuItem.
     /// </summary>
     public static class PipeRuptureSetup
     {
@@ -61,6 +62,8 @@ namespace SS3D.Systems.Atmospherics.Editor
                 pipe = root.AddComponent<RupturablePipe>();
             if (!root.TryGetComponent(out PipeRepair _))
                 root.AddComponent<PipeRepair>();
+            if (!root.TryGetComponent(out PipeWrench _))
+                root.AddComponent<PipeWrench>();
 
             var serialized = new SerializedObject(pipe);
             serialized.FindProperty("_stub").objectReferenceValue = stub;
