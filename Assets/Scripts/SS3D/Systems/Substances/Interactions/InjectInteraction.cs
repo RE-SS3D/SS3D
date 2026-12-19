@@ -32,6 +32,8 @@ namespace SS3D.Systems.Substances
         private float _moved;
         private NetworkObject _syringe;
         private NetworkObject _victim;
+        private Transform _otherBody;
+        private Vector3 _otherBodyStart;
 
         public InjectInteraction(float delaySeconds)
         {
@@ -68,12 +70,27 @@ namespace SS3D.Systems.Substances
             return HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer syringe) && syringe.TryGetComponent(out Syringe _)
                    && HeldVessel.IsUsable(syringe) && syringe.CanGiveOut && syringe.HasLoose
                    && TryGetBody(interactionEvent, out _, out _)
-                   && InteractionExtensions.RangeCheck(interactionEvent);
+                   && InteractionExtensions.RangeCheck(interactionEvent)
+                   && !OtherBodyMoved();
         }
+
+        /// <summary>A step by the one being injected stops it, as the injector's own step does (/tg/'s <c>do_after</c> on the target).</summary>
+        protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent) =>
+            OtherBodyMoved() ? DelayedCancelReason.Moved : DelayedCancelReason.Interrupted;
+
+        private bool OtherBodyMoved() =>
+            HasStarted && _otherBody != null && !InteractionExtensions.CharacterMoveCheck(_otherBodyStart, _otherBody.position);
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
             _line = null;
+            _otherBody = null;
+            if (TryGetBody(interactionEvent, out IInjectable body, out bool self) && !self && body is Component component)
+            {
+                _otherBody = component.transform;
+                _otherBodyStart = _otherBody.position;
+            }
+
             if (Delay > 0f)
             {
                 Say(interactionEvent, Trying, TargetOnly, float.NaN);
