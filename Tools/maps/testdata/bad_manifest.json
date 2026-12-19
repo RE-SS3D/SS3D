@@ -1,0 +1,26 @@
+{
+  "about": "One broken entry per manifest rule. MapManifestTests (C#) and test_manifest.py both check that it yields exactly `expected`, so a rule added on one side only fails the other.",
+  "default": "test",
+  "maps": [
+    { "id": "Upper", "file": "u.json", "name": "U", "class": "station" },
+    { "id": "test", "file": "test.json", "name": "Test", "class": "dev" },
+    { "id": "test", "file": "t2.json", "name": "T", "class": "dev" },
+    { "id": "odd", "file": "o.json", "name": "O", "class": "official" },
+    { "id": "gone", "file": "g.json", "class": "retired" },
+    { "id": "dup", "file": "test.json", "name": "D", "class": "dev" },
+    { "id": "text", "file": "n.txt", "name": "N", "class": "dev" },
+    { "id": "self", "file": "maps.json", "name": "S", "class": "dev" },
+    { "id": "nameless", "file": "x.json", "class": "dev" }
+  ],
+  "expected": [
+    "id \"Upper\" must be lowercase with no spaces",
+    "id \"test\" is listed twice",
+    "odd: class \"official\" is not station, dev or retired",
+    "gone: a retired map has no file",
+    "dup: file test.json is listed twice",
+    "text: needs a .json map file",
+    "self: maps.json is the manifest's own name",
+    "nameless: needs a display name",
+    "default \"test\" is not a station in the list"
+  ]
+}

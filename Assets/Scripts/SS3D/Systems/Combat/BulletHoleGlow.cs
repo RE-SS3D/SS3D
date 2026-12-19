@@ -82,7 +82,7 @@ namespace SS3D.Systems.Combat
             BulletHoleGlow glow = renderer.gameObject.AddComponent<BulletHoleGlow>();
             glow._renderer = renderer;
             glow._block = block;
-            glow._coolSeconds = coolSeconds;
+            glow._coolSeconds = Mathf.Max(coolSeconds, 0.01f);
             glow._hotAt = Time.time;
             glow._whenCold = whenCold;
             glow.Apply(1f);

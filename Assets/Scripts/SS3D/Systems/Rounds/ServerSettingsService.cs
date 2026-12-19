@@ -39,7 +39,7 @@ namespace SS3D.Systems.Rounds
         private string _bootMap;
         private bool _pushPending;
         private float _nextMapScan;
-        private string[] _pushedMaps = Array.Empty<string>();
+        private MapListing[] _pushedMaps = Array.Empty<MapListing>();
 
         // Public lobby metadata. Name/MOTD persist under ServerMeta; the rest describe this server process.
         // Only the public join policy is replicated; admin configuration stays behind a TargetRpc.
@@ -83,7 +83,7 @@ namespace SS3D.Systems.Rounds
         public DateTimeOffset ServerStarted => DateTimeOffset.FromUnixTimeSeconds(_serverStartedUnix.Value);
 
         public ServerSettings AdminSettings { get; private set; } = ServerSettings.Default;
-        public string[] AdminMaps { get; private set; } = Array.Empty<string>();
+        public MapListing[] AdminMaps { get; private set; } = Array.Empty<MapListing>();
         public string AdminSettingsStatus { get; private set; } = "Loading server settings…";
         /// <summary>Client: replies to this admin's settings actions so far (not periodic refreshes).</summary>
         public int AdminActionReplies { get; private set; }
@@ -99,9 +99,9 @@ namespace SS3D.Systems.Rounds
 
         /// <summary>
         /// The map a server plays until an admin picks another: <paramref name="preferred"/> (<see cref="MapFlag"/>) when
-        /// it is saved, else Classic MiniStation, else the first one saved.
+        /// it is saved, else <paramref name="fallback"/> (the official map list's default), else the first one saved.
         /// </summary>
-        public static string DefaultStation(string[] maps, string preferred = null)
+        public static string DefaultStation(string[] maps, string preferred = null, string fallback = null)
         {
             if (!string.IsNullOrEmpty(preferred))
             {
@@ -109,7 +109,8 @@ namespace SS3D.Systems.Rounds
                 if (match != null) return match;
             }
 
-            return maps.Contains("classic-ministation") ? "classic-ministation" : maps.FirstOrDefault() ?? "";
+            string official = maps.FirstOrDefault(map => string.Equals(map, fallback, StringComparison.OrdinalIgnoreCase));
+            return official ?? maps.FirstOrDefault() ?? "";
         }
 
         /// <summary>The station named by <see cref="MapFlag"/>, else null.</summary>
@@ -167,7 +168,7 @@ namespace SS3D.Systems.Rounds
             if (string.IsNullOrEmpty(_settings.Map))
             {
                 string[] maps = availableMaps ?? SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
-                _settings.Map = DefaultStation(maps, _bootMap);
+                _settings.Map = DefaultStation(maps, _bootMap, MapManifest.Load().DefaultTemplate);
                 if (!string.IsNullOrEmpty(_bootMap) && !string.Equals(_settings.Map, _bootMap, StringComparison.OrdinalIgnoreCase))
                     Log.Warning(this, "{flag}{map} is not a saved station; playing {fallback}", Logs.ServerOnly, MapFlag, _bootMap, _settings.Map);
                 _bootMap = null;
@@ -207,7 +208,7 @@ namespace SS3D.Systems.Rounds
             }
 
             // Listing also imports archives dropped into the maps folder, so a new map shows up here.
-            string[] maps = SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
+            MapListing[] maps = SubSystems.Get<PersistenceSubSystem>().ListStationMaps().ToArray();
             if (!_pushPending && maps.SequenceEqual(_pushedMaps)) return;
             _pushPending = false;
             // Only a broadcast moves the baseline: a one-admin reply must not hide a new map from the others.
@@ -293,7 +294,8 @@ namespace SS3D.Systems.Rounds
         {
             if (!IsAdministrator(sender)) return;
             string[] availableMaps = SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
-            if (string.IsNullOrEmpty(settings.Map)) settings.Map = DefaultStation(availableMaps, _bootMap);
+            if (string.IsNullOrEmpty(settings.Map))
+                settings.Map = DefaultStation(availableMaps, _bootMap, MapManifest.Load().DefaultTemplate);
             bool mapValid = availableMaps.Contains(settings.Map);
             if (!RoundIsIdle || !settings.IsValid || !mapValid
                 || (settings.Mode != "Secret" && settings.Mode != "Extended" && settings.Mode != "Nuclear Emergency"))
@@ -355,18 +357,19 @@ namespace SS3D.Systems.Rounds
 
         [Server]
         /// <param name="refresh">A read or push that carries no action result of its own.</param>
-        private void SendServerSettings(NetworkConnection sender, string status, bool refresh = false, string[] maps = null)
+        /// <param name="maps">Every saved map with its class; the admin's client hides dev maps until asked.</param>
+        private void SendServerSettings(NetworkConnection sender, string status, bool refresh = false, MapListing[] maps = null)
         {
-            maps ??= SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
-            EnsureMap(maps);
+            maps ??= SubSystems.Get<PersistenceSubSystem>().ListStationMaps().ToArray();
+            EnsureMap(maps.Select(map => map.Name).ToArray());
             TargetServerSettings(sender, _settings, maps, string.IsNullOrEmpty(status) ? _statusNotice : status, refresh);
         }
 
         [TargetRpc]
-        private void TargetServerSettings(NetworkConnection target, ServerSettings settings, string[] maps, string status, bool refresh)
+        private void TargetServerSettings(NetworkConnection target, ServerSettings settings, MapListing[] maps, string status, bool refresh)
         {
             AdminSettings = settings;
-            AdminMaps = maps;
+            AdminMaps = maps ?? Array.Empty<MapListing>();
             // A refresh with no server error keeps the last action's result ("Settings rejected…"), which the
             // once-a-second re-read used to wipe before the admin could read it.
             if (!refresh || !string.IsNullOrEmpty(status))

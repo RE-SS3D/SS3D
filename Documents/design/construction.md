@@ -153,7 +153,7 @@ Sheets on a clear floor now offer two things: the girder stays the plain click, 
 **Backwards, each step returns what it took.** A crowbar pulls the board and parts out; wirecutters take the cable; a welder cuts apart an empty, unbolted frame for its sheets (/tg/ `code/game/machinery/constructable_frame.dm`). On a finished machine, a screwdriver opens the maintenance panel and a crowbar then takes it back to a wired frame, bolted if the machine was, dropping the board, the parts and anything it held (/tg/ `default_deconstruction_crowbar`, `code/game/machinery/_machinery.dm`). What comes out lands on the side facing whoever took it apart, just clear of the frame and side by side, never inside or under it; a wall, a hole or a neighbouring machine on that side sends it round to the next side. /tg/ drops it all on the machine's own tile, where a sprite can't hide it; a 3D frame can. Machines already on the map come apart the same way. One standing on a table (a microwave, a cell charger) leaves no frame, because a frame doesn't fit on a table: it drops the frame's steel and cable with the rest, a departure from /tg/, where the frame lands on the table's tile. Cutting a frame apart takes about as long as building it, an exception to §9: it is /tg/'s 2 seconds.
 
 - **The frame says what it needs.** Examine gives the next step and the parts still missing; a board's examine lists what it takes (/tg/ `code/game/objects/items/circuitboards/circuitboard.dm`). There is still no build menu (§3). The frame's wiring and circuit board meshes appear at the wired and boarded stages (matching /tg/'s `box_0` / `box_1` / `box_2` states); individual installed part models come later, with examine as the parts readout.
-- **A built machine holds only what went into it.** It comes without the stock a mapped one starts with. A machine keeps the cells its board takes, as /tg/'s `component_parts` does: an SMES runs on the five megacells put into its frame, charged as they were, the way /tg/'s SMES takes its capacity from its batteries, and the chem and booze dispensers hold the power cell put into theirs. Taking the machine apart drops those same cells with the charge they have, never new, full ones. A mapped machine starts with its own: an SMES with five high-capacity megacells, a dispenser with a power cell. A saved station keeps which cells an SMES holds, but, like every stored resource, not their charge (persistence-save.md §3).
+- **A machine keeps its board and parts.** They stay inside it as the real items (/tg/'s `component_parts`), so taking it apart drops the very parts that went in, at the grade and charge they were, never new, full ones. A built machine comes without the stock a mapped one starts with. An SMES runs on the five megacells put into its frame, charged as they were, the way /tg/'s SMES takes its capacity from its batteries, and the chem and booze dispensers hold the power cell put into theirs. A machine already on the map starts with the basic parts its board lists; a mapped SMES starts with five high-capacity megacells (/tg/'s `smes/full`). A saved station keeps which parts a machine holds, but, like every stored resource, not a cell's charge (persistence-save.md §3).
 - **Nothing is lost quietly.** What went into a frame is inside it: blow the frame apart and it drops. A destroyed finished machine stays destroyed (`explosives-destruction.md` §9).
 - **A new frame is loose.** Pull it where it belongs and wrench it down (§2). Most boards need it bolted before they go in, and keep it bolted while they are in. The boards /tg/ marks `needs_anchored = FALSE` go into a loose frame and finish it there, and the machine comes out loose, unpowered until it is bolted down: the cell charger, microwave, PACMAN, emitter, tesla coil, grounding rod, blender and booze dispenser. /tg/'s gibber and chem dispenser are on that list too, but ours have no floor bolts yet, so they need a bolted frame. Holding one of the others at a loose wired frame still offers to put it in, and says to bolt the frame down first, rather than offering nothing. A loose frame finishes on the tile it was pulled to.
 - **Every frame on a map works.** The stations used to place an inert machine-frame prop that took no boards; it is gone from the build menu, and maps and saves that place it get the working frame, loose and empty.
@@ -178,9 +178,46 @@ Sheets on a clear floor now offer two things: the girder stays the plain click, 
   | Jukebox (`JukeboxBlueGreen`) | 1 capacitor, 1 micro laser, 2 cable, 1 glass sheet | none: SS3D recipe in line with comparable machines, unchanged from the game before; this doc used to say 2 glass sheets, which the game never used |
   | Cargo pad (`CargoPad`) | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks; unchanged from the game before, where this doc used to say 2 capacitors and no micro laser |
 
-  - **Only the base part counts.** /tg/ takes any tier of a stock part or cell; here the SMES takes basic megacells and the dispensers a basic power cell, since nothing upgrades a machine yet.
+  - **Any grade fills a slot.** A board names a basic part, and any grade of that part takes the slot, as /tg/'s `req_components` do: a super capacitor where a capacitor is listed, a bluespace megacell in an SMES, any power cell in a dispenser. A megacell is not a power cell, nor the other way round.
   - **The gibber, blender, both dispensers, the cryotube and the sleeper have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places. Whether they should be buildable before they work is open for the owner ([expected-content.md](../milestones/expected-content.md#decisions-for-the-owner), item 8).
-- **Boards and parts** are placed by the maps until there is a fabricator.
+- **Boards and parts** are placed by the maps until there is a fabricator. Upgraded parts come from mappers now and from cargo later (owner, 2026-12-18).
+
+### Upgrading a machine
+
+/tg/'s stock parts come in four grades; the higher the grade, the better the machine that holds them (`code/modules/research/stock_parts.dm`).
+
+| Part | Grade 1 | Grade 2 | Grade 3 | Grade 4 |
+|---|---|---|---|---|
+| Capacitor | capacitor | advanced | super | quadratic |
+| Scanning module | scanning module | advanced | phasic | triphasic |
+| Manipulator (/tg/'s servo) | micro | nano | pico | femto |
+| Micro laser | micro laser | high-power | ultra-high-power | quad-ultra |
+| Matter bin | matter bin | advanced | super | bluespace |
+
+Power cells and megacells keep the grades they already have (`electricity.md` §3). No board asks for a scanning module yet; the four are there for the machines that will.
+
+**The Rapid Part Exchange Device (RPED)** is a tool that holds up to 50 stock parts and cells, and nothing else (/tg/ `code/modules/research/part_replacer.dm`). Used on a machine:
+
+- **Panel open:** each part is swapped for the best strictly better part of its kind the RPED holds, and the old part goes into the RPED. Equal or worse parts are left alone.
+- **Panel shut:** it lists the machine's parts and changes nothing.
+- **On a boarded frame:** it puts in the parts the frame still lacks, best grade first.
+- **On a loose part or cell:** it scoops it up, so parts never need putting down to load it.
+
+It opens in hand like a box to show and sort what it carries. It is held and aimed as a rifle is (the pipe dispenser as a pistol): hold the right button to raise it at what it points at, from the hip, or at the shoulder with the other hand on it, and a click does the above. It sounds as /tg/'s does (`rped.ogg`).
+
+There is no taking a single part out by hand; a part comes out by RPED swap or by crowbar teardown, as in /tg/. The bluespace RPED, which works at range with the panel shut, is left out.
+
+**What better parts do** (owner, 2026-12-18: /tg/'s `RefreshParts`):
+
+| Machine | Effect |
+|---|---|
+| Cell charger | Charge rate × the capacitor's grade |
+| SMES | Capacity is the sum of its cells; input and output rates × the capacitor's grade |
+| Emitter | A better micro laser fires faster (delay 12 − 2×grade s, down to 2.4 − 0.4×grade); a better manipulator draws less power (350 − 50×grade, against 300 at grade 1) |
+
+The other machines take better parts but don't change with them yet, as the gameplay behind their /tg/ effect isn't here.
+
+**Examine shows a machine's parts while its panel is open.** /tg/ shows them only to a research scanner, which SS3D doesn't have; this is a stopgap until it does (owner, 2026-12-18).
 
 Feel: building the frame ~2.5 s, wiring ~2 s, board and parts ~1 s each, screwdriver ~0.5 s, crowbar and wirecutters ~2 s.
 
@@ -207,6 +244,20 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 - **No free stock or privileged access:** only non-lockable, zero-stock lockers (standard `Locker`, the 10 colored wardrobes, and 8 non-secure utility closets) are craftable from steel sheets. The 29 lockable, access-controlled, reinforced, or syndicate lockers are **deconstruct-only** until electronic lock/access assembly exists; reinforced variants return 2 `SteelReinforcedSheet`.
 - **Carpet tile reuse:** `FancyCarpetRed` is pryable with a crowbar into a stackable `FloorTileCarpet` item (reusing `CarpetFancyRedO` geometry and `Palette05` material) so `TablePoker` uses a real physical carpet ingredient matching `/tg/`.
 - **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed, with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
+
+## 9c. Posters
+
+A poster is something anyone can put up and anyone can take down, as in /tg/ (`code/game/objects/effects/posters/poster.dm`). Added 2026-12-19 by the poster plan ([poster-hanging](../archive/plans/poster-hanging.plan.md)). The owner tried it in game the same day and set two rules (hanging is silent; a rip leaves a ripped poster); the rest are the plan's and not yet confirmed.
+
+- **One rolled poster item for every kind.** It remembers which poster it holds, and all kinds look the same in the hand: a rolled poster, as /tg/'s shared `rolled_poster` icon (`contraband.dm`). Its name says which one: "rolled poster - Lusty Xenomorph".
+- **Hanging.** Use the poster on a finished wall (plain, reinforced or dual-grid, panelled or not) while standing on the floor cell directly in front of the face. Standing diagonally is refused ("Stand in line with the wall"), as is a window, a door or a girder ("Needs a finished wall"; /tg/ needs a closed turf). Hanging takes 3.7 s (/tg/ `PLACE_SPEED`) and makes no sound: /tg/'s mechanical whir doesn't fit paper (owner, 2026-12-19). The poster stays in your hand until the wall takes it. If you move, get hurt or cancel, nothing changes.
+- **No room.** A wall face takes one low wall mount, and a poster also needs the two faces beside it on the same wall free: the face slots stand in for /tg/'s "no room!" count of things on a wall, which belongs to 2D pixel stacking.
+- **Taking it down.** Wirecutters take it down at once, and it goes back into your free hand, else to the floor at your feet, ready to hang again (/tg/ `wirecutter_act`).
+- **Ripping it.** A plain click with an empty hand rips it down at once, and anyone in sight sees it (/tg/ `attack_hand`, `tear_poster`). A stray click is easier in 3D than in /tg/: if players rip posters by accident, ripping moves to the radial menu only. Its torn edges stay on the wall as a ripped poster (/tg/ `/obj/structure/sign/poster/ripped`), shaped like the poster (portrait or landscape) and still showing its print. It can't be ripped again or taken down whole, and it keeps the face, so nothing new hangs there until wirecutters clear it, which leaves nothing.
+- **From the front only.** Hanging, cutting, ripping and clearing all happen from the floor cell in front of the face, the cell the poster belongs to for sight ([fov.md](fov.md)).
+- **When the wall goes, the poster goes with it**, like every wall mount. /tg/ drops a sign backing that can't be hung again.
+
+Not in this pass: the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing posters, and burning them.
 
 ## 10. Feel targets
 
@@ -288,7 +339,8 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 - **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
 - **Fabricators, and repairing machines and furniture**: nothing prints boards or parts, and broken tables and machines stay broken (`explosives-destruction.md` §9)
-- **Computer consoles**, which need /tg/'s computer frame, and upgrading a machine with better parts
+- **Computer consoles**, which need /tg/'s computer frame
+- **The bluespace RPED**, and better parts' effects on the machines that have no gameplay for them yet (§9a)
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
 - **Grilles**

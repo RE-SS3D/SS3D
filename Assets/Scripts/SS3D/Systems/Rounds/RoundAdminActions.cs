@@ -108,6 +108,11 @@ namespace SS3D.Systems.Rounds
                 case RoundAdminAction.Stop when IsOngoing:
                     RequestPlayerRoundStop(sender);
                     return true;
+                case RoundAdminAction.ForceEnd when IsOngoing:
+                    ForceEndOngoingRound(sender);
+                    return true;
+                case RoundAdminAction.ForceEnd when CurrentRoundState == RoundState.Ending:
+                    return SkipEndBeat(SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
                 case RoundAdminAction.HoldEnd when CurrentRoundState == RoundState.Ending:
                     SetEndHeld(true, SubSystems.Get<PlayerSubSystem>().GetCkey(sender));
                     return true;

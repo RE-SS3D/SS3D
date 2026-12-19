@@ -13,6 +13,8 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
         public string Name { get; init; }
         public string DisplayLabel { get; init; }
         public bool IsQuicksave { get; init; }
+        /// <summary>Official station, dev map or user map, from the official map list.</summary>
+        public MapClass Class { get; init; }
     }
 
     /// <summary>
@@ -51,14 +53,22 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
         {
             MigrateDoubledSavePathIfNeeded();
 
-            return EnumerateTemplateNames()
-                .OrderByDescending(n => n.StartsWith(QuicksavePrefix, StringComparison.Ordinal))
-                .ThenByDescending(n => n, StringComparer.OrdinalIgnoreCase)
-                .Select(n => new MapEditorMapEntry
+            // Official stations, then dev maps, as the official list orders them; then user maps, quicksaves first
+            // and newest-named first.
+            IReadOnlyList<MapListing> listings = MapManifest.Load().Classify(EnumerateTemplateNames());
+            IEnumerable<MapListing> userMaps = listings
+                .Where(listing => listing.Class == MapClass.User)
+                .OrderByDescending(listing => listing.Name.StartsWith(QuicksavePrefix, StringComparison.Ordinal))
+                .ThenByDescending(listing => listing.Name, StringComparer.OrdinalIgnoreCase);
+            return listings
+                .Where(listing => listing.Class != MapClass.User)
+                .Concat(userMaps)
+                .Select(listing => new MapEditorMapEntry
                 {
-                    Name = n,
-                    DisplayLabel = n,
-                    IsQuicksave = n.StartsWith(QuicksavePrefix, StringComparison.Ordinal),
+                    Name = listing.Name,
+                    DisplayLabel = listing.Label,
+                    IsQuicksave = listing.Name.StartsWith(QuicksavePrefix, StringComparison.Ordinal),
+                    Class = listing.Class,
                 })
                 .ToList();
         }
@@ -124,6 +134,7 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
 
             return StripExtensions(LocalStorage.GetAllObjectsNameInFolder(PersistencePaths.StationTemplates))
                 .Concat(StripExtensions(LocalStorage.GetAllObjectsNameInFolder(PersistencePaths.LegacyTilemaps)))
+                .Where(name => !MapManifest.IsManifest(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase);
         }
 

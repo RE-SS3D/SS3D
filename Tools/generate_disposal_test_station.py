@@ -22,7 +22,11 @@ import argparse
 import datetime
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "map_import"))
+from asset_ids import SCHEMA_VERSION  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TILES = ROOT / "Assets/Content/Data/TileMap/Resources"
@@ -414,7 +418,7 @@ def envelope(station):
     def chunk(name, payload):
         return {"contributorId": name, "payloadJson": json.dumps(payload, separators=(",", ":"))}
 
-    return {"schemaVersion": 7, "envelopeType": "station-template",
+    return {"schemaVersion": SCHEMA_VERSION, "envelopeType": "station-template",
             "createdAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0000000Z"),
             "gameVersion": "0.5.0",
             "chunks": [chunk("tilemap", tilemap_payload(station)), chunk("areas", areas), chunk("spawn-points", spawns)]}

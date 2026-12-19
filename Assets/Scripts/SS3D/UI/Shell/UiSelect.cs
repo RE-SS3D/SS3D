@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -52,6 +53,9 @@ namespace SS3D.UI.Shell
             set => _choices = value ?? new List<string>();
         }
 
+        /// <summary>How a choice reads in the field and the list; the choice itself when null. The value stays the choice.</summary>
+        public Func<string, string> ChoiceLabel { get; set; }
+
         /// <summary>The value's position in <see cref="Choices"/>, or -1.</summary>
         public int Index => _value == null ? -1 : _choices.IndexOf(_value);
 
@@ -74,7 +78,7 @@ namespace SS3D.UI.Shell
         public void SetValueWithoutNotify(string newValue)
         {
             _value = newValue;
-            _shown.text = newValue ?? "";
+            _shown.text = newValue == null ? "" : Shown(newValue);
         }
 
         public void Close()
@@ -86,6 +90,8 @@ namespace SS3D.UI.Shell
             _host = null;
             RemoveFromClassList(UssClassName + "--open");
         }
+
+        private string Shown(string choice) => ChoiceLabel?.Invoke(choice) ?? choice;
 
         private void Toggle()
         {
@@ -109,7 +115,7 @@ namespace SS3D.UI.Shell
                 {
                     Close();
                     value = picked;
-                }) { text = choice };
+                }) { text = Shown(choice) };
                 item.AddToClassList(UssClassName + "__item");
                 item.EnableInClassList(UssClassName + "__item--on", choice == _value);
                 scroll.Add(item);

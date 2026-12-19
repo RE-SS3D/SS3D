@@ -2,8 +2,9 @@
 # Default dispatch: Windows client → versioned GitHub release vX.Y.Z (bump worked out by
 # Tools/versioning/next_version.py — see Documents/architecture/2026-10_game-versioning.md).
 # Linux, EditMode, and smoke are opt-in. tag_suffix gives an unversioned develop-<suffix> test cut.
-# Nightly (05:17 UTC): Windows + Linux client + Linux dedicated server → floating develop-nightly,
-# started by an external workflow_dispatch (GitHub's `schedule` trigger was delayed/dropped).
+# Nightly: Windows + Linux client + Linux dedicated server → floating develop-nightly,
+# started by an external workflow_dispatch (GitHub's `schedule` trigger was delayed/dropped). Once its Linux
+# build is done it starts the nightly tests (multiplayer-smoke-test.yml), whose smoke runs on that build.
 # Runs on the self-hosted runner (dispatch runner=github for GitHub-hosted). Not triggered on every develop merge.
 # See Documents/architecture/2026-07_ci-develop-release-pipeline.md.
 name: Develop Release
@@ -347,6 +348,27 @@ jobs:
           path: build
           retention-days: 7
 
+  nightly-tests:
+    name: Start the nightly tests
+    needs: [prepare, build-linux]
+    # The nightly PlayMode and smoke run after the release build, and smoke runs on its Linux client + server
+    # instead of building its own (owner, 2026-12-17). A failed Linux build still starts PlayMode; smoke then
+    # builds for itself and shows whether the build is broken.
+    if: ${{ always() && needs.prepare.outputs.tag_suffix == 'nightly' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch multiplayer-smoke-test.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ needs.build-linux.result == 'success' && github.run_id || '' }}
+        run: |
+          set -euo pipefail
+          gh workflow run multiplayer-smoke-test.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f nightly=true -f build_run="$BUILD_RUN"
+          echo "Started the nightly tests${BUILD_RUN:+ on this run's Linux build}" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build-windows:
     name: Build Windows client
     needs: [prepare, editmode, build-linux]
@@ -487,7 +509,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: false
-          sparse-checkout: Builds
+          sparse-checkout: |
+            Builds
+            Tools/maps
           sparse-checkout-cone-mode: true
       - name: Resolve release tag
         id: tag
@@ -537,22 +561,20 @@ jobs:
 
           # Paths.cs resolves Config/ and Data/ beside the player binary. Unity player builds do
           # not include those trees — seed the git-tracked fixtures from Builds/Game.
-          # Never copy Data/ServerMeta (runtime state).
+          # Never copy Data/ServerMeta (runtime state). Maps ship by maps.json: its stations and dev maps, never
+          # retired names or unlisted files (Tools/maps/manifest.py refuses a folder that disagrees with the list).
           seed_cwd_data() {
             local dest="$1"
             test -f Builds/Game/Config/permissions.default.txt
             test -f Builds/Game/Config/network.json
-            test -d Builds/Game/Data/Tilemaps
-            test -f Builds/Game/Data/StationTemplates/ministation.json
-            test -f Builds/Game/Data/StationTemplates/classic-ministation.json
-            test -f Builds/Game/Data/StationTemplates/Firststation.json
-            mkdir -p "${dest}/Config" "${dest}/Data/Tilemaps" "${dest}/Data/StationTemplates"
+            mkdir -p "${dest}/Config"
             cp -a Builds/Game/Config/. "${dest}/Config/"
             # The live permissions.txt is gitignored; ship the tracked defaults under the live name too,
             # because updaters already in testers' hands require Game/Config/permissions.txt in the zip.
             cp Builds/Game/Config/permissions.default.txt "${dest}/Config/permissions.txt"
-            cp -a Builds/Game/Data/Tilemaps/. "${dest}/Data/Tilemaps/"
-            cp -a Builds/Game/Data/StationTemplates/. "${dest}/Data/StationTemplates/"
+            python3 -I -B Tools/maps/manifest.py package "${dest}/Data"
+            # Installed updaters refuse a release without this file (manifest.py UPDATER_PLACEHOLDER).
+            test -f "${dest}/Data/StationTemplates/ministation.json"
           }
 
           # Burst's debug symbols are a few MB the player never reads.
@@ -564,7 +586,10 @@ jobs:
           import hashlib, json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           defaults = {}
+          # Tilemaps/ no longer ships; older updaters still read this key for both folders.
           for folder in ('StationTemplates', 'Tilemaps'):
+              if not (root / 'Game/Data' / folder).is_dir():
+                  continue
               for path in (root / 'Game/Data' / folder).rglob('*'):
                   if path.is_file():
                       defaults[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()

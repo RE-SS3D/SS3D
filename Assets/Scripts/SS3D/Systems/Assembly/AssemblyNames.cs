@@ -1,3 +1,4 @@
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
@@ -87,6 +88,7 @@ namespace SS3D.Systems.Assembly
         public const string Manipulator = "Manipulator";
         public const string PowerCell = "PowerCell";
         public const string Megacell = "Megacell";
+        public const string RapidPartExchangeDevice = "RapidPartExchangeDevice";
 
         // Hand-crafted spear chain
         public const string SteelRod = "SteelRod";
@@ -103,6 +105,12 @@ namespace SS3D.Systems.Assembly
         /// <summary>Human-readable singular/plural name for examine and radial text.</summary>
         public static string DisplayName(string assetName, int count = 1)
         {
+            // Machine parts and cells take their name from their prefab (StockPart), so board and machine examine agree.
+            if (StockPartCatalog.IsStockPart(assetName))
+            {
+                return StockPartCatalog.DisplayName(assetName, count);
+            }
+
             return assetName switch
             {
                 ElectricalCable => "cable",
@@ -115,12 +123,6 @@ namespace SS3D.Systems.Assembly
                 FloorTileItem => count == 1 ? "floor tile" : "floor tiles",
                 FloorTileWood => count == 1 ? "wood floor tile" : "wood floor tiles",
                 FloorTileCarpet => count == 1 ? "carpet tile" : "carpet tiles",
-                Capacitor => count == 1 ? "capacitor" : "capacitors",
-                MicroLaser => count == 1 ? "micro laser" : "micro lasers",
-                MatterBin => count == 1 ? "matter bin" : "matter bins",
-                Manipulator => count == 1 ? "manipulator" : "manipulators",
-                PowerCell => count == 1 ? "power cell" : "power cells",
-                Megacell => count == 1 ? "megacell" : "megacells",
                 CellChargerBoard => "cell charger circuit board",
                 MicrowaveBoard => "microwave circuit board",
                 JukeboxBoard => "jukebox circuit board",

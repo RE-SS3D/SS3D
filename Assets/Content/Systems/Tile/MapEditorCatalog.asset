@@ -21,6 +21,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: AdvancedCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: AdvancedMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: AdvancedScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: AirAlarm
     Mode: 0
     Subcategory: 103
@@ -449,6 +476,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: BluespaceMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: Boombox
     Mode: 2
     Subcategory: 305
@@ -1267,6 +1303,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - floors
+  - AssetName: FemtoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: FireAlarm
     Mode: 0
     Subcategory: 103
@@ -1604,6 +1649,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: HighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -2437,6 +2491,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: NanoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: NuclearAuthenticationDisk
     Mode: 2
     Subcategory: 305
@@ -2612,6 +2675,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: PhasicScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PicoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
@@ -2944,6 +3025,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: PosterHorizontalRipped
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: PosterKC13DOESNOTEXIST
     Mode: 0
     Subcategory: 103
@@ -3200,6 +3289,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: PosterVerticalRipped
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: PowerCell
     Mode: 2
     Subcategory: 301
@@ -3271,6 +3368,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: QuadUltraHighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: QuadraticCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
@@ -3289,6 +3404,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: RapidPartExchangeDevice
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: RapidPipeDispenser
     Mode: 2
     Subcategory: 300
@@ -3315,6 +3439,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: ScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: ScienceAirlock
     Mode: 0
     Subcategory: 102
@@ -3867,6 +4000,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: SuperCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: SuperMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: SupermatterCrystal
     Mode: 0
     Subcategory: 105
@@ -4198,6 +4349,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: TriphasicScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: TruckerCap
     Mode: 2
     Subcategory: 302
@@ -4207,6 +4367,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: UltraHighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: VendorHotDrinks
     Mode: 0
     Subcategory: 105

@@ -659,11 +659,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239901
-    m_Localized: Poster
+    m_Localized: Rolled poster
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239902
-    m_Localized: Placed on walls, usually.
+    m_Localized: A poster rolled up for carrying. Hang it on a finished wall.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239903
@@ -1122,11 +1122,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240016
-    m_Localized: Lusty Xenomorph Poster
+    m_Localized: Lusty Xenomorph
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240017
-    m_Localized: A poster that is taller than wide.
+    m_Localized: A heretical poster depicting the titular star of an equally heretical
+      book.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240034
@@ -5517,6 +5518,159 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499712
     m_Localized: You fill the {2} with {3} of water.
+  - m_Id: 311999701997944832
+    m_Localized: Wirecutters take it down; a bare hand rips it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494509244416
+    m_Localized: Ripped poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494601519104
+    m_Localized: You can't make out anything from the poster's original print. It's
+      ruined. Wirecutters clear what's left.
+  - m_Id: 311715370742153216
+    m_Localized: It contains {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067776
+    m_Localized: Rapid part exchange device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067777
+    m_Localized: A mechanical module that stores, sorts and fits standard machine
+      parts. Use it on a machine with its panel open to swap in better parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067778
+    m_Localized: Advanced capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067779
+    m_Localized: An advanced capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067780
+    m_Localized: Super capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067781
+    m_Localized: A super-high capacity capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067782
+    m_Localized: Quadratic capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067783
+    m_Localized: A quadratic capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067784
+    m_Localized: Scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067785
+    m_Localized: A compact, high resolution scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067786
+    m_Localized: Advanced scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067787
+    m_Localized: A compact, high resolution scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067788
+    m_Localized: Phasic scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067789
+    m_Localized: A compact, high resolution phasic scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067790
+    m_Localized: Triphasic scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067791
+    m_Localized: A tiny device capable of sensing and scanning in three dimensions.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067792
+    m_Localized: Nano manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067793
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067794
+    m_Localized: Pico manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067795
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067796
+    m_Localized: Femto manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067797
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067798
+    m_Localized: High-power micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067799
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067800
+    m_Localized: Ultra-high-power micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067801
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067802
+    m_Localized: Quad-ultra micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067803
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067804
+    m_Localized: Advanced matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067805
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067806
+    m_Localized: Super matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067807
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067808
+    m_Localized: Bluespace matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067809
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
     m_Metadata:
       m_Items: []
   references:

@@ -730,6 +730,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             openFolderBtn.style.marginBottom = 8;
             container.Add(openFolderBtn);
 
+            container.Add(MapEditorMapLists.DevMapsToggle(() =>
+            {
+                if (_lastMaps != null)
+                    PopulateLoadList(_lastMaps);
+            }));
+
             VisualElement listRoot = new() { pickingMode = PickingMode.Position, name = "map-load-list" };
             container.Add(listRoot);
         }
@@ -814,35 +820,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private void PopulateLoadList(IReadOnlyList<MapEditorMapEntry> maps)
         {
             VisualElement listRoot = _activePopover.Q(name: "map-load-list");
-            if (listRoot == null)
-                return;
-
-            listRoot.Clear();
-
-            foreach (MapEditorMapEntry map in maps)
-            {
-                string mapName = map.Name;
-
-                VisualElement row = new() { pickingMode = PickingMode.Position };
-                row.AddToClassList("map-editor-map-row");
-
-                Label name = new(map.DisplayLabel) { pickingMode = PickingMode.Ignore };
-                name.AddToClassList("map-editor-map-name");
-                name.style.flexGrow = 1f;
-                name.style.flexShrink = 1f;
-
-                // Same constructor pattern as New Map — do not use --primary (width:100%).
-                Button load = new(() => RequestLoadMap(mapName)) { text = "Load" };
-                load.AddToClassList("map-editor-action-btn");
-
-                Button delete = new(() => DeleteMapRequested?.Invoke(mapName)) { text = "Del" };
-                delete.AddToClassList("map-editor-action-btn");
-
-                row.Add(name);
-                row.Add(load);
-                row.Add(delete);
-                listRoot.Add(row);
-            }
+            if (listRoot != null)
+                MapEditorMapLists.FillLoadList(listRoot, maps, RequestLoadMap, mapName => DeleteMapRequested?.Invoke(mapName));
         }
 
         private void RequestLoadMap(string mapName)
@@ -860,29 +839,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (listRoot == null)
                 return;
 
-            listRoot.Clear();
-            string current = _saveNameField?.value?.Trim();
-
-            foreach (MapEditorMapEntry map in maps)
+            MapEditorMapLists.FillOverwriteList(listRoot, maps, _saveNameField?.value?.Trim(), mapName =>
             {
-                bool isTarget = string.Equals(map.Name, current, StringComparison.OrdinalIgnoreCase);
-                Button row = new(() =>
-                {
-                    if (_saveNameField != null)
-                        _saveNameField.value = map.Name;
-                    _vm.SaveMapName = map.Name;
-                });
-                row.AddToClassList("map-editor-map-row");
-                Label name = new(map.DisplayLabel) { pickingMode = PickingMode.Ignore };
-                name.AddToClassList("map-editor-map-name");
-                name.EnableInClassList("map-editor-map-name--overwrite-target", isTarget);
-                Label badge = new(isTarget ? "Overwriting" : "Overwrite") { pickingMode = PickingMode.Ignore };
-                badge.AddToClassList("map-editor-map-badge");
-                badge.EnableInClassList("map-editor-map-badge--warning", isTarget);
-                row.Add(name);
-                row.Add(badge);
-                listRoot.Add(row);
-            }
+                if (_saveNameField != null)
+                    _saveNameField.value = mapName;
+                _vm.SaveMapName = mapName;
+            });
         }
 
         /// <summary>A tool's cell: its hotkey in the corner, its name and key in the hint under it.</summary>
