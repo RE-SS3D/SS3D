@@ -18,6 +18,13 @@ namespace SS3D.Core
         public const float CeilingHeight = 2.5f;
 
         /// <summary>
+        /// Top of the lowest wall collider in play: the dual-grid walls, windows and grille panels are 2 m (1.995 m for the
+        /// panels), under both the ceiling and the 2.585 m classic-tall walls. Anything that must stay in its room has to
+        /// peak under this, not under the ceiling.
+        /// </summary>
+        public const float LowWallTop = 1.99f;
+
+        /// <summary>
         /// A root higher than this is above the ceiling. Something that hits the ceiling fast sinks a little way into it
         /// for a physics step before it is pushed back out, which is not an escape.
         /// </summary>
@@ -52,12 +59,22 @@ namespace SS3D.Core
             collider != null && ((1 << collider.gameObject.layer) & CeilingMask) != 0;
 
         /// <summary>
-        /// <paramref name="velocity"/> with its upward part cut so that a ballistic flight from <paramref name="from"/> under
-        /// <paramref name="gravity"/> peaks <paramref name="clearance"/> metres under the ceiling. For what is only drawn
-        /// (blood drops, chunks of meat): physics bodies meet the ceiling collider, but a ray or a trace for a look
-        /// ignores it, and anything it threw above the walls would come down in the next room.
+        /// <paramref name="point"/> brought down to <paramref name="clearance"/> metres under the lowest wall top, if above it: a
+        /// debris piece that starts over the walls flies over them and lands on top of one, however little it climbs after.
         /// </summary>
-        public static Vector3 UnderCeiling(Vector3 from, Vector3 velocity, Vector3 gravity, float clearance = 0.1f)
+        public static Vector3 BelowWallTops(Vector3 point, float clearance = 0.1f)
+        {
+            point.y = Mathf.Min(point.y, LowWallTop - clearance);
+            return point;
+        }
+
+        /// <summary>
+        /// <paramref name="velocity"/> with its upward part cut so that a ballistic flight from <paramref name="from"/> under
+        /// <paramref name="gravity"/> peaks <paramref name="clearance"/> metres under the lowest wall top
+        /// (<see cref="LowWallTop"/>). For what must stay in its room: the ceiling collider sits above the dual-grid walls,
+        /// and a ray or a trace for a look ignores it, so anything thrown above the walls would come down in the next room.
+        /// </summary>
+        public static Vector3 UnderWallTops(Vector3 from, Vector3 velocity, Vector3 gravity, float clearance = 0.1f)
         {
             float pull = -gravity.y;
             if (velocity.y <= 0f || pull <= 1e-3f)
@@ -65,7 +82,7 @@ namespace SS3D.Core
                 return velocity;
             }
 
-            float room = CeilingHeight - clearance - from.y;
+            float room = LowWallTop - clearance - from.y;
             velocity.y = Mathf.Min(velocity.y, room > 0f ? Mathf.Sqrt(2f * pull * room) : 0f);
             return velocity;
         }

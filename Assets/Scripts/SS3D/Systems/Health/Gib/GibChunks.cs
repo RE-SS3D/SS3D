@@ -136,8 +136,10 @@ namespace SS3D.Systems.Health
                     from = inside.center;
                 }
 
-                // The flight's rays ignore the ceiling, so a chunk thrown high would clear the walls and land next door.
-                velocity = StationBounds.UnderCeiling(from, velocity, Physics.gravity);
+                // The flight's rays ignore the ceiling, and the walls are lower than it: a chunk thrown high would clear them and land
+                // next door, and one that starts over them (a tall body's top) would land on a wall's top.
+                from = StationBounds.BelowWallTops(from);
+                velocity = StationBounds.UnderWallTops(from, velocity, Physics.gravity);
 
                 Chunks[Next] = new Chunk
                 {
