@@ -131,7 +131,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             {
                 root.name = name;
                 SerializedObject saved = new(root.GetComponent<Item>());
+                // The Item Pose Editor's rest pose stays: a dropper lies on its side (owner, 2026-12-19).
                 Vector3 rest = existed ? saved.FindProperty("_restRotation").vector3Value : Vector3.zero;
+                bool upright = !existed || saved.FindProperty("_restsUpright").boolValue;
                 Vector3? icon = existed && saved.FindProperty("_overrideIconRotation").boolValue
                     ? saved.FindProperty("_iconRotation").vector3Value
                     : null;
@@ -151,7 +153,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 SetDropper(root, name == DropperName);
 
                 ImportedItemPrefab.WireExamine(root, vessel.Key, ExamineRoot + vessel.Folder + name + ".asset", vessel.Title, vessel.Description);
-                ImportedItemPrefab.SetItem(root, reference, vessel.Title, WeightOf(path), grip, rest, true, icon);
+                ImportedItemPrefab.SetItem(root, reference, vessel.Title, WeightOf(path), grip, rest, upright, icon);
                 // The left hand takes the same grip mirrored; the size is the table's, as the size/weight recipe would set it.
                 SerializedObject item = new(root.GetComponent<Item>());
                 item.FindProperty("AttachmentPointAlt").objectReferenceValue = null;

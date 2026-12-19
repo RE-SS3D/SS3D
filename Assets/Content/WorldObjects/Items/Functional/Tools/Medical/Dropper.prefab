@@ -21,7 +21,7 @@ GameObject:
   - component: {fileID: 4865470781258516032}
   - component: {fileID: 2331165795672187517}
   - component: {fileID: 4406956371700385004}
-  - component: {fileID: 1921467378934539110}
+  - component: {fileID: 8325528192614342292}
   m_Layer: 10
   m_Name: Dropper
   m_TagString: Untagged
@@ -37,7 +37,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5261116577612792016}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: -0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -241,8 +241,8 @@ MonoBehaviour:
   AttachmentPoint: {fileID: 628805103030238455}
   AttachmentPointAlt: {fileID: 0}
   MirrorGripAcrossZ: 0
-  _restRotation: {x: 0, y: 0, z: 0}
-  _restsUpright: 1
+  _restRotation: {x: 270, y: 0, z: 0}
+  _restsUpright: 0
   _overrideIconRotation: 0
   _iconRotation: {x: 0, y: 0, z: 0}
 --- !u!114 &3379094397588441500
@@ -353,7 +353,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa1f228cd0bfa7f7ab801b7e04ea9c56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.Dropper
---- !u!65 &1921467378934539110
+--- !u!65 &8325528192614342292
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
