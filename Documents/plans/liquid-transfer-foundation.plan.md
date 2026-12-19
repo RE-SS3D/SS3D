@@ -177,6 +177,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 56 | The amount is the vessel's own pour step, not dispenser state: the dispenser's Amount list and E on the vessel set the same thing | agent | 2026-12-19: one setting instead of two; /tg/'s dispenser keeps its own, limited to the beaker's list (amends `dispenser-core`) |
 | 57 | Taps pour at once on a press; no removing at the machine; recorded recipes deferred with a greyed spot; temperature shown in °C | owner | 2026-12-19, agreed to the bible's five calls (question 5 superseded by 54) |
 | 58 | The dispenser lives in `Systems/Chemistry`, not `Substances`: Inventory depends on Substances, so a dispenser there would make a folder cycle | agent | 2026-12-19, `SystemsFolderCycleTests` |
+| 59 | PR3 ships as one branch and one PR, the machine and its panel together (amends 52: the split was for ordering the bible review, not for review size) | owner | 2026-12-19: "I think 3a and 3b should be one branch" |
 
 ## Phases
 
@@ -247,7 +248,7 @@ PR2 (`feature/liquid-transfer-2`, 2026-12-19) departs from the plan here:
 
 PR 3a (`feature/liquid-transfer-3`, 2026-12-19) departs from the plan here:
 
-- **Split from the panel.** The owner wanted the panel in the UI bible first, so 3a is the machine and the prefabs; 3b builds the approved panel (decision 52). No radial Dispense or Amount list stands in for it (owner, 2026-12-19).
+- **Built in two steps, shipped as one.** The owner wanted the panel in the UI bible first, so the machine and prefabs came first and the approved panel second (decision 52); both ship on `feature/liquid-transfer-3` as one PR (decision 59). No radial Dispense or Amount list stands in for it (owner, 2026-12-19).
 - **Closer to /tg/ than planned.** No ID gate, an energy store that a run of presses drains, and swapping on insert (53–55).
 - **The amount is the vessel's.** The plan made it dispenser state; it is the vessel's own pour step, which the dispenser's Amount list and E both set (56).
 - **The chem model's own beaker mesh** sits where the slot is, and a vessel in it overlaps it; left for the owner's visual check.
