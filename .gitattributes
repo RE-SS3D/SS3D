@@ -42,5 +42,9 @@
 Assets/Content/Data/Databases/*.asset merge=ss3d-registry
 Assets/Content/Addressables/AssetGroups/*.asset merge=ss3d-registry
 Assets/DefaultPrefabObjects.asset merge=ss3d-registry
+# Official station maps: one JSON line each, so two edits of one map always collide for git. ss3d-map merges them
+# thing by thing (Tools/maps/mapmerge.py) and leaves only spots both sides changed, listed in <map>.conflicts.txt.
+# Enabled by the same Tools/merge/setup.sh.
+Builds/Game/Data/StationTemplates/*.json merge=ss3d-map
 # Attribution tables only ever gain rows: keep both sides' rows.
 **/ATTRIBUTIONS.md merge=union

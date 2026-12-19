@@ -1,0 +1,51 @@
+# Map diff: a PR that changes an official map gets a semantic changelog and a stale-copy check, seconds on
+# GitHub-hosted, no Unity (2026-12_map-lifecycle.md, Automated enforcement). It fails when the PR's map file undoes
+# changes made to the map after the copy it came from was saved: someone replaced the map with a stale copy instead
+# of merging it. Paths-filtered, so PRs that don't touch maps never run it; it is not a required check for the same
+# reason (a skipped required check would block them).
+#
+# This job has a read-only token, which a PR from a fork also gets. It writes the comment to an artifact, and
+# map-diff-comment.yml posts it from the base repository.
+#
+# Run locally:
+#   python3 -I -B Tools/maps/prcheck.py --base upstream/develop --head HEAD
+name: Map diff
+on:
+  pull_request:
+    paths:
+      - Builds/Game/Data/StationTemplates/**
+concurrency:
+  group: map-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  map-diff:
+    name: Map diff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit (refs/pull/N/merge): HEAD^1 is the base branch tip, HEAD^2 the PR head. Inference reads the
+          # maps' history; blobs arrive on demand.
+          fetch-depth: 0
+          filter: blob:none
+          lfs: false
+          persist-credentials: false
+      - name: Diff the changed maps
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/map-diff"
+          echo "$PR" > "$RUNNER_TEMP/map-diff/pr"
+          python3 -I -B Tools/maps/prcheck.py --base HEAD^1 --head HEAD^2 --out "$RUNNER_TEMP/map-diff/comment.md"
+          status=$?
+          cat "$RUNNER_TEMP/map-diff/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-diff
+          path: ${{ runner.temp }}/map-diff
+          retention-days: 7

@@ -1,0 +1,42 @@
+# Posts map-diff.yml's report as one sticky PR comment, edited by later runs. A workflow_run job runs from the base
+# repository with a token that may comment, also for PRs from forks; it never checks out or runs the PR's code, and
+# reads only the artifact's PR number (digits) and Markdown.
+name: Map diff comment
+on:
+  workflow_run:
+    workflows: [Map diff]
+    types: [completed]
+permissions:
+  actions: read
+  pull-requests: write
+  issues: write
+jobs:
+  comment:
+    name: Map diff comment
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: map-diff
+          path: map-diff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pr=$(head -c 16 map-diff/pr | tr -d '[:space:]')
+          [[ "$pr" =~ ^[0-9]+$ ]] || { echo "No PR number in the artifact"; exit 1; }
+          [[ -s map-diff/comment.md ]] || { echo "No report: the check failed before writing one"; exit 0; }
+          marker="<!-- ss3d-map-diff -->"
+          head -n 1 map-diff/comment.md | grep -qxF "$marker" || { echo "Report without the marker"; exit 1; }
+          id=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@map-diff/comment.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -F body=@map-diff/comment.md > /dev/null
+          fi
