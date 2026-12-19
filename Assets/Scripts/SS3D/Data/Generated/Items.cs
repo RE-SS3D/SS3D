@@ -130,6 +130,7 @@ namespace SS3D.Data.Generated
         public const string Doodad = "f6528d8afa18fa14998a0158260ef26c";
         public const string DoubleBarrelShotgun = "74a20ef2c17fffa4aa10c5dc9a31ff4f";
         public const string DrinkingGlass = "590309f5abc1c17aba62957529db3756";
+        public const string Dropper = "9e31f63ac3965195494fc284b9ab9e7b";
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";
         public const string DualGridGlassPanelWindow = "267e053defcc6c6458a3b3bdb88235aa";
         public const string DualGridGrille = "24b778f3fac2bb346b61bd0fa8058195";

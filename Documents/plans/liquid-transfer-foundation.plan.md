@@ -45,8 +45,8 @@ todos:
     content: "rig — PR1. Owner's visual pass, 2026-12-18: vessels at real heights against the 15 cm mug (beaker 9 cm, large beaker and glass 13 cm, shaker 20 cm), their own VesselGlass so they read on a glass table, and E steps the amount on every vessel with more than one (owner b, revised; /tg/ attack_self). `_drinkFirst` is gone; Drink is a menu verb, and the use key's only on an opened can."
     status: completed
   - id: dropper
-    content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test."
-    status: pending
+    content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test. Built 2026-12-19: the graduated DropperV2 of the blend's three, stood up at export, 15 cm (a 10 cm dropper at 1.5); Pinch hold; no Spillable or floor pour; Draw up is Fill from's move as a plain click on an empty dropper (DrawUpInteraction), and Fill from skips droppers. One lies on classic-ministation's chemistry table. Owner hand check pending."
+    status: in_progress
   - id: syringe
     content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan."
     status: pending

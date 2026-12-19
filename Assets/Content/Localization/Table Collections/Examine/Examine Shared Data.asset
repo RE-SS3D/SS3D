@@ -5241,6 +5241,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Key: items.storage.cocktail_shaker.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 311671699023953920
     m_Key: items.parts.circuit_boards.emitter.name
     m_Metadata:
@@ -5331,6 +5333,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311700870173392896
     m_Key: action.assembly_bolt_frame_first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257541980160
+    m_Key: items.medical.dropper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Key: items.medical.dropper.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

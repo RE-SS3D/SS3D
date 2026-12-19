@@ -10,7 +10,7 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
 Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substances -> Run Content Prefab Recipes
-(beakers, drinking glass, cocktail shaker) and SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm).
+(beakers, drinking glass, cocktail shaker, dropper) and SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm).
 """
 import sys
 from math import radians
@@ -65,6 +65,8 @@ ITEMS = {
     'BeakerLarge': ('Items/Functional/Storage/Substances/Beakers', 'BeakerLarge', [], []),
     'DrinkingGlass': ('Items/Functional/Storage/Substances/DrinkingGlass', 'DrinkingGlass', [], []),
     'CocktailShaker': ('Items/Functional/Storage/Substances/CocktailShaker', 'CocktailShaker', [], ['CocktailShakerTop', 'CocktailShakerCap']),
+    # The graduated one of the blend's three, stood up as the other vessels are.
+    'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
@@ -92,7 +94,7 @@ STATES = {
 
 # Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it,
 # and the borg's hanging arm lies flat.
-TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33}
+TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33, 'DropperV2': 90}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])

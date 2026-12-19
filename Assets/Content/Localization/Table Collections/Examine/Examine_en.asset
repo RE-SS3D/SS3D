@@ -5389,6 +5389,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Localized: A steel shaker for mixing drinks.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311671699023953920
     m_Localized: Emitter circuit board
     m_Metadata:
@@ -5479,6 +5481,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311700870173392896
     m_Localized: Bolt the frame down with a wrench before that board goes in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257541980160
+    m_Localized: Dropper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Localized: A glass dropper, marked up to 5 mL.
     m_Metadata:
       m_Items: []
   references:

@@ -54,6 +54,9 @@ namespace SS3D.Systems.Substances
 
         public static string ScoopName(float millilitres) => "Scoop up " + Label(millilitres);
 
+        /// <summary>A dropper's fill: "Draw up 5 mL".</summary>
+        public static string DrawUpName(float millilitres) => "Draw up " + Label(millilitres);
+
         /// <summary>The fill verb, with its amount: "Fill 10 mL from".</summary>
         public static string FillFromName(float millilitres) => "Fill " + Label(millilitres) + " from";
 

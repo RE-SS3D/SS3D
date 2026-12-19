@@ -17,6 +17,7 @@ namespace SS3D.Tests.EditMode.Matter
     public sealed class VesselPrefabTests
     {
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
+        private const string DropperPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
 
         [TestCase("Beaker", 50f, new[] { 5, 10, 15, 20, 25, 30, 50 }, 10, false, true)]
         [TestCase("BeakerLarge", 250f, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 10, false, true)]
@@ -70,6 +71,29 @@ namespace SS3D.Tests.EditMode.Matter
             float shatterSpeed = new SerializedObject(spillable).FindProperty("_shatterSpeed").floatValue;
             Assert.That(shatterSpeed, Is.EqualTo(breaks ? ShatterRules.GlassSpeed : 0f));
             Assert.That(new SerializedObject(spillable).FindProperty("_throwsOut").boolValue, Is.False, "it pours out; only a bucket throws out");
+        }
+
+        // /tg/'s dropper.dm: 5 units, 1 to 5 at a time, 5 by default; a plain click draws up when it's empty and squirts when it isn't.
+        [Test]
+        public void Dropper_DrawsUpAndSquirtsFiveMillilitres_AndNeverSpills()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DropperPath);
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.TryGetComponent(out Item _), Is.True, "it's carried");
+            Assert.That(prefab.TryGetComponent(out Dropper _), Is.True, "a plain click draws it up");
+
+            SubstanceContainer container = prefab.GetComponent<SubstanceContainer>();
+            SerializedObject data = new(container);
+            Assert.That(data.FindProperty("_defaultVolumeMl").floatValue, Is.EqualTo(5f));
+            Assert.That(container.Refillable && container.Drainable && container.StartsOpen, Is.True);
+            Assert.That(container.TransferStepsMl, Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+            Assert.That(container.TransferStepsMl[data.FindProperty("_defaultStepIndex").intValue], Is.EqualTo(5));
+            Assert.That(container.Drinkable, Is.False, "not a cup");
+            Assert.That(prefab.TryGetComponent(out SubstanceContainerExaminable _), Is.True);
+
+            Assert.That(prefab.TryGetComponent(out Spillable _), Is.False, "five millilitres in a bulb don't slosh out");
+            Assert.That(prefab.TryGetComponent(out SS3D.Systems.Liquids.PourOutExtension _), Is.False, "it only squirts into a vessel");
+            Assert.That(prefab.GetComponent<LiquidSurface>(), Is.Null, "its tube is too narrow for a surface");
         }
     }
 }

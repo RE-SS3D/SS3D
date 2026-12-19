@@ -4,6 +4,8 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Cleaning;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using SS3D.Systems.Substances.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -24,14 +26,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public const string LargeBeakerPath = Folder + "BeakerLarge.prefab";
         public const string DrinkingGlassPath = Folder + "DrinkingGlass.prefab";
         public const string ShakerPath = Folder + "CocktailShaker.prefab";
+        public const string DropperPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
 
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
         private const string Template = Folder + "Mug.prefab";
-        private const string Art = "Assets/Art/Models/Items/Functional/Storage/Substances/";
+        // Each vessel's art, examine text and map editor entry sit at its prefab's path under these.
+        private const string ItemsRoot = "Assets/Content/WorldObjects/Items/";
+        private const string ArtRoot = "Assets/Art/Models/Items/";
+        private const string ExamineRoot = "Assets/Content/Data/Examine/String/Items/";
+        private const string MapRoot = "Assets/Content/Data/TileMap/Resources/Items/";
         private const string PaletteGlass = "Assets/Content/WorldObjects/World/Materials/PaletteGlass.mat";
         private const string VesselGlass = "Assets/Content/WorldObjects/World/Materials/VesselGlass.mat";
-        private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Storage/Substances/";
-        private const string MapFolder = "Assets/Content/Data/TileMap/Resources/Items/Functional/Storage/Substances";
         private const string GripName = "Attachment";
         private const string SurfaceName = "LiquidSurface";
 
@@ -39,38 +44,82 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string LargeBeaker = "BeakerLarge";
         private const string DrinkingGlass = "DrinkingGlass";
         private const string Shaker = "CocktailShaker";
+        private const string DropperName = "Dropper";
 
         // The mug's grip, turned the same way: a hand round the side of an upright vessel.
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
         // Metres tall: the real vessel's height at 1.5 times, as every vessel's model is (substances.md, Vessel sizes; owner,
-        // 2026-12-19): a 6 cm 50 mL beaker, a 9.5 cm 250 mL one (owner, 2026-12-19: a 100 mL one stood too close to the 50 mL to tell apart), a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker. The drinking
-        // glass breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel, so they only
-        // spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job).
-        private static readonly (string Name, string Path, float Height, bool Breaks, string Key, string Title, string Description)[] Vessels =
+        // 2026-12-19): a 6 cm 50 mL beaker, a 9.5 cm 250 mL one (owner, 2026-12-19: a 100 mL one stood too close to the 50 mL to
+        // tell apart), a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker, a 10 cm 5 mL graduated dropper. The drinking glass
+        // breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel, so they only
+        // spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job). A dropper neither spills nor breaks.
+        private static readonly Vessel[] Vessels =
         {
-            (Beaker, BeakerPath, 0.09f, false, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
-            (LargeBeaker, LargeBeakerPath, 0.14f, false, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 250 mL."),
-            (DrinkingGlass, DrinkingGlassPath, 0.15f, true, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
-            (Shaker, ShakerPath, 0.32f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
+            new(Beaker, BeakerPath, 0.09f, Spill.Spills, HoldStyle.Soda, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
+            new(LargeBeaker, LargeBeakerPath, 0.14f, Spill.Spills, HoldStyle.Soda, "items.storage.beaker_large", "Large beaker",
+                "A large glass beaker, marked up to 250 mL."),
+            new(DrinkingGlass, DrinkingGlassPath, 0.15f, Spill.Breaks, HoldStyle.Soda, "items.storage.drinking_glass", "Drinking glass",
+                "A plain drinking glass."),
+            new(Shaker, ShakerPath, 0.32f, Spill.Spills, HoldStyle.Soda, "items.storage.cocktail_shaker", "Cocktail shaker",
+                "A steel shaker for mixing drinks."),
+            new(DropperName, DropperPath, 0.15f, Spill.Never, HoldStyle.Pinch, "items.medical.dropper", "Dropper",
+                "A glass dropper, marked up to 5 mL."),
         };
+
+        private enum Spill
+        {
+            Never,
+            Spills,
+            Breaks,
+        }
+
+        private readonly struct Vessel
+        {
+            public readonly string Name;
+            public readonly string Path;
+            public readonly float Height;
+            public readonly Spill Spill;
+            public readonly HoldStyle Hold;
+            public readonly string Key;
+            public readonly string Title;
+            public readonly string Description;
+
+            public Vessel(string name, string path, float height, Spill spill, HoldStyle hold, string key, string title, string description)
+            {
+                Name = name;
+                Path = path;
+                Height = height;
+                Spill = spill;
+                Hold = hold;
+                Key = key;
+                Title = title;
+                Description = description;
+            }
+
+            /// <summary>Its prefab's folder under the items root, with a trailing slash: "Functional/Storage/Substances/".</summary>
+            public string Folder => Path.Substring(ItemsRoot.Length, Path.LastIndexOf('/') + 1 - ItemsRoot.Length);
+        }
 
         public static int SetupAll()
         {
             Material glass = EnsureVesselGlass();
-            foreach ((string name, string path, float height, bool breaks, string key, string title, string description) in Vessels)
+            foreach (Vessel vessel in Vessels)
             {
-                Build(name, path, height, breaks, glass, key, title, description);
+                Build(vessel, glass);
             }
 
             DB.SaveAssets();
             return Vessels.Length;
         }
 
-        private static void Build(string name, string path, float height, bool breaks, Material glass, string key, string title, string description)
+        private static void Build(Vessel vessel, Material glass)
         {
-            Mesh mesh = ImportedItemPrefab.BakeMesh(Art + name + ".fbx", name, Art + name + "Mesh.asset", true, out _, out Material[] source);
-            float scale = height / mesh.bounds.size.y;
+            string name = vessel.Name;
+            string path = vessel.Path;
+            string art = ArtRoot + vessel.Folder;
+            Mesh mesh = ImportedItemPrefab.BakeMesh(art + name + ".fbx", name, art + name + "Mesh.asset", true, out _, out Material[] source);
+            float scale = vessel.Height / mesh.bounds.size.y;
             mesh.vertices = mesh.vertices.Select(vertex => vertex * scale).ToArray();
             mesh.RecalculateBounds();
             EditorUtility.SetDirty(mesh);
@@ -96,19 +145,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
 
                 SerializedObject hold = new(root.TryGetComponent(out ItemHoldStyle style) ? style : root.AddComponent<ItemHoldStyle>());
-                hold.FindProperty("_style").intValue = (int)HoldStyle.Soda;
+                hold.FindProperty("_style").intValue = (int)vessel.Hold;
                 hold.ApplyModifiedPropertiesWithoutUndo();
+                SetSpill(root, vessel.Spill, mesh);
+                SetDropper(root, name == DropperName);
 
-                // It spills from its rim when knocked over, thrown or walked into, as the bucket does; glass breaks instead. Held,
-                // it pours out (PourOutExtension) rather than throwing out as a bucket does, so the floor offers one verb.
-                SerializedObject spill = new(root.TryGetComponent(out Spillable spillable) ? spillable : root.AddComponent<Spillable>());
-                spill.FindProperty("_mouth").vector3Value = new Vector3(0f, mesh.bounds.max.y, 0f);
-                spill.FindProperty("_shatterSpeed").floatValue = breaks ? ShatterRules.GlassSpeed : 0f;
-                spill.FindProperty("_throwsOut").boolValue = false;
-                spill.ApplyModifiedPropertiesWithoutUndo();
-
-                ImportedItemPrefab.WireExamine(root, key, ExamineFolder + name + ".asset", title, description);
-                ImportedItemPrefab.SetItem(root, reference, title, WeightOf(path), grip, rest, true, icon);
+                ImportedItemPrefab.WireExamine(root, vessel.Key, ExamineRoot + vessel.Folder + name + ".asset", vessel.Title, vessel.Description);
+                ImportedItemPrefab.SetItem(root, reference, vessel.Title, WeightOf(path), grip, rest, true, icon);
                 // The left hand takes the same grip mirrored; the size is the table's, as the size/weight recipe would set it.
                 SerializedObject item = new(root.GetComponent<Item>());
                 item.FindProperty("AttachmentPointAlt").objectReferenceValue = null;
@@ -121,7 +164,46 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 PrefabUtility.UnloadPrefabContents(root);
             }
 
-            ImportedItemPrefab.Register(reference, path, name, MapFolder);
+            ImportedItemPrefab.Register(reference, path, name, MapRoot + vessel.Folder.TrimEnd('/'));
+        }
+
+        // It spills from its rim when knocked over, thrown or walked into, as the bucket does; glass breaks instead. Held, it
+        // pours out (PourOutExtension) rather than throwing out as a bucket does, so the floor offers one verb. A dropper does
+        // neither, and has no floor verbs: it only draws up and squirts.
+        private static void SetSpill(GameObject root, Spill kind, Mesh mesh)
+        {
+            if (kind == Spill.Never)
+            {
+                DestroyIfThere<Spillable>(root);
+                DestroyIfThere<PourOutExtension>(root);
+                return;
+            }
+
+            SerializedObject spill = new(root.TryGetComponent(out Spillable spillable) ? spillable : root.AddComponent<Spillable>());
+            spill.FindProperty("_mouth").vector3Value = new Vector3(0f, mesh.bounds.max.y, 0f);
+            spill.FindProperty("_shatterSpeed").floatValue = kind == Spill.Breaks ? ShatterRules.GlassSpeed : 0f;
+            spill.FindProperty("_throwsOut").boolValue = false;
+            spill.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetDropper(GameObject root, bool isDropper)
+        {
+            if (isDropper && !root.TryGetComponent(out Dropper _))
+            {
+                root.AddComponent<Dropper>();
+            }
+            else if (!isDropper)
+            {
+                DestroyIfThere<Dropper>(root);
+            }
+        }
+
+        private static void DestroyIfThere<T>(GameObject root) where T : Component
+        {
+            if (root.TryGetComponent(out T component))
+            {
+                Object.DestroyImmediate(component, true);
+            }
         }
 
         /// <summary>The palette materials, with the source's glass slot drawn in the vessels' glass.</summary>

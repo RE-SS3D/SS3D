@@ -29,7 +29,12 @@ namespace SS3D.Systems.Substances
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
-        public bool CanInteract(InteractionEvent interactionEvent)
+        // A dropper draws up by a plain click instead (DrawUpInteraction).
+        public bool CanInteract(InteractionEvent interactionEvent) =>
+            CanFill(interactionEvent) && HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) && !held.TryGetComponent(out Dropper _);
+
+        /// <summary>The clicked vessel gives out and holds something that pours, the held one takes in and has room, in reach.</summary>
+        internal static bool CanFill(InteractionEvent interactionEvent)
         {
             return PourIntoInteraction.TryGetPair(interactionEvent, out SubstanceContainer held, out SubstanceContainer from)
                    && from.CanGiveOut && from.HasLoose

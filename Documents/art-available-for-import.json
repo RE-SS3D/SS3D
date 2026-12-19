@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-19T11:11:56.405291+00:00",
+  "generated_at": "2026-12-19T11:41:50.788640+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1906,
+  "count": 1905,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -10028,15 +10028,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Medical/Crutch.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Crutch.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Medical/Crutch.blend"
-    },
-    {
-      "name": "Dropper.blend",
-      "stem": "dropper",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Medical",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Medical/Dropper.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Dropper.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Medical/Dropper.blend"
     },
     {
       "name": "ElectricRazor.blend",
