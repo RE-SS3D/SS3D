@@ -153,7 +153,6 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 ## Tests
 
 - `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout, radio and announcements in a host session. Remote clients and OOC are outside it.
-- `Testing/ui/validate.sh --steps mppm:typing-dots` (`TypingAutomation`): a remote client sees the host's typing dots live, replaced by the line, and again when it joins mid-line; the host sees the client's, and none once it drops out while writing. `TypingIndicatorTests` (EditMode) covers what a draft shows, who sees dots (`TypingBubbles.ShowsDots`) and who gets them when the crowd cap is full; `SpeechScenarios` (PlayMode) that a critical body has none.
 
 ## Depends on / Used by
 

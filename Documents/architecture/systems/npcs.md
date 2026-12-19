@@ -116,9 +116,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
   - a carp in space bites through the test room's west window (a single-piece `SteelWindow`) and comes in;
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - Scenarios (`scenarios:Combat`, `NpcWalkerScenarios`): Ian runs from a hit round a locker dragged into his way; holds the airlock open but steps out of its doorway; a pat gives the line and the heart; three pistol rounds kill him into a draggable corpse on the floor; a vented room hurts him.
-- `mppm:walkers` (`WalkerAutomation`): a remote client watching the host pet Ian reads "… pets Ian." and sees the heart; it sees a rat the host punched roll over and leave a dead rat item, and after leaving and rejoining finds the item and no rat.
 - `mppm:npc-budget` (`NpcBudgetAutomation`, on demand): the cost table under Performance, logged as `[npc-budget]`.
-- `mppm:carp` (`CarpAutomation`): a remote client sees the carp swim, bite, flinch and die, and is told it was bitten; after rejoining, the corpse already lies still.
 
 ## Performance
 

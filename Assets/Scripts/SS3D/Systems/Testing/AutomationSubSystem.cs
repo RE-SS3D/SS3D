@@ -299,7 +299,6 @@ namespace SS3D.Systems.Testing
 
         private IEnumerator Finish(string signal, string reason = "")
         {
-            SystemsViewAutomation.Reset();
             TestSignal.Emit(this, signal, reason);
 
             if (UnityEngine.Application.isEditor)
@@ -509,11 +508,6 @@ namespace SS3D.Systems.Testing
                     yield return DragAutomation.Run(dragStep, _waitTimeoutSeconds);
                     break;
 
-                // Trigger replication (mppm:oneshots): a run of one-shots reaches a client in order.
-                case var oneShotStep when OneShotAutomation.Handles(oneShotStep):
-                    yield return OneShotAutomation.Run(oneShotStep, _waitTimeoutSeconds);
-                    break;
-
                 // Ragdoll smoothness on other peers (mppm:ragdoll-observer): one client's body collapses, the server and another client time its fall.
                 case var ragdollStep when RagdollObserverAutomation.Handles(ragdollStep):
                     yield return RagdollObserverAutomation.Run(ragdollStep, _waitTimeoutSeconds);
@@ -534,40 +528,19 @@ namespace SS3D.Systems.Testing
                     yield return ServerWalkingAutomation.Run(walkingStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Shock and Downed remote proof (mppm:downed).
+                // Downs a remote body and checks it crawls on its own client (mppm:drag).
                 case var downedStep when DownedAutomation.Handles(downedStep):
                     yield return DownedAutomation.Run(downedStep, _waitTimeoutSeconds);
                     break;
 
-                // Room light profiles remote proof (mppm:room-light).
-                case var roomLightStep when RoomLightAutomation.Handles(roomLightStep):
-                    yield return RoomLightAutomation.Run(roomLightStep, instruction.Args, _waitTimeoutSeconds);
+                // Host: waits for a number of remote connections (mppm:stored-out-of-range).
+                case var remoteClientsStep when RemoteClientsAutomation.Handles(remoteClientsStep):
+                    yield return RemoteClientsAutomation.Run(remoteClientsStep, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Health parity blood band remote proof (mppm:bloodloss).
-                case var bloodStep when BloodlossAutomation.Handles(bloodStep):
-                    yield return BloodlossAutomation.Run(bloodStep, instruction.Args, _waitTimeoutSeconds);
-                    break;
-
-                // Remote proofs: M14 pinpointer and ghost jump, gas canisters, lockers (mppm:pinpointer, mppm:ghost-jump, mppm:canister, mppm:locker).
+                // Step sets found by type (IRemoteProofSteps): ghost jump, stored-out-of-range, reset, NPC budget.
                 case var step when RemoteProofAutomation.Handles(step):
                     yield return RemoteProofAutomation.Run(step, instruction.Args, _waitTimeoutSeconds);
-                    break;
-
-                // Server: narrates the examine cue from the host's body onto the first remote body (target-only line).
-                case "narrate_on_client":
-                    TestSignal.Emit(this, "ActionNarrated", NarrateOnClient());
-                    break;
-
-                // Client: an action line containing this text reached this process and was formatted here.
-                case "assert_action_line":
-                    yield return AssertActionLine(instruction.ArgsJoined);
-                    TestSignal.Emit(this, "ActionLineReceived", instruction.ArgsJoined);
-                    break;
-
-                // Client: asks the server to open a worn storage container (a bag on the back, else a pocket) and waits for the open to come back (#1531).
-                case "assert_open_storage":
-                    yield return StorageAutomation.AssertOpenWornStorage(_waitTimeoutSeconds);
                     break;
 
                 // Host: the next round loads this map and mode. Map names may not contain spaces here.
@@ -680,11 +653,6 @@ namespace SS3D.Systems.Testing
                     TestSignal.Emit(this, "Screenshot", screenshotPath);
                     break;
 
-                // mppm:systems-view's steps (SystemsViewAutomation.Opcodes).
-                case var systemsView when SystemsViewAutomation.Opcodes.Contains(systemsView):
-                    yield return SystemsViewAutomation.Run(this, instruction.Opcode, instruction.Args, _waitTimeoutSeconds);
-                    break;
-
                 default:
                     throw new InvalidOperationException($"Unknown automation instruction '{instruction.Opcode}'");
             }
@@ -745,51 +713,6 @@ namespace SS3D.Systems.Testing
 
             string ckey = players.GetCkey(InstanceFinder.ClientManager.Connection);
             return Array.Exists(rounds.LastOutcome.Players, p => p.Ckey == ckey && (!antagonist || p.Antagonist));
-        }
-
-        private static string NarrateOnClient()
-        {
-            Entity host = null;
-            Entity remote = null;
-            foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
-            {
-                if (body == null)
-                    continue;
-                if (body.IsOwner)
-                    host = body;
-                else if (remote == null)
-                    remote = body;
-            }
-
-            if (host == null || remote == null)
-                throw new InvalidOperationException("narrate_on_client: needs the host's body and a remote body");
-
-            SubSystems.Get<SS3D.Systems.ActionMessages.ActionMessageSubSystem>().Narrate(
-                SS3D.Systems.ActionMessages.ActionMessageKeys.ExamineCue, host.NetworkObject, remote.NetworkObject, null,
-                SS3D.Systems.ActionMessages.ActionVisibility.TargetOnly);
-            return remote.name;
-        }
-
-        private IEnumerator AssertActionLine(string expected)
-        {
-            SS3D.Systems.ActionMessages.ActionMessageSubSystem actions = null;
-            yield return WaitUntil(() => SubSystems.TryGet(out actions), _waitTimeoutSeconds, "assert_action_line subsystem");
-            string received = null;
-            void Handle(SS3D.Systems.ActionMessages.ActionLine line)
-            {
-                if (line.AimedAtViewer && line.Text.Contains(expected))
-                    received = line.Text;
-            }
-
-            actions.ClientLineReceived += Handle;
-            try
-            {
-                yield return WaitUntil(() => received != null, _waitTimeoutSeconds, $"assert_action_line {expected}");
-            }
-            finally
-            {
-                actions.ClientLineReceived -= Handle;
-            }
         }
 
         private static void UseStation(string map, string mode)

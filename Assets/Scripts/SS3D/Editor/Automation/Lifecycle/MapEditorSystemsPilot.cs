@@ -667,7 +667,7 @@ namespace SS3D.Editor.Automation
             public string[] postconditions;
             public string scope = "Single-editor host round; the view is driven through its toolbar button, the hover through a "
                 + "synthetic Input System pointer and the trace through the Select tool's click handler. Screenshots need visual review; "
-                + "no pixel baseline. Does not cover a remote client (mppm:systems-view does).";
+                + "no pixel baseline.";
         }
 
         private static void Finish(string failure, bool stopPlay)

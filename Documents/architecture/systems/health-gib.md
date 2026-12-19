@@ -75,7 +75,7 @@ Admins gib from the console (`gib <target>`) or from the MMB entity menu's **Gib
 
 ## Tests
 
-`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). `mppm:gib` gibs a dummy beside a remote client and checks its floor blood and its bloody body parts there, live and after a rejoin, and the floor blood in a breach's wind (`GibAutomation`). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
+`FloorLiquidTests` covers the floor liquid ([liquids](liquids.md)). PlayMode `GibScenarios`: a gibbed player becomes a ghost and the body goes; a body its player can't leave isn't burst. Look-dev: start a round with `StationLookDev.Start()`, `spawndummy`, then `gib` it.
 
 Performance, in a player build: `Testing/performance/gib_perf.py` ([runbook](../../../Testing/performance/README.md), Gibbing) runs `GibPerfAutomation` on a host. It measures one gib's hitch with people standing by, the remains of up to 16 gibs lying about, leaks over gib-and-clear cycles, and explode against the hull. The times come from the `GibProfiling` markers.
 

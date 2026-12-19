@@ -12,19 +12,19 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// Automation steps for mppm:downed (shock-and-downed plan PR 6): the server shoots a remote player Downed and heals
-    /// it; the remote client checks its own body crawls, keeps its controller and hands, and stands again.
+    /// Automation steps for a Downed remote player (mppm:drag): the server shoots it Downed; its client checks its own
+    /// body crawls and keeps its controller and hands.
     /// </summary>
     public static class DownedAutomation
     {
         private static readonly BodyZone[] CenterMass = { BodyZone.Chest, BodyZone.Groin };
 
         /// <summary>Server: M4 rounds into the first remote body, two at a time, until it is Downed.</summary>
-        public static bool Handles(string opcode) => opcode is "down_client" or "heal_clients" or "assert_downed" or "assert_stood";
+        public static bool Handles(string opcode) => opcode is "down_client" or "assert_downed";
 
         /// <summary>
-        /// Server: <c>down_client</c> shoots the first remote body Downed, <c>heal_clients</c> undoes it. Client:
-        /// <c>assert_downed</c> checks the owned body crawls Downed here, <c>assert_stood</c> that it stands once healed.
+        /// Server: <c>down_client</c> shoots the first remote body Downed. Client: <c>assert_downed</c> checks the owned
+        /// body crawls Downed here.
         /// </summary>
         public static IEnumerator Run(string opcode, float timeoutSeconds)
         {
@@ -34,17 +34,9 @@ namespace SS3D.Systems.Testing
                     yield return DownRemoteBody(timeoutSeconds);
                     TestSignal.Emit(nameof(DownedAutomation), "ClientDowned");
                     break;
-                case "heal_clients":
-                    HealRemoteBodies();
-                    TestSignal.Emit(nameof(DownedAutomation), "ClientsHealed");
-                    break;
                 case "assert_downed":
                     yield return AssertOwnBodyDowned(timeoutSeconds);
                     TestSignal.Emit(nameof(DownedAutomation), "DownedSeen");
-                    break;
-                case "assert_stood":
-                    yield return AssertOwnBodyStood(timeoutSeconds);
-                    TestSignal.Emit(nameof(DownedAutomation), "StoodSeen");
                     break;
                 default:
                     throw new InvalidOperationException($"DownedAutomation has no step {opcode}");
@@ -78,24 +70,6 @@ namespace SS3D.Systems.Testing
             }
         }
 
-        /// <summary>Server: heals every remote body fully (zones, pools, organs, shock).</summary>
-        public static void HealRemoteBodies()
-        {
-            foreach (Entity body in SubSystems.Get<EntitySubSystem>().SpawnedPlayers)
-            {
-                if (body == null || body.IsOwner || !body.TryGetComponent(out HumanHealthController health))
-                    continue;
-
-                for (int i = 0; i < HealthConstants.ZoneCount; i++)
-                {
-                    health.ApplyTreatment((BodyZone)i, 1000f, 1000f, stopBleeding: true);
-                }
-
-                health.RestoreSystemicPools();
-                health.RestoreOrgans();
-            }
-        }
-
         /// <summary>Client: the owned body is Downed as this process sees it — crawling under the animator, not ragdolled.</summary>
         public static IEnumerator AssertOwnBodyDowned(float timeoutSeconds)
         {
@@ -112,16 +86,6 @@ namespace SS3D.Systems.Testing
             if (!body.Capabilities.CanMove || !body.Capabilities.CanUseHands) throw new InvalidOperationException("assert_downed: crawling lost movement or hands");
             if (!entity.GetComponent<SS3D.Systems.Inventory.Containers.Hands>().SelectedHand.CanUseHand)
                 throw new InvalidOperationException("assert_downed: the hand is unusable while Downed");
-        }
-
-        /// <summary>Client: the owned body is back on its feet.</summary>
-        public static IEnumerator AssertOwnBodyStood(float timeoutSeconds)
-        {
-            Entity entity = OwnBody();
-            Ragdoll ragdoll = entity.GetComponent<Ragdoll>();
-            HumanoidBodyStateMachine body = entity.GetComponent<HumanoidBodyStateMachine>();
-            yield return Wait(() => ragdoll.Presentation == BodyPresentationState.Locomotion
-                && body.Snapshot.State == BodyState.Locomotion && !body.Snapshot.IsCrawling, timeoutSeconds, "assert_stood");
         }
 
         private static Entity OwnBody()

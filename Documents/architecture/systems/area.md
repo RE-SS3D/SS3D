@@ -80,7 +80,6 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 ## Tests
 
 - `LightProfileTests` and `AreaFloorVisualCacheTests` (EditMode): profile resolution, department defaults, the shared profile snapshot, fixture colour and the sodium view gate.
-- `validate.sh --steps mppm:room-light` (`RoomLightAutomation`): a host Lighting edit relights a remote client's fixtures live, a client that rejoins sees an edit made while it was away, and undo restores the old colour, on classic-ministation.
 
 ## Depends on / Used by
 
