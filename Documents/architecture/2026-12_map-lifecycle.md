@@ -234,7 +234,7 @@ The PR check reuses the sticky-comment pattern of the failed-test PR comments. I
 
 ## Phases
 
-Each phase is its own PR, and the phases can be shipped in this order. Phases 0, 1 and 3 change no runtime behaviour a player sees except the picker, so they can land fast.
+The phases are built in this order as commits on one branch, `docs/map-lifecycle`, and ship as three PRs (see [Branch and PRs](#branch-and-prs)). Phases 0, 1 and 3 change no runtime behaviour a player sees except the picker, so they can land fast.
 
 | # | Name | Contents | Done when |
 |---|---|---|---|
@@ -246,6 +246,18 @@ Each phase is its own PR, and the phases can be shipped in this order. Phases 0,
 | 5 | **Mapper channel and automation** | Updater `nightly` channel (downgrade fix included). A workflow runs `submit.py` on a labelled issue. | A mapper on the nightly channel submits through an issue alone. |
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
+
+### Branch and PRs
+
+All phases stack on `docs/map-lifecycle`; no branch per phase. The work ships as three PRs, cut where the risk changes:
+
+| PR | Phases | Why this cut |
+|---|---|---|
+| 1 | 0 + 1 | Low risk, and every later phase builds on the manifest. Lands fast. |
+| 2 | 2 | The only phase that can delete a player's files (updater migration). It gets a focused review and a playtest before it ships. |
+| 3 | 3 + 4 + 5 | Python tooling, CI and the submission pipeline, which build on each other. |
+
+One PR for everything would be too large to review and would hold the fast fixes behind the updater work. While a PR is open, the next phase's commits stay local (a push to the branch joins the open PR). After it merges, rebase the branch onto `develop` and carry on. If Phase 3 is wanted before Phase 2, build it straight after Phase 1 and ship it as the second PR.
 
 ## Deferred
 
