@@ -139,7 +139,6 @@ namespace SS3D.Systems.Chemistry
             base.OnStopServer();
         }
 
-        // Built per ask: the Amount list follows the vessel in it.
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => DispenserVerbs.For(this);
 
         /// <summary>The registry index tap <paramref name="tap"/> pours, or <see cref="ReagentRegistry.None"/>.</summary>

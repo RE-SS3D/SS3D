@@ -11,7 +11,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 **Dispenser.** A `ReagentDispenser` holds one open vessel in an `AttachedContainer` slot (Small items: a beaker, a glass, a mug; not a bucket). A tap pours the vessel's own pour amount, capped by its room, from `MatterAccount.Supply` through `SubstanceContainer.Add`, at the dispenser's temperature (0 means the air's). Each mL costs 100 J from its own store (100 kJ). The store refills at 300 W on `ElectricitySubSystem.OnTick` while its `MachinePowerConsumer` is powered: the in-use load while short of full, the idle load once full. A press the store can't pay for in full pours nothing (/tg/). Putting a vessel into a loaded dispenser drops the old one and hands it to you (/tg/ `replace_beaker`). On despawn it deletes the vessel; when destroyed, the furniture path drops it first. There is no ID gate; the room's door is the gate (plan decision 53).
 
-**Verbs.** Until the panel (PR 3b, drawn in the UI bible's `#gameplay/chem-dispenser`), it is used from the radial: Put in / Swap vessel, Take out, a Dispense list (one entry per tap, named by the reagent), and an Amount list. The Amount list sets the *vessel's* pour step (`ServerSetStep`), the same setting E steps on the held vessel (decision 56). `CreateTargetInteractions` builds the verbs per ask, since the Amount list follows the vessel in it.
+**Verbs.** By hand only Put in / Swap vessel and Take out, as /tg/'s use-a-beaker-on-it; dispensing, the amount and the charge are the panel's (PR 3b, drawn in the UI bible's `#gameplay/chem-dispenser`), never the radial. The panel's amount sets the *vessel's* pour step (`ServerSetStep`), the same setting E steps on the held vessel (decision 56).
 
 **Prefabs.** `DispenserPrefabSetup.SetupAll` wires `ChemicalDispenser` (water, precursor_a, precursor_b, heat_precursor; room temperature) and `TableBoozeDispenser` (water, space_cola; 274.5 K): the slot, the dispenser, an `ElectricDeviceAdjacencyConnector` and the power draw. Both already carry `MachineCellStock` (the board's cell, kept for teardown); the dispenser's store is separate from it.
 
@@ -19,7 +19,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 - `ReagentDispenser.cs`: the slot, taps (`[ReagentIdBoundary]` `ResolveTaps`, once per registry), `ServerPutIn`, `ServerTakeOut`, `ServerDispense`, `ServerRecharge`
 - `DispenserRules.cs`: pure arithmetic (pour, affordable mL, recharge), tested offline
-- `DispenserInteractions.cs`: `DispenserVerbs.For` and the four verb classes; lines `action.dispense` and `action.dispenser_drained`
+- `DispenserInteractions.cs`: `DispenserVerbs.For`, Put in and Take out; the panel narrates with `action.dispense` and `action.dispenser_drained`
 - `Editor/DispenserPrefabSetup.cs`: the prefab recipe (its own editor asmdef, for `NetworkPrefabBehaviours`)
 
 ## Extension points
@@ -40,7 +40,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Depends on / Used by
 
 - **Depends on:** [substances](substances.md) (containers, the ledger's Supply account, the registry), [inventory](inventory.md) (slot, hands), [electricity](electricity.md) (`MachinePowerConsumer`, `PowerGate`, the tick), [interactions-framework](interactions-framework.md)
-- **Used by:** nothing yet; PR 3b's panel ([machine-interface](machine-interface.md))
+- **Used by:** its panel, PR 3b ([machine-interface](machine-interface.md))
 
 ## Related docs
 
