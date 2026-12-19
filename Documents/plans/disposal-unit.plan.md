@@ -36,8 +36,8 @@ todos:
     content: "rig: PlayMode DisposalUnitScenarios (category Disposal): insert, verbs and window, eject, tagged routing, auto flush, air taken and released, no-pipe and open-end toss, refusals, HUD drag-in, destroy with contents, climb in, ride and come out, cut under a rider, thrown in, bag emptied"
     status: completed
   - id: mppm
-    content: "rig: mppm:disposal-unit (mppm/disposal-unit-host.txt and -client.txt, own step class): a remote client inserts, sees the line, lamps and examine, works the window and ejects, climbs in, rides and comes out; a late joiner sees the same state"
-    status: pending
+    content: "rig: mppm:disposal-unit (removed 2026-12-19, with the other replication-only MPPM scenarios)"
+    status: cancelled
   - id: visual
     content: "rig: lamps lit and dark, and the window, on screen; set the lamp offsets"
     status: pending
@@ -173,7 +173,7 @@ Trailers: `Protocol-Bump: yes` on the commit that adds the network behaviours; `
 
 ## Implementation notes (2026-12-16)
 
-- **`mppm:disposal-unit` passed** (2026-12-16, before the handle countdown and pipe speed changed): the remote client inserts, ejects through the window, climbs in and rides to the far end. Still unchecked: a late joiner (no step), the line, lamps and examine as the client sees them, and the lamps in a dark room.
+- **`mppm:disposal-unit` passed** (removed 2026-12-19; 2026-12-16, before the handle countdown and pipe speed changed): the remote client inserts, ejects through the window, climbs in and rides to the far end. Never checked: a late joiner, the line, lamps and examine as the client sees them, and the lamps in a dark room.
 - **PlayMode covers less than the todo listed:** tagged routing stays with the EditMode pipe tests, and the refusal lines have no case that current content reaches (no locked unit, nothing too big).
 - **A thrown item enters on the frame after it reaches the mouth:** a container can't take an item inside a physics callback.
 - **The Trash Bag is the art's model**, showing its empty shape; the model's fuller shapes are not used yet. The outlet's buzz and hiss and the pipe clang are /tg/'s own, credited in `Assets/Art/Sound/ATTRIBUTIONS.md`.

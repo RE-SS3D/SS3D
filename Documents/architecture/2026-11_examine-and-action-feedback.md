@@ -78,7 +78,7 @@ Each phase is one PR off `develop`, run through `update-system-docs` before merg
 - [x] Action chip style (interim, until the visual brief) and ranker priority tiers on `LocalSpeechBubbleController`.
 - [ ] Sound lines placed by direction: no consumer yet, and the screen-edge look waits on the brief.
 - [ ] Actions filter in the comms feed scrollback: the feed has no scrollback yet (`comms.md` §9 unbuilt).
-- [x] Examine cue (Decision 12) and the blind-take warning as the first two consumers. `mppm:action-line` checks remote delivery.
+- [x] Examine cue (Decision 12) and the blind-take warning as the first two consumers.
 
 ### Phase 6 — Narration and failure reasons
 

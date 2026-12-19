@@ -15,8 +15,7 @@ namespace SS3D.Systems.Testing
     /// Automation steps for mppm:late-join-poses (Documents/architecture/systems/body-network.md Phase 2, S5): a body
     /// held in a pose comes back in that pose for a client that joins after it, with no <c>NetworkAnimator</c> to seed its
     /// Animator. The host poses its own body while the client is away (kneeling, Downed lying); the client rejoins and waits for
-    /// the host's body to show the pose. The spawn copy of the body's timeline events is all it gets. Seated has its own scenario,
-    /// mppm:seat (<see cref="SeatAutomation"/>).
+    /// the host's body to show the pose. The spawn copy of the body's timeline events is all it gets.
     /// </summary>
     public static class LateJoinPoseAutomation
     {

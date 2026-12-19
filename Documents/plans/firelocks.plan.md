@@ -21,7 +21,7 @@ todos:
     content: "Firelocks on the interior doors and a beacon per fire alarm on the shipped maps"
     status: completed
   - id: checks
-    content: "EditMode tests, mppm:firelock, owner hand test"
+    content: "EditMode tests, mppm:firelock (removed 2026-12-19), owner hand test"
     status: completed
   - id: own-model
     content: "Firelocks draw their own model (SS3D-Art#226), solid and with a window as the Glass variant"

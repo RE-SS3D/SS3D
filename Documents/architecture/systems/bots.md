@@ -53,7 +53,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 
 ## Tests
 
-EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route, who works the locked controls and the Patrol view's plan), `AssemblyGraphTests` and `SpawnPointAuthoringTests` (a beacon's save). PlayMode `CleanbotBuildScenarios` builds one from parts at hand, and `FirststationPatrolScenarios` / `ClassicMinistationPatrolScenarios` walk each shipped map's beacon loop. `mppm:cleanbot` (`Testing/ui/validate.sh --steps mppm:cleanbot`, steps in `Systems/Testing/CleanbotAutomation.cs`): a remote client watches a bot mop blood, read as off and locked, and vanish when destroyed, and a rejoin finds it still off and locked with Firststation's beacons and gas markers.
+EditMode `Assets/Scripts/Tests/EditMode/Bots/` (the brain, the beacon route, who works the locked controls and the Patrol view's plan), `AssemblyGraphTests` and `SpawnPointAuthoringTests` (a beacon's save). PlayMode `CleanbotBuildScenarios` builds one from parts at hand, and `FirststationPatrolScenarios` / `ClassicMinistationPatrolScenarios` walk each shipped map's beacon loop.
 
 ## Depends on / Used by
 
