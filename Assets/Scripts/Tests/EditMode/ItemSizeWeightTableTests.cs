@@ -131,7 +131,8 @@ namespace EditorTests
         public void ContainerGrids_AndCeilings_MatchPlan()
         {
             AssertContainer("Clothing/Backpack", new Vector2Int(4, 3), SizeClass.Normal, 25f);
-            AssertContainer("Clothing/Toolbelt", new Vector2Int(5, 1), SizeClass.Small, 6f);
+            AssertContainer("Clothing/Toolbelt", new Vector2Int(6, 1), SizeClass.Normal, 6f);
+            AssertContainer("Clothing/MedicalBelt", new Vector2Int(5, 1), SizeClass.Small, 6f);
             AssertContainer("Functional/Storage/Objects/Medkits/Medkit", new Vector2Int(3, 2), SizeClass.Normal, 6f);
             AssertContainer("Functional/Storage/Objects/ToolBoxes/ToolboxBlue", new Vector2Int(4, 2), SizeClass.Bulky, 12f);
         }
@@ -147,11 +148,12 @@ namespace EditorTests
             Assert.Greater(ItemSizeWeightTable.SizeOf("Functional/Storage/Objects/ToolBoxes/ToolboxBlue"), ceiling, "toolbox does not fit a backpack");
             Assert.Greater(ItemSizeWeightTable.SizeOf("Clothing/Backpack"), ceiling, "a backpack never fits inside a backpack");
             Assert.Greater(ItemSizeWeightTable.SizeOf("Clothing/Toolbelt"), ceiling, "a toolbelt never fits inside a backpack");
+            Assert.Greater(ItemSizeWeightTable.SizeOf("Clothing/MedicalBelt"), ceiling, "a medical belt never fits inside a backpack");
             Assert.Greater(ItemSizeWeightTable.SizeOf("Functional/Generic/Tanks/OxygenTank"), ceiling, "full tanks do not fit a backpack");
         }
 
         [Test]
-        public void PocketsAndToolbelt_TakeOnlySmallAndBelow()
+        public void Pockets_TakeOnlySmallAndBelow()
         {
             GameObject torso = AssetDatabase.LoadAssetAtPath<GameObject>(HumanTorsoPath);
             AttachedContainer[] pockets = torso.GetComponentsInChildren<AttachedContainer>(true).Where(c => c.Type == ContainerType.Pocket).ToArray();
@@ -163,7 +165,6 @@ namespace EditorTests
             }
 
             AttachedContainer pocket = pockets[0];
-            Assert.AreEqual(SizeClass.Small, StorageOf(ItemSizeWeightTable.ItemsRoot + "Clothing/Toolbelt.prefab").MaxSizeClass);
 
             // A mask only draws on a tank worn, pocketed or held, so the survival box's two must fit a pocket.
             Assert.LessOrEqual(ItemSizeWeightTable.SizeOf("Functional/Generic/Tanks/EmergencyOxygenTank"), pocket.MaxSizeClass);

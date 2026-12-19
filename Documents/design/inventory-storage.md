@@ -46,6 +46,8 @@ This doc is the natural home for a size-class taxonomy other docs have already a
 
 **Fit check:** a container declares the largest size class it accepts and a number of slots. An item fits if its size class is at or below that ceiling **and** there's a free slot — flat, binary, no partial-fit fuzziness, and no weight limit. A satchel capped at small can't take a fire extinguisher no matter how many empty slots it has; the extinguisher goes in a hand or on the back instead. Same "physical logic over hidden math" instinct armor's absorption values already run on.
 
+**A container can also take only certain kinds of item.** SS13's tool belt holds tools and nothing else, the crowbar among them, and the engineer's belt spawns with one (/tg/ `code/datums/storage/subtypes/belts.dm` `/datum/storage/utility_belt`; `code/game/objects/items/storage/belt.dm` `/obj/item/storage/belt/utility/full/engi`). So the tool belt's ceiling is normal, which a crowbar needs, and a kind filter keeps out everything that is no tool: a medkit is normal-sized and does not fit, nor does a small item that is no tool. The doctor has a belt of their own, as in SS13: it takes the health scanner and the patches and nothing else, and no tools (/tg/ `datum/storage/medical_belt`, `obj/item/storage/belt/medical`). It keeps the five small slots the doctor's kit had. The pockets have no filter and stay at small, so a crowbar never fits one.
+
 `disposal.md` §2 reads this same five-tier field for its chute accept-check.
 
 ## 5. Stacking

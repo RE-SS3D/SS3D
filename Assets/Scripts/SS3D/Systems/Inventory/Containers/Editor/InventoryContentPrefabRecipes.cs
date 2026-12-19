@@ -18,6 +18,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += SyndicateHardsuitSetup.SetupAll();
             clothing += GasTankSetup.SetupAll();
             int survival = SurvivalGearPrefabSetup.SetupAll();
+            int medicalBelt = MedicalBeltPrefabSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockers = LockerPrefabSetup.SetupAll();
             int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 "Inventory Content Prefab Recipes",
                 $"Clothing presentation: updated {clothing} prefab(s).\n" +
                 $"Survival kit: updated {survival} prefab(s).\n" +
+                $"Medical belt: updated {medicalBelt} prefab(s).\n" +
                 $"Storage hook-up: updated {storage} prefab(s).\n" +
                 $"Lockers: updated {lockers} prefab(s).\n" +
                 $"Furniture drag: updated {furnitureDrag} prefab(s).\n" +
@@ -61,6 +63,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             clothing += SyndicateHardsuitSetup.SetupAll();
             clothing += GasTankSetup.SetupAll();
             int survival = SurvivalGearPrefabSetup.SetupAll();
+            int medicalBelt = MedicalBeltPrefabSetup.SetupAll();
             int storage = StorageContainerPrefabSetup.HookUpAll();
             int lockers = LockerPrefabSetup.SetupAll();
             int furnitureDrag = FurnitureDragPrefabSetup.SetupAll() + FloorBoltsPrefabSetup.SetupAll();
@@ -76,7 +79,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             int soot = ClothSootPrefabSetup.SetupAll();
             int stationBound = StationBoundPrefabSetup.SetupAll();
             Debug.Log(
-                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Survival {survival}; Storage {storage}; Lockers {lockers}; FurnitureDrag {furnitureDrag}; Seats {seats}; Pinpointer {pinpointer}; MesonVision {mesonVision}; Banana {banana}; Janitor {janitor}; Vessels {vessels}; SizeWeight {sizeWeight}; "
+                $"[InventoryContentPrefabRecipes] Clothing {clothing}; Survival {survival}; MedicalBelt {medicalBelt}; Storage {storage}; Lockers {lockers}; FurnitureDrag {furnitureDrag}; Seats {seats}; Pinpointer {pinpointer}; MesonVision {mesonVision}; Banana {banana}; Janitor {janitor}; Vessels {vessels}; SizeWeight {sizeWeight}; "
                 + $"RestPose {restPose}; HandheldLights {lights}; ClothSoot {soot}; StationBound {stationBound}.");
 
             if (UnityEngine.Application.isBatchMode)
