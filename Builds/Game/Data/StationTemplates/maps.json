@@ -1,0 +1,10 @@
+{
+  "default": "classic-ministation",
+  "maps": [
+    { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "station" },
+    { "id": "firststation", "file": "Firststation.json", "name": "Firststation", "class": "station" },
+    { "id": "disposaltest", "file": "disposaltest.json", "name": "Disposal test", "class": "dev" },
+    { "id": "ministation", "class": "retired" },
+    { "id": "teststation", "class": "retired" }
+  ]
+}

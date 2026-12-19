@@ -1314,7 +1314,6 @@ namespace SS3D.Systems.Tile.MapEditor
             _viewModel.NotifyChanged();
         }
 
-
         private void OnCameraSettingsChanged(float fov, float zoomSpeed, float rotationSpeed)
         {
             Camera cam = PickCamera;

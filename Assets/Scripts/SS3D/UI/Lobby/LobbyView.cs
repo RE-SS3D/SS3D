@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Comms;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
@@ -816,7 +817,7 @@ namespace SS3D.UI.Lobby
         /// <summary>The Players tab's rows (null while not connected); it keeps the last ones while another tab is open.</summary>
         public void SetPlayerList(LobbyPlayersSnapshot snapshot) => _players?.Set(snapshot);
 
-        public void SetServerSettings(ServerSettings settings, string[] maps, string status) =>
+        public void SetServerSettings(ServerSettings settings, MapListing[] maps, string status) =>
             _serverSettings?.SetServerSettings(settings, maps, status);
 
         /// <summary>Shows the admin's Stop confirmation while the map editor has unsaved edits (token 0 hides it).</summary>

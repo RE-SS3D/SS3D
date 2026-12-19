@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
 using SS3D.UI.Shell;
@@ -27,7 +28,7 @@ namespace SS3D.UI.Lobby
         private LobbyTone? _toneShown;
 
         private ServerSettings _settings = ServerSettings.Default;
-        private string[] _maps = Array.Empty<string>();
+        private MapListing[] _maps = Array.Empty<MapListing>();
         private bool _hasSettings;
         private string _status = "Loading server settings…";
         private LobbySessionInfo _session;
@@ -102,7 +103,7 @@ namespace SS3D.UI.Lobby
             _form.Add(LobbyUi.SectionHead("Map and mode", "map", "lobby-admin__section-head"));
             // UiSelects, not DropdownFields: the lobby's root is scaled (UiReferenceScale), which breaks a
             // DropdownField's list.
-            UiSelect map = new("Map") { name = "server-map" };
+            UiSelect map = new("Map") { name = "server-map", ChoiceLabel = MapLabel };
             map.AddToClassList("lobby-admin__select");
             map.RegisterValueChangedCallback(e =>
             {
@@ -111,6 +112,14 @@ namespace SS3D.UI.Lobby
                 Save(ServerSetting.Map);
             });
             _form.Add(map);
+            Toggle showDev = Rule("Show dev maps", "server-show-dev-maps",
+                "List maps made for testing, such as Disposal test. Only your own list changes.");
+            showDev.RegisterValueChangedCallback(e =>
+            {
+                DevMapsPreference.Show = e.newValue;
+                Refresh();
+            });
+            _form.Add(showDev);
             Label mapStatus = LobbyUi.Text("", "lobby-admin__map-load");
             mapStatus.name = "server-map-load-status";
             _form.Add(mapStatus);
@@ -153,11 +162,11 @@ namespace SS3D.UI.Lobby
             _form.Add(status);
         }
 
-        public void SetServerSettings(ServerSettings settings, string[] maps, string status)
+        public void SetServerSettings(ServerSettings settings, MapListing[] maps, string status)
         {
             _settings = settings;
             ApplyPendingServerText();
-            _maps = maps ?? Array.Empty<string>();
+            _maps = maps ?? Array.Empty<MapListing>();
             _hasSettings = true;
             _status = status ?? "";
             Refresh();
@@ -276,6 +285,18 @@ namespace SS3D.UI.Lobby
             }
         }
 
+        /// <summary>A map as the picker names it: an official map by its display name and class, a user map by its file name.</summary>
+        private string MapLabel(string mapName)
+        {
+            MapListing listing = Array.Find(_maps, map => map.Name == mapName);
+            return listing.Class switch
+            {
+                MapClass.Station => $"{listing.Label} (official)",
+                MapClass.Dev => $"{listing.Label} (dev)",
+                _ => mapName,
+            };
+        }
+
         private static Toggle Rule(string text, string name, string reason)
         {
             Toggle toggle = new() { name = name, text = text, tooltip = reason };
@@ -310,7 +331,7 @@ namespace SS3D.UI.Lobby
 
             Button start = _form.Q<Button>("server-start");
             start.style.display = idle ? DisplayStyle.Flex : DisplayStyle.None;
-            start.SetEnabled(idle && _hasSettings && _maps.Contains(_settings.Map));
+            start.SetEnabled(idle && _hasSettings && _maps.Any(listing => listing.Name == _settings.Map));
             Button editAnyway = _form.Q<Button>("server-edit-anyway");
             bool unplayable = idle && _hasSettings && _stationLoadState == StationLoadState.Unplayable;
             editAnyway.style.display = unplayable ? DisplayStyle.Flex : DisplayStyle.None;
@@ -335,9 +356,10 @@ namespace SS3D.UI.Lobby
             resumeEnd.SetEnabled(ending && _session.EndHeld);
 
             UiSelect map = _form.Q<UiSelect>("server-map");
-            map.Choices = _maps.ToList();
+            map.Choices = _maps.Where(listing => DevMapsPreference.Lists(listing, _settings.Map)).Select(listing => listing.Name).ToList();
             map.SetValueWithoutNotify(_settings.Map ?? "");
             map.SetEnabled(idle && _hasSettings);
+            _form.Q<Toggle>("server-show-dev-maps").SetValueWithoutNotify(DevMapsPreference.Show);
             UiSelect mode = _form.Q<UiSelect>("server-mode");
             mode.SetValueWithoutNotify(_settings.Mode);
             mode.SetEnabled(idle && _hasSettings);

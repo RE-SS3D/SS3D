@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phase 0 built 2026-12-19; phases stack on this branch, no PR yet. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch, no PR yet. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -224,7 +224,7 @@ Each check is cheap and deterministic: no Unity scene, no multiplayer.
 |---|---|---|
 | `asset_ids.py` schema matches `CurrentSchemaVersion` (read from the C# source, not duplicated) | Python unit test in docs-check | 0 |
 | Every official file is in `maps.json` and every non-retired entry has a file. `id`s are unique and lowercase, classes are valid, `default` is a `station` | EditMode test + Python test | 1 |
-| Stable packaging includes only `station` (the packager reads the manifest; the test runs it against a temp dir) | Python test | 1 |
+| Release packaging includes only `maps.json` and its `station` and `dev` maps (the packager reads the manifest; the test runs it against a temp dir) | Python test | 1 |
 | Official maps load and save canonically unchanged (round-trip determinism) | EditMode test | 0 |
 | `asset_layers.json` and `schema_fields.json` are current | EditMode test | 3 |
 | A PR that changes an official map gets a sticky semantic-diff comment. The check **fails** if the PR removes content that `develop` added since the merge-base (stale-copy revert) | PR workflow, Python only | 3 |
@@ -244,6 +244,14 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 | 3 | **Map diff, merge and PR check** | `Tools/maps/`: codec, keys, `mapdiff`, `mapmerge`, base inference, generated tables. `merge=ss3d-map` driver. PR sticky diff and stale-revert check. | Replaying `e3aaf812d`'s reconcile with the tool yields the same map, or lists its conflicts. Two feature branches that touch different rooms of Firststation merge with no hand edits. |
 | 4 | **Submission pipeline** | `submit.py` (zip → base → merge → checks → branch and PR with changelog). Issue form. Plain-language bot reply ([Mapper's guide](#mappers-guide)) and the guide in `TESTERS.md`. Conflict list loadable as Map Check markers. A "new map" submission becomes a PR adding it as `dev`. | A mapper's exported zip from a week-old release becomes a mergeable PR with no maintainer edits when nobody touched the same cells. |
 | 5 | **Mapper channel and automation** | Updater `nightly` channel (downgrade fix included). A workflow runs `submit.py` on a labelled issue. | A mapper on the nightly channel submits through an issue alone. |
+
+### Phase 1 as built
+
+- `MapManifest` (C#) and `Tools/maps/manifest.py` (Python) read the same `maps.json`. The release job ships maps through `manifest.py package`; `Tilemaps/` no longer ships, and the updater drops an untouched old copy because the new release lacks it.
+- The "every map file has an entry" check counts git-tracked files only, because a developer's own Editor saves sit untracked in the same folder until Phase 2 moves them. Without git, the EditMode test is ignored and the docs-check job's Python test still runs.
+- The admin's map list now carries each map's class (`MapListing[]`), so the server-settings RPC changed: `Protocol-Bump: yes`.
+- **Show dev maps** sits under the admin's map picker and above the editor's Load list. A selected dev map stays in the picker while the box is unticked.
+- `Tools/updater/e2e-windows.ps1` seeds its edited and custom maps from Firststation and classic-ministation, which every release since v0.25.2 ships (an older `-FromTag` lacks Firststation).
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
 

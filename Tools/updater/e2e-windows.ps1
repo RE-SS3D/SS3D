@@ -92,8 +92,8 @@ $originalBat = Get-Hash (Join-Path $root 'Update_SS3D.bat')
 # Seed local data the update must carry over.
 $network = Join-Path $root 'Game\Config\network.json'
 [IO.File]::WriteAllText($network, ([IO.File]::ReadAllText($network) -replace '^\s*\{', "{`r`n  `"e2eMarker`": 1,"))
-Copy-Item (Join-Path $root 'Game\Data\StationTemplates\ministation.json') (Join-Path $root 'Game\Data\StationTemplates\my custom map.json')
-$edited = Join-Path $root 'Game\Data\Tilemaps\teststation.json'
+Copy-Item (Join-Path $root 'Game\Data\StationTemplates\classic-ministation.json') (Join-Path $root 'Game\Data\StationTemplates\my custom map.json')
+$edited = Join-Path $root 'Game\Data\StationTemplates\Firststation.json'
 [IO.File]::AppendAllText($edited, ' ')
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'Game\Data\ServerMeta'), (Join-Path $root 'Game\Logs') | Out-Null
 [IO.File]::WriteAllText((Join-Path $root 'Game\Data\ServerMeta\bugs.jsonl'), "{`"id`":`"e2e`"}`n")
@@ -105,7 +105,7 @@ foreach ($old in @('20200101-000000-aaaaaaaa', '20200201-000000-bbbbbbbb')) {
     [IO.File]::WriteAllText((Join-Path $dir 'SS3D.exe'), 'stale backup')
 }
 $seeded = @('Game\Config\network.json', 'Game\Config\permissions.txt', 'Game\Data\StationTemplates\my custom map.json',
-    'Game\Data\Tilemaps\teststation.json', 'Game\Data\ServerMeta\bugs.jsonl', 'Game\Logs\bug-e2e.zip', 'my notes.txt')
+    'Game\Data\StationTemplates\Firststation.json', 'Game\Data\ServerMeta\bugs.jsonl', 'Game\Logs\bug-e2e.zip', 'my notes.txt')
 $before = @{}
 foreach ($name in $seeded) { $before[$name] = Get-Hash (Join-Path $root $name) }
 $oldGame = Get-Hash (Join-Path $root 'Game\SS3D_Data\globalgamemanagers')
@@ -116,8 +116,8 @@ $metadata = Get-Content -LiteralPath (Join-Path $root '.ss3d-release.json') -Raw
 Assert ($metadata.tag -eq $toTag) ".ss3d-release.json says $toTag"
 foreach ($name in $seeded) {
     $kept = $name
-    if ($movesMapsAside -and $name -eq 'Game\Data\Tilemaps\teststation.json') {
-        $kept = 'Game\Data\Tilemaps\teststation (local copy).json'
+    if ($movesMapsAside -and $name -eq 'Game\Data\StationTemplates\Firststation.json') {
+        $kept = 'Game\Data\StationTemplates\Firststation (local copy).json'
         Assert ((Get-Hash (Join-Path $root $name)) -eq (Get-Hash (Join-Path $expected $name))) 'Edited bundled map is the new release copy'
     }
     Assert ((Get-Hash (Join-Path $root $kept)) -eq $before[$name]) "Preserves $name as $kept"
@@ -132,8 +132,8 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $expected 'Game') -Recur
     if (-not (Test-Path -LiteralPath $installed) -or (Get-Hash $installed) -ne (Get-Hash $file.FullName)) { $mismatches += $relative }
 }
 Assert ($mismatches.Count -eq 0) "Installed Game files match $toTag ($($mismatches -join ', '))"
-Assert ((Get-Hash (Join-Path $root 'Game\Data\StationTemplates\ministation.json')) -eq
-    (Get-Hash (Join-Path $expected 'Game\Data\StationTemplates\ministation.json'))) 'Unmodified bundled map is the new release copy'
+Assert ((Get-Hash (Join-Path $root 'Game\Data\StationTemplates\classic-ministation.json')) -eq
+    (Get-Hash (Join-Path $expected 'Game\Data\StationTemplates\classic-ministation.json'))) 'Unmodified bundled map is the new release copy'
 Assert ((Get-Hash (Join-Path $root 'Update_SS3D.bat')) -eq $originalBat) 'Update_SS3D.bat is left alone'
 
 $backups = @(Get-ChildItem -LiteralPath (Join-Path $root '.ss3d-backups') -Directory)

@@ -15,6 +15,8 @@
 #   Run locally with: python3 -I -B Tools/review/test_review_contract.py
 # - The map tools read the save schema version from PersistenceEnvelope.cs instead of writing it down.
 #   Run locally with: python3 -I -B Tools/map_import/test_asset_ids.py
+# - Every official map file has a maps.json entry, and a release ships only its stations and dev maps.
+#   Run locally with: python3 -I -B Tools/maps/test_manifest.py
 name: Docs check
 on:
   push:
@@ -62,7 +64,9 @@ jobs:
           sparse-checkout: |
             Tools
             Assets/Scripts/SS3D/Data/Persistence
+            Builds/Game/Data/StationTemplates
       - run: python3 -I -B Tools/map_import/test_asset_ids.py
+      - run: python3 -I -B Tools/maps/test_manifest.py
   fork-links:
     name: No links to the old fork
     runs-on: ubuntu-latest

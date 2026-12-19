@@ -19,7 +19,9 @@ namespace SS3D.Tests.EditMode
         private const string OfficialMaps = "Builds/Game/Data/StationTemplates";
 
         private static IEnumerable<string> OfficialMapPaths() =>
-            Directory.GetFiles(OfficialMaps, "*.json").OrderBy(path => path, System.StringComparer.Ordinal);
+            Directory.GetFiles(OfficialMaps, "*.json")
+                .Where(path => !MapManifest.IsManifest(Path.GetFileNameWithoutExtension(path)))
+                .OrderBy(path => path, System.StringComparer.Ordinal);
 
         [TestCaseSource(nameof(OfficialMapPaths))]
         public void OfficialMap_ReSavesCanonicallyUnchanged(string path)

@@ -105,12 +105,7 @@ fail() {
 stage_build "$SERVER_BUILD_DIR" "$RUN_DIR/server" || fail "could not stage server build"
 chmod +x "$RUN_DIR/server/$SERVER_BIN_NAME" || fail "server binary is not executable"
 
-TILEMAP_FIXTURES="${SS3D_TILEMAP_FIXTURES:-$REPO_ROOT/Builds/Game/Data/Tilemaps}"
 STATION_FIXTURES="${SS3D_STATION_FIXTURES:-$REPO_ROOT/Builds/Game/Data/StationTemplates}"
-if [[ -d "$TILEMAP_FIXTURES" ]]; then
-    mkdir -p "$RUN_DIR/server/Data/Tilemaps"
-    cp -a "$TILEMAP_FIXTURES"/. "$RUN_DIR/server/Data/Tilemaps/"
-fi
 if [[ -d "$STATION_FIXTURES" ]]; then
     mkdir -p "$RUN_DIR/server/Data/StationTemplates"
     cp -a "$STATION_FIXTURES"/. "$RUN_DIR/server/Data/StationTemplates/"

@@ -29,49 +29,49 @@ MonoBehaviour:
     OffAxisCadence: 1.2
     WalkDutyFactor: 0.56
     RunDutyFactor: 0.32
-    StepTurnBudget: 70
-    MaxTurnStrideFrequency: 2.2
-    CadenceRiseRate: 20
-    CadenceFallRate: 1.2
     WalkHalfWidth: 0.085
     RunHalfWidth: 0.045
-    MaxStepReach: 0.62
-    LeadFraction: 0.4
-    RunLeadFraction: 0.45
-    CatchUpDistance: 0.66
-    RunMaxTrail: 0.34
-    IntentResponse: 0.15
-    IntentSmoothing: 0.2
-    WalkStepHeight: 0.08
-    RunStepHeight: 0.2
-    MinSwingDuration: 0.16
-    HurriedLanding: 0.07
-    MaxRetargetSpeed: 6
     MinFootGap: 0.18
     MaxSideStepPull: 0.15
     StrafeSideStepPull: 0.8
     TurningSideStepPull: 0.4
     CrossOverClearance: 0.25
-    CrossedTolerance: 0.03
-    SwingClearance: 0.2
-    SwingClearanceRate: 1.2
-    SwingPassClearance: 0.15
-    MaxFootTwist: 50
-    TurningFootTwist: 20
-    MaxPlantPivot: 35
-    PivotStepAt: 20
-    SnapTurnDegrees: 45
+    MaxStepReach: 0.62
+    LeadFraction: 0.4
+    RunLeadFraction: 0.45
+    WalkStepHeight: 0.08
+    RunStepHeight: 0.2
     IdleStepDistance: 0.13
     IdleStepYaw: 32
     IdleStepDuration: 0.28
     IdleStepHeight: 0.06
     IdleMinPlantedTime: 0.08
-    StumbleStepDuration: 0.25
-    StumbleStepHeight: 0.05
-    StumbleMinDuration: 0.15
+    MaxFootTwist: 50
+    TurningFootTwist: 20
+    StepTurnBudget: 70
+    MaxPlantPivot: 35
+    PivotStepAt: 20
     StumbleSideStepPull: 0.15
+    MaxTurnStrideFrequency: 2.2
+    CadenceRiseRate: 20
+    CadenceFallRate: 1.2
+    MinSwingDuration: 0.16
+    HurriedLanding: 0.07
+    SwingClearance: 0.2
+    SwingClearanceRate: 1.2
+    SwingPassClearance: 0.15
+    SnapTurnDegrees: 45
+    CrossedTolerance: 0.03
+    IntentResponse: 0.15
+    IntentSmoothing: 0.2
+    MaxRetargetSpeed: 6
+    CatchUpDistance: 0.66
+    RunMaxTrail: 0.34
+    StumbleStepDuration: 0.25
+    StumbleMinDuration: 0.15
     LimpSwingHeight: 0.15
     LimpStepShare: 0.85
+    StumbleStepHeight: 0.05
   Body:
     WalkCrouch: 0.02
     RunCrouch: 0.06
@@ -117,8 +117,6 @@ MonoBehaviour:
     StepAheadSeconds: 0
     StretchHeelShare: 0.85
     KneeLead: 0.15
-    HipExternalRotation: 40
-    HipInternalRotation: 10
     WalkArmSwingPerMetre: 42
     RunArmSwingPerMetre: 32
     WalkMaxArmSwing: 27
@@ -140,7 +138,6 @@ MonoBehaviour:
     WalkElbowFlare: 36
     RunElbowFlare: 0
     RunCrossBody: 55
-    ShoulderSwingShare: 0.35
     IdleWristDroop: 17
     WalkWristDroop: 17
     RunWristDroop: 25
@@ -152,6 +149,7 @@ MonoBehaviour:
     IdleFingerCurl: 4
     WalkFingerCurl: 11
     RunFingerCurl: 55
+    ShoulderSwingShare: 0.35
     ChestCounterYaw: 1.6
     TorsoSpring:
       Frequency: 2.6
@@ -179,6 +177,8 @@ MonoBehaviour:
     PelvisFollowFeet: 0.5
     MaxPelvisFollowFeet: 25
     PelvisFollowSeconds: 0.15
+    HipExternalRotation: 40
+    HipInternalRotation: 10
     MeleePose: Melee
     MeleeWeaponPose: MeleeWeapon
     RiflePose: RifleAim
@@ -233,6 +233,7 @@ MonoBehaviour:
     ThrowTwistBlendRate: 8
     ThrowTwistSmoothing: 14
     MaxReach: 0.5
+    ShoveStandoff: 0.07
     ReachRecoverySeconds: 0.35
     ReachLeanShare: 0.8
     MaxReachLean: 50
@@ -286,7 +287,6 @@ MonoBehaviour:
     LimpHipsSeeSaw: 0.035
     LimpLean: 20
     HurtingOverlayRate: 8
-    FallBlendInSeconds: 0.3
     FloorCarryHalfLife: 0.05
     CrawlSpeed: 0.375
     CrawlTurnRadius: 0.4
@@ -301,6 +301,28 @@ MonoBehaviour:
     ProneAimClearance: 0.1
     ProneHeadLookWeight: 0.8
     ProneHeadMaxTurn: 70
+    SeatHipsTilt: 6
+    SeatFootForward: 0.42
+    SeatFootSpread: 0.12
+    SeatHandAlongThigh: 0.65
+    SeatHandAboveThigh: 0.07
+    SeatHandOut: 0.04
+    SeatTransitionLean: 28
+    SeatFlopLeanPerAccel: 6
+    SeatFlopMaxLean: 25
+    SeatFlopTwistPerSpin: 0.04
+    SeatFlopFrequency: 2.2
+    SeatFlopDamping: 0.35
+    SeatFlopHeadFollow: 1.4
+    SeatFlopHeadFrequency: 1.6
+    SeatFlopArmSwingPerAccel: 9
+    SeatFlopArmSpinFling: 0.08
+    SeatFlopArmMax: 60
+    SeatFlopArmFrequency: 1.3
+    SeatFootLiftSpeed: 0.4
+    SeatFootLiftSeconds: 0.25
+    SeatFootLiftDegrees: 22
+    SeatFootKickDegrees: 35
     BreathRate: 0.22
     BreathChestPitch: 1.4
     BreathShoulderLift: 1.2

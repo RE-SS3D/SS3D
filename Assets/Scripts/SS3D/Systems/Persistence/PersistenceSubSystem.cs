@@ -119,6 +119,12 @@ namespace SS3D.Systems.Persistence
         public bool SaveStationTemplate(string templateName, bool overwrite)
         {
             if (IsRestoringStationTemplate || _incompleteStationRestore) return false;
+            if (MapManifest.IsManifest(templateName))
+            {
+                Log.Warning(this, "{templateName} is the official map list's name; save the map under another", Logs.Generic, templateName);
+                return false;
+            }
+
             string path = GetStationTemplatePath(templateName);
             PersistenceEnvelope envelope = CaptureStationTemplate(templateName);
             bool saved = _store.TrySave(path, envelope, overwrite);
@@ -221,13 +227,26 @@ namespace SS3D.Systems.Persistence
             // Testers import shared maps by dropping a zip into StationTemplates/.
             MapFileSharing.ImportDroppedArchives();
 
+            return ListTemplateNames().OrderBy(name => name).ToList();
+        }
+
+        /// <summary>
+        /// Every station template with its class from the official map list (<see cref="MapManifest"/>), official
+        /// stations first, then dev maps, then user maps.
+        /// </summary>
+        public IReadOnlyList<MapListing> ListStationMaps() => MapManifest.Load().Classify(ListStationTemplates());
+
+        /// <summary>Template names in both map folders, without the official map list.</summary>
+        private HashSet<string> ListTemplateNames()
+        {
             var names = new HashSet<string>(_store.List(PersistencePaths.StationTemplates));
             foreach (string legacyName in _store.List(PersistencePaths.LegacyTilemaps))
             {
                 names.Add(legacyName);
             }
 
-            return names.OrderBy(name => name).ToList();
+            names.RemoveWhere(MapManifest.IsManifest);
+            return names;
         }
 
         /// <summary>
@@ -522,30 +541,18 @@ namespace SS3D.Systems.Persistence
             return PersistencePaths.StationTemplates + "/" + templateName;
         }
 
+        /// <summary>The template written last across both folders. The official map list is not a map.</summary>
         private string GetMostRecentTemplateName()
         {
-            string stationTemplate = LocalStorage.GetMostRecentFileName(PersistencePaths.StationTemplates);
-            string legacyTemplate = LocalStorage.GetMostRecentFileName(PersistencePaths.LegacyTilemaps);
-
-            if (string.IsNullOrEmpty(stationTemplate))
-            {
-                return legacyTemplate;
-            }
-
-            if (string.IsNullOrEmpty(legacyTemplate))
-            {
-                return stationTemplate;
-            }
-
-            // Prefer the file with the latest write time across both folders.
-            string stationPath = PersistencePaths.StationTemplates + "/" + stationTemplate;
-            string legacyPath = PersistencePaths.LegacyTilemaps + "/" + legacyTemplate;
-            if (LocalStorage.GetLastWriteTimeUtc(stationPath) >= LocalStorage.GetLastWriteTimeUtc(legacyPath))
-            {
-                return stationTemplate;
-            }
-
-            return legacyTemplate;
+            return ListTemplateNames()
+                .OrderByDescending(name => LocalStorage.GetLastWriteTimeUtc(TemplateFilePath(name)))
+                .FirstOrDefault();
         }
+
+        /// <summary>Where a template's file is: StationTemplates when it holds the name, else the legacy Tilemaps folder.</summary>
+        private static string TemplateFilePath(string templateName) =>
+            (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, templateName)
+                ? PersistencePaths.StationTemplates
+                : PersistencePaths.LegacyTilemaps) + "/" + templateName;
     }
 }

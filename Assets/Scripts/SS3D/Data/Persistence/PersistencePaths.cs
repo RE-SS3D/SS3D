@@ -4,6 +4,8 @@ namespace SS3D.Data.Persistence
     {
         public const string LegacyTilemaps = "/Tilemaps";
         public const string StationTemplates = "/StationTemplates";
+        /// <summary>Which maps in <see cref="StationTemplates"/> are official (<see cref="Persistence.MapManifest"/>).</summary>
+        public const string MapManifest = StationTemplates + "/" + Persistence.MapManifest.FileName;
         public const string ServerMeta = "/ServerMeta";
         public const string ServerMetaPermissions = ServerMeta + "/permissions";
         public const string RoundHistory = ServerMeta + "/round-history";
