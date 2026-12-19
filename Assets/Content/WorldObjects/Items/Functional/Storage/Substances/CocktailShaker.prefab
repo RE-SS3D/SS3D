@@ -143,8 +143,8 @@ GameObject:
   - component: {fileID: 9058278024285334548}
   - component: {fileID: 6868200701126141454}
   - component: {fileID: 3495349564926885856}
-  - component: {fileID: 1475674883407472213}
   - component: {fileID: 8287941363349572319}
+  - component: {fileID: 357432824461445623}
   m_Layer: 10
   m_Name: CocktailShaker
   m_TagString: Untagged
@@ -420,8 +420,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.LiquidSurface
   _container: {fileID: 6104096848888808967}
   _surface: {fileID: 3454243035532648822}
-  _height: {x: -0.08, y: 0.08}
-  _radius: {x: 0.03072424, y: 0.034820806}
+  _height: {x: -0.103999995, y: 0.103999995}
+  _radius: {x: 0.03994151, y: 0.045267045}
 --- !u!33 &9058278024285334548
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -492,7 +492,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
   _style: 5
---- !u!65 &1475674883407472213
+--- !u!114 &8287941363349572319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7958861831329766982}
+  _networkObjectCache: {fileID: 0}
+  _mouth: {x: 0, y: 0.13, z: 0}
+  _tipAngle: 65
+  _sloshSpeed: 2.5
+  _throwsOut: 0
+  _shatterSpeed: 0
+  _reach: 0.4
+  _kick: {x: 0.5, y: 0.9}
+  _knockSpeed: {x: 2, y: 3.5}
+  _bumpSlop: {x: 0.08, y: 0.25}
+--- !u!65 &357432824461445623
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -511,28 +535,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.08193131, y: 0.2, z: 0.082112245}
+  m_Size: {x: 0.10651069, y: 0.26, z: 0.10674591}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &8287941363349572319
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5261116577612792016}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 110cf92910213ca45b982e3bcef0dc3b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cleaning.Spillable
-  _componentIndexCache: 255
-  _addedNetworkObject: {fileID: 7958861831329766982}
-  _networkObjectCache: {fileID: 0}
-  _mouth: {x: 0, y: 0.1, z: 0}
-  _tipAngle: 65
-  _sloshSpeed: 2.5
-  _shatterSpeed: 0
-  _reach: 0.4
-  _kick: {x: 0.5, y: 0.9}
-  _knockSpeed: {x: 2, y: 3.5}
-  _bumpSlop: {x: 0.08, y: 0.25}

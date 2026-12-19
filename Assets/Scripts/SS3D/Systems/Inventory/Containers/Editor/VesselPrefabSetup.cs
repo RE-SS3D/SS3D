@@ -44,13 +44,15 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
         // Metres tall, against the 15 cm mug (owner, 2026-12-18: the art's own scale made a 50 mL beaker taller than the mug).
-        // Glass breaks on a hard hit (ShatterRules); the steel shaker only spills.
-        private static readonly (string Name, string Path, float Height, bool Glass, string Key, string Title, string Description)[] Vessels =
+        // The drinking glass breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel,
+        // so they only spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job). The shaker stands a little over
+        // a mug and a half (owner, 2026-12-19: at 20 cm it read as tiny).
+        private static readonly (string Name, string Path, float Height, bool Breaks, string Key, string Title, string Description)[] Vessels =
         {
-            (Beaker, BeakerPath, 0.09f, true, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
-            (LargeBeaker, LargeBeakerPath, 0.13f, true, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
+            (Beaker, BeakerPath, 0.09f, false, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
+            (LargeBeaker, LargeBeakerPath, 0.13f, false, "items.storage.beaker_large", "Large beaker", "A large glass beaker, marked up to 100 mL."),
             (DrinkingGlass, DrinkingGlassPath, 0.13f, true, "items.storage.drinking_glass", "Drinking glass", "A plain drinking glass."),
-            (Shaker, ShakerPath, 0.2f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
+            (Shaker, ShakerPath, 0.26f, false, "items.storage.cocktail_shaker", "Cocktail shaker", "A steel shaker for mixing drinks."),
         };
 
         public static int SetupAll()
@@ -97,10 +99,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 hold.FindProperty("_style").intValue = (int)HoldStyle.Soda;
                 hold.ApplyModifiedPropertiesWithoutUndo();
 
-                // It spills from its rim when knocked over, thrown or walked into, as the bucket does; glass breaks instead.
+                // It spills from its rim when knocked over, thrown or walked into, as the bucket does; glass breaks instead. Held,
+                // it pours out (PourOutExtension) rather than throwing out as a bucket does, so the floor offers one verb.
                 SerializedObject spill = new(root.TryGetComponent(out Spillable spillable) ? spillable : root.AddComponent<Spillable>());
                 spill.FindProperty("_mouth").vector3Value = new Vector3(0f, mesh.bounds.max.y, 0f);
                 spill.FindProperty("_shatterSpeed").floatValue = breaks ? ShatterRules.GlassSpeed : 0f;
+                spill.FindProperty("_throwsOut").boolValue = false;
                 spill.ApplyModifiedPropertiesWithoutUndo();
 
                 ImportedItemPrefab.WireExamine(root, key, ExamineFolder + name + ".asset", title, description);

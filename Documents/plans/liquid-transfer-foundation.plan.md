@@ -51,7 +51,7 @@ todos:
     content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan."
     status: pending
   - id: shatter
-    content: "blind + rig — PR2. Glass vessels (beakers, drinking glass) shatter on a hard impact, thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
+    content: "blind + rig — PR2. The drinking glass shatters on a hard impact (beakers only spill: owner, 2026-12-19, lab glass, and a broken beaker would wreck the chemist's job; vessels pour out, only the bucket throws out), thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
     status: completed
   - id: liquid-shader
     content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference."
@@ -160,6 +160,9 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 39 | Glass vessels shatter on any hard impact, never when placed (owner, 2026-12-18) | taste (stricter than tg) | `cups/drinks.dm` `smash` on throw only |
 | 40 | Dropper and syringe in PR2; syringe draws from containers only | tg + adaptation | `dropper.dm`, `syringes.dm`; no blood reagent yet |
 | 41 | Liquid fill cut at a world-level plane with wobble (RE-SS3D/SS3D#1337) | SS3D | owner request; Seteron's branch |
+| 42 | Only the drinking glass breaks; beakers and the shaker only spill | owner | 2026-12-19 hand test: lab glass is hardened, and breaking beakers would wreck the chemist's job (amends 39) |
+| 43 | Held vessels pour out, only the bucket throws out | owner | 2026-12-19 hand test: Throw out beside Pour out on a floor was two verbs for one thing |
+| 44 | Cocktail shaker 26 cm tall | owner | 2026-12-19 hand test: 20 cm read as tiny |
 
 ## Phases
 

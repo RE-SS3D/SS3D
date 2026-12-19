@@ -16,7 +16,7 @@ namespace SS3D.Systems.Cleaning
     /// An open container that spills what's in it when it's knocked about (cleaning.md §3): thrown, it splashes all of it out
     /// where it hits, as an open cup does in /tg/; tipped over, it runs out; a hard knock slops some out; and a body that walks
     /// into it pushes it, over if they ran. Held in a hand, it spills all of it when its holder falls down, and its holder can
-    /// throw out what's in it (<see cref="ThrowOutInteraction"/>). Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
+    /// throw out what's in it (<see cref="ThrowOutInteraction"/>) when it's a bucket (<c>_throwsOut</c>); a cup only pours out. Everyone sees the liquid fly (<see cref="LiquidDrops"/>),
     /// and the server pours it where it comes down. Stored, it is still. A glass one (<c>_shatterSpeed</c> over 0) breaks
     /// instead on a hard hit (<see cref="ShatterRules"/>): all of it spills, and a glass shard lies where it was.
     /// </summary>
@@ -49,6 +49,9 @@ namespace SS3D.Systems.Cleaning
 
         [Tooltip("How hard (m/s) it must hit something for some to slop out.")]
         [SerializeField] private float _sloshSpeed = 2.5f;
+
+        [Tooltip("Whether its holder can throw out what's in it (a bucket); a cup only pours out.")]
+        [SerializeField] private bool _throwsOut = true;
 
         [Tooltip("How hard (m/s) it must hit something to break, as glass does; thrown, it breaks at the first thing it hits. 0: it never breaks.")]
         [SerializeField] private float _shatterSpeed;
@@ -92,10 +95,16 @@ namespace SS3D.Systems.Cleaning
         void IThrowReleaseHandler.ServerOnThrown(string throwerCkey) => _thrown = true;
 
         void IInteractionSourceExtension.GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions,
-            InteractionEvent context) => interactions.Add(InteractionEntry.SourceOnly(ThrowOut));
+            InteractionEvent context)
+        {
+            if (_throwsOut)
+            {
+                interactions.Add(InteractionEntry.SourceOnly(ThrowOut));
+            }
+        }
 
-        /// <summary>Whether there is anything in it to throw out.</summary>
-        internal bool CanThrowOut => !_container.IsEmpty && !_container.Locked;
+        /// <summary>Whether it is thrown out of, and there is anything in it to throw out.</summary>
+        internal bool CanThrowOut => _throwsOut && !_container.IsEmpty && !_container.Locked;
 
         /// <summary>
         /// Server: throws all that's in it at <paramref name="aim"/>, in an arc from its mouth, as a bucket of water is flung.

@@ -423,6 +423,7 @@ MonoBehaviour:
   _mouth: {x: 0, y: 0.24412078, z: 0}
   _tipAngle: 65
   _sloshSpeed: 2.5
+  _throwsOut: 1
   _shatterSpeed: 0
   _reach: 0.4
   _kick: {x: 0.5, y: 0.9}

@@ -11,7 +11,8 @@ namespace SS3D.Tests.EditMode.Matter
     /// The lab and bar vessels as <c>VesselPrefabSetup</c> and <c>SubstancesContentPrefabSetup</c> build them (liquid-transfer plan,
     /// <c>vessels</c>, owner questions a and e): each is an open item that takes in and gives out, holds its size, pours by its own
     /// amounts from its default, is drunk from only if it's a drink vessel, and shows what it holds once it holds something.
-    /// Each spills when knocked about; the glass ones break on a hard hit (chemistry.md §3; owner, 2026-12-18).
+    /// Each spills when knocked about and pours out rather than throwing out; only the drinking glass breaks on a hard hit
+    /// (chemistry.md §3; owner, 2026-12-19).
     /// </summary>
     public sealed class VesselPrefabTests
     {
@@ -45,8 +46,8 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(liquid.gameObject.activeSelf, Is.False, "or it is in the empty vessel's icon");
         }
 
-        [TestCase("Beaker", true)]
-        [TestCase("BeakerLarge", true)]
+        [TestCase("Beaker", false)]
+        [TestCase("BeakerLarge", false)]
         [TestCase("DrinkingGlass", true)]
         [TestCase("CocktailShaker", false)]
         public void Vessel_SpillsAndGlassBreaks(string name, bool breaks)
@@ -55,6 +56,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(prefab.TryGetComponent(out Spillable spillable), Is.True, "it spills when knocked over or thrown");
             float shatterSpeed = new SerializedObject(spillable).FindProperty("_shatterSpeed").floatValue;
             Assert.That(shatterSpeed, Is.EqualTo(breaks ? ShatterRules.GlassSpeed : 0f));
+            Assert.That(new SerializedObject(spillable).FindProperty("_throwsOut").boolValue, Is.False, "it pours out; only a bucket throws out");
         }
     }
 }
