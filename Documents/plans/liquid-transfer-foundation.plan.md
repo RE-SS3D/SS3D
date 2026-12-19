@@ -170,6 +170,13 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 49 | Large beaker is a real 250 mL beaker at 14 cm (5–250 mL, default 10), not /tg/'s 2:1 | owner | 2026-12-19: at 100 mL it was too close to the 50 mL beaker to tell apart; amends a and 48 |
 | 50 | An empty syringe draws up with a plain click, as the dropper; Draw in its menu tops it up | agent | 2026-12-19: /tg/ draws on right click, which SS3D doesn't have; a menu-only draw on an empty syringe left its plain click doing nothing. Owner may revert to menu-only |
 | 51 | The liquid wobble is the existing surface disc kept level and sloshing, not a cut-mesh shader | owner | 2026-12-19: "add some kind of interesting wobble to make it clear that there's a liquid in there"; no need to port Seteron's look (amends 41) |
+| 52 | PR3 splits: 3a the dispenser with radial verbs and the prefabs; 3b the panel, after the UI bible page is approved | owner | 2026-12-19: "I first would like to see something in the UI Bible for this before building it" |
+| 53 | No ID gate on the chem dispenser: the chemistry door gates it, as /tg/ | owner | 2026-12-19, agreed with the agent's recommendation; reverses owner c |
+| 54 | The dispenser has an energy store, /tg/'s cell: 100 J a mL, 100 kJ, refilled at 300 W while its area powers it; a press it can't pay for in full pours nothing | owner | 2026-12-19, agreed; the panel shows a charge bar (amends the bible's "No power only") |
+| 55 | Putting a vessel in a loaded dispenser swaps them: the old one goes to the hand (/tg/ `replace_beaker`) | owner | 2026-12-19, agreed |
+| 56 | The amount is the vessel's own pour step, not dispenser state: the dispenser's Amount list and E on the vessel set the same thing | agent | 2026-12-19: one setting instead of two; /tg/'s dispenser keeps its own, limited to the beaker's list (amends `dispenser-core`) |
+| 57 | Taps pour at once on a press; no removing at the machine; recorded recipes deferred with a greyed spot; temperature shown in °C | owner | 2026-12-19, agreed to the bible's five calls (question 5 superseded by 54) |
+| 58 | The dispenser lives in `Systems/Chemistry`, not `Substances`: Inventory depends on Substances, so a dispenser there would make a folder cycle | agent | 2026-12-19, `SystemsFolderCycleTests` |
 
 ## Phases
 

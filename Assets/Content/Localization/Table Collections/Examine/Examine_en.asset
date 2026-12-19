@@ -5519,6 +5519,14 @@ MonoBehaviour:
     m_Localized: You fill the {2} with {3} of water.
     m_Metadata:
       m_Items: []
+  - m_Id: 312002048000499713
+    m_Localized: You dispense {3} into the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499714
+    m_Localized: The dispenser needs a moment to recharge.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
