@@ -17,7 +17,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// The editor's Quickplay play mode: makes this process the host, readies the local player as soon as the lobby is
+    /// The editor toolbar's Quickplay run: makes this process the host, readies the local player as soon as the lobby is
     /// up, starts the round and skips its warmup once the station has loaded. It acts once; after that the session
     /// behaves like any other hosted one. Getting there is the normal boot with the intro skipped
     /// (<c>SceneSubSystem</c>, <c>IntroUIHelper</c>), which starts the session.

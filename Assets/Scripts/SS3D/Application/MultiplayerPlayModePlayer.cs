@@ -19,33 +19,47 @@ namespace SS3D.Application
         public const string ScriptTagPrefix = "smoke:";
 
         /// <summary>
-        /// The player tag the <c>Quickplay</c> play mode scenario (<c>Assets/Settings/PlayMode</c>) puts on the main
-        /// editor while it runs.
+        /// The editor's <c>SessionState</c> flag the toolbar's Quickplay button raises for the Play Mode it starts and
+        /// lowers when that Play Mode ends. Session state survives the domain reload on entering Play Mode.
         /// </summary>
-        public const string QuickplayTag = "quickplay";
+        public const string QuickplaySessionKey = "SS3D.Quickplay.Running";
+
+        /// <summary>
+        /// The editor's <c>EditorPrefs</c> key for the map the toolbar's Quickplay dropdown picked; absent or empty
+        /// means the server's default map.
+        /// </summary>
+        public const string QuickplayMapKey = "SS3D.Quickplay.Map";
 
         private const string VirtualProjectMarker = "/Library/VP/";
 
-        /// <summary>True in the main editor while the Quickplay play mode scenario runs; false in built players.</summary>
+        /// <summary>True in the main editor while the toolbar's Quickplay button's Play Mode runs; false in built players.</summary>
         public static bool IsQuickplay
         {
             get
             {
 #if UNITY_EDITOR
-                if (IsVirtualPlayer)
-                {
-                    return false;
-                }
-
-                foreach (string tag in Unity.Multiplayer.PlayMode.CurrentPlayer.Tags)
-                {
-                    if (tag == QuickplayTag)
-                    {
-                        return true;
-                    }
-                }
-#endif
+                return !IsVirtualPlayer && UnityEditor.SessionState.GetBool(QuickplaySessionKey, false);
+#else
                 return false;
+#endif
+            }
+        }
+
+        /// <summary>
+        /// The map the Quickplay dropdown picked, or null for the server's default. Only meaningful while
+        /// <see cref="IsQuickplay"/>.
+        /// </summary>
+        public static string QuickplayMap
+        {
+            get
+            {
+#if UNITY_EDITOR
+                string map = UnityEditor.EditorPrefs.GetString(QuickplayMapKey, string.Empty).Trim();
+
+                return IsQuickplay && map.Length > 0 ? map : null;
+#else
+                return null;
+#endif
             }
         }
 
