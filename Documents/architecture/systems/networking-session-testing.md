@@ -32,7 +32,7 @@ exercises the `UNITY_SERVER` code paths. Graphical UI/session pilots have a sepa
 - `Assets/Scripts/SS3D/Systems/Testing/RemoteProofAutomation.cs` — routes an opcode to the `IRemoteProofSteps` class that runs it
 - `Assets/Scripts/SS3D/Systems/Testing/AutomationScript.cs` — instruction parsing
 - `Assets/Scripts/SS3D/Systems/Testing/TestSignal.cs` — structured readiness/completion signals
-- `.github/workflows/multiplayer-smoke-test.yml` — the nightly: PlayMode job, then build + smoke set, then the `nightly-failure` issue; also manual and labelled-PR
+- `.github/workflows/multiplayer-smoke-test.yml` — the nightly (started by the nightly release): PlayMode job, then the smoke set on the release's Linux build, then the `nightly-failure` issue; also manual and labelled-PR
 
 ## Extension points
 
