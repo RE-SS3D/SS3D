@@ -55,6 +55,8 @@ namespace SS3D.Data.Generated
         public const string BackpackSecurity = "a098e7b1a3f1e6a8fb7a7cf4b5f3dd83";
         public const string Banana = "ec49b4ff7fc916f4ab4d0a9e7f8b24f4";
         public const string BananaPeel = "5f42939a572362841b8336638c4e3484";
+        public const string Beaker = "aa94c6e77b25ea57d97727fe9b0e3868";
+        public const string BeakerLarge = "74a7378bcc38250ffba32830dbd7b375";
         public const string BikeHorn = "11f824c472e04854e95065dda095e8f4";
         public const string Blender = "5a09b3e93f0022b468da150e3c4a78c6";
         public const string BluespaceMatterBin = "4cd802a1b3f35074e9a1900198bb8d94";
@@ -103,6 +105,7 @@ namespace SS3D.Data.Generated
         public const string CivillianAirlockDouble = "96f34e849ae8c5640a9343b5ef370179";
         public const string CivillianAirlockDoubleGlass = "0425dbb3a4ad29d53a6b2636635c7472";
         public const string CivillianAirlockGlass = "6e5eb55f1bdb70eefba047eaa48efb2f";
+        public const string CocktailShaker = "44f50fdb7dbdb872588f0f669e8cb463";
         public const string CommandAirlock = "46c6ba5f143125480a10482f39324592";
         public const string CommandAirlockDouble = "78e8ed629ae426ee18322b9901745cb9";
         public const string CommandAirlockDoubleGlass = "a374d5c1f2179e941858d3a238d40b13";
@@ -130,6 +133,8 @@ namespace SS3D.Data.Generated
         public const string DonkPocket = "56b1aff2041026242bed0f064dee56bb";
         public const string Doodad = "f6528d8afa18fa14998a0158260ef26c";
         public const string DoubleBarrelShotgun = "74a20ef2c17fffa4aa10c5dc9a31ff4f";
+        public const string DrinkingGlass = "590309f5abc1c17aba62957529db3756";
+        public const string Dropper = "9e31f63ac3965195494fc284b9ab9e7b";
         public const string DualGridGlassPanelGrille = "2e9ff944342c3694287104c9480b98a2";
         public const string DualGridGlassPanelWindow = "267e053defcc6c6458a3b3bdb88235aa";
         public const string DualGridGrille = "24b778f3fac2bb346b61bd0fa8058195";
@@ -508,6 +513,7 @@ namespace SS3D.Data.Generated
         public const string SurgeryAirlockDoubleGlass = "0b6018dcc4f397b78b6f9408d0a1ff22";
         public const string SurgeryAirlockGlass = "feea20a91ee07ca20931c4c3e4f152de";
         public const string SurvivalBox = "0a62e47a8ebe56147929293b02be7e27";
+        public const string Syringe = "14d1a8db745557b9bba24cce365b7bb3";
         public const string SyndicateBomb = "4f33f4e24e81db98f94f16cd4bfe04c1";
         public const string SyndicateBombBeacon = "3f4cb34ca7d313d9497131616ada230b";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";

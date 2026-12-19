@@ -20,7 +20,7 @@ namespace SS3D.Systems.Health
     /// </para>
     /// </summary>
     [MatterReservoir]
-    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier, IIngestor
+    public sealed class BodyReagents : MonoBehaviour, IHealthEffectModifier, IIngestor, IInjectable
     {
         /// <summary>A body's kelvin, what comes in is brought to and what leaves carries.</summary>
         public const float BodyKelvin = 310.15f;
@@ -127,6 +127,21 @@ namespace SS3D.Systems.Health
                 ? HealthConstants.BodyBloodLitres * 1000f - BloodPoolMl
                 : BodyChemistry.BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(_blood);
             return Receive(BloodSite, reagent, Mathf.Min(volumeMl, room), from);
+        }
+
+        /// <inheritdoc/>
+        public float BloodRoomMl => Mathf.Max(0f, BodyChemistry.BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(_blood));
+
+        /// <summary>
+        /// Server: injects up to <paramref name="volumeMl"/> of what pours from <paramref name="vessel"/> into the blood, capped by
+        /// its room for reagents, through the ledger; it arrives at body heat, as a drink does (<see cref="ServerIngestFrom"/>).
+        /// </summary>
+        public float ServerInjectFrom(SubstanceContainer vessel, float volumeMl)
+        {
+            MatterSite blood = BloodSite;
+            return vessel != null && !blood.IsNone
+                ? vessel.TransferToSite(blood, volumeMl, BloodRoomMl, BodyKelvin, MatterAccount.Metabolism)
+                : 0f;
         }
 
         /// <summary>Server: empties the stomach and blood mixes, and what was shed, to the admin account (an admin full heal).</summary>

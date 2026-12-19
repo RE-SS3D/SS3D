@@ -21,15 +21,20 @@ namespace SS3D.Systems.Substances
         public int Priority => 30;
 
         public string GetName(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held)
-                ? PourSteps.FillFromName(held.TransferAmountMl)
-                : "Fill from";
+            !HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) ? "Fill from"
+            : held.TryGetComponent(out Syringe _) ? PourSteps.DrawName(held.TransferAmountMl)
+            : PourSteps.FillFromName(held.TransferAmountMl);
 
         public string GetGenericName() => "FillFrom";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
-        public bool CanInteract(InteractionEvent interactionEvent)
+        // A dropper draws up by a plain click instead (DrawUpInteraction).
+        public bool CanInteract(InteractionEvent interactionEvent) =>
+            CanFill(interactionEvent) && HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) && !held.TryGetComponent(out Dropper _);
+
+        /// <summary>The clicked vessel gives out and holds something that pours, the held one takes in and has room, in reach.</summary>
+        internal static bool CanFill(InteractionEvent interactionEvent)
         {
             return PourIntoInteraction.TryGetPair(interactionEvent, out SubstanceContainer held, out SubstanceContainer from)
                    && from.CanGiveOut && from.HasLoose

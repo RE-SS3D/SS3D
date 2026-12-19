@@ -21,6 +21,18 @@ namespace SS3D.Systems.Cleaning
         /// <summary>Splat.ogg: someone throwing up, as /tg/ plays (registered by the banana recipe).</summary>
         public const string Splat = "bbc50505d2224753aabe5f1dc915dcb1";
 
+        /// <summary>
+        /// GlassBreak1-4: a glass vessel breaking. The small breaks a light bulb makes, not a window's
+        /// (<c>LightFixtureAudioTrackIds.BulbBreak</c>, registered by the light fixture recipe).
+        /// </summary>
+        public static readonly string[] GlassBreak =
+        {
+            "28cb8f97272843269110c1bc4b819d6e",
+            "88ff826ca50044918696e4b6327515e0",
+            "45637e6ca20c48af93c1ae2792d5307b",
+            "2bb5d8565d0143088aced9013024f9c1",
+        };
+
         /// <summary>Server: everyone near hears it, never quite the same twice.</summary>
         public static void ServerPlay(string sound, Vector3 at, NetworkObject source, float volume, float pitch = 1f)
         {
