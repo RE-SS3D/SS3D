@@ -50,11 +50,11 @@ namespace SS3D.Systems.Furniture
             return body != null ? body.NetworkObject : null;
         }
 
-        /// <summary>A line everyone nearby sees about <paramref name="actor"/>, on the same label as pointing.</summary>
-        public static void Narrate(string key, NetworkObject actor, NetworkObject target)
+        /// <summary>What <paramref name="body"/> feels or hears, said to them alone, as an electric shock is.</summary>
+        public static void Feel(string key, NetworkObject body)
         {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                messages.Narrate(key, actor, target, null, ActionVisibility.Public);
+            if (body != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
+                messages.Narrate(key, null, body, null, ActionVisibility.TargetOnly);
         }
 
         public static void Warn(string key, NetworkObject actor, string word = null)
