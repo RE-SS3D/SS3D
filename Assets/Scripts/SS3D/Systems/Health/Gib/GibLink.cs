@@ -43,7 +43,8 @@ namespace SS3D.Systems.Health
             Smears = false;
             Vector3 along = -collision.relativeVelocity;
             float size = Thickness * Random.Range(2.5f, 4f);
-            BloodSplats.Add(surface.point, surface.normal, along, size, 1.6f, Random.Range(0.6f, 0.9f));
+            BloodSplats.Add(GibSurface.Seen(surface.point, surface.normal, surface.collider), surface.normal, along, size, 1.6f,
+                Random.Range(0.6f, 0.9f));
         }
     }
 }

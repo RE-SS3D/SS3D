@@ -638,7 +638,7 @@ MonoBehaviour:
   _lightIntensity: 2
   _lightRange: 3
   _lightSeconds: 0.08
-  _hotHoles: 1
+  _hotHoles: 0
   _hotColor: {r: 1, g: 0.42, b: 0.06, a: 1}
   _coolSeconds: 3
 --- !u!1 &5534025184662960338

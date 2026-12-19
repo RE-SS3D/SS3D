@@ -107,7 +107,9 @@ namespace SS3D.Systems.Rounds
 
     /// <summary>
     /// <see cref="EditMapAnyway"/> starts a round on a map that failed the round-start check, so it can be fixed in the
-    /// Map Editor: Extended, and bodies without a spawn marker start on the nearest deck.
+    /// Map Editor: Extended, and bodies without a spawn marker start on the nearest deck. <see cref="ForceEnd"/>
+    /// ends an ongoing round and skips the summary beat, or skips the rest of the beat (held or not) when the round is
+    /// already ending, so the lobby returns at once. Append new values: the enum crosses the wire as its number.
     /// </summary>
-    public enum RoundAdminAction { Start, ForceStart, ExtendTimer, CancelCountdown, Stop, HoldEnd, ResumeEnd, EditMapAnyway }
+    public enum RoundAdminAction { Start, ForceStart, ExtendTimer, CancelCountdown, Stop, HoldEnd, ResumeEnd, EditMapAnyway, ForceEnd }
 }
