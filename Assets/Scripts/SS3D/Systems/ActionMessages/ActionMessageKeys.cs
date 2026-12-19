@@ -115,6 +115,10 @@ namespace SS3D.Systems.ActionMessages
         public const string TrashBagModeAll = "action.trash_bag_mode_all";
         public const string TrashBagModeSame = "action.trash_bag_mode_same";
         public const string TrashBagModeOne = "action.trash_bag_mode_one";
+        public const string PosterRip = "action.poster_rip";
+        public const string PosterNotInLine = "action.poster_not_in_line";
+        public const string PosterNotAWall = "action.poster_not_a_wall";
+        public const string PosterNoRoom = "action.poster_no_room";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -231,6 +235,10 @@ namespace SS3D.Systems.ActionMessages
             { TrashBagModeAll, "The {2} will now pick up everything." },
             { TrashBagModeSame, "The {2} will now only pick up a single type." },
             { TrashBagModeOne, "The {2} will now pick up one at a time." },
+            { PosterRip, "{0} rips down a poster in a single, decisive motion!" },
+            { PosterNotInLine, "Stand in line with the wall." },
+            { PosterNotAWall, "A poster needs a finished wall." },
+            { PosterNoRoom, "There's no room for a poster there." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>

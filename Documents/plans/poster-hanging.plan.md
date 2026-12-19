@@ -4,39 +4,39 @@ overview: Hang the rolled poster item on a wall face, take it down whole with wi
 todos:
   - id: hang-rules
     content: "blind: PosterHangRules: FaceFor(wallCell, actorCell) (cardinal only, diagonal refused), CanHangOn(wallName) (girder stages refused), refusal strings"
-    status: pending
+    status: completed
   - id: rolled-poster
     content: "blind: RolledPoster on the item: SyncVar kind name (TileObjectSo NameString), default PosterVertical, unresolved kind falls back with a warning, IPersistentSetup (null at default), IExamineNameProvider \"rolled poster - <kind>\""
-    status: pending
+    status: completed
   - id: hang-interaction
     content: "blind: RolledPoster's held-item hang: DelayedInteraction 3.7 s, WallWork, hang sound at start; server re-checks stance, wall and hand at completion; ConstructionService.TryPlaceTile(kind, wall, face) then despawn the item only on success"
-    status: pending
+    status: completed
   - id: give-or-drop
     content: "blind: AssemblyItemSpawner.GiveOrDrop(Item, Hand, Vector3) factored out of DeliverStack (free hand, else PlaceLooseAt at the user's feet)"
-    status: pending
+    status: completed
   - id: wall-poster
     content: "blind: WallPoster on wall posters: instant Take down (wirecutters, tool sound) returning a RolledPoster of this kind; instant Rip down (empty hand, plain Help click and radial, rip sound, action message); both TryClearTile(WallMountLow, dir) from the front cell only; IExamineDescriptionProvider hint line"
-    status: pending
+    status: completed
   - id: action-message
     content: "blind: ActionMessageKeys.PosterRip (action.poster_rip) with its config entry, viewers in sight plus the actor's self-line"
-    status: pending
+    status: completed
   - id: sounds
     content: "blind: import /tg/ poster_being_created.ogg and poster_ripped.ogg as Assets/Art/Sound/Items/Posters/TG/PosterHang.ogg and PosterRip.ogg, CC-BY-SA-3.0 rows in ATTRIBUTIONS.md"
-    status: pending
+    status: completed
   - id: recipe
     content: "blind: PosterPrefabRecipe (idempotent, under SS3D → Construction → Run Content Prefab Recipes): WallPoster on every prefab under WallMounts/Posters, RolledPoster on the Poster item"
-    status: pending
+    status: completed
   - id: editmode-tests
     content: "blind: EditMode PosterTests: every poster tile resolves, is WallMountLow and isLarge; default kind; FaceFor and CanHangOn; build-check refusals (window, occupied face, isLarge neighbour); RolledPoster setup round-trip and name; every poster prefab has a collider, Selectable and WallPoster"
-    status: pending
+    status: completed
   - id: docs
     content: "blind: tile.md Posters bullet, systems/construction.md (poster verbs, Posters folder), examine.md note on the item's name, ATTRIBUTIONS; mark AST12 partial/done"
-    status: pending
+    status: completed
   - id: run-recipe
     content: "rig: run the recipe menu, commit the ~50 one-component prefab diffs and the item"
     status: pending
   - id: examine-strings
-    content: "rig: Examine string table: PosterVertical becomes Lusty Xenomorph with /tg/'s desc; add structures.wall_mounts.posters.hint"
+    content: "rig: run by PosterPrefabRecipe (run-recipe): PosterVertical becomes Lusty Xenomorph with /tg/'s desc, the item a Rolled poster, and the hint key; check the table diff"
     status: pending
   - id: scenarios
     content: "rig: PlayMode PosterScenarios (NUnit category Posters, step scenarios:Posters): hang, cut, back in hand, hang again; rip; diagonal stance refused; occupied face refused"
@@ -148,3 +148,13 @@ Validate with `Testing/ui/validate.sh --steps compile,editmode`.
 3. **`isLarge` refuses more faces than players expect** next to light switches and air alarms. Shows in play; the fallback is dropping `isLarge` for the hang check only.
 4. **The kind's name lookup needs `TileSubSystem` on clients** before the item shows a name. Shows as a bare "rolled poster" on a late joiner in `mppm`.
 5. **Instant verbs reach a poster that a cascade just deleted** (a wall destroyed mid-click). The server's `TryClearTile` fails safely; the scenario checks no item is handed out.
+
+## Implementation notes
+
+The blind lane landed on 2026-12-19; it compiles with the SS3D analyzer gate, and the EditMode tests haven't run yet (no editor on the worktree).
+
+- **Refusals are action lines, not ring text.** `DelayedCancelReason` has no free text, so "Hang poster" is offered on any wall in reach and a refused start or completion warns the player (`action.poster_not_in_line`, `action.poster_not_a_wall`, `action.poster_no_room`), as /tg/'s balloon alerts do. Take down and rip are simply not offered away from the front cell.
+- **The rip line names no poster** ("X rips down a poster in a single, decisive motion!"): the poster despawns in the same step, before viewers would format its name.
+- **The recipe writes the examine strings** (Lusty Xenomorph, Rolled poster, the hint), so `examine-strings` is part of `run-recipe`.
+- **Until the recipe runs**, `PosterTests.EveryWallPoster_CanBeClickedAndTakenDown` and `ThePosterItem_IsARolledPoster` fail by design: they name the menu to run.
+- **Sounds** were imported with fixed GUIDs (`PosterAudioTrackIds`); the recipe registers them in the Sounds database.

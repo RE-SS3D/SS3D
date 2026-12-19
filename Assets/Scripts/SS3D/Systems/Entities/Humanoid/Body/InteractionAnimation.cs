@@ -359,6 +359,8 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                 case "WallPanelFit":
                 case "WallPanelFitSplit":
                 case "WallPanelPry":
+                // Hanging a poster: both hands hold it to the wall for the 3.7 s (construction.md §9c).
+                case "PosterHang":
                 // Nuke defuse: both hands in the device's panel for the step's whole timer.
                 case "NukeOpenPanel":
                 case "NukeCutWires":
