@@ -18,11 +18,11 @@ namespace SS3D.Core
         public const float CeilingHeight = 2.5f;
 
         /// <summary>
-        /// Top of the lowest wall collider in play: the dual-grid walls, windows and grille panels are 2 m (1.995 m for the
-        /// panels), under both the ceiling and the 2.585 m classic-tall walls. Anything that must stay in its room has to
-        /// peak under this, not under the ceiling.
+        /// Top of the lowest wall collider in play: the dual-grid walls and windows are 2 m, their glass panels 1.995 m and
+        /// the grille 1.975 m, all under both the ceiling and the 2.585 m classic-tall walls. Anything that must stay in its
+        /// room has to peak under this, not under the ceiling. <c>DualGridWallColliderTests</c> keeps every wall at or above it.
         /// </summary>
-        public const float LowWallTop = 1.99f;
+        public const float LowWallTop = 1.97f;
 
         /// <summary>
         /// A root higher than this is above the ceiling. Something that hits the ceiling fast sinks a little way into it

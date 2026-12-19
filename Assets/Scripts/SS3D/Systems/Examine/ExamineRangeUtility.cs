@@ -1,4 +1,5 @@
 using SS3D.Interactions;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Examine
@@ -31,19 +32,6 @@ namespace SS3D.Systems.Examine
             _ => null,
         };
 
-        private static Vector3 GetClosestPoint(Collider collider, Vector3 position)
-        {
-            if (collider is MeshCollider { convex: false })
-            {
-                return collider.ClosestPointOnBounds(position);
-            }
-
-            if (collider is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider)
-            {
-                return collider.ClosestPoint(position);
-            }
-
-            return collider.ClosestPointOnBounds(position);
-        }
+        private static Vector3 GetClosestPoint(Collider collider, Vector3 position) => collider.NearestPoint(position);
     }
 }
