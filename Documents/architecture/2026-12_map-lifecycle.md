@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: planned
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; no phase started. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below); no phase started. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -57,6 +57,7 @@ What the code does at `14d105d89`. Each problem area from the brief is marked **
     { "id": "classic-ministation", "file": "classic-ministation.json", "name": "Classic MiniStation", "class": "station" },
     { "id": "firststation", "file": "Firststation.json", "name": "Firststation", "class": "station" },
     { "id": "disposaltest", "file": "disposaltest.json", "name": "Disposal test", "class": "dev" },
+    { "id": "ministation", "class": "retired" },
     { "id": "teststation", "class": "retired" }
   ]
 }
@@ -65,14 +66,16 @@ What the code does at `14d105d89`. Each problem area from the brief is marked **
 | Class | In the repo | Stable release | Nightly / `develop-*` | Unity Editor |
 |---|---|---|---|---|
 | `station` | official folder | shipped, listed | shipped, listed | listed |
-| `dev` | official folder | not shipped | shipped, listed under **Dev maps** | listed under **Dev maps** |
+| `dev` | official folder | shipped, hidden until **Show dev maps** is ticked | same | same |
 | `retired` | no file | removed by the updater when unmodified | same | — |
 | test fixture | `Testing/fixtures/stations/` | never (unchanged) | never | loaded by tests only |
 | user map | user folder | never touched | never touched | gitignored |
 
 - **`id`** is the stable identity: lowercase and never reused. Renaming the file or the display name keeps the `id`.
 - **`retired`** entries stay in the manifest permanently. They cost one line each and are how the updater knows a name was ever official.
-- **Adding a map file without a manifest entry fails a test.** Promoting a map from `dev` to `station` is a one-line, reviewable change. Shipping a map in stable becomes a deliberate act.
+- **Adding a map file without a manifest entry fails a test.** Promoting a map from `dev` to `station` is a one-line, reviewable change. Making a map player-facing becomes a deliberate act.
+- **Show dev maps** is a checkbox above the admin map picker and the editor's load list. It is off by default and remembered per viewer in the local player settings. A server started with `-map=<dev id>` still loads that map, because the toggle hides maps from lists and never blocks them.
+- The official playable stations are **Firststation** and **classic-ministation** (owner, 2026-12-19). Everything else that ships is `dev` or gets retired.
 
 ### Official and user storage
 
@@ -163,7 +166,7 @@ This also fixes the most frequent case, which has nothing to do with the mapper:
 ### Submission pipeline (no Git for the mapper)
 
 1. In the editor, the mapper clicks **Export** (`MapFileSharing`, which exists today). The zip now carries the lineage chunk.
-2. The mapper attaches the zip to a GitHub issue form, **Map submission**, which asks for the map `id` and what changed.
+2. The mapper attaches the zip to a GitHub issue form, **Map submission**, which asks which official map it builds on (a dropdown of `station` and `dev` ids, or "new map") and what changed.
 3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. A workflow runs it automatically in Phase 5. It:
    1. reads the lineage, or infers the base
    2. checks out the base revision
@@ -172,7 +175,24 @@ This also fixes the most frequent case, which has nothing to do with the mapper:
    5. opens a branch and PR containing the merged map, with a semantic changelog (+412 tiles, 3 areas renamed, 2 beacons moved) and any conflicts
 4. Conflicts block the PR. A maintainer resolves each conflict cell by keeping one side, with `--take ours|theirs` per conflict id. Alternatively, the mapper loads the merged map (which keeps upstream's side at each conflict) and the editor shows the conflicts as **Map Check problem markers**, the marker system that already exists for Atmos/Power views. The mapper fixes them in-game and exports again.
 
+A brand-new map has nothing to merge: it becomes a PR adding the file and a `dev` manifest entry, and promoting it to `station` is a later one-line change.
+
 The design's "promotion is a file handoff" ([creative-mode.md](../design/creative-mode.md) §9) still holds. The handoff just stops needing a person to reconcile files.
+
+### Mapper's guide
+
+The submission process must fit in these steps, written for `TESTERS.md` and the issue form in Phase 4. If a step needs more explanation than this, the tooling is wrong, not the guide.
+
+1. **Open the official map in the editor and build.** Saving creates *your copy*; the official map is never changed. The load list shows both.
+2. **If your copy says "based on an older official version",** the official map changed after you started. Keep working: the merge takes care of it.
+3. **When you're done, press Export.** The editor names the zip and opens its folder.
+4. **Open a new "Map submission" issue,** attach the zip and say in a sentence or two what you changed.
+5. **Read the bot's reply on the issue.** It says one of three things:
+   - *Merged cleanly:* your map plus everything changed upstream since you started, as a PR a maintainer reviews. Nothing more to do.
+   - *N conflicts:* you and someone else changed the same spots. The reply lists each spot (room name and grid position) with a small picture of both versions, and attaches a merged map. Load it, fix the spots Map Check marks, export again and attach the new zip to the same issue.
+   - *Can't process:* what's wrong in plain words, for example "this zip has no map" or "map id not recognised".
+
+The bot's reply never uses Git words (base, rebase, ours/theirs). It speaks of "your changes", "changes made since you started" and "spots you both changed".
 
 ### Mappers on newer builds
 
@@ -218,11 +238,11 @@ Each phase is its own PR, and the phases can be shipped in this order. Phases 0,
 
 | # | Name | Contents | Done when |
 |---|---|---|---|
-| 0 | **Small fixes** | `asset_ids.py` reads the schema from C#. Unknown-chunk pass-through in `PersistenceSubSystem`. Round-trip determinism test. Temporarily exclude `disposaltest.json` and `Tilemaps/teststation.json` from stable packaging. | A stable release has no test maps. A map carrying an unknown chunk keeps it through load and save. |
-| 1 | **Manifest and classes** | `maps.json`. The packager ships by class. The picker and editor list group official, dev and user maps. Default map and `BugReportSubSystem.ShippedMaps` come from the manifest. Retire legacy `Tilemaps/` maps (owner picks which). Manifest tests. | Adding a map file without an entry fails CI. A dev map never reaches a stable zip. |
+| 0 | **Small fixes** | `asset_ids.py` reads the schema from C#. Unknown-chunk pass-through in `PersistenceSubSystem`. Round-trip determinism test. | A map carrying an unknown chunk keeps it through load and save. Official maps re-save canonically unchanged. |
+| 1 | **Manifest and classes** | `maps.json` with Firststation and classic-ministation as `station`, `disposaltest` as `dev`, and `StationTemplates/ministation`, `Tilemaps/ministation` and `Tilemaps/teststation` as `retired` (their files deleted; `Tilemaps/` stops shipping). The packager ships by class. The picker and editor list group official and user maps, with dev maps behind **Show dev maps**. The default map, `BugReportSubSystem.ShippedMaps` and the release workflow's required-file asserts come from the manifest. Manifest tests. | Adding a map file without an entry fails CI. A fresh install lists exactly two official maps until **Show dev maps** is ticked. |
 | 2 | **Ownership split and lineage** | `Maps/Official/` + `official.json` (revision history generated from git at release). Copy-on-write saves in player builds. `lineage` chunk. Labels and the "based on an older official version" badge. Updater migration rules and tests in both updaters. [creative-mode.md](../design/creative-mode.md) §9 gains the copy-on-write rule. | Editing Firststation in a release and updating twice leaves exactly one user copy, the new official map, and no "(local copy)" files. An untouched retired map disappears. A scratch map survives. |
 | 3 | **Map diff, merge and PR check** | `Tools/maps/`: codec, keys, `mapdiff`, `mapmerge`, base inference, generated tables. `merge=ss3d-map` driver. PR sticky diff and stale-revert check. | Replaying `e3aaf812d`'s reconcile with the tool yields the same map, or lists its conflicts. Two feature branches that touch different rooms of Firststation merge with no hand edits. |
-| 4 | **Submission pipeline** | `submit.py` (zip → base → merge → checks → branch and PR with changelog). Issue form. Conflict list loadable as Map Check markers. | A mapper's exported zip from a week-old release becomes a mergeable PR with no maintainer edits when nobody touched the same cells. |
+| 4 | **Submission pipeline** | `submit.py` (zip → base → merge → checks → branch and PR with changelog). Issue form. Plain-language bot reply ([Mapper's guide](#mappers-guide)) and the guide in `TESTERS.md`. Conflict list loadable as Map Check markers. A "new map" submission becomes a PR adding it as `dev`. | A mapper's exported zip from a week-old release becomes a mergeable PR with no maintainer edits when nobody touched the same cells. |
 | 5 | **Mapper channel and automation** | Updater `nightly` channel (downgrade fix included). A workflow runs `submit.py` on a labelled issue. | A mapper on the nightly channel submits through an issue alone. |
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
@@ -242,9 +262,9 @@ Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as 
 - **Two official folders confuse contributors in the Editor.** The Editor keeps one official folder (the repo one), and user saves go to the gitignored folder with a toast naming the path.
 - **The updater migration deletes files.** It deletes only exact-hash official revisions. Both updaters' tests cover a no-manifest install, a nightly install and a hand-edited map, and the existing single backup remains.
 
-## Owner questions
+## Owner decisions (2026-12-19)
 
-1. **Dev maps in stable releases:** not shipped (proposed), or shipped behind a "show dev maps" toggle?
-2. **Which maps retire:** `Tilemaps/ministation` and `Tilemaps/teststation` (legacy format), and is `StationTemplates/ministation` still a `station`?
-3. **Submission channel:** a GitHub issue form with a zip (proposed), or Discord with a maintainer running `submit.py`?
-4. **Per-map ownership:** should a mapper own a station through `CODEOWNERS` on its file, so that programmer edits to it need their review? This is cheap, but it adds a reviewer to feature PRs that place machinery.
+1. **Dev maps ship in every release, hidden behind a Show dev maps toggle** ([Map classes](#map-classes-and-the-manifest)).
+2. **Firststation and classic-ministation are the only official playable maps.** `StationTemplates/ministation` and both legacy `Tilemaps/` maps retire in Phase 1.
+3. **Submissions go through a GitHub issue form with the exported zip,** on condition that the process is clear enough to explain in a few steps ([Mapper's guide](#mappers-guide)).
+4. **No per-map ownership.** No `CODEOWNERS` on map files; programmers keep editing official maps through ordinary PRs, and the merge tooling reconciles their edits with the mapper's.
