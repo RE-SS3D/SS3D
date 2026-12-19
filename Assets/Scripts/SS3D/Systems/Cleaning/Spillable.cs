@@ -205,8 +205,8 @@ namespace SS3D.Systems.Cleaning
         }
 
         // Server: it breaks where it is. Everything in it splashes out, one time in three a shard lies in its place
-        // (ShatterRules.ShardChance), the glass's sound plays where it was, and it is gone; the ledger books nothing, as it
-        // leaves empty.
+        // (ShatterRules.ShardChance), the glass's sound plays where it was, and it is gone. Anything that can't flow out (a
+        // frozen remainder) goes with it: UnregisterContainer declares it on delete, so the ledger still balances.
         private void Shatter()
         {
             _shattered = true;

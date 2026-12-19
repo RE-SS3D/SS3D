@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions.UI;
 using SS3D.Systems.Substances;
@@ -174,6 +176,30 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.AreEqual(0f, blood.BloodRoomMl, 0.01f);
         }
 
+        // PR2 review: someone else takes 3 s (never 0 s), and a step by them stops it as the injector's own step does.
+        [Test]
+        public void InjectingSomeoneElse_TakesThreeSeconds_AndStopsWhenTheyStep()
+        {
+            SubstanceContainer syringe = Vessel(15f);
+            Fill(syringe, "space_cola", 15f);
+            syringe.gameObject.AddComponent<Syringe>();
+            StubSource source = syringe.gameObject.AddComponent<StubSource>();
+            BodyTarget other = Body("Other");
+            BodyTarget mine = Body("Mine");
+
+            InjectInteraction inject = Offer(source, other);
+            Assert.AreEqual(InjectInteraction.OtherSeconds, inject.ClientDelay, "someone else is never instant");
+
+            var onOther = new InteractionEvent(source, other);
+            Assert.IsTrue(inject.Start(onOther, new InteractionReference(1)));
+            Assert.IsTrue(inject.CanInteract(onOther), "standing still, it goes on");
+            other.transform.position += new Vector3(0.5f, 0f, 0f);
+            Assert.IsFalse(inject.CanInteract(onOther), "their step stops it");
+
+            syringe.transform.SetParent(mine.transform, false);
+            Assert.AreEqual(0f, Offer(source, mine).ClientDelay, "into yourself at once");
+        }
+
         [Test]
         public void AContainerThatLeavesFull_LeavesTheCensusBalanced()
         {
@@ -304,6 +330,70 @@ namespace SS3D.Tests.EditMode.Matter
         private void Fill(SubstanceContainer container, string reagentId, float volumeMl, float kelvin = float.NaN)
         {
             Assert.AreEqual(volumeMl, container.Add(MatterAccount.Admin, Index(reagentId), volumeMl, kelvin), 0.1f, $"filled with {reagentId}");
+        }
+
+        private BodyTarget Body(string name)
+        {
+            var body = new GameObject(name);
+            _objects.Add(body);
+            body.AddComponent<HumanHealthController>();
+            BodyReagents reagents = body.AddComponent<BodyReagents>();
+            typeof(BodyReagents).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(reagents, null);
+            return body.AddComponent<BodyTarget>();
+        }
+
+        private static InjectInteraction Offer(StubSource source, BodyTarget body)
+        {
+            var entries = new List<InteractionEntry>();
+            source.GetComponent<Syringe>().GetSourceInteractions(new IInteractionTarget[] { body }, entries, new InteractionEvent(source, null));
+            Assert.AreEqual(1, entries.Count, "Inject is offered on the body");
+            return (InjectInteraction)entries[0].Interaction;
+        }
+
+        private sealed class BodyTarget : MonoBehaviour, IInteractionTarget, IGameObjectProvider
+        {
+            public GameObject GameObject => gameObject;
+
+            public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => System.Array.Empty<IInteraction>();
+        }
+
+        // A syringe acting on its own, with no hands or reach limit.
+        private sealed class StubSource : MonoBehaviour, IInteractionSource, IGameObjectProvider
+        {
+            public GameObject GameObject => gameObject;
+
+            public FishNet.Object.NetworkObject NetworkObject => null;
+
+            public IInteractionSource Source { get; set; }
+
+            public void CreateSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> entries, InteractionEvent context)
+            {
+            }
+
+            public bool CanInteractWithTarget(IInteractionTarget target) => true;
+
+            public bool CanExecuteInteraction(IInteraction interaction) => true;
+
+            public bool CanContinueInteraction() => true;
+
+            public InteractionReference Interact(InteractionEvent interactionEvent, IInteraction interaction) => null;
+
+            public void ClientInteract(InteractionEvent interactionEvent, IInteraction interaction, InteractionReference reference)
+            {
+            }
+
+            public void CancelInteraction(InteractionReference reference)
+            {
+            }
+
+            public void CancelInteraction(InteractionReference reference, DelayedCancelReason reason)
+            {
+            }
+
+            public InteractionInstance GetInstanceFromReference(InteractionReference reference) => null;
+
+            public bool HasInteraction(InteractionReference reference) => false;
         }
 
         private ushort Index(string reagentId) => _substances.Registry.IndexOf(reagentId);
