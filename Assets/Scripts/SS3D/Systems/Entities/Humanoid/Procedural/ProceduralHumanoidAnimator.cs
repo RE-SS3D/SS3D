@@ -23,8 +23,6 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
     [DefaultExecutionOrder(10)]
     public sealed partial class ProceduralHumanoidAnimator : MonoBehaviour
     {
-        private const float ProbeHeight = 0.9f;
-
         [SerializeField] private HumanoidKeyPoseLibrary _poseLibrary;
         [SerializeField] private HumanoidActionLibrary _actionLibrary;
         [SerializeField] private string _stancePose = HumanoidKeyPoseLibrary.IdlePose;
@@ -692,17 +690,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
 
         private bool ProbeGround(Vector3 point, out Vector3 groundPoint, out Vector3 groundNormal)
         {
-            Vector3 origin = point + (Vector3.up * ProbeHeight);
-            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, ProbeHeight * 2f, _groundMask, QueryTriggerInteraction.Ignore))
-            {
-                groundPoint = hit.point;
-                groundNormal = hit.normal;
-                return true;
-            }
-
-            groundPoint = point;
-            groundNormal = Vector3.up;
-            return false;
+            // From a step above the body's floor, not above the foot spot: a table or chair seat under the spot is no ground.
+            return FootGroundProbe.Probe(point, transform.position.y, _body.FootStepUp, _groundMask, out groundPoint, out groundNormal);
         }
 
         private void DrawDebug()
