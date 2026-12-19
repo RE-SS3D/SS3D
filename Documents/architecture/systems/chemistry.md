@@ -36,6 +36,8 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 ## Tests
 
 - EditMode `ReagentDispenserTests` (Matter): pour from Supply with the census balanced, the room cap, unpowered, a press the store can't pay for, recharge and idle, refused vessels, an unknown tap, and each prefab's slot, taps and power.
+- EditMode `ReagentDispenserPanelTests` (Matter): the panel's snapshot round trip and every bible state (ready, poured, recharging, full, no vessel, drinks).
+- PlayMode `ReagentDispenserScenarios` (category Scenarios): a beaker put in the chem dispenser fills from the panel's taps, Precursor A and B react into Product C, the amount row sets its step, Take out hands it back; the drinks dispenser pours chilled cola into a glass that is drunk. Both on the room's APC through the real prefabs. Run the class alone (`run_tests` `group_names`), not the category.
 
 ## Depends on / Used by
 
