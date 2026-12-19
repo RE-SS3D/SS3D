@@ -22,7 +22,7 @@ namespace SS3D.Systems.Combat
         /// <summary>What the other hand would do now (X twice): let go of what it is on, or take hold of the gun or the second gun.</summary>
         public static OtherHandAction Next(Hands hands)
         {
-            if (TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _))
+            if (TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _))
             {
                 return OtherHandAction.LetGoOfGrip;
             }

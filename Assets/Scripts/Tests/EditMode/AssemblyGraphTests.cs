@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
@@ -63,7 +64,9 @@ namespace EditorTests
             public bool IsOpen { get; set; } = true;
             public bool IsLocked { get; set; }
             public bool IsSurfaceClear { get; set; } = true;
+            public bool IsStorageEmpty { get; set; } = true;
             public bool IsRunning { get; set; }
+            public string Became { get; private set; }
             public int HostStackCount { get; set; } = 1;
             public Vector3 Position => Vector3.zero;
             public Item HostItem => null;
@@ -172,7 +175,7 @@ namespace EditorTests
                 return true;
             }
 
-            public void Release(string assetName, int count)
+            public void Release(string assetName, int count, Vector3? toward)
             {
                 int have = GetStoredCount(assetName);
                 int take = Math.Min(have, count);
@@ -213,7 +216,20 @@ namespace EditorTests
                 return true;
             }
 
-            public bool TryTeardown(AssemblyBoardRecipe board)
+            public bool TryDryRunBecome(string thing) => AllowReplace;
+
+            public bool TryBecome(string thing, Hand actorHand)
+            {
+                if (!AllowReplace || FailActualReplace)
+                {
+                    return false;
+                }
+
+                Became = thing;
+                return true;
+            }
+
+            public bool TryTeardown(AssemblyBoardRecipe board, Vector3? toward)
             {
                 if (!AllowReplace || FailActualReplace)
                 {
@@ -229,6 +245,40 @@ namespace EditorTests
 
         private static AssemblyStepRule StepNamed(string genericName) =>
             AssemblyRecipes.Steps.Single(s => s.GenericName == genericName);
+
+        [Test]
+        public void ACleanbotIsBuilt_OnceFromAnEmptyBucketWithASensorAndAnArmToHand()
+        {
+            AssemblyStepRule build = StepNamed("AssemblyBuildCleanbot");
+            CollectionAssert.AreEquivalent(
+                new[] { AssemblyNames.ProximitySensor, AssemblyNames.RobotArm },
+                build.NearbyItems.Select(part => part.AssetName));
+            Assert.IsTrue(build.MenuOnly, "a plain click on the bucket must not start a build");
+            Assert.AreEqual(AssemblyRequirementKind.Nearby, build.Requirement);
+
+            FakeHost bucket = new() { Node = AssemblyNodes.Bucket, IsStorageEmpty = false };
+            FakeInput parts = new(string.Empty);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, parts), "a filled bucket");
+            Assert.AreEqual(1, parts.Count);
+
+            bucket.IsStorageEmpty = true;
+            FakeInput missing = new(string.Empty, 0);
+            Assert.IsFalse(AssemblyEngine.TryExecute(bucket, build, missing), "a part is out of reach");
+            Assert.IsNull(bucket.Became);
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(bucket, build, parts));
+            Assert.AreEqual(AssemblyNames.Cleanbot, bucket.Became);
+            Assert.AreEqual(0, parts.Count, "the parts are used up");
+        }
+
+        [Test]
+        public void NoStepStillNeedsAHalfBuiltCleanbot()
+        {
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotSensor");
+            CollectionAssert.DoesNotContain(
+                AssemblyRecipes.Steps.Select(step => step.GenericName), "AssemblyCleanbotArm");
+        }
 
         [Test]
         public void EveryReferencedName_ResolvesToACatalogAsset()
@@ -276,6 +326,7 @@ namespace EditorTests
                 AssemblyNodes.WoodLog,
                 AssemblyNodes.WoodPlank,
                 AssemblyNodes.MachineFinished,
+                AssemblyNodes.Bucket,
             };
 
             foreach (string deconstructOnly in AssemblyFurnitureFamilies.DeconstructOnlyNodes())
@@ -345,7 +396,7 @@ namespace EditorTests
         [Test]
         public void ChargerAndMicrowaveBoards_LeadToDifferentMachines_AndRejectWrongParts()
         {
-            // Build cell charger: 5 cable -> charger board -> 1 capacitor -> bolt -> screwdriver.
+            // Build cell charger loose: 5 cable -> charger board -> 1 capacitor -> screwdriver.
             FakeHost charger = new();
             FakeInput cable = new(AssemblyNames.ElectricalCable, 30);
             Assert.IsTrue(AssemblyEngine.TryExecute(charger, StepNamed("AssemblyWireFrame"), cable));
@@ -369,10 +420,8 @@ namespace EditorTests
             Assert.IsTrue(AssemblyEngine.TryExecute(charger, StepNamed("AssemblyInsertPart"), capacitor));
             Assert.AreEqual(0, capacitor.Count);
 
-            // Unbolted frame refuses screwdriver finish.
+            // A cell charger board finishes loose (/tg/'s needs_anchored = FALSE).
             FakeInput screwdriver = new("ScrewdriverBlue", 1, AssemblyToolKind.Screwdriver);
-            Assert.IsFalse(AssemblyEngine.CanRun(charger, StepNamed("AssemblyFinishFrame"), screwdriver.Info, out _));
-            charger.Anchored = true;
             Assert.IsTrue(AssemblyEngine.TryExecute(charger, StepNamed("AssemblyFinishFrame"), screwdriver));
             Assert.AreEqual(AssemblyNames.PowerCellCharger, charger.ReplacedWith);
 
@@ -402,6 +451,104 @@ namespace EditorTests
             Assert.IsTrue(AssemblyEngine.TryExecute(microwave, StepNamed("AssemblyInsertPart"), new FakeInput(AssemblyNames.MicroLaser, 1)));
             Assert.IsTrue(AssemblyEngine.TryExecute(microwave, StepNamed("AssemblyFinishFrame"), screwdriver));
             Assert.AreEqual(AssemblyNames.Microwave, microwave.ReplacedWith);
+        }
+
+        private static IEnumerable<string> BoardNames() => AssemblyRecipes.Boards.Select(b => b.BoardAssetName);
+
+        [TestCaseSource(nameof(BoardNames))]
+        public void EveryBoard_BuildsItsMachineOnlyOnceEveryPartIsIn(string boardAssetName)
+        {
+            Assert.IsTrue(AssemblyRecipes.TryGetBoard(boardAssetName, out AssemblyBoardRecipe board));
+            FakeHost frame = new() { Anchored = true };
+            FakeInput screwdriver = new("ScrewdriverBlue", 1, AssemblyToolKind.Screwdriver);
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyWireFrame"), new FakeInput(AssemblyNames.ElectricalCable, 30)));
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInstallBoard"), new FakeInput(boardAssetName, 1)));
+
+            foreach (AssemblyPartRequirement part in board.Parts)
+            {
+                Assert.IsFalse(AssemblyEngine.CanRun(frame, StepNamed("AssemblyFinishFrame"), screwdriver.Info, out _),
+                    $"{board.DisplayName} finished before its {part.AssetName} went in");
+                FakeInput stack = new(part.AssetName, part.Count);
+                Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInsertPart"), stack), part.AssetName);
+                Assert.AreEqual(0, stack.Count, $"{part.AssetName} should be used up in one go");
+            }
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyFinishFrame"), screwdriver));
+            Assert.AreEqual(board.MachineAssetName, frame.ReplacedWith);
+        }
+
+        [TestCaseSource(nameof(BoardNames))]
+        public void LooseFrame_TakesOnlyBoardsThatFinishLoose_AndFinishesWithoutBolting(string boardAssetName)
+        {
+            Assert.IsTrue(AssemblyRecipes.TryGetBoard(boardAssetName, out AssemblyBoardRecipe board));
+            FakeHost frame = new() { Anchored = false };
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyWireFrame"), new FakeInput(AssemblyNames.ElectricalCable, 30)));
+
+            bool installed = AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInstallBoard"), new FakeInput(boardAssetName, 1));
+            Assert.AreEqual(board.FinishesLoose, installed, $"{board.DisplayName} board in a loose frame");
+            if (!installed)
+            {
+                return;
+            }
+
+            foreach (AssemblyPartRequirement part in board.Parts)
+            {
+                Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyInsertPart"), new FakeInput(part.AssetName, part.Count)));
+            }
+
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyFinishFrame"), new FakeInput("ScrewdriverBlue", 1, AssemblyToolKind.Screwdriver)));
+            Assert.AreEqual(board.MachineAssetName, frame.ReplacedWith);
+        }
+
+        [Test]
+        public void LooseWiredFrame_OffersABoardThatNeedsBolting_OnlyToSayBoltItFirst()
+        {
+            FakeHost frame = new() { Anchored = false };
+            Assert.IsTrue(AssemblyEngine.TryExecute(frame, StepNamed("AssemblyWireFrame"), new FakeInput(AssemblyNames.ElectricalCable, 30)));
+            AssemblyStepRule install = StepNamed("AssemblyInstallBoard");
+
+            FakeInput jukebox = new(AssemblyNames.JukeboxBoard, 1);
+            Assert.IsFalse(AssemblyEngine.CanRun(frame, install, jukebox.Info, out _));
+            Assert.AreEqual(ActionMessageKeys.AssemblyBoltFrameFirst, AssemblyEngine.BlockedWarning(frame, install, jukebox.Info));
+            Assert.IsNull(AssemblyEngine.BlockedWarning(frame, install, new FakeInput(AssemblyNames.MicrowaveBoard, 1).Info));
+
+            frame.Anchored = true;
+            Assert.IsNull(AssemblyEngine.BlockedWarning(frame, install, jukebox.Info));
+            Assert.IsTrue(AssemblyEngine.CanRun(frame, install, jukebox.Info, out _));
+        }
+
+        [Test]
+        public void EveryBoardHasItsItem_AndEveryBoardItemHasItsBoard()
+        {
+            CollectionAssert.AreEquivalent(
+                AssemblyRecipes.Boards.Select(board => board.BoardAssetName).ToArray(),
+                SS3D.Systems.Assembly.Editor.AssemblyItemRecipe.BoardItems.Keys.ToArray(),
+                "AssemblyMachineBoards and AssemblyItemRecipe.BoardItems list the same boards");
+        }
+
+        [Test]
+        public void SmesKeepsTheCellItsBoardAsksFor()
+        {
+            Assert.IsTrue(AssemblyRecipes.TryGetBoard(AssemblyNames.SmesBoard, out AssemblyBoardRecipe board));
+            Assert.AreEqual(AssemblyNames.Megacell, SS3D.Systems.Electricity.SmesBattery.BoardCellName,
+                "Teardown spawns fresh cells on top of the bank's own if these drift apart");
+            Assert.IsTrue(board.Parts.Any(part => part.AssetName == SS3D.Systems.Electricity.SmesBattery.BoardCellName));
+        }
+
+        [Test]
+        public void BoardsFinishLoose_AsTgNeedsAnchoredSays_ExceptMachinesWithoutFloorBolts()
+        {
+            string[] loose =
+            {
+                AssemblyNames.CellChargerBoard, AssemblyNames.MicrowaveBoard, AssemblyNames.PacManGeneratorBoard,
+                AssemblyNames.EmitterBoard, AssemblyNames.TeslaCoilBoard, AssemblyNames.GroundingRodBoard,
+                AssemblyNames.BlenderBoard, AssemblyNames.BoozeDispenserBoard,
+            };
+
+            foreach (AssemblyBoardRecipe board in AssemblyRecipes.Boards)
+            {
+                Assert.AreEqual(Array.IndexOf(loose, board.BoardAssetName) >= 0, board.FinishesLoose, board.DisplayName);
+            }
         }
 
         [Test]

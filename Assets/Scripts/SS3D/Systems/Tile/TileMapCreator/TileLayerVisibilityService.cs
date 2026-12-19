@@ -13,6 +13,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
     public static class TileLayerVisibilityService
     {
         private const float DimmedAlpha = 0.05f;
+        private const string DimShaderPath = "MapEditor/XRayDim";
+        private static readonly int XRayDimId = Shader.PropertyToID("_XRayDim");
 
         private static readonly Dictionary<TileLayerCategory, bool> GroupVisibility = new();
         private static readonly Dictionary<Renderer, Material[]> OriginalMaterials = new();
@@ -211,7 +213,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
             if (DimMaterial != null)
                 return DimMaterial;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            // Its own shader: Unlit's _BaseColor is overridden by the property blocks of door lights and panel indicators,
+            // which drew those pieces solid black through the x-ray.
+            Shader own = Resources.Load<Shader>(DimShaderPath);
+            Shader shader = own != null ? own : Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null)
                 shader = Shader.Find("Sprites/Default");
 
@@ -220,7 +225,12 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 hideFlags = HideFlags.HideAndDontSave,
             };
 
-            if (shader.name.Contains("Universal"))
+            if (own != null)
+            {
+                DimMaterial.SetColor(XRayDimId, new Color(0.85f, 0.85f, 0.85f, DimmedAlpha));
+                DimMaterial.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else if (shader.name.Contains("Universal"))
             {
                 DimMaterial.SetFloat("_Surface", 1f);
                 DimMaterial.SetFloat("_Blend", 0f);

@@ -71,6 +71,9 @@ namespace SS3D.Systems.Npc.Editor
         /// <summary>The controller's stem when several creatures share one model's (Ian and the corgi). Null: <see cref="Name"/>.</summary>
         public string ControllerName;
 
+        /// <summary>Adds what only this creature has, last, before the prefab is saved.</summary>
+        public Action<GameObject> Extend;
+
         public string PrefabPath => $"{Folder}/{Name}.prefab";
         public string ProfilePath => $"{Folder}/{Name}Profile.asset";
         public string ControllerPath => $"{Folder}/{ControllerName ?? Name}Animator.controller";
@@ -182,6 +185,7 @@ namespace SS3D.Systems.Npc.Editor
                 }
                 SimpleExaminable examinable = root.AddComponent<SimpleExaminable>();
                 SetField(examinable, "key", examine);
+                spec.Extend?.Invoke(root);
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, spec.PrefabPath);
                 RebuildNetworkBehaviours(saved.GetComponent<NetworkObject>());

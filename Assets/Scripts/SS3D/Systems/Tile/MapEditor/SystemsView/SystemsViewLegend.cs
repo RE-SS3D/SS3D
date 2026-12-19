@@ -30,12 +30,24 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         public static readonly Color[] NetworkSwatches =
             { SystemsViewPalette.ColorFor(1), SystemsViewPalette.ColorFor(2), SystemsViewPalette.ColorFor(3) };
 
-        public static string TitleFor(SystemsViewKind view) => view switch
+        /// <summary>Every view, in toolbar order, with the sub-tab whose glyph its button wears.</summary>
+        public static readonly (SystemsViewKind View, MapEditorSubcategory Icon, string Title)[] Views =
         {
-            SystemsViewKind.Atmos => "Atmos view",
-            SystemsViewKind.Power => "Power view",
-            _ => string.Empty,
+            (SystemsViewKind.Atmos, MapEditorSubcategory.GasPipes, "Atmos view"),
+            (SystemsViewKind.Power, MapEditorSubcategory.Cables, "Power view"),
+            (SystemsViewKind.Patrol, MapEditorSubcategory.Patrol, "Patrol view"),
         };
+
+        public static string TitleFor(SystemsViewKind view)
+        {
+            foreach ((SystemsViewKind kind, _, string title) in Views)
+            {
+                if (kind == view)
+                    return title;
+            }
+
+            return string.Empty;
+        }
 
         /// <summary>The registered domain's lines (<see cref="SystemsViewDomains"/>); none for a view no domain has registered.</summary>
         public static IReadOnlyList<SystemsViewLegendEntry> EntriesFor(SystemsViewKind view) =>

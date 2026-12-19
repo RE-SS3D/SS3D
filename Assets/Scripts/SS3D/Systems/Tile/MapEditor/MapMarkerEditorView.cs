@@ -22,6 +22,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private GasMarkerRegistry _boundGasMarkers;
         private bool _editorOpen;
         private bool _scriptsLayerVisible = true;
+        private SpawnPointKind? _only;
 
         public static MapMarkerEditorView EnsureExists()
         {
@@ -55,6 +56,18 @@ namespace SS3D.Systems.Tile.MapEditor
             }
 
             Rebuild();
+        }
+
+        /// <summary>The systems view's say in which pins stay up (<see cref="SystemsView.SystemsViewDomain.OnlyMarkers"/>).</summary>
+        public static void ShowOnly(SpawnPointKind? kind)
+        {
+            // Made if need be: the editor applies its layers on opening, before it tells this view it is open.
+            MapMarkerEditorView view = EnsureExists();
+            if (view._only == kind)
+                return;
+
+            view._only = kind;
+            view.Rebuild();
         }
 
         public static void SetScriptsLayerVisible(bool visible)
@@ -112,7 +125,14 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
 
             foreach (SpawnPointRecord record in _boundSpawnPoints.Records)
-                _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record), record.Direction));
+            {
+                if (_only == null || record.Kind == _only)
+                    _pins.Add(CreatePin(record.Position, ShortLabel(record), ColorFor(record),
+                        record.Kind == SpawnPointKind.PatrolBeacon ? null : record.Direction));
+            }
+
+            if (_only != null)
+                return;
 
             foreach (GasMarkerRecord record in _boundGasMarkers.Records)
             {
@@ -222,15 +242,19 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         private static Color ColorFor(SpawnPointRecord record) =>
-            record.Kind == SpawnPointKind.Job
-                ? new Color(0.25f, 0.75f, 1f, 0.95f)
-                : new Color(1f, 0.35f, 0.25f, 0.95f);
+            record.Kind switch
+            {
+                SpawnPointKind.Job => new Color(0.25f, 0.75f, 1f, 0.95f),
+                SpawnPointKind.PatrolBeacon => new Color(1f, 0.82f, 0.2f, 0.95f),
+                _ => new Color(1f, 0.35f, 0.25f, 0.95f),
+            };
 
         private static string ShortLabel(SpawnPointRecord record) =>
             record.Kind switch
             {
                 SpawnPointKind.Job => record.JobName,
                 SpawnPointKind.Creature => MapEditorSpawnCatalog.FormatCreature(record.CreatureId),
+                SpawnPointKind.PatrolBeacon => record.BeaconName,
                 _ => MapEditorSpawnCatalog.FormatAntagonist(record.AntagonistCategory),
             };
 

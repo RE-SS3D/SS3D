@@ -61,7 +61,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             {
                 icon.style.backgroundImage = new StyleBackground(spawnIcon);
                 bool hostile = MapEditorSpawnCatalog.TryDecode(entry.AssetName, out SpawnPointKind kind, out _, out _)
-                                  && kind != SpawnPointKind.Job;
+                                  && kind is SpawnPointKind.Antagonist or SpawnPointKind.Creature;
                 icon.AddToClassList(hostile ? "map-editor-slot__icon--spawn-antag" : "map-editor-slot__icon--spawn-job");
             }
             else if (isGasMarker && icons?.GetSubcategoryIcon(MapEditorSubcategory.StartingAir) is VectorImage gasIcon)

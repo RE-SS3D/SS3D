@@ -77,7 +77,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private VisualElement _persistenceStrip;
         private VisualElement _viewTools;
         private MapEditorCameraDial _cameraDial;
-        private MapEditorRoomPanel _roomPanel;
+        private MapEditorSidePanels _sidePanels;
         private MapEditorSaveChip _saveChip;
         private VisualElement _modeRail;
         private VisualElement _paletteBody;
@@ -202,8 +202,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             BuildToolBar();
             BuildCameraColumn();
             BuildBottomDock();
-            _roomPanel = new MapEditorRoomPanel(_vm, _icons, tab => OpenSubTabRequested?.Invoke(tab));
-            _roomPanel.Build(_hudLayer);
+            _sidePanels = new MapEditorSidePanels(_vm, _icons, tab => OpenSubTabRequested?.Invoke(tab));
+            _sidePanels.Build(_hudLayer);
             BuildRevealButton();
 
             _toast = new Label { name = "toast", pickingMode = PickingMode.Ignore };
@@ -457,7 +457,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (_toast != null)
                 _toast.style.bottom = 16f + height + 12f;
 
-            _roomPanel?.PlaceAbove(16f + height + 10f);
+            _sidePanels?.PlaceAbove(16f + height + 10f);
             RebuildGrid();
         }
 
@@ -503,7 +503,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             RefreshMapCheck();
             RefreshSystemsView();
             RefreshHint();
-            _roomPanel?.Refresh();
+            _sidePanels?.Refresh();
             _saveChip?.Refresh();
 
             if (!string.IsNullOrEmpty(_vm.ToastMessage))

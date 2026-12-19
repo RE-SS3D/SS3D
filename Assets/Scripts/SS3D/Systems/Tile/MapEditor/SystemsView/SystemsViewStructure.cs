@@ -10,6 +10,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         Off = 0,
         Atmos = 1,
         Power = 2,
+        Patrol = 3,
     }
 
     /// <summary>

@@ -104,10 +104,10 @@ None open. Answered by the user on 2026-12-14:
 | 11 | Board and part insert 1 s | taste | the user, 2026-12-14 |
 | 12 | Cable coil stacks to 30 and starts full | tg | `code/__DEFINES/construction/material.dm` `MAXCOIL` |
 | 13 | Board can be in while unbolted; welding an empty frame needs it unbolted, 2 s | tg | `code/game/machinery/constructable_frame.dm`; `machine_frame.dm` `can_be_unfasten_wrench` |
-| 14 | The screwdriver finish needs the frame bolted | adaptation | the swap happens at the registered cell, which `FloorBolts` updates only on bolting |
-| 15 | Teardown: panel open, crowbar, leaves a bolted wired frame; containers empty first | tg | `code/game/machinery/_machinery.dm` `handle_deconstruct` |
-| 16 | A built machine starts with only what went in, so no SMES or vendors yet; no consoles | adaptation | `SmesBattery.PackStartingCells` and vendor stock would mint items |
-| 17 | The buildable frame is a new asset (`AssemblyFrame`, shown as "Machine frame"); the mapped stand-ins stay inert | adaptation | `Tools/map_import/classic_ministation.py` maps consoles onto `MachineFrame` |
+| 14 | ~~The screwdriver finish needs the frame bolted~~ Superseded by PR 1883: boards /tg/ marks `needs_anchored = FALSE` finish loose, at the tile the frame stands on (`TileRelocation.TryGetWorkCell`) | tg | `machine_frame.dm` `install_board` |
+| 15 | Teardown: panel open, crowbar, leaves a wired frame as bolted as the machine was (PR 1883; it used to always bolt); containers empty first | tg | `code/game/machinery/_machinery.dm` `handle_deconstruct` |
+| 16 | A built machine starts with only what went in; no vendors or consoles. PR 1883 adds the SMES and dispensers, which keep the cells that went in (`IFrameBuiltMachine`) | adaptation | `SmesBattery.PackStartingCells` and vendor stock would mint items |
+| 17 | The buildable frame is a new asset (`AssemblyFrame`, shown as "Machine frame"); PR 1883 retired the inert `MachineFrame` stand-ins, which load as `AssemblyFrame` | adaptation | `Tools/map_import/classic_ministation.py` maps consoles onto `MachineFrame` |
 | 18 | Every material spent on a frame is a stored item; destruction drops it | adaptation | `StructuralDamageService.RemoveDestroyed` already releases furniture containers |
 | 19 | Targets offer the verbs and read the selected hand; inputs get no marker components | SS3D | interactions-framework |
 | 20 | An item in either of your hands counts as in reach | SS3D | interactions-framework Pitfalls (`HandheldLight.CanSwitch`) |
@@ -177,7 +177,7 @@ One batch, in this order: `art-boards`, `wiring`, `scenarios`. Test content come
 | Rod, cable, shard gives a spear, both on the floor and in the other hand | rig | PlayMode | `item-host`, `wiring`, `scenarios` |
 | A remote client does both recipes; a late joiner sees the frame's state and examine | rig | MPPM | `scenarios` |
 | Walls and floors build as before | rig | EditMode, scenario | `frame-cell-rows` |
-| A new frame is loose, can be pulled, and is bolted with a wrench; it can't be finished loose | rig | PlayMode | `frame-cell-rows`, `frame-host`, `scenarios` |
+| A new frame is loose, can be pulled, and is bolted with a wrench; only a loose-finishing board finishes it loose (PR 1883) | rig | PlayMode | `frame-cell-rows`, `frame-host`, `scenarios` |
 | The held spear reads correctly; examine tells each frame stage | rig | hand test | `art-boards`, `wiring` |
 
 ## Risks

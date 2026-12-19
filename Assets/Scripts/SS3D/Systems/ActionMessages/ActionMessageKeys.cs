@@ -55,6 +55,7 @@ namespace SS3D.Systems.ActionMessages
         public const string HitCreatureNamed = "action.hit_creature_named";
         public const string KickCreature = "action.kick_creature";
         public const string KickCreatureNamed = "action.kick_creature_named";
+        public const string BotLocked = "action.bot_locked";
         public const string DisposalInsert = "action.disposal_insert";
         public const string DisposalEmptyBag = "action.disposal_empty_bag";
         public const string DisposalHandleDown = "action.disposal_handle_down";
@@ -89,6 +90,7 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalPanelShut = "action.disposal_panel_shut";
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
+        public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -169,6 +171,7 @@ namespace SS3D.Systems.ActionMessages
             { HitCreatureNamed, "{0} hits {1}." },
             { KickCreature, "{0} kicks the {1}." },
             { KickCreatureNamed, "{0} kicks {1}." },
+            { BotLocked, "The {0}'s controls are locked." },
             { DisposalInsert, "{0} puts the {2} into the {1}." },
             { DisposalEmptyBag, "{0} empties the {2} into the {1}." },
             { DisposalHandleDown, "{0} pulls the {1}'s handle." },
@@ -203,6 +206,7 @@ namespace SS3D.Systems.ActionMessages
             { DisposalPanelShut, "Unscrew its panel first." },
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
+            { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },

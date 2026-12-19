@@ -61,6 +61,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Take away the ball of liquid over a tile (<see cref="Liquids.ClearLiquidCommand"/>).</summary>
         ClearLiquid,
+
+        /// <summary>Rename a patrol beacon or change its next stop (<see cref="EditPatrolBeaconCommand"/>).</summary>
+        SetPatrolBeacon,
     }
 
     [Serializable]
@@ -112,6 +115,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Place liquid: how much.</summary>
         public float Litres;
+
+        /// <summary>Set patrol beacon: its name and its next stop's.</summary>
+        public string BeaconName;
+        public string BeaconNext;
     }
 
     [Serializable]

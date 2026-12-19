@@ -5317,6 +5317,31 @@ MonoBehaviour:
     m_Localized: It has <k=danger>burst open</k>. A welder could close it.
     m_Metadata:
       m_Items: []
+  - m_Id: 311423269439180800
+    m_Localized: proximity sensor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423269569204224
+    m_Localized: Used for scanning and alerting when someone enters a certain proximity.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526080
+    m_Localized: robot arm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526081
+    m_Localized: A skeletal limb wrapped in pseudomuscles, with a low-conductivity
+      case.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834112
+    m_Localized: Cleanbot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834113
+    m_Localized: A little cleaning robot, they look so excited!
+    m_Metadata:
+      m_Items: []
   - m_Id: 311422199049461760
     m_Localized: '{0} picks up the {1}.'
     m_Metadata:
@@ -5364,6 +5389,96 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Localized: A steel shaker for mixing drinks.
+  - m_Id: 311671699023953920
+    m_Localized: Emitter circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062784
+    m_Localized: A machine circuit board for building an emitter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062785
+    m_Localized: SMES circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062786
+    m_Localized: A machine circuit board for building an SMES power storage unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062787
+    m_Localized: Tesla coil circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062788
+    m_Localized: A machine circuit board for building a tesla coil.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062789
+    m_Localized: Grounding rod circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062790
+    m_Localized: A machine circuit board for building a grounding rod.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062791
+    m_Localized: Gibber circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062792
+    m_Localized: A machine circuit board for building a gibber.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062793
+    m_Localized: Blender circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062794
+    m_Localized: A machine circuit board for building a kitchen blender.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062795
+    m_Localized: Booze dispenser circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062796
+    m_Localized: A machine circuit board for building a booze dispenser.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062797
+    m_Localized: Chem dispenser circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062798
+    m_Localized: A machine circuit board for building a chem dispenser.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062799
+    m_Localized: Cryotube circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062800
+    m_Localized: A machine circuit board for building a cryotube.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062801
+    m_Localized: Sleeper circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062802
+    m_Localized: A machine circuit board for building a sleeper.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062803
+    m_Localized: Micro manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062804
+    m_Localized: A tiny motorised manipulator used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311700870173392896
+    m_Localized: Bolt the frame down with a wrench before that board goes in.
     m_Metadata:
       m_Items: []
   references:

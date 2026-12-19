@@ -312,6 +312,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 OneHandedHold = hasEdit && _edit.OneHanded,
                 OffHandGuards = _viewer.Stance == ViewerStance.Melee && loadout.Weapon != null && loadout.ArmHold != ArmHoldPose.Weapon,
                 IsGun = hasEdit && ViewerHoldModes.CanAim(_edit.Kind),
+                AimedTool = hasEdit && _edit.IsAimedTool,
                 DualCustom = hasEdit && _edit.DualCustom,
                 HeldOnScreen = positioning.HeldItemRoot != null && positioning.PrimaryHand != null,
                 CanCarryHandInAim = Arm.CanCarryHandInAim(loadout.WeaponInLeftHand),

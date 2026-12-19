@@ -3,6 +3,8 @@ using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Core;
+using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
@@ -20,6 +22,8 @@ namespace SS3D.Systems.Assembly
     {
         /// <summary>Above pickup/stack (30) and construction steps (35), below wrench/panel (45).</summary>
         public const int StepPriority = 36;
+
+        private static readonly List<Item> PartsScratch = new(4);
 
         private readonly IAssemblyHost _host;
         private readonly AssemblyStepRule _step;
@@ -89,6 +93,12 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            if (_step.Requirement == AssemblyRequirementKind.Nearby)
+            {
+                return AssemblyEngine.CanRun(_host, _step, AssemblyInputInfo.Empty, out _)
+                    && InReach(interactionEvent) && HasPartsToHand(interactionEvent);
+            }
+
             Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
             if (_step.AllowSelfTarget)
             {
@@ -104,7 +114,7 @@ namespace SS3D.Systems.Assembly
             }
 
             AssemblyInputInfo info = AssemblyToolCheck.Describe(held);
-            if (!AssemblyEngine.CanRun(_host, _step, info, out _))
+            if (!AssemblyEngine.CanRun(_host, _step, info, out _) && AssemblyEngine.BlockedWarning(_host, _step, info) == null)
             {
                 return false;
             }
@@ -114,6 +124,11 @@ namespace SS3D.Systems.Assembly
 
         protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent)
         {
+            if (_step.Requirement == AssemblyRequirementKind.Nearby)
+            {
+                return HasPartsToHand(interactionEvent) ? DelayedCancelReason.Interrupted : DelayedCancelReason.MissingMaterials;
+            }
+
             Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
             if (held == null)
             {
@@ -133,6 +148,19 @@ namespace SS3D.Systems.Assembly
 
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            // Offered only to say why it can't go yet (AssemblyEngine.BlockedWarning).
+            string warning = AssemblyEngine.BlockedWarning(_host, _step, AssemblyToolCheck.Describe(AssemblyToolCheck.GetHeldItem(interactionEvent)));
+            if (warning != null)
+            {
+                NetworkObject actor = InteractionNarration.ActorOf(interactionEvent);
+                if (actor != null && actor.IsServerInitialized && SubSystems.TryGet(out ActionMessageSubSystem messages))
+                {
+                    messages.Warn(warning, actor);
+                }
+
+                return false;
+            }
+
             if (_step.Seconds <= 0f)
             {
                 Complete(interactionEvent);
@@ -180,8 +208,36 @@ namespace SS3D.Systems.Assembly
         private bool InReach(InteractionEvent interactionEvent) =>
             _host.IsInHandsOf(interactionEvent?.Source) || InteractionExtensions.RangeCheck(interactionEvent);
 
+        private bool HasPartsToHand(InteractionEvent interactionEvent) =>
+            AssemblyNearby.TryGather(interactionEvent?.Source, _host.HostItem, _step.NearbyItems, PartsScratch);
+
+        private void CompleteNearby(InteractionEvent interactionEvent)
+        {
+            // The parts are looked for again: they may have been taken or carried off while the timer ran.
+            if (!HasPartsToHand(interactionEvent))
+            {
+                return;
+            }
+
+            Vector3 cuePosition = _host.Position;
+            Vector3 burstPoint = ResolveWorkPoint(interactionEvent);
+            Vector3 worker = ResolveWorkerPosition(interactionEvent, burstPoint);
+            Hand hand = AssemblyToolCheck.GetActingHand(interactionEvent);
+            if (AssemblyEngine.TryExecute(_host, _step, new AssemblyNearby.Input(new List<Item>(PartsScratch)), hand))
+            {
+                PlayCompleteCue(cuePosition);
+                AssemblyToolAudio.ServerPlayCompleteBurst(burstPoint, worker, AssemblyWorkVfxKind.Machinery);
+            }
+        }
+
         private void Complete(InteractionEvent interactionEvent)
         {
+            if (_step.Requirement == AssemblyRequirementKind.Nearby)
+            {
+                CompleteNearby(interactionEvent);
+                return;
+            }
+
             Item held = AssemblyToolCheck.GetHeldItem(interactionEvent);
             if (_step.AllowSelfTarget)
             {

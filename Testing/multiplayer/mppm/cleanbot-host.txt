@@ -1,0 +1,19 @@
+# Guards: a remote client sees a Cleanbot mop blood, read as off and locked once switched off, and vanish when destroyed; one that rejoins finds it still off and locked and gets Firststation's patrol beacons and gas markers (bots.md) · Not cheaper because: the bot's on, locked and cleaning state are SyncVars and the markers BufferLast ObserversRpcs, which a host reads from itself; a late joiner's copy needs a second connection
+# Main editor (host) side. Player2 runs cleanbot-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+use_station Firststation Extended
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+cleanbot_mops
+wait_seconds 4
+cleanbot_switch_off
+wait_seconds 30
+cleanbot_destroy
+wait_seconds 10

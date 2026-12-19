@@ -23,6 +23,8 @@ GameObject:
   - component: {fileID: 1924261121550850443}
   - component: {fileID: 2689217253223997759}
   - component: {fileID: 6706076504752699886}
+  - component: {fileID: 3060856806955810354}
+  - component: {fileID: 1109300204503818360}
   m_Layer: 0
   m_Name: GroundingRod
   m_TagString: Untagged
@@ -148,11 +150,11 @@ MonoBehaviour:
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
   NetworkBehaviours:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 3704510414340258197}
+  - {fileID: 1136399198194008756}
+  - {fileID: 95967860571819661}
+  - {fileID: 1924261121550850443}
+  - {fileID: 3060856806955810354}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -204,7 +206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff65a9dda1ef18f4cbc16ee4d1aee066, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.PlacedTileObject
-  _componentIndexCache: 4
+  _componentIndexCache: 0
   _addedNetworkObject: {fileID: -2473204136432335067}
   _networkObjectCache: {fileID: -2473204136432335067}
   _asset: {fileID: 0}
@@ -281,9 +283,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 1
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _componentConfiguration: 0
   _synchronizeParent: 0
   _packing:
@@ -328,9 +330,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71c1b65aaa331f84aa6eff7abc1033dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::Draggable
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _dragger: {fileID: 0}
 --- !u!114 &1924261121550850443
 MonoBehaviour:
@@ -344,10 +346,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
-  _componentIndexCache: 255
+  _componentIndexCache: 3
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _boltedByDefault: 1
+  _wrenchSeconds: 2
 --- !u!114 &2689217253223997759
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -380,3 +383,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: ff5175e8e28fbf5c8af30f178bd3c677, type: 2}
+--- !u!114 &3060856806955810354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: -2473204136432335067}
+  _networkObjectCache: {fileID: -2473204136432335067}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &1109300204503818360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: GroundingRod

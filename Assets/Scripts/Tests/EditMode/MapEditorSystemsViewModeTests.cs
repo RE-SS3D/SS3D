@@ -32,6 +32,18 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void PatrolView_LeavesTheStationInPlace_AndTakesTheRunsOut()
+        {
+            MapEditorViewModel viewModel = Open(MapEditorSubcategory.Patrol);
+
+            Assert.AreEqual(SystemsViewKind.Patrol, viewModel.ActiveSystemsView);
+            foreach (TileLayerCategory layer in MapEditorViewModel.SystemsViewXRayLayers)
+                Assert.IsTrue(viewModel.IsLayerCategoryVisible(layer), layer.ToString());
+            foreach (TileLayerCategory run in new[] { TileLayerCategory.Cables, TileLayerCategory.GasPipes, TileLayerCategory.Disposals })
+                Assert.IsFalse(viewModel.IsLayerCategoryVisible(run), run.ToString());
+        }
+
+        [Test]
         public void AtmosView_DimsThePipes_ButAPipeStillWinsThePickOverAWireUnderIt()
         {
             MapEditorViewModel viewModel = Open(MapEditorSubcategory.Machines);

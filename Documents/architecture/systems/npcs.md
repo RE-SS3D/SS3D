@@ -89,6 +89,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 - Write a recipe like `CorgiPrefabRecipe`: an `NpcPrefabSpec` for `NpcPrefabBuilder`, whose `InitProfile` sets the profile's numbers the first time. Its catalog entry alone puts it in the map editor's Creatures palette, named after its profile's `DisplayName` in title case and drawn with its entry's `Icon` (`NpcSpawnPalette`; none: the tab's piranha, as the carp). What differs between creatures is data on the profile, never a switch to edit: the bite (`Bite`, `BiteZones`, `DownedBiteZones`), the corpse item and its sounds (clip-id arrays, one at random, ids in `NpcAudioTrackIds`).
 - A walker sets `NavMode.Walker` on its profile; a new solid furniture asset needs `blocksWalkers` (or a place on the audit's pass list).
 
+**A machine that isn't a creature** implements `INpcMind`: `NpcActor` hands it thinking, hits and destruction ([bots](bots.md)). State every NPC of a kind shares (which tile each bot is heading for) is `NpcSubSystem.Shared<T>()`, dropped when the round or server stops, not a static.
+
 **A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain; what else it needs is in [TECH_DEBT §1.41](../TECH_DEBT.md#141-creatures-cant-take-a-mind).
 
 ## Tests
@@ -157,6 +159,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 - **A shared controller is built from the first spec's profile.** The rats' blend thresholds and Death speed come from the grey rat's profile; the hostile rat's 3.5 m/s chase blends Walk toward Run against the timid rat's 5 m/s threshold.
 - **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
 - **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureTraits.HasProperName` (2026-12-12: the client read "pets ian.").
+- **One door-test delegate per access set.** `NpcNavigator` keeps a grid for each `(NavMode, breaksThrough, opensDoor)`, keyed by the delegate itself: a mind that builds a new `OpensDoor` lambda per bot or per think gets a grid each time. Keep one static delegate per access set, as `BotAccess.OpensDoor`.
 - **Glass panels on grilles aren't bitten.** `DualGridGlassPanelGrille` is a wall in occupancy but not named a window, so `IsBreakable` skips it: a carp treats it as a wall. Only doors and the steel windows' glass are breakable; their empty frames are simply open to a flyer.
 
 ## Depends on / Used by

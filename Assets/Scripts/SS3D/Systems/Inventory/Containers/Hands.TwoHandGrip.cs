@@ -13,7 +13,7 @@ namespace SS3D.Systems.Inventory.Containers
     /// </summary>
     public partial class Hands
     {
-        /// <summary>Both hands are meant to be on the wielded two-handed gun. Read it through <see cref="TwoHandedWeaponRules.TryGetGrippedWeapon"/>, which also checks the hands.</summary>
+        /// <summary>Both hands are meant to be on the wielded two-handed gun. Read it through <see cref="TwoHandedWeaponRules.TryGetGrippedItem"/>, which also checks the hands.</summary>
         private readonly SyncVar<bool> _twoHandGrip = new();
 
         /// <summary>The owner chose to hold a two-handed gun with both hands (the hands may not agree yet).</summary>
@@ -25,7 +25,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         public bool RequestToggleTwoHandGrip()
         {
-            bool grip = !TwoHandedWeaponRules.TryGetGrippedWeapon(this, out _, out _);
+            bool grip = !TwoHandedWeaponRules.TryGetGrippedItem(this, out _, out _);
             if (!IsOwner || !enabled || (grip && !TwoHandedWeaponRules.TryFindGripCandidate(this, out _, out _, out _)))
             {
                 return false;
@@ -101,7 +101,7 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>Server: the grip ends when the gun or a hand is no longer there for it. Never moves anything itself.</summary>
         private void ServerEndBrokenGrip()
         {
-            if (_twoHandGrip.Value && !TwoHandedWeaponRules.TryGetGrippedWeapon(this, out _, out _))
+            if (_twoHandGrip.Value && !TwoHandedWeaponRules.TryGetGrippedItem(this, out _, out _))
             {
                 _twoHandGrip.Value = false;
             }

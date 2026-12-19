@@ -35,6 +35,7 @@ namespace SS3D.Systems.Npc
 
         private readonly NpcNavigator _navigator = new();
         private readonly List<NpcActor> _scratch = new();
+        private readonly Dictionary<System.Type, object> _shared = new();
         private NpcMapMarkers _markers;
         private SimulationChannel _channel;
         private uint _tick;
@@ -43,6 +44,22 @@ namespace SS3D.Systems.Npc
         private float _pausedSeconds;
 
         public NpcNavigator Navigator => _navigator;
+
+        /// <summary>
+        /// Server: one <typeparamref name="T"/> that every NPC of a kind shares (which tile each bot is heading for), so the
+        /// kind needs no static of its own. Dropped when the round or the server stops.
+        /// </summary>
+        public T Shared<T>()
+            where T : class, new()
+        {
+            if (!_shared.TryGetValue(typeof(T), out object shared))
+            {
+                shared = new T();
+                _shared.Add(typeof(T), shared);
+            }
+
+            return (T)shared;
+        }
 
         /// <summary>
         /// Server: the creatures' clock (s), which stands still while the map editor pauses the round, so a wind-up or a
@@ -147,6 +164,7 @@ namespace SS3D.Systems.Npc
 
         private void Unhook()
         {
+            _shared.Clear();
             _markers?.Unbind();
             if (_channel != null)
             {
@@ -187,7 +205,7 @@ namespace SS3D.Systems.Npc
                     continue;
                 }
 
-                bool awake = npc.IsDead || NpcPerception.AnyoneNear(npc.transform.position, SleepRange);
+                bool awake = npc.IsDead || npc.StaysAwake || NpcPerception.AnyoneNear(npc.transform.position, SleepRange);
                 if (!awake)
                 {
                     continue;
@@ -229,6 +247,7 @@ namespace SS3D.Systems.Npc
             if (e.RoundState == RoundState.Stopped)
             {
                 ServerClearAll();
+                _shared.Clear();
                 _markers.StopRound();
             }
             else if (e.RoundState == RoundState.Ongoing && InstanceFinder.IsServerStarted)

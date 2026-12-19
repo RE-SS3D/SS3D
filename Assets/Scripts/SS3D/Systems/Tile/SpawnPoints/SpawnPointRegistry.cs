@@ -77,12 +77,12 @@ namespace SS3D.Systems.Tile.SpawnPoints
             return false;
         }
 
-        /// <summary>The first marker for a person, for callers with no marker of their own: never a creature's lair.</summary>
+        /// <summary>The first marker for a person, for callers with no marker of their own: never a creature's lair or a patrol beacon.</summary>
         public bool TryGetAnyCrewSpawn(out Vector3 position)
         {
             foreach (SpawnPointRecord record in _records)
             {
-                if (record.Kind != SpawnPointKind.Creature)
+                if (record.Kind is SpawnPointKind.Job or SpawnPointKind.Antagonist)
                 {
                     position = record.Position;
                     return true;

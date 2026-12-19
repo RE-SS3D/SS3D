@@ -76,6 +76,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private const string Icons = "Assets/Art/Icons/map-editor/";
         private const string CreaturesIcon = "Assets/Art/Icons/External/delapouite/piranha.svg";
+        private const string PatrolIcon = "Assets/Art/Icons/External/delapouite/path-distance.svg";
 
         private static readonly MapEditorSubTab[] Rows =
         {
@@ -112,6 +113,8 @@ namespace SS3D.Systems.Tile.MapEditor
             Row(MapEditorSubcategory.StartingAir, MapEditorMode.Scripting, 2, "Starting Air", "pipe", MapEditorDeleteScope.GasMarker,
                 MapEditorSubTabFlags.IsMarker),
             Row(MapEditorSubcategory.Creatures, MapEditorMode.Scripting, 3, "Creatures", CreaturesIcon, MapEditorDeleteScope.SpawnPoint,
+                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
+            Row(MapEditorSubcategory.Patrol, MapEditorMode.Scripting, 4, "Patrol", PatrolIcon, MapEditorDeleteScope.SpawnPoint,
                 MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
         };
 

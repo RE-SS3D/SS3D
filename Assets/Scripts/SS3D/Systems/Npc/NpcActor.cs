@@ -67,6 +67,7 @@ namespace SS3D.Systems.Npc
 
         private NpcHealth _health;
         private NpcMover _mover;
+        private INpcMind _mind;
         private NpcBrain _brain;
         private NpcBite _bite;
         private NpcIntent _intent;
@@ -106,11 +107,15 @@ namespace SS3D.Systems.Npc
 
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
+        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on).</summary>
+        public bool StaysAwake => _mind != null && _mind.StaysAwake;
+
         protected override void OnAwake()
         {
             base.OnAwake();
             _health = GetComponent<NpcHealth>();
             _mover = GetComponent<NpcMover>();
+            _mind = GetComponent<INpcMind>();
         }
 
         protected override void OnEnabled()
@@ -132,6 +137,8 @@ namespace SS3D.Systems.Npc
             _brain = new NpcBrain(_profile.BrainSettings, seed);
             _bite = new NpcBite(_profile, transform, seed * 31);
             _mover.Init(_profile);
+            _mover.OpensDoor = _mind?.OpensDoor;
+            _mind?.ServerStart(this);
             _air = new NpcAirExposure(_profile.AtmosDamagePerSecond);
             _airIsDangerous = IsAirDangerous;
             _soundRandom = new System.Random(seed * 17);
@@ -157,6 +164,12 @@ namespace SS3D.Systems.Npc
                 {
                     _health.ServerApplyAirDamage(airDamage, now);
                 }
+            }
+
+            if (_mind != null)
+            {
+                ServerThinkAsMind(now, navigator);
+                return;
             }
 
             bool stunned = _health.IsStunned(now);
@@ -219,6 +232,25 @@ namespace SS3D.Systems.Npc
             }
         }
 
+        private void ServerThinkAsMind(float now, NpcNavigator navigator)
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            NpcSenses senses = new()
+            {
+                Now = now,
+                Position = transform.position,
+                PathFailed = _mover.ConsumePathFailed(),
+                Area = navigator.Walkers,
+            };
+
+            _intent = _mind.ServerThink(senses, navigator);
+            _mover.SetIntent(_intent, lowHover: false, quarry: null);
+        }
+
         /// <summary>
         /// Server, every network tick: move, land a bite whose wind-up is over, squeak under someone's feet, and turn a
         /// corpse whose time is up into its item.
@@ -233,6 +265,11 @@ namespace SS3D.Systems.Npc
                     ServerBecomeCorpseItem();
                 }
 
+                return;
+            }
+
+            if (_mind != null)
+            {
                 return;
             }
 
@@ -289,6 +326,13 @@ namespace SS3D.Systems.Npc
         private void ServerBecomeCorpseItem()
         {
             _corpseItemAt = float.PositiveInfinity;
+            if (_mind != null)
+            {
+                _mind.ServerDestroyed();
+                InstanceFinder.ServerManager.Despawn(NetworkObject);
+                return;
+            }
+
             Vector3 at = transform.position;
             if (SubSystems.TryGet(out ItemSubSystem items))
             {
@@ -340,7 +384,7 @@ namespace SS3D.Systems.Npc
         }
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            IsDead ? Array.Empty<IInteraction>() : new IInteraction[] { new NpcPetInteraction(this) };
+            IsDead || _mind != null ? Array.Empty<IInteraction>() : new IInteraction[] { new NpcPetInteraction(this) };
 
         /// <summary>Server: a bite landed. Logs it and tells the bitten player.</summary>
         public void ServerNoteBite(HumanHealthController target)
@@ -360,6 +404,17 @@ namespace SS3D.Systems.Npc
 
         private void HandleServerHit(CreatureHit hit)
         {
+            if (_mind != null)
+            {
+                _mind.ServerHit(hit);
+                if (!IsDead)
+                {
+                    RpcFlinched();
+                }
+
+                return;
+            }
+
             _wasHit = true;
             _hitFrom = hit.From;
             if (!IsDead)
@@ -379,6 +434,13 @@ namespace SS3D.Systems.Npc
         {
             _bite.Cancel();
             float now = Now();
+            if (_mind != null)
+            {
+                _corpseItemAt = now; // It falls apart at the next step, after whatever hit it is done with it.
+                Log.Information(this, "{npc} destroyed at {position}", Logs.Generic, LogName, transform.position);
+                return;
+            }
+
             if (now > _lastSqueakAt)
             {
                 Squeak(now); // Bad air: no hit squeaked for it.

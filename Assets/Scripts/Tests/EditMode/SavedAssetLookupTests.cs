@@ -86,9 +86,9 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void SchemaVersion_IsSix()
+        public void SchemaVersion_IsEight()
         {
-            Assert.AreEqual(6, PersistenceEnvelope.CurrentSchemaVersion, "schema 6 gives disposal pipes their ends and junctions");
+            Assert.AreEqual(8, PersistenceEnvelope.CurrentSchemaVersion, "schema 8 saves which cells a frame-built SMES holds");
         }
 
         [Test]

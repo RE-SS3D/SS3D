@@ -9,8 +9,8 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
-Prefab Recipes (pinpointer, banana, banana peel, mop, bucket) and SS3D -> Substances -> Run Content Prefab
-Recipes (beakers, drinking glass, cocktail shaker).
+Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substances -> Run Content Prefab Recipes
+(beakers, drinking glass, cocktail shaker) and SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm).
 """
 import sys
 from math import radians
@@ -68,6 +68,9 @@ ITEMS = {
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
+    'ProximitySensor': ('Items/Functional/Tools/Science/ProximitySensor', 'ProximitySensor', [], []),
+    # The Cleanbot's arm: SS3D-Art has no loose robot arm yet, so the engineering borg's right arm and hand stand in.
+    'RobotArm': ('Entities/Sillicon/Cyborgs/EngineeringCyborg', 'EngineerBorgArmR', [], ['EngineerBorgHandR']),
     'TrashBag': ('Items/Functional/Tools/Custodial/Trashbag', 'Trashbag', [], []),
     'HandLabeler': ('Items/Functional/Generic/HandLabeler', 'HandLabeler', [], []),
     'ToiletPaper': ('Items/Functional/Tools/Custodial/ToiletPaper', 'ToiletPaper', [], []),
@@ -87,8 +90,9 @@ STATES = {
     },
 }
 
-# Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it.
-TURNED = {'BucketHandle': -90}
+# Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it,
+# and the borg's hanging arm lies flat.
+TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])

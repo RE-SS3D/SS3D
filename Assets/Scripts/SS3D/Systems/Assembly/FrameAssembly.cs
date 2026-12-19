@@ -24,7 +24,7 @@ namespace SS3D.Systems.Assembly
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlacedTileObject))]
     public sealed class FrameAssembly : NetworkBehaviour, IInteractionTarget, ITileAssemblyHost,
-        IPersistentSetup, IExamineContentProvider, IStorageAccessGate
+        IPersistentSetup, IExamineContentProvider, IStorageAccessGate, IBoltLock
     {
         private static readonly List<AssemblyStepRule> StepsScratch = new(4);
         private static readonly List<AssemblyPartRequirement> MissingScratch = new(6);
@@ -48,6 +48,9 @@ namespace SS3D.Systems.Assembly
         public string BoardAssetName => _board.Value ?? string.Empty;
 
         public bool Anchored => _bolts == null || _bolts.Anchored;
+
+        /// <summary>A board that needs the frame bolted keeps it bolted while it is in (/tg/'s <c>needs_anchored</c>).</summary>
+        public bool BoltLocked => AssemblyRecipes.TryGetBoard(BoardAssetName, out AssemblyBoardRecipe board) && !board.FinishesLoose;
 
         public bool PanelOpen => false;
 
@@ -231,7 +234,7 @@ namespace SS3D.Systems.Assembly
             return true;
         }
 
-        public void Release(string assetName, int count)
+        public void Release(string assetName, int count, Vector3? toward)
         {
             if (!CanWriteState || _partsContainer == null || string.IsNullOrEmpty(assetName) || count <= 0)
             {
@@ -239,6 +242,7 @@ namespace SS3D.Systems.Assembly
             }
 
             int remaining = count;
+            AssemblyDropSpots spots = new(transform, toward, 0f);
             List<Item> matching = new();
             foreach (Item item in _partsContainer.Items)
             {
@@ -259,13 +263,13 @@ namespace SS3D.Systems.Assembly
                 if (item.IsStackable && item.StackCount > remaining)
                 {
                     item.SetStackCount(item.StackCount - remaining);
-                    AssemblyItemSpawner.SpawnDropped(assetName, remaining, transform.position);
+                    AssemblyItemSpawner.SpawnDropped(assetName, remaining, spots.Next());
                     remaining = 0;
                     break;
                 }
 
                 int taken = item.IsStackable ? Math.Max(1, item.StackCount) : 1;
-                AssemblyItemSpawner.PlaceLooseAt(item, transform.position);
+                AssemblyItemSpawner.PlaceLooseAt(item, spots.Next());
                 remaining -= taken;
             }
 
@@ -301,7 +305,17 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = GridWorld(_placed);
+            if (!Anchored && BoltLocked)
+            {
+                return false;
+            }
+
+            if (!TileRelocation.TryGetWorkCell(tiles.CurrentMap, _placed, Anchored, transform.position, out Vector2Int cell))
+            {
+                return false;
+            }
+
+            Vector3 world = new(cell.x, 0f, cell.y);
             return tiles.CurrentMap.EvaluateBuild(machineSo, world, _placed.Direction, replaceExisting: true).Length == 0;
         }
 
@@ -318,22 +332,75 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = GridWorld(_placed);
-            Direction direction = _placed.Direction;
-            float yaw = _placed.YawOffset;
-
-            PlaceResult placed = tiles.Construction.TryPlaceTile(machineSo, world, direction, replaceExisting: true, yaw: yaw);
-            if (!placed.Success)
+            // A loose frame finishes where it stands now, which may not be where it was put down.
+            if (!TileRelocation.TryRegisterAtWorkCell(tiles.CurrentMap, _placed, Anchored, transform.position))
             {
                 return false;
             }
 
-            // Consumed materials belong to the finished machine now; clear them immediately so none linger.
+            bool anchored = Anchored;
+            Vector3 world = GridWorld(_placed);
+            Direction direction = _placed.Direction;
+            float yaw = _placed.YawOffset;
+
+            // Lift the parts out first: replacing the frame deletes what it holds, and the machine may keep some.
+            List<Item> parts = new();
+            foreach (Item item in _partsContainer.Items)
+            {
+                if (item != null)
+                {
+                    parts.Add(item);
+                }
+            }
+
+            foreach (Item item in parts)
+            {
+                ItemLifecycle.ServerReleaseInPlace(item, ignoreConditions: true);
+            }
+
+            PlaceResult placed = tiles.Construction.TryPlaceTile(machineSo, world, direction, replaceExisting: true, yaw: yaw);
+            if (!placed.Success)
+            {
+                // Back into the frame; a part it refuses lands beside the frame rather than inside it.
+                AssemblyDropSpots refused = null;
+                foreach (Item item in parts)
+                {
+                    if (!_partsContainer.AddItem(item))
+                    {
+                        refused ??= new AssemblyDropSpots(transform, null, 0f);
+                        AssemblyItemSpawner.PlaceLooseAt(item, refused.Next());
+                    }
+                }
+
+                return false;
+            }
+
+            // A built machine holds only what went into it: no starting stock, and it keeps the parts it holds itself.
+            if (placed.Instance != null)
+            {
+                // It comes out as bolted as its frame was (/tg/'s set_anchored(anchored)).
+                if (!anchored && placed.Instance.TryGetComponent(out FloorBolts machineBolts))
+                {
+                    machineBolts.ServerSetBolted(tiles.CurrentMap, false);
+                }
+
+                foreach (IFrameBuiltMachine machine in placed.Instance.GetComponentsInChildren<IFrameBuiltMachine>(true))
+                {
+                    machine.ServerBuiltFromFrame(parts);
+                }
+            }
+
+            // The other consumed materials belong to the finished machine now; clear them immediately so none linger.
+            foreach (Item item in parts)
+            {
+                ItemLifecycle.ServerDelete(item);
+            }
+
             ItemLifecycle.ServerDeleteContents(gameObject);
             return true;
         }
 
-        public bool TryTeardown(AssemblyBoardRecipe board) => false;
+        public bool TryTeardown(AssemblyBoardRecipe board, Vector3? toward) => false;
 
         public bool CanApplyTileStep(AssemblyStepRule step, AssemblyInputInfo input) => true;
 
@@ -465,7 +532,7 @@ namespace SS3D.Systems.Assembly
                         ? ExamineText.Get(AssemblyExamineKeys.FrameBolted, AssemblyExamineKeys.FrameBoltedFallback)
                         : ExamineText.Get(AssemblyExamineKeys.FrameLoose, AssemblyExamineKeys.FrameLooseFallback)));
                 }
-                else if (Anchored)
+                else if (Anchored || board.FinishesLoose)
                 {
                     sections.Add(new ExamineSection(ExamineText.Get(
                         AssemblyExamineKeys.FrameReadyBolted, AssemblyExamineKeys.FrameReadyBoltedFallback, board.DisplayName)));

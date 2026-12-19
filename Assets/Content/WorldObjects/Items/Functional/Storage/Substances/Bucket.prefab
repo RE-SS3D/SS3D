@@ -25,6 +25,7 @@ GameObject:
   - component: {fileID: 2868379555171574071}
   - component: {fileID: 7451282037731257924}
   - component: {fileID: 7544268441189849972}
+  - component: {fileID: 2608339920402353159}
   m_Layer: 10
   m_Name: Bucket
   m_TagString: Untagged
@@ -426,6 +427,19 @@ MonoBehaviour:
   _kick: {x: 0.5, y: 0.9}
   _knockSpeed: {x: 2, y: 3.5}
   _bumpSlop: {x: 0.08, y: 0.25}
+--- !u!114 &2608339920402353159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261116577612792016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a11b7e3c910ed44b36a786369d6df4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.ItemAssembly
+  _nodeOverride: 
 --- !u!1 &7209901899180913567
 GameObject:
   m_ObjectHideFlags: 0

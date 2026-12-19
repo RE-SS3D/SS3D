@@ -55,10 +55,11 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return color;
             }
 
-            return MapEditorSpawnCatalog.TryDecode(markerAssetName, out SpawnPointKind kind, out _, out _)
-                   && kind != SpawnPointKind.Job
-                ? new Color(1f, 0.35f, 0.25f, 0.7f)
-                : new Color(0.25f, 0.75f, 1f, 0.7f);
+            if (!MapEditorSpawnCatalog.TryDecode(markerAssetName, out SpawnPointKind kind, out _, out _)
+                || kind == SpawnPointKind.Job)
+                return new Color(0.25f, 0.75f, 1f, 0.7f);
+
+            return kind == SpawnPointKind.PatrolBeacon ? new Color(1f, 0.82f, 0.2f, 0.7f) : new Color(1f, 0.35f, 0.25f, 0.7f);
         }
 
         private static void Tint(GameObject go, Color color)

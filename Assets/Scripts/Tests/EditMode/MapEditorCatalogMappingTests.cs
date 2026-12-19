@@ -285,7 +285,7 @@ namespace SS3D.Tests.EditMode
                 .Select(entry => entry.AssetName)
                 .ToArray();
 
-            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "MachineFrame", "NukeCart", "SlotMachine", "WaterTank" }, loose);
+            CollectionAssert.AreEquivalent(new[] { "AssemblyFrame", "FuelTank", "NukeCart", "SlotMachine", "WaterTank" }, loose);
         }
 
         [Test]
@@ -376,7 +376,7 @@ namespace SS3D.Tests.EditMode
             CollectionAssert.AreEqual(
                 new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Misc" },
                 Labels(MapEditorMode.Items));
-            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Starting Air", "Creatures" }, Labels(MapEditorMode.Scripting));
+            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Starting Air", "Creatures", "Patrol" }, Labels(MapEditorMode.Scripting));
             Assert.AreEqual("Scripts → Spawn Points", MapEditorSubTabs.PathOf(MapEditorSubcategory.SpawnPoints));
         }
 

@@ -5,6 +5,8 @@ using System.Linq;
 using FishNet.Object;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Selection;
@@ -38,6 +40,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string ExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/Tools/Logistics/";
         private const string ContainerChild = "Container";
         private const string GripChild = "Attachment";
+        // The left hand's own grip, when the Procedural Animation Viewer gives it one (ViewerHoldPrefabs).
+        private const string LeftGripChild = "AttachmentPointAlt";
         private const string NoteChild = "NoteAnchor";
         private const string LabelChild = "TagLabel";
         private const string LabelModel = "Assets/Art/Models/Items/Functional/Storage/Objects/ParcelTag.fbx";
@@ -155,7 +159,12 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Mesh mesh = Fitted(DispenserModel, "RapidPipeDispenser", 0.45f, out Material[] materials, out _);
             Build("RapidPipeDispenser", "Rapid Pipe Dispenser", "items.tools.rapid_pipe_dispenser",
                 "A device used to rapidly pipe things.", mesh, materials, keepContainer: false,
-                (root, reference) => GetOrAdd<RapidPipeDispenser>(root));
+                (root, reference) =>
+                {
+                    GetOrAdd<RapidPipeDispenser>(root);
+                    // Aimed as a pistol: the model's open ring, its head, is at -Z; the angled piece at +Z is the grip.
+                    RangedItemExtension.SetUp(root, WeaponHoldStyle.Pistol, new Vector3(0f, 0.045f, -0.22f), Quaternion.Euler(0f, 180f, 0f));
+                });
         }
 
         private static void BuildTagger()
@@ -178,13 +187,18 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Material[] materials, bool keepContainer, Action<GameObject, ObjectAssetReference> configure)
         {
             string path = Folder + name + ".prefab";
+            // A grip set by hand (the Procedural Animation Viewer's carry hold) stays: only a new prefab is given the default one.
+            bool existed = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
             ObjectAssetReference reference = ImportedItemPrefab.EnsurePrefab(Template, path, name);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
                 root.name = name;
+                Item before = root.GetComponent<Item>();
+                Transform leftGrip = existed && before != null && before.AttachmentPointAlt != null
+                    && before.AttachmentPointAlt != before.AttachmentPoint ? before.AttachmentPointAlt : null;
                 ImportedItemPrefab.ReplaceVisual(root, mesh, materials,
-                    keepContainer ? new[] { GripChild, ContainerChild, NoteChild, LabelChild } : new[] { GripChild });
+                    keepContainer ? new[] { GripChild, LeftGripChild, ContainerChild, NoteChild, LabelChild } : new[] { GripChild, LeftGripChild });
                 if (root.TryGetComponent(out ContainerStartingContents starting))
                 {
                     UnityEngine.Object.DestroyImmediate(starting, true);
@@ -203,11 +217,20 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 }
 
                 Transform grip = ImportedItemPrefab.EnsureChild(root, GripChild);
-                grip.localPosition = new Vector3(0f, mesh.bounds.center.y, 0f);
+                if (!existed)
+                {
+                    grip.localPosition = new Vector3(0f, mesh.bounds.center.y, 0f);
+                }
+
                 configure(root, reference);
                 ImportedItemPrefab.SetItem(root, reference, title, ItemSizeWeightTable.WeightOf(SizeTableFolder + name), grip,
                     Vector3.zero, true, null);
                 SerializedObject item = new(root.GetComponent<Item>());
+                if (leftGrip != null)
+                {
+                    item.FindProperty("AttachmentPointAlt").objectReferenceValue = leftGrip;
+                }
+
                 item.FindProperty("_sizeClass").enumValueIndex = (int)ItemSizeWeightTable.Get(SizeTableFolder + name).Size;
                 item.ApplyModifiedPropertiesWithoutUndo();
                 ImportedItemPrefab.WireExamine(root, key, ExamineFolder + name + ".asset", title, description);

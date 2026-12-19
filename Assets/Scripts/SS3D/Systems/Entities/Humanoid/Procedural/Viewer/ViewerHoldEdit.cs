@@ -205,6 +205,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             Prefab = prefab;
             _library = library;
             Kind = ViewerHeldItem.KindOf(prefab);
+            IsAimedTool = ViewerHeldItem.IsAimedTool(prefab);
+            Wield = DefaultWield;
             Reload();
         }
 
@@ -216,11 +218,16 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>How the game carries the item: a rifle or a pistol by its profile's hold style, anything else melee.</summary>
         public ViewerItemKind Kind { get; }
 
+        /// <summary>Aimed as a gun without being one (<see cref="ViewerHeldItem.IsAimedTool"/>): carried by default, aimed in one hand as the game aims it.</summary>
+        public bool IsAimedTool { get; }
+
+        private ViewerHoldWield DefaultWield => IsAimedTool ? ViewerHoldWield.One : ViewerHoldWield.Two;
+
         /// <summary>Whether a gun is held in two hands (the start) or one when aimed. A tester's pick, not saved.</summary>
         public ViewerHoldWield Wield { get; set; } = ViewerHoldWield.Two;
 
         /// <summary>The mode the item is shown in under an intent: the tester's pick, else the default (<see cref="ViewerHoldModes.DefaultMode"/>).</summary>
-        public ViewerHoldMode ModeFor(ViewerHoldIntent intent) => _modeOverrides[(int)intent] ?? ViewerHoldModes.DefaultMode(Kind, intent);
+        public ViewerHoldMode ModeFor(ViewerHoldIntent intent) => _modeOverrides[(int)intent] ?? ViewerHoldModes.DefaultMode(Kind, intent, IsAimedTool);
 
         /// <summary>The mode under an intent is the default one, not the tester's pick.</summary>
         public bool ModeIsDefault(ViewerHoldIntent intent) => !_modeOverrides[(int)intent].HasValue;
@@ -228,7 +235,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>Picks the mode under an intent; the default one clears the pick.</summary>
         public void SetMode(ViewerHoldIntent intent, ViewerHoldMode mode)
         {
-            _modeOverrides[(int)intent] = mode == ViewerHoldModes.DefaultMode(Kind, intent) ? null : mode;
+            _modeOverrides[(int)intent] = mode == ViewerHoldModes.DefaultMode(Kind, intent, IsAimedTool) ? null : mode;
         }
 
         /// <summary>Back to the defaults: each intent's own mode, and the hands the item style says.</summary>
@@ -236,7 +243,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             _modeOverrides[0] = null;
             _modeOverrides[1] = null;
-            Wield = ViewerHoldWield.Two;
+            Wield = DefaultWield;
         }
 
         public string Name => Prefab.name;

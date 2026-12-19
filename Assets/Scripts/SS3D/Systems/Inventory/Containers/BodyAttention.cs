@@ -50,7 +50,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             Item held = hand.ItemInHand;
-            bool gunHasArm = (held != null && TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out _, out _))
+            bool gunHasArm = (held != null && TwoHandedWeaponRules.TryGetGrippedItem(hands, out _, out _))
                 || (hands.TryGetComponent(out HumanoidBodyStateMachine body) && body.CombatMode == HumanoidCombatMode.Ranged);
             return PointRules.CanRaiseArm(hand.CanActNow(), armFree && !CarryHands.IsTaken(hand), gunHasArm);
         }
