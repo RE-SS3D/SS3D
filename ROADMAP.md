@@ -60,7 +60,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 |---|---|---|
 | **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
 | **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡⬜⬜⬜⬜⬜⬜⬜ |
+| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡⬜⬜⬜⬜⬜⬜ |
 | **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
@@ -116,7 +116,7 @@ What each job can do (click to expand):
 | ⬜ | Fuel a generator (load sheets; it runs dry) | Full shift |
 | ⬜ | Repair or replace a broken APC | Full shift |
 | ✅ | Replace broken light bulbs | Full shift |
-| ⬜ | Re-lay a cut gas pipe | Full shift |
+| 🟡 | Re-lay a cut gas pipe | Full shift |
 | ⬜ | Magboots and an EVA suit for outside hull work | Full shift |
 | ⬜ | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) | Full shift |
 | ⬜ | See underfloor cable and pipe with a T-ray scanner | Full shift |

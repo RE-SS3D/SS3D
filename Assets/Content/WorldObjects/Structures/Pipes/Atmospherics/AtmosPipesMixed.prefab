@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 4820444496436678361}
   - component: {fileID: 2752489567511656922}
   - component: {fileID: 9123681523445672999}
+  - component: {fileID: 1618284401844680683}
   m_Layer: 0
   m_Name: AtmosPipesMixed
   m_TagString: Untagged
@@ -277,3 +278,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07784fc113b2d60a58e5e9eb924ab2ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeRepair
+--- !u!114 &1618284401844680683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2802364579275783218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba6b730caf9f9e607ba0957e6e105a4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeWrench

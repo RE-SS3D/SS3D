@@ -98,6 +98,15 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalDetached = "action.disposal_detached";
         public const string DisposalAttachFirst = "action.disposal_attach_first";
         public const string DisposalRemovePlating = "action.disposal_remove_plating";
+        public const string PipeUnsafe = "action.pipe_unsafe";
+        public const string PipeTakenOut = "action.pipe_taken_out";
+        public const string PipeThrown = "action.pipe_thrown";
+        public const string PipeBurst = "action.pipe_burst";
+        public const string PipeFitted = "action.pipe_fitted";
+        public const string PipeNoPlating = "action.pipe_no_plating";
+        public const string PipeInWall = "action.pipe_in_wall";
+        public const string PipeFloorInTheWay = "action.pipe_floor_in_the_way";
+        public const string PipeLayerTaken = "action.pipe_layer_taken";
         public const string DisposalNoPlating = "action.disposal_no_plating";
         public const string DisposalNotOnWalls = "action.disposal_not_on_walls";
         public const string DisposalPipeThere = "action.disposal_pipe_there";
@@ -214,6 +223,15 @@ namespace SS3D.Systems.ActionMessages
             { DisposalDetached, "You detach the {0} from the underfloor." },
             { DisposalAttachFirst, "You need to attach it to the plating first!" },
             { DisposalRemovePlating, "You can only attach the {0} if the floor plating is removed!" },
+            { PipeUnsafe, "Air gushes out as you start on the pipe. Maybe you should reconsider." },
+            { PipeTakenOut, "You take the {0} out." },
+            { PipeThrown, "The gas throws you back!" },
+            { PipeBurst, "The pipe bursts in your hands!" },
+            { PipeFitted, "You fasten the {0} down." },
+            { PipeNoPlating, "There's no plating here to fasten the pipe to." },
+            { PipeInWall, "A pipe can't go in a wall or under a door." },
+            { PipeFloorInTheWay, "Pry the floor tile up first." },
+            { PipeLayerTaken, "There's already something on that line here." },
             { DisposalNoPlating, "There is no plating to attach the {0} to." },
             { DisposalNotOnWalls, "You can't build machines on walls, only disposal pipes!" },
             { DisposalPipeThere, "There is already a disposal pipe at that location!" },

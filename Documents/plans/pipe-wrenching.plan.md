@@ -4,19 +4,19 @@ overview: A wrench takes a pipe out of the floor and puts it back in. Do it on a
 todos:
   - id: pipe-items
     content: "A pipe item for every plain, painted and heat-exchange pipe, built by a recipe from the tile prefabs"
-    status: pending
+    status: completed
   - id: unwrench
     content: "A wrench takes an exposed pipe out in 2 s and gives its item back; a torn pipe gives a steel rod"
-    status: pending
+    status: completed
   - id: refit
     content: "A wrench fastens a pipe item lying on a tile in 2 s, with a reason when it can't"
-    status: pending
+    status: completed
   - id: pressure
     content: "Warning hiss and throw over 2 atm above the room; a line past its rating bursts the pipe instead"
-    status: pending
+    status: completed
   - id: checks
     content: "EditMode tests, one PlayMode scenario, mppm check, design, map and catalog sync, owner hand test"
-    status: pending
+    status: in_progress
 isProject: false
 ---
 
@@ -95,6 +95,10 @@ A torn pipe is an open end, so its line is near room pressure or still pouring. 
 - **PlayMode, one scenario:** pry the tile, wrench a pipe out of a pressurised line and get thrown, lay it back, wrench it down, and the line is whole.
 - **Networked:** a remote client takes out and refits a pipe, sees the line change shape and is thrown on its own screen. Check the first run before the hand test, since the thrown player is the one who predicts.
 - **Owner hand test:** the warning leaves time to stop, the throw feels earned, and refitting is easy to aim.
+
+## Built
+
+On `feature/pipe-wrenching`, 2026-12-19. EditMode: `PipeWrenchRulesTests`, `PipeItemsTests`, `PipeWrenchPressureTests`. PlayMode: `PipeWrenchScenarios`, a pipe out of a 1,500 kPa line under the floor and back in; the throw measured 2.8 m there, on the curve the plan aims for, so the speeds stand until the hand test. The scenario pries the floor tile through `ConstructionService`, not the crowbar's interaction, which construction's own tests cover. Not yet: the mppm check and the owner's hand test. The burst on finishing is held by the rules test only; `PipeFaults.Rupture` itself is covered by `AtmosDeviceScenarios`.
 
 ## Docs
 

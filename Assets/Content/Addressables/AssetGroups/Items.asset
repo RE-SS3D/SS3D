@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Items
   m_GUID: 0c7a929acec0e9043a37792976e35e97
   m_SerializeEntries:
+  - m_GUID: 0032ff62bc14ed728b47bebe488cad49
+    m_Address: PipeItemSurfacePurple
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0093915e8d4bab14a89227b85146dc6a
     m_Address: CardboardTube
     m_ReadOnly: 0
@@ -32,6 +37,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0211c49cbbb3e58de96a4869fb087d4b
     m_Address: OperativeUplink
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 032c982950231ffa7bd2cfcd68b71396
+    m_Address: PipeItemSurfaceCyan
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -465,6 +475,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a0edd10adaf429e3aba34641fc610cc
+    m_Address: PipeItemMixed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2a63163a4db141744a802f3ff67087db
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/SecurityPDA.prefab
     m_ReadOnly: 0
@@ -657,6 +672,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3d9956f3dd3eb6e6896253feed752237
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerFreezerReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3f0e963ce414bc2cb963508e22982923
+    m_Address: PipeItemHeatExchange
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1075,6 +1095,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5d81e175170456f2ba1379643a236409
+    m_Address: PipeItemSurfaceGreen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5dba4171f2124fb48b0e32c0e10841e0
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirderUnbolted.prefab
     m_ReadOnly: 0
@@ -1420,6 +1445,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8248c3ae46dcac41288761e310e92ef4
+    m_Address: PipeItemSurface
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8253969df7cf4374baa16167d7eac2eb
     m_Address: PenBlack
     m_ReadOnly: 0
@@ -1615,6 +1645,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94815df69c10c2854bbe30b486966c74
+    m_Address: PipeItemSurfaceRed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 94aaf82bb6ab002418e01d9cc7c6eaaa
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanFootLeft.prefab
     m_ReadOnly: 0
@@ -1740,6 +1775,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0be69e8e41b8f88eae0aa667df1f62c
+    m_Address: PipeItemSupply
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a11ead72123cca07caf34aa6ee3564cf
     m_Address: DeadRatGrey
     m_ReadOnly: 0
@@ -1792,6 +1832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a66f399e85c1d7507adff7b7cbc1c6ee
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerMining.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a6c5da2d5b29d8ab89eb243a55bd4246
+    m_Address: PipeItemSurfaceYellow
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1937,6 +1982,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b25f51097d8c9b35ba76f8697fefa2ca
     m_Address: Assets/Content/WorldObjects/Items/Weapons/M4.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2aadd84f8e5ab8a6b4ff0d05ed3324e
+    m_Address: PipeItemWaste
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2530,6 +2580,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eb38fa7642e17bd21965ba3f5470555c
+    m_Address: PipeItemSurfaceOrange
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eb9bd509b5c95acd9b58790888386a32
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterClean.prefab
     m_ReadOnly: 0
@@ -2552,6 +2607,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ed77d98d3e75b7946b404face1fe8f82
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ed97c31299799f5e1a4006b6b292d644
+    m_Address: PipeItemSurfaceBlue
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

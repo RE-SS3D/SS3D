@@ -28,7 +28,7 @@ Four decisions fall out of that:
 | **Steel rods** | Steel table frames (crafted from steel sheets or welded back into sheets) |
 | **Glass sheets** | Window panes, glass tabletops |
 | **Floor tiles** | The walkable surface over plating (including red carpet tiles pried from `FancyCarpetRed` for poker tables) |
-| **Wrench** | Secures furniture to the floor and frees it |
+| **Wrench** | Secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
 
 Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
 
