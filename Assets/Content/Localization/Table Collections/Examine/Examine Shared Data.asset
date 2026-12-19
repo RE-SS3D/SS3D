@@ -5171,6 +5171,30 @@ MonoBehaviour:
     m_Key: examine.pipe.ruptured
     m_Metadata:
       m_Items: []
+  - m_Id: 311423269439180800
+    m_Key: items.tools.proximity_sensor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423269569204224
+    m_Key: items.tools.proximity_sensor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526080
+    m_Key: items.parts.robot_arm.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423276548526081
+    m_Key: items.parts.robot_arm.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834112
+    m_Key: entities.fauna.cleanbot.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311423285599834113
+    m_Key: entities.fauna.cleanbot.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 311422199049461760
     m_Key: action.lift_machine
     m_Metadata:
@@ -5217,6 +5241,96 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Key: items.storage.cocktail_shaker.desc
+  - m_Id: 311671699023953920
+    m_Key: items.parts.circuit_boards.emitter.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062784
+    m_Key: items.parts.circuit_boards.emitter.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062785
+    m_Key: items.parts.circuit_boards.smes.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062786
+    m_Key: items.parts.circuit_boards.smes.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062787
+    m_Key: items.parts.circuit_boards.tesla_coil.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062788
+    m_Key: items.parts.circuit_boards.tesla_coil.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062789
+    m_Key: items.parts.circuit_boards.grounding_rod.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062790
+    m_Key: items.parts.circuit_boards.grounding_rod.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062791
+    m_Key: items.parts.circuit_boards.gibber.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062792
+    m_Key: items.parts.circuit_boards.gibber.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062793
+    m_Key: items.parts.circuit_boards.blender.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062794
+    m_Key: items.parts.circuit_boards.blender.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062795
+    m_Key: items.parts.circuit_boards.booze_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062796
+    m_Key: items.parts.circuit_boards.booze_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062797
+    m_Key: items.parts.circuit_boards.chemical_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062798
+    m_Key: items.parts.circuit_boards.chemical_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062799
+    m_Key: items.parts.circuit_boards.cryotube.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062800
+    m_Key: items.parts.circuit_boards.cryotube.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062801
+    m_Key: items.parts.circuit_boards.sleeper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062802
+    m_Key: items.parts.circuit_boards.sleeper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062803
+    m_Key: items.parts.machine_parts.manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311671699091062804
+    m_Key: items.parts.machine_parts.manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311700870173392896
+    m_Key: action.assembly_bolt_frame_first
     m_Metadata:
       m_Items: []
   m_Metadata:

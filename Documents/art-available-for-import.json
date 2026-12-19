@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T15:35:58.570326+00:00",
+  "generated_at": "2026-12-19T11:11:56.405291+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1908,
+  "count": 1906,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -6691,15 +6691,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Sillicon/Robots/ChefBot.blend"
     },
     {
-      "name": "CleanBot.blend",
-      "stem": "cleanbot",
-      "extension": "blend",
-      "category": "Models/Entities/Sillicon/Robots",
-      "ss3d_art_path": "Assets/Models/Entities/Sillicon/Robots/CleanBot.blend",
-      "import_target_path": "Assets/Art/Models/Entities/Sillicon/Robots/CleanBot.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Entities/Sillicon/Robots/CleanBot.blend"
-    },
-    {
       "name": "CorgiBot.blend",
       "stem": "corgibot",
       "extension": "blend",
@@ -10163,15 +10154,6 @@
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Science/PositronicBrain.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Science/PositronicBrain.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Science/PositronicBrain.blend"
-    },
-    {
-      "name": "ProximitySensor.blend",
-      "stem": "proximitysensor",
-      "extension": "blend",
-      "category": "Models/Items/Functional/Tools/Science",
-      "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Science/ProximitySensor.blend",
-      "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Science/ProximitySensor.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Science/ProximitySensor.blend"
     },
     {
       "name": "RapidPartExchangeDeviceRPED.blend",

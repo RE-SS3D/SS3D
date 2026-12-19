@@ -209,6 +209,21 @@ MonoBehaviour:
     _lockAccessBits: 0
     _crateStyle: 2
     _secure: 0
+  - _id: supplies-cleanbot
+    _category: Supplies
+    _name: Cleanbot parts
+    _cost: 600
+    _description: Proximity sensors and robot arms. Bring your own buckets.
+    _contents:
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: c1b2cf462b4bc4f4d8c38d6639424ead, type: 2}
+    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
+    - {fileID: 11400000, guid: ace0664febee6594d94f161a0828167b, type: 2}
+    _lockAccessBits: 16
+    _crateStyle: 2
+    _secure: 0
   - _id: supplies-snacks
     _category: Supplies
     _name: Snack crate

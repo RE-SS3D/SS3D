@@ -225,6 +225,14 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private void AppendSpawnPoints(HashSet<string> mapped)
         {
+            if (mapped.Add(MapEditorSpawnCatalog.BeaconKey))
+            {
+                MapEditorCatalogEntry beacon = Virtual(MapEditorSpawnCatalog.BeaconKey, MapEditorSubcategory.Patrol,
+                    "spawn", "patrol", "beacon", "bot", MapEditorSpawnCatalog.BeaconLabel);
+                _entries.Add(beacon);
+                _byAssetName[beacon.AssetName] = beacon;
+            }
+
             foreach (string jobName in MapEditorSpawnCatalog.DefaultJobNames)
             {
                 string assetName = MapEditorSpawnCatalog.EncodeJob(jobName);
@@ -512,7 +520,12 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (MapEditorSpawnCatalog.TryDecode(assetName, out SpawnPointKind kind, out string jobName,
                     out AntagonistSpawnCategory category))
-                return kind == SpawnPointKind.Job ? jobName : MapEditorSpawnCatalog.FormatAntagonist(category);
+                return kind switch
+                {
+                    SpawnPointKind.Job => jobName,
+                    SpawnPointKind.PatrolBeacon => MapEditorSpawnCatalog.BeaconLabel,
+                    _ => MapEditorSpawnCatalog.FormatAntagonist(category),
+                };
 
             if (MapEditorGasMarkerCatalog.TryDecode(assetName, out GasMarkerKind gasKind))
                 return MapEditorGasMarkerCatalog.DisplayName(gasKind);

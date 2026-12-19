@@ -255,7 +255,7 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        private bool TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
+        internal bool TryGetTiles(out FloorLiquidTiles tiles, out TileSubSystem tileSystem)
         {
             tiles = null;
             if (!SubSystems.TryGet(out tileSystem) || tileSystem.QueryService == null)

@@ -82,7 +82,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal ViewerHoldMode Mode => _setup.Edit != null ? _setup.Edit.ModeFor(_intent) : ViewerHoldMode.Carry;
 
         /// <summary>The mode the game would show the item in, in the current intent.</summary>
-        internal ViewerHoldMode DefaultMode => _setup.Edit != null ? ViewerHoldModes.DefaultMode(_setup.Edit.Kind, _intent) : ViewerHoldMode.Carry;
+        internal ViewerHoldMode DefaultMode => _setup.Edit != null ? ViewerHoldModes.DefaultMode(_setup.Edit.Kind, _intent, _setup.Edit.IsAimedTool) : ViewerHoldMode.Carry;
 
         /// <summary>The item is a gun, so it can be aimed and wielded in one hand or two.</summary>
         internal bool IsGun => _setup.Edit != null && ViewerHoldModes.CanAim(_setup.Edit.Kind);
@@ -185,7 +185,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         }
 
         /// <summary>What the mode's button does (fire, throw, swing), or null when it has none.</summary>
-        internal string ActionLabel => _setup.Edit == null ? null : ViewerHoldModes.ActionLabel(_setup.Edit.Kind, _intent, Mode);
+        internal string ActionLabel => _setup.Edit == null ? null : ViewerHoldModes.ActionLabel(_setup.Edit.Kind, _intent, Mode, _setup.Edit.IsAimedTool);
 
         /// <summary>What the game does differently from what is shown, or null.</summary>
         internal string GameNote => ViewerHoldModes.GameNote(_intent, Mode);
@@ -310,7 +310,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 loadout.MarkDirty();
             }
 
-            ViewerStance stance = ViewerHoldModes.StanceFor(edit.Kind, _intent, Mode, edit.Wield);
+            ViewerStance stance = ViewerHoldModes.StanceFor(edit.Kind, _intent, Mode, edit.Wield, edit.IsAimedTool);
             _viewer.Stance = stance;
             _viewer.Throws.HeldInHands = edit.Prefab;
 

@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 1869466377221690640}
   - component: {fileID: 2653841285575367439}
   - component: {fileID: 7455457837287931245}
+  - component: {fileID: 1543931143038116291}
   m_Layer: 10
   m_Name: RapidPipeDispenser
   m_TagString: Untagged
@@ -42,6 +43,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6311512130502363032}
+  - {fileID: 5775653240520139003}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &2081909342595332650
@@ -97,6 +99,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2081909342595332650}
   AttachmentPoint: {fileID: 6311512130502363032}
   AttachmentPointAlt: {fileID: 6311512130502363032}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -359,6 +362,20 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 3258417366846669140}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &1543931143038116291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5533951594911835035}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ad172413cf1a39438e1a9522fdbd1ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Combat.Interactions.RangedItemExtension
+  _holdStyle: 1
+  _muzzle: {fileID: 5775653240520139003}
 --- !u!1 &8066562249021099569
 GameObject:
   m_ObjectHideFlags: 0
@@ -383,10 +400,41 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8066562249021099569}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.52407265, y: -0.47519815, z: -0.524128, w: -0.4741566}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.5531872, y: -0.5821864, z: -0.44422972, w: 0.39711833}
+  m_LocalPosition: {x: -0.00076, y: -0.03469, z: 0.19158}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8833760637642068360}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!1 &9042979470530560538
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5775653240520139003}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5775653240520139003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9042979470530560538}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+  m_LocalPosition: {x: 0, y: 0.045, z: -0.22}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8833760637642068360}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

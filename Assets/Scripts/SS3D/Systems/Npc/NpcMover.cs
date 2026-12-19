@@ -119,6 +119,9 @@ namespace SS3D.Systems.Npc
             PathFailed = true;
         }
 
+        /// <summary>Server: the shut doors it can open (<see cref="INpcMind.OpensDoor"/>); null, none.</summary>
+        public System.Func<Vector2Int, bool> OpensDoor { get; set; }
+
         public void Init(NpcProfile profile)
         {
             _profile = profile;
@@ -242,6 +245,16 @@ namespace SS3D.Systems.Npc
                     return Vector3.zero;
                 }
             }
+            else if (OpensDoor != null && navigator.IsDoorNow(_path[_pathIndex])
+                && !navigator.IsPassableNow(_profile.NavMode, _path[_pathIndex]))
+            {
+                // A door it can open, still shut: wait on the tile before it for it to slide (bots.md §2).
+                aim = navigator.ToWorld(_pathIndex > 0 ? _path[_pathIndex - 1] : here);
+                if (Flat(aim - position).magnitude <= NodeReached)
+                {
+                    return Vector3.zero;
+                }
+            }
             else
             {
                 aim = navigator.ToWorld(_path[_pathIndex]);
@@ -301,7 +314,7 @@ namespace SS3D.Systems.Npc
         {
             // Only a hunt breaks through, and only for a creature that bites through things: a wandering carp leaves doors alone.
             bool breaksThrough = _intent.TargetId >= 0 && _profile.BreaksObstacles;
-            if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough))
+            if (!navigator.TryFindPath(_profile.NavMode, here, goal, _path, out NavResult result, breaksThrough, OpensDoor))
             {
                 return; // Out of budget this tick: keep the old path and ask again next tick.
             }
@@ -341,7 +354,7 @@ namespace SS3D.Systems.Npc
         {
             for (int i = _pathIndex; i < _path.Count && i < _pathIndex + LookAhead; i++)
             {
-                if (!navigator.IsPassableNow(_profile.NavMode, _path[i])
+                if (!navigator.IsPassableNow(_profile.NavMode, _path[i], OpensDoor)
                     && !(_breaksThrough && navigator.IsBreakableNow(_profile.NavMode, _path[i])))
                 {
                     return false;

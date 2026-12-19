@@ -203,8 +203,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             // On a frame the body did not pose (paused), the arms still show last frame's turns. A turn on a bone nothing touched since
             // is laid on what was under it (HoldGuide.TurnMemory), but the two guns' re-aim turns the hands after their turns, so then
-            // each arm is put back as the body posed it first (a paused pair of guns turned 26 deg in 60 frames).
-            bool keepArms = target.DualWield;
+            // each arm is put back as the body posed it first (a paused pair of guns turned 26 deg in 60 frames). A pistol held out in
+            // one hand is re-aimed the same way (AimLayer.ReaimGunHand), and its wrist rolled round without end while paused.
+            bool keepArms = target.DualWield || (target.Facts.OneHandedHold && _viewer.Stance == ViewerStance.Pistol);
             // The hand that holds the weapon first: its arm turns move the weapon that hangs from it, and the other hand reaches its
             // grip on the weapon where it is then, before the turns of its own (or it would reach for where the grip was).
             bool holdingPosed = false;

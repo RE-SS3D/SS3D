@@ -335,7 +335,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 && _animator.enabled && _animator.isHuman && !IsUpperBodyReloading()
                 && (_orchestrator == null || !_orchestrator.IsFullBodyInteractionPlaying);
             _rangedAimBlend = Mathf.MoveTowards(_rangedAimBlend, wantCorrection ? 1f : 0f, Time.deltaTime * _rangedAimBlendRate);
-            if (_rangedAimBlend <= 0.001f || !_combatLookActive || !TryGetWieldedWeapon(out RangedWeaponItemExtension weapon))
+            if (_rangedAimBlend <= 0.001f || !_combatLookActive || !TryGetWieldedRangedItem(out RangedItemExtension weapon))
             {
                 _appliedAimYaw = 0f;
                 _appliedAimPitch = 0f;
@@ -409,6 +409,13 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private bool TryGetWieldedWeapon(out RangedWeaponItemExtension weapon)
         {
+            weapon = TryGetWieldedRangedItem(out RangedItemExtension item) ? item as RangedWeaponItemExtension : null;
+            return weapon != null;
+        }
+
+        /// <summary>The item held as a gun, a gun or a tool aimed like one: the aim correction points its muzzle.</summary>
+        private bool TryGetWieldedRangedItem(out RangedItemExtension weapon)
+        {
             weapon = null;
             if (_hands == null)
             {
@@ -419,7 +426,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            return _hands != null && TwoHandedWeaponRules.TryGetWieldedRangedWeapon(_hands, out _, out weapon) && weapon != null;
+            return _hands != null && TwoHandedWeaponRules.TryGetWieldedRangedItem(_hands, out _, out weapon) && weapon != null;
         }
 
         private bool IsUpperBodyReloading() => UpperBodyReloadNormalizedTime() >= 0f;

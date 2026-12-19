@@ -115,7 +115,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         internal bool EditsSpread => DualWield && Context == ViewerHoldContext.Combat && Tab == ViewerHoldTab.Grip;
 
         /// <summary>The two-guns setting is on offer: a gun aimed in one hand, which is what a second gun can join.</summary>
-        internal bool CanSetDual => HasItem && _facts.OneHandedAim && _facts.Mode == ViewerHoldMode.Aim;
+        internal bool CanSetDual => HasItem && _facts.OneHandedAim && _facts.Mode == ViewerHoldMode.Aim && !_facts.AimedTool;
 
         /// <summary>
         /// The situation the hold shown is the grip and hand pose of in the held item poses asset: the carry hold's own bones
@@ -317,7 +317,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             HandMovesOnWeapon = combat && CombatTarget == ViewerCombatTarget.TriggerHand && !Placed && facts.HasCombatPose && facts.HeldOnScreen && facts.CanCarryHandInAim;
             MovesHand = Context == ViewerHoldContext.Carry && CarryTarget == ViewerCarryTarget.ItemAndHand;
             MovesHandOnItem = Context == ViewerHoldContext.Carry && CarryTarget == ViewerCarryTarget.Hand;
-            DualWield = HasItem && facts.OneHandedAim && facts.Hands == ViewerHands.Both && facts.Mode == ViewerHoldMode.Aim;
+            // An aimed tool is never two (DualWieldRules takes guns only): both hands shown, the other one is simply empty.
+            DualWield = HasItem && facts.OneHandedAim && facts.Hands == ViewerHands.Both && facts.Mode == ViewerHoldMode.Aim && !facts.AimedTool;
             Situation = Context == ViewerHoldContext.Carry
                 ? (PoseTarget == ViewerPoseTarget.Item ? HeldItemSituation.Carry : null)
                 : combat && DualCustomShown ? HeldItemSituation.AimDualWield
@@ -359,6 +360,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         public bool OffHandGuards;
         /// <summary>The item is a gun.</summary>
         public bool IsGun;
+        /// <summary>Aimed as a gun without being one (<see cref="ViewerHeldItem.IsAimedTool"/>): the game never dual-wields it.</summary>
+        public bool AimedTool;
         /// <summary>The item gives each hand its own hand pose while two guns are aimed.</summary>
         public bool DualCustom;
         /// <summary>The combat stance's copy of the item and the hand that holds it are there.</summary>

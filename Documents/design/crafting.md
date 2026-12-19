@@ -48,8 +48,11 @@ The first pass of §2, under the note at the top. **Use the item in your hand on
 | Wood plank (in hand, menu-only) | 1 wood plank | 0.5 s | 4 wooden floor tiles | `sheet_types.dm` (`wood`, 1 → 4 wood tiles) |
 | Glass sheet / Steel rod | 1 steel rod / 1 glass sheet | 1 s | 1 reinforced glass sheet | `glass.dm` (1 glass + 1 rod → 1 rglass, works either way) |
 | Wood log | Hatchet | 2 s | 2 wood planks | `/tg/` `grown/log.dm` (chopping log into planks) |
+| Empty bucket (menu-only, nothing in hand) | Proximity sensor and robot arm, in a hand, carried or within 2 m | 4 s | Cleanbot | `/tg/` `construction.dm` (two steps there; one here, all three used up, `bots.md` §4) |
 
 /tg/ ties the rod with cable restraints, which cost 15 cable. SS3D has no restraints item, so the cable goes straight on. The spear is swung one-handed. Machine frames and freestanding furniture follow the same assembly graph (`construction.md` §9a–§9b).
+
+The Cleanbot is the one build that holds nothing: right-click the empty bucket and choose **Build Cleanbot** while its other parts are in a hand, carried or within 2 m. The menu verb is the only way in, so a plain click on the bucket never starts it, and a part out of reach hides the verb ([bots.md](bots.md) §4).
 
 **Exclusions:** `Paper` → `PaperBundle` is already handled by `PaperStack` (preserving written text) and is not duplicated here; `SteelReinforcedSheet` (plasteel) requires solid plasma sheets and smelting that do not exist yet.
 

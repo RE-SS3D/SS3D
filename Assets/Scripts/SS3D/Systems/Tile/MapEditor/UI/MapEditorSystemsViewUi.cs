@@ -56,12 +56,12 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         /// <summary>Every frame while open: the trace panel and its world label follow the client's trace.</summary>
         public void UpdateSystemsTrace(MapEditorSystemsViewClient client, Camera camera) => _systemsTrace.Update(client, _root, camera);
 
-        /// <summary>The Atmos and Power toggles: their own panel in the view tools.</summary>
+        /// <summary>The view toggles: their own panel in the view tools.</summary>
         private void AddSystemsViewToggle(VisualElement region)
         {
             VisualElement strip = CreateToolbarStrip();
-            AddSystemsViewButton(strip, SystemsViewKind.Atmos, MapEditorSubcategory.GasPipes, "Atmos view");
-            AddSystemsViewButton(strip, SystemsViewKind.Power, MapEditorSubcategory.Cables, "Power view");
+            foreach ((SystemsViewKind view, MapEditorSubcategory icon, string title) in SystemsViewLegend.Views)
+                AddSystemsViewButton(strip, view, icon, title);
             strip.Add(MapEditorRealLightingButton.Wire(CreateIconButton(_icons?.RealLighting, null, null)));
             region.Add(strip);
         }

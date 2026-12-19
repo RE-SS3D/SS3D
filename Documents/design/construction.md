@@ -150,20 +150,36 @@ A machine is built from a frame, in /tg/'s order (`/obj/structure/frame/machine`
 
 Sheets on a clear floor now offer two things: the girder stays the plain click, and the frame is the second choice on the radial.
 
-**Backwards, each step returns what it took.** A crowbar pulls the board and parts out; wirecutters take the cable; a welder cuts apart an empty, unbolted frame for its sheets (/tg/ `code/game/machinery/constructable_frame.dm`). On a finished machine, a screwdriver opens the maintenance panel and a crowbar then takes it back to a bolted, wired frame, dropping the board, the parts and anything it held (/tg/ `default_deconstruction_crowbar`, `code/game/machinery/_machinery.dm`). Machines already on the map come apart the same way. One standing on a table (a microwave, a cell charger) leaves no frame, because a frame doesn't fit on a table: it drops the frame's steel and cable with the rest, a departure from /tg/, where the frame lands on the table's tile. Cutting a frame apart takes about as long as building it, an exception to §9: it is /tg/'s 2 seconds.
+**Backwards, each step returns what it took.** A crowbar pulls the board and parts out; wirecutters take the cable; a welder cuts apart an empty, unbolted frame for its sheets (/tg/ `code/game/machinery/constructable_frame.dm`). On a finished machine, a screwdriver opens the maintenance panel and a crowbar then takes it back to a wired frame, bolted if the machine was, dropping the board, the parts and anything it held (/tg/ `default_deconstruction_crowbar`, `code/game/machinery/_machinery.dm`). What comes out lands on the side facing whoever took it apart, just clear of the frame and side by side, never inside or under it; a wall, a hole or a neighbouring machine on that side sends it round to the next side. /tg/ drops it all on the machine's own tile, where a sprite can't hide it; a 3D frame can. Machines already on the map come apart the same way. One standing on a table (a microwave, a cell charger) leaves no frame, because a frame doesn't fit on a table: it drops the frame's steel and cable with the rest, a departure from /tg/, where the frame lands on the table's tile. Cutting a frame apart takes about as long as building it, an exception to §9: it is /tg/'s 2 seconds.
 
 - **The frame says what it needs.** Examine gives the next step and the parts still missing; a board's examine lists what it takes (/tg/ `code/game/objects/items/circuitboards/circuitboard.dm`). There is still no build menu (§3). The frame's wiring and circuit board meshes appear at the wired and boarded stages (matching /tg/'s `box_0` / `box_1` / `box_2` states); individual installed part models come later, with examine as the parts readout.
-- **A built machine holds only what went into it.** So a machine that would start with free stock, such as a vending machine or an SMES with its cells, can't be built from a frame yet.
+- **A built machine holds only what went into it.** It comes without the stock a mapped one starts with. A machine keeps the cells its board takes, as /tg/'s `component_parts` does: an SMES runs on the five megacells put into its frame, charged as they were, the way /tg/'s SMES takes its capacity from its batteries, and the chem and booze dispensers hold the power cell put into theirs. Taking the machine apart drops those same cells with the charge they have, never new, full ones. A mapped machine starts with its own: an SMES with five high-capacity megacells, a dispenser with a power cell. A saved station keeps which cells an SMES holds, but, like every stored resource, not their charge (persistence-save.md §3).
 - **Nothing is lost quietly.** What went into a frame is inside it: blow the frame apart and it drops. A destroyed finished machine stays destroyed (`explosives-destruction.md` §9).
-- **A new frame is loose.** Pull it where it belongs and wrench it down (§2). It can be unbolted and pulled again, even with its board in. Finishing it needs it bolted.
+- **A new frame is loose.** Pull it where it belongs and wrench it down (§2). Most boards need it bolted before they go in, and keep it bolted while they are in. The boards /tg/ marks `needs_anchored = FALSE` go into a loose frame and finish it there, and the machine comes out loose, unpowered until it is bolted down: the cell charger, microwave, PACMAN, emitter, tesla coil, grounding rod, blender and booze dispenser. /tg/'s gibber and chem dispenser are on that list too, but ours have no floor bolts yet, so they need a bolted frame. Holding one of the others at a loose wired frame still offers to put it in, and says to bolt the frame down first, rather than offering nothing. A loose frame finishes on the tile it was pulled to.
+- **Every frame on a map works.** The stations used to place an inert machine-frame prop that took no boards; it is gone from the build menu, and maps and saves that place it get the working frame, loose and empty.
 - **Anyone can build** (§2), and the steps are timed and interruptible like every other (§3).
-- **Supported machines:** cell charger, microwave, jukebox (`JukeboxBlueGreen`), P.A.C.M.A.N. generator (`PacManGenerator`), and cargo pad (`CargoPad`).
-  - Cell charger: 1 capacitor (/tg/ `machine_circuitboards.dm`).
-  - Microwave: 1 micro laser, 1 matter bin, 1 capacitor, 2 cable, 2 glass sheets (/tg/ `machine_circuitboards.dm`).
-  - P.A.C.M.A.N. generator: 5 cable, 5 steel sheets (`/tg/` `code/game/objects/items/circuitboards/machine_circuitboards.dm`, `/obj/item/circuitboard/machine/pacman`: `cable_coil = 5`, `sheet/iron = 5`). Must be switched off before crowbar teardown.
-  - Jukebox: 1 capacitor, 1 micro laser, 2 cable, 2 glass sheets (SS3D-specific recipe consistent with comparable machines).
-  - Cargo pad: 2 capacitors, 1 matter bin, 2 cable (SS3D-specific recipe consistent with comparable machines).
-  - **Deferred machines:** `SMES` (spawns 5 free full megacells on start — free-stock safeguard above); decorative-only prefabs (`Blender`, `Gibber`, `SlotMachine`, `ChemicalDispenser`, `TableBoozeDispenser`, `SleeperBed`, `Cryotube`, `WaterCooler`) are excluded until they have functional machine gameplay.
+- **Supported machines.** Every part list is /tg/'s `req_components` (`code/game/objects/items/circuitboards/machines/machine_circuitboards.dm`), except the jukebox and cargo pad, which have no /tg/ board. /tg/ renamed the manipulator to the servo; SS3D keeps the manipulator (`MicroManipulator` in the art).
+
+  | Machine | Parts | /tg/ board |
+  |---|---|---|
+  | Cell charger | 1 capacitor | `cell_charger` |
+  | Microwave | 1 micro laser, 1 matter bin, 1 capacitor, 2 cable, 2 glass sheets | `microwave` |
+  | P.A.C.M.A.N. generator (`PacManGenerator`) | 5 cable, 5 steel sheets. Must be switched off before crowbar teardown | `pacman` |
+  | Emitter | 1 micro laser, 1 manipulator | `emitter` |
+  | SMES | 5 cable, 5 megacells, 1 capacitor | `smes` |
+  | Tesla coil | 1 capacitor | `tesla_coil` |
+  | Grounding rod | 1 capacitor | `grounding_rod` |
+  | Gibber | 1 matter bin, 1 manipulator | `gibber` |
+  | Blender | 1 manipulator, 1 matter bin | `reagentgrinder` (the All-In-One Grinder) |
+  | Booze dispenser (`TableBoozeDispenser`) | 2 matter bins, 1 capacitor, 1 manipulator, 1 glass sheet, 1 power cell | `chem_dispenser/drinks/beer` (inherits the chem dispenser's list) |
+  | Chem dispenser | 2 matter bins, 1 capacitor, 1 manipulator, 1 glass sheet, 1 power cell | `chem_dispenser` |
+  | Cryotube | 1 matter bin, 1 cable, 4 glass sheets | `cryo_tube` |
+  | Sleeper (`SleeperBed`) | 1 matter bin, 1 manipulator, 1 cable, 2 glass sheets | `sleeper` |
+  | Jukebox (`JukeboxBlueGreen`) | 1 capacitor, 1 micro laser, 2 cable, 1 glass sheet | none: SS3D recipe in line with comparable machines, unchanged from the game before; this doc used to say 2 glass sheets, which the game never used |
+  | Cargo pad (`CargoPad`) | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks; unchanged from the game before, where this doc used to say 2 capacitors and no micro laser |
+
+  - **Only the base part counts.** /tg/ takes any tier of a stock part or cell; here the SMES takes basic megacells and the dispensers a basic power cell, since nothing upgrades a machine yet.
+  - **The gibber, blender, both dispensers, the cryotube and the sleeper have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places. Whether they should be buildable before they work is open for the owner ([expected-content.md](../milestones/expected-content.md#decisions-for-the-owner), item 8).
 - **Boards and parts** are placed by the maps until there is a fabricator.
 
 Feel: building the frame ~2.5 s, wiring ~2 s, board and parts ~1 s each, screwdriver ~0.5 s, crowbar and wirecutters ~2 s.
@@ -272,7 +288,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 - **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
 - **Fabricators, and repairing machines and furniture**: nothing prints boards or parts, and broken tables and machines stay broken (`explosives-destruction.md` §9)
-- **Machines that would start with free stock** (§9a), and computer consoles
+- **Computer consoles**, which need /tg/'s computer frame, and upgrading a machine with better parts
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions
 - **Reinforced walls and windows**: building or deconstructing them (repairing them is in)
 - **Grilles**

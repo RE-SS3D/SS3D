@@ -106,7 +106,7 @@ namespace SS3D.Systems.Health
                     continue;
                 }
 
-                bool twoHanded = TwoHandedWeaponRules.TryGetGrippedWeapon(hands, out Hand gunHand, out _) && gunHand == hand;
+                bool twoHanded = TwoHandedWeaponRules.TryGetGrippedItem(hands, out Hand gunHand, out _) && gunHand == hand;
                 if (!lostArmControl && !HandDrops(hand.Side, twoHanded, dropArmZones))
                 {
                     continue;

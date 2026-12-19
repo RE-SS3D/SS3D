@@ -68,7 +68,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
         }
 
         /// <summary>
-        /// Map Check's half of Q5: every registered source's problems, Atmos first, then Power. The same issues the views
+        /// Map Check's half of Q5: every registered source's problems, in the views' order. The same issues the views
         /// draw as markers, read whether or not anyone watches a view.
         /// </summary>
         public void Analyze(List<SystemsViewIssue> into)
@@ -76,7 +76,7 @@ namespace SS3D.Systems.Tile.MapEditor.SystemsView
             if (into == null)
                 return;
 
-            foreach (SystemsViewKind view in new[] { SystemsViewKind.Atmos, SystemsViewKind.Power })
+            foreach ((SystemsViewKind view, _, _) in SystemsViewLegend.Views)
             {
                 if (_sources.TryGetValue(view, out ISystemsViewSource source) && source.Analyze() is { } issues)
                     into.AddRange(issues);

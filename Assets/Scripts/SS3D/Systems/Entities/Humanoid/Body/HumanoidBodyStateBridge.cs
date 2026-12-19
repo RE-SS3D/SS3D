@@ -157,7 +157,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return HumanoidCombatMode.Melee;
             }
 
-            if (item.TryGetComponent(out RangedWeaponItemExtension _) || item.TryGetComponent(out IAimedTool _))
+            if (item.TryGetComponent(out RangedItemExtension _))
             {
                 return HumanoidCombatMode.Ranged;
             }
@@ -268,16 +268,14 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _bodyStateMachine.SetMirrorUpperBody(TwoHandedWeaponRules.ShouldMirrorUpperBody(_hands));
-            bool pistol = TwoHandedWeaponRules.IsPistolHold(_hands, out bool offHandBusy);
-
-            // A tool held aimed is held out as a pistol in one hand is; lowered, it is carried as any item.
-            if (!pistol && _bodyStateMachine.CombatMode == HumanoidCombatMode.Ranged && AimHold.TryGetTool(_hands, out _))
-            {
-                pistol = true;
-                offHandBusy = true;
-            }
-
-            _bodyStateMachine.SetRangedHold(pistol, offHandBusy, TwoHandedWeaponRules.IsAimedOneHanded(_hands));
+            // A tool aimed as a gun is held as one (its RangedItemExtension's hold style); lowered, it is carried as any item, by its
+            // own carry pose, where a gun lowered keeps its gun hold.
+            bool loweredTool = _bodyStateMachine.CombatMode != HumanoidCombatMode.Ranged
+                && TwoHandedWeaponRules.TryGetWieldedRangedItem(_hands, out _, out RangedItemExtension held)
+                && held is not RangedWeaponItemExtension;
+            bool offHandBusy = false;
+            bool pistol = !loweredTool && TwoHandedWeaponRules.IsPistolHold(_hands, out offHandBusy);
+            _bodyStateMachine.SetRangedHold(pistol, offHandBusy, !loweredTool && TwoHandedWeaponRules.IsAimedOneHanded(_hands));
         }
 
         private void UpdateLimp()

@@ -27,6 +27,18 @@ namespace EditorTests
         }
 
         [Test]
+        public void MappedMachineFrame_LoadsAsTheWorkingAssemblyFrame()
+        {
+            GenericObjectSo[] assets = Resources.LoadAll<GenericObjectSo>("");
+            GenericObjectSo resolved = SavedAssetLookup.Resolve("bdeac5e9a27546348a584caa74f00ec7", "MachineFrame",
+                id => assets.FirstOrDefault(asset => SavedAssetLookup.IdOf(asset) == id),
+                name => assets.FirstOrDefault(asset => asset.NameString == name));
+
+            Assert.IsNotNull(resolved);
+            Assert.AreEqual("AssemblyFrame", resolved.NameString);
+        }
+
+        [Test]
         public void EveryNewName_IsARealAsset_AndNoOldNameIsLeft()
         {
             HashSet<string> assets = Resources.LoadAll<GenericObjectSo>("").Select(asset => asset.NameString).ToHashSet();

@@ -153,6 +153,27 @@ namespace SS3D.Systems.Assembly
                 Outcome = AssemblyOutcomeKind.ConsumeAndBecome,
                 ResultAssetName = AssemblyNames.MakeshiftSpear,
             },
+
+            // The Cleanbot (bots.md §4, /tg/ construction.dm builds it in two steps; here one, from the parts to hand):
+            // right-click an empty bucket while a proximity sensor and a robot arm are in a hand, carried or within reach.
+            new AssemblyStepRule
+            {
+                GenericName = "AssemblyBuildCleanbot",
+                Verb = "Build Cleanbot",
+                FromNode = AssemblyNodes.Bucket,
+                Requirement = AssemblyRequirementKind.Nearby,
+                NearbyItems = new[]
+                {
+                    new AssemblyPartRequirement(AssemblyNames.ProximitySensor, 1),
+                    new AssemblyPartRequirement(AssemblyNames.RobotArm, 1),
+                },
+                RequiresEmptyStorage = true,
+                MenuOnly = true,
+                Seconds = 4f,
+                Outcome = AssemblyOutcomeKind.BecomeThing,
+                ResultAssetName = AssemblyNames.Cleanbot,
+                Priority = 36,
+            },
         };
     }
 }

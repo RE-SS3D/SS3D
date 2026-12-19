@@ -64,6 +64,8 @@ namespace SS3D.Systems.Interactions
 
         public IntentType CurrentIntent => IsOwner ? _ownerIntent.Value : _currentIntent.Value;
 
+        internal IntentType OwnerIntent => _ownerIntent.Value;
+
         /// <summary>Owner only: the right button holds a gun aimed (Harm fires it; without the aim Harm swings).</summary>
         public bool IsAimingGun => _ownerIntent.IsAiming;
 
@@ -862,51 +864,12 @@ namespace SS3D.Systems.Interactions
             return true;
         }
 
-#if UNITY_EDITOR
-        /// <summary>
-        /// Automation only: picks <paramref name="genericName"/> from the active hand's interactions on
-        /// <paramref name="target"/> at <paramref name="point"/> under <paramref name="intent"/>, then sends it
-        /// through the same server RPC as a click, so the server revalidates range, intent and gameplay gates.
-        /// Returns why it could not be sent, or null.
-        /// </summary>
-        [Client]
-        public string RunInteractionForTesting(GameObject target, Vector3 point, string genericName, IntentType intent)
-        {
-            if (_ownerIntent.Value != intent)
-            {
-                RequestToggleIntent();
-            }
-
-            List<InteractionEntry> viable = GetViableInteractionsFromTarget(target, true, point, Vector3.up, out InteractionEvent interactionEvent);
-            InteractionEntry entry = viable.Find(e => e.Interaction.GetGenericName() == genericName);
-            if (entry.Interaction == null)
-            {
-                return $"No viable '{genericName}' on {target.name}; viable: "
-                    + string.Join(", ", viable.Select(e => e.Interaction.GetGenericName()));
-            }
-
-            interactionEvent.Target = entry.Target ?? interactionEvent.Target;
-            if (!InteractionDispatch.TryGetNetworkTarget(interactionEvent, out NetworkObject networkTarget))
-            {
-                return $"'{genericName}' target on {target.name} has no NetworkObject";
-            }
-
-            if (!BeginOwnerInteraction(entry.Interaction, interactionEvent))
-            {
-                return $"'{genericName}' dropped: a hand action is still in flight";
-            }
-
-            SendRunInteraction(networkTarget, point, entry);
-            return null;
-        }
-#endif
-
         /// <summary>
         /// Client: <see cref="CmdRunInteraction"/> with this client's eye, which the server only logs (P1.9). The cursor
         /// confirms a grab, a placing or a panel's opening at once, as the click is sent (<see cref="CursorConfirmRules.ForInteraction(IInteraction)"/>).
         /// </summary>
         [Client]
-        private void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
+        internal void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
         {
             HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
             CmdRunInteraction(target, point, entry.Id.GenericName, entry.Id.TargetComponentIndex, EyePosition());
@@ -1025,7 +988,7 @@ namespace SS3D.Systems.Interactions
         /// Gets all possible interactions for a resolved target object and interaction point.
         /// </summary>
         [ServerOrClient]
-        private List<InteractionEntry> GetViableInteractionsFromTarget(
+        internal List<InteractionEntry> GetViableInteractionsFromTarget(
             GameObject targetGameObject,
             bool hasPoint,
             Vector3 point,

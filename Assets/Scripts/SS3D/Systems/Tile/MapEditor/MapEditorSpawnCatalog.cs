@@ -8,13 +8,16 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Stable catalog keys for spawn-point library entries (<c>spawn:job:…</c> / <c>spawn:antag:…</c> /
-    /// <c>spawn:creature:…</c>).
+    /// <c>spawn:creature:…</c>), and the patrol beacon's (<see cref="BeaconKey"/>).
     /// </summary>
     public static class MapEditorSpawnCatalog
     {
         public const string JobPrefix = "spawn:job:";
         public const string AntagPrefix = "spawn:antag:";
         public const string CreaturePrefix = "spawn:creature:";
+        /// <summary>The one patrol beacon entry: a beacon's name and next stop are given when it is placed.</summary>
+        public const string BeaconKey = "spawn:beacon";
+        public const string BeaconLabel = "Patrol Beacon";
 
         private static Func<IReadOnlyList<(string Id, string Name)>> CreatureSource;
 
@@ -56,6 +59,7 @@ namespace SS3D.Systems.Tile.MapEditor
             {
                 SpawnPointKind.Job => EncodeJob(record.JobName),
                 SpawnPointKind.Creature => EncodeCreature(record.CreatureId),
+                SpawnPointKind.PatrolBeacon => BeaconKey,
                 _ => EncodeAntagonist(record.AntagonistCategory),
             };
 
@@ -101,6 +105,12 @@ namespace SS3D.Systems.Tile.MapEditor
             if (string.IsNullOrEmpty(assetName))
                 return false;
 
+            if (string.Equals(assetName, BeaconKey, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = SpawnPointKind.PatrolBeacon;
+                return true;
+            }
+
             if (assetName.StartsWith(JobPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 jobName = assetName.Substring(JobPrefix.Length);
@@ -142,9 +152,12 @@ namespace SS3D.Systems.Tile.MapEditor
                     out AntagonistSpawnCategory category))
                 return assetName;
 
-            return kind == SpawnPointKind.Job
-                ? $"Job: {jobName}"
-                : $"Antag: {FormatAntagonist(category)}";
+            return kind switch
+            {
+                SpawnPointKind.Job => $"Job: {jobName}",
+                SpawnPointKind.PatrolBeacon => BeaconLabel,
+                _ => $"Antag: {FormatAntagonist(category)}",
+            };
         }
 
         /// <summary>
@@ -171,9 +184,12 @@ namespace SS3D.Systems.Tile.MapEditor
                     out AntagonistSpawnCategory category))
                 return default;
 
-            return kind == SpawnPointKind.Job
-                ? SpawnPointRecord.ForJob(jobName, position, direction)
-                : SpawnPointRecord.ForAntagonist(category, position, direction);
+            return kind switch
+            {
+                SpawnPointKind.Job => SpawnPointRecord.ForJob(jobName, position, direction),
+                SpawnPointKind.PatrolBeacon => SpawnPointRecord.ForPatrolBeacon(null, null, position, direction),
+                _ => SpawnPointRecord.ForAntagonist(category, position, direction),
+            };
         }
     }
 }

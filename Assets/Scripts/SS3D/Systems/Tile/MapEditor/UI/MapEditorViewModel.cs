@@ -227,25 +227,27 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         // layers while a systems view is on. Each comes back when its reason ends; a manual toggle of it clears the claim.
         private readonly HashSet<TileLayerCategory> _autoHidden = new();
 
-        /// <summary>Dimmed while a systems view is on: floors and upper objects, so the runs underneath show (creative-mode §4).</summary>
+        /// <summary>Dimmed by a view of the runs under the floor: floors and upper objects, so they show (creative-mode §4).</summary>
         public static readonly IReadOnlyList<TileLayerCategory> SystemsViewXRayLayers = new[]
         {
             TileLayerCategory.Turfs, TileLayerCategory.Furniture, TileLayerCategory.WallMounts, TileLayerCategory.Items,
         };
 
         /// <summary>
-        /// What <paramref name="view"/> dims: <see cref="SystemsViewXRayLayers"/>, plus the layer the view's domain draws
-        /// over (<see cref="SystemsViewDomain.OwnLayer"/>, Gas Pipes for Atmos), so that layer's own paint never competes
-        /// with network colours. The own layer stays pickable (<see cref="IsLayerPickable"/>).
+        /// What <paramref name="view"/> dims: what its domain names (<see cref="SystemsViewDomain.Dims"/>), else
+        /// <see cref="SystemsViewXRayLayers"/>, plus the layer the domain draws over (<see cref="SystemsViewDomain.OwnLayer"/>,
+        /// Gas Pipes for Atmos), so that layer's own paint never competes with network colours. The own layer stays pickable
+        /// (<see cref="IsLayerPickable"/>).
         /// </summary>
         public static bool IsXRayLayer(SystemsViewKind view, TileLayerCategory category)
         {
             if (view == SystemsViewKind.Off)
                 return false;
-            if (SystemsViewDomains.For(view)?.OwnLayer == category)
+            SystemsViewDomain domain = SystemsViewDomains.For(view);
+            if (domain?.OwnLayer == category)
                 return true;
 
-            foreach (TileLayerCategory layer in SystemsViewXRayLayers)
+            foreach (TileLayerCategory layer in domain?.Dims ?? SystemsViewXRayLayers)
             {
                 if (layer == category)
                     return true;
@@ -280,6 +282,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public static SystemsViewKind SystemsViewFor(MapEditorSubcategory subcategory) => subcategory switch
         {
             MapEditorSubcategory.Cables => SystemsViewKind.Power,
+            MapEditorSubcategory.Patrol => SystemsViewKind.Patrol,
             _ => SystemsViewKind.Off,
         };
 

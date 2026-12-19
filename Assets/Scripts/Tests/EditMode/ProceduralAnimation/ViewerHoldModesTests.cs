@@ -80,6 +80,17 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnAimedTool_IsCarriedAsAnyItem_AndTakesItsGunStanceOnlyAimed()
+        {
+            // The rapid pipe dispenser: the game holds it as a gun only while it is aimed.
+            Assert.AreEqual(ViewerHoldMode.Carry, ViewerHoldModes.DefaultMode(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, true));
+            Assert.AreEqual(ViewerStance.Melee, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Carry, ViewerHoldWield.One, true));
+            Assert.AreEqual(ViewerStance.Peaceful, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Carry, ViewerHoldWield.One, true));
+            Assert.AreEqual(ViewerStance.Pistol, ViewerHoldModes.StanceFor(ViewerItemKind.Pistol, ViewerHoldIntent.Harm, ViewerHoldMode.Aim, ViewerHoldWield.One, true));
+            Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.One, true));
+        }
+
+        [Test]
         public void StanceFor_AimingAGunInHelpStillRaisesIt()
         {
             Assert.AreEqual(ViewerStance.Rifle, ViewerHoldModes.StanceFor(ViewerItemKind.Rifle, ViewerHoldIntent.Help, ViewerHoldMode.Aim, ViewerHoldWield.Two));

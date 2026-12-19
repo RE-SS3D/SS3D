@@ -16,8 +16,12 @@ namespace SS3D.Data.Persistence
         /// 6: a disposal pipe keeps its two ends, a three-way join is a junction piece, and a unit or outlet stands on a
         /// pipe's end. An older save keeps two ends of each join, and a unit or outlet partway along a run is off the pipe
         /// until re-laid.
+        /// 7: spawn points carry <c>beaconName</c> and <c>nextBeacon</c>, and kind 3 is a patrol beacon. An older build
+        /// drops the beacons' names and reads them as crew spawns.
+        /// 8: an SMES built from a machine frame saves which cells it holds (setup key <c>smesCells</c>). An older build
+        /// ignores the key and gives it the mapped SMES's high-capacity cells.
         /// </summary>
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 8;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

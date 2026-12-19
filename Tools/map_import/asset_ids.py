@@ -20,7 +20,7 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TILE_ASSETS = REPO / "Assets/Content/Data/TileMap/Resources"
 ASSET_REFERENCES = REPO / "Assets/Content/Data/ObjectAssetReferences"
-SCHEMA_VERSION = 5  # PersistenceEnvelope.CurrentSchemaVersion
+SCHEMA_VERSION = 7  # PersistenceEnvelope.CurrentSchemaVersion
 NAME_KEYS = ("tileObjectSOName", "itemName")
 
 

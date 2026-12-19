@@ -1,4 +1,3 @@
-using SS3D.Systems.Substances;
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
@@ -1237,8 +1236,8 @@ namespace SS3D.UI.MainHud
         /// </summary>
         private void RefreshStackCounts()
         {
-            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Left, HandLabelOf(HandItemAt(0)));
-            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Right, HandLabelOf(HandItemAt(1)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Left, SlotLabelRules.ForHeld(HandItemAt(0)));
+            _view.SetHandSlotLabel(HandsGearStrip.HandSlot.Right, SlotLabelRules.ForHeld(HandItemAt(1)));
             foreach (HandsGearStrip.GearSlot slot in GearSlots)
             {
                 _view.SetGearStackCount(slot, StackCountOf(GearSlotContainers.ItemIn(_inventory, slot)));
@@ -1246,17 +1245,6 @@ namespace SS3D.UI.MainHud
         }
 
         private static int StackCountOf(Item item) => item != null && item.IsStackable ? item.StackCount : 0;
-
-        /// <summary>A held item's corner text: a stack's count, or a vessel's pour amount, always shown (chemistry §11).</summary>
-        private static string HandLabelOf(Item item)
-        {
-            if (item != null && item.TryGetComponent(out SubstanceContainer vessel) && vessel.PoursByHand)
-            {
-                return SlotLabelRules.PourAmount(vessel.TransferAmountMl);
-            }
-
-            return SlotLabelRules.StackCount(StackCountOf(item));
-        }
 
         private Sprite HandIconAt(int position) => HandItemAt(position)?.ItemSprite;
 

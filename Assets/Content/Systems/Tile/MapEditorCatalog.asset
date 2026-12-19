@@ -668,6 +668,24 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: CircuitBoardBlender
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardBoozeDispenser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: CircuitBoardCargoPad
     Mode: 2
     Subcategory: 301
@@ -678,6 +696,51 @@ MonoBehaviour:
     - item
     - materials & parts
   - AssetName: CircuitBoardCellCharger
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardChemicalDispenser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardCryotube
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardEmitter
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardGibber
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardGroundingRod
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -705,6 +768,33 @@ MonoBehaviour:
     - item
     - materials & parts
   - AssetName: CircuitBoardPacManGenerator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardSMES
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardSleeper
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: CircuitBoardTeslaCoil
     Mode: 2
     Subcategory: 301
     Heading: 
@@ -2123,14 +2213,6 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
-  - AssetName: MachineFrame
-    Mode: 0
-    Subcategory: 105
-    Heading: General
-    Family: 
-    VariantLabel: 
-    SearchTags:
-    - machines
   - AssetName: MaintenanceAirlock
     Mode: 0
     Subcategory: 102
@@ -2172,6 +2254,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Manipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: MatterBin
     Mode: 2
     Subcategory: 301
@@ -3162,6 +3253,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - materials & parts
+  - AssetName: ProximitySensor
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
@@ -3189,6 +3289,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: RobotArm
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: SMES
     Mode: 0
     Subcategory: 105

@@ -166,19 +166,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             _handPoses.Adopt(itemObject, _gripLeft, _gripPose);
-            if (itemObject.TryGetComponent(out IAimedTool tool))
-            {
-                _muzzle = new GameObject("Procedural Muzzle").transform;
-                _muzzle.SetParent(itemObject.transform, false);
-                Pose muzzle = tool.MuzzleInItem;
-                _muzzle.SetLocalPositionAndRotation(muzzle.position, muzzle.rotation);
-            }
-
-            if (itemObject.TryGetComponent(out RangedWeaponItemExtension weapon))
+            // Anything held as a gun, a gun or a tool aimed like one, is aimed from its muzzle.
+            if (itemObject.TryGetComponent(out RangedItemExtension weapon))
             {
                 _shotKickScale = weapon.TryGetComponent(out ShotEffects effects) ? effects.BodyKick : 1f;
-                // The gun's own muzzle when it has one (the procedural aim turns its forward onto the aim point); else, as
-                // RangedWeaponItemExtension.GetMuzzleWorldPose, a marker 35 cm along the item's forward.
+                // The item's own muzzle when it has one (the procedural aim turns its forward onto the aim point); else, as
+                // RangedItemExtension.GetMuzzleWorldPose, a marker 35 cm along the item's forward.
                 Transform own = weapon.Muzzle;
                 if (own != null && own != weapon.transform)
                 {
