@@ -5595,8 +5595,8 @@ MonoBehaviour:
     m_Localized: Air gushes out as you start on the pipe. Maybe you should reconsider.
     m_Metadata:
       m_Items: []
-  - m_Id: 312040130582126592
-    m_Localized: You take the {0} out.
+  - m_Id: 312049257538625536
+    m_Localized: '{0} starts wrenching the {1} down.'
     m_Metadata:
       m_Items: []
   - m_Id: 312040130582126593
@@ -5607,8 +5607,8 @@ MonoBehaviour:
     m_Localized: The pipe bursts in your hands!
     m_Metadata:
       m_Items: []
-  - m_Id: 312040130582126595
-    m_Localized: You fasten the {0} down.
+  - m_Id: 312049257521848320
+    m_Localized: '{0} starts unwrenching the {1}.'
     m_Metadata:
       m_Items: []
   - m_Id: 312040130582126596

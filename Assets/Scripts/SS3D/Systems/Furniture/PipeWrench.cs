@@ -7,6 +7,7 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Atmospherics;
+using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Construction;
@@ -65,6 +66,7 @@ namespace SS3D.Systems.Furniture
         public bool ServerTakeOut(NetworkObject actor, Hand hand, out PipeWrenchOutcome outcome)
         {
             outcome = PipeWrenchOutcome.Loose;
+            StopHiss();
             PlacedTileObject placed = Placed;
             PipeFitProblem problem = Problem();
             if (problem != PipeFitProblem.None)
@@ -91,9 +93,7 @@ namespace SS3D.Systems.Furniture
                 return false;
             }
 
-            bool torn = IsTorn;
-            string item = torn ? TornReturn : PipeItems.ItemFor(placed.NameString);
-            string name = torn ? null : PipeItemName(placed.NameString);
+            string item = IsTorn ? TornReturn : PipeItems.ItemFor(placed.NameString);
             if (!tiles.Construction.TryClearTile(world, placed.Layer, placed.Direction).Success)
                 return false;
 
@@ -101,35 +101,37 @@ namespace SS3D.Systems.Furniture
             ConstructionToolAudio.ServerPlaySecured(world);
             if (outcome == PipeWrenchOutcome.Thrown)
             {
-                PlayHiss(world);
+                PlayGush(world);
                 Throw(actor, world, PipeWrenchRules.ThrowSpeed(lineKpa, roomKpa));
                 PipeCells.Warn(ActionMessageKeys.PipeThrown, actor);
-            }
-            else if (name != null)
-            {
-                PipeCells.Tell(ActionMessageKeys.PipeTakenOut, actor, name);
             }
 
             return true;
         }
 
-        /// <summary>The display name of a pipe's item, lowercased for a line ("supply pipe").</summary>
-        internal static string PipeItemName(string pipeName)
+        /// <summary>Server: the warning hiss, on the pipe, for as long as the wrench is on it.</summary>
+        private void PlayHiss()
         {
-            foreach ((string pipe, string _, string display) in PipeItems.Kinds)
+            if (SubSystems.TryGet(out AudioSubSystem audio) && TryGetComponent(out NetworkObject pipe))
             {
-                if (pipe == pipeName)
-                    return display.ToLowerInvariant();
+                audio.PlayAudioSource(AudioType.Sfx, AmbientLoopTrackIds.GasHiss, transform.position + (Vector3.up * 0.5f), pipe, false,
+                    HissVolume, UnityEngine.Random.Range(0.92f, 1.08f), HissMinRange, HissMaxRange);
             }
-
-            return "pipe";
         }
 
-        internal static void PlayHiss(Vector3 world)
+        /// <summary>Server: ends the warning hiss, the wrench taken off or the pipe out.</summary>
+        private void StopHiss()
+        {
+            if (SubSystems.TryGet(out AudioSubSystem audio) && TryGetComponent(out NetworkObject pipe))
+                audio.StopAudioSource(pipe);
+        }
+
+        /// <summary>Server: the line's gas let go in one gush, as a pipe bursting.</summary>
+        private static void PlayGush(Vector3 world)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSource(AudioType.Sfx, AmbientLoopTrackIds.GasHiss, world + (Vector3.up * 0.5f), null, false, HissVolume,
+                audio.PlayAudioSource(AudioType.Sfx, CanisterAudioTrackIds.Burst, world + (Vector3.up * 0.5f), null, false, HissVolume,
                     UnityEngine.Random.Range(0.92f, 1.08f), HissMinRange, HissMaxRange);
             }
         }
@@ -150,7 +152,7 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-        private sealed class TakeOutInteraction : DelayedInteraction, IInteraction, IToolInteraction
+        private sealed class TakeOutInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly PipeWrench _wrench;
 
@@ -188,7 +190,7 @@ namespace SS3D.Systems.Furniture
                 _wrench.ServerOutcome(out float lineKpa, out float roomKpa);
                 if (PipeWrenchRules.Warns(lineKpa, roomKpa))
                 {
-                    PlayHiss(world);
+                    _wrench.PlayHiss();
                     PipeCells.Warn(ActionMessageKeys.PipeUnsafe, PipeCells.ActorOf(interactionEvent));
                 }
 
@@ -197,6 +199,15 @@ namespace SS3D.Systems.Furniture
 
             public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
             {
+                if (_wrench != null)
+                    _wrench.StopHiss();
+            }
+
+            public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
+            {
+                narration = new InteractionNarration(ActionMessageKeys.PipeUnwrench, (byte)ActionVisibility.Public,
+                    InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent), null);
+                return narration.Actor != null;
             }
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference) =>

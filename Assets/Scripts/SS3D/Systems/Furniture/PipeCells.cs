@@ -55,11 +55,5 @@ namespace SS3D.Systems.Furniture
             if (key != null && actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
                 messages.Warn(key, actor, word);
         }
-
-        public static void Tell(string key, NetworkObject actor, string word)
-        {
-            if (actor != null && SubSystems.TryGet(out ActionMessageSubSystem messages))
-                messages.Tell(key, actor, word);
-        }
     }
 }

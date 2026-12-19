@@ -72,13 +72,12 @@ namespace SS3D.Systems.Furniture
             }
 
             ConstructionToolAudio.ServerPlaySecured(world);
-            PipeCells.Tell(ActionMessageKeys.PipeFitted, actor, PipeWrench.PipeItemName(_pipe));
             Body.TryConsume(1);
             return true;
         }
 
         /// <remarks>Redeclares <see cref="IInteraction"/> so <see cref="Priority"/> reaches interface dispatch.</remarks>
-        private sealed class FitInteraction : DelayedInteraction, IInteraction, IToolInteraction
+        private sealed class FitInteraction : DelayedInteraction, IInteraction, IToolInteraction, INarratedInteraction
         {
             private readonly PipeFitting _fitting;
 
@@ -123,6 +122,13 @@ namespace SS3D.Systems.Furniture
 
             public override void Cancel(InteractionEvent interactionEvent, InteractionReference reference)
             {
+            }
+
+            public bool TryGetNarration(InteractionEvent interactionEvent, out InteractionNarration narration)
+            {
+                narration = new InteractionNarration(ActionMessageKeys.PipeWrenchDown, (byte)ActionVisibility.Public,
+                    InteractionNarration.ActorOf(interactionEvent), InteractionNarration.TargetOf(interactionEvent), null);
+                return narration.Actor != null;
             }
 
             protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference) =>

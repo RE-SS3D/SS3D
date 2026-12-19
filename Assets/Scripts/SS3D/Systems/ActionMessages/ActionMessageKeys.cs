@@ -99,10 +99,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalAttachFirst = "action.disposal_attach_first";
         public const string DisposalRemovePlating = "action.disposal_remove_plating";
         public const string PipeUnsafe = "action.pipe_unsafe";
-        public const string PipeTakenOut = "action.pipe_taken_out";
+        public const string PipeUnwrench = "action.pipe_unwrench";
         public const string PipeThrown = "action.pipe_thrown";
         public const string PipeBurst = "action.pipe_burst";
-        public const string PipeFitted = "action.pipe_fitted";
+        public const string PipeWrenchDown = "action.pipe_wrench_down";
         public const string PipeNoPlating = "action.pipe_no_plating";
         public const string PipeInWall = "action.pipe_in_wall";
         public const string PipeFloorInTheWay = "action.pipe_floor_in_the_way";
@@ -224,10 +224,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalAttachFirst, "You need to attach it to the plating first!" },
             { DisposalRemovePlating, "You can only attach the {0} if the floor plating is removed!" },
             { PipeUnsafe, "Air gushes out as you start on the pipe. Maybe you should reconsider." },
-            { PipeTakenOut, "You take the {0} out." },
+            { PipeUnwrench, "{0} starts unwrenching the {1}." },
             { PipeThrown, "The gas throws you back!" },
             { PipeBurst, "The pipe bursts in your hands!" },
-            { PipeFitted, "You fasten the {0} down." },
+            { PipeWrenchDown, "{0} starts wrenching the {1} down." },
             { PipeNoPlating, "There's no plating here to fasten the pipe to." },
             { PipeInWall, "A pipe can't go in a wall or under a door." },
             { PipeFloorInTheWay, "Pry the floor tile up first." },
