@@ -286,23 +286,28 @@
         const taps = (names, opts, words = 'Press a tap to pour') => section('Taps', 'drop', 'medical', tiles(names, opts), txt('n-hint', words));
         const amounts = (steps, on, off) => section('Each press', 'sliders', 'medical',
             row('n-wrap', seg(steps.map(n => [String(n)]), off ? -1 : steps.indexOf(on), off ? 'u-disabled' : '')), txt('n-hint', off ? 'The vessel’s amounts' : 'mL, the vessel’s own amounts'));
+        // The store: what it can still pour, refilled slowly while powered (/tg/'s cell, 100 J a mL).
+        const charge = (fraction, words, tone = 'ok') => section('Charge', 'battery', 'medical', bar(fraction, tone), txt('n-hint', words));
         const recipes = section('Recipes', 'list', 'medical', row('n-split', txt('n-hint n-grow', 'Later: record a run of presses, replay it in one'), btn('Record', 'plus', '', { off: true })));
         const vessel = (name, parts, capMl, kelvinWords, full) => section(name, 'beaker', 'medical', col('n-center', beaker(parts, capMl)),
             parts.map(([n, v]) => reagentRow(n, v)), lbl('thermo', kelvinWords, 'n-temp'),
             full && tag('warn', 'Full', 'warn'), row('n-actions', btn('Take out', 'arrow')));
         const emptySlot = words => section('Vessel', 'beaker', 'medical', col('n-empty', ic('beaker'), txt('', 'No vessel')), txt('n-hint', words));
         const chem = (opts, ...body) => shell('chem', 'CD-2 · chemical dispenser', { title: 'Chem dispenser', sub: 'Chemistry', width: 660, ...opts }, ...body);
-        const bar = (opts, ...body) => shell('bar', 'BD-1 · drinks dispenser', { title: 'Drinks dispenser', sub: 'Bar', width: 620, ...opts }, ...body);
+        const drinks = (opts, ...body) => shell('bar', 'BD-1 · drinks dispenser', { title: 'Drinks dispenser', sub: 'Bar', width: 620, ...opts }, ...body);
         const held = [['Water', 10], ['Precursor A', 10]];
         return [
-            state('ready', 'ready', [740, 640], chem({ state: chip('success', 'Ready') }, row('n-two',
-                col('n-grow', taps(CHEM), amounts(BEAKER, 10), recipes),
+            state('ready', 'ready', [740, 720], chem({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', taps(CHEM), amounts(BEAKER, 10), charge(0.86, '860 mL left · refills 3 mL a second'), recipes),
                 col('n-side', vessel('Beaker', held, 50, '22 °C · room temperature'))))),
-            state('pressed', 'tap pressed', [740, 640], chem({ state: chip('success', '+10 mL', 'Precursor B') }, row('n-two',
-                col('n-grow', taps(CHEM, { pressed: 'Precursor B' }, 'Poured 10 mL of Precursor B'), amounts(BEAKER, 10), recipes),
+            state('pressed', 'tap pressed', [740, 720], chem({ state: chip('success', '+10 mL', 'Precursor B') }, row('n-two',
+                col('n-grow', taps(CHEM, { pressed: 'Precursor B' }, 'Poured 10 mL of Precursor B'), amounts(BEAKER, 10), charge(0.85, '850 mL left · refilling'), recipes),
                 col('n-side', vessel('Beaker', [...held, ['Precursor B', 10]], 50, '22 °C · room temperature'))))),
-            state('full', 'vessel full', [740, 640], chem({ state: chip('warning', 'Full', 'Take it out') }, row('n-two',
-                col('n-grow', taps(CHEM, { off: true }, 'The beaker is full'), amounts(BEAKER, 10), recipes),
+            state('drained', 'recharging', [740, 720], chem({ state: chip('warning', 'Recharging', '6 mL left') }, row('n-two',
+                col('n-grow', taps(CHEM, { off: true }, 'Not enough charge for 10 mL'), amounts(BEAKER, 10), charge(0.006, '6 mL left · refills 3 mL a second', 'warn'), recipes),
+                col('n-side', vessel('Beaker', [['Water', 20], ['Precursor A', 10]], 50, '22 °C · room temperature'))))),
+            state('full', 'vessel full', [740, 720], chem({ state: chip('warning', 'Full', 'Take it out') }, row('n-two',
+                col('n-grow', taps(CHEM, { off: true }, 'The beaker is full'), amounts(BEAKER, 10), charge(0.8, '800 mL left'), recipes),
                 col('n-side', vessel('Beaker', [['Water', 20], ['Precursor A', 20], ['Precursor B', 10]], 50, '22 °C · room temperature', true))))),
             state('no-vessel', 'no vessel', [740, 600], chem({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
                 col('n-grow', taps(CHEM, { off: true }, 'Put a vessel in first'), amounts(BEAKER, 10, true), recipes),
@@ -310,14 +315,12 @@
             state('later-list', 'a full tap list (later)', [740, 700], chem({ state: chip('success', 'Ready') }, row('n-two',
                 col('n-grow', taps(Object.keys(REAGENT).filter(n => n !== 'Space Cola' && !n.includes('Precursor')), {}, 'The real list is the chemistry slice’s content'), amounts(BEAKER, 10), recipes),
                 col('n-side', vessel('Beaker', [['Water', 15], ['Carbon', 10]], 50, '22 °C · room temperature'))))),
-            state('locked', 'locked', [740, 460], chem({ state: chip('neutral', 'Locked', 'Medical ID') },
-                col('n-gate', ic('lock'), cap('n-gate__title', 'Medical access'), btn('Swipe ID', 'card', 'blue')))),
             state('no-power', 'no power', [740, 460], chem({ power: false, state: chip('danger', 'No power') },
                 col('n-gate', ic('bolt'), cap('n-gate__title', 'Area has no power')))),
-            state('bar-ready', 'drinks: ready', [700, 600], bar({ state: chip('success', 'Ready') }, row('n-two',
-                col('n-grow', taps(['Water', 'Space Cola']), cat('trade', amounts(GLASS, 50)), txt('n-hint', 'Pours chilled, at 1.4 °C. Open to anyone')),
+            state('bar-ready', 'drinks: ready', [700, 660], drinks({ state: chip('success', 'Ready') }, row('n-two',
+                col('n-grow', taps(['Water', 'Space Cola']), cat('trade', amounts(GLASS, 50)), cat('trade', charge(1, '1000 mL left')), txt('n-hint', 'Pours chilled, at 1.4 °C')),
                 col('n-side', vessel('Drinking glass', [['Space Cola', 50]], 250, '1.4 °C · chilled'))))),
-            state('bar-no-vessel', 'drinks: no vessel', [700, 560], bar({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
+            state('bar-no-vessel', 'drinks: no vessel', [700, 560], drinks({ state: chip('warning', 'No vessel', 'Put one in') }, row('n-two',
                 col('n-grow', taps(['Water', 'Space Cola'], { off: true }, 'Put a glass in first'), amounts(GLASS, 50, true)),
                 col('n-side', emptySlot('A glass, a mug, a shaker'))))),
         ];

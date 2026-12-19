@@ -6229,7 +6229,7 @@
     // Text cells take `code` and [text](#link), as the gameplay cards' do.
     const PENDING = [
         {
-            id: 'reagent-dispenser', rev: '2026-12-19', area: 'gameplay', surface: 'chem-dispenser',
+            id: 'reagent-dispenser', rev: '2026-12-19 (2)', area: 'gameplay', surface: 'chem-dispenser',
             title: 'Reagent dispensers: chem and drinks, redrawn for the liquid transfer',
             asked: 'For number 2 [the dispenser panel], I first would like to see something in the UI Bible for this before building it. And also, of course, making sure that it has all the right functionality.',
             changed: [
@@ -6241,6 +6241,8 @@
                 ['Drinks dispenser', '–', 'New states: the same panel in the bar’s colour, pours chilled, no access gate'],
                 ['Recipes', '–', 'A greyed spot for /tg/’s recorded recipes, built once there are real recipes'],
                 ['Full vessel', '–', 'Taps grey out with “Full”, as the pour verbs refuse'],
+                ['Charge', '–', 'A bar of what its store still pours, in mL; it refills 3 mL a second while powered, and taps grey out with “Recharging” when a press would overdraw it (owner, 2026-12-19: /tg/’s cell)'],
+                ['Access', 'Medical ID on the chem one', 'None: the chemistry door gates it, as /tg/ (owner, 2026-12-19)'],
             ],
             shots: [
                 ['chem-dispenser', 'ready', 'chem: ready'],
@@ -6248,19 +6250,14 @@
                 ['chem-dispenser', 'full', 'vessel full'],
                 ['chem-dispenser', 'no-vessel', 'no vessel'],
                 ['chem-dispenser', 'bar-ready', 'drinks: ready'],
-                ['chem-dispenser', 'locked', 'locked (Medical)'],
+                ['chem-dispenser', 'drained', 'recharging'],
             ],
             look: [['Every state', '#gameplay/chem-dispenser']],
-            decide: [
-                'One press pours (/tg/) rather than pick then Dispense. Keep?',
-                'No way to take liquid back out at the machine; pour it away instead. Keep?',
-                'Recorded recipes: a greyed spot now, built with the real chemistry content. Keep the spot, or leave it off until then?',
-                'Temperature as °C with a word (room temperature, chilled). Or Kelvin, as the atmos panels?',
-                'Area power only, so just “No power”, no charge bar as /tg/’s. Keep?',
-            ],
+            decide: [],
+            then: 'Owner, 2026-12-19: one press pours; nothing removed at the machine; a greyed recipe spot; °C; and, against the first draft, an energy store with a charge bar and no ID gate.',
             code: [
-                'PR 3a: `ReagentDispenser` (Substances) holds the vessel and the taps, pours from Supply through the ledger at the tap’s temperature, and offers Put in, Take out, Dispense <tap> and the amount as radial verbs until this panel lands.',
-                'PR 3b: a machine-interface panel as vending’s (snapshot, mapper, serializer, view model, controller), `substances.reagent-dispenser`; the chem one behind `AccessGatedMachineInterfaceBehaviour` (Medical).',
+                'PR 3a: `ReagentDispenser` (Substances) holds the vessel and the taps, pours from Supply through the ledger at the tap’s temperature, and offers Put in (swapping), Take out, Dispense <tap> and the amount as radial verbs until this panel lands; each mL costs its store 100 J, refilled at 300 W while powered.',
+                'PR 3b: a machine-interface panel as vending’s (snapshot, mapper, serializer, view model, controller), `substances.reagent-dispenser`; no access gate; the charge bar reads the dispenser’s store.',
             ],
         },
         {
