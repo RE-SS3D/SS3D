@@ -24,6 +24,7 @@ namespace SS3D.Tests.EditMode.Matter
         [TestCase("Functional/Storage/Substances/Mug", 300f, 10.2f)]
         [TestCase("Consumable/Food/Drinks/Soda/SodaCanGeneric", 330f, 11.5f)]
         [TestCase("Functional/Tools/Medical/Dropper", 5f, 10f)]
+        [TestCase("Functional/Tools/Medical/Syringe", 15f, 14f)]
         public void Vessel_HoldsTheRealAmount_AndIsTheRealSizeScaled(string path, float realMl, float realHeightCm)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/" + path + ".prefab");

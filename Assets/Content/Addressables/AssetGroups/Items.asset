@@ -225,6 +225,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 14d1a8db745557b9bba24cce365b7bb3
+    m_Address: Syringe
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 150ef45e2757f5051830f7e9e241e3e6
     m_Address: ArmorVestSyndicate
     m_ReadOnly: 0

@@ -5491,6 +5491,30 @@ MonoBehaviour:
     m_Localized: A glass dropper, marked up to 5 mL.
     m_Metadata:
       m_Items: []
+  - m_Id: 311987215234473984
+    m_Localized: Syringe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Localized: A syringe, marked up to 15 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Localized: '{0} is trying to inject you!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Localized: You inject {3} into yourself.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Localized: '{0} injects {1} with the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Localized: Their blood can't take any more.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -79,6 +79,7 @@ namespace SS3D.Systems.Substances.Editor
         private const string DrinkingGlass = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/DrinkingGlass.prefab";
         private const string Shaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/CocktailShaker.prefab";
         private const string Dropper = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
+        private const string Syringe = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Syringe.prefab";
         private const string SurfaceArt = "Assets/Content/Systems/Substances/LiquidSurface";
         private const string StaticLiquidMaterial = "Assets/Content/Systems/Substances/SubstanceMaterial.mat";
 
@@ -98,6 +99,7 @@ namespace SS3D.Systems.Substances.Editor
             new(DrinkingGlass, 250f, null, 0f, true),
             new(Shaker, 500f, null, 0f, true),
             new(Dropper, 5f, null, 0f),
+            new(Syringe, 15f, null, 0f),
         };
 
         // Owner (e), 2026-12-16: mug 10–100 default full; bucket 250/500/1000/5000 default full; a can one 25 step. A tank only
@@ -118,6 +120,8 @@ namespace SS3D.Systems.Substances.Editor
             new(Shaker, true, true, true, new[] { 10, 25, 50, 100, 250 }, 2, drinkGulpMl: GulpMl, hidesSurface: true),
             // /tg/'s dropper.dm: 5 units, 1 to 5 at a time, 5 by default; not a cup. Its tube is too narrow for a surface disc.
             new(Dropper, true, true, true, new[] { 1, 2, 3, 4, 5 }, 4, hidesSurface: true),
+            // /tg/'s syringes.dm: 15 units, 5, 10 or 15 at a time, 5 by default.
+            new(Syringe, true, true, true, new[] { 5, 10, 15 }, 0, hidesSurface: true),
         };
 
         public static int SetupAll()

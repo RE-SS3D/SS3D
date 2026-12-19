@@ -21,9 +21,9 @@ namespace SS3D.Systems.Substances
         public int Priority => 30;
 
         public string GetName(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held)
-                ? PourSteps.FillFromName(held.TransferAmountMl)
-                : "Fill from";
+            !HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) ? "Fill from"
+            : held.TryGetComponent(out Syringe _) ? PourSteps.DrawName(held.TransferAmountMl)
+            : PourSteps.FillFromName(held.TransferAmountMl);
 
         public string GetGenericName() => "FillFrom";
 

@@ -57,6 +57,12 @@ namespace SS3D.Systems.Substances
         /// <summary>A dropper's fill: "Draw up 5 mL".</summary>
         public static string DrawUpName(float millilitres) => "Draw up " + Label(millilitres);
 
+        /// <summary>A syringe's pour, into a vessel or a body: "Inject 5 mL".</summary>
+        public static string InjectName(float millilitres) => "Inject " + Label(millilitres);
+
+        /// <summary>A syringe's fill from the menu: "Draw 5 mL".</summary>
+        public static string DrawName(float millilitres) => "Draw " + Label(millilitres);
+
         /// <summary>The fill verb, with its amount: "Fill 10 mL from".</summary>
         public static string FillFromName(float millilitres) => "Fill " + Label(millilitres) + " from";
 

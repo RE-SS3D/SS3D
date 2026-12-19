@@ -27,6 +27,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         public const string DrinkingGlassPath = Folder + "DrinkingGlass.prefab";
         public const string ShakerPath = Folder + "CocktailShaker.prefab";
         public const string DropperPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
+        public const string SyringePath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Syringe.prefab";
 
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
         private const string Template = Folder + "Mug.prefab";
@@ -45,15 +46,17 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private const string DrinkingGlass = "DrinkingGlass";
         private const string Shaker = "CocktailShaker";
         private const string DropperName = "Dropper";
+        private const string SyringeName = "Syringe";
 
         // The mug's grip, turned the same way: a hand round the side of an upright vessel.
         private static readonly Quaternion GripRotation = new(-0.5285597f, 0.39819458f, 0.5988024f, 0.4511113f);
 
         // Metres tall: the real vessel's height at 1.5 times, as every vessel's model is (substances.md, Vessel sizes; owner,
         // 2026-12-19): a 6 cm 50 mL beaker, a 9.5 cm 250 mL one (owner, 2026-12-19: a 100 mL one stood too close to the 50 mL to
-        // tell apart), a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker, a 10 cm 5 mL graduated dropper. The drinking glass
+        // tell apart), a 10 cm 250 mL tumbler, a 21 cm 500 mL cobbler shaker, a 10 cm 5 mL graduated dropper, a 14 cm 15 mL syringe
+        // with its needle. The drinking glass
         // breaks on a hard hit (ShatterRules); beakers are lab glass that takes a knock and the shaker is steel, so they only
-        // spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job). A dropper neither spills nor breaks.
+        // spill (owner, 2026-12-19: a breaking beaker would wreck the chemist's job). A dropper or syringe neither spills nor breaks.
         private static readonly Vessel[] Vessels =
         {
             new(Beaker, BeakerPath, 0.09f, Spill.Spills, HoldStyle.Soda, "items.storage.beaker", "Beaker", "A glass beaker, marked up to 50 mL."),
@@ -65,6 +68,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 "A steel shaker for mixing drinks."),
             new(DropperName, DropperPath, 0.15f, Spill.Never, HoldStyle.Pinch, "items.medical.dropper", "Dropper",
                 "A glass dropper, marked up to 5 mL."),
+            new(SyringeName, SyringePath, 0.21f, Spill.Never, HoldStyle.Pinch, "items.medical.syringe", "Syringe",
+                "A syringe, marked up to 15 mL."),
         };
 
         private enum Spill
@@ -150,7 +155,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 hold.FindProperty("_style").intValue = (int)vessel.Hold;
                 hold.ApplyModifiedPropertiesWithoutUndo();
                 SetSpill(root, vessel.Spill, mesh);
-                SetDropper(root, name == DropperName);
+                SetMarker<Dropper>(root, name == DropperName);
+                SetMarker<Syringe>(root, name == SyringeName);
 
                 ImportedItemPrefab.WireExamine(root, vessel.Key, ExamineRoot + vessel.Folder + name + ".asset", vessel.Title, vessel.Description);
                 ImportedItemPrefab.SetItem(root, reference, vessel.Title, WeightOf(path), grip, rest, upright, icon);
@@ -188,15 +194,16 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             spill.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void SetDropper(GameObject root, bool isDropper)
+        /// <summary>The component that makes it a dropper or a syringe, on that one only.</summary>
+        private static void SetMarker<T>(GameObject root, bool has) where T : Component
         {
-            if (isDropper && !root.TryGetComponent(out Dropper _))
+            if (has && !root.TryGetComponent(out T _))
             {
-                root.AddComponent<Dropper>();
+                root.AddComponent<T>();
             }
-            else if (!isDropper)
+            else if (!has)
             {
-                DestroyIfThere<Dropper>(root);
+                DestroyIfThere<T>(root);
             }
         }
 

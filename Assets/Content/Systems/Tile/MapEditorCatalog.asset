@@ -1077,6 +1077,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Dropper
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -4000,6 +4009,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Syringe
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: TableBoozeDispenser
     Mode: 0
     Subcategory: 105

@@ -498,6 +498,7 @@ namespace SS3D.Data.Generated
         public const string SurgeryAirlockDoubleGlass = "0b6018dcc4f397b78b6f9408d0a1ff22";
         public const string SurgeryAirlockGlass = "feea20a91ee07ca20931c4c3e4f152de";
         public const string SurvivalBox = "0a62e47a8ebe56147929293b02be7e27";
+        public const string Syringe = "14d1a8db745557b9bba24cce365b7bb3";
         public const string SyndicateBomb = "4f33f4e24e81db98f94f16cd4bfe04c1";
         public const string SyndicateBombBeacon = "3f4cb34ca7d313d9497131616ada230b";
         public const string SyndicateHardsuit = "e5e035169e67c766b8bc119007b84634";

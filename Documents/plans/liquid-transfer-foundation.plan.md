@@ -48,8 +48,8 @@ todos:
     content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test. Built 2026-12-19: the graduated DropperV2 of the blend's three, stood up at export, 15 cm (a 10 cm dropper at 1.5); Pinch hold; no Spillable or floor pour; Draw up is Fill from's move as a plain click on an empty dropper (DrawUpInteraction), and Fill from skips droppers. One lies on classic-ministation's chemistry table. Owner hand check pending."
     status: in_progress
   - id: syringe
-    content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan."
-    status: pending
+    content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan. Built 2026-12-19: Syringe.blend stood up at export, 21 cm (14 cm at 1.5), Pinch; InjectInteraction made per offer (0 s self, 3 s other, warning line to the target); an empty one draws up by plain click (decision 50). Blood draw deferred: it needs a site-to-container pull (CoreReagents.Blood exists now). The scenario draws from a beaker (a sink fills only vessels that pour out) and checks the blood mix rather than scanning. Owner hand check pending."
+    status: in_progress
   - id: shatter
     content: "blind + rig — PR2. The drinking glass shatters on a hard impact (beakers only spill: owner, 2026-12-19, lab glass, and a broken beaker would wreck the chemist's job; vessels pour out, only the bucket throws out), thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
     status: completed
@@ -168,6 +168,7 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 47 | The shaker hides its liquid; the mug's static full-cup mesh is removed so its surface shows | owner | 2026-12-19 hand test |
 | 48 | Held vessels hold the real amount, models at 1.5x real height: mug 300 mL (25/50/100/300, default full), large beaker 11 cm, glass 15 cm, soda cans 17 cm; bucket and tanks excepted | owner | 2026-12-19; amends a and e; guarded by `VesselScaleTests` |
 | 49 | Large beaker is a real 250 mL beaker at 14 cm (5–250 mL, default 10), not /tg/'s 2:1 | owner | 2026-12-19: at 100 mL it was too close to the 50 mL beaker to tell apart; amends a and 48 |
+| 50 | An empty syringe draws up with a plain click, as the dropper; Draw in its menu tops it up | agent | 2026-12-19: /tg/ draws on right click, which SS3D doesn't have; a menu-only draw on an empty syringe left its plain click doing nothing. Owner may revert to menu-only |
 
 ## Phases
 

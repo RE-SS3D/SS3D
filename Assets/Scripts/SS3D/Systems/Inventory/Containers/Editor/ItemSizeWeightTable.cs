@@ -142,6 +142,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Tools/Medical/Dropper", SizeClass.Tiny, 0.1f),
             new("Functional/Tools/Medical/HealthScanner", SizeClass.Small, 0.4f),
             new("Functional/Tools/Medical/PortableDefibrillator", SizeClass.Normal, 2.0f),
+            new("Functional/Tools/Medical/Syringe", SizeClass.Tiny, 0.1f),
             new("Functional/Tools/Engineering/Wrench", SizeClass.Small, 0.5f),
             new("Functional/Tools/Engineering/Welder", SizeClass.Small, 0.5f),
             new("Functional/Tools/Kitchen/KitchenKnife", SizeClass.Small, 0.5f),

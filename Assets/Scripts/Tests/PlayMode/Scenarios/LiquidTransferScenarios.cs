@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, and a falling beaker survives (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, and a falling beaker survives, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -101,6 +101,28 @@ namespace SS3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASyringe_DrawsFromABeaker_AndInjectsYourself()
+        {
+            ChangesRoom = true;
+            SubstanceContainer syringe = HoldVessel(Items.Syringe);
+            yield return Hold(0.3f);
+            Assert.AreEqual(5, syringe.TransferAmountMl, "a syringe takes 5 mL at a time by default");
+
+            Item beakerItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Beaker, Body.transform.position + new Vector3(0.6f, 0.1f, 0f),
+                Quaternion.identity);
+            SubstanceContainer beaker = beakerItem.GetComponent<SubstanceContainer>();
+            beaker.Add(MatterAccount.Supply, CoreReagents.Water, 50f);
+            yield return Hold(0.5f);
+            yield return Run(beakerItem.gameObject, beakerItem.transform.position, "DrawUp");
+            yield return WaitFor(() => syringe.CurrentVolumeMl > 4.9f, "a plain click on the beaker draws up its 5 mL");
+
+            float blood = BloodMl();
+            yield return Run(Body.gameObject, Body.transform.position + (Vector3.up * 1.2f), "Inject");
+            yield return WaitFor(() => syringe.IsEmpty, "it injects its 5 mL into you at once");
+            Assert.AreEqual(5f, BloodMl() - blood, 0.5f, "into the blood");
+        }
+
+        [UnityTest]
         public IEnumerator AGlass_BreaksFallingButNotSetDown_ABeakerSurvives()
         {
             ChangesRoom = true;
@@ -147,6 +169,8 @@ namespace SS3D.Tests
         }
 
         private float StomachMl() => MixtureOperations.TotalVolumeMl(Reagents.Stomach);
+
+        private float BloodMl() => MixtureOperations.TotalVolumeMl(Reagents.Blood);
 
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {

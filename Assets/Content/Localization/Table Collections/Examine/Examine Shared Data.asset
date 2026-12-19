@@ -5343,6 +5343,30 @@ MonoBehaviour:
     m_Key: items.medical.dropper.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 311987215234473984
+    m_Key: items.medical.syringe.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Key: items.medical.syringe.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Key: action.inject_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Key: action.inject_self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Key: action.inject_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Key: action.blood_full
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

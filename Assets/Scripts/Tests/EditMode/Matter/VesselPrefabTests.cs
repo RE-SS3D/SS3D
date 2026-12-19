@@ -18,6 +18,7 @@ namespace SS3D.Tests.EditMode.Matter
     {
         private const string Folder = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/";
         private const string DropperPath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
+        private const string SyringePath = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Syringe.prefab";
 
         [TestCase("Beaker", 50f, new[] { 5, 10, 15, 20, 25, 30, 50 }, 10, false, true)]
         [TestCase("BeakerLarge", 250f, new[] { 5, 10, 15, 20, 25, 30, 50, 100, 250 }, 10, false, true)]
@@ -94,6 +95,29 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(prefab.TryGetComponent(out Spillable _), Is.False, "five millilitres in a bulb don't slosh out");
             Assert.That(prefab.TryGetComponent(out SS3D.Systems.Liquids.PourOutExtension _), Is.False, "it only squirts into a vessel");
             Assert.That(prefab.GetComponent<LiquidSurface>(), Is.Null, "its tube is too narrow for a surface");
+        }
+
+        // /tg/'s syringes.dm: 15 units, 5, 10 or 15 at a time, 5 by default; it injects bodies and vessels and draws from vessels.
+        [Test]
+        public void Syringe_InjectsFiveToFifteenMillilitres_AndNeverSpills()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SyringePath);
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.TryGetComponent(out Item _), Is.True, "it's carried");
+            Assert.That(prefab.TryGetComponent(out Syringe _), Is.True, "it offers Inject on a body");
+            Assert.That(prefab.TryGetComponent(out Dropper _), Is.False);
+
+            SubstanceContainer container = prefab.GetComponent<SubstanceContainer>();
+            SerializedObject data = new(container);
+            Assert.That(data.FindProperty("_defaultVolumeMl").floatValue, Is.EqualTo(15f));
+            Assert.That(container.Refillable && container.Drainable && container.StartsOpen, Is.True);
+            Assert.That(container.TransferStepsMl, Is.EqualTo(new[] { 5, 10, 15 }));
+            Assert.That(container.TransferStepsMl[data.FindProperty("_defaultStepIndex").intValue], Is.EqualTo(5));
+            Assert.That(container.Drinkable, Is.False);
+
+            Assert.That(prefab.TryGetComponent(out Spillable _), Is.False);
+            Assert.That(prefab.TryGetComponent(out SS3D.Systems.Liquids.PourOutExtension _), Is.False);
+            Assert.That(prefab.GetComponent<LiquidSurface>(), Is.Null);
         }
     }
 }
