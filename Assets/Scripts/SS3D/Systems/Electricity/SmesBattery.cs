@@ -14,30 +14,34 @@ using UnityEngine.Serialization;
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// An SMES. As in /tg/, a mapped one comes with five high-capacity megacells inside, one built from a frame runs on the
-    /// five megacells that went into it, and it holds what they add up to; the numbers
-    /// it syncs are their totals. Nothing takes them out yet. A saved station keeps which cells it holds (setup), not their
-    /// charge: like every stored resource, that starts at its default, full. The rest drives the indicators on the model.
+    /// An SMES. Its cells sit with its other parts in the machine's parts container (<see cref="IMachineParts"/>): as in
+    /// /tg/, a mapped one comes with five high-capacity megacells, one built from a frame runs on the megacells that went
+    /// into it, and an RPED can swap them. It holds what its cells add up to, and its input and output limits grow with
+    /// its capacitor's grade (/tg/ <c>smes.dm</c> <c>RefreshParts</c>: 200 kW per capacitor grade, here today's rate per
+    /// grade). The rest drives the indicators on the model.
     /// </summary>
-    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IFrameBuiltMachine, IPersistentSetup
+    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IPersistentSetup
     {
+        /// <summary>
+        /// The setup key a schema 8 save gave a frame-built SMES's cells. Schema 9 saves them with the rest of its parts, as
+        /// its parts container's contents, and never writes this key; it is only read, so an older save keeps its cells.
+        /// </summary>
+        public const string LegacyCellsKey = "smesCells";
+
         /// <summary>/tg/ circuitboard/machine/smes: five megacells.</summary>
         public const int CellCount = 5;
 
-        /// <summary>The megacell its circuit board asks for; a frame-built SMES keeps them as its cells.</summary>
-        // AssemblyNames.Megacell, the SMES board's cell part; AssemblyGraphTests holds the two equal.
-        public const string BoardCellName = "Megacell";
+        /// <summary>Slots in its parts container: five cells, the capacitor, the board, and one free for an RPED swap.</summary>
+        public const int BankSlots = 8;
 
         // Nothing takes a megacell out of the bank, the inventory's container commands included.
         public bool AllowsStorageAccess => false;
 
         [SerializeField]
-        [Tooltip("The hidden slots its megacells sit in.")]
+        [Tooltip("The machine's hidden parts container, where its megacells sit beside its board and capacitor.")]
         private AttachedContainer _cellBank;
 
-        [SerializeField]
-        [Tooltip("The megacell it is built with, five of them.")]
-        private GameObject _startingCell;
+        private IMachineParts _parts;
 
         [FormerlySerializedAs("SmesSkinnedMesh")]
         [SerializeField]
@@ -58,16 +62,41 @@ namespace SS3D.Systems.Electricity
         private int _updateLightPeriod = 3;
         private int _updateCount = 0;
 
+        /// <summary>
+        /// Server: the capacitor grades its parts hold, by which its panel multiplies its input and output limits (/tg/
+        /// <c>RefreshParts</c>). 1 before its parts arrive. The panel (<c>SmesController</c>) is the only writer of the limits.
+        /// </summary>
+        public int RateScale { get; private set; } = 1;
+
+        /// <summary>
+        /// Server: all <see cref="CellCount"/> of its cells are in its parts container, so its capacity and charge are theirs.
+        /// False until the last arrives: a restore spawns them one at a time.
+        /// </summary>
+        public bool HasAllCells { get; private set; }
+
+        /// <summary>Server: its parts changed, so its capacity, charge and <see cref="RateScale"/> were worked out again.</summary>
+        public event Action PartsRefreshed;
+
         public bool IsLoopRunning => _isOn.Value && StoredEnergyKwh > 0f;
 
         public override void OnStartServer()
         {
             base.OnStartServer();
-            PackStartingCells();
+            _parts = GetComponentInChildren<IMachineParts>(true);
+            if (_parts != null)
+            {
+                _parts.PartsChanged += ServerRefreshParts;
+                ServerRefreshParts();
+            }
         }
 
         public override void OnStopServer()
         {
+            if (_parts != null)
+            {
+                _parts.PartsChanged -= ServerRefreshParts;
+            }
+
             // An SMES that leaves its floor takes its cells with it.
             if (InstanceFinder.IsServerStarted)
             {
@@ -202,137 +231,79 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        public bool KeepsPart(string partAssetName) => partAssetName == BoardCellName;
-
-        // Built from a frame, it runs on the megacells that went into the frame, charged as they were, not on free ones.
-        public void ServerBuiltFromFrame(List<Item> frameParts)
+        /// <summary>
+        /// Server: /tg/ <c>RefreshParts</c>. Capacity and charge are its cells', charged as they are, and
+        /// <see cref="RateScale"/> is its capacitor grades; the panel then applies its limits (<see cref="PartsRefreshed"/>).
+        /// Before its parts arrive it keeps the prefab's numbers.
+        /// </summary>
+        private void ServerRefreshParts()
         {
-            if (_cellBank == null || frameParts == null)
+            if (_cellBank == null || _parts == null || _parts.Count(StockPartFamily.Megacell) == 0)
             {
                 return;
             }
-
-            ItemLifecycle.ServerDeleteContents(_cellBank.gameObject);
 
             float capacityKwh = 0f;
             float storedKwh = 0f;
-            for (int i = frameParts.Count - 1; i >= 0; i--)
+            foreach (Item item in _cellBank.Items)
             {
-                Item item = frameParts[i];
-                if (item != null && item.TryGetComponent(out PowerCellItem cell) && _cellBank.AddItem(item))
-                {
-                    capacityKwh += cell.MaxCapacityKwh;
-                    storedKwh += cell.StoredEnergyKwh;
-                    frameParts.RemoveAt(i);
-                }
-            }
-
-            Init(MaxDischargeRateKw, capacityKwh, storedKwh, MaxChargeRateKw);
-        }
-
-        public string SetupKey => "smesCells";
-
-        // Which cells sit in the bank, when they aren't the five it is mapped with: a frame-built SMES's megacells.
-        public string CaptureSetup()
-        {
-            List<string> held = HeldCellIds();
-            List<string> stock = StartingCellIds();
-            return held == null || held.SequenceEqual(stock) ? null : JsonUtility.ToJson(new CellSetup { cells = held });
-        }
-
-        public void RestoreSetup(string json)
-        {
-            if (!IsServerInitialized || _cellBank == null || !SubSystems.TryGet(out ItemSubSystem items))
-            {
-                return;
-            }
-
-            List<string> wanted = StartingCellIds();
-            if (!string.IsNullOrEmpty(json))
-            {
-                CellSetup setup = new();
-                JsonUtility.FromJsonOverwrite(json, setup);
-                wanted = setup.cells ?? new List<string>();
-            }
-
-            if (wanted.SequenceEqual(HeldCellIds()))
-            {
-                return;
-            }
-
-            ItemLifecycle.ServerDeleteContents(_cellBank.gameObject);
-            float capacityKwh = 0f;
-            foreach (string id in wanted)
-            {
-                Item item = items.SpawnItemInContainer(id, _cellBank);
                 if (item != null && item.TryGetComponent(out PowerCellItem cell))
                 {
                     capacityKwh += cell.MaxCapacityKwh;
+                    storedKwh += cell.StoredEnergyKwh;
                 }
             }
 
-            Init(MaxDischargeRateKw, capacityKwh, capacityKwh, MaxChargeRateKw);
+            HasAllCells = _parts.Count(StockPartFamily.Megacell) >= CellCount;
+            RateScale = Mathf.Max(1, _parts.TierSum(StockPartFamily.Capacitor));
+            SetCapacity(capacityKwh, storedKwh);
+            PowerStateVersion.Bump();
+            PartsRefreshed?.Invoke();
         }
 
-        private List<string> HeldCellIds()
+        public string SetupKey => LegacyCellsKey;
+
+        // Schema 9 keeps the cells in the parts container's own setup, so nothing is written here.
+        public string CaptureSetup() => null;
+
+        /// <summary>
+        /// Server: a schema 8 save's cells (<see cref="LegacyCellsKey"/>) take the place of the megacells in the parts
+        /// container. Charge isn't saved, so they start full, as they did in schema 8. No cells listed leaves the parts alone.
+        /// </summary>
+        public void RestoreSetup(string json)
         {
-            if (_cellBank == null)
+            List<string> wanted = ReadLegacyCells(json);
+            if (wanted == null || !IsServerInitialized)
+            {
+                return;
+            }
+
+            // A restore can come before OnStartServer has cached the parts.
+            IMachineParts parts = _parts != null ? _parts : GetComponentInChildren<IMachineParts>(true);
+            if (parts != null)
+            {
+                parts.ServerReplaceFamily(StockPartFamily.Megacell, wanted);
+            }
+        }
+
+        /// <summary>The cell asset ids a schema 8 <see cref="LegacyCellsKey"/> entry lists, sorted; null when it lists none.</summary>
+        public static List<string> ReadLegacyCells(string json)
+        {
+            if (string.IsNullOrEmpty(json))
             {
                 return null;
             }
 
-            List<string> ids = new();
-            foreach (Item item in _cellBank.Items)
+            LegacyCellSetup setup = new();
+            JsonUtility.FromJsonOverwrite(json, setup);
+            if (setup.cells == null || setup.cells.Count == 0)
             {
-                if (item != null && item.Asset != null)
-                {
-                    ids.Add(item.Asset.Id);
-                }
+                return null;
             }
 
-            ids.Sort(StringComparer.Ordinal);
-            return ids;
-        }
-
-        private List<string> StartingCellIds()
-        {
-            List<string> ids = new();
-            if (_startingCell != null && _startingCell.TryGetComponent(out Item cell) && cell.Asset != null)
-            {
-                for (int i = 0; i < CellCount; i++)
-                {
-                    ids.Add(cell.Asset.Id);
-                }
-            }
-
-            return ids;
-        }
-
-        [Serializable]
-        private sealed class CellSetup
-        {
-            public List<string> cells;
-        }
-
-        // New cells come full, so a new SMES does too.
-        private void PackStartingCells()
-        {
-            if (_cellBank == null || !_cellBank.Empty || _startingCell == null || !SubSystems.TryGet(out ItemSubSystem items))
-            {
-                return;
-            }
-
-            float capacityKwh = 0f;
-            for (int i = 0; i < CellCount; i++)
-            {
-                Item item = items.SpawnItemInContainer(_startingCell, _cellBank);
-                if (item != null && item.TryGetComponent(out PowerCellItem cell))
-                {
-                    capacityKwh += cell.MaxCapacityKwh;
-                }
-            }
-
-            Init(MaxDischargeRateKw, capacityKwh, capacityKwh, MaxChargeRateKw);
+            List<string> cells = new(setup.cells);
+            cells.Sort(StringComparer.Ordinal);
+            return cells;
         }
 
         protected override void HandleSyncEnabled(bool oldValue, bool newValue, bool asServer)
@@ -349,6 +320,12 @@ namespace SS3D.Systems.Electricity
                 _smesSkinnedMesh.SetBlendShapeWeight(OnBlendIndex, 0);
                 _smesSkinnedMesh.SetBlendShapeWeight(OffBlendIndex, 100);
             }
+        }
+
+        [Serializable]
+        private sealed class LegacyCellSetup
+        {
+            public List<string> cells;
         }
     }
 }

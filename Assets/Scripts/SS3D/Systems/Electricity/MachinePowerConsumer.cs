@@ -25,15 +25,26 @@ namespace SS3D.Systems.Electricity
             base.OnAwake();
             _powerStatus.OnChange += SyncPowerStatus;
         }
+        private float _inUseScale = 1f;
+
         public float PowerNeeded 
         {
             get
             {
-                return isIdle ? _powerConsumptionIdle : _powerConsumptionInUse;
+                return isIdle ? _powerConsumptionIdle : _powerConsumptionInUse * _inUseScale;
             }
         }
 
-        public float RatedPowerKw => Mathf.Max(_powerConsumptionIdle, _powerConsumptionInUse);
+        public float RatedPowerKw => Mathf.Max(_powerConsumptionIdle, _powerConsumptionInUse * _inUseScale);
+
+        /// <summary>
+        /// Server: how many times its in-use draw it runs at, from its parts (a cell charger's capacitor grade). Never below 1.
+        /// </summary>
+        public float InUseScale
+        {
+            get => _inUseScale;
+            set => _inUseScale = Mathf.Max(1f, value);
+        }
         
         public event EventHandler<PowerStatus> OnPowerStatusUpdated;
         public PowerStatus PowerStatus

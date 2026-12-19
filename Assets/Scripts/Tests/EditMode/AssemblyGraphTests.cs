@@ -171,7 +171,9 @@ namespace EditorTests
                     return false;
                 }
 
-                Stored[assetName] = GetStoredCount(assetName) + count;
+                // As the frame does: a machine part of any grade counts toward its family's slot.
+                string slot = StockPartCatalog.SlotKey(assetName);
+                Stored[slot] = GetStoredCount(slot) + count;
                 return true;
             }
 
@@ -394,6 +396,32 @@ namespace EditorTests
         }
 
         [Test]
+        public void AnyGradeOfAPart_FillsItsSlot_AndAFullSlotTakesNoMore()
+        {
+            FakeHost smes = new() { Anchored = true };
+            FakeInput cable = new(AssemblyNames.ElectricalCable, 30);
+            Assert.IsTrue(AssemblyEngine.TryExecute(smes, StepNamed("AssemblyWireFrame"), cable));
+            Assert.IsTrue(AssemblyEngine.TryExecute(smes, StepNamed("AssemblyInstallBoard"), new FakeInput(AssemblyNames.SmesBoard, 1)));
+
+            // Five megacells of mixed grades fill the SMES's five megacell slots (/tg/ takes any power_store/battery).
+            string[] cells = { "MegacellHigh", "Megacell", "MegacellBluespace", "MegacellSuper", "MegacellHyper" };
+            foreach (string cell in cells)
+            {
+                Assert.IsTrue(AssemblyEngine.TryExecute(smes, StepNamed("AssemblyInsertPart"), new FakeInput(cell, 1)), cell);
+            }
+
+            Assert.AreEqual(5, AssemblyRecipes.GetInstalledPartCount(smes, AssemblyNames.Megacell));
+            FakeInput sixth = new("MegacellHigh", 1);
+            Assert.IsFalse(AssemblyEngine.CanRun(smes, StepNamed("AssemblyInsertPart"), sixth.Info, out _), "the megacell slots are full");
+
+            // A small power cell is not a megacell, and a quadratic capacitor fills the capacitor slot.
+            Assert.IsFalse(AssemblyEngine.CanRun(smes, StepNamed("AssemblyInsertPart"), new FakeInput("PowerCellHigh", 1).Info, out _));
+            Assert.IsTrue(AssemblyEngine.TryExecute(smes, StepNamed("AssemblyInsertPart"), new FakeInput("QuadraticCapacitor", 1)));
+            Assert.IsTrue(AssemblyEngine.TryExecute(smes, StepNamed("AssemblyInsertPart"), cable), "the board's 5 cable");
+            Assert.IsTrue(AssemblyRecipes.HasAllParts(smes), "an SMES of upgraded parts is complete");
+        }
+
+        [Test]
         public void ChargerAndMicrowaveBoards_LeadToDifferentMachines_AndRejectWrongParts()
         {
             // Build cell charger loose: 5 cable -> charger board -> 1 capacitor -> screwdriver.
@@ -527,12 +555,14 @@ namespace EditorTests
         }
 
         [Test]
-        public void SmesKeepsTheCellItsBoardAsksFor()
+        public void SmesBoardsCellSlot_IsTheMegacellFamily_SoEveryGradeCounts()
         {
+            // Teardown and the frame count parts by slot; if the board's cell name drifts from the family's base part,
+            // kept megacells stop covering the slot and teardown spawns fresh ones on top of them.
             Assert.IsTrue(AssemblyRecipes.TryGetBoard(AssemblyNames.SmesBoard, out AssemblyBoardRecipe board));
-            Assert.AreEqual(AssemblyNames.Megacell, SS3D.Systems.Electricity.SmesBattery.BoardCellName,
-                "Teardown spawns fresh cells on top of the bank's own if these drift apart");
-            Assert.IsTrue(board.Parts.Any(part => part.AssetName == SS3D.Systems.Electricity.SmesBattery.BoardCellName));
+            AssemblyPartRequirement cells = board.Parts.Single(part => part.AssetName == StockPartCatalog.BaseAssetName(StockPartFamily.Megacell));
+            Assert.AreEqual(SS3D.Systems.Electricity.SmesBattery.CellCount, cells.Count);
+            Assert.AreEqual(cells.AssetName, StockPartCatalog.SlotKey("MegacellBluespace"));
         }
 
         [Test]
