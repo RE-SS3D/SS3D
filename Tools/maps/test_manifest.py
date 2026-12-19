@@ -73,8 +73,20 @@ class Package(unittest.TestCase):
             folder = write_folder(tmp, [ALPHA, TEST, OLD], ["Alpha.json", "test.json"])
             data = pathlib.Path(tmp) / "Data"
             manifest.package(data, folder)
-            self.assertEqual(["Alpha.json", "maps.json", "test.json"],
+            self.assertEqual(["Alpha.json", "maps.json", manifest.UPDATER_PLACEHOLDER, "test.json"],
                              sorted(path.name for path in (data / "StationTemplates").iterdir()))
+
+    def test_ships_the_placeholder_installed_updaters_require(self):
+        # Update_SS3D.ps1 and update_ss3d.py refuse a release without StationTemplates/ministation.json, and the
+        # installed copy is the one that runs, so this file is what lets every existing install update.
+        for updater in ("Builds/Update_SS3D.ps1", "Builds/update_ss3d.py"):
+            self.assertIn("Game/Data/StationTemplates/ministation.json",
+                          (manifest.REPO / updater).read_text(encoding="utf8"), updater)
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest.package(tmp)
+            placeholder = pathlib.Path(tmp) / "StationTemplates" / manifest.UPDATER_PLACEHOLDER
+            self.assertLessEqual(placeholder.stat().st_size, 4096, "MapManifest.IsPlaceholder reads up to 4 KB")
+            self.assertIn('"ss3dPlaceholder"', placeholder.read_text(encoding="utf8"))
 
     def test_refuses_an_invalid_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -87,7 +99,7 @@ class Package(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             names = manifest.package(tmp)
             self.assertEqual(sorted(names), sorted(path.name for path in (pathlib.Path(tmp) / "StationTemplates").iterdir()))
-            self.assertNotIn("ministation.json", names)
+            self.assertNotIn("ministation", [entry.get("id") for entry in manifest.shipped(manifest.load())])
 
 
 if __name__ == "__main__":

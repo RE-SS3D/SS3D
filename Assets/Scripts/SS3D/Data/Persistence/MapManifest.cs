@@ -61,6 +61,18 @@ namespace SS3D.Data.Persistence
         public static bool IsManifest(string templateName) =>
             string.Equals(templateName, FileName, StringComparison.OrdinalIgnoreCase);
 
+        // Updaters from before the official map list refuse a release without StationTemplates/ministation.json, so a
+        // release ships a placeholder under that retired name (Tools/maps/manifest.py, UPDATER_PLACEHOLDER).
+        private const string PlaceholderKey = "\"ss3dPlaceholder\"";
+        private const long PlaceholderMaxBytes = 4096;
+
+        /// <summary>A file a release ships only so older updaters accept it. It is not a map, so no list shows it.</summary>
+        public static bool IsPlaceholder(string fullPath)
+        {
+            var info = new System.IO.FileInfo(fullPath);
+            return info.Exists && info.Length <= PlaceholderMaxBytes && System.IO.File.ReadAllText(fullPath).Contains(PlaceholderKey);
+        }
+
         public static MapClass? ParseClass(string value) => value switch
         {
             "station" => MapClass.Station,

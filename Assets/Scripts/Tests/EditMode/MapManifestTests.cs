@@ -120,6 +120,28 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void TheUpdaterPlaceholder_IsNotAMap_AndAMapIsNotAPlaceholder()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "ss3d-placeholder-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                // Tools/maps/manifest.py PLACEHOLDER_TEXT, as a release ships it in StationTemplates/ministation.json.
+                string placeholder = Path.Combine(folder, "ministation.json");
+                File.WriteAllText(placeholder, "{\"ss3dPlaceholder\": \"ministation is retired.\"}");
+                Assert.IsTrue(MapManifest.IsPlaceholder(placeholder));
+
+                string map = Path.Combine(OfficialFolder, "classic-ministation.json");
+                Assert.IsFalse(MapManifest.IsPlaceholder(map), "a real map is listed");
+                Assert.IsFalse(MapManifest.IsPlaceholder(Path.Combine(folder, "missing.json")));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
         public void DevMaps_ListOnlyWhenShown_OrWhenSelected()
         {
             bool original = DevMapsPreference.Show;

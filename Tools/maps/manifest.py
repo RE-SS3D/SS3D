@@ -21,6 +21,13 @@ OFFICIAL = REPO / "Builds/Game/Data/StationTemplates"
 MANIFEST = "maps.json"
 CLASSES = ("station", "dev", "retired")
 SHIPPED = ("station", "dev")
+# Updaters already in players' hands (Update_SS3D.ps1, update_ss3d.py before Dec 2026) refuse a release that lacks
+# StationTemplates/ministation.json, and the updater that runs is the installed one. Retiring ministation must not
+# strand them, so every release ships this placeholder under the old name. The game lists no file holding the
+# "ss3dPlaceholder" key (MapManifest.IsPlaceholder).
+UPDATER_PLACEHOLDER = "ministation.json"
+PLACEHOLDER_TEXT = json.dumps({"ss3dPlaceholder": "ministation is retired. This file is here only so that updaters "
+                                                  "from before December 2026 accept the release. The game ignores it."})
 
 
 def load(folder=OFFICIAL):
@@ -89,16 +96,20 @@ def problems(folder=OFFICIAL):
 
 
 def package(data_dir, folder=OFFICIAL):
-    """Copy maps.json and every station and dev map into <data_dir>/StationTemplates; return the copied names."""
+    """Copy maps.json and every station and dev map into <data_dir>/StationTemplates, plus the updater placeholder;
+    return the written names."""
     found = problems(folder)
     if found:
         raise SystemExit("maps.json is not valid:\n  " + "\n  ".join(found))
     dest = pathlib.Path(data_dir) / "StationTemplates"
     dest.mkdir(parents=True, exist_ok=True)
     names = [MANIFEST] + [entry["file"] for entry in shipped(load(folder))]
+    if UPDATER_PLACEHOLDER.lower() in (name.lower() for name in names):
+        raise SystemExit(f"{UPDATER_PLACEHOLDER} is the updater placeholder's name; no shipped map may use it")
     for name in names:
         shutil.copy2(folder / name, dest / name)
-    return names
+    (dest / UPDATER_PLACEHOLDER).write_text(PLACEHOLDER_TEXT, encoding="utf8")
+    return names + [UPDATER_PLACEHOLDER]
 
 
 def main(argv):

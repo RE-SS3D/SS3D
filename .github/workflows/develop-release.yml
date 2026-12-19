@@ -551,6 +551,8 @@ jobs:
             # because updaters already in testers' hands require Game/Config/permissions.txt in the zip.
             cp Builds/Game/Config/permissions.default.txt "${dest}/Config/permissions.txt"
             python3 -I -B Tools/maps/manifest.py package "${dest}/Data"
+            # Installed updaters refuse a release without this file (manifest.py UPDATER_PLACEHOLDER).
+            test -f "${dest}/Data/StationTemplates/ministation.json"
           }
 
           # Burst's debug symbols are a few MB the player never reads.

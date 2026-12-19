@@ -246,6 +246,8 @@ namespace SS3D.Systems.Persistence
             }
 
             names.RemoveWhere(MapManifest.IsManifest);
+            names.RemoveWhere(name => MapManifest.IsPlaceholder(
+                SS3D.Data.Paths.GetPath(SS3D.Data.GamePaths.Data, true) + TemplateFilePath(name) + ".json"));
             return names;
         }
 

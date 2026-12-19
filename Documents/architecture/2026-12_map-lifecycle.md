@@ -251,6 +251,7 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 - The "every map file has an entry" check counts git-tracked files only, because a developer's own Editor saves sit untracked in the same folder until Phase 2 moves them. Without git, the EditMode test is ignored and the docs-check job's Python test still runs.
 - The admin's map list now carries each map's class (`MapListing[]`), so the server-settings RPC changed: `Protocol-Bump: yes`.
 - **Show dev maps** sits under the admin's map picker and above the editor's Load list. A selected dev map stays in the picker while the box is unticked.
+- Every release ships a placeholder `StationTemplates/ministation.json` (`UPDATER_PLACEHOLDER` in `manifest.py`). The updaters in players' hands refuse a release without that file, and the installed updater is the one that runs, so retiring ministation would otherwise strand every install. The game lists no file holding the `ss3dPlaceholder` key (`MapManifest.IsPlaceholder`).
 - `Tools/updater/e2e-windows.ps1` seeds its edited and custom maps from Firststation and classic-ministation, which every release since v0.25.2 ships (an older `-FromTag` lacks Firststation).
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
