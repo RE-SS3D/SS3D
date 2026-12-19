@@ -83,6 +83,12 @@ namespace SS3D.Systems.Assembly
         public string MachineAssetName { get; init; }
         public string DisplayName { get; init; }
         public IReadOnlyList<AssemblyPartRequirement> Parts { get; init; }
+
+        /// <summary>
+        /// /tg/'s <c>needs_anchored = FALSE</c>: the board goes into a loose frame, and the machine comes out as bolted as
+        /// its frame was. Otherwise the frame must be bolted before the board goes in, and stays bolted while it is in.
+        /// </summary>
+        public bool FinishesLoose { get; init; }
     }
 
     /// <summary>One edge of the assembly recipe graph: (node, requirement, seconds, outcome).</summary>

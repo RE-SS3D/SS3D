@@ -47,7 +47,7 @@ namespace SS3D.Systems.Furniture
         /// <summary>Running machines stay put, as /tg/'s generator does.</summary>
         private bool IsRunning => TryGetComponent(out GenericToggleInteractionTarget toggle) && toggle.GetState();
 
-        public bool CanUnbolt => Anchored && !IsRunning;
+        public bool CanUnbolt => Anchored && !IsRunning && !(TryGetComponent(out IBoltLock bolted) && bolted.BoltLocked);
 
         public bool CanBoltDown(TileMap map) =>
             !Anchored && !(TryGetComponent(out Draggable draggable) && draggable.Dragged)

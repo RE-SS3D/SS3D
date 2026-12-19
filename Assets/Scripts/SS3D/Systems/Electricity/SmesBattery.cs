@@ -1,22 +1,32 @@
 using FishNet;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Data.Persistence;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace SS3D.Systems.Electricity
 {
     /// <summary>
-    /// An SMES. As in /tg/, it is built with five high-capacity megacells inside and holds what they add up to; the numbers
-    /// it syncs are their totals. Nothing takes them out yet. The rest drives the indicators on the model.
+    /// An SMES. As in /tg/, a mapped one comes with five high-capacity megacells inside, one built from a frame runs on the
+    /// five megacells that went into it, and it holds what they add up to; the numbers
+    /// it syncs are their totals. Nothing takes them out yet. A saved station keeps which cells it holds (setup), not their
+    /// charge: like every stored resource, that starts at its default, full. The rest drives the indicators on the model.
     /// </summary>
-    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate
+    public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IFrameBuiltMachine, IPersistentSetup
     {
         /// <summary>/tg/ circuitboard/machine/smes: five megacells.</summary>
         public const int CellCount = 5;
+
+        /// <summary>The megacell its circuit board asks for; a frame-built SMES keeps them as its cells.</summary>
+        // AssemblyNames.Megacell, the SMES board's cell part; AssemblyGraphTests holds the two equal.
+        public const string BoardCellName = "Megacell";
 
         // Nothing takes a megacell out of the bank, the inventory's container commands included.
         public bool AllowsStorageAccess => false;
@@ -190,6 +200,118 @@ namespace SS3D.Systems.Electricity
                     left = Mathf.Max(0f, left - cell.MaxCapacityKwh);
                 }
             }
+        }
+
+        public bool KeepsPart(string partAssetName) => partAssetName == BoardCellName;
+
+        // Built from a frame, it runs on the megacells that went into the frame, charged as they were, not on free ones.
+        public void ServerBuiltFromFrame(List<Item> frameParts)
+        {
+            if (_cellBank == null || frameParts == null)
+            {
+                return;
+            }
+
+            ItemLifecycle.ServerDeleteContents(_cellBank.gameObject);
+
+            float capacityKwh = 0f;
+            float storedKwh = 0f;
+            for (int i = frameParts.Count - 1; i >= 0; i--)
+            {
+                Item item = frameParts[i];
+                if (item != null && item.TryGetComponent(out PowerCellItem cell) && _cellBank.AddItem(item))
+                {
+                    capacityKwh += cell.MaxCapacityKwh;
+                    storedKwh += cell.StoredEnergyKwh;
+                    frameParts.RemoveAt(i);
+                }
+            }
+
+            Init(MaxDischargeRateKw, capacityKwh, storedKwh, MaxChargeRateKw);
+        }
+
+        public string SetupKey => "smesCells";
+
+        // Which cells sit in the bank, when they aren't the five it is mapped with: a frame-built SMES's megacells.
+        public string CaptureSetup()
+        {
+            List<string> held = HeldCellIds();
+            List<string> stock = StartingCellIds();
+            return held == null || held.SequenceEqual(stock) ? null : JsonUtility.ToJson(new CellSetup { cells = held });
+        }
+
+        public void RestoreSetup(string json)
+        {
+            if (!IsServerInitialized || _cellBank == null || !SubSystems.TryGet(out ItemSubSystem items))
+            {
+                return;
+            }
+
+            List<string> wanted = StartingCellIds();
+            if (!string.IsNullOrEmpty(json))
+            {
+                CellSetup setup = new();
+                JsonUtility.FromJsonOverwrite(json, setup);
+                wanted = setup.cells ?? new List<string>();
+            }
+
+            if (wanted.SequenceEqual(HeldCellIds()))
+            {
+                return;
+            }
+
+            ItemLifecycle.ServerDeleteContents(_cellBank.gameObject);
+            float capacityKwh = 0f;
+            foreach (string id in wanted)
+            {
+                Item item = items.SpawnItemInContainer(id, _cellBank);
+                if (item != null && item.TryGetComponent(out PowerCellItem cell))
+                {
+                    capacityKwh += cell.MaxCapacityKwh;
+                }
+            }
+
+            Init(MaxDischargeRateKw, capacityKwh, capacityKwh, MaxChargeRateKw);
+        }
+
+        private List<string> HeldCellIds()
+        {
+            if (_cellBank == null)
+            {
+                return null;
+            }
+
+            List<string> ids = new();
+            foreach (Item item in _cellBank.Items)
+            {
+                if (item != null && item.Asset != null)
+                {
+                    ids.Add(item.Asset.Id);
+                }
+            }
+
+            ids.Sort(StringComparer.Ordinal);
+            return ids;
+        }
+
+        private List<string> StartingCellIds()
+        {
+            List<string> ids = new();
+            if (_startingCell != null && _startingCell.TryGetComponent(out Item cell) && cell.Asset != null)
+            {
+                for (int i = 0; i < CellCount; i++)
+                {
+                    ids.Add(cell.Asset.Id);
+                }
+            }
+
+            return ids;
+        }
+
+        [Serializable]
+        private sealed class CellSetup
+        {
+            public List<string> cells;
         }
 
         // New cells come full, so a new SMES does too.

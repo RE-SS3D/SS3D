@@ -16,70 +16,8 @@ namespace SS3D.Systems.Assembly
         /// <summary>Cable consumed when wrapping a steel rod into a wired rod (decision 22).</summary>
         public const int SpearCableCount = 15;
 
-        public static readonly IReadOnlyList<AssemblyBoardRecipe> Boards = new[]
-        {
-            new AssemblyBoardRecipe
-            {
-                BoardAssetName = AssemblyNames.CellChargerBoard,
-                MachineAssetName = AssemblyNames.PowerCellCharger,
-                DisplayName = "cell charger",
-                Parts = new[]
-                {
-                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
-                },
-            },
-            new AssemblyBoardRecipe
-            {
-                BoardAssetName = AssemblyNames.MicrowaveBoard,
-                MachineAssetName = AssemblyNames.Microwave,
-                DisplayName = "microwave",
-                Parts = new[]
-                {
-                    new AssemblyPartRequirement(AssemblyNames.MicroLaser, 1),
-                    new AssemblyPartRequirement(AssemblyNames.MatterBin, 1),
-                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
-                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 2),
-                    new AssemblyPartRequirement(AssemblyNames.GlassSheet, 2),
-                },
-            },
-            new AssemblyBoardRecipe
-            {
-                BoardAssetName = AssemblyNames.JukeboxBoard,
-                MachineAssetName = AssemblyNames.JukeboxBlueGreen,
-                DisplayName = "jukebox",
-                Parts = new[]
-                {
-                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
-                    new AssemblyPartRequirement(AssemblyNames.MicroLaser, 1),
-                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 2),
-                    new AssemblyPartRequirement(AssemblyNames.GlassSheet, 1),
-                },
-            },
-            new AssemblyBoardRecipe
-            {
-                BoardAssetName = AssemblyNames.PacManGeneratorBoard,
-                MachineAssetName = AssemblyNames.PacManGenerator,
-                DisplayName = "PACMAN generator",
-                Parts = new[]
-                {
-                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 5),
-                    new AssemblyPartRequirement(AssemblyNames.SteelSheet, 5),
-                },
-            },
-            new AssemblyBoardRecipe
-            {
-                BoardAssetName = AssemblyNames.CargoPadBoard,
-                MachineAssetName = AssemblyNames.CargoPad,
-                DisplayName = "cargo pad",
-                Parts = new[]
-                {
-                    new AssemblyPartRequirement(AssemblyNames.MatterBin, 1),
-                    new AssemblyPartRequirement(AssemblyNames.MicroLaser, 1),
-                    new AssemblyPartRequirement(AssemblyNames.Capacitor, 1),
-                    new AssemblyPartRequirement(AssemblyNames.ElectricalCable, 2),
-                },
-            },
-        };
+        /// <summary>Machine circuit boards and their /tg/ part lists (<see cref="AssemblyMachineBoards"/>).</summary>
+        public static IReadOnlyList<AssemblyBoardRecipe> Boards => AssemblyMachineBoards.All;
 
         private static readonly AssemblyStepRule[] CoreSteps =
         {
@@ -451,7 +389,6 @@ namespace SS3D.Systems.Assembly
                 Tool = AssemblyToolKind.Screwdriver,
                 Seconds = 0.5f,
                 RequiresAllParts = true,
-                RequiresAnchored = true,
                 Outcome = AssemblyOutcomeKind.BecomeBoardMachine,
             },
 

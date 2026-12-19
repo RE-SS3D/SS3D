@@ -106,6 +106,61 @@ namespace SS3D.Systems.Assembly
         public const string CargoPadBoardDescKey = "items.parts.circuit_boards.cargo_pad.desc";
         public const string CargoPadBoardDesc = "A machine circuit board for building a cargo delivery pad.";
 
+        public const string EmitterBoardNameKey = "items.parts.circuit_boards.emitter.name";
+        public const string EmitterBoardName = "Emitter circuit board";
+        public const string EmitterBoardDescKey = "items.parts.circuit_boards.emitter.desc";
+        public const string EmitterBoardDesc = "A machine circuit board for building an emitter.";
+
+        public const string SmesBoardNameKey = "items.parts.circuit_boards.smes.name";
+        public const string SmesBoardName = "SMES circuit board";
+        public const string SmesBoardDescKey = "items.parts.circuit_boards.smes.desc";
+        public const string SmesBoardDesc = "A machine circuit board for building an SMES power storage unit.";
+
+        public const string TeslaCoilBoardNameKey = "items.parts.circuit_boards.tesla_coil.name";
+        public const string TeslaCoilBoardName = "Tesla coil circuit board";
+        public const string TeslaCoilBoardDescKey = "items.parts.circuit_boards.tesla_coil.desc";
+        public const string TeslaCoilBoardDesc = "A machine circuit board for building a tesla coil.";
+
+        public const string GroundingRodBoardNameKey = "items.parts.circuit_boards.grounding_rod.name";
+        public const string GroundingRodBoardName = "Grounding rod circuit board";
+        public const string GroundingRodBoardDescKey = "items.parts.circuit_boards.grounding_rod.desc";
+        public const string GroundingRodBoardDesc = "A machine circuit board for building a grounding rod.";
+
+        public const string GibberBoardNameKey = "items.parts.circuit_boards.gibber.name";
+        public const string GibberBoardName = "Gibber circuit board";
+        public const string GibberBoardDescKey = "items.parts.circuit_boards.gibber.desc";
+        public const string GibberBoardDesc = "A machine circuit board for building a gibber.";
+
+        public const string BlenderBoardNameKey = "items.parts.circuit_boards.blender.name";
+        public const string BlenderBoardName = "Blender circuit board";
+        public const string BlenderBoardDescKey = "items.parts.circuit_boards.blender.desc";
+        public const string BlenderBoardDesc = "A machine circuit board for building a kitchen blender.";
+
+        public const string BoozeDispenserBoardNameKey = "items.parts.circuit_boards.booze_dispenser.name";
+        public const string BoozeDispenserBoardName = "Booze dispenser circuit board";
+        public const string BoozeDispenserBoardDescKey = "items.parts.circuit_boards.booze_dispenser.desc";
+        public const string BoozeDispenserBoardDesc = "A machine circuit board for building a booze dispenser.";
+
+        public const string ChemicalDispenserBoardNameKey = "items.parts.circuit_boards.chemical_dispenser.name";
+        public const string ChemicalDispenserBoardName = "Chem dispenser circuit board";
+        public const string ChemicalDispenserBoardDescKey = "items.parts.circuit_boards.chemical_dispenser.desc";
+        public const string ChemicalDispenserBoardDesc = "A machine circuit board for building a chem dispenser.";
+
+        public const string CryotubeBoardNameKey = "items.parts.circuit_boards.cryotube.name";
+        public const string CryotubeBoardName = "Cryotube circuit board";
+        public const string CryotubeBoardDescKey = "items.parts.circuit_boards.cryotube.desc";
+        public const string CryotubeBoardDesc = "A machine circuit board for building a cryotube.";
+
+        public const string SleeperBoardNameKey = "items.parts.circuit_boards.sleeper.name";
+        public const string SleeperBoardName = "Sleeper circuit board";
+        public const string SleeperBoardDescKey = "items.parts.circuit_boards.sleeper.desc";
+        public const string SleeperBoardDesc = "A machine circuit board for building a sleeper.";
+
+        public const string ManipulatorNameKey = "items.parts.machine_parts.manipulator.name";
+        public const string ManipulatorName = "Micro manipulator";
+        public const string ManipulatorDescKey = "items.parts.machine_parts.manipulator.desc";
+        public const string ManipulatorDesc = "A tiny motorised manipulator used in machine construction.";
+
         public const string CapacitorNameKey = "items.parts.machine_parts.capacitor.name";
         public const string CapacitorName = "Capacitor";
         public const string CapacitorDescKey = "items.parts.machine_parts.capacitor.desc";
@@ -158,6 +213,28 @@ namespace SS3D.Systems.Assembly
             (PacManGeneratorBoardDescKey, PacManGeneratorBoardDesc),
             (CargoPadBoardNameKey, CargoPadBoardName),
             (CargoPadBoardDescKey, CargoPadBoardDesc),
+            (EmitterBoardNameKey, EmitterBoardName),
+            (EmitterBoardDescKey, EmitterBoardDesc),
+            (SmesBoardNameKey, SmesBoardName),
+            (SmesBoardDescKey, SmesBoardDesc),
+            (TeslaCoilBoardNameKey, TeslaCoilBoardName),
+            (TeslaCoilBoardDescKey, TeslaCoilBoardDesc),
+            (GroundingRodBoardNameKey, GroundingRodBoardName),
+            (GroundingRodBoardDescKey, GroundingRodBoardDesc),
+            (GibberBoardNameKey, GibberBoardName),
+            (GibberBoardDescKey, GibberBoardDesc),
+            (BlenderBoardNameKey, BlenderBoardName),
+            (BlenderBoardDescKey, BlenderBoardDesc),
+            (BoozeDispenserBoardNameKey, BoozeDispenserBoardName),
+            (BoozeDispenserBoardDescKey, BoozeDispenserBoardDesc),
+            (ChemicalDispenserBoardNameKey, ChemicalDispenserBoardName),
+            (ChemicalDispenserBoardDescKey, ChemicalDispenserBoardDesc),
+            (CryotubeBoardNameKey, CryotubeBoardName),
+            (CryotubeBoardDescKey, CryotubeBoardDesc),
+            (SleeperBoardNameKey, SleeperBoardName),
+            (SleeperBoardDescKey, SleeperBoardDesc),
+            (ManipulatorNameKey, ManipulatorName),
+            (ManipulatorDescKey, ManipulatorDesc),
             (CapacitorNameKey, CapacitorName),
             (CapacitorDescKey, CapacitorDesc),
             (WiredRodNameKey, WiredRodName),

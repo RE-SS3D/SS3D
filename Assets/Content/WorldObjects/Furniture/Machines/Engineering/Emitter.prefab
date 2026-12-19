@@ -27,6 +27,8 @@ GameObject:
   - component: {fileID: 3569079667462875827}
   - component: {fileID: 7662051017778663810}
   - component: {fileID: 3106863658260846192}
+  - component: {fileID: 6473645143615844789}
+  - component: {fileID: 8218638633479602144}
   m_Layer: 0
   m_Name: Emitter
   m_TagString: Untagged
@@ -152,7 +154,16 @@ MonoBehaviour:
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8827364519023341190}
+  - {fileID: 8827364519023341191}
+  - {fileID: 3704510414340258197}
+  - {fileID: 3847789033184614501}
+  - {fileID: 7445652112841395893}
+  - {fileID: 4678911514297389685}
+  - {fileID: 3764237463656509908}
+  - {fileID: 3569079667462875827}
+  - {fileID: 6473645143615844789}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -236,9 +247,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ff65a9dda1ef18f4cbc16ee4d1aee066, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.PlacedTileObject
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _asset: {fileID: 11400000, guid: 3448c0f511ddf048b89840e8c9d5c17e, type: 2}
   _tileObjectSo: {fileID: 0}
 --- !u!114 &2432446114476015351
@@ -288,9 +299,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b621d3404247f2e4da4ab459ad43eec7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Interactions::SS3D.Interactions.GenericToggleInteractionTarget
-  _componentIndexCache: 255
+  _componentIndexCache: 3
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
 --- !u!114 &7445652112841395893
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -303,9 +314,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9839eee7e6b36155b21bf561752af4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Supermatter.EmitterController
-  _componentIndexCache: 255
+  _componentIndexCache: 4
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
 --- !u!54 &6796619678959982025
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -345,9 +356,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 5
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _componentConfiguration: 0
   _synchronizeParent: 0
   _packing:
@@ -392,9 +403,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71c1b65aaa331f84aa6eff7abc1033dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::Draggable
-  _componentIndexCache: 255
+  _componentIndexCache: 6
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _dragger: {fileID: 0}
 --- !u!114 &3569079667462875827
 MonoBehaviour:
@@ -408,10 +419,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2f0666069dff6478bd08057db57d18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.FloorBolts
-  _componentIndexCache: 255
+  _componentIndexCache: 7
   _addedNetworkObject: {fileID: -2473204136432335067}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: -2473204136432335067}
   _boltedByDefault: 1
+  _wrenchSeconds: 2
 --- !u!114 &7662051017778663810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -444,3 +456,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.StructuralIntegrityExaminable
   key: {fileID: 11400000, guid: 3153377d320d7fc9a8389d34faff2a84, type: 2}
+--- !u!114 &6473645143615844789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12781cf7cdea09044b1ce2988caa68b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.MaintenancePanel
+  _componentIndexCache: 8
+  _addedNetworkObject: {fileID: -2473204136432335067}
+  _networkObjectCache: {fileID: -2473204136432335067}
+  _covers: []
+  _shapeRenderer: {fileID: 0}
+  _openShapeName: 
+--- !u!114 &8218638633479602144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9154955770433736351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76dfb6c0b0127b342bad66d12ed95693, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
+  _machineAssetName: Emitter

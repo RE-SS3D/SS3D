@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Audio;
@@ -21,8 +22,8 @@ namespace SS3D.Systems.Assembly.Editor
     /// <item><c>SteelRod</c>: adds <see cref="ItemAssembly"/>.</item>
     /// <item><c>WiredRod</c>: new item with <see cref="ItemAssembly"/>.</item>
     /// <item><c>MakeshiftSpear</c>: new weapon with <see cref="MeleeWeaponItemExtension"/> (decision 23).</item>
-    /// <item><c>Capacitor</c>: new machine part from <c>MachineParts.fbx</c>.</item>
-    /// <item><c>CircuitBoardCellCharger</c> &amp; <c>CircuitBoardMicrowave</c>: new circuit board items with <see cref="AssemblyCircuitBoard"/>.</item>
+    /// <item><c>Capacitor</c> &amp; <c>Manipulator</c>: new machine parts from <c>MachineParts.fbx</c>.</item>
+    /// <item><c>CircuitBoard*</c>: one circuit board item per <see cref="AssemblyMachineBoards"/> row, with <see cref="AssemblyCircuitBoard"/>.</item>
     /// </list>
     /// </summary>
     public static class AssemblyItemRecipe
@@ -39,11 +40,49 @@ namespace SS3D.Systems.Assembly.Editor
         public const string MakeshiftSpearPrefab = "Assets/Content/WorldObjects/Items/Weapons/MakeshiftSpear.prefab";
         public const string MicroLaserPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MicroLaser.prefab";
         public const string CapacitorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Capacitor.prefab";
-        public const string CellChargerBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCellCharger.prefab";
-        public const string MicrowaveBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardMicrowave.prefab";
-        public const string JukeboxBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardJukebox.prefab";
-        public const string PacManGeneratorBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardPacManGenerator.prefab";
-        public const string CargoPadBoardPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/CircuitBoardCargoPad.prefab";
+        public const string ManipulatorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Manipulator.prefab";
+
+        private const string CircuitBoardsFolder = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/";
+
+        /// <summary>
+        /// The item side of every machine board, keyed by board: its display name, examine keys and meshes. The boards
+        /// themselves come from <see cref="AssemblyMachineBoards.All"/>, which <see cref="SetupBoards"/> walks, so a board
+        /// missing here is reported, and <c>AssemblyGraphTests</c> holds the two tables to the same boards.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (string Name, string NameKey, string DescKey, string[] Meshes)> BoardItems =
+            new Dictionary<string, (string, string, string, string[])>
+            {
+                [AssemblyNames.CellChargerBoard] = (AssemblyExamineKeys.CellChargerBoardName, AssemblyExamineKeys.CellChargerBoardNameKey,
+                    AssemblyExamineKeys.CellChargerBoardDescKey, new string[] { "PowerMod", "Stdmod", "Motherboard" }),
+                [AssemblyNames.MicrowaveBoard] = (AssemblyExamineKeys.MicrowaveBoardName, AssemblyExamineKeys.MicrowaveBoardNameKey,
+                    AssemblyExamineKeys.MicrowaveBoardDescKey, new string[] { "Stdmod", "Motherboard", "BlankMod" }),
+                [AssemblyNames.JukeboxBoard] = (AssemblyExamineKeys.JukeboxBoardName, AssemblyExamineKeys.JukeboxBoardNameKey,
+                    AssemblyExamineKeys.JukeboxBoardDescKey, new string[] { "ClockMod", "Stdmod", "BlankMod", "Motherboard" }),
+                [AssemblyNames.PacManGeneratorBoard] = (AssemblyExamineKeys.PacManGeneratorBoardName, AssemblyExamineKeys.PacManGeneratorBoardNameKey,
+                    AssemblyExamineKeys.PacManGeneratorBoardDescKey, new string[] { "CpuAdvanced", "PowerMod", "Motherboard" }),
+                [AssemblyNames.CargoPadBoard] = (AssemblyExamineKeys.CargoPadBoardName, AssemblyExamineKeys.CargoPadBoardNameKey,
+                    AssemblyExamineKeys.CargoPadBoardDescKey, new string[] { "McController", "CardMod", "BlankMod", "Motherboard" }),
+                [AssemblyNames.EmitterBoard] = (AssemblyExamineKeys.EmitterBoardName, AssemblyExamineKeys.EmitterBoardNameKey,
+                    AssemblyExamineKeys.EmitterBoardDescKey, new string[] { "PowerMod", "Stdmod", "Motherboard" }),
+                [AssemblyNames.SmesBoard] = (AssemblyExamineKeys.SmesBoardName, AssemblyExamineKeys.SmesBoardNameKey,
+                    AssemblyExamineKeys.SmesBoardDescKey, new string[] { "PowerMod", "Motherboard" }),
+                [AssemblyNames.TeslaCoilBoard] = (AssemblyExamineKeys.TeslaCoilBoardName, AssemblyExamineKeys.TeslaCoilBoardNameKey,
+                    AssemblyExamineKeys.TeslaCoilBoardDescKey, new string[] { "PowerMod", "BlankMod", "Motherboard" }),
+                [AssemblyNames.GroundingRodBoard] = (AssemblyExamineKeys.GroundingRodBoardName, AssemblyExamineKeys.GroundingRodBoardNameKey,
+                    AssemblyExamineKeys.GroundingRodBoardDescKey, new string[] { "BlankMod", "PowerMod", "Motherboard" }),
+                [AssemblyNames.GibberBoard] = (AssemblyExamineKeys.GibberBoardName, AssemblyExamineKeys.GibberBoardNameKey,
+                    AssemblyExamineKeys.GibberBoardDescKey, new string[] { "Stdmod", "Motherboard" }),
+                [AssemblyNames.BlenderBoard] = (AssemblyExamineKeys.BlenderBoardName, AssemblyExamineKeys.BlenderBoardNameKey,
+                    AssemblyExamineKeys.BlenderBoardDescKey, new string[] { "Stdmod", "BlankMod", "Motherboard" }),
+                [AssemblyNames.BoozeDispenserBoard] = (AssemblyExamineKeys.BoozeDispenserBoardName, AssemblyExamineKeys.BoozeDispenserBoardNameKey,
+                    AssemblyExamineKeys.BoozeDispenserBoardDescKey, new string[] { "Stdmod", "CardMod", "Motherboard" }),
+                [AssemblyNames.ChemicalDispenserBoard] = (AssemblyExamineKeys.ChemicalDispenserBoardName, AssemblyExamineKeys.ChemicalDispenserBoardNameKey,
+                    AssemblyExamineKeys.ChemicalDispenserBoardDescKey, new string[] { "Cpu", "Stdmod", "Motherboard" }),
+                [AssemblyNames.CryotubeBoard] = (AssemblyExamineKeys.CryotubeBoardName, AssemblyExamineKeys.CryotubeBoardNameKey,
+                    AssemblyExamineKeys.CryotubeBoardDescKey, new string[] { "CpuAdvanced", "Cpu", "Motherboard" }),
+                [AssemblyNames.SleeperBoard] = (AssemblyExamineKeys.SleeperBoardName, AssemblyExamineKeys.SleeperBoardNameKey,
+                    AssemblyExamineKeys.SleeperBoardDescKey, new string[] { "Cpu", "Stdmod", "Motherboard" }),
+            };
 
         private const string MachinePartsFbx = "Assets/Art/Models/Items/Functional/Parts/MachineParts.fbx";
         private const string SpearFbx = "Assets/Art/Models/Items/Functional/Materials/SteelRod&MakeshiftSpears.fbx";
@@ -76,46 +115,33 @@ namespace SS3D.Systems.Assembly.Editor
             updated += SetupCraftableMaterial(SteelReinforcedSheetPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: false);
             updated += SetupCraftableMaterial(WoodLogPrefab, maxStack: 1, initialStack: 1, attachItemAssembly: true);
             updated += SetupCraftableMaterial(WoodPlankPrefab, maxStack: 50, initialStack: 1, attachItemAssembly: true);
-            updated += SetupCapacitor();
+            updated += SetupMachinePart(CapacitorPrefab, AssemblyNames.Capacitor, AssemblyExamineKeys.CapacitorName,
+                AssemblyExamineKeys.CapacitorNameKey, AssemblyExamineKeys.CapacitorDescKey, "Capacitor");
+            updated += SetupMachinePart(ManipulatorPrefab, AssemblyNames.Manipulator, AssemblyExamineKeys.ManipulatorName,
+                AssemblyExamineKeys.ManipulatorNameKey, AssemblyExamineKeys.ManipulatorDescKey, "MicroManipulator");
             updated += SetupWiredRod();
             updated += SetupMakeshiftSpear();
-            updated += SetupBoard(
-                CellChargerBoardPrefab,
-                AssemblyNames.CellChargerBoard,
-                AssemblyExamineKeys.CellChargerBoardName,
-                AssemblyExamineKeys.CellChargerBoardNameKey,
-                AssemblyExamineKeys.CellChargerBoardDescKey,
-                new string[] { "PowerMod", "Stdmod", "Motherboard" });
-            updated += SetupBoard(
-                MicrowaveBoardPrefab,
-                AssemblyNames.MicrowaveBoard,
-                AssemblyExamineKeys.MicrowaveBoardName,
-                AssemblyExamineKeys.MicrowaveBoardNameKey,
-                AssemblyExamineKeys.MicrowaveBoardDescKey,
-                new string[] { "Stdmod", "Motherboard", "BlankMod" });
-            updated += SetupBoard(
-                JukeboxBoardPrefab,
-                AssemblyNames.JukeboxBoard,
-                AssemblyExamineKeys.JukeboxBoardName,
-                AssemblyExamineKeys.JukeboxBoardNameKey,
-                AssemblyExamineKeys.JukeboxBoardDescKey,
-                new string[] { "ClockMod", "Stdmod", "BlankMod", "Motherboard" });
-            updated += SetupBoard(
-                PacManGeneratorBoardPrefab,
-                AssemblyNames.PacManGeneratorBoard,
-                AssemblyExamineKeys.PacManGeneratorBoardName,
-                AssemblyExamineKeys.PacManGeneratorBoardNameKey,
-                AssemblyExamineKeys.PacManGeneratorBoardDescKey,
-                new string[] { "CpuAdvanced", "PowerMod", "Motherboard" });
-            updated += SetupBoard(
-                CargoPadBoardPrefab,
-                AssemblyNames.CargoPadBoard,
-                AssemblyExamineKeys.CargoPadBoardName,
-                AssemblyExamineKeys.CargoPadBoardNameKey,
-                AssemblyExamineKeys.CargoPadBoardDescKey,
-                new string[] { "McController", "CardMod", "BlankMod", "Motherboard" });
+            updated += SetupBoards();
 
             DB.SaveAssets();
+            return updated;
+        }
+
+        private static int SetupBoards()
+        {
+            int updated = 0;
+            foreach (AssemblyBoardRecipe board in AssemblyMachineBoards.All)
+            {
+                if (!BoardItems.TryGetValue(board.BoardAssetName, out (string Name, string NameKey, string DescKey, string[] Meshes) item))
+                {
+                    Debug.LogError($"[AssemblyItemRecipe] {board.BoardAssetName} has no entry in BoardItems: add its name, keys and meshes");
+                    continue;
+                }
+
+                updated += SetupBoard(CircuitBoardsFolder + board.BoardAssetName + ".prefab", board.BoardAssetName, item.Name,
+                    item.NameKey, item.DescKey, item.Meshes);
+            }
+
             return updated;
         }
 
@@ -184,18 +210,19 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static int SetupCapacitor()
+        private static int SetupMachinePart(string prefabPath, string assetName, string displayName,
+            string nameKey, string descKey, string meshName)
         {
-            AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, CapacitorPrefab);
+            AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, prefabPath);
             ItemObjectSo itemSo = AssemblyPrefabHelper.RegisterItemSo(
-                CapacitorPrefab, AssemblyNames.Capacitor, MachinePartsTileFolder + AssemblyNames.Capacitor + ".asset");
+                prefabPath, assetName, MachinePartsTileFolder + assetName + ".asset");
             ExamineData examine = AssemblyPrefabHelper.EnsureExamineData(
                 MicroLaserExamine,
-                MachinePartsExamineFolder + AssemblyNames.Capacitor + ".asset",
-                AssemblyExamineKeys.CapacitorNameKey,
-                AssemblyExamineKeys.CapacitorDescKey);
+                MachinePartsExamineFolder + assetName + ".asset",
+                nameKey,
+                descKey);
 
-            GameObject root = PrefabUtility.LoadPrefabContents(CapacitorPrefab);
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
             if (root == null)
             {
                 return 0;
@@ -203,22 +230,22 @@ namespace SS3D.Systems.Assembly.Editor
 
             try
             {
-                root.name = AssemblyNames.Capacitor;
-                ApplyItemBasics(root, itemSo.PrefabAsset, AssemblyExamineKeys.CapacitorName, examine,
-                    "Functional/Parts/MachineParts/Capacitor", ItemCollisionMaterial.Metal);
+                root.name = assetName;
+                ApplyItemBasics(root, itemSo.PrefabAsset, displayName, examine,
+                    "Functional/Parts/MachineParts/" + assetName, ItemCollisionMaterial.Metal);
 
-                if (AssemblyPrefabHelper.TryFindMeshInModel(MachinePartsFbx, new string[] { "Capacitor" }, out Mesh mesh, out Material[] mats))
+                if (AssemblyPrefabHelper.TryFindMeshInModel(MachinePartsFbx, new string[] { meshName }, out Mesh mesh, out Material[] mats))
                 {
                     AssemblyPrefabHelper.ApplyMeshToPrefab(root, mesh, mats);
                     CenterAttachmentPoint(root, mesh.bounds.center);
                 }
                 else
                 {
-                    Debug.LogWarning($"[AssemblyItemRecipe] Could not find Capacitor mesh in {MachinePartsFbx}; keeping template mesh.");
+                    Debug.LogWarning($"[AssemblyItemRecipe] Could not find {meshName} mesh in {MachinePartsFbx}; keeping template mesh.");
                 }
 
                 RebuildNetwork(root);
-                PrefabUtility.SaveAsPrefabAsset(root, CapacitorPrefab);
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return 1;
             }
             finally

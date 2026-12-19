@@ -80,7 +80,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryStore(string assetName, int count, IAssemblyInput input) => false;
 
-        public void Release(string assetName, int count)
+        public void Release(string assetName, int count, Vector3? toward)
         {
         }
 
@@ -105,7 +105,12 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
-            Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
+            if (!TileRelocation.TryGetWorkCell(tiles.CurrentMap, _placed, Bolted, transform.position, out Vector2Int cell))
+            {
+                return false;
+            }
+
+            Vector3 world = new(cell.x, 0f, cell.y);
             if (IsOnTable(tiles.CurrentMap, world))
             {
                 return true;
@@ -116,7 +121,7 @@ namespace SS3D.Systems.Assembly
 
         public bool TryReplace(string resultAssetName) => false;
 
-        public bool TryTeardown(AssemblyBoardRecipe board)
+        public bool TryTeardown(AssemblyBoardRecipe board, Vector3? toward)
         {
             if (board == null || _placed == null || _placed.IsLifted || !InstanceFinder.IsServerStarted || !PanelOpen || IsRunning)
             {
@@ -129,15 +134,24 @@ namespace SS3D.Systems.Assembly
                 return false;
             }
 
+            // A loose machine comes apart where it stands now, which may not be where it was put down.
+            bool bolted = Bolted;
+            if (!TileRelocation.TryRegisterAtWorkCell(tiles.CurrentMap, _placed, bolted, transform.position))
+            {
+                return false;
+            }
+
             Vector3 world = new(_placed.WorldOrigin.x, 0f, _placed.WorldOrigin.y);
             Direction direction = _placed.Direction;
             float yaw = _placed.YawOffset;
-            Vector3 dropPosition = transform.position;
 
             if (IsOnTable(tiles.CurrentMap, world))
             {
-                return TryTakeApartOnTable(tiles, board, world, direction, dropPosition);
+                return TryTakeApartOnTable(tiles, board, world, direction, new AssemblyDropSpots(transform, toward, 0f));
             }
+
+            // Clear of the frame left in its place.
+            AssemblyDropSpots spots = new(transform, toward, 0.5f);
 
             if (tiles.CurrentMap.EvaluateBuild(frameSo, world, direction, replaceExisting: true).Length != 0)
             {
@@ -155,13 +169,13 @@ namespace SS3D.Systems.Assembly
 
             for (int i = 0; i < released.Count; i++)
             {
-                AssemblyItemSpawner.PlaceLooseAt(released[i], dropPosition);
+                AssemblyItemSpawner.PlaceLooseAt(released[i], spots.Next());
             }
 
             if (placed.Instance != null)
             {
-                // The frame prefab starts loose; a torn-down machine leaves a bolted wired frame (decision 15).
-                if (placed.Instance.TryGetComponent(out FloorBolts bolts))
+                // The frame prefab starts loose; it is left as bolted as the machine was (/tg/'s spawn_frame).
+                if (bolted && placed.Instance.TryGetComponent(out FloorBolts bolts))
                 {
                     bolts.ServerSetBolted(tiles.CurrentMap, true);
                 }
@@ -172,13 +186,16 @@ namespace SS3D.Systems.Assembly
                 }
             }
 
-            DropBoardAndParts(board, dropPosition);
+            DropBoardAndParts(board, spots);
             return true;
         }
 
+        // Machines without floor bolts are fixed where they stand.
+        private bool Bolted => !TryGetComponent(out FloorBolts bolts) || bolts.Anchored;
+
         private bool IsOnTable(TileMap map, Vector3 world) => FurnitureStacking.HeightAt(map, _placed.tileObjectSO, world) > 0f;
 
-        private bool TryTakeApartOnTable(TileSubSystem tiles, AssemblyBoardRecipe board, Vector3 world, Direction direction, Vector3 dropPosition)
+        private bool TryTakeApartOnTable(TileSubSystem tiles, AssemblyBoardRecipe board, Vector3 world, Direction direction, AssemblyDropSpots spots)
         {
             List<Item> released = ReleaseMachineContainers();
             if (!tiles.Construction.TryClearTile(world, _placed.Layer, direction).Success)
@@ -188,24 +205,42 @@ namespace SS3D.Systems.Assembly
 
             for (int i = 0; i < released.Count; i++)
             {
-                AssemblyItemSpawner.PlaceLooseAt(released[i], dropPosition);
+                AssemblyItemSpawner.PlaceLooseAt(released[i], spots.Next());
             }
 
             AssemblyStepRule weldApart = AssemblyRecipes.GetByGenericName("ConstructionWeldMachineFrame");
-            AssemblyItemSpawner.SpawnDropped(weldApart.ReturnAssetName, weldApart.ReturnCount, dropPosition);
-            AssemblyItemSpawner.SpawnDropped(AssemblyNames.ElectricalCable, AssemblyRecipes.WiringCableCount, dropPosition);
-            DropBoardAndParts(board, dropPosition);
+            AssemblyItemSpawner.SpawnDropped(weldApart.ReturnAssetName, weldApart.ReturnCount, spots.Next());
+            AssemblyItemSpawner.SpawnDropped(AssemblyNames.ElectricalCable, AssemblyRecipes.WiringCableCount, spots.Next());
+            DropBoardAndParts(board, spots);
             return true;
         }
 
-        private static void DropBoardAndParts(AssemblyBoardRecipe board, Vector3 dropPosition)
+        private void DropBoardAndParts(AssemblyBoardRecipe board, AssemblyDropSpots spots)
         {
-            AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, dropPosition);
+            AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, spots.Next());
+            IFrameBuiltMachine[] machines = GetComponentsInChildren<IFrameBuiltMachine>(true);
             for (int i = 0; i < board.Parts.Count; i++)
             {
                 AssemblyPartRequirement part = board.Parts[i];
-                AssemblyItemSpawner.SpawnDropped(part.AssetName, part.Count, dropPosition);
+                // A part the machine held in its own container (an SMES's megacells) already dropped with it.
+                if (!KeptByMachine(machines, part.AssetName))
+                {
+                    AssemblyItemSpawner.SpawnDropped(part.AssetName, part.Count, spots.Next());
+                }
             }
+        }
+
+        private static bool KeptByMachine(IFrameBuiltMachine[] machines, string partAssetName)
+        {
+            foreach (IFrameBuiltMachine machine in machines)
+            {
+                if (machine.KeepsPart(partAssetName))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)

@@ -18,8 +18,10 @@ namespace SS3D.Data.Persistence
         /// until re-laid.
         /// 7: spawn points carry <c>beaconName</c> and <c>nextBeacon</c>, and kind 3 is a patrol beacon. An older build
         /// drops the beacons' names and reads them as crew spawns.
+        /// 8: an SMES built from a machine frame saves which cells it holds (setup key <c>smesCells</c>). An older build
+        /// ignores the key and gives it the mapped SMES's high-capacity cells.
         /// </summary>
-        public const int CurrentSchemaVersion = 7;
+        public const int CurrentSchemaVersion = 8;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

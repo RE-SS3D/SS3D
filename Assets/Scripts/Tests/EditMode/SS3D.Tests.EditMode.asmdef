@@ -4,6 +4,7 @@
     "references": [
         "SS3D.Core",
         "ConstructionEditorAssembly",
+        "AssemblyEditorAssembly",
         "FishNet.Runtime",
         "GameKit.Dependencies",
         "SS3D.Attributes",
