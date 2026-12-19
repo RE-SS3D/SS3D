@@ -561,7 +561,7 @@ New content is added by editing shared lists, so parallel branches conflict and 
 - **Shared assets:** `Sounds.asset`, `DefaultPrefabObjects`, the Examine shared data; merges have dropped entries
   (`57eb3dca7`, `128c5428f`).
 
-Console commands (`CommandRegistry`) and admin inspector kinds (`InspectorKinds`) are already found by type: a new one is a new file.
+Console commands (`CommandRegistry`) and admin inspector kinds (`InspectorKinds`) are already found by type: a new one is a new file. Machine part grades are read from their prefabs (`StockPart`, found by `StockPartCatalog` in the item database): a new grade is a new prefab.
 
 Fix: [contributor-scale debt](2026-12_contributor-scale-debt.md) Phase C.
 

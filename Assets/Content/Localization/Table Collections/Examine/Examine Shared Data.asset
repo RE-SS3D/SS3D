@@ -5343,6 +5343,144 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312020494601519104
     m_Key: structures.wall_mounts.posters.poster_ripped.desc
+  - m_Id: 311715370742153216
+    m_Key: examine.assembly.machine_parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067776
+    m_Key: items.tools.rped.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067777
+    m_Key: items.tools.rped.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067778
+    m_Key: items.parts.machine_parts.advanced_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067779
+    m_Key: items.parts.machine_parts.advanced_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067780
+    m_Key: items.parts.machine_parts.super_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067781
+    m_Key: items.parts.machine_parts.super_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067782
+    m_Key: items.parts.machine_parts.quadratic_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067783
+    m_Key: items.parts.machine_parts.quadratic_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067784
+    m_Key: items.parts.machine_parts.scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067785
+    m_Key: items.parts.machine_parts.scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067786
+    m_Key: items.parts.machine_parts.advanced_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067787
+    m_Key: items.parts.machine_parts.advanced_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067788
+    m_Key: items.parts.machine_parts.phasic_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067789
+    m_Key: items.parts.machine_parts.phasic_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067790
+    m_Key: items.parts.machine_parts.triphasic_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067791
+    m_Key: items.parts.machine_parts.triphasic_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067792
+    m_Key: items.parts.machine_parts.nano_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067793
+    m_Key: items.parts.machine_parts.nano_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067794
+    m_Key: items.parts.machine_parts.pico_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067795
+    m_Key: items.parts.machine_parts.pico_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067796
+    m_Key: items.parts.machine_parts.femto_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067797
+    m_Key: items.parts.machine_parts.femto_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067798
+    m_Key: items.parts.machine_parts.high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067799
+    m_Key: items.parts.machine_parts.high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067800
+    m_Key: items.parts.machine_parts.ultra_high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067801
+    m_Key: items.parts.machine_parts.ultra_high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067802
+    m_Key: items.parts.machine_parts.quad_ultra_high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067803
+    m_Key: items.parts.machine_parts.quad_ultra_high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067804
+    m_Key: items.parts.machine_parts.advanced_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067805
+    m_Key: items.parts.machine_parts.advanced_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067806
+    m_Key: items.parts.machine_parts.super_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067807
+    m_Key: items.parts.machine_parts.super_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067808
+    m_Key: items.parts.machine_parts.bluespace_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067809
+    m_Key: items.parts.machine_parts.bluespace_matter_bin.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

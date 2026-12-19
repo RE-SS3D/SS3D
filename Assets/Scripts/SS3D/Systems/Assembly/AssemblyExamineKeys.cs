@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using SS3D.Systems.Inventory.Containers;
+
 namespace SS3D.Systems.Assembly
 {
     /// <summary>
@@ -41,6 +44,9 @@ namespace SS3D.Systems.Assembly
 
         public const string MachineTeardownHint = "examine.assembly.machine_teardown";
         public const string MachineTeardownHintFallback = "A crowbar would deconstruct it back to a frame.";
+
+        public const string MachineParts = "examine.assembly.machine_parts";
+        public const string MachinePartsFallback = "It contains {0}.";
 
         public const string MachineRunningHint = "examine.assembly.machine_running";
         public const string MachineRunningHintFallback = "Turn it off before deconstructing.";
@@ -176,7 +182,7 @@ namespace SS3D.Systems.Assembly
         public const string MakeshiftSpearDescKey = "items.weapons.makeshift_spear.desc";
         public const string MakeshiftSpearDesc = "A jagged glass shard lashed to a steel rod. Crude, but sharp.";
 
-        public static readonly (string Key, string English)[] All =
+        private static readonly (string Key, string English)[] Fixed =
         {
             (FrameEmpty, FrameEmptyFallback),
             (FrameWired, FrameWiredFallback),
@@ -190,6 +196,7 @@ namespace SS3D.Systems.Assembly
             (FrameBoltedEmpty, FrameBoltedEmptyFallback),
             (BoardParts, BoardPartsFallback),
             (MachineTeardownHint, MachineTeardownHintFallback),
+            (MachineParts, MachinePartsFallback),
             (MachineRunningHint, MachineRunningHintFallback),
             (TableFrameSteelHint, TableFrameSteelHintFallback),
             (TableFrameWoodHint, TableFrameWoodHintFallback),
@@ -242,5 +249,73 @@ namespace SS3D.Systems.Assembly
             (MakeshiftSpearNameKey, MakeshiftSpearName),
             (MakeshiftSpearDescKey, MakeshiftSpearDesc),
         };
+
+        public const string RpedNameKey = "items.tools.rped.name";
+        public const string RpedName = "Rapid part exchange device";
+        public const string RpedDescKey = "items.tools.rped.desc";
+        public const string RpedDesc = "A mechanical module that stores, sorts and fits standard machine parts. Use it on a machine with its panel open to swap in better parts.";
+
+        /// <summary>Every examine key, the stock parts' generated ones (<see cref="StockPartNameKey"/>) included.</summary>
+        private static (string Key, string English)[] AllKeys;
+
+        /// <summary>Every key and its English. Read on first use: the stock parts come from their prefabs.</summary>
+        public static (string Key, string English)[] All => AllKeys ??= BuildAll();
+
+        /// <summary>
+        /// A stock part's name key; the four basic parts keep the keys they shipped with. The description key ends in
+        /// <c>.desc</c> instead.
+        /// </summary>
+        public static string StockPartNameKey(string assetName) => StockPartKeyStem(assetName) + ".name";
+
+        public static string StockPartDescKey(string assetName) => StockPartKeyStem(assetName) + ".desc";
+
+        /// <summary>"Advanced capacitor": a stock part's display name with a capital, for its item and examine name.</summary>
+        public static string StockPartTitle(string assetName)
+        {
+            string name = StockPartCatalog.DisplayName(assetName);
+            return string.IsNullOrEmpty(name) ? name : char.ToUpperInvariant(name[0]) + name.Substring(1);
+        }
+
+        private static string StockPartKeyStem(string assetName)
+        {
+            System.Text.StringBuilder snake = new();
+            foreach (char c in assetName)
+            {
+                if (char.IsUpper(c) && snake.Length > 0)
+                {
+                    snake.Append('_');
+                }
+
+                snake.Append(char.ToLowerInvariant(c));
+            }
+
+            return "items.parts.machine_parts." + snake;
+        }
+
+        private static (string Key, string English)[] BuildAll()
+        {
+            List<(string Key, string English)> all = new(Fixed)
+            {
+                (RpedNameKey, RpedName),
+                (RpedDescKey, RpedDesc),
+            };
+
+            foreach (StockPartInfo part in StockPartCatalog.All)
+            {
+                if (IsGeneratedStockPart(part.AssetName))
+                {
+                    all.Add((StockPartNameKey(part.AssetName), StockPartTitle(part.AssetName)));
+                    all.Add((StockPartDescKey(part.AssetName), part.Description));
+                }
+            }
+
+            return all.ToArray();
+        }
+
+        /// <summary>The parts whose prefab, name and examine text the stock part recipe makes: every grade above 1, and scanning modules.</summary>
+        public static bool IsGeneratedStockPart(string assetName) =>
+            StockPartCatalog.TryGet(assetName, out StockPartInfo info)
+            && info.Family is not (StockPartFamily.PowerCell or StockPartFamily.Megacell)
+            && (info.Tier > 1 || info.Family == StockPartFamily.ScanningModule);
     }
 }

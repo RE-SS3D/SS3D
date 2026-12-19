@@ -91,6 +91,11 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyPartsReplaced = "action.assembly_parts_replaced";
+        public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
+        public const string AssemblyPartsListed = "action.assembly_parts_listed";
+        public const string AssemblyNoBetterParts = "action.assembly_no_better_parts";
+        public const string AssemblyNoPartsToInstall = "action.assembly_no_parts_to_install";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -211,6 +216,11 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
+            { AssemblyPartsInstalled, "The RPED installs {0} parts." },
+            { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
+            { AssemblyNoBetterParts, "The RPED holds nothing better for it." },
+            { AssemblyNoPartsToInstall, "The RPED holds none of the parts it still needs." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },

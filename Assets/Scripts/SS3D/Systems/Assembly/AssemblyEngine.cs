@@ -173,7 +173,8 @@ namespace SS3D.Systems.Assembly
                         return false;
                     }
 
-                    int missing = AssemblyRecipes.GetMissingPartCount(host, board, input.AssetName);
+                    // Any grade of a machine part fills its family's slot (/tg/ req_components take subtypes).
+                    int missing = AssemblyRecipes.GetMissingPartCount(host, board, StockPartCatalog.SlotKey(input.AssetName));
                     if (missing <= 0)
                     {
                         return false;

@@ -159,6 +159,7 @@ namespace SS3D.Systems.Assembly
             }
 
             // Release every machine-owned container first (so a charger's cell drops instead of being purged on despawn).
+            List<Item> kept = KeptParts();
             List<Item> released = ReleaseMachineContainers();
 
             PlaceResult placed = tiles.Construction.TryPlaceTile(frameSo, world, direction, replaceExisting: true, yaw: yaw);
@@ -186,7 +187,7 @@ namespace SS3D.Systems.Assembly
                 }
             }
 
-            DropBoardAndParts(board, spots);
+            DropBoardAndParts(board, kept, spots);
             return true;
         }
 
@@ -197,6 +198,7 @@ namespace SS3D.Systems.Assembly
 
         private bool TryTakeApartOnTable(TileSubSystem tiles, AssemblyBoardRecipe board, Vector3 world, Direction direction, AssemblyDropSpots spots)
         {
+            List<Item> kept = KeptParts();
             List<Item> released = ReleaseMachineContainers();
             if (!tiles.Construction.TryClearTile(world, _placed.Layer, direction).Success)
             {
@@ -211,42 +213,67 @@ namespace SS3D.Systems.Assembly
             AssemblyStepRule weldApart = AssemblyRecipes.GetByGenericName("ConstructionWeldMachineFrame");
             AssemblyItemSpawner.SpawnDropped(weldApart.ReturnAssetName, weldApart.ReturnCount, spots.Next());
             AssemblyItemSpawner.SpawnDropped(AssemblyNames.ElectricalCable, AssemblyRecipes.WiringCableCount, spots.Next());
-            DropBoardAndParts(board, spots);
+            DropBoardAndParts(board, kept, spots);
             return true;
         }
 
-        private void DropBoardAndParts(AssemblyBoardRecipe board, AssemblyDropSpots spots)
+        private void DropBoardAndParts(AssemblyBoardRecipe board, List<Item> kept, AssemblyDropSpots spots)
         {
-            AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, spots.Next());
-            IFrameBuiltMachine[] machines = GetComponentsInChildren<IFrameBuiltMachine>(true);
+            // The machine's own parts container already let go of the board and the parts it holds (any grade, cells with
+            // their charge); only what it never held is made anew: the stacks, and parts of a machine missing some.
+            Dictionary<string, int> held = new(System.StringComparer.Ordinal);
+            foreach (Item item in kept)
+            {
+                string slot = item != null ? StockPartCatalog.SlotKey(AssemblyToolCheck.ResolveAssetName(item)) : null;
+                if (!string.IsNullOrEmpty(slot))
+                {
+                    held[slot] = (held.TryGetValue(slot, out int n) ? n : 0) + (item.IsStackable ? System.Math.Max(1, item.StackCount) : 1);
+                }
+            }
+
+            if (Take(held, board.BoardAssetName, 1) < 1)
+            {
+                AssemblyItemSpawner.SpawnDropped(board.BoardAssetName, 1, spots.Next());
+            }
+
             for (int i = 0; i < board.Parts.Count; i++)
             {
                 AssemblyPartRequirement part = board.Parts[i];
-                // A part the machine held in its own container (an SMES's megacells) already dropped with it.
-                if (!KeptByMachine(machines, part.AssetName))
+                int missing = part.Count - Take(held, part.AssetName, part.Count);
+                if (missing > 0)
                 {
-                    AssemblyItemSpawner.SpawnDropped(part.AssetName, part.Count, spots.Next());
+                    AssemblyItemSpawner.SpawnDropped(part.AssetName, missing, spots.Next());
                 }
             }
         }
 
-        private static bool KeptByMachine(IFrameBuiltMachine[] machines, string partAssetName)
+        // Counts up to want of the released items filling a slot, and uses them up so a slot listed twice isn't covered twice.
+        private static int Take(Dictionary<string, int> held, string slot, int want)
         {
-            foreach (IFrameBuiltMachine machine in machines)
+            if (!held.TryGetValue(slot, out int have) || have <= 0)
             {
-                if (machine.KeepsPart(partAssetName))
-                {
-                    return true;
-                }
+                return 0;
             }
 
-            return false;
+            int taken = System.Math.Min(have, want);
+            held[slot] = have - taken;
+            return taken;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             if (sections != null && PanelOpen && !string.IsNullOrEmpty(BoardAssetName))
             {
+                // /tg/ shows a machine's parts to a research scanner (display_parts); SS3D has none yet, so an open panel
+                // shows them (owner 2026-12-18, construction.md §9a).
+                MachineComponentParts parts = GetComponentInChildren<MachineComponentParts>(true);
+                if (parts != null && parts.PartNames.Count > 0)
+                {
+                    sections.Add(new ExamineSection(ExamineText.Get(
+                        AssemblyExamineKeys.MachineParts, AssemblyExamineKeys.MachinePartsFallback,
+                        MachineComponentParts.DescribeParts(parts.PartNames))));
+                }
+
                 if (IsRunning)
                 {
                     sections.Add(new ExamineSection(ExamineText.Get(
@@ -258,6 +285,25 @@ namespace SS3D.Systems.Assembly
                         AssemblyExamineKeys.MachineTeardownHint, AssemblyExamineKeys.MachineTeardownHintFallback)));
                 }
             }
+        }
+
+        // What the machine's parts container holds, read before the containers let go of everything.
+        private List<Item> KeptParts()
+        {
+            List<Item> kept = new();
+            MachineComponentParts parts = GetComponentInChildren<MachineComponentParts>(true);
+            if (parts != null && parts.Container != null)
+            {
+                foreach (Item item in parts.Container.Items)
+                {
+                    if (item != null)
+                    {
+                        kept.Add(item);
+                    }
+                }
+            }
+
+            return kept;
         }
 
         private List<Item> ReleaseMachineContainers()

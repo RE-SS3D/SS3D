@@ -70,7 +70,10 @@ namespace SS3D.Systems.Assembly
         /// <summary>True when this host is an item currently held in either hand of the acting body (decision 20).</summary>
         bool IsInHandsOf(IInteractionSource source);
 
-        /// <summary>Total stored units of <paramref name="assetName"/> across all stacks in this host.</summary>
+        /// <summary>
+        /// Total stored units filling the slot <paramref name="assetName"/> across all stacks in this host: a machine part of
+        /// any grade counts toward its family's basic part (<see cref="StockPartCatalog.SlotKey"/>).
+        /// </summary>
         int GetStoredCount(string assetName);
 
         /// <summary>Dry-run check that storing <paramref name="count"/> units of <paramref name="assetName"/> can succeed.</summary>
