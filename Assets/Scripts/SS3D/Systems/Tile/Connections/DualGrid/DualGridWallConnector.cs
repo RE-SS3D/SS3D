@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using UnityEngine;
@@ -34,6 +35,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         [Tooltip("The child that draws the wall's panel shells (set by WallPanels per side); its mesh follows the frame's shape.")]
         [SerializeField]
         private MeshFilter _panels;
+
+        private static readonly Dictionary<(Mesh Frame, Mesh Pane), Mesh> Shells = new();
 
         private readonly SyncVar<ushort> _syncedNeighbourKinds = new();
 
@@ -115,6 +118,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
         public void OnAdjacencyApplied(byte connections)
         {
             ApplyPane(connections);
+            ApplySurfaceCollider();
 
             // A lone wall is a short straight wall: it blocks sight along its axis, not as a post.
             if ((connections & SideBits) == 0 && TryGetComponent(out VisionOccluder occluder))
@@ -140,6 +144,57 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             // Before the frame: the view then refreshes the damage overlays, which copy every renderer's mesh.
             ApplyPane(connections);
             base.ApplyEngineConnections(connections);
+        }
+
+        /// <summary>
+        /// A wall whose root collider is a mesh (the opaque steel walls) collides as it is drawn, so what lands on it, hits it
+        /// or is traced against it meets the visible face, not a 1 m box standing 0.2 m off it. The collider takes the frame's
+        /// shared mesh each time the shape changes (cooked once per shape, then reused). A wall with a box keeps it: glass
+        /// panes are separate meshes, and a mesh collider from the frame alone would leave them open.
+        /// </summary>
+        private void ApplySurfaceCollider()
+        {
+            if (!TryGetComponent(out MeshCollider surface) || !TryGetComponent(out MeshFilter frame))
+                return;
+
+            Mesh mesh = frame.sharedMesh;
+            if (mesh == null)
+                return;
+
+            // A glass wall's pane is a child mesh the frame lacks: the collider is both, so the glass blocks too.
+            if (_pane != null && _pane.sharedMesh != null)
+                mesh = Shell(mesh, _pane.sharedMesh);
+
+            if (surface.sharedMesh != mesh)
+                surface.sharedMesh = mesh;
+        }
+
+        /// <summary>The frame and the pane as one mesh (both sit at the wall's origin), made once per pair: the shapes are shared.</summary>
+        private static Mesh Shell(Mesh frame, Mesh pane)
+        {
+            if (Shells.TryGetValue((frame, pane), out Mesh shell) && shell != null)
+                return shell;
+
+            shell = new Mesh { name = $"{frame.name}+{pane.name}", hideFlags = HideFlags.HideAndDontSave };
+            shell.CombineMeshes(new[]
+            {
+                new CombineInstance { mesh = frame, transform = Matrix4x4.identity },
+                new CombineInstance { mesh = pane, transform = Matrix4x4.identity },
+            }, true, true);
+            Shells[(frame, pane)] = shell;
+            return shell;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetShells()
+        {
+            foreach (Mesh shell in Shells.Values)
+            {
+                if (shell != null)
+                    UnityEngine.Object.Destroy(shell);
+            }
+
+            Shells.Clear();
         }
 
         private void ApplyPane(byte connections)
