@@ -19,6 +19,8 @@ GameObject:
   - component: {fileID: -6649806029176807412}
   - component: {fileID: 3631720108572547202}
   - component: {fileID: 4176872037722866376}
+  - component: {fileID: 7366838185053510079}
+  - component: {fileID: 7184540759522978110}
   m_Layer: 0
   m_Name: PosterCult
   m_TagString: Untagged
@@ -294,3 +296,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df42e77888b28cf469096b18895faf74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.WallMountStandoff
+--- !u!114 &7366838185053510079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a536bb5fa29d41a299fe88fae84d437a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.Posters.WallPoster
+  _rippedTile: PosterHorizontalRipped
+--- !u!114 &7184540759522978110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 358ca6af708f4e44b41dc2fbf427cf6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.WallPosterExamineHint

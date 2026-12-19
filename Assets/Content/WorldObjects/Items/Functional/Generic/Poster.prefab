@@ -49,6 +49,8 @@ GameObject:
   - component: {fileID: 1734265040556642174}
   - component: {fileID: 5570273012634486744}
   - component: {fileID: -8935802971530602828}
+  - component: {fileID: 9156882159369968086}
+  - component: {fileID: 5380120897622723409}
   m_Layer: 10
   m_Name: Poster
   m_TagString: Untagged
@@ -307,6 +309,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 8712720992454278083}
   AttachmentPoint: {fileID: 104152118591794821}
   AttachmentPointAlt: {fileID: 104152118591794821}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -336,3 +339,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   key: {fileID: 11400000, guid: 4f952dd745b973b4889e3c6abae5d084, type: 2}
+--- !u!114 &9156882159369968086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a002a6fb494f48539e7f606530adae37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Construction.Posters.RolledPoster
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1491149956516498634}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &5380120897622723409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5161561551087789900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cfd5f4c307a4aa292956f36d130c857, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.RolledPosterExamineName

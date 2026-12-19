@@ -590,6 +590,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3382c7b7c2148bd4b8227a203923591c
+    m_Address: PosterVerticalRipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 33cf8c913dfb584985916b4db19e0537
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRock.prefab
     m_ReadOnly: 0
@@ -2617,6 +2622,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f5a817f290bfe362cbd088ebbb7f398b
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f5d0c496c245987499ca7a77ed48455c
+    m_Address: PosterHorizontalRipped
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

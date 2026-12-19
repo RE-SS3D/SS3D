@@ -208,6 +208,20 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 - **Carpet tile reuse:** `FancyCarpetRed` is pryable with a crowbar into a stackable `FloorTileCarpet` item (reusing `CarpetFancyRedO` geometry and `Palette05` material) so `TablePoker` uses a real physical carpet ingredient matching `/tg/`.
 - **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed, with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
 
+## 9c. Posters
+
+A poster is something anyone can put up and anyone can take down, as in /tg/ (`code/game/objects/effects/posters/poster.dm`). Added 2026-12-19 by the poster plan ([poster-hanging](../archive/plans/poster-hanging.plan.md)). The owner tried it in game the same day and set two rules (hanging is silent; a rip leaves a ripped poster); the rest are the plan's and not yet confirmed.
+
+- **One rolled poster item for every kind.** It remembers which poster it holds, and all kinds look the same in the hand: a rolled poster, as /tg/'s shared `rolled_poster` icon (`contraband.dm`). Its name says which one: "rolled poster - Lusty Xenomorph".
+- **Hanging.** Use the poster on a finished wall (plain, reinforced or dual-grid, panelled or not) while standing on the floor cell directly in front of the face. Standing diagonally is refused ("Stand in line with the wall"), as is a window, a door or a girder ("Needs a finished wall"; /tg/ needs a closed turf). Hanging takes 3.7 s (/tg/ `PLACE_SPEED`) and makes no sound: /tg/'s mechanical whir doesn't fit paper (owner, 2026-12-19). The poster stays in your hand until the wall takes it. If you move, get hurt or cancel, nothing changes.
+- **No room.** A wall face takes one low wall mount, and a poster also needs the two faces beside it on the same wall free: the face slots stand in for /tg/'s "no room!" count of things on a wall, which belongs to 2D pixel stacking.
+- **Taking it down.** Wirecutters take it down at once, and it goes back into your free hand, else to the floor at your feet, ready to hang again (/tg/ `wirecutter_act`).
+- **Ripping it.** A plain click with an empty hand rips it down at once, and anyone in sight sees it (/tg/ `attack_hand`, `tear_poster`). A stray click is easier in 3D than in /tg/: if players rip posters by accident, ripping moves to the radial menu only. Its torn edges stay on the wall as a ripped poster (/tg/ `/obj/structure/sign/poster/ripped`), shaped like the poster (portrait or landscape) and still showing its print. It can't be ripped again or taken down whole, and it keeps the face, so nothing new hangs there until wirecutters clear it, which leaves nothing.
+- **From the front only.** Hanging, cutting, ripping and clearing all happen from the floor cell in front of the face, the cell the poster belongs to for sight ([fov.md](fov.md)).
+- **When the wall goes, the poster goes with it**, like every wall mount. /tg/ drops a sign backing that can't be hung again.
+
+Not in this pass: the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing posters, and burning them.
+
 ## 10. Feel targets
 
 Exact numbers are a balancing pass. These set the intended feel for a short round:

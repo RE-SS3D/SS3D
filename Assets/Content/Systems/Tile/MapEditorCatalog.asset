@@ -2935,6 +2935,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: PosterHorizontalRipped
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: PosterKC13DOESNOTEXIST
     Mode: 0
     Subcategory: 103
@@ -3184,6 +3192,14 @@ MonoBehaviour:
     SearchTags:
     - wall mounts
   - AssetName: PosterVertical
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
+  - AssetName: PosterVerticalRipped
     Mode: 0
     Subcategory: 103
     Heading: Posters
