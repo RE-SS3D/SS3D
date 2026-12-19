@@ -1,8 +1,8 @@
 > Implements: Documents/design/creative-mode.md §9; Documents/design/persistence-save.md §3; Documents/design/round-config.md §2
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
-> Status: planned
+> Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below); no phase started. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phase 0 built on `feature/map-lifecycle-p0` 2026-12-19, no PR yet. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 

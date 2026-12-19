@@ -31,6 +31,10 @@ namespace SS3D.Systems.Persistence
         private readonly List<IPersistenceContributor> _contributors = new();
         private bool _serverMetaLoaded;
 
+        // Chunks the last loaded file held that no contributor here reads (metadata a newer build added, such as a
+        // map's lineage). They are written back on save, so an older build doesn't strip them.
+        private readonly Dictionary<PersistenceLayer, List<PersistenceChunk>> _carriedChunks = new();
+
         // Only successful operations establish an editor save point / template identity.
         public bool IsRestoringStationTemplate { get; private set; }
         private bool _incompleteStationRestore;
@@ -226,42 +230,56 @@ namespace SS3D.Systems.Persistence
             return names.OrderBy(name => name).ToList();
         }
 
-        private void RegisterBuiltInContributors()
+        /// <summary>
+        /// A map editor's New Map starts a map that descends from nothing, so the last loaded file's unread chunks
+        /// don't follow it into its first save.
+        /// </summary>
+        public void ForgetCarriedStationChunks() => _carriedChunks.Remove(PersistenceLayer.StationTemplate);
+
+        /// <summary>Every contributor the game registers. Their providers resolve subsystems only when called.</summary>
+        public static IEnumerable<IPersistenceContributor> CreateBuiltInContributors()
         {
-            RegisterContributor(new TileMapPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new MapInfoPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new AreaPersistenceContributor(
+            yield return new TileMapPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new MapInfoPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new AreaPersistenceContributor(
                 () => SubSystems.Get<AreaSubSystem>(),
-                () => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>()));
-            RegisterContributor(new LiquidPersistenceContributor());
-            RegisterContributor(new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>()));
+                () => SubSystems.Get<TileSubSystem>());
+            yield return new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
+            yield return new LiquidPersistenceContributor();
+            yield return new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>());
         }
 
-        private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
+        /// <summary>
+        /// The chunks of <paramref name="envelope"/> that none of <paramref name="contributors"/> reads, in file order.
+        /// </summary>
+        public static List<PersistenceChunk> UnreadChunks(
+            PersistenceEnvelope envelope,
+            IEnumerable<IPersistenceContributor> contributors)
         {
-            if (!InstanceFinder.IsServerStarted)
-            {
-                return;
-            }
-
-            SaveServerMeta();
+            var read = new HashSet<string>(contributors.Select(contributor => contributor.ContributorId));
+            return envelope?.chunks?.Where(chunk => chunk != null && !read.Contains(chunk.contributorId)).ToList()
+                ?? new List<PersistenceChunk>();
         }
 
-        private PersistenceEnvelope CaptureServerMeta()
+        /// <summary>
+        /// A new envelope with each contributor's captured payload, in load order, then the carried chunks unchanged.
+        /// A contributor's own chunk wins over a carried one with the same id.
+        /// </summary>
+        public static PersistenceEnvelope BuildEnvelope(
+            string envelopeType,
+            IEnumerable<IPersistenceContributor> contributors,
+            IEnumerable<PersistenceChunk> carried)
         {
-            OnBeforeCapture?.Invoke(PersistenceLayer.ServerMeta);
-
             var envelope = new PersistenceEnvelope
             {
                 schemaVersion = PersistenceEnvelope.CurrentSchemaVersion,
-                envelopeType = PersistenceEnvelope.ServerMetaType,
+                envelopeType = envelopeType,
                 createdAt = DateTime.UtcNow.ToString("o"),
                 gameVersion = UnityEngine.Application.version,
             };
 
-            foreach (IPersistenceContributor contributor in GetContributors(PersistenceLayer.ServerMeta))
+            foreach (IPersistenceContributor contributor in contributors)
             {
                 object payload = contributor.Capture();
                 if (payload == null)
@@ -276,12 +294,52 @@ namespace SS3D.Systems.Persistence
                 });
             }
 
+            foreach (PersistenceChunk chunk in carried ?? Enumerable.Empty<PersistenceChunk>())
+            {
+                if (envelope.chunks.All(existing => existing.contributorId != chunk.contributorId))
+                {
+                    envelope.chunks.Add(chunk);
+                }
+            }
+
             return envelope;
+        }
+
+        private void RegisterBuiltInContributors()
+        {
+            foreach (IPersistenceContributor contributor in CreateBuiltInContributors())
+            {
+                RegisterContributor(contributor);
+            }
+        }
+
+        private void CarryUnreadChunks(PersistenceEnvelope envelope, PersistenceLayer layer) =>
+            _carriedChunks[layer] = UnreadChunks(envelope, GetContributors(layer));
+
+        private IEnumerable<PersistenceChunk> CarriedChunks(PersistenceLayer layer) =>
+            _carriedChunks.TryGetValue(layer, out List<PersistenceChunk> carried) ? carried : null;
+
+        private void HandleUserPermissionsChanged(ref EventContext context, in UserPermissionsChangedEvent e)
+        {
+            if (!InstanceFinder.IsServerStarted)
+            {
+                return;
+            }
+
+            SaveServerMeta();
+        }
+
+        private PersistenceEnvelope CaptureServerMeta()
+        {
+            OnBeforeCapture?.Invoke(PersistenceLayer.ServerMeta);
+            return BuildEnvelope(PersistenceEnvelope.ServerMetaType, GetContributors(PersistenceLayer.ServerMeta),
+                CarriedChunks(PersistenceLayer.ServerMeta));
         }
 
         private void RestoreServerMeta(PersistenceEnvelope envelope)
         {
             OnBeforeRestore?.Invoke(PersistenceLayer.ServerMeta);
+            CarryUnreadChunks(envelope, PersistenceLayer.ServerMeta);
 
             var context = new PersistenceContext
             {
@@ -312,31 +370,8 @@ namespace SS3D.Systems.Persistence
         private PersistenceEnvelope CaptureStationTemplate(string templateName)
         {
             OnBeforeCapture?.Invoke(PersistenceLayer.StationTemplate);
-
-            var envelope = new PersistenceEnvelope
-            {
-                schemaVersion = PersistenceEnvelope.CurrentSchemaVersion,
-                envelopeType = PersistenceEnvelope.StationTemplateType,
-                createdAt = DateTime.UtcNow.ToString("o"),
-                gameVersion = UnityEngine.Application.version,
-            };
-
-            foreach (IPersistenceContributor contributor in GetContributors(PersistenceLayer.StationTemplate))
-            {
-                object payload = contributor.Capture();
-                if (payload == null)
-                {
-                    continue;
-                }
-
-                envelope.chunks.Add(new PersistenceChunk
-                {
-                    contributorId = contributor.ContributorId,
-                    payloadJson = JsonUtility.ToJson(payload),
-                });
-            }
-
-            return envelope;
+            return BuildEnvelope(PersistenceEnvelope.StationTemplateType, GetContributors(PersistenceLayer.StationTemplate),
+                CarriedChunks(PersistenceLayer.StationTemplate));
         }
 
         private void RestoreStationTemplate(PersistenceEnvelope envelope, string templateName, bool timeSlice)
@@ -371,6 +406,7 @@ namespace SS3D.Systems.Persistence
             }
 
             OnBeforeRestore?.Invoke(PersistenceLayer.StationTemplate);
+            CarryUnreadChunks(envelope, PersistenceLayer.StationTemplate);
 
             // Direct notify — WorldReadiness is DDOL and may not have bound to OnBeforeRestore yet
             // when Persistence lives on the Online hub.

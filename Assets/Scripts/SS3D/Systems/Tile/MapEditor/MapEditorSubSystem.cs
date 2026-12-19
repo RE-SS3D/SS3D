@@ -1743,6 +1743,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
             _tileSystem.CurrentMap.Clear();
             _tileSystem.ClearMarkers();
+            _templatePersistence?.ForgetCarriedStationChunks();
             _commandService.MarkNewMap();
             EditingTemplateName = null;
             _hologramManager.DestroyHolograms();
