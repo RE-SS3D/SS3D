@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
 using Unity.Profiling;
@@ -122,6 +123,8 @@ namespace SS3D.Systems.Health
                 outwards.y = Mathf.Abs(outwards.y) * 0.6f;
                 Vector3 velocity = outwards.normalized * Range(random, catalog.DropSpeed.x, catalog.DropSpeed.y)
                                    + Vector3.up * (catalog.Lift * Range(random, 0.3f, 1f));
+                // The drop's path is traced to a landing that ignores the ceiling: it mustn't clear the walls.
+                velocity = StationBounds.UnderCeiling(from, velocity, Physics.gravity);
                 BloodDrops.Throw(from, velocity, Range(random, catalog.DropSize.x, catalog.DropSize.y));
             }
         }

@@ -50,5 +50,24 @@ namespace SS3D.Core
 
         public static bool IsCeiling(Collider collider) =>
             collider != null && ((1 << collider.gameObject.layer) & CeilingMask) != 0;
+
+        /// <summary>
+        /// <paramref name="velocity"/> with its upward part cut so that a ballistic flight from <paramref name="from"/> under
+        /// <paramref name="gravity"/> peaks <paramref name="clearance"/> metres under the ceiling. For what is only drawn
+        /// (blood drops, chunks of meat): physics bodies meet the ceiling collider, but a ray or a trace for a look
+        /// ignores it, and anything it threw above the walls would come down in the next room.
+        /// </summary>
+        public static Vector3 UnderCeiling(Vector3 from, Vector3 velocity, Vector3 gravity, float clearance = 0.1f)
+        {
+            float pull = -gravity.y;
+            if (velocity.y <= 0f || pull <= 1e-3f)
+            {
+                return velocity;
+            }
+
+            float room = CeilingHeight - clearance - from.y;
+            velocity.y = Mathf.Min(velocity.y, room > 0f ? Mathf.Sqrt(2f * pull * room) : 0f);
+            return velocity;
+        }
     }
 }
