@@ -66,6 +66,9 @@ Every substance in the game, gases included, as one `ReagentRegistry` ([matter m
 - **Never hardcode a reaction:** author a recipe. `MatterDependencyTests` fails on a new file that reaches the fire or metabolism account.
 - **A recipe from before joules a batch is refused:** `_joulesPerBatch` is NaN until written, so `RecipeTable` warns and leaves it out; rerun `ReagentRegistryGenerator`.
 - **A recipe naming a reagent the registry lacks never reacts:** the resolver skips it with a warning when built, instead of failing on every pour.
+- **The blood takes nothing from a body without health:** `BodyReagents`' blood site `Accepts` only when its `HumanHealthController` is there, so an injection into a bare test body moves 0 mL with no warning. An EditMode test adds the controller before `Awake` (`LiquidTransferTests.AnInjection_GoesToTheBloodThroughTheLedger`).
+- **A sink fills only a vessel that pours out:** `FillAtSinkInteraction` gates on `OpenVessel`, which needs a `PourOutExtension`, so a dropper or syringe gets no "Fill with water" and a scenario run through the sink fails with an empty viable list. Fill them from a beaker.
+- **A recipe rerun keeps a hand-set pose:** `VesselPrefabSetup` keeps an existing prefab's grip, rest rotation, icon rotation and rests-upright. A new vessel that should lie down (dropper, syringe) is set once in the Item Pose Editor, and the recipe leaves it alone after that.
 - **Namespace is `SS3D.Systems.Substances`** (folder under `Systems/Substances/`). Legacy `SS3D.Substances` enum/SO stack is gone.
 
 ## Tests
