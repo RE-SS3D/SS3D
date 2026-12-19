@@ -196,7 +196,10 @@ namespace SS3D.Systems.Entities
             // The ghost takes the mind away, so the corpse keeps whose it was for the ghost jump list.
             Player owner = Mind.player.Value;
             string characterName = Mind.DisplayName;
-            _spawnedGhost = Instantiate(Ghost);
+            // Made where the body is, not at the prefab's origin: the camera retargets to the ghost the moment the mind
+            // swaps, before BecomeGhost's position RPC lands, and glides over from where it looked to wherever the
+            // ghost is then. A ghost still at the world's origin sent the view across the station and back.
+            _spawnedGhost = Instantiate(Ghost, transform.position, transform.rotation);
 			EntitySubSystem entitySystem = SubSystems.Get<EntitySubSystem>();
 			if(entitySystem.TryTransferEntity(GetComponentInParent<Entity>(), _spawnedGhost.GetComponent<Entity>()))
             {

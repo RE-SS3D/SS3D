@@ -147,6 +147,7 @@ GameObject:
   - component: {fileID: -4296955913176570747}
   - component: {fileID: 4950656681103283328}
   - component: {fileID: 3603767621897936612}
+  - component: {fileID: 6383790076655389139}
   m_Layer: 10
   m_Name: PowerCell
   m_TagString: Untagged
@@ -328,10 +329,12 @@ MonoBehaviour:
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
-  _startingTraits: []
+  _startingTraits:
+  - {fileID: 11400000, guid: 7310cfb121a80ba4d9e7286a458186d2, type: 2}
   _rigidbody: {fileID: 3368721005309584205}
   AttachmentPoint: {fileID: 7991373112210367801}
   AttachmentPointAlt: {fileID: 7991373112210367801}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -415,6 +418,22 @@ MonoBehaviour:
   _maxDischargeRateKw: 10
   _maxChargeRateKw: 10
   _infinite: 0
+--- !u!114 &6383790076655389139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2402587210622244651}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a392a2dda05901f41ba2a93e0ead0fc9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.StockPart
+  _family: 6
+  _tier: 1
+  _displayName: power cell
+  _description: A rechargeable power cell.
 --- !u!1 &3296752347747623008
 GameObject:
   m_ObjectHideFlags: 0

@@ -48,8 +48,8 @@ namespace SS3D.Systems.Health
                     float flat = Vector3.ProjectOnPlane(impact, hit.normal).magnitude;
                     float width = size * Random.Range(3.5f, 6f) * Mathf.Clamp(0.7f + down * 0.1f, 0.7f, 1.8f);
                     float stretch = 1f + Mathf.Clamp(flat / down, 0f, 3f) * 0.8f;
-                    BloodSplats.AddLater(seconds, hit.point, hit.normal, impact, width, stretch,
-                        splatStrength * Random.Range(0.8f, 1f));
+                    BloodSplats.AddLater(seconds, GibSurface.Seen(hit.point, hit.normal, hit.collider), hit.normal, impact, width,
+                        stretch, splatStrength * Random.Range(0.8f, 1f));
                 }
             }
             else

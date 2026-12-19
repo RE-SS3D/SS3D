@@ -33,7 +33,7 @@ namespace SS3D.Tests.AssetAudit
             "AtmosPipesSurfaceOrange", "AtmosPipesSurfacePurple", "AtmosPipesSurfaceRed", "AtmosPipesSurfaceYellow",
             // WallMountHigh / WallMountLow without a BreakableDevice
             "LightBulbFixture", "LightTubeFixture", "AirAlarm", "FireAlarm", "LightSwitch", "Mirror",
-            "PosterHorizontal", "PosterVertical",
+            "PosterHorizontal", "PosterVertical", "PosterVerticalRipped", "PosterHorizontalRipped",
         };
 
         private static GameObject PrefabOf(TileObjectSo so)

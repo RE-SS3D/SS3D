@@ -895,7 +895,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  _hotHoles: 1
+  _hotHoles: 0
   _hotColor: {r: 1, g: 0.42, b: 0.06, a: 1}
   _coolSeconds: 3
 --- !u!114 &4284176821972952868

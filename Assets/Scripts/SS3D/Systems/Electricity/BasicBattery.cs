@@ -77,6 +77,13 @@ namespace SS3D.Systems.Electricity
             StoredEnergyKwh = storedEnergyKwh;
         }
 
+        /// <summary>Server: a new capacity and charge, leaving the rate limits as they are.</summary>
+        protected void SetCapacity(float maxCapacityKwh, float storedEnergyKwh)
+        {
+            _maxCapacityKwh.Value = Mathf.Max(0f, maxCapacityKwh);
+            StoredEnergyKwh = storedEnergyKwh;
+        }
+
         public float AddPowerKw(float requestedKw, float tickSeconds)
         {
             float stored = _storedEnergyKwh.Value;

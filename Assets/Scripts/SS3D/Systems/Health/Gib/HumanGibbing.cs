@@ -327,6 +327,9 @@ namespace SS3D.Systems.Health
             Throw(piece, middle, speed, catalog != null ? catalog.PieceSpin : 2f, random);
         }
 
+        // How far under the wall tops a thrown item's pivot must peak: the item's own height stands above its pivot.
+        private const float ItemClearance = 0.3f;
+
         // Outwards from the middle of the body and up, at a speed between the two given, spinning up to `spin` turns a second.
         private static void Throw(Item item, Vector3 middle, Vector2 speed, float spin, System.Random random)
         {
@@ -339,8 +342,13 @@ namespace SS3D.Systems.Health
             outwards.y = 0f;
             outwards = outwards.sqrMagnitude > 1e-4f ? outwards.normalized : GibRemains.OnSphere(random);
             outwards = (outwards + GibRemains.OnSphere(random) * 0.5f + Vector3.up * 0.8f).normalized;
+            // The ceiling collider sits above the dual-grid walls (2 m), so a piece thrown high would clear them and land next door,
+            // or come to rest on a wall's top. Its position is its pivot, not its top (a cap worn on the head starts near the wall
+            // tops already), so the flight peaks well under them: 30 cm, not 10.
+            Vector3 velocity = StationBounds.UnderWallTops(item.transform.position,
+                outwards * GibRemains.Range(random, speed.x, speed.y), Physics.gravity, ItemClearance);
             // Some organs are authored kinematic (the brain, heart and lungs); loose, a launch makes them physical.
-            if (item.ServerLaunch(outwards * GibRemains.Range(random, speed.x, speed.y),
+            if (item.ServerLaunch(velocity,
                     GibRemains.OnSphere(random) * (spin * Mathf.PI * 2f * (float)random.NextDouble())))
             {
                 GibSettle.AddLoose(rigidbody);

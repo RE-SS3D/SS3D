@@ -368,7 +368,8 @@ namespace SS3D.Tests
 
             SmesBattery smes = placed.GetComponent<SmesBattery>();
             AttachedContainer bank = placed.GetComponentInChildren<AttachedContainer>();
-            List<PowerCellItem> cells = bank.Items.Select(item => item.GetComponent<PowerCellItem>()).ToList();
+            // The bank is the machine's parts container: its board and capacitor sit beside the cells.
+            List<PowerCellItem> cells = bank.Items.Select(item => item.GetComponent<PowerCellItem>()).Where(cell => cell != null).ToList();
 
             Assert.AreEqual(SmesBattery.CellCount, cells.Count);
             Assert.IsTrue(cells.All(cell => cell.IsMegacell));

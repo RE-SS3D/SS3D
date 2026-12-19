@@ -120,6 +120,18 @@ PrefabInstance:
       propertyPath: m_AABB.m_Extent.z
       value: 0.12462613
       objectReference: {fileID: 0}
+    - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _family
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _description
+      value: A rechargeable megacell.
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383790076655389139, guid: de67200a4c96d444f800399a033ddfef, type: 3}
+      propertyPath: _displayName
+      value: megacell
+      objectReference: {fileID: 0}
     - target: {fileID: 6800495836141411361, guid: de67200a4c96d444f800399a033ddfef, type: 3}
       propertyPath: _name
       value: MegaCell

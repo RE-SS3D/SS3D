@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -135,6 +136,11 @@ namespace SS3D.Systems.Health
                     from = inside.center;
                 }
 
+                // The flight's rays ignore the ceiling, and the walls are lower than it: a chunk thrown high would clear them and land
+                // next door, and one that starts over them (a tall body's top) would land on a wall's top.
+                from = StationBounds.BelowWallTops(from);
+                velocity = StationBounds.UnderWallTops(from, velocity, Physics.gravity);
+
                 Chunks[Next] = new Chunk
                 {
                     Phase = Phase.Flying,
@@ -234,7 +240,7 @@ namespace SS3D.Systems.Health
 
         private static void Stick(ref Chunk chunk, GibVfxCatalog catalog, RaycastHit hit, float now)
         {
-            Vector3 surface = AsSeen(hit);
+            Vector3 surface = GibSurface.Seen(AsSeen(hit), hit.normal, hit.collider);
             float across = chunk.Size * Longest(Shapes[chunk.Shape].bounds.size);
 
             chunk.Phase = Phase.Stuck;
@@ -252,6 +258,7 @@ namespace SS3D.Systems.Health
         }
 
         // Where on the wall this player sees it was hit: the classic walls setting draws a wall squashed, colliders as they were.
+        // (GibSurface then takes it back from the collider's face to the drawn one.)
         private static Vector3 AsSeen(RaycastHit hit)
         {
             Vector3 at = hit.point;

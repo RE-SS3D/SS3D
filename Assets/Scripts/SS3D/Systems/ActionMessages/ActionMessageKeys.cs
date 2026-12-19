@@ -91,6 +91,11 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string AssemblyPartsReplaced = "action.assembly_parts_replaced";
+        public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
+        public const string AssemblyPartsListed = "action.assembly_parts_listed";
+        public const string AssemblyNoBetterParts = "action.assembly_no_better_parts";
+        public const string AssemblyNoPartsToInstall = "action.assembly_no_parts_to_install";
         public const string DisposalStuck = "action.disposal_stuck";
         public const string DisposalFilterAdded = "action.disposal_filter_added";
         public const string DisposalFilterRemoved = "action.disposal_filter_removed";
@@ -124,6 +129,10 @@ namespace SS3D.Systems.ActionMessages
         public const string TrashBagModeAll = "action.trash_bag_mode_all";
         public const string TrashBagModeSame = "action.trash_bag_mode_same";
         public const string TrashBagModeOne = "action.trash_bag_mode_one";
+        public const string PosterRip = "action.poster_rip";
+        public const string PosterNotInLine = "action.poster_not_in_line";
+        public const string PosterNotAWall = "action.poster_not_a_wall";
+        public const string PosterNoRoom = "action.poster_no_room";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -216,6 +225,11 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
+            { AssemblyPartsInstalled, "The RPED installs {0} parts." },
+            { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },
+            { AssemblyNoBetterParts, "The RPED holds nothing better for it." },
+            { AssemblyNoPartsToInstall, "The RPED holds none of the parts it still needs." },
             { DisposalStuck, "You can't let go of the {2}." },
             { DisposalFilterAdded, "Added \"{0}\" filter." },
             { DisposalFilterRemoved, "Removed \"{0}\" filter." },
@@ -249,6 +263,10 @@ namespace SS3D.Systems.ActionMessages
             { TrashBagModeAll, "The {2} will now pick up everything." },
             { TrashBagModeSame, "The {2} will now only pick up a single type." },
             { TrashBagModeOne, "The {2} will now pick up one at a time." },
+            { PosterRip, "{0} rips down a poster in a single, decisive motion!" },
+            { PosterNotInLine, "Stand in line with the wall." },
+            { PosterNotAWall, "A poster needs a finished wall." },
+            { PosterNoRoom, "There's no room for a poster there." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
