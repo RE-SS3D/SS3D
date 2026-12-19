@@ -271,13 +271,21 @@ namespace SS3D.UI.MachineInterface.Bindings
             _contentSignature = signature.ToString();
             _beakerGlass?.Clear();
             _contentRows?.Clear();
-            for (int i = model.Contents.Length - 1; i >= 0 && _beakerGlass != null; i--)
+            // Bottom up, the first part lowest; each band its share of the glass, never past its top in sum, since the
+            // glass doesn't clip (machine-interface Pitfalls: overflow and rounding on one element draw white).
+            float filled = 0f;
+            for (int i = 0; i < model.Contents.Length && _beakerGlass != null; i++)
             {
                 var band = new VisualElement();
                 band.AddToClassList("dispenser-beaker__band");
+                band.EnableInClassList("dispenser-beaker__band--bottom", i == 0);
                 band.style.backgroundColor = (Color)model.Contents[i].Color;
-                band.style.height = Length.Percent(model.CapacityMl > 0f ? Mathf.Clamp01(model.Contents[i].Ml / model.CapacityMl) * 100f : 0f);
-                _beakerGlass.Add(band);
+                float share = model.CapacityMl > 0f ? Mathf.Clamp01(model.Contents[i].Ml / model.CapacityMl) * 100f : 0f;
+                share = Mathf.Min(share, Mathf.Max(0f, 100f - filled));
+                filled += share;
+                band.style.height = Length.Percent(share);
+                // The glass stacks from its bottom (justify flex-end), so each part goes above the last.
+                _beakerGlass.Insert(0, band);
             }
 
             if (_contentRows == null)

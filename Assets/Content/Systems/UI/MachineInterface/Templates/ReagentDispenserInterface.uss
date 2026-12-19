@@ -421,11 +421,12 @@
     min-width: 40px;
     border-radius: 4px;
     background-color: var(--ui-viewport);
-    overflow: hidden;
 }
 
+/* Rounded itself: the track doesn't clip (machine-interface Pitfalls). */
 .dispenser-interface .dispenser-bar__fill {
     height: 100%;
+    border-radius: 4px;
     background-color: var(--ui-ok);
 }
 
@@ -496,7 +497,8 @@
     justify-content: flex-end;
     width: 56px;
     height: 124px;
-    overflow: hidden;
+    /* No overflow: hidden here: with the rounded corners it draws a flat white block (machine-interface Pitfalls). The
+       bands never pass the top, and the bottom one is rounded to the glass instead. */
     border-width: 2px;
     border-top-width: 0;
     border-color: var(--ui-line-frame);
@@ -507,6 +509,11 @@
 
 .dispenser-interface .dispenser-beaker__band {
     flex-shrink: 0;
+}
+
+.dispenser-interface .dispenser-beaker__band--bottom {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
 }
 
 .dispenser-interface .dispenser-beaker__total {
