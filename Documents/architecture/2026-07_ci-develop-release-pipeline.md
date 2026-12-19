@@ -71,8 +71,8 @@ afterward.
 6. **Prerelease** — primary zip `SS3D-Windows-<tag>.zip` with layout:
    `Update_SS3D.bat`, `Update_SS3D.ps1`, `.ss3d-release.json`, `TESTERS.md` and `README.txt`
    beside `Game/SS3D.exe` (its main menu hosts and joins; there are no launch scripts), plus fixtures
-   `Game/Config/` (`network.json`, and `permissions.txt` copied from the tracked `permissions.default.txt`, since the live file is gitignored), `Game/Data/Tilemaps/`, and `Game/Data/StationTemplates/`
-   copied from git-tracked [`Builds/Game/`](../../Builds/Game/) (Unity does not pack these;
+   `Game/Config/` (`network.json`, and `permissions.txt` copied from the tracked `permissions.default.txt`, since the live file is gitignored), and `Game/Data/StationTemplates/`
+   (only `maps.json` and its `station` and `dev` maps, via `Tools/maps/manifest.py package`, which refuses a folder that disagrees with the list) copied from git-tracked [`Builds/Game/`](../../Builds/Game/) (Unity does not pack these;
    `Paths.cs` reads them from the folder holding the player binary). Never ships `Data/ServerMeta/` (runtime).
    Linux zips use the same shape when Linux was built: `SS3D-Linux-Client-<tag>/` holds
    `update_ss3d.sh`, `update_ss3d.py`,
@@ -171,12 +171,12 @@ a manual release check.
 
 ## Pitfalls recorded for operators
 
-- **Player zips must seed `Config/` + `Data/Tilemaps/` next to the binary.** Symptom on
+- **Player zips must seed `Config/` + `Data/StationTemplates/` next to the binary.** Symptom on
   `develop-f1c9476` Windows: starts, empty `Game/Data/`, no `Config/`, host log
   `No station templates found to load` — Addressables were fine. Cause: release staging
   copied only the Unity player + bats; `Paths.GetPath(GamePaths.Config|Data)` resolves beside
   the player binary (it was CWD-relative while launch scripts existed). Fix: `seed_cwd_data` in
-  `develop-release.yml` from tracked `Builds/Game/Config` + `Builds/Game/Data/Tilemaps`.
+  `develop-release.yml` from tracked `Builds/Game/Config` + the maps `maps.json` ships (legacy `Tilemaps/` retired 2026-12).
   Do not ship `Data/ServerMeta/` (gitignored runtime envelope preferred over `permissions.txt`).
 - **Host must give the local client a loopback address.** `ResetOnBuiltApplication` clears
   `ServerAddress`; Host without `-ip=` used to DNS-resolve empty → `fe80::…` and drop the

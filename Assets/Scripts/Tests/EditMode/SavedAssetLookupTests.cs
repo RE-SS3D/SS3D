@@ -113,7 +113,8 @@ namespace SS3D.Tests.EditMode
             var problems = new List<string>();
             int checkedMaps = 0;
 
-            foreach (string path in ShippedMapFolders.SelectMany(folder => Directory.GetFiles(folder, "*.json")))
+            foreach (string path in ShippedMapFolders.SelectMany(folder => Directory.GetFiles(folder, "*.json"))
+                .Where(path => !MapManifest.IsManifest(Path.GetFileNameWithoutExtension(path))))
             {
                 var envelope = JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(path));
                 PersistenceChunk tilemap = envelope.chunks.SingleOrDefault(chunk => chunk.contributorId == "tilemap");

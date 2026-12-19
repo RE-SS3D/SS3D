@@ -62,7 +62,8 @@ into Discord. It's small enough to upload even for large stations.
 To play someone else's map, open the **Load** menu, click **Open Maps Folder**, and drop their
 `.zip` (or `.json`) into that folder. Reopen the Load menu and the map shows up.
 
-All your maps are plain files in `Game/Data/StationTemplates/`.
+All your maps are plain files in `Game/Data/StationTemplates/`. The Load list shows the official
+stations first, then your maps. Tick **Show dev maps** to see the test maps developers use too.
 
 ## 5. Report a bug
 

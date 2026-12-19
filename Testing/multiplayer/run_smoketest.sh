@@ -115,17 +115,6 @@ echo "Staging isolated build trees (hardlink when possible)..."
 stage_build "$SERVER_BUILD_DIR" "$RUN_DIR/server" || exit 1
 chmod +x "$RUN_DIR/server/$SERVER_BIN_NAME"
 
-# Ensure CWD Data/Tilemaps exists for this run. develop-release seeds the same fixtures into
-# published zips; local/CI player trees and GameServer still often lack them. Without maps,
-# TileSubSystem.Load() logs "No station templates found" and observer-sync cannot pass.
-TILEMAP_FIXTURES="${SS3D_TILEMAP_FIXTURES:-$REPO_ROOT/Builds/Game/Data/Tilemaps}"
-if [[ -d "$TILEMAP_FIXTURES" ]]; then
-    mkdir -p "$RUN_DIR/server/Data/Tilemaps"
-    cp -a "$TILEMAP_FIXTURES"/. "$RUN_DIR/server/Data/Tilemaps/"
-else
-    echo "warning: no tilemap fixtures at $TILEMAP_FIXTURES — scenarios that need a station map may fail" >&2
-fi
-
 # Round start loads Data/StationTemplates/<map> (default classic-ministation) and refuses a map that fails
 # Map Check (missing job/antag spawns). Always overwrite with the committed templates: a GameServer
 # tree can carry a stale copy from before the spawn markers were authored, and the round then

@@ -20,30 +20,30 @@ namespace EditorTests
         }
 
         [Test]
-        public void ClassicMiniStationIsTheDefaultMap()
+        public void TheOfficialListsDefaultIsTheDefaultMap()
         {
-            Assert.AreEqual("classic-ministation",
-                ServerSettingsService.DefaultStation(new[] { "AtmosTest", "ministation", "classic-ministation" }));
+            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(
+                new[] { "AtmosTest", "Firststation", "classic-ministation" }, fallback: "classic-ministation"));
         }
 
         [Test]
         public void DefaultMapFallsBackToTheFirstSavedMap()
         {
-            Assert.AreEqual("AtmosTest", ServerSettingsService.DefaultStation(new[] { "AtmosTest", "ministation" }));
+            Assert.AreEqual("AtmosTest", ServerSettingsService.DefaultStation(new[] { "AtmosTest", "Firststation" }, fallback: "classic-ministation"));
             Assert.AreEqual("", ServerSettingsService.DefaultStation(System.Array.Empty<string>()));
         }
 
         [Test]
         public void MapFlag_PicksASavedStation_ElseTheUsualDefault()
         {
-            string[] maps = { "classic-ministation", "Firststation", "ministation" };
+            string[] maps = { "Firststation", "classic-ministation", "my map" };
             Assert.AreEqual("Firststation", ServerSettingsService.MapFrom(new[] { "game", "-nukeops", "-map=Firststation" }));
             Assert.IsNull(ServerSettingsService.MapFrom(new[] { "game", "-map=" }));
             Assert.IsNull(ServerSettingsService.MapFrom(new[] { "game" }));
 
             Assert.AreEqual("Firststation", ServerSettingsService.DefaultStation(maps, "firststation"), "matches regardless of case");
-            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, "nowhere"));
-            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, null));
+            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, "nowhere", "classic-ministation"));
+            Assert.AreEqual("classic-ministation", ServerSettingsService.DefaultStation(maps, null, "classic-ministation"));
         }
     }
 }

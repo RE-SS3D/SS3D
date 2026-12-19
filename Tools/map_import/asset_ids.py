@@ -20,8 +20,19 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TILE_ASSETS = REPO / "Assets/Content/Data/TileMap/Resources"
 ASSET_REFERENCES = REPO / "Assets/Content/Data/ObjectAssetReferences"
-SCHEMA_VERSION = 7  # PersistenceEnvelope.CurrentSchemaVersion
+ENVELOPE_SOURCE = REPO / "Assets/Scripts/SS3D/Data/Persistence/PersistenceEnvelope.cs"
 NAME_KEYS = ("tileObjectSOName", "itemName")
+
+
+def read_schema_version(source=ENVELOPE_SOURCE):
+    """PersistenceEnvelope.CurrentSchemaVersion, read from the C# so the two can't drift."""
+    match = re.search(r"\bconst int CurrentSchemaVersion\s*=\s*(\d+)\s*;", source.read_text(encoding="utf8"))
+    if not match:
+        raise SystemExit(f"No CurrentSchemaVersion in {source}")
+    return int(match.group(1))
+
+
+SCHEMA_VERSION = read_schema_version()
 
 
 def _guid(meta_path):

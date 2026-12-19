@@ -13,6 +13,10 @@
 #   Run locally with: python3 -I -B Tools/review/test_carry_review_status.py
 # - The review skill still writes the comment heading and gate keys post_review.sh reads.
 #   Run locally with: python3 -I -B Tools/review/test_review_contract.py
+# - The map tools read the save schema version from PersistenceEnvelope.cs instead of writing it down.
+#   Run locally with: python3 -I -B Tools/map_import/test_asset_ids.py
+# - Every official map file has a maps.json entry, and a release ships only its stations and dev maps.
+#   Run locally with: python3 -I -B Tools/maps/test_manifest.py
 name: Docs check
 on:
   push:
@@ -51,6 +55,18 @@ jobs:
       - run: python3 -I -B Tools/ci/test_playmode_plan.py
       - run: python3 -I -B Tools/ci/test_nightly_failures.py
       - run: python3 -I -B Tools/merge/test_registry_merge.py
+  map-tool-tests:
+    name: Map tool tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Tools
+            Assets/Scripts/SS3D/Data/Persistence
+            Builds/Game/Data/StationTemplates
+      - run: python3 -I -B Tools/map_import/test_asset_ids.py
+      - run: python3 -I -B Tools/maps/test_manifest.py
   fork-links:
     name: No links to the old fork
     runs-on: ubuntu-latest

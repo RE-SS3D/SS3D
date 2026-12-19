@@ -1620,12 +1620,12 @@ namespace SS3D.Editor.Automation
             public string scope;
         }
 
-        // Own the fixture: valid and invalid copies of ministation with known spawn records.
+        // Own the fixture: valid and invalid copies of classic-ministation with known spawn records.
         // Never overwrite a tester's station merely to make the lifecycle smoke pass.
         private static void CreateValidationStation(bool valid)
         {
             EnvelopePersistenceStore store = new();
-            Require(store.TryLoad(PersistencePaths.StationTemplates + "/ministation", out PersistenceEnvelope envelope),
+            Require(store.TryLoad(PersistencePaths.StationTemplates + "/classic-ministation", out PersistenceEnvelope envelope),
                 "Loaded base station for temporary validation fixture");
             ValidationStation ??= "validation-pilot-" + Guid.NewGuid().ToString("N");
             envelope.chunks.RemoveAll(chunk => chunk.contributorId == "spawn-points");
