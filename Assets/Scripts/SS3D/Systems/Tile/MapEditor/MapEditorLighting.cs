@@ -1,7 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Vision;
-using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor
 {
@@ -20,8 +20,6 @@ namespace SS3D.Systems.Tile.MapEditor
     /// </summary>
     internal sealed class MapEditorLighting
     {
-        private const string FullbrightGlobal = "_SS3DAuthoringFullbright";
-
         // The lighting the open editor applied, so the switch reaches it; null while the editor is closed.
         private static MapEditorLighting Active;
 
@@ -58,7 +56,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (Active == this)
                 Active = null;
 
-            Shader.SetGlobalFloat(FullbrightGlobal, 0f);
+            StationLightingRequests.SetFullbright(this, false);
 
             if (SubSystems.TryGet(out VisionSubSystem vision))
                 vision.SetSuppressed(false);
@@ -66,6 +64,6 @@ namespace SS3D.Systems.Tile.MapEditor
             _applied = false;
         }
 
-        private void ApplyFullbright() => Shader.SetGlobalFloat(FullbrightGlobal, RealLighting ? 0f : 1f);
+        private void ApplyFullbright() => StationLightingRequests.SetFullbright(this, !RealLighting);
     }
 }

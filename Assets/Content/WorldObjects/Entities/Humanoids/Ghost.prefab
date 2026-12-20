@@ -275,6 +275,12 @@ GameObject:
   - component: {fileID: 6059506836752434242}
   - component: {fileID: 9082077887739025041}
   - component: {fileID: 8800000000000000902}
+  - component: {fileID: 6172339639271334359}
+  - component: {fileID: 2141189699023409546}
+  - component: {fileID: 6831053878889029464}
+  - component: {fileID: 5902973434577305830}
+  - component: {fileID: 486967957873788824}
+  - component: {fileID: 2301029183078862258}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -510,6 +516,7 @@ MonoBehaviour:
     FullSlowdownDegrees: 90
     SharpTurnBrakeTime: 0.05
     FacingTurnRate: 720
+    CrawlTurnRate: 200
   _facingTurnRate: 15
   _combatRotationLerpMultiplier: 3.5
   _turnVelocityScale: 4
@@ -517,6 +524,7 @@ MonoBehaviour:
   _combatRunSpeedFactor: 0.5
   _peacefulRunSpeedFactor: 0.8
   _movementTarget: {fileID: 4985541985952727430}
+  _maxAimHeightAboveFeet: 1.32
   TargetMovement: {x: 0, y: 0, z: 0}
 --- !u!114 &8800000000000000901
 MonoBehaviour:
@@ -570,8 +578,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3227132888119106738}
   _networkObjectCache: {fileID: 0}
   _staggerDuration: 0.3
-  _seatProximityDistance: 0.5
-  _seatFacingAngle: 45
 --- !u!114 &9082077887739025041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -620,6 +626,99 @@ MonoBehaviour:
   _tailWaveRate: 0.45
   _maxTailBend: 35
   _shaderLagScale: 1
+--- !u!114 &6172339639271334359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d56ba73d6fab9c242be2ff42fe960b84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostOrbit
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &2141189699023409546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9b5b5bb40e7ffb48afa1a3f4e78606c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostFollowAbility
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _definition: {fileID: 11400000, guid: e4b062a50b999d649ab2d4ee9c88052b, type: 2}
+--- !u!114 &6831053878889029464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5ef4517293dea44ab1b76b08152d9a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostDarknessAbility
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _definition: {fileID: 11400000, guid: 25cbbae5dddeed54890ded3b495e2b3d, type: 2}
+--- !u!114 &5902973434577305830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebe44ebaed091354d8439a88c2a0fd87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostAdminInteract
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _definition: {fileID: 11400000, guid: aa9b634f1332fc64ab83441a426e699d, type: 2}
+--- !u!114 &486967957873788824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c1a1394de26c0d449d6da0ef0691e3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostMachineViewer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &2301029183078862258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c18d194c0bf8b54193d98b310efbd1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostPointing
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &2858841725742773226
 GameObject:
   m_ObjectHideFlags: 0

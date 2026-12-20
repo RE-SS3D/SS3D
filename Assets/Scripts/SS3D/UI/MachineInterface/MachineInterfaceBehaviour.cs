@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Electricity;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Tile.MapEditor;
@@ -17,14 +18,34 @@ using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
 {
-    public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge, IUseTarget
+    public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge, IUseTarget,
+        IGhostViewable
     {
         private readonly HashSet<NetworkConnection> _viewers = new();
         private ElectricitySubSystem _tickSource;
 
+        // Server: viewers who opened the screen as ghosts (observer.md §3); of those, the ones who may only look, and the
+        // admin ghosts with Admin Interact on, who also skip the lock (/tg/ HAS_SILICON_ACCESS).
+        private readonly HashSet<NetworkConnection> _ghostViewers = new();
+        private readonly HashSet<NetworkConnection> _readOnlyViewers = new();
+        private readonly HashSet<NetworkConnection> _lockBypassViewers = new();
+
         public abstract string InterfaceId { get; }
 
         protected NetworkConnection LastControlConnection { get; private set; }
+
+        /// <summary>
+        /// Server: the viewer the current work is for: the one pressing a control while it applies, and the one a screen is
+        /// being built for while it is sent. What one viewer is shown can differ from another's (an admin ghost sees the
+        /// lock open); null outside both.
+        /// </summary>
+        protected NetworkConnection ActingViewer { get; private set; }
+
+        /// <summary>
+        /// Whether a ghost may open this screen by clicking it (<see cref="IGhostViewable"/>). Default: yes, a machine's
+        /// own screen. A handheld's screen or a panel only a hand on the wires can work says no.
+        /// </summary>
+        public virtual bool GhostsMayView => true;
 
         NetworkObject IMachineInterfaceProvider.NetworkObject => NetworkObject;
 
@@ -87,6 +108,9 @@ namespace SS3D.UI.MachineInterface
             // No close RPC here: the object is already deinitializing, so FishNet drops it. Each client closes its own
             // panel in OnStopClient instead.
             _viewers.Clear();
+            _ghostViewers.Clear();
+            _readOnlyViewers.Clear();
+            _lockBypassViewers.Clear();
             ReleaseTickSubscription();
             base.OnStopServer();
         }
@@ -110,21 +134,68 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            ForgetViewerMode(conn);
             OpenInterfaceForViewer(conn);
         }
+
+        /// <summary>
+        /// Server: a ghost clicked this machine (<see cref="GhostMachineViewer"/> checked the range and the role). No range
+        /// or <see cref="ServerAllowOpen"/> here: a ghost doesn't reach, and nothing shocks it. The screen takes no input
+        /// from it unless <paramref name="interactive"/>.
+        /// </summary>
+        public void ServerOpenForGhost(NetworkConnection conn, bool interactive)
+        {
+            if (!IsServerInitialized || conn == null || !conn.IsValid || !GhostsMayView)
+            {
+                return;
+            }
+
+            _ghostViewers.Add(conn);
+            if (interactive)
+            {
+                _readOnlyViewers.Remove(conn);
+                _lockBypassViewers.Add(conn);
+            }
+            else
+            {
+                _readOnlyViewers.Add(conn);
+                _lockBypassViewers.Remove(conn);
+            }
+
+            OpenInterfaceForViewer(conn);
+            TargetSetReadOnly(conn, !interactive);
+        }
+
+        /// <summary>Server: the ghost flew out of range; a body's screen is not this call's to close.</summary>
+        public void ServerCloseForGhost(NetworkConnection conn)
+        {
+            if (IsServerInitialized && conn != null && _ghostViewers.Contains(conn))
+            {
+                ServerCloseForViewer(conn);
+            }
+        }
+
+        /// <summary>Server: the viewer opened the screen as a ghost, so walking off or losing a body does not close it.</summary>
+        protected bool IsGhostViewer(NetworkConnection conn) => conn != null && _ghostViewers.Contains(conn);
+
+        /// <summary>Server: the viewer is an admin ghost with Admin Interact on: the machine's lock does not stop them.</summary>
+        protected bool ViewerBypassesLocks(NetworkConnection conn) => conn != null && _lockBypassViewers.Contains(conn);
 
         [AuthorityCheck(AuthorityKind.Viewer)]
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetControl(byte controlId, bool value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !ScreenPowered)
             {
                 return;
             }
 
             LastControlConnection = conn;
+            ActingViewer = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyControl(controlId, value), gameObject);
             LastControlConnection = null;
+            ActingViewer = null;
+            RecordAdminControl(conn, controlId, value);
             PlayKeyPress();
         }
 
@@ -132,14 +203,17 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetNumericControl(byte controlId, float delta, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !RpcInput.IsFinite(delta) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !RpcInput.IsFinite(delta) || !ScreenPowered)
             {
                 return;
             }
 
             LastControlConnection = conn;
+            ActingViewer = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyNumericControl(controlId, delta), gameObject);
             LastControlConnection = null;
+            ActingViewer = null;
+            RecordAdminControl(conn, controlId, delta);
             PlayKeyPress();
         }
 
@@ -147,14 +221,17 @@ namespace SS3D.UI.MachineInterface
         [ServerRpc(RequireOwnership = false)]
         public void CmdSetActionControl(byte controlId, int value, NetworkConnection conn = null)
         {
-            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || !ScreenPowered)
+            if (conn == null || !conn.IsValid || !_viewers.Contains(conn) || _readOnlyViewers.Contains(conn) || !ScreenPowered)
             {
                 return;
             }
 
             LastControlConnection = conn;
+            ActingViewer = conn;
             MapEditorSetupTracker.Track(conn, () => ApplyActionControl(controlId, value), gameObject);
             LastControlConnection = null;
+            ActingViewer = null;
+            RecordAdminControl(conn, controlId, value);
             PlayKeyPress();
         }
 
@@ -169,6 +246,7 @@ namespace SS3D.UI.MachineInterface
 
             if (_viewers.Remove(conn))
             {
+                ForgetViewerMode(conn);
                 OnViewerRemoved(conn);
                 if (IsConsole)
                 {
@@ -221,6 +299,7 @@ namespace SS3D.UI.MachineInterface
                 return;
             }
 
+            ForgetViewerMode(conn);
             OnViewerRemoved(conn);
             if (IsConsole)
             {
@@ -261,7 +340,17 @@ namespace SS3D.UI.MachineInterface
             {
                 if (viewer.IsValid)
                 {
-                    SendRefreshToViewer(viewer);
+                    NetworkConnection acting = ActingViewer;
+                    ActingViewer = viewer;
+                    try
+                    {
+                        SendRefreshToViewer(viewer);
+                    }
+                    finally
+                    {
+                        ActingViewer = acting;
+                    }
+
                     TargetSetScreen(viewer, powered);
                 }
             }
@@ -314,7 +403,16 @@ namespace SS3D.UI.MachineInterface
             }
 
             EnsureTickSubscription();
-            SendOpenToViewer(conn);
+            NetworkConnection acting = ActingViewer;
+            ActingViewer = conn;
+            try
+            {
+                SendOpenToViewer(conn);
+            }
+            finally
+            {
+                ActingViewer = acting;
+            }
 
             // After the open, on the same reliable channel: the panel exists by the time this arrives.
             TargetSetScreen(conn, ScreenPowered);
@@ -419,6 +517,7 @@ namespace SS3D.UI.MachineInterface
 
             if (_viewers.Remove(conn))
             {
+                ForgetViewerMode(conn);
                 OnViewerRemoved(conn);
                 if (_viewers.Count == 0)
                 {
@@ -441,6 +540,41 @@ namespace SS3D.UI.MachineInterface
             }
 
             subsystem.CloseFromNetwork(this);
+        }
+
+        /// <summary>Server: a viewer's screen closed, so whether they came as a ghost goes with it.</summary>
+        private void ForgetViewerMode(NetworkConnection conn)
+        {
+            _ghostViewers.Remove(conn);
+            _readOnlyViewers.Remove(conn);
+            _lockBypassViewers.Remove(conn);
+        }
+
+        /// <summary>Server: an admin ghost worked a control; the admin log keeps who did what to which machine.</summary>
+        private void RecordAdminControl(NetworkConnection conn, byte controlId, object value)
+        {
+            if (ViewerBypassesLocks(conn))
+            {
+                GhostAdminInteract.ServerRecord(conn, $"object:{ObjectId}", name, "admin-interact-control",
+                    $"set {InterfaceId} control {controlId} to {value}");
+            }
+        }
+
+        /// <summary>The screen is a ghost's to look at only: the panel shows VIEW ONLY and sends no controls.</summary>
+        [TargetRpc(RunLocally = true)]
+        private void TargetSetReadOnly(NetworkConnection conn, bool readOnly)
+        {
+            if (!ShouldApplyTargetedUi(conn))
+            {
+                return;
+            }
+
+            if (!SubSystems.TryGet(out MachineInterfaceSubSystem subsystem))
+            {
+                return;
+            }
+
+            subsystem.SetReadOnlyFromNetwork(this, readOnly);
         }
 
         [TargetRpc(RunLocally = true)]

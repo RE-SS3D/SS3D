@@ -33,6 +33,7 @@ Client FOV / fog of war (`VisionRendererFeature` and its mask and composite pass
 - `Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs` — CORTAO AO passes + bilateral blur; publishes `_SS3DOcclusionTexture` (shader IDs in `CortaoShaderIds.cs`)
 - `Assets/Scripts/SS3D/Rendering/URP/StationShading.cs` — volume override for the station look: ambient, light strength/wrap/rolloff, AO strengths
 - `Assets/Scripts/SS3D/Rendering/URP/StationShadingFeature.cs` — publishes the `StationShading` globals before each camera renders
+- `Assets/Scripts/SS3D/Rendering/URP/StationLightingRequests.cs` — this client's lighting requests, one per holder: the one writer of `_SS3DAuthoringFullbright` (map editor, toolbar Flat shading, a ghost's darkness toggle; on while any holds it) and the ambient floor `StationShadingFeature` raises the volume's ambient to ([observer.md](../../design/observer.md) §3)
 - `Assets/Scripts/SS3D/Rendering/URP/CortaoOccluderTable.cs` — runtime port of CORTAO's occluder lookup-table generator
 - `Assets/Content/Resources/CORTAO/` — compute wrappers (Unity input/output callbacks) plus SS3D's own `CortaoBlur` and `CortaoUpsample`; vendored algorithm in `Assets/Scripts/External/CORTAO/` (see its README before updating)
 - [rendering-quality-tiers](rendering-quality-tiers.md) — per-tier AO and fixture-shadow settings, measured GPU costs

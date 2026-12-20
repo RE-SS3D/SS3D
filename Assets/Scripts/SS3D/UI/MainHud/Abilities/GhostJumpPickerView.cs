@@ -17,6 +17,8 @@ namespace SS3D.UI.MainHud.Abilities
     public sealed class GhostJumpPickerView
     {
         private const float LineSeconds = 2f;
+        public const string JumpTitle = "Jump to a player";
+        public const string FollowTitle = "Follow a player";
 
         private readonly VisualElement _host;
         private readonly InputTextEntryScope _textEntry = new();
@@ -26,6 +28,8 @@ namespace SS3D.UI.MainHud.Abilities
         private Label _placeholder;
         private VisualElement _search;
         private VisualElement _line;
+        private Label _title;
+        private string _titleText = JumpTitle;
         private float _lineUntil;
         private IReadOnlyList<GhostRosterEntry> _roster = Array.Empty<GhostRosterEntry>();
 
@@ -47,6 +51,17 @@ namespace SS3D.UI.MainHud.Abilities
 
         /// <summary>The rows on screen after the search, for automation.</summary>
         public int VisibleRowCount { get; private set; }
+
+        /// <summary>
+        /// The picker's heading: it lists the same players for a jump and for a follow (/tg/'s orbit menu), and says which a
+        /// pick does.
+        /// </summary>
+        public void SetTitle(string title)
+        {
+            _titleText = string.IsNullOrEmpty(title) ? JumpTitle : title;
+            if (_title != null)
+                _title.text = _titleText;
+        }
 
         /// <summary>Opens the picker with <paramref name="roster"/> (the server's order), or refreshes it.</summary>
         public void Show(IReadOnlyList<GhostRosterEntry> roster)
@@ -144,7 +159,8 @@ namespace SS3D.UI.MainHud.Abilities
             head.Add(Icon("ghost-jump__icon", null));
             VisualElement titles = new() { pickingMode = PickingMode.Ignore };
             titles.AddToClassList("ghost-jump__titles");
-            titles.Add(Text("Jump to a player", "ghost-jump__title"));
+            _title = Text(_titleText, "ghost-jump__title");
+            titles.Add(_title);
             titles.Add(Text("You keep flying while this is open", "ghost-jump__sub"));
             head.Add(titles);
             Button close = new(() => CloseRequested?.Invoke()) { name = "ghost-jump-close", text = string.Empty };
