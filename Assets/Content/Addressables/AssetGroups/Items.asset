@@ -710,6 +710,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3d1f0336b8fd2d045b7ee531a2fb68a0
+    m_Address: WaterJug
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3d9956f3dd3eb6e6896253feed752237
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerFreezerReinforced.prefab
     m_ReadOnly: 0
