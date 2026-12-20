@@ -310,6 +310,27 @@ namespace SS3D.Systems.Tile.MapEditor
         }
 
         /// <summary>
+        /// Items matching <paramref name="search"/>, by name, for the Settings panel's Add box (what goes into a storage):
+        /// the Items tab's entries, less what the sandbox denies. At most <paramref name="max"/>; an empty term finds nothing.
+        /// </summary>
+        public IReadOnlyList<(string AssetName, string Label)> SearchItems(string search, int max)
+        {
+            if (string.IsNullOrWhiteSpace(search) || max <= 0)
+                return Array.Empty<(string, string)>();
+
+            string term = search.Trim();
+            return _entries
+                .Where(e => e.Mode == MapEditorMode.Items && !IsVirtualKey(e.AssetName)
+                    && !(HideSandboxDenied && MapEditorSandboxRules.IsDeniedAsset(e.AssetName))
+                    && MatchesSearch(e, term))
+                .OrderBy(e => DisplayLabel(e).StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(e => DisplayLabel(e), StringComparer.OrdinalIgnoreCase)
+                .Take(max)
+                .Select(e => (e.AssetName, DisplayLabel(e)))
+                .ToArray();
+        }
+
+        /// <summary>
         /// Palette-wide search (creative-mode §2): matches in every tab, grouped by sub-tab in
         /// tab and build order. Sub-tabs the player can't see are left out; an empty term finds nothing.
         /// </summary>

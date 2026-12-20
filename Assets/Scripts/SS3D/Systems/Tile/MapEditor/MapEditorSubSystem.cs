@@ -1124,7 +1124,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void HandleToolHotkeys()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed)
+            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed || _selectTool?.TakesNumberKeys == true)
                 return;
 
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
