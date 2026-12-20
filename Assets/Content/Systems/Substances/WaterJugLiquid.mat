@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _CapLift: 0.25
+    - _EdgeShade: 0.3
     - _Fill: 1
     - _Underside: 0.7
     - _Waterline: 0.012

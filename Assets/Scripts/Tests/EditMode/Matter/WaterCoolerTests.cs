@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Cooler;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Substances;
 using UnityEditor;
@@ -72,7 +73,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(water.FindPropertyRelative("ReagentId").stringValue, Is.EqualTo("water"));
             Assert.That(water.FindPropertyRelative("VolumeMl").floatValue, Is.EqualTo(18900f), "it spawns full");
             int defaultIndex = data.FindProperty("_defaultStepIndex").intValue;
-            Assert.That(container.TransferStepsMl, Has.Count.GreaterThan(1));
+            Assert.That(container.TransferStepsMl.Count, Is.GreaterThan(1));
             Assert.That(container.TransferStepsMl[defaultIndex], Is.LessThan(18900), "it doesn't pour itself out in one go");
             Assert.That(prefab.TryGetComponent(out SubstanceContainerExaminable _), Is.True);
         }

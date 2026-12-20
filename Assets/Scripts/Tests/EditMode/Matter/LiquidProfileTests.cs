@@ -32,6 +32,17 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void ABottleWithANeck_FillsItsBodyFirst_AndTheNeckLast()
+        {
+            Bottle(out Vector3[] vertices, out int[] triangles);
+
+            float[] levels = LiquidProfile.Build(vertices, triangles, 11);
+            Assert.That(levels[5], Is.EqualTo(0.375f).Within(0.03f), "half the water is half of the 3 m body, 3/8 of the 4 m height");
+            Assert.That(levels[9], Is.LessThan(0.75f), "nine tenths of the water is still in the body, under the shoulder");
+            Assert.That(levels[10], Is.EqualTo(1f), "and the last tenth runs up the thin neck");
+        }
+
+        [Test]
         public void HeightAt_ReadsTheTable_AndIsStraightWithNone()
         {
             float[] levels = { 0f, 0.8f, 1f };
@@ -69,6 +80,48 @@ namespace SS3D.Tests.EditMode.Matter
             };
             int[][] faces = { new[] { 0, 1, 2, 3 }, new[] { 0, 1, 4 }, new[] { 1, 2, 4 }, new[] { 2, 3, 4 }, new[] { 3, 0, 4 } };
             triangles = Wind(vertices, faces);
+        }
+
+        // A bottle on y = 0: a wide body 3 m tall (radius 1), a shoulder, and a neck a metre tall (radius 0.3), eight-sided.
+        private static void Bottle(out Vector3[] vertices, out int[] triangles)
+        {
+            (float Height, float Radius)[] rings = { (0f, 1f), (3f, 1f), (3f, 0.3f), (4f, 0.3f) };
+            const int sides = 8;
+            System.Collections.Generic.List<Vector3> points = new();
+            foreach ((float height, float radius) in rings)
+            {
+                for (int side = 0; side < sides; side++)
+                {
+                    float angle = side * Mathf.PI * 2f / sides;
+                    points.Add(new Vector3(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius));
+                }
+            }
+
+            int bottom = points.Count;
+            points.Add(Vector3.zero);
+            int top = points.Count;
+            points.Add(new Vector3(0f, 4f, 0f));
+
+            System.Collections.Generic.List<int[]> faces = new();
+            for (int ring = 0; ring < rings.Length - 1; ring++)
+            {
+                for (int side = 0; side < sides; side++)
+                {
+                    int next = (side + 1) % sides;
+                    faces.Add(new[] { (ring * sides) + side, (ring * sides) + next, ((ring + 1) * sides) + next, ((ring + 1) * sides) + side });
+                }
+            }
+
+            int last = (rings.Length - 1) * sides;
+            for (int side = 0; side < sides; side++)
+            {
+                int next = (side + 1) % sides;
+                faces.Add(new[] { bottom, side, next });
+                faces.Add(new[] { top, last + side, last + next });
+            }
+
+            vertices = points.ToArray();
+            triangles = Wind(vertices, faces.ToArray());
         }
 
         // Fans each face, turned to face away from the middle of the solid whatever order it was listed in.

@@ -1,6 +1,7 @@
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Inventory.Cooler
 {
     /// <summary>
     /// Marks an item as a water cooler's jug: the big glass bottle a <see cref="WaterCooler"/> takes on its head. On its own it

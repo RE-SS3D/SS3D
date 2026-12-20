@@ -5,6 +5,7 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Inventory.Cooler;
 using SS3D.Systems.Substances.Editor;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Cleaning;

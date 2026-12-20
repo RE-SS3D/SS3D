@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Inventory.Cooler
 {
     /// <summary>
     /// When a water cooler offers each of its verbs, as pure rules: the interactions read the world and pass the facts in, so

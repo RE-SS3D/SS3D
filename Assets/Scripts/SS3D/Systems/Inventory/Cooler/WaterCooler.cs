@@ -5,9 +5,10 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Inventory.Cooler
 {
     /// <summary>
     /// A water cooler (/tg/'s <c>water_cooler</c>, which hands out water from its tank): a machine with a socket for one
@@ -50,7 +51,7 @@ namespace SS3D.Systems.Substances
             {
                 if (_jug == null && _jugSlot != null && _jugSlot.ItemCount > 0)
                 {
-                    _jug = JugIn(_jugSlot, null);
+                    _jug = SingleSlotOps.ItemIn<WaterJug>(_jugSlot);
                 }
 
                 return _jug;
@@ -126,26 +127,14 @@ namespace SS3D.Systems.Substances
                 return false;
             }
 
-            AttachedContainer from = item.Container;
-            if (from == null || !_jugSlot.TryFindPositionFor(item, out Vector2Int position))
-            {
-                return false;
-            }
-
-            return from.TransferItemToOther(item, position, _jugSlot);
+            return SingleSlotOps.Insert(_jugSlot, item);
         }
 
         /// <summary>Server: lifts the jug into <paramref name="hand"/>, which must be empty.</summary>
         public bool ServerTakeJugInto(Hand hand)
         {
             WaterJug jug = Jug;
-            if (!CanWriteState || jug == null || hand == null || !hand.IsEmpty() || !jug.TryGetComponent(out Item item))
-            {
-                return false;
-            }
-
-            hand.Pickup(item);
-            return hand.Container != null && hand.Container.ContainsItem(item);
+            return CanWriteState && SingleSlotOps.TakeInto(jug, hand);
         }
 
         // The jug stands on its head, as it is carried upright: the attachment offset sets only the position.
@@ -175,25 +164,7 @@ namespace SS3D.Systems.Substances
 
         private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            _jug = JugIn(_jugSlot, type == ContainerChangeType.Remove ? oldItem : null);
-        }
-
-        private static WaterJug JugIn(AttachedContainer slot, Item leaving)
-        {
-            if (slot == null)
-            {
-                return null;
-            }
-
-            foreach (Item item in slot.Items)
-            {
-                if (item != null && item != leaving && item.TryGetComponent(out WaterJug jug))
-                {
-                    return jug;
-                }
-            }
-
-            return null;
+            _jug = SingleSlotOps.ItemIn<WaterJug>(_jugSlot, type == ContainerChangeType.Remove ? oldItem : null);
         }
     }
 }

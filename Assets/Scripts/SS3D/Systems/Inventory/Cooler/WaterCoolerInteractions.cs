@@ -4,9 +4,10 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Substances;
 using UnityEngine;
 
-namespace SS3D.Systems.Substances
+namespace SS3D.Systems.Inventory.Cooler
 {
     /// <summary>The lines the cooler's jug verbs say to the one doing them: {2} is the jug named. English is in the Examine table.</summary>
     public static class WaterCoolerLines

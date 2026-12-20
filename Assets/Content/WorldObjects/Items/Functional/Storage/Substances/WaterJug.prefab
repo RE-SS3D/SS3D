@@ -145,7 +145,7 @@ GameObject:
   - component: {fileID: 4428690535012298304}
   - component: {fileID: 3819080427137201065}
   - component: {fileID: 1673708455830630576}
-  - component: {fileID: 7442746235359191320}
+  - component: {fileID: 8453240035967571132}
   m_Layer: 10
   m_Name: WaterJug
   m_TagString: Untagged
@@ -358,7 +358,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 7958861831329766982}
   _asset: {fileID: 11400000, guid: b3ec9b2df4475014e9757b6970cc358c, type: 2}
   _name: Water jug
-  _weight: 1.5
+  _weight: 19
   _sizeClass: 4
   _tooHeavyToLift: 0
   _maxStackSize: 1
@@ -568,7 +568,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28f83773cdf3d964789627132ad54e6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.WaterJug
---- !u!65 &7442746235359191320
+--- !u!65 &8453240035967571132
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
