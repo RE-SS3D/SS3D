@@ -58,7 +58,7 @@ Do not extend or restyle. Replace per design + Phase 0 purge.
 | Chat window (always-on box) | **Phase 0 purged** — `ChatSubSystem` also purged; feed/PDA via [comms.md](../design/comms.md) + [2026-07_comms-non-diegetic-feed.md](../archive/architecture/2026-07_comms-non-diegetic-feed.md) |
 | Lobby job-select UI | **Phase 0 purged** — UITK lobby shipped; [rounds-lobby](systems/rounds-lobby.md) |
 | Crafting menu uGUI | **Phase 0 purged** (TECH_DEBT 1.6) — redesign per [crafting.md](../design/crafting.md) |
-| TileMap creator uGUI | Construction prefabs purged; residual `AssetSlot.cs` remains. Live hologram/layer helpers stay — see [tile](systems/tile.md) §Overview |
+| TileMap creator uGUI | Construction prefabs and the residual `AssetSlot.cs` purged. Live hologram/layer helpers stay — see [tile](systems/tile.md) §Overview |
 | ScreenEffects debug Canvas | Still present, opened through the F1 tool registry; delete with owning debug presentation replacement |
 | Examine uGUI views | **Phase 0 purged** (2026-07-26) — `ExamineOverlaySubSystem` on UITK per [examine.md](systems/examine.md) |
 | In-game console uGUI | when debug layer moves to UITK |

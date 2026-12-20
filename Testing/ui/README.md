@@ -166,9 +166,8 @@ the self-hosted runner) and writes `validate-*/playmode.json`. Failures are chec
 - a listed test that passes is flagged, so its entry can be removed;
 - any unlisted failure fails the step.
 
-Known-issue fixtures (`Assets/Scripts/Tests/KnownIssueReproduction/`) are reported separately from
-regular tests, in `playmode-known-issues.md` and in the summary. Keep the list's comments current: each
-entry should say why it fails.
+Listed failures are reported separately, in `playmode-known-issues.md` and in the summary. Keep the
+list's comments current: each entry should say why it fails.
 
 ## Evidence and scope
 

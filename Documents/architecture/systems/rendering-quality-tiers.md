@@ -84,7 +84,7 @@ mostly wall bases, vents and panel seams.
 
 ### Lighting path: Forward+
 
-`SS3D_ForwardPlusRenderer` is Forward+ (`m_RenderingMode: 2`), as `URPFoundationSetup` writes it. On
+`SS3D_ForwardPlusRenderer` is Forward+ (`m_RenderingMode: 2`). On
 2026-11-18 the station flat-lighting rewrite switched it to Forward (0) by accident. While it ran
 Forward, two faults showed up, and Forward+ was restored the same day. Forward shades each mesh with at most
 `m_AdditionalLightsPerObjectLimit` lights, picked by
