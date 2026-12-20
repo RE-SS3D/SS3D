@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -33,7 +35,12 @@ namespace SS3D.Systems.Tile
 
         internal static void Remove(PlacedTileObject mount) => Members.Remove(mount);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Members.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
+        {
+            int found = Members.Count;
+            Members.Clear();
+            return found;
+        }
     }
 }

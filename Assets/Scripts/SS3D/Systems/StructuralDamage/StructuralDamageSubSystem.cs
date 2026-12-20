@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -19,7 +20,7 @@ namespace SS3D.Systems.StructuralDamage
     /// Entry point for structural integrity damage (walls, doors, windows) and blast BFS.
     /// Self-bootstraps — do not add to Boot.unity.
     /// </summary>
-    public sealed class StructuralDamageSubSystem : SubSystem
+    public sealed class StructuralDamageSubSystem : SubSystem, ISessionScoped
     {
         /// <summary>
         /// Server time per frame for taking blast-destroyed pieces off the map (<see cref="StructuralDamageService.DefersBlastDemolition"/>).
@@ -316,15 +317,42 @@ namespace SS3D.Systems.StructuralDamage
                 SyncDemolitionBatch();
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>
+        /// The services bind to the session's tile system, and queued blasts and the crew index belong to its station; a
+        /// new session binds again on its first blast.
+        /// </summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = _pendingBlasts.Count + (_service != null ? 1 : 0);
+            _pendingBlasts.Clear();
+            _demolitionBatch?.Dispose();
+            _demolitionBatch = null;
+            _service = null;
+            _blast = null;
+            _boundQuery = null;
+            _boundConstruction = null;
+            _lastBlastForces = null;
+            _bodiesByTile.Clear();
+            _creaturesByTile.Clear();
+            _crewIndexed = false;
+            return found;
+        }
+
         protected override void OnAwake()
         {
             base.OnAwake();
             SubstanceContainer.HazardOccurred += ContainerBlast.HandleHazard;
             PipeFaultSync.PipeRuptured += HandlePipeRuptured;
+            SessionScope.Register(this);
         }
 
         protected override void OnDestroyed()
         {
+            SessionScope.Unregister(this);
             SubstanceContainer.HazardOccurred -= ContainerBlast.HandleHazard;
             PipeFaultSync.PipeRuptured -= HandlePipeRuptured;
             base.OnDestroyed();

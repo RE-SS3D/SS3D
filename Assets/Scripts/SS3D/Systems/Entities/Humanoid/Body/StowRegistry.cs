@@ -1,3 +1,5 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -120,8 +122,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Forget() => Bodies.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int Forget()
+        {
+            int found = Bodies.Count;
+            Bodies.Clear();
+            return found;
+        }
 
         private sealed class Stowed
         {

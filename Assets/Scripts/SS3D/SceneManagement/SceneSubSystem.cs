@@ -2,6 +2,7 @@
 using Coimbra.Services.Events;
 using SS3D.Application;
 using SS3D.Application.Events;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Logging;
@@ -17,6 +18,7 @@ namespace SS3D.SceneManagement
     /// <summary>
     /// Used as a simple scene loader, all the current stuff works in the Game scene but this is used to go from the boot to the launcher scene
     /// </summary>
+	[ProcessScoped("scene loading service")]
 	public sealed class SceneSubSystem : SubSystem
 	{
 		protected override void OnAwake()

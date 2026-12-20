@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FishNet;
 using FishNet.Managing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Networking;
@@ -15,7 +16,7 @@ namespace SS3D.Systems.Furniture
     /// Server-only index of airlocks by HashGrid cell. Ticks proximity from players outward
     /// so cost scales with nearby doors, not station door count.
     /// </summary>
-    public sealed class AirLockProximityService : MonoBehaviour
+    public sealed class AirLockProximityService : MonoBehaviour, ISessionScoped
     {
         private static readonly ProfilerMarker NearbyTickPerformanceMarker = new("SS3D.Airlock.NearbyTick");
         private static readonly ProfilerMarker EmptyPassPerformanceMarker = new("SS3D.Airlock.EmptyPassSweep");
@@ -47,9 +48,30 @@ namespace SS3D.Systems.Furniture
                 return;
 
             var go = new GameObject(nameof(AirLockProximityService));
-            DontDestroyOnLoad(go);
+            SessionScope.KeepAcrossScenes(go, typeof(AirLockProximityService));
             _instance = go.AddComponent<AirLockProximityService>();
         }
+
+        StateScope ISessionScoped.Scope => StateScope.Round;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Empty;
+
+        /// <summary>Openers unregister as their doors despawn, so a stopped round should leave none indexed.</summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = _openerCells.Count;
+            _byCell.Clear();
+            _openerCells.Clear();
+            _pendingEmptyPass.Clear();
+            _visitedScratch.Clear();
+            _nearbyScratch.Clear();
+            _emptyPassScratch.Clear();
+            return found;
+        }
+
+        private void Awake() => SessionScope.Register(this);
+
+        private void OnDestroy() => SessionScope.Unregister(this);
 
         public void Register(AirLockOpener opener)
         {

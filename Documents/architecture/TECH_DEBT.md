@@ -266,7 +266,7 @@ Tech-debt P6.4 added `SceneRegistry<T>` (`Core/SceneRegistry.cs`): components re
 it. `SubSystems.Get`'s `FindObjectOfType` fallback now logs a warning on every hit.
 
 What still scans, and why:
-- `RoundObservability.AppendResetHealth` counts every GameObject, tile object and item, inactive included, after
+- `RoundObservability.EndRound` counts every GameObject, tile object and item, inactive included, after
   a station unload. It looks for leaks, which by definition aren't in any registry.
 - `HeapCensus.TakeLive` counts every live MonoBehaviour, `UIDocument` and Unity object on a client that trips the
   heap tripwire (at most twice a session), for the same reason.
@@ -614,6 +614,14 @@ since October; four landed 2026-12-16 to 12-19 (`347aa216`, `ac9c1867`, `8ffa7f2
 reload and not on Leave or a new round; 39 `DontDestroyOnLoad` hosts; about 1,134 `+=` against 720 `-=` in runtime code.
 The static per-cell registries of §1.39 belong to the same fix.
 
+**2026-12-20: partially resolved by Phase E** (`feature/session-scope`, one PR). Every static, DDOL host and
+`SubsystemRegistration` hook now declares a lifetime, and `SessionScope` resets it on Play Mode, on session begin and
+end, and on round end ([core-subsystems](systems/core-subsystems.md)); `KeepAcrossScenes` is the only
+`DontDestroyOnLoad`; SS3D0013/0015/0016 and the Growth counters stop new undeclared state, and `SessionScopeScenarios`
+fails on a leak after Leave or a round restart. Subsystems are awaited with `SubSystems.WaitForRegistered`. Left: the
+grandfathered SS3D0013/0015/0016 sites (pragmas, which may only fall), the `+=`/`-=` imbalance, the `OnChange`
+recompute rule's sweep (Phase L3), and the per-cell registries' `CellMap<T>` (§1.39), which only get a Round reset so far.
+
 ### 1.35 Editor passes, build breaks
 
 **Blast radius: medium — trend: new (about 8 fixes since October)**
@@ -671,7 +679,7 @@ Patterns that were copied instead of shared, each the template the next feature 
   listed (`WallPanels.cs:68`, `WallMountStandoff.cs:22`, `FloorPaintView.cs:24-26`, `ElectricCableConnectivity.cs:31-32`,
   `SelectionPickContext.cs:74`), about 14 fields in 10 classes on 2026-12-20 (the floor liquid views, `FloorLiquidFire`,
   `NpcFootprints`, `WallPanelSides`, `AtmosSentWind`, `ClientSightTiles`). Each needs its own reset (`5b8388fd`, `df0e5a28`).
-  Fix: a `CellMap<T>` keyed by `TileCoord` and reset at session scope (E1).
+  Fix: a `CellMap<T>` keyed by `TileCoord` and map identity, the PR after Phase E (E-34); Phase E gave the registries a Round reset only.
 - **Open, lock and storage gates, about nine times.** `SupplyCrate`, `ExtinguisherCabinet`, `MaintenancePanel`, `ApcCover`,
   `SubstanceContainer` and `LockerDoor` each keep their own open flag (`NetworkedOpenable` is used only by
   `ContainerInteractive`); five ID-lock toggles (Locker, SupplyCrate `:355-400`, Emitter `:250`, BotControls `:124-141`, the MI

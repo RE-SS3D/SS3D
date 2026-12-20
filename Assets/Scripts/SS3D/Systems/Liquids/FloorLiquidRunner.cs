@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Audio;
 using Unity.Profiling;
 using UnityEngine;
@@ -10,6 +12,7 @@ namespace SS3D.Systems.Liquids
     /// (<see cref="FloorLiquidStir"/>) and plays its splashes (<see cref="FloorLiquidAudio"/>). Made by the first liquid the
     /// server sends, kept across scenes, and frees the view's native memory when play ends. Nothing in a scene holds it.
     /// </summary>
+    [ProcessScoped("per-frame driver; the liquid state it ticks has its own resets")]
     [AddComponentMenu("")]
     public sealed class FloorLiquidRunner : MonoBehaviour
     {
@@ -31,7 +34,7 @@ namespace SS3D.Systems.Liquids
             }
 
             GameObject runner = new(nameof(FloorLiquidRunner)) { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(runner);
+            SessionScope.KeepAcrossScenes(runner, typeof(FloorLiquidRunner));
             Running = runner.AddComponent<FloorLiquidRunner>();
             FootstepAudio.Underfoot = FloorLiquidAudio.StepIn;
         }

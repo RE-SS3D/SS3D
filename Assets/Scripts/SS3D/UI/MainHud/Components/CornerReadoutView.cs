@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013, SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2, N1)
 using FishNet;
 using FishNet.Managing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Networking;
@@ -33,8 +34,12 @@ namespace SS3D.UI.MainHud.Components
         private int _lastFrame;
         private float _lastTime;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Bootstrapped = false;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Bootstrapped = false;
+            return 0;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -46,7 +51,7 @@ namespace SS3D.UI.MainHud.Components
 
             Bootstrapped = true;
             GameObject host = new(nameof(CornerReadoutView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(CornerReadoutView));
             host.AddComponent<CornerReadoutView>();
         }
 

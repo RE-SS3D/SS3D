@@ -1,10 +1,11 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using System.Diagnostics;
 using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Managing.Statistic;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Logging;
 using Unity.Profiling;
 using UnityEngine;
@@ -53,9 +54,32 @@ namespace SS3D.Systems.Entities.Humanoid
         private static bool PhysicsStarted;
         private static double PhysicsNs;
 
+        /// <summary>The next telemetry window would drop despawned bodies; a round's end drops them at once.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "despawned bodies wait for the next telemetry window")]
+        private static int DropDespawnedBodies()
+        {
+            Gone.Clear();
+            foreach (Object body in Bodies.Keys)
+            {
+                if (body == null)
+                {
+                    Gone.Add(body);
+                }
+            }
+
+            foreach (Object body in Gone)
+            {
+                Bodies.Remove(body);
+            }
+
+            int found = Gone.Count;
+            Gone.Clear();
+            return found;
+        }
+
         /// <summary>Statics outlive a play session when domain reload is off.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Bodies.Clear();
             WindowStart = -1f;
@@ -64,6 +88,7 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerBytesOut = 0;
             Traffic = null;
             PhysicsNs = 0;
+            return 0;
         }
 
         /// <summary>Server: <paramref name="bytes"/> sent for <paramref name="body"/> on <paramref name="channel"/>, all recipients together.</summary>

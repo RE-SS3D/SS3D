@@ -1,7 +1,8 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using System.Linq;
 using Coimbra;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -103,6 +104,15 @@ namespace SS3D.Systems.Liquids
             ResetStatics();
         }
 
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local blobs of the station's floating liquid")]
+        private static int ClearRound()
+        {
+            int found = Balls.Count;
+            Clear();
+            return found;
+        }
+
         private static void Show(Vector2Int tile)
         {
             if (!FloorLiquidView.IsSupported || !UnityEngine.Application.isPlaying)
@@ -136,12 +146,13 @@ namespace SS3D.Systems.Liquids
             ball.Fill(known.Ball.GetMix(), known.Ball.FloorY, known.IsSpilled);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Known.Clear();
             Balls.Clear();
             ShowsSpilled = false;
+            return 0;
         }
     }
 }

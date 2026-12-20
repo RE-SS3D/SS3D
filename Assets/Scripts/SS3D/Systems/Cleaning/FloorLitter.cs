@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Liquids;
 using System.Collections.Generic;
@@ -74,8 +76,13 @@ namespace SS3D.Systems.Cleaning
             && Mathf.Abs(a.y - b.y) < 0.5f;
 
         // Play sessions without a domain reload must not inherit the last session's litter.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Lying.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
+        {
+            int found = Lying.Count;
+            Lying.Clear();
+            return found;
+        }
 
         private void ApplyLook()
         {

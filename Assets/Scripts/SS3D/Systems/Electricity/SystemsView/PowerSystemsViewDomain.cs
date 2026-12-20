@@ -26,7 +26,7 @@ namespace SS3D.Systems.Electricity.SystemsView
             new("Floors, objects and the cables' own paint are dimmed so the circuits show through."),
         }.Concat(SystemsViewProblems.Legend(PowerProblemAnalyzer.Kinds)).ToArray();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif

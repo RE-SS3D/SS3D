@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013, SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2, N1)
+using SS3D.Attributes;
 using SS3D.Core.Debugging;
 using System;
 using SS3D.Core;
@@ -21,6 +22,7 @@ namespace SS3D.UI.MainHud.Dev
     /// <see cref="PanelSettings"/> theme so labels actually render (a blank runtime PanelSettings has no font).
     /// </para>
     /// </summary>
+    [ProcessScoped("debug UI host built once per process")]
     public sealed class AlertStackDebugMenuView : View
     {
         private static readonly AlertHazard[] Hazards = (AlertHazard[])Enum.GetValues(typeof(AlertHazard));
@@ -46,7 +48,7 @@ namespace SS3D.UI.MainHud.Dev
             Bootstrapped = true;
 
             GameObject host = new(nameof(AlertStackDebugMenuView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(AlertStackDebugMenuView));
             host.AddComponent<AlertStackDebugMenuView>();
         }
 

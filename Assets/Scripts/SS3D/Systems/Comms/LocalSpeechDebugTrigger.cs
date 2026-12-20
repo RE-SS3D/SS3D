@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Core.Debugging;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
@@ -45,8 +47,12 @@ namespace SS3D.Systems.Comms
 
         private static bool Bootstrapped;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Bootstrapped = false;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Bootstrapped = false;
+            return 0;
+        }
 
         /// <summary>Called by <c>SystemsBootstrap</c> at cold start, in debug builds only (the F1 menu reaches it).</summary>
         public static void Bootstrap()
@@ -59,7 +65,7 @@ namespace SS3D.Systems.Comms
             Bootstrapped = true;
 
             GameObject host = new(nameof(LocalSpeechDebugTrigger));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(LocalSpeechDebugTrigger));
             host.AddComponent<LocalSpeechDebugTrigger>();
         }
 

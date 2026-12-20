@@ -48,11 +48,11 @@ namespace SS3D.Systems.Testing
     /// normal play.
     /// </para>
     /// <para>
-    /// In the editor the script never quits the process: it writes its result to
-    /// <see cref="MultiplayerPlayModePlayer.ResultDirectory"/> for the editor driver and stays in
-    /// Play Mode until the driver stops it.
+    /// In the editor the script never quits the process: it writes its result to <see cref="MultiplayerPlayModePlayer.ResultDirectory"/>
+    /// for the editor driver and stays in Play Mode until the driver stops it.
     /// </para>
     /// </summary>
+    [SS3D.Attributes.ProcessScoped("test automation driver; a run spans sessions")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public sealed class AutomationSubSystem : SubSystem
     {

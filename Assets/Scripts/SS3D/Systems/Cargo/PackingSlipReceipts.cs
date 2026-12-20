@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Paper;
 using UnityEngine;
 
@@ -86,7 +88,12 @@ namespace SS3D.Systems.Cargo
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Slips.Clear();
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "a round's packing slips end with the round")]
+        private static int ResetStatics()
+        {
+            int found = Slips.Count;
+            Slips.Clear();
+            return found;
+        }
     }
 }

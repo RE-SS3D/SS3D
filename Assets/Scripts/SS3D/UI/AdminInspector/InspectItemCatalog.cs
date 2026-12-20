@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
@@ -32,8 +33,12 @@ namespace SS3D.UI.AdminInspector
         /// <summary>Every item in the database, by name; read once.</summary>
         public static IReadOnlyList<Entry> All => _all ??= Load();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _all = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            _all = null;
+            return 0;
+        }
 
         /// <summary>
         /// Up to <paramref name="max"/> entries for <paramref name="query"/>, best first: a name that starts with it, then a

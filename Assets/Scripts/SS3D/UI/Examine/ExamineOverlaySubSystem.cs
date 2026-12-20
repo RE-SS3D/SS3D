@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Coimbra.Services.Events;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Localization;
@@ -28,6 +29,7 @@ namespace SS3D.UI.Examine
     /// already make characters examinable). Self-bootstraps like <see cref="UiShellSubSystem"/> so
     /// adopting it needs no Boot/Game scene edit.
     /// </summary>
+    [ProcessScoped("UI host built once per process")]
     public sealed class ExamineOverlaySubSystem : SubSystem
     {
         /// <summary>While examine is held, the target's content rebuilds this often (examine.md §4: live).</summary>
@@ -70,7 +72,7 @@ namespace SS3D.UI.Examine
             }
 
             GameObject host = new(nameof(ExamineOverlaySubSystem));
-            UnityEngine.Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(ExamineOverlaySubSystem));
             host.AddComponent<ExamineOverlaySubSystem>();
         }
 
@@ -470,7 +472,8 @@ namespace SS3D.UI.Examine
 
         private void UnsubscribeInteractionController()
         {
-            if (_interactionController == null)
+            // A destroyed controller reads as null; drop the reference anyway.
+            if (ReferenceEquals(_interactionController, null))
             {
                 return;
             }

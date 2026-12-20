@@ -1,7 +1,9 @@
-﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+﻿#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using JetBrains.Annotations;
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using SS3D.Logging;
 using SS3D.Core.Behaviours;
 
@@ -31,6 +33,20 @@ namespace SS3D.Core
         /// </summary>
         private static bool SuppressMissingErrors;
 
+        /// <summary>How long a wait may stay pending before the editor and development builds warn about it (E-25).</summary>
+        private const float SlowWaitSeconds = 30f;
+
+        /// <summary>
+        /// Waits for a subsystem that hasn't registered yet (<see cref="WhenRegistered{T}"/>, <see cref="WaitForRegistered{T}"/>).
+        /// A wait belongs to the session it was made in: the session's end cancels it.
+        /// </summary>
+        [SS3D.Attributes.SessionScoped]
+        private static readonly List<PendingWait> Waits = new();
+
+        /// <summary>Types already warned about as slow, so each warns once per process (E-25).</summary>
+        [SS3D.Attributes.ProcessScoped("one slow-wait warning per subsystem type per process")]
+        private static readonly HashSet<Type> WarnedSlow = new();
+
         static SubSystems()
         {
             UnityEngine.Application.quitting += () => IsQuitting = true;
@@ -40,12 +56,159 @@ namespace SS3D.Core
         /// Entering Play Mode without a domain reload (the MCP / Test Runner path) keeps statics: without this reset a
         /// previous session's quit flag made every <see cref="Get{T}"/> return null, and its instances lingered.
         /// </summary>
-        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession()
+        [SS3D.Attributes.SessionReset(SS3D.Attributes.StateScope.Domain)]
+        private static int ResetForNewSession()
         {
             IsQuitting = false;
             SuppressMissingErrors = false;
             RegisteredSubsystems.Clear();
+            WarnedSlow.Clear();
+            return 0;
+        }
+
+        /// <summary>The session ended (or a new one began): cancel the waits made in it.</summary>
+        [SS3D.Attributes.SessionReset(SS3D.Attributes.StateScope.Session, SS3D.Attributes.ResetExpect.Clears)]
+        private static int CancelWaits()
+        {
+            PendingWait[] pending = Waits.ToArray();
+            foreach (PendingWait wait in pending)
+            {
+                wait.Cancel();
+            }
+
+            return pending.Length;
+        }
+
+        /// <summary>
+        /// Calls <paramref name="onRegistered"/> once with the <typeparamref name="T"/> subsystem: now if it's registered,
+        /// else when it registers. Nothing is called if <paramref name="owner"/> is destroyed or the session ends first.
+        /// The callback runs inside <see cref="Register"/>, before the rest of the registrant's <c>OnAwake</c>: read only
+        /// what it sets before registering. Waits for registration only; world phases are
+        /// <c>WorldReadinessSubSystem.WaitUntilAsync</c>.
+        /// </summary>
+        public static void WhenRegistered<T>([NotNull] UnityEngine.MonoBehaviour owner, [NotNull] Action<T> onRegistered)
+            where T : class, ISubSystem =>
+            WhenRegistered(owner.destroyCancellationToken, onRegistered);
+
+        /// <summary><see cref="WhenRegistered{T}(UnityEngine.MonoBehaviour, Action{T})"/>, cancelled by a token instead of an owner.</summary>
+        public static void WhenRegistered<T>(CancellationToken cancellation, [NotNull] Action<T> onRegistered) where T : class, ISubSystem
+        {
+            if (TryGet(out T registered))
+            {
+                onRegistered(registered);
+                return;
+            }
+
+            if (!cancellation.IsCancellationRequested)
+            {
+                Wait(typeof(T), subsystem => onRegistered((T)subsystem), null, cancellation);
+            }
+        }
+
+        /// <summary>
+        /// The <typeparamref name="T"/> subsystem once it has registered: at once if it already has. Cancelled by
+        /// <paramref name="cancellation"/> or the session's end. A synchronous continuation runs inside
+        /// <see cref="Register"/>, before the rest of the registrant's <c>OnAwake</c>. Waits for registration only; world phases are
+        /// <c>WorldReadinessSubSystem.WaitUntilAsync</c>.
+        /// </summary>
+        public static UniTask<T> WaitForRegistered<T>(CancellationToken cancellation) where T : class, ISubSystem
+        {
+            if (TryGet(out T registered))
+            {
+                return UniTask.FromResult(registered);
+            }
+
+            if (cancellation.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled<T>(cancellation);
+            }
+
+            UniTaskCompletionSource<T> source = new();
+            Wait(typeof(T), subsystem => source.TrySetResult((T)subsystem), () => source.TrySetCanceled(cancellation), cancellation);
+            return source.Task;
+        }
+
+        /// <summary>Waits not yet answered or cancelled.</summary>
+        public static int PendingWaitCount => Waits.Count;
+
+        private static void Wait(Type type, Action<ISubSystem> deliver, Action cancelled, CancellationToken cancellation)
+        {
+            PendingWait wait = new(type, deliver, cancelled);
+            Waits.Add(wait);
+            if (cancellation.CanBeCanceled)
+            {
+                wait.Registration = cancellation.Register(wait.Cancel);
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!WarnedSlow.Contains(type))
+            {
+                WarnIfStillWaiting(type).Forget();
+            }
+#endif
+        }
+
+        private static async UniTaskVoid WarnIfStillWaiting(Type type)
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(SlowWaitSeconds), ignoreTimeScale: true);
+            if (Waits.Exists(wait => wait.Type == type) && WarnedSlow.Add(type))
+            {
+                Log.Warning(typeof(SubSystems), "Still waiting for {type} to register after {seconds} s; is it built on this peer?",
+                    Logs.Important, type.Name, SlowWaitSeconds);
+            }
+        }
+
+        /// <summary>Answers the waits for <paramref name="subSystem"/>'s type, each once.</summary>
+        private static void DeliverWaits(ISubSystem subSystem)
+        {
+            Type type = subSystem.GetType();
+            if (!Waits.Exists(wait => wait.Type == type))
+            {
+                return;
+            }
+
+            List<PendingWait> due = Waits.FindAll(wait => wait.Type == type);
+            Waits.RemoveAll(wait => wait.Type == type);
+            foreach (PendingWait wait in due)
+            {
+                wait.Registration.Dispose();
+                try
+                {
+                    wait.Deliver(subSystem);
+                }
+                catch (Exception exception)
+                {
+                    Log.Error(typeof(SubSystems), exception, "A wait for {type} threw when it registered", Logs.Important, type.Name);
+                }
+            }
+        }
+
+        private sealed class PendingWait
+        {
+            private readonly Action _cancelled;
+
+            public PendingWait(Type type, Action<ISubSystem> deliver, Action cancelled)
+            {
+                Type = type;
+                Deliver = deliver;
+                _cancelled = cancelled;
+            }
+
+            public Type Type { get; }
+
+            public Action<ISubSystem> Deliver { get; }
+
+            public CancellationTokenRegistration Registration { get; set; }
+
+            public void Cancel()
+            {
+                if (!Waits.Remove(this))
+                {
+                    return;
+                }
+
+                Registration.Dispose();
+                _cancelled?.Invoke();
+            }
         }
 
         /// <summary>
@@ -141,6 +304,7 @@ namespace SS3D.Core
             {
                 Log.Debug(typeof(SubSystems), "Registering subsystem {subSystemType}", Logs.Generic, subSystem.GetType().Name);
                 RegisteredSubsystems[type] = subSystem;
+                DeliverWaits(subSystem);
             }
         }
 

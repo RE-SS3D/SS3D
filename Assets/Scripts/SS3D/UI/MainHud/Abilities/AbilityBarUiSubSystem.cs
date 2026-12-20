@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Abilities;
@@ -18,6 +19,7 @@ namespace SS3D.UI.MainHud.Abilities
     /// the map editor or the Escape menu is up (their input contexts). While the picker is open, Escape closes it
     /// instead of opening the menu. Kept out of <see cref="MainHudSubSystem"/>, which hides for ghosts.
     /// </summary>
+    [ProcessScoped("UI host built once per process")]
     public sealed class AbilityBarUiSubSystem : SubSystem
     {
         private AbilityBarAssetCatalog _catalog;
@@ -45,7 +47,7 @@ namespace SS3D.UI.MainHud.Abilities
                 return;
 
             GameObject host = new(nameof(AbilityBarUiSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(AbilityBarUiSubSystem));
             host.AddComponent<AbilityBarUiSubSystem>();
         }
 

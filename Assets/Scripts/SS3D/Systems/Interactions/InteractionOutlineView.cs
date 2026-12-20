@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -224,8 +225,13 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetInspected() => InspectedView = null;
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the view under inspection belongs to the session")]
+        private static int ResetInspected()
+        {
+            int found = InspectedView != null ? 1 : 0;
+            InspectedView = null;
+            return found;
+        }
 
         public static bool IsPending(Selectable selectable)
         {

@@ -22,7 +22,7 @@ namespace SS3D.Systems.Bots.SystemsView
             new("Select a beacon or its line to trace the route."),
         }.Concat(SystemsViewProblems.Legend(PatrolProblemAnalyzer.Kinds)).ToArray();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif

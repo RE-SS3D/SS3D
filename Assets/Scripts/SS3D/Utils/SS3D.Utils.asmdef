@@ -2,6 +2,7 @@
     "name": "SS3D.Utils",
     "rootNamespace": "",
     "references": [
+        "GUID:43c1375cedfd4704d8556970fe75a17e",
         "GUID:fa8dbf94b90efa1478e7c833397cb0b2",
         "GUID:15fc0a57446b3144c949da3e2b9737a9"
     ],

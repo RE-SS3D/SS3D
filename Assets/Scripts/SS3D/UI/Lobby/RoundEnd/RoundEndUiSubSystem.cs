@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
@@ -18,6 +19,7 @@ namespace SS3D.UI.Lobby
     /// countdown; Tab or the chevron collapse it to a banner. Players in the lobby read the same outcome in
     /// the shell's Last Round tab instead (the lobby window sits above this layer).
     /// </summary>
+    [ProcessScoped("UI host built once per process")]
     public sealed class RoundEndUiSubSystem : SubSystem
     {
         private RoundEndAssetCatalog _catalog;
@@ -38,7 +40,7 @@ namespace SS3D.UI.Lobby
                 return;
 
             GameObject host = new(nameof(RoundEndUiSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(RoundEndUiSubSystem));
             host.AddComponent<RoundEndUiSubSystem>();
         }
 

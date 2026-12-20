@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using SS3D.Systems.Entities;
 using System.Collections;
@@ -74,12 +75,16 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Takes everything off the floor (round end).</summary>
-        public static void Clear()
+        /// <summary>Removes every piece and returns how many there were.</summary>
+        public static int Clear()
         {
+            int count = Pieces.Count;
             while (Pieces.Count > 0)
             {
                 Remove(Pieces.Dequeue());
             }
+
+            return count;
         }
 
         /// <summary>How a piece made at runtime, with no prefab to say so, bounces, slides and tumbles.</summary>

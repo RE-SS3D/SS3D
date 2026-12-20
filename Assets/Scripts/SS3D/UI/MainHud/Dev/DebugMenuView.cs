@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013, SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2, N1)
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Debugging;
@@ -24,8 +25,12 @@ namespace SS3D.UI.MainHud.Dev
 
         private static bool Bootstrapped;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Bootstrapped = false;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Bootstrapped = false;
+            return 0;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -37,7 +42,7 @@ namespace SS3D.UI.MainHud.Dev
 
             Bootstrapped = true;
             GameObject host = new(nameof(DebugMenuView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(DebugMenuView));
             host.AddComponent<DebugMenuView>();
         }
 

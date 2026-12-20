@@ -1,6 +1,8 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using Coimbra;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
@@ -355,10 +357,12 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Bursting.Count;
             Bursting.Clear();
+            return found;
         }
     }
 }

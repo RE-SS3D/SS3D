@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
@@ -61,7 +62,7 @@ namespace SS3D.UI.MainHud
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class MainHudSubSystem : SubSystem
+    public sealed class MainHudSubSystem : SubSystem, ISessionScoped
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -77,7 +78,7 @@ namespace SS3D.UI.MainHud
             }
 
             GameObject host = new(nameof(MainHudSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(MainHudSubSystem));
             host.AddComponent<UIDocument>();
             host.AddComponent<MainHudSubSystem>();
         }
@@ -105,10 +106,7 @@ namespace SS3D.UI.MainHud
         private IIntentProvider _intentProvider;
         private IntentType? _cachedIntent;
         private Hand _cachedSelectedHand;
-        private bool _machineUiOpen;
-        private MachineInterfaceSubSystem _machineUi;
-        private bool _mapEditorOpen;
-        private MapEditorSubSystem _mapEditor;
+        private SessionModalWatch _modals;
         private readonly HudNotices _notices = new();
         private StoragePanelHost _boundPanelHost;
 
@@ -120,7 +118,9 @@ namespace SS3D.UI.MainHud
 
         protected override void OnAwake()
         {
+            _modals = new SessionModalWatch(ApplyVisibility, _notices.Show);
             base.OnAwake();
+            SessionScope.Register(this);
 
             if (_document == null)
             {
@@ -215,19 +215,18 @@ namespace SS3D.UI.MainHud
         protected override void OnStart()
         {
             base.OnStart();
-            EnsureMachineUiSubscription();
+            _modals.Follow();
             EnsureMenuSubscription();
-            EnsureMapEditorSubscription();
             _notices.Follow(_view);
             TryBindExistingLocalPlayer();
         }
 
         protected override void OnDestroyed()
         {
+            SessionScope.Unregister(this);
             MeleeConnectFeedback.LocalConnectHitLanded -= HandleMeleeConnectHitLanded;
-            UnsubscribeMachineUi();
+            _modals.Forget();
             UnsubscribeMenu();
-            UnsubscribeMapEditor();
             _notices.Unfollow();
             UnbindLocalPlayer();
             _view?.Detach();
@@ -237,9 +236,8 @@ namespace SS3D.UI.MainHud
 
         private void Update()
         {
-            EnsureMachineUiSubscription();
+            _modals.Follow();
             EnsureMenuSubscription();
-            EnsureMapEditorSubscription();
             _notices.Follow(_view);
 
             // Late-joining clients can miss one-shot spawn events (SyncList Complete is ignored in
@@ -276,7 +274,7 @@ namespace SS3D.UI.MainHud
             bool harm = false;
             bool inRound = _localPlayer != null && IsRoundInGame();
             if (inRound
-                && !_machineUiOpen
+                && !_modals.MachineUiOpen
                 && !_menuOpen
                 && _intentProvider != null
                 && !(SubSystems.TryGet(out ArmedInteractionSubSystem armed) && armed.IsArmed))
@@ -735,96 +733,23 @@ namespace SS3D.UI.MainHud
             ApplyVisibility();
         }
 
-        private void EnsureMachineUiSubscription()
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>
+        /// The HUD outlives the session but binds to its body, machine UI and map editor. It used to wait for them to read
+        /// as destroyed; let go here instead, and <see cref="Update"/> follows the next session's.
+        /// </summary>
+        int ISessionScoped.ResetScopedState()
         {
-            // The HUD outlives the session; each session brings a new machine UI, so follow it once the old one is destroyed.
-            if (_machineUi != null)
+            int found = ReferenceEquals(_localPlayer, null) ? 0 : 1;
+            if (found > 0)
             {
-                return;
+                UnbindLocalPlayer();
             }
 
-            _machineUiOpen = false;
-            if (!SubSystems.TryGet(out MachineInterfaceSubSystem machineUi))
-            {
-                return;
-            }
-
-            _machineUi = machineUi;
-            _machineUi.InterfaceOpened += HandleMachineUiOpened;
-            _machineUi.InterfaceClosed += HandleMachineUiClosed;
-            _machineUiOpen = _machineUi.IsOpen;
-            ApplyVisibility();
-        }
-
-        private void UnsubscribeMachineUi()
-        {
-            if (_machineUi == null)
-            {
-                return;
-            }
-
-            _machineUi.InterfaceOpened -= HandleMachineUiOpened;
-            _machineUi.InterfaceClosed -= HandleMachineUiClosed;
-            _machineUi = null;
-        }
-
-        private void HandleMachineUiOpened()
-        {
-            _machineUiOpen = true;
-            ApplyVisibility();
-        }
-
-        private void HandleMachineUiClosed()
-        {
-            _machineUiOpen = false;
-            ApplyVisibility();
-        }
-
-        private void EnsureMapEditorSubscription()
-        {
-            // The HUD outlives the session; each session brings a new map editor, so follow it once the old one is destroyed.
-            if (_mapEditor != null)
-            {
-                return;
-            }
-
-            _mapEditorOpen = false;
-            if (!SubSystems.TryGet(out MapEditorSubSystem mapEditor))
-            {
-                return;
-            }
-
-            _mapEditor = mapEditor;
-            _mapEditor.EditorOpened += HandleMapEditorOpened;
-            _mapEditor.EditorClosed += HandleMapEditorClosed;
-            _mapEditor.OpenDenied += _notices.Show;
-            _mapEditorOpen = _mapEditor.IsActive;
-            ApplyVisibility();
-        }
-
-        private void UnsubscribeMapEditor()
-        {
-            if (_mapEditor == null)
-            {
-                return;
-            }
-
-            _mapEditor.EditorOpened -= HandleMapEditorOpened;
-            _mapEditor.EditorClosed -= HandleMapEditorClosed;
-            _mapEditor.OpenDenied -= _notices.Show;
-            _mapEditor = null;
-        }
-
-        private void HandleMapEditorOpened()
-        {
-            _mapEditorOpen = true;
-            ApplyVisibility();
-        }
-
-        private void HandleMapEditorClosed()
-        {
-            _mapEditorOpen = false;
-            ApplyVisibility();
+            return found + _modals.Forget();
         }
 
         /// <summary>
@@ -835,7 +760,7 @@ namespace SS3D.UI.MainHud
         {
             bool shouldShow = _localPlayer != null
                 && _localPlayer.GetComponent<HumanoidGhostController>() == null
-                && IsRoundInGame() && !_machineUiOpen && !_mapEditorOpen && !_menuOpen;
+                && IsRoundInGame() && !_modals.AnyOpen && !_menuOpen;
             _view?.SetVisible(shouldShow);
         }
 

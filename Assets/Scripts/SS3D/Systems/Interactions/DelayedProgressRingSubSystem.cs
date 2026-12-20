@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt N1)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
@@ -18,6 +19,7 @@ namespace SS3D.Systems.Interactions
     /// <see cref="UiShellSubSystem"/> overlay layer; shows done, or the cancel reason, briefly. Replaces the
     /// world-space uGUI LoadingBar. Self-bootstraps on clients, like the bug report.
     /// </summary>
+    [ProcessScoped("progress ring pool reused across sessions")]
     public sealed class DelayedProgressRingSubSystem : SubSystem, IDelayedProgressPresenter
     {
         private const float RingSize = 44f;
@@ -63,7 +65,7 @@ namespace SS3D.Systems.Interactions
                 return;
 
             GameObject host = new(nameof(DelayedProgressRingSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(DelayedProgressRingSubSystem));
             host.AddComponent<DelayedProgressRingSubSystem>();
         }
 
