@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0419212e534a288a5b028a97180654, type: 3}
+  m_Name: HelmetLight
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Abilities.AbilityDefinition
+  _id: helmet-light
+  _displayName: Helmet light
+  _description: Switch the lamp on your helmet, a weaker flashlight that shines where
+    your head points.
+  _icon: {fileID: 7388822144124034973, guid: 675e94b34d238c41caf6c3ea0c1f125c, type: 3}
+  _sprite: {fileID: 0}

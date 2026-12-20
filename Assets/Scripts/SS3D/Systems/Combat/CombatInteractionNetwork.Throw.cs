@@ -435,14 +435,14 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20). The
-        /// server's movement step takes the push at its next tick (P4.4); the owner sees it with the reconcile.
+        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20), unless a
+        /// jetpack holds them still. The server's movement step takes the push at its next tick (P4.4); the owner sees it later.
         /// </summary>
         [Server]
         private void ServerPushFloatingThrower(Vector3 heading, float thrownWeight)
         {
-            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !body.Snapshot.IsFloating
-                || !TryGetComponent(out HumanoidLivingController controller))
+            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !TryGetComponent(out HumanoidLivingController controller)
+                || !ZeroGravityRules.ThrowPushesThrower(body.Snapshot.IsFloating, controller.JetpackThrusts))
             {
                 return;
             }

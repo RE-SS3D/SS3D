@@ -81,6 +81,28 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             return (leftMesh, rightMesh);
         }
 
+        /// <summary>
+        /// Puts the jetpack on the suit and the lamp on the helmet (the gear switches of <c>armor.md</c> §6), and leaves
+        /// everything else on the two prefabs as it is. <see cref="SetupAll"/> does the same when it rebuilds them. Returns
+        /// how many prefabs it changed.
+        /// </summary>
+        public static int WireGear() =>
+            (AddGearMarker<JetpackItemExtension>(Clothing + Suit + ".prefab") ? 1 : 0)
+            + (AddGearMarker<HelmetLightItemExtension>(Clothing + Helmet + ".prefab") ? 1 : 0);
+
+        private static bool AddGearMarker<T>(string path) where T : Component
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (root.GetComponent<T>() != null) return false;
+                root.AddComponent<T>();
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                return true;
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         /// <summary>Builds the meshes and prefabs from their templates; a rebuild keeps each prefab's tuned poses.</summary>
         public static int SetupAll()
         {
@@ -223,6 +245,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 if (root.GetComponent<SealedGearItemExtension>() == null) root.AddComponent<SealedGearItemExtension>();
                 if (type == ClothType.ExoSuit && integratedHelmet != null) WireIntegratedHelmet(root, integratedHelmet);
                 else if (type == ClothType.Head) WireSuitBoundItem(root);
+                if (type == ClothType.ExoSuit && root.GetComponent<JetpackItemExtension>() == null) root.AddComponent<JetpackItemExtension>();
+                else if (type == ClothType.Head && root.GetComponent<HelmetLightItemExtension>() == null) root.AddComponent<HelmetLightItemExtension>();
                 WireExamine(root, name, type == ClothType.Head ? "syndicate_hardsuit_helmet" : "syndicate_hardsuit");
                 poses?.Apply(root, attachment.transform);
                 PrefabUtility.SaveAsPrefabAsset(root, path);

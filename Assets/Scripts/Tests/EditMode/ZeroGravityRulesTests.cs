@@ -221,5 +221,116 @@ namespace EditorTests
 
             Assert.GreaterOrEqual(impulse.x, 0f);
         }
+
+        private const float Tick = 1f / 30f;
+
+        [Test]
+        public void JetpackStep_HeldKeys_BuildSpeedAtTheThrust_NotAtOnce()
+        {
+            Vector3 coast = Vector3.zero;
+            Vector3 keys = new(1f, 0f, 0f);
+            int half = Mathf.RoundToInt(0.25f / Tick);
+            for (int i = 0; i < half; i++)
+            {
+                coast = ZeroGravityRules.JetpackStep(coast, keys, Run, ZeroGravityRules.JetpackThrust, Tick);
+            }
+
+            Assert.That(coast.x, Is.EqualTo(ZeroGravityRules.JetpackThrust * half * Tick).Within(1e-3f), "a quarter second of thrust, no more");
+            Assert.That(coast.x, Is.LessThan(Walk), "a jetpack does not snap to walking pace");
+
+            for (int i = 0; i < 300; i++)
+            {
+                coast = ZeroGravityRules.JetpackStep(coast, keys, Run, ZeroGravityRules.JetpackThrust, Tick);
+            }
+
+            Assert.That(coast, Is.EqualTo(new Vector3(Run, 0f, 0f)).Within(1e-4f), "and tops out at the top speed");
+        }
+
+        [Test]
+        public void JetpackStep_NoKeys_GlideToAStopOverSeconds()
+        {
+            Vector3 coast = new(0f, 0f, Run);
+
+            float seconds = 0f;
+            while (coast.sqrMagnitude > 0f && seconds < 10f)
+            {
+                coast = ZeroGravityRules.JetpackStep(coast, Vector3.zero, Run, ZeroGravityRules.JetpackThrust, Tick);
+                seconds += Tick;
+            }
+
+            Assert.That(coast, Is.EqualTo(Vector3.zero), "the stabilizers bring it to rest, not toward it");
+            Assert.That(seconds, Is.EqualTo(Run / ZeroGravityRules.JetpackStabilize).Within(Tick + 1e-3f), "bled off at the stabilizers' rate");
+            Assert.That(seconds, Is.GreaterThan(1f), "a glide, not a stop on the spot");
+        }
+
+        [Test]
+        public void JetpackStep_AKeyTheOtherWay_SwingsTheCoastRoundThroughRest()
+        {
+            Vector3 coast = new(Walk, 0f, 0f);
+            Vector3 keys = new(-1f, 0f, 0f);
+
+            float atRest = -1f;
+            for (int i = 1; i <= 600; i++)
+            {
+                coast = ZeroGravityRules.JetpackStep(coast, keys, Run, ZeroGravityRules.JetpackThrust, Tick);
+                if (atRest < 0f && coast.x <= 0f)
+                {
+                    atRest = i * Tick;
+                }
+            }
+
+            Assert.That(atRest, Is.EqualTo(Walk / ZeroGravityRules.JetpackThrust).Within(Tick + 1e-3f), "it has to burn its way back through rest");
+            Assert.That(coast, Is.EqualTo(new Vector3(-Run, 0f, 0f)).Within(1e-4f));
+        }
+
+        [Test]
+        public void JetpackStep_DriftSidewaysToTheThrust_IsBledOffAtTheStabilizersRate()
+        {
+            Vector3 coast = new(0f, 0f, 1f);
+            Vector3 keys = new(1f, 0f, 0f);
+
+            coast = ZeroGravityRules.JetpackStep(coast, keys, Run, ZeroGravityRules.JetpackThrust, 0.5f);
+
+            Assert.That(coast.z, Is.EqualTo(1f - ZeroGravityRules.JetpackStabilize * 0.5f).Within(1e-4f), "the old way fades, so a turn is an arc");
+            Assert.That(coast.x, Is.EqualTo(ZeroGravityRules.JetpackThrust * 0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void JetpackStep_ATouchOfTheKeys_CapsLower_AndAFasterCoastIsBledDownToIt()
+        {
+            Vector3 coast = new(0f, 0f, 3f * Run);
+            Vector3 halfKeys = new(0f, 0f, 0.5f);
+            for (int i = 0; i < 600; i++)
+            {
+                coast = ZeroGravityRules.JetpackStep(coast, halfKeys, Run, ZeroGravityRules.JetpackThrust, Tick);
+            }
+
+            Assert.That(coast, Is.EqualTo(new Vector3(0f, 0f, 0.5f * Run)).Within(1e-4f));
+        }
+
+        [Test]
+        public void JetpackStep_StaysOnThePlane_AndIgnoresNonsense()
+        {
+            Vector3 lifted = ZeroGravityRules.JetpackStep(new Vector3(1f, 5f, 0f), new Vector3(1f, 5f, 0f), Run, ZeroGravityRules.JetpackThrust, Tick);
+            Assert.AreEqual(0f, lifted.y, "thrust never lifts a body off the deck plane");
+
+            Vector3 kept = ZeroGravityRules.JetpackStep(new Vector3(2f, 0f, 0f), new Vector3(float.NaN, 0f, 0f), Run, ZeroGravityRules.JetpackThrust, Tick);
+            Assert.That(kept, Is.EqualTo(new Vector3(2f, 0f, 0f)), "a bad ask leaves the coast alone");
+
+            Vector3 reset = ZeroGravityRules.JetpackStep(new Vector3(float.NaN, 0f, 0f), Vector3.zero, Run, ZeroGravityRules.JetpackThrust, Tick);
+            Assert.That(reset, Is.EqualTo(Vector3.zero), "a bad coast is dropped, not carried on");
+
+            Vector3 frozen = ZeroGravityRules.JetpackStep(new Vector3(1f, 0f, 0f), new Vector3(1f, 0f, 0f), 0f, ZeroGravityRules.JetpackThrust, Tick);
+            Assert.That(frozen, Is.EqualTo(new Vector3(1f, 0f, 0f)), "no top speed to thrust to, no change");
+        }
+
+        [TestCase(true, false, true)]
+        [TestCase(true, true, false)]
+        [TestCase(false, false, false)]
+        [TestCase(false, true, false)]
+        public void ThrowPushesThrower_OnlyWhileFloatingWithNoJetpack(bool floating, bool jetpack, bool pushed)
+        {
+            Assert.AreEqual(pushed, ZeroGravityRules.ThrowPushesThrower(floating, jetpack));
+        }
     }
 }

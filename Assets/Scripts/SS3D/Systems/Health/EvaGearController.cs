@@ -10,6 +10,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Inventory.Items.Generic;
 
 namespace SS3D.Systems.Health
 {
@@ -27,13 +28,20 @@ namespace SS3D.Systems.Health
         private const float ClunkPitchOn = 0.7f;
         private const float ClunkPitchOff = 0.9f;
         private const float ClunkRange = 10f;
-        private const float HelmetVolume = 0.55f;
-        private const float HelmetPitchOn = 1.15f;
-        private const float HelmetPitchOff = 0.95f;
-        private const float HelmetRange = 8f;
+        private const float LampVolume = 0.4f;
+        private const float LampRange = 6f;
         private const float ValveVolume = 1f;
         private const float ValveMinRange = 3f;
         private const float ValveRange = 8f;
+
+        /// <summary>
+        /// Gas the jetpack burns, moles: one switching it on and one per tile it flies the body, as /tg/'s
+        /// (<c>allow_thrust(0.01)</c> in <c>turn_on</c> and each thrusted move).
+        /// </summary>
+        public const float JetpackMolesPerTile = 0.01f;
+
+        /// <summary>A tile, metres: the thrusted distance each <see cref="JetpackMolesPerTile"/> pays for.</summary>
+        private const float JetpackTile = 1f;
 
         private static readonly ContainerType[] TankSlots =
         {
@@ -54,10 +62,21 @@ namespace SS3D.Systems.Health
 
         private readonly SyncVar<bool> _helmetOn = new();
 
+        private readonly SyncVar<bool> _jetpackAvailable = new();
+
+        private readonly SyncVar<bool> _jetpackOn = new();
+
+        private readonly SyncVar<bool> _helmetLightAvailable = new();
+
+        private readonly SyncVar<bool> _helmetLightOn = new();
+
         private HumanInventory _inventory;
         private Ragdoll _ragdoll;
         private HumanoidBodyStateMachine _bodyState;
         private HumanHealthController _health;
+
+        /// <summary>Server: metres flown on the jetpack since it last paid for a tile.</summary>
+        private float _jetpackFlown;
 
         /// <summary>Owner-only refusal feedback (e.g. trying to deploy a hardsuit helmet while wearing a hat).</summary>
         public event Action<string> OwnerNotice;
@@ -76,6 +95,19 @@ namespace SS3D.Systems.Health
         public bool HelmetAvailable => _helmetAvailable.Value;
 
         public bool HelmetOn => _helmetOn.Value;
+
+        public bool JetpackAvailable => _jetpackAvailable.Value;
+
+        /// <summary>
+        /// The worn suit's jetpack is switched on. Over open space it steers the wearer (<c>HumanoidLivingController.JetpackThrusts</c>);
+        /// on the deck it does nothing. It burns the gas of the tank in suit storage, so it only stays on with one there.
+        /// </summary>
+        public bool JetpackOn => _jetpackOn.Value && _jetpackAvailable.Value;
+
+        public bool HelmetLightAvailable => _helmetLightAvailable.Value;
+
+        /// <summary>The lamp of the helmet on the head is switched on (<see cref="HelmetLightVisuals"/> shines it).</summary>
+        public bool HelmetLightOn => _helmetLightOn.Value && _helmetLightAvailable.Value;
 
         /// <summary>Whether the boots hold right now. Built from synced state, so it reads the same on every peer.</summary>
         public bool MagbootsAnchored => _magbootsOn.Value && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
@@ -197,7 +229,7 @@ namespace SS3D.Systems.Health
         /// <see cref="ContainerType.Head"/> slot (any worn hat blocks deployment until removed).
         /// </summary>
         [Server]
-        public bool ServerSetHelmet(bool on, bool notifyOwner = false, bool playAudio = true)
+        public bool ServerSetHelmet(bool on, bool notifyOwner = false)
         {
             if (!IsServerInitialized)
             {
@@ -253,15 +285,123 @@ namespace SS3D.Systems.Health
                 deployed.Delete();
             }
 
-            if (playAudio && SubSystems.TryGet(out AudioSubSystem audio))
+            // Silent: the helmet sweeps on and off the head (ClothSweep) rather than being put on (owner, 2026-12-20).
+            ServerRefresh();
+            return true;
+        }
+
+        public void ClientToggleJetpack() => CmdToggleJetpack();
+
+        [ServerRpc]
+        private void CmdToggleJetpack()
+        {
+            if (CanSwitch)
             {
-                audio.PlayAudioSource(
-                    AudioType.Sfx, AudioTrackIds.MagbootClunk, Transform.position, NetworkObject, false,
-                    HelmetVolume, on ? HelmetPitchOn : HelmetPitchOff, 1f, HelmetRange);
+                ServerSetJetpack(!_jetpackOn.Value, notifyOwner: true);
+            }
+        }
+
+        /// <summary>
+        /// Server: switches the worn suit's jetpack. As /tg/'s suit jetpack, it only turns on while a suit with one is worn
+        /// and a tank sits in suit storage, and switching it on burns <see cref="JetpackMolesPerTile"/> of that tank's gas:
+        /// one too empty for that refuses. Returns whether the jetpack is on afterwards.
+        /// </summary>
+        [Server]
+        public bool ServerSetJetpack(bool on, bool notifyOwner = false)
+        {
+            if (!IsServerInitialized)
+            {
+                return false;
             }
 
             ServerRefresh();
-            return true;
+            bool next = on && _jetpackAvailable.Value;
+            if (next == _jetpackOn.Value)
+            {
+                return next;
+            }
+
+            if (next)
+            {
+                GasTankItemExtension fuel = FindJetpackFuel();
+                string refusal = fuel == null ? "You need a tank in your suit storage!" : !ServerBurnJetpackGas(fuel) ? "You fail to turn the jetpack on." : null;
+                if (refusal != null)
+                {
+                    if (notifyOwner && Owner != null && Owner.IsActive)
+                    {
+                        TargetShowNotice(Owner, refusal);
+                    }
+
+                    return false;
+                }
+            }
+
+            // Silent, as /tg/'s jetpack switches (owner, 2026-12-20: parity); its pilot flames show it is on.
+            _jetpackOn.Value = next;
+            _jetpackFlown = 0f;
+            return next;
+        }
+
+        /// <summary>
+        /// Server: the jetpack flew the body <paramref name="metres"/> under thrust. Each tile of it burns
+        /// <see cref="JetpackMolesPerTile"/> from the suit storage tank into the air there; a tank that can no longer pay, or
+        /// is gone, switches the jetpack off (/tg/'s <c>allow_thrust</c>).
+        /// </summary>
+        [Server]
+        public void ServerJetpackFlew(float metres)
+        {
+            if (!IsServerInitialized || !_jetpackOn.Value || metres <= 0f)
+            {
+                return;
+            }
+
+            _jetpackFlown += metres;
+            while (_jetpackFlown >= JetpackTile)
+            {
+                _jetpackFlown -= JetpackTile;
+                GasTankItemExtension fuel = FindJetpackFuel();
+                if (fuel == null || !ServerBurnJetpackGas(fuel))
+                {
+                    ServerSetJetpack(false);
+                    return;
+                }
+            }
+        }
+
+        public void ClientToggleHelmetLight() => CmdToggleHelmetLight();
+
+        [ServerRpc]
+        private void CmdToggleHelmetLight()
+        {
+            if (CanSwitch)
+            {
+                ServerSetHelmetLight(!_helmetLightOn.Value);
+            }
+        }
+
+        /// <summary>Server: switches the lamp of the helmet on the head. It only turns on while such a helmet is worn.</summary>
+        [Server]
+        public void ServerSetHelmetLight(bool on)
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            ServerRefresh();
+            bool next = on && _helmetLightAvailable.Value;
+            if (next == _helmetLightOn.Value)
+            {
+                return;
+            }
+
+            _helmetLightOn.Value = next;
+            if (SubSystems.TryGet(out AudioSubSystem audio))
+            {
+                audio.PlayAudioSource(
+                    AudioType.Sfx, next ? HandheldLightAudioTrackIds.On : HandheldLightAudioTrackIds.Off, Transform.position,
+                    NetworkObject, false, LampVolume, 1f, ValveMinRange, LampRange);
+            }
         }
 
         [TargetRpc]
@@ -296,7 +436,7 @@ namespace SS3D.Systems.Health
 
             if (FindWornIntegratedHelmet() is { StartsDeployedOnLoadout: true })
             {
-                ServerSetHelmet(true, notifyOwner: false, playAudio: false);
+                ServerSetHelmet(true, notifyOwner: false);
             }
         }
 
@@ -336,6 +476,10 @@ namespace SS3D.Systems.Health
             _internalsOn.Value = _internalsOn.Value && _internalsAvailable.Value;
             _magbootsAvailable.Value = Wears<MagbootItemExtension>(ContainerType.ShoeLeft) && _inventory.TryGetTypeContainer(ContainerType.ShoeRight, 0, out _);
             _magbootsOn.Value = _magbootsOn.Value && _magbootsAvailable.Value;
+            _jetpackAvailable.Value = _inventory != null && Wears<JetpackItemExtension>(ContainerType.ExoSuit);
+            _jetpackOn.Value = _jetpackOn.Value && _jetpackAvailable.Value && FindJetpackFuel() != null;
+            _helmetLightAvailable.Value = _inventory != null && Wears<HelmetLightItemExtension>(ContainerType.Head);
+            _helmetLightOn.Value = _helmetLightOn.Value && _helmetLightAvailable.Value;
         }
 
         private static Item FindDeployedHelmet(AttachedContainer head)
@@ -382,7 +526,7 @@ namespace SS3D.Systems.Health
                 {
                     foreach (Item item in container.Items)
                     {
-                        if (item.TryGetComponent(out GasTankItemExtension tank))
+                        if (item != null && item.TryGetComponent(out GasTankItemExtension tank))
                         {
                             return tank;
                         }
@@ -391,6 +535,36 @@ namespace SS3D.Systems.Health
             }
 
             return null;
+        }
+
+        /// <summary>The tank the jetpack burns: the one in suit storage, as /tg/'s suit jetpack (it ignores pockets and hands).</summary>
+        private GasTankItemExtension FindJetpackFuel()
+        {
+            if (_inventory == null || !_inventory.TryGetTypeContainer(ContainerType.SuitStorage, 0, out AttachedContainer storage))
+            {
+                return null;
+            }
+
+            foreach (Item item in storage.Items)
+            {
+                if (item != null && item.TryGetComponent(out GasTankItemExtension tank))
+                {
+                    return tank;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Burns one tile's gas into the air around the body; false when the tank holds less than that.</summary>
+        private static bool ServerBurnJetpackGas(GasTankItemExtension tank)
+        {
+            if (tank.IsEmpty || tank.Contents.TotalMoles < JetpackMolesPerTile)
+            {
+                return false;
+            }
+
+            return tank.ServerVent(JetpackMolesPerTile) > 0f;
         }
 
         /// <summary>A sealed helmet counts as a mask even when breached (armor.md §3).</summary>
@@ -408,7 +582,7 @@ namespace SS3D.Systems.Health
 
             foreach (Item item in container.Items)
             {
-                if (item.TryGetComponent(out T _))
+                if (item != null && item.TryGetComponent(out T _))
                 {
                     return true;
                 }

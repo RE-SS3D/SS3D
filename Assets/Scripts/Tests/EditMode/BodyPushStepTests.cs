@@ -245,6 +245,107 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Thrust_HeldKeys_PushTheBodyTheirWay_WithNoNeedToReachAStructure()
+        {
+            BodyMoveState state = new() { Floating = true, CoastVelocity = new Vector3(0f, 0f, 1f) };
+            Vector3 keys = new(1f, 0f, 0f);
+
+            Vector3 travelled = Vector3.zero;
+            for (int i = 0; i < 30; i++)
+            {
+                travelled += BodyPushStep.Thrust(ref state, keys, RunSpeed, ZeroGravityRules.JetpackThrust, Tick);
+            }
+
+            Assert.That(state.CoastVelocity.x, Is.EqualTo(ZeroGravityRules.JetpackThrust * 30 * Tick).Within(1e-3f), "a second of thrust");
+            Assert.That(state.CoastVelocity.z, Is.EqualTo(0f).Within(1e-4f), "the old drift is bled off, not carried on");
+            Assert.That(travelled.x, Is.GreaterThan(1.2f), "and the body goes where the keys point");
+        }
+
+        [Test]
+        public void Thrust_ReleasedKeys_GlideTheBodyToAStop_Unlike_Float()
+        {
+            BodyMoveState thrust = new() { Floating = true, CoastVelocity = new Vector3(WalkSpeed, 0f, 0f) };
+            BodyMoveState drift = thrust;
+
+            Vector3 glide = Vector3.zero;
+            for (int i = 0; i < 90; i++)
+            {
+                glide += BodyPushStep.Thrust(ref thrust, Vector3.zero, RunSpeed, ZeroGravityRules.JetpackThrust, Tick);
+                BodyPushStep.Float(ref drift, Vector3.zero, false, WalkSpeed, WalkAcceleration, RunSpeed, Tick);
+            }
+
+            Assert.That(thrust.CoastVelocity, Is.EqualTo(Vector3.zero), "the stabilizers stop it");
+            Assert.That(glide.x, Is.EqualTo(WalkSpeed * WalkSpeed / (2f * ZeroGravityRules.JetpackStabilize)).Within(0.05f), "after a glide");
+            Assert.That(drift.CoastVelocity.x, Is.EqualTo(WalkSpeed), "a body with none drifts on forever out of reach");
+        }
+
+        [Test]
+        public void Thrust_AShove_StillMovesTheBodyAndDiesAway()
+        {
+            BodyMoveState state = new() { Floating = true, Shove = new Vector3(0f, 0f, 3f) };
+
+            float way = 0f;
+            for (int i = 0; i < 90; i++)
+            {
+                way += BodyPushStep.Thrust(ref state, Vector3.zero, RunSpeed, ZeroGravityRules.JetpackThrust, Tick).z;
+            }
+
+            Assert.That(way, Is.GreaterThan(0.3f), "a blast still shoves a jetpack wearer");
+            Assert.That(state.Shove, Is.EqualTo(Vector3.zero), "and it dies away as everywhere");
+        }
+
+        [Test]
+        public void Thrust_AWind_CarriesTheBody_SlowerThanTheAir()
+        {
+            BodyMoveState state = new() { Floating = true, Wind = new Vector3(3f, 0f, 0f) };
+            BodyMoveState drift = state;
+
+            for (int i = 0; i < 90; i++)
+            {
+                BodyPushStep.Thrust(ref state, Vector3.zero, RunSpeed, ZeroGravityRules.JetpackThrust, Tick);
+                BodyPushStep.Float(ref drift, Vector3.zero, false, WalkSpeed, WalkAcceleration, RunSpeed, Tick);
+            }
+
+            Assert.That(state.CoastVelocity.x, Is.LessThan(drift.CoastVelocity.x), "the stabilizers hold back against a draught");
+            Assert.That(state.CoastVelocity.x, Is.LessThan(3f), "slower than the air");
+        }
+
+        [Test]
+        public void Thrust_IsDeterministic_FromTheSameStateAndInput()
+        {
+            BodyMoveState a = new() { Floating = true, CoastVelocity = new Vector3(1f, 0f, 1f), Wind = new Vector3(0.5f, 0f, 0f) };
+            BodyMoveState b = a;
+
+            Vector3 moveA = BodyPushStep.Thrust(ref a, new Vector3(0f, 0f, 1f), RunSpeed, ZeroGravityRules.JetpackThrust, Tick);
+            Vector3 moveB = BodyPushStep.Thrust(ref b, new Vector3(0f, 0f, 1f), RunSpeed, ZeroGravityRules.JetpackThrust, Tick);
+
+            Assert.That(moveA, Is.EqualTo(moveB));
+            Assert.That(a.CoastVelocity, Is.EqualTo(b.CoastVelocity));
+        }
+
+        [Test]
+        public void FaceHeading_TurnsTowardTheHeading_NoFasterThanTheFacingRate_AndKeepsTheWayWithNone()
+        {
+            MovementFeel feel = new();
+            BodyMoveState state = new() { Rotation = Quaternion.identity };
+
+            BodyMoveStep.FaceHeading(ref state, Vector3.zero, feel, Tick);
+            Assert.That(state.Rotation, Is.EqualTo(Quaternion.identity), "no heading, no turn");
+
+            BodyMoveStep.FaceHeading(ref state, Vector3.right, feel, Tick);
+            float turned = Quaternion.Angle(Quaternion.identity, state.Rotation);
+            Assert.That(turned, Is.GreaterThan(0f).And.LessThanOrEqualTo(feel.FacingTurnRate * Tick + 1e-3f));
+            Assert.That((state.Rotation * Vector3.forward).x, Is.GreaterThan(0f), "turned toward +x");
+
+            for (int i = 0; i < 90; i++)
+            {
+                BodyMoveStep.FaceHeading(ref state, new Vector3(1f, 5f, 0f), feel, Tick);
+            }
+
+            Assert.That(Vector3.Angle(state.Rotation * Vector3.forward, Vector3.right), Is.LessThan(0.1f), "it ends up facing it, height ignored");
+        }
+
+        [Test]
         public void ASeatSpinKick_AddsToTheSpin_NoFasterThanTheFastest()
         {
             BodyMoveState state = new() { SeatSpin = 100f };

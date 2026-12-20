@@ -42,7 +42,7 @@ namespace SS3D.Tests
             EvaGearController gear = Body.GetComponent<EvaGearController>();
             ClearSlot(ContainerType.Head);
             Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
-            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "The hardsuit deploys its integrated helmet");
+            Assert.IsTrue(gear.ServerSetHelmet(true), "The hardsuit deploys its integrated helmet");
             SealedGearItemExtension seal = suit.GetComponent<SealedGearItemExtension>();
             ArmorItemExtension armor = suit.GetComponent<ArmorItemExtension>();
             Assert.AreEqual(160f, armor.Integrity, "The suit starts at its authored integrity");
@@ -95,7 +95,7 @@ namespace SS3D.Tests
 
             ClearSlot(ContainerType.Head);
             Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
-            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "The hardsuit deploys its integrated helmet");
+            Assert.IsTrue(gear.ServerSetHelmet(true), "The hardsuit deploys its integrated helmet");
             storage.AddItem(tank);
             GasTankItemExtension supply = tank.GetComponent<GasTankItemExtension>();
             yield return WaitFor(() => gear.InternalsAvailable, "a sealed helmet and a tank offer internals");
@@ -233,6 +233,130 @@ namespace SS3D.Tests
 
             ItemLifecycle.ServerReleaseInPlace(boots);
             yield return WaitFor(() => Slot(switches.Magboots) == null, "the slot leaves with the boots");
+        }
+
+        // Guards: the Syndicate suit's jetpack and the helmet's lamp are ability-bar switches that exist only while their gear is worn, work through the server, switch off when the gear goes, and the lamp shines from the head only while on; the jetpack burns the suit storage tank's gas as /tg/'s does: it refuses without a tank, burns 0.01 mol switching on and per tile flown, and goes off when the tank leaves or runs dry (armor §3, §6; EvaGearController.ServerSetJetpack, ServerJetpackFlew and ServerSetHelmetLight, GasTankItemExtension.ServerVent, EvaGearAbilities, HelmetLightVisuals) · Not cheaper because: crosses the worn containers, the synced switches, the client bar and the head-bone lamp on one live body
+        [UnityTest]
+        public IEnumerator JetpackAndHelmetLight_AreSwitchesOfTheSuitAndTheHelmet()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            EvaGearAbilities switches = Body.GetComponent<EvaGearAbilities>();
+            HelmetLightVisuals lamp = Body.GetComponent<HelmetLightVisuals>();
+            AbilitySlotModel bar = SubSystems.Get<AbilitySubSystem>().Slots;
+            IAbilitySource Slot(AbilityDefinition definition) => bar.Sources.FirstOrDefault(source => source.Definition == definition);
+            Assert.IsNotNull(switches.Jetpack, "The recipe gives the jetpack a slot look");
+            Assert.IsNotNull(switches.HelmetLight, "And the lamp one");
+            Assert.IsNotNull(lamp, "The recipe puts the lamp's visuals on the body");
+
+            ClearSlot(ContainerType.Head);
+            Assert.IsFalse(gear.JetpackAvailable, "No suit, no jetpack");
+            gear.ServerSetJetpack(true);
+            gear.ServerSetHelmetLight(true);
+            Assert.IsFalse(gear.JetpackOn, "It cannot be switched on without its suit");
+            Assert.IsFalse(gear.HelmetLightOn, "Nor the lamp without its helmet");
+
+            Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
+            yield return WaitFor(() => Slot(switches.Jetpack) != null, "the suit puts Jetpack on the bar");
+            Assert.IsNull(Slot(switches.HelmetLight), "A retracted helmet has no lamp to switch");
+            Assert.IsFalse(gear.JetpackOn, "The jetpack starts off");
+
+            string notice = null;
+            void Noticed(string message) => notice = message;
+            gear.OwnerNotice += Noticed;
+            try
+            {
+                Slot(switches.Jetpack).Activate();
+                yield return WaitFor(() => notice != null, "the switch answers");
+            }
+            finally
+            {
+                gear.OwnerNotice -= Noticed;
+            }
+
+            Assert.AreEqual("You need a tank in your suit storage!", notice, "With no tank to burn it says so, as /tg/'s");
+            Assert.IsFalse(gear.JetpackOn, "And stays off");
+
+            GasTankItemExtension fuel = Wear(OxygenTank, ContainerType.SuitStorage).GetComponent<GasTankItemExtension>();
+            Assert.IsNotNull(fuel, "Suit storage takes the oxygen tank under the suit");
+            float full = fuel.Contents.TotalMoles;
+            Slot(switches.Jetpack).Activate();
+            yield return WaitFor(() => gear.JetpackOn && Slot(switches.Jetpack).IsActive, "the slot switches the jetpack on");
+            Assert.AreEqual(EvaGearController.JetpackMolesPerTile, full - fuel.Contents.TotalMoles, 1e-4f, "Switching it on burns 0.01 mol of the tank");
+            gear.ServerJetpackFlew(2.5f);
+            Assert.AreEqual(3f * EvaGearController.JetpackMolesPerTile, full - fuel.Contents.TotalMoles, 1e-4f, "Each whole tile flown burns 0.01 mol more");
+            JetpackVisuals jet = Body.GetComponent<JetpackVisuals>();
+            yield return WaitFor(() => jet.FlameLength > 0.05f, "on a deck too, small pilot flames show it is on");
+            Assert.Less(jet.FlameLength, 0.2f, "Only pilot flames: it does not burn standing on a deck");
+
+            Assert.IsTrue(gear.ServerSetHelmet(true), "The hardsuit deploys its integrated helmet");
+            yield return WaitFor(() => Slot(switches.HelmetLight) != null, "the helmet puts Helmet light on the bar");
+            Assert.IsFalse(lamp.IsShining, "The lamp starts off");
+            Slot(switches.HelmetLight).Activate();
+            yield return WaitFor(() => gear.HelmetLightOn && Slot(switches.HelmetLight).IsActive, "the slot switches the lamp on");
+            yield return WaitFor(() => lamp.IsShining, "the lamp shines from the head");
+            Assert.IsNotNull(lamp.Lamp.transform.parent, "It hangs on the head bone");
+            Assert.IsTrue(lamp.Lamp.transform.IsChildOf(Body.transform), "On this body's head");
+            yield return WaitFor(() => lamp.Lamp.intensity > 10f, "it fades up to a real light", 1f);
+            Assert.That(lamp.Lamp.intensity, Is.InRange(10f, 30f), "A real light, weaker than the flashlight's 35");
+            Assert.Less(lamp.Lamp.range, 9f, "Reaching less far than the flashlight's 9 m");
+            Transform head = Body.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Head);
+            Vector3 offset = Body.transform.InverseTransformVector(lamp.Lamp.transform.position - head.position);
+            Assert.Less(offset.magnitude, 0.35f, $"It sits on the helmet (offset from the head, body space: {offset})");
+            Assert.Greater(offset.z, 0.05f, $"On the front of the helmet, not the back (offset {offset})");
+            Assert.That(Vector3.Dot(lamp.Lamp.transform.forward, Body.transform.forward), Is.GreaterThan(0.6f),
+                "It shines ahead of the wearer, not up, down or back");
+
+            Assert.IsTrue(gear.ServerSetHelmet(false), "The helmet retracts");
+            yield return WaitFor(() => !gear.HelmetLightOn && Slot(switches.HelmetLight) == null, "retracting the helmet puts its lamp out and takes its slot");
+            yield return WaitFor(() => !lamp.IsShining, "the lamp goes dark");
+            Assert.IsTrue(gear.JetpackOn, "The jetpack belongs to the suit, which is still on");
+
+            ItemLifecycle.ServerReleaseInPlace(fuel.GetComponent<Item>());
+            yield return WaitFor(() => !gear.JetpackOn, "taking the tank out of suit storage switches the jetpack off");
+            fuel = Wear(OxygenTank, ContainerType.SuitStorage).GetComponent<GasTankItemExtension>();
+            Assert.IsTrue(gear.ServerSetJetpack(true), "A new tank lets it back on");
+            fuel.ServerDraw(fuel.Contents.TotalMoles - 1.5f * EvaGearController.JetpackMolesPerTile, MatterAccount.Admin);
+            gear.ServerJetpackFlew(1f);
+            Assert.IsTrue(gear.JetpackOn, "One more tile's gas is left");
+            gear.ServerJetpackFlew(1f);
+            Assert.IsFalse(gear.JetpackOn, "A tank that cannot pay for the next tile switches it off");
+            Assert.IsFalse(gear.ServerSetJetpack(true), "Nor will it switch on with less than a tile's gas");
+
+            Wear(OxygenTank, ContainerType.SuitStorage);
+            Assert.IsTrue(gear.ServerSetJetpack(true), "A full tank again");
+
+            ItemLifecycle.ServerReleaseInPlace(suit);
+            yield return WaitFor(() => !gear.JetpackOn && Slot(switches.Jetpack) == null, "taking the suit off switches the jetpack off and takes its slot");
+            yield return WaitFor(() => jet.FlameLength == 0f, "and its flames go out");
+        }
+
+        // Guards: a suit's helmet sweeps on from the back of the head instead of appearing, and back off before it hides: its worn materials carry the station shader's sweep for the sweep's length and get their own back after (armor §3; ClothSweep, ClothesDisplayer, StationFlat.hlsl _SWEEP_REVEAL) · Not cheaper because: the sweep starts from the synced worn list on a live client body
+        [UnityTest]
+        public IEnumerator SuitHelmet_SweepsOnAndOff()
+        {
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            ClearSlot(ContainerType.Head);
+            Item suit = Wear(Hardsuit, ContainerType.ExoSuit);
+            yield return WaitFor(() => gear.HelmetAvailable, "the suit offers its helmet");
+            yield return Hold(1.2f);
+
+            SkinnedMeshRenderer Sweeping() => Body.GetComponentsInChildren<SkinnedMeshRenderer>()
+                .FirstOrDefault(renderer => renderer.sharedMaterials.Any(material => material != null && material.IsKeywordEnabled("_SWEEP_REVEAL")));
+
+            Assert.IsTrue(gear.ServerSetHelmet(true), "The helmet deploys");
+            yield return WaitFor(() => Sweeping() != null, "it sweeps on rather than appearing", 1f);
+            SkinnedMeshRenderer helmet = Sweeping();
+            yield return WaitFor(() => Sweeping() == null, "the sweep ends", 2f);
+            Assert.IsTrue(helmet.gameObject.activeInHierarchy, "And the helmet is on");
+            Assert.IsTrue(helmet.sharedMaterials.All(material => material != null && !material.IsKeywordEnabled("_SWEEP_REVEAL")),
+                "With its own materials back");
+
+            Assert.IsTrue(gear.ServerSetHelmet(false), "The helmet retracts");
+            yield return WaitFor(() => Sweeping() == helmet, "it sweeps back off, still shown meanwhile", 1f);
+            yield return WaitFor(() => !helmet.gameObject.activeInHierarchy, "then it is gone", 2f);
+            Assert.IsTrue(helmet.sharedMaterials.All(material => material != null && !material.IsKeywordEnabled("_SWEEP_REVEAL")),
+                "Its body part keeps no sweep for the next thing worn there");
+            suit.Delete();
         }
 
         [UnityTest]
@@ -375,11 +499,11 @@ namespace SS3D.Tests
 
             // A hat on the head blocks deploying the integrated helmet until removed.
             Item cap = Wear(TruckerCap, ContainerType.Head);
-            Assert.IsFalse(gear.ServerSetHelmet(true, playAudio: false), "A worn hat blocks deploying the integrated helmet");
+            Assert.IsFalse(gear.ServerSetHelmet(true), "A worn hat blocks deploying the integrated helmet");
             Assert.IsFalse(gear.HelmetOn);
 
             cap.Delete();
-            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "With the head free, the integrated helmet deploys");
+            Assert.IsTrue(gear.ServerSetHelmet(true), "With the head free, the integrated helmet deploys");
             yield return WaitFor(() => gear.HelmetOn && !head.Empty, "helmet deploys into head slot");
 
             Item helmet = head.Items.Single();
@@ -396,10 +520,10 @@ namespace SS3D.Tests
             Assert.Less(damagedIntegrity, helmetArmor.Profile.MaxIntegrity);
             Assert.IsTrue(helmetSeal.IsBreached);
 
-            Assert.IsTrue(gear.ServerSetHelmet(false, playAudio: false), "Helmet retracts cleanly");
+            Assert.IsTrue(gear.ServerSetHelmet(false), "Helmet retracts cleanly");
             yield return WaitFor(() => !gear.HelmetOn && head.Empty, "retracting frees the head slot");
 
-            Assert.IsTrue(gear.ServerSetHelmet(true, playAudio: false), "Helmet redeploys into the free head slot");
+            Assert.IsTrue(gear.ServerSetHelmet(true), "Helmet redeploys into the free head slot");
             yield return WaitFor(() => gear.HelmetOn && !head.Empty, "helmet redeploys into head slot");
 
             Item redeployed = head.Items.Single();

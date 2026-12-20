@@ -46,8 +46,7 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 10 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
-| 11 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 

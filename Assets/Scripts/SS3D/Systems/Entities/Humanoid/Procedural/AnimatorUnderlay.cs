@@ -35,9 +35,39 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             hips.GetPositionAndRotation(out _hipsPosition, out _hipsRotation);
         }
 
-        /// <summary>Lays the captured pose back over the bones, <paramref name="share"/> of the way (1: the Animator's pose alone).</summary>
-        public void Blend(float share)
+        /// <summary>
+        /// Puts the captured pose back on <paramref name="limb"/> and every bone under it, whole: one limb shows the Animator's
+        /// pose while the rest stays procedural (a hovering body's legs take the floating clip's).
+        /// </summary>
+        public void Restore(Transform limb)
         {
+            if (_bones == null || limb == null)
+            {
+                return;
+            }
+
+            for (int b = 0; b < _bones.Length; b++)
+            {
+                Transform bone = _bones[b];
+                if (bone == limb || bone.IsChildOf(limb))
+                {
+                    bone.SetLocalPositionAndRotation(_positions[b], _rotations[b]);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lays the captured pose back over the bones, <paramref name="share"/> of the way (1: the Animator's pose alone), then
+        /// the legs of <paramref name="hovering"/> whole: a body hovering on a jetpack keeps the floating clip's legs.
+        /// </summary>
+        public void Blend(float share, ProceduralRig hovering = null)
+        {
+            if (hovering != null)
+            {
+                Restore(hovering.LegLeft.Upper);
+                Restore(hovering.LegRight.Upper);
+            }
+
             if (share <= 0f || _bones == null)
             {
                 return;

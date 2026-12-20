@@ -16,13 +16,13 @@ namespace SS3D.Systems.Gamemodes
     /// <summary>
     /// The disk pinpointer (MVP1 M14; plan <c>disk-pinpointer.plan.md</c>). It starts off and turns on or off with Use
     /// (E) in hand or the radial menu's Turn on / Turn off (SS14's pinpointer toggles the same way). While it is on and
-    /// sits in a hand, the server
-    /// sends that body's player a bearing and a band toward the nearest nuclear authentication disk, a few times a
-    /// second and only to them; the disk's position never leaves the server. The Main HUD reads
-    /// <see cref="ClientReading"/> from whatever the local hands hold.
+    /// sits in one of a body's own slots (a hand, a pocket, the belt, suit storage: as in /tg/, where its sprite shows the
+    /// arrow wherever it is in view, owner 2026-12-20), the server sends that body's player a bearing and a band toward
+    /// the nearest nuclear authentication disk, a few times a second and only to them; the disk's position never leaves
+    /// the server. Inside a bag it reads nothing. The Main HUD reads <see cref="ClientReading"/> from the local body's slots.
     /// </summary>
     /// <remarks>
-    /// The holder is polled on the send tick rather than tracked from hand events: a pick-up, a drop, a swap to
+    /// The carrier is polled on the send tick rather than tracked from slot events: a pick-up, a drop, a swap to
     /// another body and a reconnect (new connection on the same body) all read as "the holder connection changed",
     /// which starts a new session. Readings and stops carry the session so a late message from an earlier hold is
     /// dropped (<see cref="PinpointerRules.Accepts"/>).
@@ -95,7 +95,7 @@ namespace SS3D.Systems.Gamemodes
         [Server]
         private void ServerTick()
         {
-            Entity holder = _on.Value ? HoldingEntity() : null;
+            Entity holder = _on.Value ? CarryingEntity() : null;
             NetworkConnection connection = holder != null && holder.Owner != null && holder.Owner.IsActive
                 ? holder.Owner
                 : null;
@@ -126,14 +126,15 @@ namespace SS3D.Systems.Gamemodes
             _holderConnection = null;
         }
 
-        /// <summary>The body whose hand holds this item, else null (pocket, bag, floor).</summary>
-        private Entity HoldingEntity()
+        /// <summary>The body that has this item in one of its own slots (hand, pocket, belt, worn), else null (bag, floor).</summary>
+        private Entity CarryingEntity()
         {
             AttachedContainer container = _item != null ? _item.Container : null;
-            if (container == null || container.ContainerType != ContainerType.Hand)
+            if (container == null)
                 return null;
 
-            return container.GetComponentInParent<Entity>();
+            HumanInventory inventory = container.GetComponentInParent<HumanInventory>();
+            return inventory != null && inventory.HasContainer(container) ? inventory.GetComponentInParent<Entity>() : null;
         }
 
         /// <summary>Server: bearing and band from the holder to the nearest live disk (Decision 5: re-picked every tick).</summary>

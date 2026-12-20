@@ -30,6 +30,18 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>... and letting go of the keys stops a walking-speed coast in this long.</summary>
         public const float BrakeSeconds = 0.5f;
 
+        /// <summary>
+        /// A jetpack's thrust, m/s²: held keys reach walking pace in about half a second and running pace in a little over
+        /// one, so it reads as being pushed, not walked. The top speed is the body's own walk or run (owner, 2026-12-20).
+        /// </summary>
+        public const float JetpackThrust = 3f;
+
+        /// <summary>
+        /// The stabilizers, m/s²: with no keys held they bleed the coast off this fast, so the body glides on for a second
+        /// or so before it holds still; while thrusting they bleed off any drift sideways to the thrust.
+        /// </summary>
+        public const float JetpackStabilize = 1.5f;
+
         public const float MinThrowDeltaV = 1f;
         public const float MaxThrowDeltaV = 2.5f;
         public const float ThrowDeltaVPerKilogram = 1.5f;
@@ -97,6 +109,45 @@ namespace SS3D.Systems.Entities.Humanoid
             next.y = 0f;
             return Vector3.ClampMagnitude(next, cap);
         }
+
+        /// <summary>
+        /// One frame of a jetpack on the coast. <paramref name="throttle"/> is where the held keys push, planar, length 0–1.
+        /// Held keys accelerate the coast that way at <paramref name="thrust"/> up to <paramref name="topSpeed"/> (scaled by
+        /// the throttle), and the stabilizers bleed off any drift sideways to it at <see cref="JetpackStabilize"/>, so a turn
+        /// swings round in an arc. No keys: the stabilizers bleed the whole coast off at that rate, a glide to a stop, as
+        /// /tg/'s jetpack stabilizers stop a wearer. A coast over the top speed (a blast) is bled down the same way. Momentum
+        /// is never thrown away at once.
+        /// </summary>
+        public static Vector3 JetpackStep(Vector3 coast, Vector3 throttle, float topSpeed, float thrust, float seconds)
+        {
+            if (!IsFinite(coast) || !IsFinite(throttle) || topSpeed <= 0f || thrust < 0f || float.IsNaN(thrust)
+                || float.IsNaN(seconds) || seconds <= 0f)
+            {
+                return IsFinite(coast) ? new Vector3(coast.x, 0f, coast.z) : Vector3.zero;
+            }
+
+            coast.y = 0f;
+            throttle.y = 0f;
+            float bleed = JetpackStabilize * seconds;
+            float amount = Mathf.Min(throttle.magnitude, 1f);
+            if (amount < 0.01f)
+            {
+                return Vector3.MoveTowards(coast, Vector3.zero, bleed);
+            }
+
+            Vector3 heading = throttle / throttle.magnitude;
+            float along = Vector3.Dot(coast, heading);
+            Vector3 sideways = Vector3.MoveTowards(coast - heading * along, Vector3.zero, bleed);
+            float cap = topSpeed * amount;
+            along = along < cap ? Mathf.Min(along + thrust * seconds, cap) : Mathf.Max(along - bleed, cap);
+            return heading * along + sideways;
+        }
+
+        /// <summary>
+        /// Whether a body that throws while floating is pushed back (<see cref="ThrowRecoil"/>). A jetpack's stabilizers hold
+        /// the thrower where they are, as /tg/'s <c>Process_Spacemove</c> does for a wearer with a working jetpack.
+        /// </summary>
+        public static bool ThrowPushesThrower(bool floating, bool jetpackThrusting) => floating && !jetpackThrusting;
 
         /// <summary>
         /// Reach means static station geometry (R5): tile objects such as walls, windows, grilles, airlocks, girders,

@@ -151,6 +151,26 @@ namespace SS3D.Systems.Health
             MoveGas(ServerSite, MatterSite.External(to), moles);
         }
 
+        /// <summary>
+        /// Server: lets <paramref name="moles"/> of the tank's gas out into the air of the tile it is on (a jetpack's burn), or
+        /// to space off the grid. Returns the moles that left the tank.
+        /// </summary>
+        public float ServerVent(float moles)
+        {
+            if (!CanWrite() || _burst.Value || moles <= 0f)
+                return 0f;
+
+            ServerInitialize();
+            if (TryResolveCoord(out TileCoord coord)
+                && SubSystems.TryGet(out AtmosSubSystem atmos)
+                && atmos.LedgerSite is { } cells
+                && cells.Simulation != null
+                && cells.TryGetSite(coord, out _))
+                return Release(cells, coord, moles);
+
+            return MoveGas(ServerSite, MatterSite.External(MatterAccount.Space), moles);
+        }
+
         /// <summary>Server: updates casing integrity fraction (0–1) pushed from <c>GasTankDamageLink</c>.</summary>
         public void ServerSetCasingIntegrity(float fraction, bool dented)
         {

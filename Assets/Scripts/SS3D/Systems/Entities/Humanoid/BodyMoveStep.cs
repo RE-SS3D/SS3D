@@ -184,6 +184,19 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
+        /// <summary>
+        /// Turns the body toward a planar <paramref name="heading"/>, no faster than <see cref="MovementFeel.FacingTurnRate"/>;
+        /// no heading leaves the way it faces. A walk's is its eased movement, a jetpack's the way the keys steer it.
+        /// </summary>
+        public static void FaceHeading(ref BodyMoveState state, Vector3 heading, MovementFeel feel, float deltaTime)
+        {
+            Vector3 flat = new(heading.x, 0f, heading.z);
+            if (flat.sqrMagnitude >= 1e-8f)
+            {
+                state.Rotation = Quaternion.RotateTowards(state.Rotation, Quaternion.LookRotation(flat), feel.FacingTurnRate * deltaTime);
+            }
+        }
+
         private static void Face(ref BodyMoveState state, in BodyMoveInput input, MovementFeel feel, float combatTurnRate, float deltaTime)
         {
             if (input.Facing != BodyFacing.Look)
@@ -196,12 +209,7 @@ namespace SS3D.Systems.Entities.Humanoid
             switch (input.Facing)
             {
                 case BodyFacing.Movement:
-                    Vector3 flat = new(state.Movement.x, 0f, state.Movement.z);
-                    if (flat.sqrMagnitude >= 1e-8f)
-                    {
-                        state.Rotation = Quaternion.RotateTowards(state.Rotation, Quaternion.LookRotation(flat), feel.FacingTurnRate * deltaTime);
-                    }
-
+                    FaceHeading(ref state, state.Movement, feel, deltaTime);
                     break;
                 case BodyFacing.Aim:
                     state.Rotation = Quaternion.Slerp(state.Rotation, Quaternion.Euler(0f, input.FacingYaw, 0f), deltaTime * combatTurnRate);
