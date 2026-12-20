@@ -5499,6 +5499,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499712
     m_Key: action.fill_at_sink
+    m_Metadata:
+      m_Items: []
   - m_Id: 311999701997944832
     m_Key: structures.wall_mounts.posters.hint
     m_Metadata:
@@ -5509,6 +5511,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312020494601519104
     m_Key: structures.wall_mounts.posters.poster_ripped.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 311715370742153216
     m_Key: examine.assembly.machine_parts
     m_Metadata:
@@ -5669,6 +5673,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312066474931748864
     m_Key: items.clothing.medical_belt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626171695104
+    m_Key: items.storage.water_jug.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626242998272
+    m_Key: items.storage.water_jug.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629720076288
+    m_Key: action.water_cooler_place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270592
+    m_Key: action.water_cooler_take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270593
+    m_Key: examine.water_cooler.no_jug
     m_Metadata:
       m_Items: []
   m_Metadata:

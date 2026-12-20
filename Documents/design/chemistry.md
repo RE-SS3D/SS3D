@@ -112,6 +112,8 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 
 None of these three invent a new machine-interaction pattern — they're all the fabricator/FDU screen wearing a chemistry-specific reagent list instead of a parts list.
 
+**Water cooler** — a drinks point, not a dispenser: it serves the water of the jug set in its socket, and the jug owns that water (it is filled at a sink, carried over and set on top). A plain click with an empty hand drinks one gulp (50 mL) straight from the spout, with no cup, and a click with a vessel fills it by its pour amount. /tg/'s `water_cooler` hands out paper cups instead (SS13 precedent, unverified); SS3D skips the cup for now. The jug moves only through the cooler's own verbs: anyone can set one on or take it off from the radial menu, and a jug in hand can't be drunk from. A dry jug is swapped for a filled one, or refilled where it stands by pouring a vessel onto the cooler, which pours into the jug.
+
 ## 11. HUD touchpoints
 
 No new permanent chrome — same discipline as every other doc in this project.
