@@ -7,6 +7,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -14,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, and the vessels' flags and steps come from their real prefabs
+    // Guards: a mug fills at a sink by its amount, pours that into a bucket, steps its amount on the key and by its Amount list, fills from a water tank, steps on the use key and drinks into the stomach from its menu; a sealed can opens on the use key, then drinks (liquid-transfer-foundation PR1); a falling drinking glass breaks into a puddle, one set down doesn't, and a falling beaker survives, and an empty syringe draws up from a beaker and injects its holder at once (PR2) · Not cheaper because: every verb runs through the server interaction pipeline with the held vessel as its source, the vessels' flags and steps come from their real prefabs, and breaking is a physics impact
     [Category(TestCategories.Scenarios)]
     public class LiquidTransferScenarios : ScenarioFixture
     {
@@ -33,27 +34,27 @@ namespace SS3D.Tests
             ChangesRoom = true;
             SubstanceContainer mug = HoldVessel(Items.Mug);
             yield return Hold(0.3f);
-            Assert.AreEqual(100, mug.TransferAmountMl, "a mug pours its fill by default");
+            Assert.AreEqual(300, mug.TransferAmountMl, "a mug pours its fill by default");
 
             GameObject sink = Place("Sink", SinkCell, Direction.East);
             Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
             yield return Run(sink, sink.transform.position + (Vector3.up * 0.9f), "FillAtSink");
-            yield return WaitFor(() => mug.CurrentVolumeMl > 99f, "the sink fills it to its amount");
+            yield return WaitFor(() => mug.CurrentVolumeMl > 299f, "the sink fills it to its amount");
 
             Item bucketItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Bucket, new Vector3(-1f, 0.1f, -1f), Quaternion.identity);
             SubstanceContainer bucket = bucketItem.GetComponent<SubstanceContainer>();
             yield return Hold(0.5f);
             float inBucket = bucket.CurrentVolumeMl;
             yield return Run(bucketItem.gameObject, bucketItem.transform.position, "PourInto");
-            yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 99f, "it pours its 100 mL into the bucket");
+            yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 299f, "it pours its 300 mL into the bucket");
 
             Assert.IsTrue(Controller.TryStepHeldAmount(-1), "the pour amount down key steps the held mug");
-            yield return WaitFor(() => mug.TransferAmountMl == 50, "one step down: 50 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 100, "one step down: 100 mL");
             yield return Run(mug.gameObject, mug.transform.position, "PourAmount0");
-            yield return WaitFor(() => mug.TransferAmountMl == 10, "picked from the Amount list: 10 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 25, "picked from the Amount list: 25 mL");
             yield return Run(mug.gameObject, mug.transform.position, "PourAmount2");
-            yield return WaitFor(() => mug.TransferAmountMl == 50, "and back to 50 mL");
+            yield return WaitFor(() => mug.TransferAmountMl == 100, "and back to 100 mL");
 
             // A click lands on the tank's Body, where its vessel is.
             SubstanceContainer tankVessel = Place("WaterTank", TankCell, Direction.North).GetComponentInChildren<SubstanceContainer>();
@@ -66,17 +67,17 @@ namespace SS3D.Tests
             yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFrom");
             yield return WaitFor(() => mug.CurrentVolumeMl > 1f, "it fills from the tank");
             yield return Hold(0.5f);
-            Assert.AreEqual(50f, mug.GetVolume(CoreReagents.Water), 0.5f,
-                $"it fills 50 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
+            Assert.AreEqual(100f, mug.GetVolume(CoreReagents.Water), 0.5f,
+                $"it fills 100 mL from the tank: mug {mug.CurrentVolumeMl} mL at {mug.TemperatureKelvin} K, tank {inTank} → {tankVessel.CurrentVolumeMl} mL");
 
             Controller.UseHeldItem();
-            yield return WaitFor(() => mug.TransferAmountMl == 100, "the use key steps a mug's amount, as a beaker's: 50 → 100 mL");
-            Assert.AreEqual(50f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
+            yield return WaitFor(() => mug.TransferAmountMl == 300, "the use key steps a mug's amount, as a beaker's: 100 → 300 mL");
+            Assert.AreEqual(100f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
 
             float stomach = StomachMl();
             yield return Run(mug.gameObject, mug.transform.position, "Drink");
             yield return WaitFor(() => StomachMl() > stomach + 24f, "Drink from its menu takes a gulp");
-            Assert.AreEqual(25f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
+            Assert.AreEqual(75f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
         }
 
         [UnityTest]
@@ -99,6 +100,64 @@ namespace SS3D.Tests
             Assert.AreEqual(full - 25f, can.CurrentVolumeMl, 0.5f);
         }
 
+        [UnityTest]
+        public IEnumerator ASyringe_DrawsFromABeaker_AndInjectsYourself()
+        {
+            ChangesRoom = true;
+            SubstanceContainer syringe = HoldVessel(Items.Syringe);
+            yield return Hold(0.3f);
+            Assert.AreEqual(5, syringe.TransferAmountMl, "a syringe takes 5 mL at a time by default");
+
+            Item beakerItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Beaker, Body.transform.position + new Vector3(0.6f, 0.1f, 0f),
+                Quaternion.identity);
+            SubstanceContainer beaker = beakerItem.GetComponent<SubstanceContainer>();
+            beaker.Add(MatterAccount.Supply, CoreReagents.Water, 50f);
+            yield return Hold(0.5f);
+            yield return Run(beakerItem.gameObject, beakerItem.transform.position, "DrawUp");
+            yield return WaitFor(() => syringe.CurrentVolumeMl > 4.9f, "a plain click on the beaker draws up its 5 mL");
+
+            float blood = BloodMl();
+            yield return Run(Body.gameObject, Body.transform.position + (Vector3.up * 1.2f), "Inject");
+            yield return WaitFor(() => syringe.IsEmpty, "it injects its 5 mL into you at once");
+            Assert.AreEqual(5f, BloodMl() - blood, 0.5f, "into the blood");
+        }
+
+        [UnityTest]
+        public IEnumerator AGlass_BreaksFallingButNotSetDown_ABeakerSurvives()
+        {
+            ChangesRoom = true;
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Item resting = items.SpawnItemAtRest(Items.DrinkingGlass, new Vector3(1f, 0f, -1f));
+            Item beaker = items.SpawnItem(Items.Beaker, new Vector3(1f, 1.2f, 1f), Quaternion.identity);
+            Item falling = items.SpawnItem(Items.DrinkingGlass, new Vector3(-1f, 1.2f, -1f), Quaternion.identity);
+            falling.GetComponent<SubstanceContainer>().Add(MatterAccount.Admin, CoreReagents.Water, 40f);
+            Vector3 under = falling.transform.position;
+
+            yield return WaitFor(() => falling == null, "a glass falling from a hand's height breaks on the floor");
+            yield return Hold(0.5f);
+            Assert.Greater(LitresAround(under), 0.02f, "and its water on the floor");
+
+            yield return Hold(1f);
+            Assert.IsTrue(resting != null, "a glass set down stays whole");
+            Assert.IsTrue(beaker != null, "a beaker is lab glass and takes the fall");
+        }
+
+        // The spill flies a little from the mouth, so it may come down on a neighbouring tile.
+        private static float LitresAround(Vector3 point)
+        {
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            float litres = 0f;
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int z = -1; z <= 1; z++)
+                {
+                    litres += liquids.ServerLitresAt(new Vector3(point.x + x, 0f, point.z + z));
+                }
+            }
+
+            return litres;
+        }
+
         private SubstanceContainer HoldVessel(string itemId)
         {
             EmptyHands(Body);
@@ -110,6 +169,8 @@ namespace SS3D.Tests
         }
 
         private float StomachMl() => MixtureOperations.TotalVolumeMl(Reagents.Stomach);
+
+        private float BloodMl() => MixtureOperations.TotalVolumeMl(Reagents.Blood);
 
         private static GameObject Place(string tile, Vector3 position, Direction direction)
         {

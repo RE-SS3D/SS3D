@@ -5465,6 +5465,40 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312049257538625536
     m_Key: action.pipe_wrench_down
+  - m_Id: 311982257541980160
+    m_Key: items.medical.dropper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Key: items.medical.dropper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215234473984
+    m_Key: items.medical.syringe.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Key: items.medical.syringe.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Key: action.inject_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Key: action.inject_self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Key: action.inject_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Key: action.blood_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499712
+    m_Key: action.fill_at_sink
   - m_Id: 311999701997944832
     m_Key: structures.wall_mounts.posters.hint
     m_Metadata:
@@ -5613,6 +5647,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311715370805067809
     m_Key: items.parts.machine_parts.bluespace_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195803246592
+    m_Key: items.tools.t_ray_scanner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Key: items.tools.t_ray_scanner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474847862784
+    m_Key: items.clothing.medical_belt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Key: items.clothing.medical_belt.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

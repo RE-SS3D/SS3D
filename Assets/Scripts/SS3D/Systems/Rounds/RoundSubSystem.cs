@@ -90,6 +90,7 @@ namespace SS3D.Systems.Rounds
             BeginRoundId();
             _roundFellBackToExtended = false;
             _pendingOutcome = null;
+            _endBeat.SkipNext = false;
             ServerSettings settings = Settings;
             _stationName.Value = settings.Map;
             _stationLoadState.Value = StationLoadState.Loading;

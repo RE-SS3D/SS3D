@@ -16,6 +16,9 @@ namespace SS3D.Tests
 
         public const string EvaGear = "EvaGear";
 
+        /// <summary>Meson goggles and the T-ray scanner (fov.md §6a, §6b).</summary>
+        public const string Meson = "Meson";
+
         public const string Atmos = "Atmos";
 
         public const string Access = "Access";

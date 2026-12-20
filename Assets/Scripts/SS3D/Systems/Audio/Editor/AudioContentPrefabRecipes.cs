@@ -137,6 +137,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Headset", ItemCollisionMaterial.Plastic },
             { "HealthScanner", ItemCollisionMaterial.Plastic },
             { "GeigerCounter", ItemCollisionMaterial.Plastic },
+            { "TRayScanner", ItemCollisionMaterial.Plastic },
             { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },
@@ -164,6 +165,8 @@ namespace SS3D.Systems.Audio.Editor
             { "Beaker", ItemCollisionMaterial.Glass },
             { "BeakerLarge", ItemCollisionMaterial.Glass },
             { "DrinkingGlass", ItemCollisionMaterial.Glass },
+            { "Dropper", ItemCollisionMaterial.Glass },
+            { "Syringe", ItemCollisionMaterial.Plastic },
             { "CocktailShaker", ItemCollisionMaterial.Metal },
             { "Mop", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
@@ -199,7 +202,7 @@ namespace SS3D.Systems.Audio.Editor
         {
             "Backpack", "BrutePatch", "BurnPatch", "DonkPocket", "Doodad", "GloveInsulated", "JumpsuitGrey",
             "MedicalPatch", "Gauze", "Poster", "ShoeHiTops", "ShoeJackboots", "SyndicateHardsuit", "SyndicateHardsuitHelmet",
-            "Toolbelt", "TruckerCap",
+            "Toolbelt", "MedicalBelt", "TruckerCap",
             // Job clothing (ClothingImportSetup); its hard hats, helmets and glasses are Plastic above.
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",
             "CapSecurity", "GloveSyndicate", "JumpsuitCaptain", "JumpsuitMedical", "JumpsuitSyndicate", "LabCoat",

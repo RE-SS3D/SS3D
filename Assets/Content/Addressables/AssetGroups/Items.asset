@@ -135,6 +135,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c0ad4d6c46f53b4ca6672595da64fa5
+    m_Address: TRayScanner
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c0cae8961a5eeb349497cbd45a5c0e2
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockGlass.prefab
     m_ReadOnly: 0
@@ -242,6 +247,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13ea143158801054d97144551f2340aa
     m_Address: BoxCutter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 14d1a8db745557b9bba24cce365b7bb3
+    m_Address: Syringe
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1735,6 +1745,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
+    m_Address: MedicalBelt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 97dce40f8d2611022992adb6518078e8
     m_Address: StunBaton
     m_ReadOnly: 0
@@ -1817,6 +1832,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e0718cc443147808a320e0b743b37e4
     m_Address: Assets/Content/WorldObjects/Structures/Doors/Airlock.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e31f63ac3965195494fc284b9ab9e7b
+    m_Address: Dropper
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

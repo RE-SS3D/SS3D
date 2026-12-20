@@ -15,7 +15,7 @@ What 3D changes is the camera. In SS13 the camera looks straight down, so black 
 Four rules follow:
 
 1. **You see what your eyes reach now.** Nothing is remembered; a room you walked out of goes black behind you (§3).
-2. **Hidden is black, never dim.** Out of sight shows nothing at all, not a darkened view of the layout (§3).
+2. **Hidden is black, never dim.** Out of sight shows nothing at all, not a darkened view of the layout (§3). Meson goggles are the one exception: they draw walls and floors as a scanner picture (§6a). A T-ray scanner adds what lies under floors you can already see (§6b).
 3. **People and things are shown whole or not at all.** Nobody is drawn cut in half by the edge of sight (§4).
 4. **Nothing hidden leaks.** Apart from the sliver a rounded corner shows and the moment a fade takes (§3), a shadow or a far-side poster never gives away what's out of sight (§3, §4).
 
@@ -77,6 +77,28 @@ The game decides with the same line it draws. What isn't in sight can't be exami
 
 A room shown whole through an open door is in sight: you can examine what is in it. The rule is by tile. The picture rounds corners and fades, so it can show a sliver, or someone leaving, a moment past what the rule allows; nothing can be done to what the rule calls out of sight.
 
+## 6a. Meson vision
+
+Meson goggles let an engineer read the station's layout through walls, as /tg/'s optical meson scanner does (`code/modules/clothing/glasses/_glasses.dm` `/obj/item/clothing/glasses/meson`; `TRAIT_MESON_VISION` gives `SEE_TURFS` in `code/modules/mob/living/living.dm` `update_sight`). They are the one exception to §3's "hidden is black".
+
+- **What shows: walls and floors only.** Out of sight, within seven tiles of your eyes, walls (including a plated girder) and floors show, and so does the plating where a floor tile is gone. The floor of a doorway or a window tile shows; the door, the pane and the frame don't. Nothing else does: furniture, machines, wall mounts, pipes and cable, people and items stay black. This is /tg/'s rule: `SEE_TURFS` shows turfs, not objects, and an airlock or a window is an object standing on a floor turf. So mesons never tell you whether a hidden door is open, or where a locker or a person is.
+- **It reads as a scanner, not as sight.** What mesons show out of sight is drawn as a dim, unlit green picture: the shape of each surface, a faint tile grid on the floors and lines along the edges, with none of the room's own colour, light, gas or fire. Where your real sight ends, sight fades into the scanner picture instead of into black. Black still means you can't see it. Green means the goggles know the station is built there.
+- **Seven tiles, whatever the zoom.** /tg/'s view is fifteen tiles across (`code/__DEFINES/hud.dm` `SQUARE_VIEWPORT_SIZE`). The picture fades out over the last tile and is black beyond it, even when the camera shows further.
+- **The rest of the screen.** While you wear mesons, the world takes a faint green tint (/tg/'s lens colour, `wearable_client_colour`). Rooms in sight are lifted a little out of the dark, as /tg/'s `LIGHTING_CUTOFF_REAL_LOW` does (`rendering-lighting.md` §4). The HUD is not tinted.
+- **Still out of sight.** A wall you see only through mesons is out of sight by §6: you can't examine it or point at it, and nothing that happens there gives you its public line. A departure from /tg/, where a turf you see with `SEE_TURFS` can be examined: the scanner picture is information about the station, not sight of it.
+- **Always on while worn.** Mesons work whenever they are worn over your eyes, with no switch, as /tg/'s are (their `clothing_traits` apply while worn; owner, 2026-12-19: "Always on it is then"). Take them off to stop. Only the wearer sees a difference.
+- **Not here:** /tg/'s supermatter madness immunity (SS3D has no hallucinations), night-vision mesons (a research item in /tg/), and /tg/'s engineering scanner goggles, which put mesons and a T-ray in one pair. The T-ray scanner (§6b) does the T-ray's job.
+
+## 6b. T-ray scanner
+
+The T-ray scanner shows the pipes, cable and disposal runs under an intact floor near you, so you find a cut run before you pry up tiles, as /tg/'s does (`code/game/objects/items/devices/scanners/t_scanner.dm` `/obj/item/t_scanner`, `t_ray_scan`).
+
+- **What shows:** everything laid under the floor (cable, pipes, disposal) on the tiles within three tiles of you, counting diagonals (/tg/ `orange(3)`), seen through the floor as an x-ray: its real 3D shape in its own colours, a see-through body (/tg/ alpha 128) with glowing edges, fading out softly toward the edge of the three tiles rather than stopping at a tile line. What stands deeper in front of a run than the floor, such as a wall or a crate, still hides it. A run under a floor you can't see stays black: the scanner shows what is under the floor, not what is behind a wall. Meson goggles don't add to it.
+- **It is a picture, not the thing.** You can't click, examine or work on a run you see only through the scanner; you still pry up the tile. /tg/'s scanner draws images, which can't be clicked either.
+- **On while carried on you.** It works while switched on and held, in a pocket, on your belt or worn, not packed in a bag (/tg/ scans only from `loc`, the mob carrying it). Its switch is on the ability bar (`main-hud.md` §8a), and using it in hand switches it too (/tg/ `attack_self`). It starts off. Switching it makes a quiet scanner sound the people next to you hear (/tg/ `toggle_on`, `playsound`).
+- **Steady, not pulsing.** /tg/ flashes the picture every couple of seconds as its scan repeats. Here it stays up while the scanner is on, since a flashing 3D overlay reads as a fault.
+
+
 ## 7. Worked examples
 
 | Situation | What you see |
@@ -92,6 +114,8 @@ A room shown whole through an open door is in sight: you can examine what is in 
 | You turn or zoom the camera next to a corner | The black stays where it was on the floor and walls |
 | Crew build a line of bare girders across a corridor | You see through them until they're plated (`construction.md` §6) |
 | A room's door shuts behind you | It goes black; nothing is remembered |
+| You hold a switched-on T-ray scanner over an intact floor | The cable and pipes under the three tiles around you, faint over the floor; you still need a crowbar to reach them |
+| You wear mesons next to a shut airlock | The airlock in sight; behind it, the next room's walls and floor as a green scanner picture within seven tiles, with nobody in it and no machines |
 
 ## 8. Integration notes
 
@@ -103,12 +127,13 @@ A room shown whole through an open door is in sight: you can examine what is in 
 - `rendering-lighting.md` §4–§5 — darkness and light are separate from sight (§3, §4). Light round a corner shows; its source doesn't.
 - `construction.md` §6–§7 — girder, plated girder and window sight rules are theirs; listed in §2.
 - `observer.md` §2, `creative-mode.md` — no field of view for ghosts or authoring.
+- `main-hud.md` §8a, `rendering-lighting.md` §4 — the T-ray scanner's switch is on the ability bar (§6b), and mesons lift the dark a little for their wearer (§6a).
 
 ## 9. Out of scope for this pass
 
 - Remembering explored areas or last-seen states.
 - A facing cone, peripheral vision or looking over your shoulder.
-- Eyes and eyewear: blindness, eye damage, night vision, mesons or x-ray, welding masks. Health's blurred vision (`health.md` §2) is a screen effect, not a change to what's in sight.
+- Eyes and eyewear other than mesons (§6a): blindness, eye damage, night vision, x-ray, welding masks. Health's blurred vision (`health.md` §2) is a screen effect, not a change to what's in sight.
 - Smoke, gas or fire blocking sight.
 - Seeing through station cameras, an AI's view, or any remote viewpoint.
 - Camera framing and tilt limits.

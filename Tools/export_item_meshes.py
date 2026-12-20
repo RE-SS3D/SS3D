@@ -10,7 +10,7 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
 Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substances -> Run Content Prefab Recipes
-(beakers, drinking glass, cocktail shaker), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
+(beakers, drinking glass, cocktail shaker, dropper, syringe), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
 SS3D -> Assembly -> Run Content Prefab Recipes (RPED).
 """
 import sys
@@ -69,8 +69,13 @@ ITEMS = {
     'BeakerLarge': ('Items/Functional/Storage/Substances/Beakers', 'BeakerLarge', [], []),
     'DrinkingGlass': ('Items/Functional/Storage/Substances/DrinkingGlass', 'DrinkingGlass', [], []),
     'CocktailShaker': ('Items/Functional/Storage/Substances/CocktailShaker', 'CocktailShaker', [], ['CocktailShakerTop', 'CocktailShakerCap']),
+    # The graduated one of the blend's three, stood up as the other vessels are.
+    'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
+    'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
+    # The source object's name ends in a space.
+    'TRayScanner': ('Items/Functional/Tools/Engineering/TRayScanner', 'TRayScanner ', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
     'ProximitySensor': ('Items/Functional/Tools/Science/ProximitySensor', 'ProximitySensor', [], []),
     # The Cleanbot's arm: SS3D-Art has no loose robot arm yet, so the engineering borg's right arm and hand stand in.
@@ -96,7 +101,7 @@ STATES = {
 
 # Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it,
 # and the borg's hanging arm lies flat.
-TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33}
+TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33, 'DropperV2': 90, 'Syringe': 90}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])

@@ -5373,7 +5373,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311655617939087361
-    m_Localized: A large glass beaker, marked up to 100 mL.
+    m_Localized: A large glass beaker, marked up to 250 mL.
     m_Metadata:
       m_Items: []
   - m_Id: 311655620715716608
@@ -5626,6 +5626,40 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312040130582126599
     m_Localized: There's already something on that line here.
+  - m_Id: 311982257541980160
+    m_Localized: Dropper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Localized: A glass dropper, marked up to 5 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215234473984
+    m_Localized: Syringe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Localized: A syringe, marked up to 15 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Localized: '{0} is trying to inject you!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Localized: You inject {3} into yourself.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Localized: '{0} injects {1} with the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Localized: Their blood can't take any more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499712
+    m_Localized: You fill the {2} with {3} of water.
   - m_Id: 311999701997944832
     m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:
@@ -5779,6 +5813,23 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311715370805067809
     m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195803246592
+    m_Localized: T-ray Scanner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Localized: A terahertz-ray emitter and scanner used to detect underfloor objects
+      such as cables and pipes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474847862784
+    m_Localized: Medical Belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Localized: A belt for a health scanner and medical patches.
     m_Metadata:
       m_Items: []
   references:
