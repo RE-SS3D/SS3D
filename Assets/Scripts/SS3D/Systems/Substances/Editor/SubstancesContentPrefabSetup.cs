@@ -80,6 +80,7 @@ namespace SS3D.Systems.Substances.Editor
         private const string Shaker = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/CocktailShaker.prefab";
         private const string Dropper = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Dropper.prefab";
         private const string Syringe = "Assets/Content/WorldObjects/Items/Functional/Tools/Medical/Syringe.prefab";
+        private const string WaterJug = "Assets/Content/WorldObjects/Items/Functional/Storage/Substances/WaterJug.prefab";
         private const string SurfaceArt = "Assets/Content/Systems/Substances/LiquidSurface";
         private const string StaticLiquidMaterial = "Assets/Content/Systems/Substances/SubstanceMaterial.mat";
 
@@ -100,6 +101,8 @@ namespace SS3D.Systems.Substances.Editor
             new(Shaker, 500f, null, 0f, true),
             new(Dropper, 5f, null, 0f),
             new(Syringe, 15f, null, 0f),
+            // The cooler's jug: a real 5 US gallon bottle (18.9 L), filled with water when it spawns.
+            new(WaterJug, 18900f, "water", 18900f, true),
         };
 
         // Owner (e), 2026-12-16: mug 10–100 default full; bucket 250/500/1000/5000 default full; a can one 25 step. A tank only
@@ -122,6 +125,10 @@ namespace SS3D.Systems.Substances.Editor
             new(Dropper, true, true, true, new[] { 1, 2, 3, 4, 5 }, 4, hidesSurface: true),
             // /tg/'s syringes.dm: 15 units, 5, 10 or 15 at a time, 5 by default.
             new(Syringe, true, true, true, new[] { 5, 10, 15 }, 0, hidesSurface: true),
+            // Poured from like a bucket, and no one drinks from the bottle in hand; the cooler serves it. Its surface is fitted to
+            // the jug's body by WaterCoolerPrefabSetup, after this.
+            // Its liquid is the art's own mesh, fitted by WaterCoolerPrefabSetup, not the shared disc.
+            new(WaterJug, true, true, true, new[] { 100, 250, 1000, 5000, 18900 }, 1),
         };
 
         public static int SetupAll()
@@ -144,6 +151,32 @@ namespace SS3D.Systems.Substances.Editor
             }
 
             return updated;
+        }
+
+        /// <summary>
+        /// Sets one prefab's capacity and how it pours, as <see cref="SetupAll"/> does for every vessel: for a recipe that builds
+        /// a prefab and then needs it set up (the water cooler's jug). False when the prefab has no entry here.
+        /// </summary>
+        public static bool SetupPrefab(string prefabPath)
+        {
+            bool done = false;
+            foreach (Target target in Targets)
+            {
+                if (target.PrefabPath == prefabPath)
+                {
+                    done |= Setup(target);
+                }
+            }
+
+            foreach (Vessel vessel in Vessels)
+            {
+                if (vessel.PrefabPath == prefabPath)
+                {
+                    done |= SetupVessel(vessel);
+                }
+            }
+
+            return done;
         }
 
         private static bool SetupVessel(Vessel vessel)
