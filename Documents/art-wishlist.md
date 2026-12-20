@@ -90,5 +90,5 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
 | `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
-| `trayscanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
+| `TRayScanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
 | `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

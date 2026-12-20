@@ -5673,6 +5673,15 @@ MonoBehaviour:
     m_Localized: A container designed to hold compressed matter awaiting reconstruction.
     m_Metadata:
       m_Items: []
+  - m_Id: 312065195803246592
+    m_Localized: T-ray Scanner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Localized: A terahertz-ray emitter and scanner used to detect underfloor objects
+      such as cables and pipes.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

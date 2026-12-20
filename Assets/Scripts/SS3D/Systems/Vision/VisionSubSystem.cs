@@ -94,6 +94,7 @@ namespace SS3D.Systems.Vision
         private static readonly ProfilerMarker HistoryMarker = new("Vision.History");
 
         private readonly VisionEntityCuller _culler = new();
+        private readonly VisionAids _aids = new();
         private readonly VisionRooms _rooms = new();
         private SightTileKind[] _tileKinds;
         private VisionMode _mode = VisionMode.TileSight;
@@ -413,8 +414,12 @@ namespace SS3D.Systems.Vision
                 _castHandle.Complete();
                 _castPending = false;
                 _history.Forget();
+                _aids.Clear();
                 return;
             }
+
+            // fov.md §6a-§6b: meson goggles worn and a T-ray scanner carried, for the body whose sight this is.
+            _aids.Update(_targetEntity, DetectionCenter);
 
             if (_mode != VisionMode.LineOfSight)
             {

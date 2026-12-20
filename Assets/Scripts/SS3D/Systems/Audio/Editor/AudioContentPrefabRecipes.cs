@@ -137,6 +137,7 @@ namespace SS3D.Systems.Audio.Editor
             { "Headset", ItemCollisionMaterial.Plastic },
             { "HealthScanner", ItemCollisionMaterial.Plastic },
             { "GeigerCounter", ItemCollisionMaterial.Plastic },
+            { "TRayScanner", ItemCollisionMaterial.Plastic },
             { "Pinpointer", ItemCollisionMaterial.Plastic },
             { "EpinephrineMedipen", ItemCollisionMaterial.Plastic },
             { "SurvivalBox", ItemCollisionMaterial.Plastic },

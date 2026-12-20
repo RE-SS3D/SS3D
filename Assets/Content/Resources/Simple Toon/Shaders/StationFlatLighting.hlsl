@@ -26,6 +26,9 @@ float4 _SS3DStationLights;
 float4 _SS3DStationFalloff;
 // Map editor / authoring views (Shader.SetGlobalFloat from MapEditorLighting).
 float _SS3DAuthoringFullbright;
+// Eyewear that lifts the dark for its wearer only (rendering-lighting.md §4, fov.md §6a): meson goggles' faint
+// green, added to the ambient level. Zero unless the local body wears them; published by the vision system.
+float4 _SS3DEyewearAmbient;
 
 // Space light (rendering-lighting.md §9), published by SpaceLightGlobals for the round's sky: the star, the big
 // body's reflected light and a nebula-tinted starlight, on whatever is open to space.
@@ -300,7 +303,8 @@ half3 Station_ShadeSpecular(StationSurface surface, half specularPower, out half
     lights = lights / (1.0 + p.lightRolloff * lights);
 
     half ambient = p.ambient * lerp(1.0, occlusion, p.ambientOcclusion);
-    return surface.albedo * (ambient + lights) + surface.emission;
+    half3 eyewear = _SS3DEyewearAmbient.rgb * lerp(1.0, occlusion, p.ambientOcclusion);
+    return surface.albedo * (ambient + eyewear + lights) + surface.emission;
 }
 
 half3 Station_Shade(StationSurface surface)
