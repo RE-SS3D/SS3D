@@ -1,16 +1,19 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Networking;
+using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
+using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -28,7 +31,10 @@ namespace SS3D.Tests
     [Category(TestCategories.Session)]
     public class SessionScopeScenarios : ScenarioFixture
     {
-        // The round test runs first: the Leave test ends the session, and the boot after it is the fixture's last.
+        // What process-wide code had wired up in the first session, for the rejoin after the Leave test.
+        private static HashSet<string> WiringBeforeLeave;
+
+        // The round test runs first, then Leave; the rejoin test boots a second session after it.
         [UnityTest]
         [Order(1)]
         public IEnumerator StoppingTheRound_LeavesNoWorldStateBehind()
@@ -68,6 +74,7 @@ namespace SS3D.Tests
             Assert.IsNotNull(SubSystems.Get<AudioSubSystem>().PlayAudioSourceLocal(AudioType.Sfx, GibAudio.Burst,
                 body.transform.position, null), "a parentless sound plays before Leave");
 
+            WiringBeforeLeave = SessionLeakProbe.ProcessWiring();
             IReadOnlyList<ResetCount> before = SessionScope.LastSessionReset;
             SubSystems.Get<NetworkSessionSubSystem>().LeaveToMainMenu();
             yield return WaitFor(() => body == null && SceneManager.GetActiveScene().name == Scenes.Launcher,
@@ -101,6 +108,26 @@ namespace SS3D.Tests
                 failures.Add("Clock channels still have subscribers:\n  " + string.Join("\n  ", subscribed));
 
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        // A reset that cleared what only startup sets up (an installer's handler, a process-wide service's subscription)
+        // passes every leak check and breaks the second session instead: PipeFaultSync.PipeRuptured was one, in review.
+        // The fixture's set-up hosts again after Leave, so this runs in a second session of the same process.
+        [UnityTest]
+        [Order(3)]
+        public IEnumerator RejoiningAfterLeave_KeepsWhatTheProcessWiredUp()
+        {
+            Assume.That(WiringBeforeLeave, Is.Not.Null, "runs after the Leave test, in the same fixture run");
+            yield return WaitFor(() => Body.IsOwner, "the host owns the second session's body");
+
+            HashSet<string> now = SessionLeakProbe.ProcessWiring();
+            Assert.IsNotEmpty(WiringBeforeLeave, "the first session had process-wide handlers to compare");
+            // A handler subscribed once, before any session, that a Session reset wiped from every session alike.
+            Assert.That(now, Does.Contain($"{typeof(PipeFaultSync).FullName}.{nameof(PipeFaultSync.PipeRuptured)} -> "
+                + $"{nameof(StructuralDamageSubSystem)}.HandlePipeRuptured"), "pipe ruptures still reach structural damage");
+            List<string> lost = WiringBeforeLeave.Where(handler => !now.Contains(handler)).OrderBy(handler => handler).ToList();
+            Assert.IsEmpty(lost, "Process-wide handlers from the first session are gone in the second (a Session or Round "
+                + "reset cleared what only startup puts back):\n  " + string.Join("\n  ", lost));
         }
 
         private static List<string> Leaks(IReadOnlyList<ResetCount> report)

@@ -148,6 +148,41 @@ namespace SS3D.Tests
             return found;
         }
 
+        /// <summary>
+        /// The handlers on SS3D static events and delegate fields that belong to the whole process: a static method, a
+        /// static lambda, or a component under a root kept with <see cref="SessionScope.KeepAcrossScenes"/>. One line per
+        /// handler, "Owner.field -> Type.Method". Compared across a Leave and a rejoin, a missing one is wiring that a reset
+        /// cleared and only startup puts back.
+        /// </summary>
+        public static HashSet<string> ProcessWiring()
+        {
+            HashSet<string> wiring = new();
+            foreach (Type type in SS3DTypes())
+            {
+                foreach (FieldInfo field in type.GetFields(StaticFields))
+                {
+                    if (!typeof(Delegate).IsAssignableFrom(field.FieldType) || field.GetValue(null) is not Delegate value)
+                        continue;
+
+                    foreach (Delegate handler in value.GetInvocationList())
+                    {
+                        Type declaring = handler.Method.DeclaringType;
+                        if (declaring != null && IsOurs(declaring) && LivesForTheProcess(handler.Target))
+                            wiring.Add($"{type.FullName}.{field.Name} -> {declaring.Name}.{handler.Method.Name}");
+                    }
+                }
+            }
+
+            return wiring;
+        }
+
+        private static bool LivesForTheProcess(object target) =>
+            target == null
+            // A lambda that captures nothing is cached on its compiler-generated "<>c" class.
+            || target.GetType().Name == "<>c"
+            || (target is Component component && component != null
+                && SessionScope.KeptRoots.ContainsKey(component.transform.root.gameObject));
+
         /// <summary>The DontDestroyOnLoad scene's roots, found through a probe object put there for the moment.</summary>
         private static List<GameObject> PersistentRoots()
         {

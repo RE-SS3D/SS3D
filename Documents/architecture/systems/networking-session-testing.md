@@ -156,8 +156,11 @@ the complete Nuke Ops loop, and Windows clients. The headless runner cannot prov
 asserts every Round `Empty` reset reported nothing; Leave to the main menu asserts every Session `Empty` reset reported
 nothing, no static field still references a destroyed object (`SessionLeakProbe`), no `DontDestroyOnLoad` root is
 undeclared (kept through `SessionScope.KeepAcrossScenes`, a `[ProcessScoped]`/`ISessionScoped` component, or vendored),
-and no persistent component's own fields hold a destroyed object. Each waits for the reset it checks
-(`SessionScope.LastRoundReset` / `LastSessionReset` changing) before asserting. A failure names the field or root.
+and no persistent component's own fields hold a destroyed object; it plays a parentless sound first, whose pooled source
+once outlived the session. A third test hosts again after Leave and checks every handler process-wide code had wired
+(`SessionLeakProbe.ProcessWiring`: static methods, static lambdas, components under kept roots) is still there. Each
+waits for the reset it checks (`SessionScope.LastRoundReset` / `LastSessionReset` changing) before asserting. A failure
+names the field, root or handler.
 
 ## Depends on / Used by
 
