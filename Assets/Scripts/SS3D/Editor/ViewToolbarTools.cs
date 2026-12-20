@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using JetBrains.Annotations;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Vision;
 using UnityEditor;
 using UnityEditor.Toolbars;
@@ -16,9 +17,9 @@ namespace SS3D.Editor
     /// <item><b>Ignore FOV</b>: off by default, so the game plays with its field of view and fog of war. Pressed,
     /// everything shows (<see cref="VisionSubSystem.EditorFieldOfViewOff"/>), as it does inside the map editor.</item>
     /// <item><b>Flat shading</b>: the map editor's authoring fullbright, <c>_SS3DAuthoringFullbright</c>, which shades the
-    /// station toon materials from the camera instead of the scene's lights, so dark rooms are readable. The map editor
-    /// sets the same shader global when it opens and closes, so while this toggle is on it is written back every
-    /// update; turn it off to see the map editor's Real Lighting.</item>
+    /// station toon materials from the camera instead of the scene's lights, so dark rooms are readable. It is one
+    /// request on <see cref="StationLightingRequests"/> beside the map editor's and a ghost's darkness toggle, so turning it
+    /// off leaves theirs on.</item>
     /// <item><b>Icon baker</b>: opens the item icon baker window.</item>
     /// </list>
     /// </summary>
@@ -33,7 +34,8 @@ namespace SS3D.Editor
         private const string IgnoreFovKey = "SS3D.Toolbar.FieldOfViewOff";
         private const string FlatShadingKey = "SS3D.Toolbar.FlatShading";
 
-        private const string FullbrightGlobal = "_SS3DAuthoringFullbright";
+        // Flat shading's request on the fullbright switch, beside the map editor's and a ghost's (StationLightingRequests).
+        private static readonly object FlatShadingHolder = new();
 
         // The window's own menu item: it needs no reference to the inventory editor assembly.
         private const string IconBakerMenuItem = "SS3D/Inventory/Item Icon Baker";
@@ -123,20 +125,20 @@ namespace SS3D.Editor
         {
             FlatShading = flat;
             EditorPrefs.SetBool(FlatShadingKey, flat);
-            Shader.SetGlobalFloat(FullbrightGlobal, flat ? 1f : 0f);
+            StationLightingRequests.SetFullbright(FlatShadingHolder, flat);
             MainToolbar.Refresh(FlatShadingPath);
         }
 
         /// <summary>
-        /// While the toggle is on, holds the shader global at 1: the map editor writes it too (0 when it closes, or
-        /// when its Real Lighting is on), and the editor can start with the global unset. Off, it leaves the global
-        /// to the map editor.
+        /// While the toggle is on, keeps its request on the fullbright switch: a domain reload or entering Play Mode
+        /// clears every request and the editor can start with the global unset. Off, it leaves the switch to the map
+        /// editor and the ghost's darkness toggle.
         /// </summary>
         private static void KeepFlatShading()
         {
-            if (FlatShading && Shader.GetGlobalFloat(FullbrightGlobal) < 0.5f)
+            if (FlatShading && Shader.GetGlobalFloat(StationLightingRequests.FullbrightGlobal) < 0.5f)
             {
-                Shader.SetGlobalFloat(FullbrightGlobal, 1f);
+                StationLightingRequests.SetFullbright(FlatShadingHolder, true);
             }
         }
     }

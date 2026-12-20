@@ -113,16 +113,17 @@ namespace SS3D.UI.MainHud.Abilities
                 _view.Render(slots, _abilities.KeyLabel);
 
             _view.SetVisible(visible);
-            bool pickerOpen = visible && _jump != null && _jump.IsActive;
+            bool pickerOpen = visible && _jump != null && _jump.PickerOpen;
             if (pickerOpen)
             {
+                _picker.SetTitle(_jump.Mode == GhostPickerMode.Follow ? GhostJumpPickerView.FollowTitle : GhostJumpPickerView.JumpTitle);
                 _picker.Show(_jump.Roster);
                 SuppressMenuKey();
             }
             else
             {
                 // Covered (Escape menu, map editor) or closed: close it for good, so it doesn't come back by itself.
-                if (_jump != null && _jump.IsActive && !visible)
+                if (_jump != null && _jump.PickerOpen && !visible)
                     _jump.SetPickerOpen(false);
                 _picker.Hide();
                 ReleaseMenuKey();
@@ -161,7 +162,8 @@ namespace SS3D.UI.MainHud.Abilities
 
         private void HandleResult(string line)
         {
-            bool ok = line != null && line.StartsWith("Jumped", System.StringComparison.Ordinal);
+            bool ok = line != null && (line.StartsWith("Jumped", System.StringComparison.Ordinal)
+                || line.StartsWith("Following", System.StringComparison.Ordinal));
             _picker?.ShowLine(line, ok);
         }
 
@@ -201,7 +203,7 @@ namespace SS3D.UI.MainHud.Abilities
             _view.Attach(layer, _catalog);
             _view.SlotClicked += slot => _abilities.Activate(slot);
             _picker = new GhostJumpPickerView(_view.Below);
-            _picker.Picked += objectId => _jump?.JumpTo(objectId);
+            _picker.Picked += objectId => _jump?.Pick(objectId);
             _picker.CloseRequested += () => _jump?.SetPickerOpen(false);
             _dirty = true;
             return true;

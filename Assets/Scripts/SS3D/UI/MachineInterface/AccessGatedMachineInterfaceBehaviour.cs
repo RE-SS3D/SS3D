@@ -28,7 +28,13 @@ namespace SS3D.UI.MachineInterface
         private NetworkConnection _scanConnection;
         private AuthLogDeviceBehaviour _authLogDevice;
 
-        protected bool AccessGranted => _accessGranted.Value;
+        /// <summary>
+        /// Server: the controls are unlocked for <see cref="MachineInterfaceBehaviour.ActingViewer"/>: someone read a good
+        /// ID, or the viewer is an admin ghost with Admin Interact on, whom the lock never stops (/tg/
+        /// <c>HAS_SILICON_ACCESS</c>; observer.md §3). Read per viewer, so a screen built for an admin ghost shows the
+        /// lock open while everyone else's shows it shut.
+        /// </summary>
+        protected bool AccessGranted => _accessGranted.Value || ViewerBypassesLocks(ActingViewer);
 
         protected bool AccessScanning => _accessScanning.Value;
 
@@ -69,6 +75,15 @@ namespace SS3D.UI.MachineInterface
         {
             if (_accessScanning.Value)
             {
+                return;
+            }
+
+            // An admin ghost has no card: the button locks or unlocks the machine for everyone, as the AI's does.
+            if (ViewerBypassesLocks(conn))
+            {
+                _accessGranted.Value = !_accessGranted.Value;
+                _accessDenied.Value = false;
+                RefreshAllViewers();
                 return;
             }
 

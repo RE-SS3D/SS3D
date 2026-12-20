@@ -96,7 +96,9 @@ namespace SS3D.UI.MachineInterface
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)
             {
-                if (!TryGetOperator(conn, out _))
+                // A ghost watching from up to 15 m has no hands to operate it with; its range is GhostMachineViewer's.
+                // An admin ghost's presses fail the same check, so Admin Interact can't pour: pouring needs a hand.
+                if (!IsGhostViewer(conn) && !TryGetOperator(conn, out _))
                 {
                     ServerCloseForViewer(conn);
                 }
