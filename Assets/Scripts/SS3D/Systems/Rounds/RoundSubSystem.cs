@@ -15,9 +15,7 @@ using System.Linq;
 #pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
-    /// <summary>
-    /// Round system base implementation for basic round functionality
-    /// </summary>
+    /// <summary>Round system base implementation for basic round functionality</summary>
     public sealed partial class RoundSubSystem : RoundSubSystemBase
     {
         /// <summary>Synced so a client's bug report names the round its player saw.</summary>
@@ -49,9 +47,7 @@ namespace SS3D.Systems.Rounds
             Log.Information(this, "Round {roundId} preparing on {map}", Logs.ServerOnly, _roundId.Value, Settings.Map);
         }
 
-        /// <summary>
-        /// Round loop runner
-        /// </summary>
+        /// <summary>Round loop runner</summary>
         [Server]
         protected override async UniTask ProcessChangeRoundState(ChangeRoundStateMessage m, CancellationToken cancellationToken)
         {
@@ -85,14 +81,9 @@ namespace SS3D.Systems.Rounds
                 return;
             }
 
-            // Whatever a stop cancelled after its unload didn't get to (E-8). Only with no station loaded: a station still
-            // up (a stop cancelled mid-unload, an unplayable map) is despawned by the load below, which unregisters its
-            // objects, while a reset now would wipe their live registrations.
-            if (_stationLoadState.Value == StationLoadState.NotLoaded)
-            {
-                SessionScope.EndRound();
-            }
-
+            // A stop cancelled after its unload skipped the round reset (E-8). Only with no station loaded: one still up is
+            // despawned by the load below, and a reset now would wipe its objects' live registrations.
+            if (_stationLoadState.Value == StationLoadState.NotLoaded) SessionScope.EndRound();
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();
@@ -323,10 +314,7 @@ namespace SS3D.Systems.Rounds
             await UnloadStation(cancellationToken);
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
-            // After the settle, not straight after the unload: Destroy finishes at the end of the frame, so the last
-            // despawns' registrations would still count as leaks. A cancelled stop is covered by the next round's start.
-            SessionScope.EndRound();
-            RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
+            RoundObservability.EndRound(this, _roundId.Value, ServerManager);
             ExitIfRoundLimitReached();
         }
 

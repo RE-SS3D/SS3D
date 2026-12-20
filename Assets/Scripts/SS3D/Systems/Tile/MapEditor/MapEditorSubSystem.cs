@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
 using Coimbra.Services.Events;
 using Cysharp.Threading.Tasks;
 using Coimbra.Services.PlayerLoopEvents;
@@ -37,7 +36,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+#pragma warning disable SS3D0012, SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E-23)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>

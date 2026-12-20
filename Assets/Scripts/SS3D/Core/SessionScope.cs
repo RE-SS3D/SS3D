@@ -70,6 +70,14 @@ namespace SS3D.Core
         /// <summary>What the last <see cref="EndRound"/> found.</summary>
         public static IReadOnlyList<ResetCount> LastRoundReset => State.LastRound;
 
+        /// <summary>Clears <paramref name="collection"/> and returns how much it held: the whole body of most resets.</summary>
+        public static int Clear<T>(ICollection<T> collection)
+        {
+            int count = collection.Count;
+            collection.Clear();
+            return count;
+        }
+
         /// <summary>The static resets found, as "Type.Method (scope)", for the audit tests.</summary>
         public static IReadOnlyList<string> StaticResetNames
         {
@@ -94,7 +102,7 @@ namespace SS3D.Core
         public static void EndSession() => State.LastSession = Run(StateScope.Session, warnOnLeaks: true);
 
         /// <summary>The round's station has unloaded, or the next round is about to load one: drop the round's state.</summary>
-        [SingleWriter("SS3D.Systems.Rounds.RoundSubSystemBase", "SS3D.Systems.Rounds.RoundSubSystem")]
+        [SingleWriter("SS3D.Systems.Rounds.RoundSubSystemBase", "SS3D.Systems.Rounds.RoundSubSystem", "SS3D.Systems.Rounds.RoundObservability")]
         public static void EndRound() => State.LastRound = Run(StateScope.Round, warnOnLeaks: true);
 
         public static void Register(ISessionScoped scoped)

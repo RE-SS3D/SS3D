@@ -266,7 +266,7 @@ Tech-debt P6.4 added `SceneRegistry<T>` (`Core/SceneRegistry.cs`): components re
 it. `SubSystems.Get`'s `FindObjectOfType` fallback now logs a warning on every hit.
 
 What still scans, and why:
-- `RoundObservability.AppendResetHealth` counts every GameObject, tile object and item, inactive included, after
+- `RoundObservability.EndRound` counts every GameObject, tile object and item, inactive included, after
   a station unload. It looks for leaks, which by definition aren't in any registry.
 - `HeapCensus.TakeLive` counts every live MonoBehaviour, `UIDocument` and Unity object on a client that trips the
   heap tripwire (at most twice a session), for the same reason.

@@ -70,12 +70,15 @@ namespace SS3D.Systems.Rounds
     public static class RoundObservability
     {
         /// <summary>
-        /// Server: writes the reset-health line once the station is unloaded, the crew despawned and
-        /// <see cref="SessionScope.EndRound"/> has run.
+        /// Server, once the station is unloaded, the crew despawned and the settle has passed: runs the round reset
+        /// (<see cref="SessionScope.EndRound"/>) and writes the reset-health line with what it found. Not straight after the
+        /// unload: Destroy finishes at the end of the frame, so the last despawns' registrations would count as leaks. A stop
+        /// cancelled before this point is covered by the next round's start.
         /// </summary>
         [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Leak check after a station unload: counts what by definition isn't in any registry (TECH_DEBT 1.12).")]
-        public static void AppendResetHealth(object logSource, int roundId, ServerManager serverManager)
+        public static void EndRound(object logSource, int roundId, ServerManager serverManager)
         {
+            SessionScope.EndRound();
             GameObject[] gameObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             ResetHealthEntry entry = new()
             {

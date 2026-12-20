@@ -590,9 +590,7 @@ public static class RuntimePreviewGenerator
 
 		if( m_useLocalBounds && hasBounds )
 			bounds = new Bounds( cameraRotation * ( ( localBoundsMin + localBoundsMax ) * 0.5f ), localBoundsMax - localBoundsMin );
-
-		// SS3D: a scratch list holding the last target's renderers keeps them past their scene (session leak probe).
-		renderersList.Clear();
+		renderersList.Clear(); // SS3D: don't hold the last target's renderers past their scene (session leak probe).
 		return hasBounds;
 	}
 
