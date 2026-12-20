@@ -1,4 +1,5 @@
-﻿using System;
+﻿#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;

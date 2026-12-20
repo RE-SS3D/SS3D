@@ -3,7 +3,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
-
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 {
     /// <summary>

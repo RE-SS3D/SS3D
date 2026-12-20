@@ -691,4 +691,129 @@ namespace Game
 #pragma warning restore SS3D0009
     }"));
     }
+
+    public sealed class SingleWriterBodyStateTests
+    {
+        private const string BodyState = @"
+using UnityEngine;
+namespace SS3D.Systems.Entities.Humanoid
+{
+    class Ragdoll
+    {
+        void Owner(Rigidbody b, BoxCollider c, Animator a, Light l) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); }
+    }
+}
+namespace SS3D.Systems.Inventory.Items.Generic
+{
+    class HandheldLightVisuals { void Owner(Light l) { l.enabled = false; } }
+}
+namespace Game
+{
+    class NewFeature
+    {
+        void M(Rigidbody b, BoxCollider c, Animator a, Light l, Behaviour other) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); l.enabled = false; other.enabled = false; }
+    }
+}";
+
+        [Fact]
+        public void FlagsBoneAnimatorAndLightWritesOutsideTheirWriters() =>
+            Assert.Equal(new[] { "SS3D0009:18", "SS3D0009:18", "SS3D0009:18", "SS3D0009:18", "SS3D0009:18" },
+                Harness.Run(new SingleWriterAnalyzer(), BodyState));
+    }
+
+    public sealed class QolAttributeTests
+    {
+        private const string Guards = @"
+using FishNet.Object;
+namespace Game
+{
+    class Door : NetworkBehaviour
+    {
+        [Server] void Open() { }
+        [Client(RequireOwnership = true)] void Show() { }
+        [ServerRpc] void CmdOpen() { }
+        void Close() { if (!IsServerInitialized) return; }
+    }
+}";
+
+        [Fact]
+        public void FlagsServerAndClientAttributes() =>
+            Assert.Equal(new[] { "SS3D0012:7", "SS3D0012:8" }, Harness.Run(new QolAttributeAnalyzer(), Guards));
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new QolAttributeAnalyzer(), "#pragma warning disable SS3D0012 // grandfathered\n" + Guards));
+
+        [Fact]
+        public void IgnoresCodeOutsideSS3D() =>
+            Assert.Empty(Harness.Run(new QolAttributeAnalyzer(), Guards, Harness.ExternalPath));
+    }
+
+    public sealed class MutableStaticTests
+    {
+        private const string Statics = @"
+using System;
+using System.Collections.Generic;
+namespace Game
+{
+    class Cache
+    {
+        private const int Max = 3;
+        private static readonly List<int> Table = new List<int>();
+        private static int _count;
+        public static Cache Instance { get; private set; }
+        public static Cache Shared { get; } = new Cache();
+        public static int Computed => _count;
+        public static event Action Changed;
+        public static event Action Explicit { add { } remove { } }
+        private int _mine;
+    }
+}";
+
+        [Fact]
+        public void FlagsMutableStaticFieldsPropertiesAndEvents() =>
+            Assert.Equal(new[] { "SS3D0013:10", "SS3D0013:11", "SS3D0013:14" }, Harness.Run(new MutableStaticAnalyzer(), Statics));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.TestPath));
+        }
+    }
+
+    public sealed class UiStyleLiteralTests
+    {
+        private const string Styles = @"
+using UnityEngine;
+using UnityEngine.UIElements;
+namespace Game
+{
+    class View
+    {
+        void Paint(VisualElement e)
+        {
+            e.style.color = new Color(1f, 0f, 0f);
+            e.style.backgroundColor = new StyleColor(StyleKeyword.Null);
+            e.style.borderTopColor = StyleKeyword.Null;
+            e.style.fontSize = 14f;
+            e.style.width = 20f;
+            var tint = new Color32(1, 2, 3, 4);
+        }
+    }
+}";
+
+        [Fact]
+        public void FlagsColourAndFontSizeWritesAnywhere_AndColourLiteralsInUiCode() =>
+            Assert.Equal(new[] { "SS3D0014:10", "SS3D0014:10", "SS3D0014:13", "SS3D0014:15" },
+                Harness.Run(new UiStyleLiteralAnalyzer(), Styles, Harness.UiPath));
+
+        [Fact]
+        public void LeavesGameplayColoursOutsideUiCodeAlone() =>
+            Assert.Equal(new[] { "SS3D0014:10", "SS3D0014:13" }, Harness.Run(new UiStyleLiteralAnalyzer(), Styles));
+
+        [Fact]
+        public void IgnoresEditorCode() =>
+            Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), Styles, "Assets/Scripts/SS3D/UI/Editor/Sample.cs"));
+    }
 }

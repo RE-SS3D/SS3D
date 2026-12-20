@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0013, SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2, N1)
 using SS3D.Core.Debugging;
 using System;
 using SS3D.Core;
