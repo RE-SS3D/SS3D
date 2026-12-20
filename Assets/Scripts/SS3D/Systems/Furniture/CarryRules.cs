@@ -21,10 +21,6 @@ namespace SS3D.Systems.Furniture
         /// <summary>How finely the line from the body to a tile is walked for walls, m.</summary>
         private const float LineStep = 0.1f;
 
-        // The last map asked about, read as everything else reads it; main thread only, as the tile map is.
-        private static TileMap QueryMap;
-        private static TileQueryService Query;
-
         /// <summary>The tile a click at <paramref name="point"/> means to a body standing at <paramref name="feet"/>.</summary>
         public static bool TryGetClickedCell(Vector3 feet, Vector3 point, out Vector2Int cell)
         {
@@ -43,7 +39,7 @@ namespace SS3D.Systems.Furniture
         {
             Vector2Int own = DragPlaceRules.TileOf(feet);
             return map != null && machine != null && cell != own && DragPlaceRules.IsWithinReach(own, cell)
-                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, tile => IsBarrier(map, tile));
+                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, BarrierTest(map));
         }
 
         /// <summary>
@@ -70,7 +66,7 @@ namespace SS3D.Systems.Furniture
 
             near.Sort((a, b) => Distance(a, feet).CompareTo(Distance(b, feet)));
             bool found = false;
-            Func<Vector2Int, bool> isBarrier = tile => IsBarrier(map, tile);
+            Func<Vector2Int, bool> isBarrier = BarrierTest(map);
             foreach (Vector2Int candidate in near)
             {
                 if (!FreeTile.IsFree(map, machine.tileObjectSO, World(candidate), facing))
@@ -135,16 +131,14 @@ namespace SS3D.Systems.Furniture
             return false;
         }
 
-        /// <summary>Whether a person couldn't pass <paramref name="cell"/> (<see cref="TileOccupancy.IsBarrier"/>).</summary>
-        private static bool IsBarrier(TileMap map, Vector2Int cell)
+        /// <summary>
+        /// Whether a person couldn't pass a tile of <paramref name="map"/> (<see cref="TileOccupancy.IsBarrier"/>). A query
+        /// per call rather than a cached static, which would outlive the session (SS3D0013).
+        /// </summary>
+        private static Func<Vector2Int, bool> BarrierTest(TileMap map)
         {
-            if (QueryMap != map)
-            {
-                QueryMap = map;
-                Query = new TileQueryService(map);
-            }
-
-            return Query.TryGetOccupancy(new TileCoord(map.MapId, cell), out TileOccupancy occupancy) && occupancy.IsBarrier;
+            TileQueryService query = new(map);
+            return tile => query.TryGetOccupancy(new TileCoord(map.MapId, tile), out TileOccupancy occupancy) && occupancy.IsBarrier;
         }
     }
 }
