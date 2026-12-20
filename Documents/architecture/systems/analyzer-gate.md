@@ -230,11 +230,17 @@ pragma and lower the ratchet entry.
   reaches the editor compile, so the runner and the Editor miss it and the build fails. When grandfathering a new rule,
   also grep for its sites (the Growth regexes do) and compile the player scripts (`PlayerBuildInterface.CompilePlayerScripts`,
   Player and Server subtargets); `Data/Paths.cs` was the one case for SS3D0013.
+- **A new rule turns open PRs red that passed on the old DLL.** Their EditMode pass is per commit, so before
+  `guardrail-revalidate.yml` they merged green and broke develop's compile (#1928 -> #1930, #1932). That workflow
+  sets each stale pass back to pending and re-dispatches it; the guardrail paths are `GUARDRAILS` in
+  [guardrails.py](../../../Tools/ci/guardrails.py). A PR merged in the same minute as the rule is still not caught:
+  check the open PRs' EditMode before merging a second PR right after a rule change.
 - **Renaming a private field breaks reflection by name** (`GetField("…")`, test `SetPrivateField`) without a compile error.
 
 ## Tests
 
 `dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `python3 -I -B Tools/ci/test_growth_check.py`;
+`python3 -I -B Tools/ci/test_guardrails.py` (which develop changes re-run open PRs);
 `Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet, interaction ids).
 A planted violation of each rule must fail `--steps compile` with `SS3D000N`, file and line.
 

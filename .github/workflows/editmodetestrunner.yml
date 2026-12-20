@@ -170,6 +170,21 @@ jobs:
       # discard cannot wipe the warm build cache. Only used when self_hosted=true.
       SS3D_UNITY_LIBRARY_STASH_NAME: Library-editmode
     steps:
+      - name: Fetch develop's guardrail check
+        # From develop through the API, never the checkout: the PR's code runs in the workspace before the last step
+        # reads this. guardrails.py says whether develop changed a guardrail after the develop a run tests; a PR
+        # that adds it has no copy on develop yet, and its run skips the check.
+        id: guardrails
+        if: inputs.pr != '' || github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          script="$RUNNER_TEMP/guardrails.py"
+          if gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/Tools/ci/guardrails.py?ref=develop" > "$script"; then
+            echo "script=$script" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::develop has no Tools/ci/guardrails.py yet; this run doesn't check guardrail freshness"
+          fi
       - name: Find the PR's merge with its base
         # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
         # head: a branch cut days ago failed on tests develop had fixed since and lacked develop's CI scripts (#1674).
@@ -180,13 +195,21 @@ jobs:
           PR: ${{ inputs.pr }}
           CONTEXT: EditMode
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GUARDRAILS: ${{ steps.guardrails.outputs.script }}
         run: |
           set -euo pipefail
-          # mergeable is null while GitHub computes the test merge; asking for the PR starts that.
+          # mergeable is null while GitHub computes the test merge; asking for the PR starts that. Right after develop
+          # changes a guardrail (guardrail-revalidate.yml dispatches this) the old merge can still be listed for a
+          # while: wait for one whose develop has the change, else the result would be stale before it starts.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             read -r state mergeable head merge <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
               --jq '"\(.state) \(.mergeable) \(.head.sha) \(.merge_commit_sha)"')"
-            [[ "$mergeable" != null ]] && break
+            if [[ "$mergeable" != null ]]; then
+              [[ "$mergeable" == true && -n "$GUARDRAILS" ]] || break
+              base=$(gh api "repos/$GITHUB_REPOSITORY/commits/$merge" --jq '.parents[0].sha')
+              python3 -I -B "$GUARDRAILS" fresh "$GITHUB_REPOSITORY" "$base" > /dev/null && break
+              echo "The test merge $merge is on develop $base, from before a guardrail change; waiting for GitHub to rebuild it"
+            fi
             sleep 6
           done
           if [[ "$state" != open ]]; then
@@ -225,8 +248,9 @@ jobs:
           sha=$HEAD_SHA
           # Set first, so a failed check below still ends in a failed status rather than a stuck pending one.
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          # The checkout is the merge; its second parent must be the head the status goes on. Read the raw
-          # commit: a shallow checkout hides parents from rev-parse.
+          # The checkout is the merge; its second parent must be the head the status goes on, and its first is the
+          # develop it tests, which a pass names. Read the raw commit: a shallow checkout hides parents from rev-parse.
+          echo "base=$(git cat-file -p HEAD | awk '/^parent /{print $2}' | sed -n 1p)" >> "$GITHUB_OUTPUT"
           parent=$(git cat-file -p HEAD | awk '/^parent /{print $2}' | sed -n 2p)
           if [[ "$parent" != "$sha" ]]; then
             echo "::error::The checked-out merge ($(git rev-parse HEAD)) isn't of the PR head $sha; the PR moved, dispatch again"
@@ -351,14 +375,25 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ steps.pr-head.outputs.sha }}
           COMPILE_ERRORS: ${{ steps.names.outputs.compile_errors }}
+          BASE: ${{ steps.pr-head.outputs.base }}
+          GUARDRAILS: ${{ steps.guardrails.outputs.script }}
         run: |
           failed="EditMode failed: see the run's Test results"
           [[ "$COMPILE_ERRORS" =~ ^[1-9][0-9]*$ ]] && failed="EditMode did not run: $COMPILE_ERRORS compiler errors, see the PR comment"
+          # A pass names the develop it tested, so guardrail-revalidate.yml can tell when develop's guardrails moved on.
           case "${{ job.status }}" in
-            success) state=success; description="EditMode passed" ;;
+            success) state=success; description="EditMode passed on develop $BASE" ;;
             cancelled) state=error; description="EditMode cancelled (superseded or stopped)" ;;
             *) state=failure; description="$failed" ;;
           esac
+          # No pass on rules develop replaced while this ran (a run guardrail-revalidate.yml didn't cancel).
+          # Exit 1 is stale; 2, a failed API call, keeps the pass.
+          fresh=0
+          [ "$state" = success ] && [ -n "$GUARDRAILS" ] && { python3 -I -B "$GUARDRAILS" fresh "$GITHUB_REPOSITORY" "$BASE" || fresh=$?; }
+          if [ "$fresh" = 1 ]; then
+            state=error
+            description="Stale: develop changed a guardrail after the develop this run tested; re-run EditMode"
+          fi
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state="$state" \
             -f context="EditMode" -f description="$description" -f target_url="$RUN_URL" > /dev/null
       - name: Comment the failed tests on the PR

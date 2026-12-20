@@ -82,10 +82,14 @@ jobs:
             playmode_status pending "Waiting for a maintainer to run PlayMode (not the author's own fork)"
             exit 0
           fi
-          # EditMode already dispatched, or run by a maintainer, for this commit: a reopen, retarget or re-run.
+          # EditMode already dispatched, or run by a maintainer, for this commit: a reopen, retarget or re-run. Only the
+          # latest status counts: guardrail-revalidate.yml marks a draft's pass "Stale" when develop's guardrails
+          # change, and marking it ready has to re-run it.
           already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
-            --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
-          # .permission is admin, write, read or none; maintain reports as write, triage as read.
+            --jq '[.[] | select(.context == env.STATUS_CONTEXT)][0].description // "Waiting"
+              | if startswith("Waiting") or startswith("Stale") then 0 else 1 end')
+          # The trust rule below is also GitHub.trusted in Tools/ci/guardrails.py, which re-dispatches stale passes;
+          # keep the two in step. .permission is admin, write, read or none; maintain reports as write, triage as read.
           permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission 2>/dev/null || echo none)
           case "$permission" in
             admin|write) trusted_as="$permission access" ;;
