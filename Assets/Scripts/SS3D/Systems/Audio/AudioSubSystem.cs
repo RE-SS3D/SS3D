@@ -1,4 +1,5 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+﻿#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;

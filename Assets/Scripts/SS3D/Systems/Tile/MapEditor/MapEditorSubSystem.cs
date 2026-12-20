@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
 using Coimbra.Services.Events;
 using Cysharp.Threading.Tasks;
 using Coimbra.Services.PlayerLoopEvents;

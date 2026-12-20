@@ -9,9 +9,10 @@ namespace SS3D.Analyzers
     /// <summary>
     /// SS3D0013: no new mutable static state in SS3D runtime code: a static field that is neither <c>const</c> nor
     /// <c>readonly</c>, a static auto-property with a setter, or a static field-like event. Static state outlives the
-    /// session: it is how a round's leftovers reached the next one (TECH_DEBT §1.34, contributor-scale debt E2). Until
-    /// <c>ISessionScoped</c> (E1) gives such state an owner that resets it, each existing site is grandfathered with a
-    /// suppression that names why, under a ratchet that only falls.
+    /// session: it is how a round's leftovers reached the next one (TECH_DEBT §1.34, contributor-scale debt E2). A static
+    /// that declares its lifetime (<c>[ProcessScoped]</c>, <c>[SessionScoped]</c>, <c>[RoundScoped]</c>; E-20) is accepted:
+    /// <c>SessionScope</c> resets it, or review accepts it as process-wide. Existing undeclared sites are grandfathered with a
+    /// file-wide suppression, under a ratchet that only falls.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class MutableStaticAnalyzer : DiagnosticAnalyzer
@@ -74,7 +75,7 @@ namespace SS3D.Analyzers
         private static void Report(SymbolAnalysisContext context, ISymbol symbol, string kind)
         {
             Location location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
-            if (location == null || !Scope.IsRuntime(context.Compilation, location.SourceTree))
+            if (location == null || !Scope.IsRuntime(context.Compilation, location.SourceTree) || ScopeDeclaration.Declares(symbol))
             {
                 return;
             }

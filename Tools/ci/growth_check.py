@@ -8,7 +8,11 @@ baseline is develop itself, not a stored list: a count only falls, and develop's
 Per-file counters (a file fails when its count rises; a new file starts from 0):
   qol           FishNet [Server] / [Client] attributes in SS3D code (L2; SS3D0012 bans them outside
                 grandfathered files, this keeps those files from gaining more)
-  statics       mutable static fields, auto-properties and field-like events in SS3D runtime code (E2, SS3D0013)
+  statics       mutable static fields, auto-properties and field-like events in SS3D runtime code that declare no
+                scope ([ProcessScoped], [SessionScoped], [RoundScoped]) (E2, SS3D0013)
+  static-collections  changes to a static readonly collection declared in the same file without a scope: a mutating
+                call other than Clear (a reset clears), or an indexer write (E2, SS3D0015)
+  start-writes  assignments in a SubSystem's OnStart or Start (E-27, SS3D0016)
   ui-cs         inline-style colour and font-size writes in SS3D runtime code, and new Color(...) in UI code (N1, SS3D0014)
   uss-colour    hex, rgb() and rgba() colours in USS outside Tokens/ (N1)
   uss-font-size literal font sizes in USS outside Tokens/ (N1)
@@ -18,6 +22,8 @@ Per-file counters (a file fails when its count rises; a new file starts from 0):
 Total counters (fail when the total rises, so moving code between files is free):
   interaction-names  GetGenericName() implementations (I7: until typed ids land, a new interaction is a
                      visible exception)
+  process-scoped     [ProcessScoped] declarations in SS3D code (E-16: state that is never reset is reviewed)
+  clears-resets      ResetExpect.Clears in SS3D code (E-16: a reset that expects to find state is reviewed)
 
 A maintainer lets one PR's growth through with the growth-waived label (the workflow passes --waived);
 the growth is still listed. Regexes approximate the analyzer rules; both sides of the comparison use the
@@ -90,11 +96,30 @@ _KEYWORDS = {"class", "struct", "interface", "enum", "record", "delegate", "void
              "async", "override", "abstract", "virtual", "partial"}
 
 
+_SCOPE_ATTRIBUTE = re.compile(r"\[[^\]\n]*\b(?:SS3D\.Attributes\.)?(?:Process|Session|Round)Scoped(?:Attribute)?\b")
+_ATTRIBUTE_LINE = re.compile(r"^[ \t]*\[[^\n]*\][ \t]*$")
+
+
+def declares_scope(code, start, end):
+    """Whether the member declared at code[start:end] carries a scope attribute, on its own line or the lines above."""
+    if _SCOPE_ATTRIBUTE.search(code[start:end]):
+        return True
+    lines = code[:start].split("\n")[:-1]
+    for line in reversed(lines):
+        if not _ATTRIBUTE_LINE.match(line):
+            return False
+        if _SCOPE_ATTRIBUTE.search(line):
+            return True
+    return False
+
+
 def count_statics(path, code):
     if not is_runtime(path):
         return 0
     count = 0
     for m in _STATIC_MEMBER.finditer(code):
+        if declares_scope(code, m.start(), m.end()):
+            continue
         mods = m.group("mods").split()
         if ("static" not in mods or "readonly" in mods or "const" in mods
                 or m.group("type") in _KEYWORDS or m.group("name") in _KEYWORDS
@@ -109,6 +134,56 @@ def count_statics(path, code):
                                            code[m.end():]):
             count += 1
     return count
+
+
+_COLLECTION_TYPE = r"(?:[\w.]*\.)?(?:List|Dictionary|HashSet|SortedSet|SortedDictionary|SortedList|Queue|Stack|LinkedList|ConcurrentDictionary|ConcurrentQueue|ConcurrentBag)<"
+_STATIC_COLLECTION = re.compile(
+    rf"^[ \t]*(?:\[[^\]\n]*\][ \t]*)*(?=[^\n]*\bstatic\b)(?=[^\n]*\breadonly\b)(?:{_MODIFIERS}[ \t]+)+"
+    rf"{_COLLECTION_TYPE}[^\n=;]*?[ \t](?P<name>\w+)\s*[=;]", re.M)
+_COLLECTION_MUTATORS = ("Add|AddRange|TryAdd|Insert|InsertRange|Remove|RemoveAt|RemoveAll|RemoveRange|RemoveWhere|TryRemove|"
+                        "Push|Pop|TryPop|Enqueue|Dequeue|TryDequeue|AddOrUpdate|GetOrAdd|UnionWith|ExceptWith|IntersectWith|"
+                        "SymmetricExceptWith|Sort|Reverse")
+
+
+def count_static_collections(path, code):
+    if not is_runtime(path):
+        return 0
+    names = [m.group("name") for m in _STATIC_COLLECTION.finditer(code) if not declares_scope(code, m.start(), m.end())]
+    count = 0
+    for name in set(names):
+        count += len(re.findall(rf"(?<![\w.])(?:\w+\.)?{name}\s*\.\s*(?:{_COLLECTION_MUTATORS})\s*\(", code))
+        count += len(re.findall(rf"(?<![\w.])(?:\w+\.)?{name}\s*\[[^\]\n]*\]\s*(?:\?\?|[-+*/%&|^]|<<|>>)?=(?!=)", code))
+    return count
+
+
+_SUBSYSTEM_CLASS = re.compile(r"\bclass\s+\w+\s*:\s*(?:[\w.]+\.)?(?:Network)?SubSystem\b")
+_START_METHOD = re.compile(r"\bvoid\s+(?:OnStart|Start)\s*\(\s*\)\s*\{")
+_ASSIGNMENT = re.compile(r"(?:^|(?<=[;{}]))[ \t]*(?:this\.)?\w+(?:\.\w+)*\s*(?:\?\?|[-+*/%&|^])?=(?![=>])", re.M)
+
+
+def count_start_writes(path, code):
+    if not is_runtime(path) or not _SUBSYSTEM_CLASS.search(code):
+        return 0
+    count = 0
+    for m in _START_METHOD.finditer(code):
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            depth += {"{": 1, "}": -1}.get(code[i], 0)
+            i += 1
+        count += len(_ASSIGNMENT.findall(code[m.end():i - 1]))
+    return count
+
+
+_PROCESS_SCOPED = re.compile(r"\[[^\]\n]*\b(?:SS3D\.Attributes\.)?ProcessScoped(?:Attribute)?\s*\(")
+_CLEARS = re.compile(r"\bResetExpect\s*\.\s*Clears\b")
+
+
+def count_process_scoped(path, code):
+    return len(_PROCESS_SCOPED.findall(code)) if path.startswith(SS3D_ROOT) else 0
+
+
+def count_clears_resets(path, code):
+    return len(_CLEARS.findall(code)) if path.startswith(SS3D_ROOT) else 0
 
 
 _STYLE_WRITE = re.compile(
@@ -173,17 +248,25 @@ def count_interaction_names(path, code):
 COUNTERS = {
     "qol": (count_qol, True, True),
     "statics": (count_statics, True, True),
+    "static-collections": (count_static_collections, True, True),
+    "start-writes": (count_start_writes, True, True),
     "ui-cs": (count_ui_cs, True, True),
     "uss-colour": (count_uss(_USS_COLOUR), False, True),
     "uss-font-size": (count_uss(_USS_FONT_SIZE), False, True),
     "uss-token": (count_uss(_USS_TOKEN), False, True),
     "item-recipes": (count_item_recipes, True, True),
     "interaction-names": (count_interaction_names, True, False),
+    "process-scoped": (count_process_scoped, True, False),
+    "clears-resets": (count_clears_resets, True, False),
 }
 
 HOW_TO_FIX = {
     "qol": "guard in code with IsServerInitialized / IsClientInitialized / IsOwner (SS3D0012).",
-    "statics": "keep the state on an instance a session owns, or make it readonly (SS3D0013).",
+    "statics": "keep the state on an instance a session owns, make it readonly, or declare its scope and reset it (SS3D0013).",
+    "static-collections": "declare the collection's scope and reset it with [SessionReset], or keep it on an instance (SS3D0015).",
+    "start-writes": "initialize what the public API reads in OnAwake, before the subsystem registers (SS3D0016).",
+    "process-scoped": "a maintainer checks the reason is settings, an immutable cache, a log sink or a process service (E-16).",
+    "clears-resets": "a maintainer checks the state really belongs to the scope it clears (E-16).",
     "ui-cs": "toggle a USS class that uses the --ui-* tokens instead of setting the colour or size in C# (SS3D0014).",
     "uss-colour": "use a --ui-* colour token from Tokens/ui-tokens.uss.",
     "uss-font-size": "use a --ui-type-* size token.",
