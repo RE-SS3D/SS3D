@@ -200,6 +200,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Consumable/Chemical/Medications/EpinephrineMedipen", SizeClass.Tiny, 0.1f),
             new("Clothing/Backpack", SizeClass.Bulky, 0.6f),
             new("Clothing/Toolbelt", SizeClass.Bulky, 0.5f),
+            new("Clothing/MedicalBelt", SizeClass.Bulky, 0.5f),
             new("Clothing/JumpsuitGrey", SizeClass.Normal, 1.0f),
             new("Clothing/ShoeHiTops", SizeClass.Normal, 0.8f),
             new("Clothing/ShoeJackboots", SizeClass.Normal, 1.2f),

@@ -514,9 +514,9 @@ MonoBehaviour:
   _displays: []
   _numberDisplay: 0
   _displayAsSlotInUI: 0
-  _size: {x: 5, y: 1}
+  _size: {x: 6, y: 1}
   _hideItems: 1
   _type: 0
-  _startFilter: {fileID: 0}
-  _maxSizeClass: 1
+  _startFilter: {fileID: 11400000, guid: 5b2a34ce031049bc92b9ba90b2d73d9c, type: 2}
+  _maxSizeClass: 2
   _maxWeight: 6
