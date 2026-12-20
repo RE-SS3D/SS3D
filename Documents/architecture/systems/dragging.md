@@ -55,6 +55,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 
 ## Pitfalls
 
+- **A carried machine was put down behind a wall:** `CarryRules` looked for walls with a cast on the `Walls` layer, which nothing uses, so it never found one. It asks the tile grid instead (`CarryRules.IsWallBetween`: walls, girders, windows and shut doors on the line, or a diagonal squeezed between two), as `NpcClearance` does.
 - **The radial menu NRE'd on a locker's Drag petal:** the menu names every petal from one event aimed at the object's first target (a locker's `Locker`, which isn't an `IGameObjectProvider`). `DragInteraction` takes its target in the constructor and never digs it out of the event. Hit 2026-11-20 (owner hand test).
 - **Dragged furniture went through walls:** with auto sync transforms off, colliders' live bounds lag the Update-rate move, so the sweep started inside the wall and ignored it. The sweep box is captured relative to the transform when the drag starts. Hit 2026-11-20 (`scenarios:Drag`).
 - **An office chair went under a table:** a cast reports what its box starts inside at no distance, and the sweep skipped those, so a chair already a few centimetres into a table slid straight through it. A sitter rolls a chair that far in (their 0.25 m capsule is narrower than the chair), and a shove's spin grows the box the next shove captures. A box that starts overlapping something may move out of it or along it, never further in (`DragRules.OverlapStopsMove`). Hit 2026-12-16 (owner).
