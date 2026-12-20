@@ -317,7 +317,7 @@ State on the `NetworkSystemsHub` already lives exactly one session, because the 
 - **SS3D0015's grandfathered file count is larger than estimated (60–100 files).** Count it before writing pragmas. If it's over ~150, ask the owner before grandfathering.
 
 **Implementation notes** (built 2026-12-20, where the build differs from the plan):
-- Both PlayMode tests live in one fixture, `SessionScopeScenarios` (Leave, and a host Stop → Start), with its own boot; the InputAction test stayed in `RespawnScenarios`.
+- Both PlayMode tests live in one fixture, `SessionScopeScenarios` (Leave, and a host Stop → Start), with its own boot; the Leave test also took the InputAction check from `RespawnScenarios`, as planned. Found in review: a Domain reset only clears (BloodSplats had subscribed in one, so builds lost the handler), and a parentless sound left its pooled source as a `DontDestroyOnLoad` root (`AudioSubSystem`); both have a test now.
 - `EndSession` waits for the session's scene to unload (10 s cap) plus a frame, not only for both transport sides to stop: until then destroyed objects still count, so the Empty resets reported live state as leaks.
 - The Leave test found process-wide hosts holding session objects through Unity's `== null` (true for a destroyed object, so the unsubscribe returned early). `MainHudSubSystem`, `StoragePanelHost` and `ClientSessionSubSystem` now drop with `ReferenceEquals`; the HUD and storage panel's shared follow logic moved into `SessionModalWatch` to keep both under the class-size cap.
 - The leak probe skips public and `[SerializeField]` fields: an unassigned serialized reference is Unity's fake null, not a leak.

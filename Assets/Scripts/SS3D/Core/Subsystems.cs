@@ -82,7 +82,9 @@ namespace SS3D.Core
         /// <summary>
         /// Calls <paramref name="onRegistered"/> once with the <typeparamref name="T"/> subsystem: now if it's registered,
         /// else when it registers. Nothing is called if <paramref name="owner"/> is destroyed or the session ends first.
-        /// Waits for registration only; world phases are <c>WorldReadinessSubSystem.WaitUntilAsync</c>.
+        /// The callback runs inside <see cref="Register"/>, before the rest of the registrant's <c>OnAwake</c>: read only
+        /// what it sets before registering. Waits for registration only; world phases are
+        /// <c>WorldReadinessSubSystem.WaitUntilAsync</c>.
         /// </summary>
         public static void WhenRegistered<T>([NotNull] UnityEngine.MonoBehaviour owner, [NotNull] Action<T> onRegistered)
             where T : class, ISubSystem =>
@@ -105,7 +107,8 @@ namespace SS3D.Core
 
         /// <summary>
         /// The <typeparamref name="T"/> subsystem once it has registered: at once if it already has. Cancelled by
-        /// <paramref name="cancellation"/> or the session's end. Waits for registration only; world phases are
+        /// <paramref name="cancellation"/> or the session's end. A synchronous continuation runs inside
+        /// <see cref="Register"/>, before the rest of the registrant's <c>OnAwake</c>. Waits for registration only; world phases are
         /// <c>WorldReadinessSubSystem.WaitUntilAsync</c>.
         /// </summary>
         public static UniTask<T> WaitForRegistered<T>(CancellationToken cancellation) where T : class, ISubSystem

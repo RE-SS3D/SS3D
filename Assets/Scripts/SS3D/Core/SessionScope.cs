@@ -204,32 +204,12 @@ namespace SS3D.Core
 
         /// <summary>
         /// Runs the resets of <paramref name="scope"/> and of every narrower scope (Domain runs all, Session runs Session and
-        /// Round). Static resets first, then registered objects.
+        /// Round). Registered objects first: process-wide hosts let go of what they bound to (a HUD's handlers on a static
+        /// event), so a static reset that expects to be empty finds only real leaks.
         /// </summary>
         private static List<ResetCount> Run(StateScope scope, bool warnOnLeaks)
         {
             List<ResetCount> counts = new();
-            foreach (StaticReset reset in State.Statics())
-            {
-                if (!Covers(scope, reset.Scope))
-                {
-                    continue;
-                }
-
-                int found;
-                try
-                {
-                    found = (int)reset.Method.Invoke(null, null);
-                }
-                catch (Exception e)
-                {
-                    Log.Error(typeof(SessionScope), e.InnerException ?? e, "Reset {reset} threw", Logs.Important, reset.Name);
-                    continue;
-                }
-
-                counts.Add(new ResetCount(reset.Name, reset.Scope, reset.Expect, found));
-            }
-
             // Copied: a reset may unregister its own object.
             ISessionScoped[] objects = State.Objects.ToArray();
             foreach (ISessionScoped scoped in objects)
@@ -257,6 +237,27 @@ namespace SS3D.Core
                 }
 
                 counts.Add(new ResetCount(scoped.GetType().FullName, scoped.Scope, scoped.Expect, found));
+            }
+
+            foreach (StaticReset reset in State.Statics())
+            {
+                if (!Covers(scope, reset.Scope))
+                {
+                    continue;
+                }
+
+                int found;
+                try
+                {
+                    found = (int)reset.Method.Invoke(null, null);
+                }
+                catch (Exception e)
+                {
+                    Log.Error(typeof(SessionScope), e.InnerException ?? e, "Reset {reset} threw", Logs.Important, reset.Name);
+                    continue;
+                }
+
+                counts.Add(new ResetCount(reset.Name, reset.Scope, reset.Expect, found));
             }
 
             if (warnOnLeaks && Debug.isDebugBuild)

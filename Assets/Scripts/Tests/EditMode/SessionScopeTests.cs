@@ -242,6 +242,115 @@ namespace SS3D.Tests.EditMode
                 + string.Join("\n", polls));
         }
 
+        // A Domain reset runs only on the editor's Play Mode entry, never in a build: subscribing there leaves builds without
+        // the handler (BloodSplats, found in review). Setup goes in an AfterAssembliesLoaded installer.
+        [Test]
+        public void DomainResets_OnlyClear_NeverSubscribeAnEvent()
+        {
+            List<string> subscribing = new();
+            foreach (MethodInfo reset in TypeCache.GetMethodsWithAttribute<SessionResetAttribute>())
+            {
+                if (reset.GetCustomAttribute<SessionResetAttribute>().Scope != StateScope.Domain)
+                {
+                    continue;
+                }
+
+                foreach (MethodBase called in CalledMethods(reset))
+                {
+                    if (called.IsSpecialName && called.Name.StartsWith("add_", StringComparison.Ordinal)
+                        && called.DeclaringType?.GetEvent(called.Name.Substring(4), AnyStatic | BindingFlags.Instance) != null)
+                    {
+                        subscribing.Add($"{reset.DeclaringType?.FullName}.{reset.Name} subscribes {called.DeclaringType?.Name}.{called.Name.Substring(4)}");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(subscribing, "Move the subscription to a [RuntimeInitializeOnLoadMethod(AfterAssembliesLoaded)] installer:\n"
+                + string.Join("\n", subscribing));
+        }
+
+        // A [SessionScoped] or [RoundScoped] member passes SS3D0013 and SS3D0015, so a declaration with no reset behind it
+        // would silence the analyzer while nothing ever clears the state.
+        [Test]
+        public void ScopedMembers_HaveAResetOfTheirScope_InTheirType()
+        {
+            List<string> unreset = new();
+            foreach ((MemberInfo member, StateScope scope) in ScopedMembers())
+            {
+                Type owner = member.DeclaringType;
+                bool resets = owner != null && owner.GetMethods(AnyStatic)
+                    .Any(m => m.GetCustomAttribute<SessionResetAttribute>() is { } reset && reset.Scope == scope);
+                if (!resets)
+                {
+                    unreset.Add($"{owner?.FullName}.{member.Name} ({scope})");
+                }
+            }
+
+            Assert.IsEmpty(unreset, "Add a private static [SessionReset(scope)] method that clears it:\n" + string.Join("\n", unreset));
+        }
+
+        private const BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static IEnumerable<(MemberInfo, StateScope)> ScopedMembers()
+        {
+            IEnumerable<MemberInfo> session = TypeCache.GetFieldsWithAttribute<SessionScopedAttribute>().Cast<MemberInfo>();
+            IEnumerable<MemberInfo> round = TypeCache.GetFieldsWithAttribute<RoundScopedAttribute>().Cast<MemberInfo>();
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<object>().Where(t => t.Namespace?.StartsWith("SS3D", StringComparison.Ordinal) == true
+                && !(t.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal)))
+            {
+                foreach (MemberInfo member in type.GetProperties(AnyStatic | BindingFlags.DeclaredOnly).Cast<MemberInfo>()
+                    .Concat(type.GetEvents(AnyStatic | BindingFlags.DeclaredOnly)))
+                {
+                    if (member.IsDefined(typeof(SessionScopedAttribute), false))
+                        yield return (member, StateScope.Session);
+                    if (member.IsDefined(typeof(RoundScopedAttribute), false))
+                        yield return (member, StateScope.Round);
+                }
+            }
+
+            foreach (MemberInfo field in session.Where(IsGameMember))
+                yield return (field, StateScope.Session);
+            foreach (MemberInfo field in round.Where(IsGameMember))
+                yield return (field, StateScope.Round);
+        }
+
+        private static bool IsGameMember(MemberInfo member) =>
+            !(member.DeclaringType?.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal);
+
+        /// <summary>The methods a method's IL calls (<c>call</c> and <c>callvirt</c>).</summary>
+        private static IEnumerable<MethodBase> CalledMethods(MethodInfo method)
+        {
+            byte[] il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null)
+            {
+                yield break;
+            }
+
+            for (int i = 0; i + 4 < il.Length; i++)
+            {
+                if (il[i] != 0x28 && il[i] != 0x6F)
+                {
+                    continue;
+                }
+
+                MethodBase called = null;
+                try
+                {
+                    called = method.Module.ResolveMethod(BitConverter.ToInt32(il, i + 1), method.DeclaringType?.GetGenericArguments(),
+                        method.GetGenericArguments());
+                }
+                catch (ArgumentException)
+                {
+                    // An operand byte that only looks like a call; skip it.
+                }
+
+                if (called != null)
+                {
+                    yield return called;
+                }
+            }
+        }
+
         private static IEnumerable<MethodInfo> GameResetMethods() =>
             TypeCache.GetMethodsWithAttribute<SessionResetAttribute>()
                 .Where(m => !(m.DeclaringType?.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal)

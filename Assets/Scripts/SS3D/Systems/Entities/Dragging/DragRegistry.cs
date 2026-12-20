@@ -18,6 +18,15 @@ namespace SS3D.Systems.Entities.Dragging
         [SessionScoped]
         public static event System.Action Changed;
 
+        /// <summary>Its subscribers are the session's and take their handlers off when they go; one left is a leak.</summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSessionHandlers()
+        {
+            int found = Changed?.GetInvocationList().Length ?? 0;
+            Changed = null;
+            return found;
+        }
+
         /// <summary>A target's dragger changed from <paramref name="previous"/> to <paramref name="next"/> (either may be null).</summary>
         public static void OnDraggerChanged(object target, object previous, object next)
         {

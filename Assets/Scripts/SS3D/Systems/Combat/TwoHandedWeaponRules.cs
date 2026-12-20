@@ -27,6 +27,15 @@ namespace SS3D.Systems.Combat
         [SessionScoped]
         public static event Action ReservationChanged;
 
+        /// <summary>Its subscribers are the session's and take their handlers off when they go; one left is a leak.</summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSessionHandlers()
+        {
+            int found = ReservationChanged?.GetInvocationList().Length ?? 0;
+            ReservationChanged = null;
+            return found;
+        }
+
         public static void NotifyReservationChanged() => ReservationChanged?.Invoke();
 
         /// <summary>Whether <paramref name="item"/> is held as a gun (<see cref="RangedItemExtension"/>), which either hand holds and both can be put on.</summary>

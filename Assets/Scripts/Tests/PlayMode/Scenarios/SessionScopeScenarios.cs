@@ -6,13 +6,16 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Networking;
+using SS3D.Systems.Audio;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using AudioType = SS3D.Systems.Audio.AudioType;
 using Object = UnityEngine.Object;
 
 namespace SS3D.Tests
@@ -59,6 +62,11 @@ namespace SS3D.Tests
             yield return WaitFor(() => Body.IsOwner, "the host owns the scenario body");
             Entity body = Body;
             InputActionAsset inputs = SubSystems.Get<InputSubSystem>().Inputs.asset;
+
+            // A sound with no parent (a gib's burst) used to leave its pooled source as a root of the hub's
+            // DontDestroyOnLoad scene, so the Leave below failed only when one had happened to play.
+            Assert.IsNotNull(SubSystems.Get<AudioSubSystem>().PlayAudioSourceLocal(AudioType.Sfx, GibAudio.Burst,
+                body.transform.position, null), "a parentless sound plays before Leave");
 
             IReadOnlyList<ResetCount> before = SessionScope.LastSessionReset;
             SubSystems.Get<NetworkSessionSubSystem>().LeaveToMainMenu();

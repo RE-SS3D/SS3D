@@ -364,11 +364,20 @@ namespace SS3D.Systems.Health
             DirtyTo = -1;
             Live = 0;
             Removed.Clear();
+            return 0;
+        }
+
+        /// <summary>
+        /// Splats go with a removed wall and a mopped tile, in every build. Setup, not a reset: Domain resets run only on
+        /// the editor's Play Mode entry.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        private static void Install()
+        {
             TileSubSystem.TileObjectRemoved -= OnTileObjectRemoved;
             TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
             FloorLiquidSubSystem.Mopped -= Wipe;
             FloorLiquidSubSystem.Mopped += Wipe;
-            return 0;
         }
     }
 }

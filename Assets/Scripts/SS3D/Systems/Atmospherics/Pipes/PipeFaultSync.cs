@@ -45,8 +45,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         /// <summary>Server: a pipe burst at this tile, on this layer. Raised after the atmos tick, so a listener may change tiles.</summary>
-        // Subscribers: StructuralDamageSubSystem; all live within a session.
-        [SessionScoped]
+        [ProcessScoped("one process-wide subscriber, StructuralDamageSubSystem, from its OnAwake")]
         public static event Action<TileCoord, TileLayer> PipeRuptured;
 
         public PipeFaultSync(AtmosPipeSimulation pipes, TileMap map, AtmosLedgerSite cells, IDictionary<Vector3Int, PipeFault> synced)

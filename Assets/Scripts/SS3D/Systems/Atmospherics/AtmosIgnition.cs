@@ -68,5 +68,14 @@ namespace SS3D.Systems.Atmospherics
             Exposed = null;
             return 0;
         }
+
+        /// <summary>Its subscribers are the session's and take their handlers off when they go; one left is a leak.</summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSessionHandlers()
+        {
+            int found = Exposed?.GetInvocationList().Length ?? 0;
+            Exposed = null;
+            return found;
+        }
     }
 }
