@@ -51,7 +51,7 @@ Content: the stock-part grades, each a prefab carrying a `StockPart` (family, gr
 - **New hand/material recipe:** add `AssemblyStepRule` rows in `AssemblyCraftingRecipes.Steps` (`Outcome = CraftStack` or `ConsumeAndBecome`, optional `AllowSelfTarget` + `MenuOnly` + `CategoryPath`) and attach `ItemAssembly` to input item prefabs via `AssemblyItemRecipe`.
 - **A step that ends in something that isn't an item:** `Outcome = BecomeThing`; whoever owns the thing registers its name in `AssemblySpawns` ([bots](bots.md)).
 - **Stage visuals:** `AssemblyFrameRecipe` wires `Wires` (`FrameWired|FrameBoarded`) and `CircuitBoard` (`FrameBoarded`) on `AssemblyVisuals`; add `InstalledPart` entries (`(InstalledPart, Key, MinCount, Target)`) when individual part models arrive. `FrameAssembly.StateChanged` drives them on server, clients and late joiners.
-- **New tile/wall/floor step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry if referenced by `ConstructionRecipes.Get` / cell RPC) and map its generic name in `InteractionAnimation.ChooseClip`.
+- **New tile/wall/floor step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry if referenced by `ConstructionRecipes.Get` / cell RPC) and set its `Clip` when it isn't wall work (the default).
 - **One-way dependency (`Construction → Assembly`):** `Assembly` never imports `Construction`; repeating welder/crowbar work cues (`AssemblyToolAudio.BeginWorkCue`/`EndWorkCue`) and the floor-tile item matcher (`AssemblyToolCheck.FloorTileAssetMatcher`) are registered by `Construction` at startup (`SystemsFolderCycleTests` G4 clean).
 
 ## Pitfalls

@@ -173,8 +173,8 @@ in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/grow
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
-recipe writes, so a new item adds no recipe and joins none (M); and in total the `GetGenericName()` implementations, so a
-new interaction waits for typed ids (I7). A moved file (a git rename) is compared with its old path; a file split in
+recipe writes, so a new item adds no recipe and joins none (M). Its total of `GetGenericName()` implementations went when
+typed interaction ids landed (I7). A moved file (a git rename) is compared with its old path; a file split in
 two is not a rename, so a split that carries grandfathered sites needs the waiver, or move the sites out first and split
 after. A maintainer lets one PR's growth through with the `growth-waived` label. Its
 regexes approximate the rules; both sides of the comparison use the same ones. When a file's last site goes, delete its
@@ -197,8 +197,8 @@ pragma and lower the ratchet entry.
   `SS3D.Systems` passes the analyzer DLL
 - `Assets/Scripts/Tests/AssetAudit/ServerRpcAuthorityAuditTests.cs` — G1, the reflection net under SS3D0002
 - `Tools/ci/growth_check.py` (+ `test_growth_check.py`, `.github/workflows/growth.yml`) — per-file counts that only fall
-- `Assets/Scripts/Tests/EditMode/InteractionIdUniquenessTests.cs` — every interaction type its own `GetGenericName()` (I7);
-  today's shared names are listed and may only shrink
+- `Assets/Scripts/Tests/EditMode/InteractionIdUniquenessTests.cs` — no two interaction types hash to one wire id, and a
+  declared `Id` or `Clip` is the one `IInteraction` calls (I7)
 - `.github/workflows/analyzers.yml` — every PR; when it touches the analyzer: tests, rebuild, fail if the committed DLL is stale. Fit to be a required status (that is a branch-protection setting)
 
 ## Extension points

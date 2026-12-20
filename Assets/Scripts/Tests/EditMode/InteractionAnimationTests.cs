@@ -8,6 +8,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace SS3D.Tests.EditMode
 {
