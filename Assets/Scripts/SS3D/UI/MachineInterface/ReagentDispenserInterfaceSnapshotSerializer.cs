@@ -77,9 +77,8 @@ namespace SS3D.UI.MachineInterface
             {
                 writer.WriteString(rows[i].Name);
                 Color32 c = rows[i].Color;
-                writer.WriteUInt8Unpacked(c.r);
-                writer.WriteUInt8Unpacked(c.g);
-                writer.WriteUInt8Unpacked(c.b);
+                c.a = 255;
+                writer.WriteColor32(c);
                 writer.WriteSingle(rows[i].Ml);
             }
         }
@@ -90,7 +89,7 @@ namespace SS3D.UI.MachineInterface
             for (int i = 0; i < rows.Length; i++)
             {
                 rows[i].Name = reader.ReadStringAllocated();
-                rows[i].Color = new Color32(reader.ReadUInt8Unpacked(), reader.ReadUInt8Unpacked(), reader.ReadUInt8Unpacked(), 255);
+                rows[i].Color = reader.ReadColor32();
                 rows[i].Ml = reader.ReadSingle();
             }
 

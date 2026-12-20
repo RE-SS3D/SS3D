@@ -177,7 +177,9 @@ namespace SS3D.UI.MachineInterface.Bindings
         {
             var tile = new VisualElement { name = "tap-" + index };
             tile.AddToClassList("dispenser-tile");
-            tile.style.borderLeftColor = (Color)tap.Color;
+            var edge = new DataColourFill(tap.Color);
+            edge.AddToClassList("dispenser-tile__edge");
+            tile.Add(edge);
             tile.Add(Swatch(tap.Color));
             var label = new Label(tap.Name);
             label.AddToClassList("dispenser-tile__name");
@@ -276,10 +278,9 @@ namespace SS3D.UI.MachineInterface.Bindings
             float filled = 0f;
             for (int i = 0; i < model.Contents.Length && _beakerGlass != null; i++)
             {
-                var band = new VisualElement();
+                var band = new DataColourFill(model.Contents[i].Color);
                 band.AddToClassList("dispenser-beaker__band");
                 band.EnableInClassList("dispenser-beaker__band--bottom", i == 0);
-                band.style.backgroundColor = (Color)model.Contents[i].Color;
                 float share = model.CapacityMl > 0f ? Mathf.Clamp01(model.Contents[i].Ml / model.CapacityMl) * 100f : 0f;
                 share = Mathf.Min(share, Mathf.Max(0f, 100f - filled));
                 filled += share;
@@ -317,9 +318,8 @@ namespace SS3D.UI.MachineInterface.Bindings
 
         private static VisualElement Swatch(Color32 color)
         {
-            var swatch = new VisualElement();
+            var swatch = new DataColourFill(color);
             swatch.AddToClassList("dispenser-swatch");
-            swatch.style.backgroundColor = (Color)color;
             return swatch;
         }
 
