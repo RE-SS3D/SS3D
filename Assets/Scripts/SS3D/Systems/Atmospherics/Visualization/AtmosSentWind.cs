@@ -15,6 +15,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// <para>
     /// Only broadcast patches count: a resync patch goes to one client, so a chunk only ever resynced reads as unknown and
     /// the caller falls back to its own sample. A tick lower than the last recorded starts afresh (a new session).
+    /// A delta patch changes only its cells, on top of the version before it (or unknown cells, as on the client).
     /// </para>
     /// </summary>
     public static class AtmosSentWind
@@ -52,15 +53,35 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Chunks[patch.ChunkKey] = chunk = new Chunk();
             }
 
+            int previous = chunk.Newest;
             int slot = (chunk.Newest + 1) % Versions;
-            chunk.Flow[slot] ??= new float[AtmosChunkPatch.CellCount * 2];
-            chunk.Mask[slot] ??= new byte[AtmosChunkPatch.CellCount];
-            for (int i = 0; i < chunk.Flow[slot].Length; i++)
+            float[] flow = chunk.Flow[slot] ??= new float[AtmosChunkPatch.CellCount * 2];
+            byte[] mask = chunk.Mask[slot] ??= new byte[AtmosChunkPatch.CellCount];
+            if (patch.IsDelta)
             {
-                chunk.Flow[slot][i] = AtmosChunkPatchSerializer.UnpackUnit(AtmosChunkPatchSerializer.PackUnit(patch.Flow[i]));
+                if (previous >= 0)
+                {
+                    Array.Copy(chunk.Flow[previous], flow, flow.Length);
+                    Array.Copy(chunk.Mask[previous], mask, mask.Length);
+                }
+                else
+                {
+                    Array.Fill(flow, 0.5f);
+                    Array.Clear(mask, 0, mask.Length);
+                }
             }
 
-            Array.Copy(patch.Mask, chunk.Mask[slot], AtmosChunkPatch.CellCount);
+            for (int cell = 0; cell < AtmosChunkPatch.CellCount; cell++)
+            {
+                if (!patch.Carries(cell))
+                {
+                    continue;
+                }
+
+                flow[cell * 2] = AtmosChunkPatchSerializer.UnpackUnit(AtmosChunkPatchSerializer.PackUnit(patch.Flow[cell * 2]));
+                flow[cell * 2 + 1] = AtmosChunkPatchSerializer.UnpackUnit(AtmosChunkPatchSerializer.PackUnit(patch.Flow[cell * 2 + 1]));
+                mask[cell] = patch.Mask[cell];
+            }
             chunk.Ticks[slot] = tick;
             chunk.Newest = slot;
             chunk.Count = Mathf.Min(chunk.Count + 1, Versions);

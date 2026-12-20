@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Atmospherics/, Assets/Scripts/SS3D/Rendering/URP/Atmos*
 > Entry points: AtmosSubSystem, AtmosSimulation, AtmosRendererFeature
 > Status: partial
-> Verified: 0c1490747 — 2026-12-16
+> Verified: 96ecf833e — 2026-12-20
 
 # Atmospherics
 
@@ -30,9 +30,10 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosVisualizationBridge.cs` — post-tick GPU upload (host client); AOI-window atlas via `TileAoiVisibility`
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosGpuUploader.cs` — atlas scratch → Texture2D upload (no per-cell managed allocs; optional AOI tile bounds)
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosClientVisualizationBridge.cs` / `AtmosClientAtlas.cs` — pure-client patch → atlas
-- `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosSentWind.cs` — server: the last 8 broadcast versions of each chunk's flow and mask, wire-rounded, so a remote owner's step is pushed by the wind its owner read from its atlas at the input's seen tick (`BodyWindSeen`). `AtmosSubSystem.BroadcastDirtyChunks` records each patch it sends; resync patches aren't recorded.
+- `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosSentWind.cs` — server: the last 8 broadcast versions of each chunk's flow and mask, wire-rounded, so a remote owner's step is pushed by the wind its owner read from its atlas at the input's seen tick (`BodyWindSeen`). `AtmosPatchBroadcaster` records each patch it sends, a delta on top of the version before; resync patches aren't recorded.
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosAtlasWind.cs` — `AtmosWind.SampleAt` on a client's atlas, for the owner's predicted wind
-- `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosChunkPatch.cs` — ObserversRpc payload
+- `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosChunkPatch.cs` / `AtmosChunkPatchSerializer.cs` — ObserversRpc payload: a whole chunk, or a delta of its changed cells (`Changed`); channels go as run-length runs, and the broadcast is held to `MaxPatchBytesPerTick`
+- `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosPatchBroadcaster.cs` — server: picks each tick's patches for remote clients (whole the first time and after a client starts observing, else deltas of changed cells) within `MaxPatchBytesPerTick`; `AtmosSubSystem.BroadcastDirtyChunks` hands it the remote observers and sends through `RpcApplyChunkPatch`
 - `Assets/Scripts/SS3D/Rendering/URP/AtmosRendererFeature.cs` — URP scatter, glow, distortion passes
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosVisualActivity.cs` — decides whether the fullscreen passes have anything to draw
 - `Assets/Scripts/SS3D/Systems/Atmospherics/Visualization/AtmosCamera.cs` — registers player camera with render context (all clients)
@@ -203,7 +204,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: atmospherics (air alarms that alarm)
 - Design (read-only): [Documents/design/atmospherics.md](../../design/atmospherics.md)
 - Effort: [2026-07_atmos-ecs-foundation.md](../../archive/architecture/2026-07_atmos-ecs-foundation.md)
-- Effort: [2026-07_atmos-client-visualization-sync.md](../2026-07_atmos-client-visualization-sync.md) — Phase 1 shipped; Phase 2 late-join/AOI open; Phase 3 host AOI atlas partial via [metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md)
+- Effort: [2026-07_atmos-client-visualization-sync.md](../2026-07_atmos-client-visualization-sync.md) — Phase 1 shipped, Phase 3 (changed-cell patches, compressed full chunks) built; next Phase 2 (per-client AOI sends, late-join bootstrap); host AOI atlas bounds shipped via [metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md)
 - Effort: [2026-11_atmos-edge-flow.md](../2026-11_atmos-edge-flow.md) — in-progress; all phases built; 8 clients, tick peak and owner review open
 - Plan: [plasma-ignition.plan.md](../../plans/plasma-ignition.plan.md) — sparks and blasts ignite plasma; open flames next
 - Plan: [atmos-machinery.plan.md](../../plans/atmos-machinery.plan.md) — in progress; foundation, gas supply and inline devices built, filters, mixers, meter and injector built; owner hand test and optional phase next

@@ -65,6 +65,26 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void DirtyChunkTracker_MarksChunkDirtyWhenVapourCrossesTheHaze_UnderThePressureEpsilon()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
+            TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<Vector2Int>();
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            // 0.3 mol is about 0.3 kPa in a cell: no pressure, temperature or composition move, but the haze shows.
+            simulation.DebugAddMoles(coord, AtmosConstants.WaterVapour, AtmosCellVisualEncoding.VapourHazeMoles + 0.05f);
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            Assert.AreEqual(1, buffer.Count);
+        }
+
+        [Test]
         public void DirtyChunkTracker_MarksChunkDirtyWhenTemperatureChangesMeaningfully()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
@@ -182,6 +202,67 @@ namespace EditorTests.Atmospherics
             tracker.ConsumeDirtyChunks(buffer);
             Assert.IsEmpty(buffer);
         }
+
+        [Test]
+        public void ChangedCells_AddUpWhileTheChunkWaits_AndClearWhenTaken()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 4, out int mapId);
+            var first = new TileCoord(mapId, 1, 1);
+            var second = new TileCoord(mapId, 3, 2);
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<Vector2Int>();
+            var cells = new ulong[AtmosChunkPatch.ChangedWords];
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+            tracker.TakeChangedCells(0, cells);
+
+            // Two updates see two different cells move before the chunk goes out.
+            simulation.SetTemperature(first, 850f);
+            tracker.Update(simulation);
+            simulation.SetTemperature(second, 850f);
+            tracker.Update(simulation);
+            Assert.IsTrue(tracker.TryTakeDirtyChunk(out Vector2Int chunk));
+            Assert.AreEqual(Vector2Int.zero, chunk);
+            Assert.IsFalse(tracker.TryTakeDirtyChunk(out _), "queued once");
+
+            tracker.TakeChangedCells(0, cells);
+            Assert.IsTrue(AtmosChunkPatch.IsSet(cells, Local(first)), "the first move is kept while queued");
+            Assert.IsTrue(AtmosChunkPatch.IsSet(cells, Local(second)));
+            Assert.IsFalse(AtmosChunkPatch.IsSet(cells, Local(new TileCoord(mapId, 2, 3))), "a cell that didn't move");
+
+            tracker.TakeChangedCells(0, cells);
+            Assert.AreEqual(0, AtmosChunkPatch.Count(cells), "taking forgets them");
+        }
+
+        [Test]
+        public void MarkedCells_QueueTheChunkOnTheNextUpdate()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out _);
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<Vector2Int>();
+            var cells = new ulong[AtmosChunkPatch.ChangedWords];
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+            tracker.TakeChangedCells(0, cells);
+
+            var marked = new ulong[AtmosChunkPatch.ChangedWords];
+            AtmosChunkPatch.Set(marked, 17);
+            tracker.MarkCellsChanged(0, Vector2Int.zero, marked);
+            Assert.IsFalse(tracker.TryTakeDirtyChunk(out _), "not again in the same send");
+
+            tracker.Update(simulation);
+            Assert.IsTrue(tracker.TryTakeDirtyChunk(out Vector2Int chunk));
+            Assert.AreEqual(Vector2Int.zero, chunk);
+            tracker.TakeChangedCells(0, cells);
+            Assert.AreEqual(1, AtmosChunkPatch.Count(cells));
+            Assert.IsTrue(AtmosChunkPatch.IsSet(cells, 17));
+        }
+
+        private static int Local(TileCoord coord) => coord.Grid.y * AtmosConstants.ChunkSize + coord.Grid.x;
 
         [Test]
         public void DirtyChunkTracker_Cap_SendsOldestFirst_AndKeepsTheRest()
