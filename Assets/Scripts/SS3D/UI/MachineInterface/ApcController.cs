@@ -123,7 +123,7 @@ namespace SS3D.UI.MachineInterface
             {
                 if (_cell == null && _cellSlot != null && _cellSlot.ItemCount > 0)
                 {
-                    _cell = PowerCellSlotOps.CellIn(_cellSlot);
+                    _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot);
                 }
 
                 return _cell;
@@ -674,7 +674,7 @@ namespace SS3D.UI.MachineInterface
             }
 
             items.SpawnItemInContainer(_startingCell, _cellSlot);
-            _cell = PowerCellSlotOps.CellIn(_cellSlot);
+            _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot);
             if (_cell != null)
             {
                 _cell.ServerSetStoredEnergyKwh(_cell.MaxCapacityKwh * StartingCharge);
@@ -683,7 +683,7 @@ namespace SS3D.UI.MachineInterface
 
         private void HandleCellSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            _cell = PowerCellSlotOps.CellIn(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
+            _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
 
             // A swap re-lights or darkens the room: the server recomputes it, clients only keep the cell for the hum and examine.
             if (_tornDown || !IsServerInitialized)

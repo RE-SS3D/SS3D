@@ -17,7 +17,7 @@ The machines that make and move reagents ([chemistry.md](../../design/chemistry.
 
 ## Start here
 
-- `ReagentDispenser.cs`: the slot, taps (`[ReagentIdBoundary]` `ResolveTaps`, once per registry), `ServerPutIn`, `ServerTakeOut`, `ServerDispense`, `ServerRecharge`
+- `ReagentDispenser.cs`: the slot, taps (`[ReagentIdBoundary]` `ResolveTaps`, once per registry), `ServerPutIn`, `ServerTakeOut` (both through `SingleSlotOps`), `ServerDispense`, `ServerRecharge`
 - `DispenserRules.cs`: pure arithmetic (pour, affordable mL, recharge), tested offline
 - `DispenserInteractions.cs`: `DispenserVerbs.For`, Put in and Take out; the panel narrates with `action.dispense` and `action.dispenser_drained` (`DispenserLines`)
 - `Editor/DispenserPrefabSetup.cs`: the prefab recipe (its own editor asmdef, for `NetworkPrefabBehaviours`)

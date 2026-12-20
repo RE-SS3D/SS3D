@@ -66,7 +66,7 @@ namespace SS3D.Systems.Chemistry
             {
                 if (_vessel == null && _vesselSlot != null && _vesselSlot.ItemCount > 0)
                 {
-                    _vessel = VesselIn(_vesselSlot);
+                    _vessel = SingleSlotOps.ItemIn<SubstanceContainer>(_vesselSlot);
                 }
 
                 return _vessel;
@@ -193,9 +193,7 @@ namespace SS3D.Systems.Chemistry
                 ItemLifecycle.ServerReleaseInPlace(old, ignoreConditions: true);
             }
 
-            AttachedContainer from = item.Container;
-            bool inserted = from != null && _vesselSlot.TryFindPositionFor(item, out Vector2Int position)
-                && from.TransferItemToOther(item, position, _vesselSlot);
+            bool inserted = SingleSlotOps.Insert(_vesselSlot, item);
             if (old != null && hand != null && hand.IsEmpty())
             {
                 hand.Pickup(old);
@@ -207,14 +205,7 @@ namespace SS3D.Systems.Chemistry
         /// <summary>Server: the vessel out into <paramref name="hand"/>, which must be empty.</summary>
         public bool ServerTakeOut(Hand hand)
         {
-            Item item = Vessel != null ? Vessel.GetComponent<Item>() : null;
-            if (!CanWriteState || item == null || hand == null || !hand.IsEmpty())
-            {
-                return false;
-            }
-
-            hand.Pickup(item);
-            return hand.Container != null && hand.Container.ContainsItem(item);
+            return CanWriteState && SingleSlotOps.TakeInto(Vessel, hand);
         }
 
         /// <summary>
@@ -308,22 +299,9 @@ namespace SS3D.Systems.Chemistry
             return taps;
         }
 
-        private static SubstanceContainer VesselIn(AttachedContainer slot, Item leaving = null)
-        {
-            foreach (Item item in slot.Items)
-            {
-                if (item != null && item != leaving && item.TryGetComponent(out SubstanceContainer vessel))
-                {
-                    return vessel;
-                }
-            }
-
-            return null;
-        }
-
         private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            _vessel = VesselIn(_vesselSlot, type == ContainerChangeType.Remove ? oldItem : null);
+            _vessel = SingleSlotOps.ItemIn<SubstanceContainer>(_vesselSlot, type == ContainerChangeType.Remove ? oldItem : null);
         }
     }
 }
