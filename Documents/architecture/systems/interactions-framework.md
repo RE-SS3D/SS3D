@@ -58,6 +58,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 ## Pitfalls
 
 - **A subclass's `Id` or `Clip` is ignored unless the interface calls it:** both have default bodies on `IInteraction`. A plain property on a subclass, under a base class that implements the interface without one, never replaces the default. Declare it `virtual` on the base and `override` it (as `DelayedInteraction` does), or list `IInteraction` on the subclass. `InteractionIdUniquenessTests` fails on the plain one.
+- **A leftover `GetGenericName()` compiles and does nothing:** a branch from before typed ids that keeps it as a plain public method builds fine, but its name reaches neither the wire nor `ChooseClip`, so the interaction plays no gesture. Delete it and declare `Clip`. `InteractionIdUniquenessTests.NoInteractionDeclaresTheRetiredGenericName` fails on it.
 - **Two interactions of one type on one target can't be told apart** unless the type adds a variant key to its `Id` (`ApcCoverInteractions`, `BotControlInteraction`). A plain click resolves the first match, as the name did before.
 
 - **A new source's interactions never start:** `InteractionSource.Interact` only queues, and the base class has no `Update`, so a new subclass must call `UpdateInteractions()` from its own, as `Hand` and `Nuke` do. Items get it from `ItemSubSystem`'s loop ([inventory](inventory.md)). Nothing warns when it's missing.

@@ -31,6 +31,21 @@ namespace SS3D.Tests.EditMode
         }
 
         /// <summary>
+        /// A branch from before I7 can still declare <c>GetGenericName()</c>: a plain public method compiles, but nothing calls it,
+        /// so its name no longer reaches the wire or picks an animation.
+        /// </summary>
+        [Test]
+        public void NoInteractionDeclaresTheRetiredGenericName()
+        {
+            List<string> failures = InteractionTypes()
+                .Where(type => type.GetMethod("GetGenericName", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null)
+                .Select(type => $"{type.FullName} declares GetGenericName(), which nothing calls since typed ids. Delete it; declare Clip for its gesture and, if one type stands for several interactions, Id with a variant.")
+                .ToList();
+
+            Assert.That(failures, Is.Empty, "Retired generic names (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
+        }
+
+        /// <summary>
         /// <c>Id</c> and <c>Clip</c> have default bodies on <see cref="IInteraction"/>. A class's own only replaces the default
         /// when the class implements the interface itself or overrides a base class's; a plain property on a subclass, under a
         /// base that implements <see cref="IInteraction"/>, is never called, and its interaction plays no clip or sends the
