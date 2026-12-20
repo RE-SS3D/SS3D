@@ -189,7 +189,8 @@ namespace EditorTests.Disposal
         }
 
         // A map's pipes keep the ends they were saved with: a re-shaped segment, or a unit partway along a run, is a dead
-        // bin in the round with nothing logged.
+        // bin in the round with nothing logged. A segment under a unit or outlet loads as its trunk, and the editor saves
+        // the trunk's one end, so one end is enough there.
         [TestCase("Firststation")]
         [TestCase("classic-ministation")]
         public void ShippedStationCarriesEveryPipedUnitToAnOutlet(string station)
@@ -201,7 +202,12 @@ namespace EditorTests.Disposal
                 if (piece.Kind != DisposalPipeKind.Segment)
                     continue;
 
-                Assert.AreEqual(2, DisposalPipeRouting.Count(piece.Ends), $"ends of the segment at {cell}");
+                int ends = DisposalPipeRouting.Count(piece.Ends);
+                if (units.Contains(cell) || outlets.Contains(cell))
+                    Assert.That(ends, Is.InRange(1, 2), $"ends of the segment under the unit or outlet at {cell}");
+                else
+                    Assert.AreEqual(2, ends, $"ends of the segment at {cell}");
+
                 Direction[] pointedFrom = DisposalPipeRouting.Cardinals.Where(way =>
                     pipes.TryGetValue(Next(cell, way), out SavedPiece other)
                     && DisposalPipeRouting.Has(other.Ends, TileHelper.GetOpposite(way))).ToArray();
@@ -279,6 +285,7 @@ namespace EditorTests.Disposal
                 [MapImportDisposalResolver.YJunction] = DisposalPipeKind.YJunction,
                 [MapImportDisposalResolver.Sorting] = DisposalPipeKind.Sorting,
                 [MapImportDisposalResolver.SortingFlipped] = DisposalPipeKind.SortingFlipped,
+                [MapImportDisposalResolver.Trunk] = DisposalPipeKind.Trunk,
             };
             string json = File.ReadAllText($"Builds/Game/Data/StationTemplates/{station}.json");
             PersistenceChunk tilemap = JsonUtility.FromJson<PersistenceEnvelope>(json).chunks

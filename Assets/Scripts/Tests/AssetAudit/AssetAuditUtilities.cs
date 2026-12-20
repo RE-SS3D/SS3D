@@ -72,12 +72,10 @@ namespace AssetAudit
             "Assets/Content/Localization/Table Collections/Misc",
         };
 
-        // First-party asmdefs outside Assets/Scripts/. Taxonomy doc Phase 2 (URPMigration);
         // Assembly-CSharp-Assets.asmdef is Unity's own default root assembly, not ours to move.
         private static readonly string[] AsmdefOutsideScriptsGrandfather =
         {
             "Assets/Assembly-CSharp-Assets.asmdef",
-            "Assets/Editor/URPMigration/SS3D.Editor.URPMigration.asmdef",
         };
 
         public static List<string> GetContentRawArtViolations()

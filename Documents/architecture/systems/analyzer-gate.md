@@ -31,7 +31,7 @@ No `FindObjectOfType`/`FindObjectsOfType`/`FindObjectsByType`/`FindFirstObjectBy
 Reasoned exceptions: [TECH_DEBT §1.12](../TECH_DEBT.md#112-scene-wide-findobjectsbytype-calls-in-gameplay-code-not-just-editor-tooling).
 
 #### SS3D0004
-No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)). The ten
+No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)). The nine
 grandfathered views are suppressed at type level, so the rule doesn't catch new uGUI inside them; review does.
 
 #### SS3D0005

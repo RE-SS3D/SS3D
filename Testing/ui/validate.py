@@ -5,8 +5,8 @@ Default: preflight → compile → editmode. Add focused steps with --steps (e.g
 --weekly is the graphical set: lobby UI, lifecycle and remote client pilots (sandbox is on demand).
 scenarios:<category> runs the PlayMode tests in one NUnit category. mppm:<scenario> runs a multiplayer
 smoke scenario inside Multiplayer Play Mode (main editor hosts, Player2..4 joins as clients) - on
-demand only, since the built smoke stays the nightly gate. PlayMode failures in KnownIssueReproduction
-fixtures are reported separately against Testing/ui/playmode-known-issues.txt (expected failures), so known bugs
+demand only, since the built smoke stays the nightly gate. PlayMode failures listed in
+Testing/ui/playmode-known-issues.txt (expected failures) are reported separately, so known bugs
 neither fail the loop nor hide new failures. Every step has an expected duration and a timeout: past the
 expected duration the dialog watchdog runs every 30 s (a modal dialog fails the step at once);
 on timeout the last editor.log lines are printed. Exits nonzero on any failure and writes
@@ -79,7 +79,6 @@ MPPM_CLIENTS = {
 STATION_FIXTURES = ROOT / "Testing/fixtures/stations"
 STATION_TEMPLATES = ROOT / "Builds/Game/Data/StationTemplates"
 MPPM_RESULTS = ROOT / "Temp/mppm-automation"
-KNOWN_ISSUE_DIR = ROOT / "Assets/Scripts/Tests/KnownIssueReproduction"
 KNOWN_ISSUE_LIST = ROOT / "Testing/ui/playmode-known-issues.txt"
 PREFLIGHT = 'return string.Join("\\n", SS3D.Editor.Automation.AutomationPreflight.Check());'
 
@@ -400,18 +399,6 @@ async def step_editmode(editor, ctx):
     return Done(f"{summary.get('passed', '?')}/{summary.get('total', '?')} passed", rel(report))
 
 
-def known_issue_fixtures():
-    """Fixture class names under KnownIssueReproduction: their failures are triaged, not regressions."""
-    return {m.group(1) for f in KNOWN_ISSUE_DIR.glob("*.cs")
-            for m in re.finditer(r"\bclass\s+(\w+)", f.read_text(errors="replace"))}
-
-
-def fixture_of(test):
-    """'SS3D.Tests.Fixture.Method(args)' → 'Fixture'."""
-    parts = (test.get("fullName") or "").split("(")[0].split(".")
-    return parts[-2] if len(parts) >= 2 else ""
-
-
 def expected_failures():
     """Expected-failure test names or fixture prefixes from playmode-known-issues.txt ('#' comments)."""
     if not KNOWN_ISSUE_LIST.exists():
@@ -430,11 +417,7 @@ async def step_playmode(editor, ctx, category=None):
         raise StepFailed(f"{what} did not produce results (no tests, or the run failed): status {data.get('status')} "
                          f"{data.get('error') or ''}", rel(report))
 
-    fixtures = known_issue_fixtures()
     expected = expected_failures()
-
-    def is_known(test):
-        return fixture_of(test) in fixtures
 
     def is_expected(test):
         name = test.get("fullName") or ""
@@ -442,31 +425,23 @@ async def step_playmode(editor, ctx, category=None):
 
     results = data["result"]["results"]
     failing = failed_tests(data)
-    regular = [t for t in results if not is_known(t)]
-    known = [t for t in results if is_known(t)]
     unexpected = [t for t in failing if not is_expected(t)]
-    regressions = [t for t in unexpected if not is_known(t)]
-    new_known = [t for t in unexpected if is_known(t)]
-    expected_known = [t for t in failing if is_expected(t) and is_known(t)]
-    expected_regular = [t for t in failing if is_expected(t) and not is_known(t)]
+    expected_failing = [t for t in failing if is_expected(t)]
     now_passing = [t for t in results if is_expected(t) and (t.get("state") or "").lower() == "passed"]
 
     lines = [f"# PlayMode expected failures ({rel(KNOWN_ISSUE_LIST)})", ""]
-    for title, tests in (("Known issues that still reproduce", expected_known),
-                         ("Listed regular tests still failing (see the list for why)", expected_regular),
-                         ("Unlisted known-issue failures", new_known),
+    for title, tests in (("Listed tests still failing (see the list for why)", expected_failing),
                          ("Listed but now passing (fixed? remove from the list)", now_passing)):
         lines += [f"## {title}: {len(tests)}", ""] + [f"- `{t['fullName']}`: {first_line(t)}" for t in tests] + [""]
     (ctx["out"] / (f"scenarios-{category}-known-issues.md" if category else "playmode-known-issues.md")).write_text("\n".join(lines))
     ctx["sections"].append("\n".join(["#" + line if line.startswith("#") else line for line in lines]))
 
-    passed = sum((t.get("state") or "").lower() == "passed" for t in regular)
-    note = (f"{passed}/{len(regular)} regular passed ({len(expected_regular)} listed failures); known issues: "
-            f"{len(expected_known)} reproduce, {sum((t.get('state') or '').lower() == 'passed' for t in known)} pass"
+    passed = sum((t.get("state") or "").lower() == "passed" for t in results)
+    note = (f"{passed}/{len(results)} passed ({len(expected_failing)} listed failures)"
             + (f"; {len(now_passing)} listed but passing (update the list)" if now_passing else ""))
     if unexpected:
-        detail = [f"{t['fullName']}: {first_line(t)}" for t in regressions + new_known]
-        raise StepFailed(f"PlayMode: {len(regressions)} regular failure(s), {len(new_known)} unlisted known-issue failure(s); {note}\n  "
+        detail = [f"{t['fullName']}: {first_line(t)}" for t in unexpected]
+        raise StepFailed(f"PlayMode: {len(unexpected)} unlisted failure(s); {note}\n  "
                          + "\n  ".join(detail[:30]), rel(report))
     if problems:
         raise StepFailed("PlayMode tests left the editor polluted:\n- " + problems.replace("\n", "\n- "), rel(report))
