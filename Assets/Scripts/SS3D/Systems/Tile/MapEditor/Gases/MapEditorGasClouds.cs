@@ -164,7 +164,7 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
                 _store.Put(new MapEditorGasCloud { Position = cloud.Position, Gases = known.ToArray() });
             }
 
-            _hasLoaded = MapEditorGases.IsAnyoneEditing?.Invoke() != true;
+            _hasLoaded = !MapEditorGases.IsAnyoneEditing;
             Send();
             return unknown;
         }

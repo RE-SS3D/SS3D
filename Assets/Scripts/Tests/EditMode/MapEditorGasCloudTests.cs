@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Persistence;
 using SS3D.Systems.Tile;
@@ -23,21 +24,21 @@ namespace EditorTests
         private static readonly Vector3 Here = new(3f, 0f, -2f);
 
         private FakeGases _gases;
+        private MapEditorGasSession _session;
         private MapEditorCommandService _service;
-        private IMapEditorGases _before;
 
         [SetUp]
         public void SetUp()
         {
-            _before = MapEditorGases.Current;
             _gases = new FakeGases();
-            MapEditorGases.Current = _gases;
+            _session = new MapEditorGasSession(_gases, isShowingReleased: null, isAnyoneEditing: null);
+            SubSystems.Register(_session);
             _service = new MapEditorCommandService();
             _service.Bind(null, null, null);
         }
 
         [TearDown]
-        public void TearDown() => MapEditorGases.Current = _before;
+        public void TearDown() => SubSystems.Unregister(_session);
 
         [Test]
         public void PlacingOnACloud_AddsToIt_AndUndoTakesBackWhatItAdded()
@@ -284,8 +285,14 @@ namespace EditorTests
         {
             Assert.AreEqual("Gas", MapEditorPopoverTitles.Of(MapEditorSubstanceForm.PopoverKey, MapEditorSubcategory.Gases));
             Assert.AreEqual("Liquid", MapEditorPopoverTitles.Of(MapEditorSubstanceForm.PopoverKey, MapEditorSubcategory.Liquids));
-            Assert.IsTrue(MapEditorSubstanceForm.IsStale(MapEditorView.GasMarkerPopover, MapEditorSubcategory.Gases));
-            Assert.IsFalse(MapEditorSubstanceForm.IsStale(MapEditorView.GasMarkerPopover, MapEditorSubcategory.StartingAir));
+            const MapEditorSubcategory liquids = MapEditorSubcategory.Liquids;
+            Assert.IsTrue(MapEditorSubstanceForm.IsStale(MapEditorView.GasMarkerPopover, MapEditorSubcategory.Gases, liquids));
+            Assert.IsFalse(MapEditorSubstanceForm.IsStale(MapEditorView.GasMarkerPopover, MapEditorSubcategory.StartingAir, liquids));
+
+            // Going from Liquids to Gases closes the amount popover, which says litres; staying on its sub-tab keeps it.
+            string amount = MapEditorSubstanceForm.PopoverKey;
+            Assert.IsTrue(MapEditorSubstanceForm.IsStale(amount, MapEditorSubcategory.Gases, builtFor: liquids));
+            Assert.IsFalse(MapEditorSubstanceForm.IsStale(amount, MapEditorSubcategory.Gases, builtFor: MapEditorSubcategory.Gases));
         }
 
         private static float MolesOf(in MapEditorGasCloud cloud, string gasId) =>

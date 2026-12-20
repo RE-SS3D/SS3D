@@ -12,18 +12,19 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     {
         public const string PopoverKey = "substance";
 
-        // The sub-tab the open popover was built for: Liquids or Gases.
-        private static MapEditorSubcategory BuiltFor = MapEditorSubcategory.Liquids;
-
-        /// <summary>Whether the open popover belongs to another sub-tab than <paramref name="subcategory"/>, and should close.</summary>
-        public static bool IsStale(string openPopover, MapEditorSubcategory subcategory) =>
+        /// <summary>
+        /// Whether the open popover belongs to another sub-tab than <paramref name="subcategory"/>, and should close.
+        /// <paramref name="builtFor"/> is the sub-tab the amount popover was built for
+        /// (<see cref="MapEditorViewModel.SubstancePopoverFor"/>).
+        /// </summary>
+        public static bool IsStale(string openPopover, MapEditorSubcategory subcategory, MapEditorSubcategory builtFor) =>
             (openPopover == MapEditorView.GasMarkerPopover && subcategory != MapEditorSubcategory.StartingAir)
-            || (openPopover == PopoverKey && subcategory != BuiltFor);
+            || (openPopover == PopoverKey && subcategory != builtFor);
 
         public static void Build(VisualElement container, MapEditorViewModel viewModel)
         {
             bool isGas = viewModel.CurrentSubcategory == MapEditorSubcategory.Gases;
-            BuiltFor = isGas ? MapEditorSubcategory.Gases : MapEditorSubcategory.Liquids;
+            viewModel.SubstancePopoverFor = isGas ? MapEditorSubcategory.Gases : MapEditorSubcategory.Liquids;
             float Get() => isGas ? viewModel.GasMoles : viewModel.LiquidLitres;
 
             Action<float> show = MapEditorSliderRow.Add(container, "Amount", Get(), MapEditorSubstances.LeastAmount,

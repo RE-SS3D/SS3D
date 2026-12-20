@@ -23,6 +23,7 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         private const float ReleaseSeconds = 0.8f;
         private const float ReleaseGrowth = 2.6f;
 
+        private MapEditorGasCloudShape _shape;
         private MeshRenderer[] _puffs;
         private Vector2Int _tile;
         private float _floorY;
@@ -37,14 +38,15 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         // Seconds into being let go, or below zero when it isn't.
         private float _releasing = -1f;
 
-        /// <summary>An empty cloud over a tile.</summary>
-        public static MapEditorGasCloudObject Create(Vector2Int tile)
+        /// <summary>An empty cloud over a tile, drawn with the session's puffs.</summary>
+        public static MapEditorGasCloudObject Create(Vector2Int tile, MapEditorGasCloudShape shape)
         {
             GameObject shown = new(nameof(MapEditorGasCloudObject));
             MapEditorGasCloudObject cloud = shown.AddComponent<MapEditorGasCloudObject>();
             cloud._tile = tile;
             cloud._seed = Mathf.Repeat(tile.x * 2.3f + tile.y * 1.3f, 2f * Mathf.PI);
-            cloud._puffs = MapEditorGasCloudShape.Build(shown.transform, Color.white);
+            cloud._shape = shape;
+            cloud._puffs = shape.Build(shown.transform, Color.white);
             return cloud;
         }
 
@@ -99,8 +101,8 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
             float alpha = isReleasing ? MapEditorGasCloudShape.FloatingAlpha * (1f - _releasing)
                 : _isReleased ? MapEditorGasCloudShape.ReleasedAlpha : MapEditorGasCloudShape.FloatingAlpha;
 
-            Show(isReleasing || !_isReleased || _isVanishing || MapEditorGases.IsShowingReleased?.Invoke() == true);
-            MapEditorGasCloudShape.Tint(_puffs, MapEditorGasCloudShape.Shade(_color, alpha));
+            Show(isReleasing || !_isReleased || _isVanishing || MapEditorGases.IsShowingReleased);
+            _shape.Tint(_puffs, MapEditorGasCloudShape.Shade(_color, alpha));
 
             float bob = isReleasing ? 0f : Bob * Mathf.Sin((Time.time * BobSpeed) + _seed);
             transform.SetPositionAndRotation(

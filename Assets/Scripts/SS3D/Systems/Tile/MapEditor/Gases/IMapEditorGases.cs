@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using UnityEngine;
 
@@ -94,7 +95,10 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         void ServerEditorClosed();
     }
 
-    /// <summary>The running station's <see cref="IMapEditorGases"/>, and how a cloud is drawn.</summary>
+    /// <summary>
+    /// The running station's <see cref="IMapEditorGases"/> and what it asks the editor, read from the session's
+    /// <see cref="MapEditorGasSession"/>; and how big a cloud is drawn.
+    /// </summary>
     public static class MapEditorGases
     {
         /// <summary>About a tile's worth of air: 2500 L at 101 kPa and 20 °C.</summary>
@@ -107,31 +111,25 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         private const float LeastRadius = 0.18f;
         private const float WidestRadius = 0.5f;
 
-        /// <summary>Set while the map editor exists (both sides); null otherwise.</summary>
-        public static IMapEditorGases Current { get; set; }
+        /// <summary>The clouds while the map editor exists (both sides); null otherwise.</summary>
+        public static IMapEditorGases Current => Session?.Gases;
 
-        /// <summary>
-        /// Set by the map editor while it exists: whether this client has it open on the Gases tab, where clouds that were let
-        /// go are drawn too.
-        /// </summary>
-        public static Func<bool> IsShowingReleased { get; set; }
+        /// <summary>Whether this client has the map editor open on the Gases tab, where clouds that were let go are drawn too.</summary>
+        public static bool IsShowingReleased => Session?.IsShowingReleased == true;
 
-        /// <summary>Set by the map editor while it exists, server side: whether anybody has it open, so a loaded map's clouds float.</summary>
-        public static Func<bool> IsAnyoneEditing { get; set; }
+        /// <summary>Server: whether anybody has the map editor open, so a loaded map's clouds float.</summary>
+        public static bool IsAnyoneEditing => Session?.IsAnyoneEditing == true;
+
+        /// <summary>The puffs clouds are drawn with while the map editor exists; null otherwise.</summary>
+        internal static MapEditorGasCloudShape Shape => Session?.Shape;
+
+        private static MapEditorGasSession Session => SubSystems.GetOrNull<MapEditorGasSession>();
 
         /// <summary>Metres: the radius a cloud of <paramref name="moles"/> is drawn at, growing with their cube root.</summary>
         public static float CloudRadius(float moles)
         {
             float share = Mathf.Clamp01(Mathf.Max(moles, 0f) / MapEditorSubstances.MostAmount);
             return Mathf.Lerp(LeastRadius, WidestRadius, Mathf.Pow(share, 1f / 3f));
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
-        {
-            Current = null;
-            IsShowingReleased = null;
-            IsAnyoneEditing = null;
         }
     }
 }

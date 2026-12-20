@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Core;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
@@ -20,14 +21,12 @@ namespace SS3D.Systems.Tile.MapEditor
     /// <summary>
     /// What Substances › Liquids and › Gases share (creative-mode.md §2): an amount a click adds to the tile's ball or cloud and
     /// Delete takes away, 1 to 1000 (litres or moles) in steps that suit their size; the edits their keys make; and, for the
-    /// editor's hub, the statics the liquids and gases read and the gas clouds' lifetime.
+    /// editor's hub, what the liquids read and the gas clouds' session (<see cref="MapEditorGasSession"/>).
     /// </summary>
     public static class MapEditorSubstances
     {
         public const float LeastAmount = 1f;
         public const float MostAmount = 1000f;
-
-        private static MapEditorGasClouds Clouds;
 
         /// <summary>
         /// <paramref name="amount"/> to a step that suits its size, for the amount slider: whole units under 20, then 5 under 100,
@@ -90,17 +89,16 @@ namespace SS3D.Systems.Tile.MapEditor
 
         /// <summary>
         /// The map editor exists (its hub's awake, on every peer): the liquids and gases learn which tab this client has open
-        /// (<paramref name="openTab"/>, null while the editor is shut) and whether anyone edits, and the gas clouds start.
+        /// (<paramref name="openTab"/>, null while the editor is shut) and whether anyone edits, and the gas clouds start, in a
+        /// session registered with the other subsystems.
         /// </summary>
         public static void Bind(Func<MapEditorSubcategory?> openTab, Func<bool> isAnyoneEditing)
         {
             MapEditorLiquids.IsShowingSpilled = () => openTab() == MapEditorSubcategory.Liquids;
             MapEditorLiquids.IsAnyoneEditing = isAnyoneEditing;
-            MapEditorGases.IsShowingReleased = () => openTab() == MapEditorSubcategory.Gases;
-            MapEditorGases.IsAnyoneEditing = isAnyoneEditing;
-            Clouds?.Dispose();
-            Clouds = new MapEditorGasClouds();
-            MapEditorGases.Current = Clouds;
+            EndGasSession();
+            SubSystems.Register(new MapEditorGasSession(
+                new MapEditorGasClouds(), () => openTab() == MapEditorSubcategory.Gases, isAnyoneEditing));
         }
 
         /// <summary>The map editor goes (its hub is destroyed): the clouds go with it.</summary>
@@ -108,16 +106,18 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             MapEditorLiquids.IsShowingSpilled = null;
             MapEditorLiquids.IsAnyoneEditing = null;
-            MapEditorGases.IsShowingReleased = null;
-            MapEditorGases.IsAnyoneEditing = null;
-            Clouds?.Dispose();
-            Clouds = null;
-            MapEditorGases.Current = null;
+            EndGasSession();
         }
 
         private static float StepAt(float amount) => amount < 20f ? 1f : amount < 100f ? 5f : amount < 500f ? 10f : 50f;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Clouds = null;
+        private static void EndGasSession()
+        {
+            if (!SubSystems.TryGet(out MapEditorGasSession session))
+                return;
+
+            SubSystems.Unregister(session);
+            session.Dispose();
+        }
     }
 }

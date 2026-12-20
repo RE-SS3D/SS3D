@@ -75,9 +75,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
             else if (isGasMarker && icons?.GetSubcategoryIcon(MapEditorSubcategory.StartingAir) is VectorImage gasIcon)
             {
-                icon.style.backgroundImage = new StyleBackground(gasIcon);
-                icon.style.unityBackgroundImageTintColor = MapEditorGasMarkerCatalog.PinColor(gasKind);
-                icon.AddToClassList("map-editor-slot__icon--marker");
+                StyleGlyph(icon, gasIcon, MapEditorGasMarkerCatalog.PinColor(gasKind));
             }
             else if (isFloorPaint)
             {
@@ -96,9 +94,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                      && icons?.GetSubcategoryIcon(MapEditorSubcategory.Gases) is VectorImage cloudIcon)
             {
                 // The Gases glyph in the gas's colour, lifted like its cloud so a dark gas shows on the dark cell.
-                icon.style.backgroundImage = new StyleBackground(cloudIcon);
-                icon.style.unityBackgroundImageTintColor = MapEditorGasCloudShape.Shade(MapEditorGasCatalog.ColorOf(gasId), 1f);
-                icon.AddToClassList("map-editor-slot__icon--marker");
+                StyleGlyph(icon, cloudIcon, MapEditorGasCloudShape.Shade(MapEditorGasCatalog.ColorOf(gasId), 1f));
             }
             else if (asset?.icon != null)
             {
@@ -168,6 +164,17 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             VisualElement shine = new() { pickingMode = PickingMode.Ignore };
             shine.AddToClassList("map-editor-slot__liquid-shine");
             icon.Add(shine);
+        }
+
+        /// <summary>
+        /// A sub-tab's glyph in a colour that comes with the entry (a starting-air pin's kind, a gas), so no USS class can hold
+        /// it: Starting Air's pins and the Gases clouds.
+        /// </summary>
+        private static void StyleGlyph(VisualElement icon, VectorImage glyph, Color tint)
+        {
+            icon.style.backgroundImage = new StyleBackground(glyph);
+            icon.style.unityBackgroundImageTintColor = tint;
+            icon.AddToClassList("map-editor-slot__icon--marker");
         }
 
         private static VisualElement Stripe(VisualElement icon, Color color)

@@ -1,3 +1,4 @@
+using System;
 using Coimbra;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,9 +8,9 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
     /// <summary>
     /// What a cloud of gas looks like: a cluster of see-through puffs in the gas's colour, about two units wide, so a parent
     /// scaled to <see cref="MapEditorGases.CloudRadius"/> draws a cloud that size. The ghost a click places and the placed
-    /// clouds share it.
+    /// clouds share it. The session owns it (<see cref="MapEditorGasSession.Shape"/>), and its material goes with the session.
     /// </summary>
-    internal static class MapEditorGasCloudShape
+    internal sealed class MapEditorGasCloudShape : IDisposable
     {
         /// <summary>A floating cloud's opacity, and one that was let go (drawn only on the Gases tab).</summary>
         public const float FloatingAlpha = 0.42f;
@@ -28,12 +29,12 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
             (new Vector3(0.05f, 0.45f, 0f), 0.9f),
         };
 
-        private static Mesh Sphere;
-        private static Material CloudMaterial;
-        private static MaterialPropertyBlock Properties;
+        private Mesh _sphere;
+        private Material _material;
+        private MaterialPropertyBlock _properties;
 
         /// <summary>Puffs under <paramref name="parent"/>, in <paramref name="color"/> at its own alpha.</summary>
-        public static MeshRenderer[] Build(Transform parent, Color color)
+        public MeshRenderer[] Build(Transform parent, Color color)
         {
             MeshRenderer[] renderers = new MeshRenderer[Puffs.Length];
             for (int i = 0; i < Puffs.Length; i++)
@@ -56,14 +57,14 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
             return renderers;
         }
 
-        public static void Tint(MeshRenderer[] renderers, Color color)
+        public void Tint(MeshRenderer[] renderers, Color color)
         {
-            Properties ??= new MaterialPropertyBlock();
-            Properties.SetColor(BaseColorId, color);
+            _properties ??= new MaterialPropertyBlock();
+            _properties.SetColor(BaseColorId, color);
             foreach (MeshRenderer renderer in renderers)
             {
                 if (renderer != null)
-                    renderer.SetPropertyBlock(Properties);
+                    renderer.SetPropertyBlock(_properties);
             }
         }
 
@@ -75,37 +76,46 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
             return shade;
         }
 
-        private static Mesh GetSphere()
+        /// <summary>The material goes. The sphere is Unity's own mesh, so it stays.</summary>
+        public void Dispose()
         {
-            if (Sphere == null)
+            if (_material != null)
+                CoreUtils.Destroy(_material);
+
+            _material = null;
+        }
+
+        private Mesh GetSphere()
+        {
+            if (_sphere == null)
             {
                 GameObject primitive = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Sphere = primitive.GetComponent<MeshFilter>().sharedMesh;
+                _sphere = primitive.GetComponent<MeshFilter>().sharedMesh;
                 primitive.Dispose(true);
             }
 
-            return Sphere;
+            return _sphere;
         }
 
         // URP's Unlit, see-through and not writing depth, so puffs blend over each other and over the floor.
-        private static Material GetMaterial()
+        private Material GetMaterial()
         {
-            if (CloudMaterial != null)
-                return CloudMaterial;
+            if (_material != null)
+                return _material;
 
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null)
                 shader = Shader.Find("Sprites/Default");
 
-            CloudMaterial = new Material(shader) { name = "MapEditorGasCloud", hideFlags = HideFlags.HideAndDontSave };
-            CloudMaterial.SetFloat("_Surface", 1f);
-            CloudMaterial.SetFloat("_Blend", 0f);
-            CloudMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            CloudMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            CloudMaterial.SetFloat("_ZWrite", 0f);
-            CloudMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            CloudMaterial.renderQueue = (int)RenderQueue.Transparent;
-            return CloudMaterial;
+            _material = new Material(shader) { name = "MapEditorGasCloud", hideFlags = HideFlags.HideAndDontSave };
+            _material.SetFloat("_Surface", 1f);
+            _material.SetFloat("_Blend", 0f);
+            _material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            _material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            _material.SetFloat("_ZWrite", 0f);
+            _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            _material.renderQueue = (int)RenderQueue.Transparent;
+            return _material;
         }
     }
 }

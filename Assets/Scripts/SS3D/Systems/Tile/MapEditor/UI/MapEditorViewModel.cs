@@ -164,6 +164,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public MapEditorToastKind ToastKind { get; private set; }
         public string OpenPopover { get; set; }
 
+        /// <summary>The sub-tab the Substances amount popover was last built for: Liquids or Gases (<see cref="MapEditorSubstanceForm"/>).</summary>
+        public MapEditorSubcategory SubstancePopoverFor { get; set; } = MapEditorSubcategory.Liquids;
+
         /// <summary>The select tool's grid selection, for its hint.</summary>
         public int SelectedTileCount { get; set; }
 

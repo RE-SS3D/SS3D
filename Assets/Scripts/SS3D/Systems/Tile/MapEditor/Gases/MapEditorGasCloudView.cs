@@ -103,7 +103,11 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
 
             if (shown == null)
             {
-                shown = MapEditorGasCloudObject.Create(tile);
+                // Outside the editor's session there is nothing to draw with: the next message draws it.
+                if (MapEditorGases.Shape is not { } shape)
+                    return;
+
+                shown = MapEditorGasCloudObject.Create(tile, shape);
                 Shown[tile] = shown;
             }
 

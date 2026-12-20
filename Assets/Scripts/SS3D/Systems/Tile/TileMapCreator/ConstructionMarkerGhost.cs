@@ -37,7 +37,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 cloud.transform.localScale = Vector3.one * MapEditorGases.CloudRadius(amounts.GasMoles);
                 cloud.transform.localPosition = Vector3.up * (MapEditorGases.CloudHeight - 0.15f);
                 Color shade = MapEditorGasCloudShape.Shade(MapEditorGasCatalog.ColorOf(gasId), MapEditorGasCloudShape.FloatingAlpha);
-                MapEditorGasCloudShape.Build(cloud.transform, shade);
+                MapEditorGases.Shape?.Build(cloud.transform, shade);
                 return root;
             }
 

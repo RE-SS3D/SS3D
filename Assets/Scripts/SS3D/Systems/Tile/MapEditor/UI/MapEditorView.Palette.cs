@@ -50,7 +50,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             _grid.Clear();
 
-            if (MapEditorSubstanceForm.IsStale(_vm.OpenPopover, _vm.CurrentSubcategory))
+            if (MapEditorSubstanceForm.IsStale(_vm.OpenPopover, _vm.CurrentSubcategory, _vm.SubstancePopoverFor))
                 ClosePopover();
 
             int columns = GridColumns();
