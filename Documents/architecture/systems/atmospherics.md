@@ -200,7 +200,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 - Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: atmospherics (air alarms that alarm)
 - Design (read-only): [Documents/design/atmospherics.md](../../design/atmospherics.md)
 - Effort: [2026-07_atmos-ecs-foundation.md](../../archive/architecture/2026-07_atmos-ecs-foundation.md)
-- Effort: [2026-07_atmos-client-visualization-sync.md](../2026-07_atmos-client-visualization-sync.md) — Phase 1 shipped; Phase 2 late-join/AOI open; Phase 3 host AOI atlas partial via [metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md)
+- Effort: [2026-07_atmos-client-visualization-sync.md](../2026-07_atmos-client-visualization-sync.md) — Phase 1 shipped; next Phase 3 (changed-cell patches, compressed full chunks), then Phase 2 (per-client AOI sends, late-join bootstrap); host AOI atlas bounds shipped via [metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md)
 - Effort: [2026-11_atmos-edge-flow.md](../2026-11_atmos-edge-flow.md) — in-progress; all phases built; 8 clients, tick peak and owner review open
 - Plan: [plasma-ignition.plan.md](../../plans/plasma-ignition.plan.md) — sparks and blasts ignite plasma; open flames next
 - Plan: [atmos-machinery.plan.md](../../plans/atmos-machinery.plan.md) — in progress; foundation, gas supply and inline devices built, filters, mixers, meter and injector built; owner hand test and optional phase next

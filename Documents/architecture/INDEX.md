@@ -20,7 +20,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
 | armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
-| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — shipped; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [firelocks plan](../plans/firelocks.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
+| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — in-progress; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [firelocks plan](../plans/firelocks.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
 | bots | [bots](../design/bots.md) | [cleanbot plan](../plans/cleanbot.plan.md) — in-progress | [bots](systems/bots.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
@@ -138,7 +138,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_addressables-expansion-migration](2026-07_addressables-expansion-migration.md) | in-progress |
 | [2026-07_agent-first-composition](2026-07_agent-first-composition.md) | shipped (standing policy) |
 | [2026-07_asset-file-structure-taxonomy](2026-07_asset-file-structure-taxonomy.md) | in-progress |
-| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | shipped (cited by code) |
+| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | in-progress (Phase 3 wire format next, then Phase 2 AOI) |
 | [2026-07_audio-foundation](2026-07_audio-foundation.md) | in-progress |
 | [2026-07_camera-ownership](2026-07_camera-ownership.md) | planned |
 | [2026-07_ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md) | shipped (reference) |
