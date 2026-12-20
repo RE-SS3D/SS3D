@@ -5660,6 +5660,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499712
     m_Localized: You fill the {2} with {3} of water.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311999701997944832
     m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:
@@ -5671,6 +5673,8 @@ MonoBehaviour:
   - m_Id: 312020494601519104
     m_Localized: You can't make out anything from the poster's original print. It's
       ruined. Wirecutters clear what's left.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311715370742153216
     m_Localized: It contains {0}.
     m_Metadata:
@@ -5836,6 +5840,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312066474931748864
     m_Localized: A belt for a health scanner and medical patches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626171695104
+    m_Localized: Water jug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626242998272
+    m_Localized: A big glass jug of water, the kind a water cooler takes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629720076288
+    m_Localized: You set the {2} on the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270592
+    m_Localized: You lift the {2} off the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270593
+    m_Localized: It has no water jug on it.
     m_Metadata:
       m_Items: []
   references:

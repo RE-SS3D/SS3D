@@ -567,6 +567,7 @@ namespace SS3D.Data.Generated
         public const string VirologyAirlockDoubleGlass = "e52eaa88b50e60ffe9ea8ce480f2268a";
         public const string VirologyAirlockGlass = "3818082d63f8f1af4a0e63e38810587d";
         public const string WaterCooler = "0188e95eec8518246940499957802de9";
+        public const string WaterJug = "3d1f0336b8fd2d045b7ee531a2fb68a0";
         public const string WaterTank = "d675e0c37e3147a4b8501314b5106f13";
         public const string Welder = "06d944205e6b6dd489af078fa85fb878";
         public const string WeldingMask = "947eeeb0447a659e3851a044b9a49616";

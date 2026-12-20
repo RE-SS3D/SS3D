@@ -125,6 +125,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Storage/Substances/Mug", SizeClass.Small, 0.3f),
             new("Functional/Storage/Substances/Beaker", SizeClass.Small, 0.1f),
             new("Functional/Storage/Substances/BeakerLarge", SizeClass.Small, 0.2f),
+            new("Functional/Storage/Substances/WaterJug", SizeClass.Huge, 19f),
             new("Functional/Storage/Substances/DrinkingGlass", SizeClass.Small, 0.3f),
             new("Functional/Storage/Substances/CocktailShaker", SizeClass.Small, 0.4f),
             new("Consumable/Food/Drinks/Soda/SodaCanGeneric", SizeClass.Small, 0.4f),
