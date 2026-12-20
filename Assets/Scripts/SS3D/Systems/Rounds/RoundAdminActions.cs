@@ -6,7 +6,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds.Messages;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>

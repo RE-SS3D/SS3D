@@ -63,6 +63,8 @@ def measure(sources):
     return sizes
 
 
+# Self-contained on purpose: the workflow copies this one file from develop into $RUNNER_TEMP and runs it with -I,
+# so it never runs the PR's code and couldn't import a shared helper. growth_check.py has its twin; keep them in step.
 def _git(repo, *args, data=None):
     return subprocess.run(["git", "-C", repo, *args], input=data, capture_output=True, check=True).stdout
 

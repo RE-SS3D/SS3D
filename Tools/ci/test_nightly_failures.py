@@ -150,6 +150,44 @@ class NightlyFailuresTests(unittest.TestCase):
     def test_fail_on_any_fails_without_a_result(self):
         self.assertEqual(nightly_failures.main(["--no-smoke", "--playmode", "/nonexistent.xml", "--fail-on-any"]), 1)
 
+    def test_no_result_names_the_compiler_errors_in_the_log_once_each(self):
+        error = ("Assets/Scripts/SS3D/Systems/Furniture/CarryRules.cs(25,32): error SS3D0013: Static field "
+                 "'CarryRules.QueryMap' is mutable and outlives the session")
+        log = self.write("editmode.log", "\n".join([
+            "[Licensing::Module] Error: Serial number unavailable for ULF return; skipping operation",
+            error, "Assets/A.cs(1,2): error CS0103: The name 'x' does not exist", error,
+            "Scripts have compiler errors.",
+        ]))
+        text = nightly_failures.report("/nonexistent.xml", None, None, None, False, title="EditMode", log=log)
+        self.assertIn("**EditMode:** did not run: the scripts have 2 compiler errors.", text)
+        self.assertIn("- `Assets/Scripts/SS3D/Systems/Furniture/CarryRules.cs(25,32)` SS3D0013: Static field", text)
+        self.assertIn("- `Assets/A.cs(1,2)` CS0103:", text)
+        self.assertNotIn("Licensing", text)
+        self.assertEqual(nightly_failures.compile_errors(log)[0][1], "SS3D0013", "Kept in log order")
+
+    def test_a_job_log_line_with_its_timestamp_still_counts(self):
+        log = self.write("job.log", "Run tests\tImport\t2026-12-20T15:57:09.0281208Z Assets/A.cs(1,2): error RCS1001: m")
+        self.assertEqual(nightly_failures.compile_errors(log), [("Assets/A.cs(1,2)", "RCS1001", "m")])
+
+    def test_a_log_without_compiler_errors_keeps_the_plain_no_result_line(self):
+        log = self.write("editmode.log", "Aborting batchmode due to fatal error")
+        text = nightly_failures.report("/nonexistent.xml", None, None, None, False, title="EditMode", log=log)
+        self.assertIn("**EditMode:** no result file", text)
+
+    def test_results_win_over_the_log(self):
+        current = self.write("cur.xml", results_xml([("A.B", "Failed", "boom")]))
+        log = self.write("editmode.log", "Assets/A.cs(1,2): error CS0103: stale")
+        self.assertIn("**PlayMode:** 1 failed", nightly_failures.report(current, None, None, None, False, log=log))
+
+    def test_count_compile_errors_prints_the_number(self):
+        log = self.write("editmode.log", "Assets/A.cs(1,2): error CS0103: x\nAssets/A.cs(1,2): error CS0103: x\n")
+        with unittest.mock.patch("builtins.print") as printed:
+            self.assertEqual(nightly_failures.main(["--count-compile-errors", log]), 0)
+        printed.assert_called_once_with(1)
+        with unittest.mock.patch("builtins.print") as printed:
+            nightly_failures.main(["--count-compile-errors", "/nonexistent.log"])
+        printed.assert_called_once_with(0)
+
     def test_the_checked_in_quarantine_list_parses(self):
         names = nightly_failures.quarantine(nightly_failures.QUARANTINE)
         self.assertTrue(names)

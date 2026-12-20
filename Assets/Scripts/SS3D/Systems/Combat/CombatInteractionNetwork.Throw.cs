@@ -13,7 +13,7 @@ using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-
+#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
 namespace SS3D.Systems.Combat
 {
     /// <summary>How a body readies a throw (throw mode on, a throwable item in hand), as the other clients are told.</summary>
