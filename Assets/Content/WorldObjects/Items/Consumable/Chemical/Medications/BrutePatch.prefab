@@ -306,7 +306,8 @@ MonoBehaviour:
   _tooHeavyToLift: 0
   _maxStackSize: 1
   _initialStackCount: 1
-  _startingTraits: []
+  _startingTraits:
+  - {fileID: 11400000, guid: 391ade722d7c43e1a6c0b29bde5a21f0, type: 2}
   _rigidbody: {fileID: 8913767733420869930}
   AttachmentPoint: {fileID: 3486532436751009279}
   AttachmentPointAlt: {fileID: 3486532436751009279}

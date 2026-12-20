@@ -150,8 +150,7 @@ From the ended state, control returns to the pre-round flow **automatically**:
 - The pre-round countdown starts again once enough players are connected, and whoever is ready
   when it ends spawns (`lobby.md` §7). No admin action is needed at any step; an admin can still
   hold the countdown. An admin can also **force the end**: it skips the rest of the summary beat
-  (held or not), or ends a running round and skips the beat, so testers get back to the lobby at once
-  (/tg/'s admin "End Round" is likewise immediate).
+  (held or not), or ends a running round and skips the beat, so testers get back to the lobby at once.
 
 A server that restarts on a schedule (a fresh process every few rounds) says so during the last
 round, so nobody is surprised by the disconnect: "The server restarts after this round." goes to OOC

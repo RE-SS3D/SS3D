@@ -22,7 +22,7 @@ Pressure already in-tree:
 
 - New features **must not** require edits to `Boot.unity` / `Game.unity` to register systems or UI hosts (unless the task *is* the bootstrap effort).
 - Subsystems are code-owned: `SystemsBootstrap` (process-wide DDOL) + `NetworkSystemsHub` prefab (Online) — not scene-placed GameObjects.
-- Networked subsystems: one hub NetworkObject — rebuild via **SS3D → Bootstrap → Rebuild NetworkSystemsHub Prefab** (tier A).
+- Networked subsystems: one hub NetworkObject; a new one is appended by a hub recipe. The full **Rebuild NetworkSystemsHub Prefab** resets every component's settings and is being removed ([TECH_DEBT](TECH_DEBT.md) §4).
 
 ## Prefab composition policy
 
@@ -58,7 +58,7 @@ Do not extend or restyle. Replace per design + Phase 0 purge.
 | Chat window (always-on box) | **Phase 0 purged** — `ChatSubSystem` also purged; feed/PDA via [comms.md](../design/comms.md) + [2026-07_comms-non-diegetic-feed.md](../archive/architecture/2026-07_comms-non-diegetic-feed.md) |
 | Lobby job-select UI | **Phase 0 purged** — UITK lobby shipped; [rounds-lobby](systems/rounds-lobby.md) |
 | Crafting menu uGUI | **Phase 0 purged** (TECH_DEBT 1.6) — redesign per [crafting.md](../design/crafting.md) |
-| TileMap creator uGUI | Construction prefabs purged; residual `AssetSlot.cs` remains. Live hologram/layer helpers stay — see [tile](systems/tile.md) §Overview |
+| TileMap creator uGUI | Construction prefabs and the residual `AssetSlot.cs` purged. Live hologram/layer helpers stay — see [tile](systems/tile.md) §Overview |
 | ScreenEffects debug Canvas | Still present, opened through the F1 tool registry; delete with owning debug presentation replacement |
 | Examine uGUI views | **Phase 0 purged** (2026-07-26) — `ExamineOverlaySubSystem` on UITK per [examine.md](systems/examine.md) |
 | In-game console uGUI | when debug layer moves to UITK |

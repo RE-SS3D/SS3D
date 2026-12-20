@@ -1,3 +1,4 @@
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Dragging
@@ -143,9 +144,7 @@ namespace SS3D.Systems.Entities.Dragging
         /// </summary>
         private static Vector3 AwayFrom(Collider other, Vector3 centre)
         {
-            Vector3 closest = other is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true }
-                ? other.ClosestPoint(centre)
-                : other.ClosestPointOnBounds(centre);
+            Vector3 closest = other.NearestPoint(centre);
             Vector3 away = centre - closest;
             return away.sqrMagnitude > 1e-8f ? away : centre - other.bounds.center;
         }

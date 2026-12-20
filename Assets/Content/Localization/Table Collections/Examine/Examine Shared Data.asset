@@ -5525,6 +5525,20 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499714
     m_Key: action.dispenser_drained
+  - m_Id: 312065195803246592
+    m_Key: items.tools.t_ray_scanner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Key: items.tools.t_ray_scanner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474847862784
+    m_Key: items.clothing.medical_belt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Key: items.clothing.medical_belt.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

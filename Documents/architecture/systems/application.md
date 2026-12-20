@@ -9,9 +9,9 @@
 
 App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is DDOL via `SystemsBootstrap` (created last so listeners Awake first). Its `OnStart` raises `ApplicationPreInitializing` (command-line args applied), `ApplicationInitializing` (`SceneSubSystem` loads the first scene), optional Discord init, then `ApplicationInitialized`. Boot/Game are thin launch pads ([agent-first composition](../2026-07_agent-first-composition.md) follow-on (a) shipped).
 
-`ApplicationSettings` (Coimbra project settings, `SS3D/Core`) holds Discord, SkipIntro, ForceLauncher, the automation `TestScriptPath` and the editor-only `EditorStationTemplate`; built executables reset them via `ResetOnBuiltApplication` before command-line args apply. `MultiplayerPlayModePlayer` says which MPPM player this editor is, which `smoke:` script its tag asks for, and whether the Quickplay play mode scenario started it.
+`ApplicationSettings` (Coimbra project settings, `SS3D/Core`) holds Discord, SkipIntro, ForceLauncher, the automation `TestScriptPath` and the editor-only `EditorStationTemplate`; built executables reset them via `ResetOnBuiltApplication` before command-line args apply. `MultiplayerPlayModePlayer` says which MPPM player this editor is, which `smoke:` script its tag asks for, and whether the toolbar's Quickplay button started this Play Mode (`IsQuickplay`, `QuickplayMap`).
 
-**Quickplay (editor):** pick **Quickplay** in the dropdown beside the Play button. `Assets/Settings/PlayMode/Quickplay.asset` is a Unity play mode scenario that starts in Boot and tags the main editor `quickplay`. The boot then skips the intro and main menu whatever the settings and toolbar toggles say, and `SystemsBootstrap` creates `QuickplaySubSystem`, which makes the process the host, readies the local player, starts the round on the server's map and skips the warmup.
+**Quickplay (editor):** the green **Quickplay** button on the left of the main toolbar (`Editor/QuickplayTool.cs`), with a map dropdown beside it. The button raises a `SessionState` flag, swaps Boot in as the play mode start scene for that run, and enters Play Mode; Stop (the same button) or leaving Play Mode puts the start scene back. The boot then skips the intro and main menu whatever the settings and toolbar toggles say, and `SystemsBootstrap` creates `QuickplaySubSystem`, which makes the process the host, readies the local player, starts the round and skips the warmup. The dropdown's map (an `EditorPrefs` value; empty is the default map) reaches the server like a `-map=` flag, through `ServerSettingsService`.
 
 ## Start here
 
@@ -21,6 +21,7 @@ App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is D
 - `Assets/Scripts/SS3D/Application/MultiplayerPlayModePlayer.cs` — MPPM player name, virtual-player check, `smoke:` tag script path, `IsQuickplay`
 - `Assets/Scripts/SS3D/Systems/Bootstrap/SystemsBootstrap.cs` — owns ApplicationInitializer + other process-wide services
 - `Assets/Scripts/SS3D/Systems/Testing/QuickplaySubSystem.cs` — what the Quickplay play mode does once the session starts
+- `Assets/Scripts/SS3D/Editor/QuickplayTool.cs` — the toolbar's Quickplay button and map dropdown; `ToolbarStyle.cs` is the colours and drawn icons the SS3D toolbar tools share
 
 ## Extension points
 
@@ -32,8 +33,7 @@ App bootstrap and startup initialization. `ApplicationInitializerSubSystem` is D
 - **Boot storm if offline reloads Boot after Online.** Session owner arms Empty — see [networking-session](networking-session.md).
 - **PlayMode tests start in the Test Runner's `InitTestScene<guid>`.** `SystemsBootstrap` must not cold-start there: `SceneSubSystem` would load Intro over the runner's scene and no test starts. The bootstrap waits for the first other scene (the tests load Boot themselves). The MCP test runner enters Play Mode without a domain reload, so the handler is cleared on `SubsystemRegistration`.
 - **Listener order:** anything that subscribes to ApplicationPreInitializing / ApplicationInitializing must exist before ApplicationInitializer.OnStart — bootstrap creates ApplicationInitializer last in the AfterSceneLoad batch.
-- **Quickplay silently plays like Default** when the `quickplay` player tag is missing from `ProjectSettings/VirtualProjectsConfig.json`: Unity drops a scenario's unlisted tag. That file is git-ignored, so `Assets/Scripts/SS3D/Editor/QuickplayPlayerTag.cs` adds the tag on each editor load; a new tag a scenario depends on needs the same.
-- **Scripts that call `EditorApplication.EnterPlaymode` don't run Quickplay:** they bypass the selected play mode scenario, which only the toolbar's Play button starts.
+- **Only the Quickplay button runs Quickplay:** the Play button and scripts that call `EditorApplication.EnterPlaymode` don't raise its flag, so they play the normal boot.
 
 ## Tests
 

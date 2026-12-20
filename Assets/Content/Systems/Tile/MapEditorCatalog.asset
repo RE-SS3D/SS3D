@@ -2367,6 +2367,15 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: MedicalBelt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: MedicalPatch
     Mode: 2
     Subcategory: 303
@@ -4161,6 +4170,15 @@ MonoBehaviour:
     - item
     - weapons
   - AssetName: Syringe
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: TRayScanner
     Mode: 2
     Subcategory: 300
     Heading: 

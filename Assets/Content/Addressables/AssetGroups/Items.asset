@@ -125,6 +125,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c0ad4d6c46f53b4ca6672595da64fa5
+    m_Address: TRayScanner
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c0cae8961a5eeb349497cbd45a5c0e2
     m_Address: Assets/Content/WorldObjects/Structures/Doors/AirlockGlass.prefab
     m_ReadOnly: 0
@@ -1702,6 +1707,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96f34e849ae8c5640a9343b5ef370179
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
+    m_Address: MedicalBelt
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

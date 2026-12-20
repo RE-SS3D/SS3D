@@ -58,6 +58,8 @@ Each Area's lighting sits in one of three states, driven by its APC's power stat
 
 **Dark is genuinely dark, not dim.** This is where §1's "no ambient fallback sun" rule actually gets tested — if base ambient light quietly keeps a "dark" room visible anyway, this state doesn't mean anything.
 
+**Eyewear made for it lifts the dark for its wearer only.** Meson goggles lift a dark room a little, with a green tint, on the wearer's screen and nobody else's, as /tg/'s meson `LIGHTING_CUTOFF_REAL_LOW` does (`code/modules/mob/living/living.dm` `update_sight`; `fov.md` §6a). The room is still dark for everyone else, and still tells the wearer it is dark.
+
 ## 5. Occlusion — a fourth consumer of the shared raycast
 
 Comms occlusion, the hacking device's wireless-scan range, and combat cover already share one raycast/occlusion system rather than each maintaining its own (`combat.md` §3, `comms.md` §3). Light occlusion — what's actually lit by a given fixture versus what's in its shadow — is a natural fourth consumer of that same system rather than a separate light-occlusion query. A wall blocks a fixture's light exactly the same way it blocks a subtitle bubble or a wireless scan.

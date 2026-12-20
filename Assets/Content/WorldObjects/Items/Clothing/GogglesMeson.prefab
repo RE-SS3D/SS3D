@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 4974971049560446117}
   - component: {fileID: 743620699827026525}
   - component: {fileID: 8197846456693890353}
+  - component: {fileID: 6372129737106984791}
   m_Layer: 10
   m_Name: GogglesMeson
   m_TagString: Untagged
@@ -291,6 +292,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 556647876245847021}
   AttachmentPoint: {fileID: 2412422191426993499}
   AttachmentPointAlt: {fileID: 2412422191426993499}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 1
@@ -337,6 +339,9 @@ MonoBehaviour:
   _wornMaterials:
   - {fileID: 2100000, guid: 695c4de41b9578049a93f19b1eef7213, type: 2}
   _occludedBodyRenderers: []
+  _occludedClothTypes: 
+  _hidesFacialStyle: 0
+  _showsHair: 0
   _bodyMeshOverrides: []
 --- !u!114 &622373174144228207
 MonoBehaviour:
@@ -406,3 +411,15 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 3546473533537016869}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &6372129737106984791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2667451333340596270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed766254ad8326245b804ddaf090f342, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.Generic.MesonGoggles
