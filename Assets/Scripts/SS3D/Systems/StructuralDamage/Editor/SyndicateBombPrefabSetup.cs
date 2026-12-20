@@ -60,8 +60,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
 
         /// <summary>
         /// BatchMode: <c>-executeMethod SS3D.Systems.StructuralDamage.Editor.SyndicateBombPrefabSetup.SetupBatch</c>.
-        /// Builds both prefabs and their collision sounds. Then run <c>JobKitSetup.Apply</c> (operative kit) and
-        /// <c>ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c> (examine and action-line strings) in their own assemblies.
+        /// Builds both prefabs and their collision sounds. Then run
+        /// <c>ExamineIdentificationKeySetup.AddExamineFeedbackKeys</c> (examine and action-line strings) in its own assembly.
         /// </summary>
         public static void SetupBatch()
         {

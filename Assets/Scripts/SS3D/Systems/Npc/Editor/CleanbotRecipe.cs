@@ -35,7 +35,6 @@ namespace SS3D.Systems.Npc.Editor
         private const string ItemExamineFolder = "Assets/Content/Data/Examine/String/Items/Functional/";
         private const string PaletteMaterial = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
         private const string Icon = "Assets/Art/Icons/External/delapouite/vacuum-cleaner.svg";
-        private const string SupplyCatalogMenu = "SS3D/Cargo/Reseed Supply Catalog";
 
         /// <summary>/tg/ <c>cleanbot.dm</c>'s desc.</summary>
         private const string BotDescription = "A little cleaning robot, they look so excited!";
@@ -55,11 +54,6 @@ namespace SS3D.Systems.Npc.Editor
             NpcActor bot = NpcPrefabBuilder.Build(Spec(bucket, sensor, arm));
             AssetDatabase.SaveAssets();
             Debug.Log($"[CleanbotRecipe] Built {bot.name}");
-
-            if (!EditorApplication.ExecuteMenuItem(SupplyCatalogMenu))
-            {
-                Debug.LogError($"[CleanbotRecipe] No menu item {SupplyCatalogMenu}");
-            }
         }
 
         private static NpcPrefabSpec Spec(ObjectAssetReference bucket, ObjectAssetReference sensor,

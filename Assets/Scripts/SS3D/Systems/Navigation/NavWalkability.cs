@@ -19,14 +19,8 @@ namespace SS3D.Systems.Navigation
                 return mode == NavMode.Flyer;
             }
 
-            // A wall, window or girder fills its tile; BlockedEdges is the airflow mask, so it can't say this alone.
-            if (occupancy.HasWall)
-            {
-                return false;
-            }
-
-            // TileOccupancyEvaluator blocks all four edges of a closed door and none of an open one.
-            if (occupancy.IsDoor && occupancy.BlockedEdges != 0)
+            // A wall, window, girder or shut door; BlockedEdges is the airflow mask, so it can't say this alone.
+            if (occupancy.IsBarrier)
             {
                 return false;
             }
@@ -41,7 +35,7 @@ namespace SS3D.Systems.Navigation
         /// </summary>
         public static bool IsBreakable(bool hasCell, in TileOccupancy occupancy)
         {
-            return hasCell && (occupancy.IsWindow || (occupancy.IsDoor && occupancy.BlockedEdges != 0));
+            return hasCell && (occupancy.IsWindow || occupancy.IsShutDoor);
         }
     }
 }
