@@ -113,6 +113,23 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
 
+        public const string ReagentDispenserTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uxml";
+
+        public const string ReagentDispenserTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uss";
+
+        public static readonly string[] ReagentDispenserComponentStyles =
+        {
+            "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
+        };
+
         public const string DestinationTaggerTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/DestinationTaggerInterface.uxml";
 

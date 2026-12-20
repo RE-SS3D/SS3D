@@ -52,7 +52,7 @@ namespace SS3D.Systems.Substances
 
         /// <summary>Admin, debug, console and test tools (Decision 72).</summary>
         Admin = 4,
-
+        /// <summary>The station's plumbing and stock: what a sink's tap gives and its drain takes, and what a reagent dispenser pours.</summary>
         /// <summary>The station's plumbing: what a sink's tap gives and its drain takes.</summary>
         Supply = 5,
 

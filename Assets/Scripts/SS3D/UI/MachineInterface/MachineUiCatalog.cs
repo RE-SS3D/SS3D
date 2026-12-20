@@ -55,6 +55,10 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet DisposalUnitTemplateStyle { get; init; }
         public StyleSheet[] DisposalUnitComponentStyles { get; init; }
 
+        public VisualTreeAsset ReagentDispenserTemplate { get; init; }
+        public StyleSheet ReagentDispenserTemplateStyle { get; init; }
+        public StyleSheet[] ReagentDispenserComponentStyles { get; init; }
+
         public VisualTreeAsset DestinationTaggerTemplate { get; init; }
         public StyleSheet DestinationTaggerTemplateStyle { get; init; }
         public StyleSheet[] DestinationTaggerComponentStyles { get; init; }
@@ -207,6 +211,19 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.DisposalUnitComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new DisposalUnitBinder(root),
+                });
+            }
+
+            if (assets.ReagentDispenserTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.ReagentDispenser,
+                    Template = assets.ReagentDispenserTemplate,
+                    TemplateStyle = assets.ReagentDispenserTemplateStyle,
+                    ComponentStyles = assets.ReagentDispenserComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new ReagentDispenserBinder(root),
                 });
             }
 

@@ -1,14 +1,17 @@
-using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
-namespace SS3D.Systems.Electricity
+namespace SS3D.Systems.Inventory.Containers
 {
-    /// <summary>Server moves of a power cell between a hand and a slot, shared by the APC and the cell charger.</summary>
-    public static class PowerCellSlotOps
+    /// <summary>
+    /// Server moves between a hand and a machine's one-item slot, shared by every single-slot machine: the APC's and the
+    /// charger's power cell, the reagent dispenser's vessel.
+    /// </summary>
+    public static class SingleSlotOps
     {
-        /// <summary>The power cell in <paramref name="slot"/>, or null.</summary>
-        public static PowerCellItem CellIn(AttachedContainer slot, Item leaving = null)
+        /// <summary>The <typeparamref name="T"/> on an item in <paramref name="slot"/>, skipping <paramref name="leaving"/>; or null.</summary>
+        public static T ItemIn<T>(AttachedContainer slot, Item leaving = null)
+            where T : Component
         {
             if (slot == null)
             {
@@ -17,9 +20,9 @@ namespace SS3D.Systems.Electricity
 
             foreach (Item item in slot.Items)
             {
-                if (item != null && item != leaving && item.TryGetComponent(out PowerCellItem cell))
+                if (item != null && item != leaving && item.TryGetComponent(out T found))
                 {
-                    return cell;
+                    return found;
                 }
             }
 
@@ -38,10 +41,10 @@ namespace SS3D.Systems.Electricity
             return from.TransferItemToOther(item, position, slot);
         }
 
-        /// <summary>Moves the cell out of its slot into <paramref name="hand"/>, which must be empty.</summary>
-        public static bool TakeInto(PowerCellItem cell, Hand hand)
+        /// <summary>Moves the item <paramref name="held"/> sits on out of its slot into <paramref name="hand"/>, which must be empty.</summary>
+        public static bool TakeInto(Component held, Hand hand)
         {
-            if (cell == null || hand == null || !hand.IsEmpty() || !cell.TryGetComponent(out Item item))
+            if (held == null || hand == null || !hand.IsEmpty() || !held.TryGetComponent(out Item item))
             {
                 return false;
             }
