@@ -35,7 +35,7 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 **Department colour:** `DepartmentColors.Get(department)` (sRGB; the shipped defaults until the asset loads). Subscribe to `DepartmentColors.Changed` to redraw when a colour is edited. The lobby's `LobbyTokens.uss` `--dept-*` tokens hold the same values by hand, since USS can't read the asset.
 
-**Dev testing:** use in-game console commands or `IdAccessDevSettings.AllowConsoleAccessEditing` to bypass Change ID on the ID console.
+**Dev testing:** use in-game console commands, or turn on **SS3D → Dev → Id Access → Allow Console Access Editing** (`IdAccessDevSettings.AllowConsoleAccessEditing`) to bypass Change ID on the ID console. It is off by default, so editor play checks access as a release build does, and it resets with each domain reload. Release builds (not development builds) never bypass.
 
 ## Pitfalls
 
