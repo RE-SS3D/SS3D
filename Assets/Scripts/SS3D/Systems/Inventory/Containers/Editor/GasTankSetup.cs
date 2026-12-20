@@ -16,7 +16,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 {
     /// <summary>
     /// Repeatable content recipe for gas tanks, the breathing mask and the operative's suit-storage tank (armor.md §3).
-    /// Crew get their mask and emergency tank packed in the survival box (<c>JobKitSetup</c>).
+    /// Crew get their mask and emergency tank packed in the survival box (the crew loadout assets).
     /// </summary>
     public static class GasTankSetup
     {
