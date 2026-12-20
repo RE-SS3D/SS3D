@@ -1,5 +1,6 @@
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
@@ -8,23 +9,35 @@ namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
     /// The pin ghost for map editor markers (spawn points, starting air), which have no prefab of their own: a stem and a
-    /// head, coloured by the marker's kind. A liquid's is the ball a click places.
+    /// head, coloured by the marker's kind. A liquid's is the ball a click places, and a gas's the cloud.
     /// </summary>
     internal static class ConstructionMarkerGhost
     {
-        /// <param name="litres">How much liquid the ball of a liquid holds.</param>
-        public static GameObject Create(Vector3 position, string markerAssetName, float litres)
+        /// <param name="amounts">How much liquid the ball of a liquid holds, and gas the cloud of a gas.</param>
+        public static GameObject Create(Vector3 position, string markerAssetName, IMapEditorAmounts amounts)
         {
             var root = new GameObject("MarkerHologram");
             root.transform.position = position + Vector3.up * 0.15f;
 
             if (MapEditorLiquidCatalog.TryDecode(markerAssetName, out _))
             {
+                float litres = amounts.LiquidLitres;
                 GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 ball.transform.SetParent(root.transform, false);
                 ball.transform.localScale = Vector3.one * (2f * MapEditorLiquids.BallRadius(litres));
                 ball.transform.localPosition = Vector3.up * MapEditorLiquids.BallHeight(litres);
                 Object.Destroy(ball.GetComponent<Collider>());
+                return root;
+            }
+
+            if (MapEditorGasCatalog.TryDecode(markerAssetName, out string gasId))
+            {
+                var cloud = new GameObject("Cloud");
+                cloud.transform.SetParent(root.transform, false);
+                cloud.transform.localScale = Vector3.one * MapEditorGases.CloudRadius(amounts.GasMoles);
+                cloud.transform.localPosition = Vector3.up * (MapEditorGases.CloudHeight - 0.15f);
+                Color shade = MapEditorGasCloudShape.Shade(MapEditorGasCatalog.ColorOf(gasId), MapEditorGasCloudShape.FloatingAlpha);
+                MapEditorGasCloudShape.Build(cloud.transform, shade);
                 return root;
             }
 

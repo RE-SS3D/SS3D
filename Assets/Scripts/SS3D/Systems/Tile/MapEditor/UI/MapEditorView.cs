@@ -120,6 +120,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             MapEditorMode.Lower => "lower",
             MapEditorMode.Items => "items",
             MapEditorMode.Scripting => "scripts",
+            MapEditorMode.Substances => "substances",
             _ => "upper",
         };
 
@@ -519,7 +520,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
 
             // Keep unsaved room fields intact when toasts/undo state refresh the chrome.
-            if (_vm.OpenPopover is not ("area" or GasMarkerPopover or MapEditorLiquidForm.PopoverKey) || _activePopover == null)
+            if (_vm.OpenPopover is not ("area" or GasMarkerPopover or MapEditorSubstanceForm.PopoverKey) || _activePopover == null)
                 RefreshPopover();
         }
 
@@ -580,7 +581,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (key is "maps" or "saveMenu" or "area" or GasMarkerPopover)
                 popover.AddToClassList("map-editor-popover--wide");
 
-            VisualElement window = CreatePopoverWindow(MapEditorPopoverTitles.Of(key), ClosePopover);
+            VisualElement window = CreatePopoverWindow(MapEditorPopoverTitles.Of(key, _vm.CurrentSubcategory), ClosePopover);
             VisualElement contentRoot = window.Q("popover-body");
             BuildPopoverContent(key, contentRoot);
             popover.Add(window);
@@ -656,8 +657,8 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 case GasMarkerPopover:
                     BuildGasMarkerPopover(container);
                     break;
-                case MapEditorLiquidForm.PopoverKey:
-                    MapEditorLiquidForm.Build(container, _vm);
+                case MapEditorSubstanceForm.PopoverKey:
+                    MapEditorSubstanceForm.Build(container, _vm);
                     break;
                 case "maps":
                     BuildMapsPopover(container);

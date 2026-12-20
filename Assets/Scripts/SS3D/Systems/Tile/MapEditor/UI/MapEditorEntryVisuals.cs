@@ -2,6 +2,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using UnityEngine;
@@ -12,14 +13,18 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     /// <summary>What a palette entry looks like and is called: its render, a decal or marker, or its tab's glyph.</summary>
     internal static class MapEditorEntryVisuals
     {
-        /// <summary>Whether a catalog key stands for something other than a tile or item asset (decal, marker, paint swatch).</summary>
+        /// <summary>
+        /// Whether a catalog key stands for something other than a tile or item asset (decal, marker, paint swatch, liquid,
+        /// gas).
+        /// </summary>
         public static bool IsVirtual(MapEditorCatalogEntry entry) =>
             MapEditorFloorDecalCatalog.TryDecode(entry.AssetName, out _)
             || MapEditorSpawnCatalog.IsSpawnKey(entry.AssetName)
             || MapEditorGasMarkerCatalog.TryDecode(entry.AssetName, out _)
             || MapEditorFloorPaintCatalog.TryDecode(entry.AssetName, out _)
             || MapEditorWallPanelCatalog.TryDecode(entry.AssetName, out _)
-            || MapEditorLiquidCatalog.TryDecode(entry.AssetName, out _);
+            || MapEditorLiquidCatalog.TryDecode(entry.AssetName, out _)
+            || MapEditorGasCatalog.TryDecode(entry.AssetName, out _);
 
         public static string Tooltip(MapEditorCatalogEntry entry)
         {
@@ -38,6 +43,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             if (MapEditorLiquidCatalog.TryDecode(entry.AssetName, out string liquidId))
                 return MapEditorLiquidCatalog.DisplayName(liquidId);
+
+            if (MapEditorGasCatalog.TryDecode(entry.AssetName, out string gasId))
+                return MapEditorGasCatalog.DisplayName(gasId);
 
             return entry.AssetName;
         }
@@ -83,6 +91,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             else if (MapEditorLiquidCatalog.TryDecode(entry.AssetName, out string liquidId))
             {
                 StyleBall(icon, MapEditorLiquidCatalog.ColorOf(liquidId));
+            }
+            else if (MapEditorGasCatalog.TryDecode(entry.AssetName, out string gasId)
+                     && icons?.GetSubcategoryIcon(MapEditorSubcategory.Gases) is VectorImage cloudIcon)
+            {
+                // The Gases glyph in the gas's colour, lifted like its cloud so a dark gas shows on the dark cell.
+                icon.style.backgroundImage = new StyleBackground(cloudIcon);
+                icon.style.unityBackgroundImageTintColor = MapEditorGasCloudShape.Shade(MapEditorGasCatalog.ColorOf(gasId), 1f);
+                icon.AddToClassList("map-editor-slot__icon--marker");
             }
             else if (asset?.icon != null)
             {

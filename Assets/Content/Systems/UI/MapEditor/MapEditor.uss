@@ -2204,7 +2204,7 @@
  * Tools: what a click does. The active tool's outline, every tool's hotkey mark (dim until active) and the hint bar's
  * edge take the tool's colour: construct green, select and dropper blue, delete red, room amber.
  * Categories: which layer you build on. Each category tab's stripe, the open sub-tab's underline and the picked slot's
- * outline take the category's colour: upper sky, lower orange, items lime, scripts violet.
+ * outline take the category's colour: upper sky, lower orange, items lime, substances rose, scripts violet.
  * MapEditorView sets the classes: --tool-* on each tool cell, map-editor-root--tool-* on the root, and
  * map-editor-bottom-row--<category> on the library's row. */
 .map-editor-icon-btn__key {
@@ -2316,6 +2316,20 @@
 .map-editor-bottom-row--items .map-editor-slot--active .map-editor-slot__icon-frame,
 .map-editor-bottom-row--items .map-editor-slot--active:hover .map-editor-slot__icon-frame {
     border-color: var(--ui-cat-items);
+}
+
+.map-editor-mode-tab--substances {
+    border-color: var(--ui-cat-substances);
+}
+
+.map-editor-bottom-row--substances .map-editor-subcat-tab--active,
+.map-editor-bottom-row--substances .map-editor-subcat-tab--active:hover,
+.map-editor-bottom-row--substances .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--substances .map-editor-heading-tab--active,
+.map-editor-bottom-row--substances .map-editor-heading-tab--active:hover,
+.map-editor-bottom-row--substances .map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-bottom-row--substances .map-editor-slot--active:hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-cat-substances);
 }
 
 .map-editor-mode-tab--scripts {
