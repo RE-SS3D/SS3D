@@ -25,6 +25,9 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.DestinationTagger;
 
+        /// <summary>A handheld's screen, not a machine's.</summary>
+        public override bool GhostsMayView => false;
+
         public override bool ScreenPowered => true;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)

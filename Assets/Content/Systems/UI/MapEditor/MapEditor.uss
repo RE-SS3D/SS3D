@@ -2472,3 +2472,172 @@
     color: var(--ui-warn);
     white-space: normal;
 }
+
+.map-editor-object-contents {
+    margin: 7.5px 0 0 0;
+}
+
+.map-editor-object-contents__add {
+    margin: 0 12.5px 5px 12.5px;
+}
+
+.map-editor-object-contents__heading {
+    margin: 0 0 2.5px 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-contents__search {
+    width: auto;
+    margin: 0 0 2.5px 0;
+}
+
+/* Fixed heights: what is found or added never moves the controls below or above it. */
+.map-editor-object-contents__matches {
+    height: 102px;
+    margin: 0 0 2.5px 0;
+    background-color: var(--ui-editor-field);
+}
+
+.map-editor-object-contents__match {
+    flex-direction: row;
+    align-items: center;
+    height: 25px;
+    margin: 0;
+    padding: 0 5px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-object-contents__match:hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.map-editor-object-contents__match--on,
+.map-editor-object-contents__match--on:hover {
+    background-color: var(--ui-tool-select);
+}
+
+.map-editor-object-contents__match-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-contents__amount-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.map-editor-object-contents__amount {
+    width: 48px;
+}
+
+.map-editor-object-contents__add-button {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.map-editor-object-contents__hint {
+    margin: 2.5px 0 0 0;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+.map-editor-object-contents__list {
+    height: 220px;
+    margin: 0 12.5px;
+    border-top-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+}
+
+.map-editor-object-contents__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 25px;
+    border-bottom-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+}
+
+.map-editor-object-contents__item:hover {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-object-contents__icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 5px 0 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.map-editor-object-contents__storage-label,
+.map-editor-object-contents__item-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0 5px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-contents__storage-label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-contents__count {
+    min-width: 25px;
+    margin: 0 2.5px 0 0;
+    -unity-text-align: middle-center;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+/* The Select tool's mark on a picked object: four corners round its outline, nothing over the object itself. */
+.map-editor-select-brackets {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.map-editor-select-bracket {
+    position: absolute;
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-select-bracket--tl {
+    border-top-width: 2px;
+    border-left-width: 2px;
+}
+
+.map-editor-select-bracket--tr {
+    border-top-width: 2px;
+    border-right-width: 2px;
+}
+
+.map-editor-select-bracket--bl {
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+}
+
+.map-editor-select-bracket--br {
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+}

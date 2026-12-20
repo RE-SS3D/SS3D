@@ -158,6 +158,15 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
+        /// <summary>The open screen is a ghost's to look at only: VIEW ONLY in its header, and nothing on it takes a click.</summary>
+        public void SetReadOnly(bool readOnly)
+        {
+            if (_diegeticShell != null)
+            {
+                _diegeticShell.ReadOnly = readOnly;
+            }
+        }
+
         /// <summary>
         /// Closes the panel. Diegetic panels animate out before the document is disabled;
         /// <paramref name="onComplete"/> runs after teardown (or immediately for modal / empty).

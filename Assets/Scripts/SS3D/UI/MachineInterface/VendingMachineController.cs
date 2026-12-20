@@ -123,6 +123,12 @@ namespace SS3D.UI.MachineInterface
                 return VendingIdState.CheckOff;
             }
 
+            // An admin ghost with Admin Interact on vends what the lock would keep back (observer.md §3).
+            if (ViewerBypassesLocks(viewer))
+            {
+                return VendingIdState.Granted;
+            }
+
             return viewer != null && _idStates.TryGetValue(viewer, out VendingIdState state) ? state : VendingIdState.Locked;
         }
 
@@ -214,7 +220,8 @@ namespace SS3D.UI.MachineInterface
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)
             {
-                if (!InReach(conn))
+                // A ghost never reaches; it keeps the screen while in view (GhostMachineViewer closes it).
+                if (!IsGhostViewer(conn) && !InReach(conn))
                 {
                     ServerCloseForViewer(conn);
                 }
@@ -473,7 +480,7 @@ namespace SS3D.UI.MachineInterface
         /// </summary>
         private bool Authorize(NetworkConnection conn)
         {
-            if (!ChecksId)
+            if (!ChecksId || ViewerBypassesLocks(conn))
             {
                 return true;
             }

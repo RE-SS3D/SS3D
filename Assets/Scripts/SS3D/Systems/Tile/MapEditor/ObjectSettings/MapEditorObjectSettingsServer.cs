@@ -10,6 +10,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile.MapEditor.Commands;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
@@ -18,7 +19,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
     /// Server side of the Select tool's Settings panel: answers <see cref="ObjectSettingsRequest"/> with a placed object's
     /// <see cref="IEditableSetup"/> fields and applies <see cref="ObjectSettingsEdit"/> inside
     /// <see cref="MapEditorSetupTracker"/>, so an edit is an undo step its sender owns and marks the map unsaved. Only for
-    /// someone the server knows has the editor open and who passes <see cref="MapEditorPermissions"/>. Made by itself when
+    /// someone the server knows has the editor open and who passes <see cref="MapEditorPermissions"/>. The reply also lists
+    /// what the object's storages hold, and <see cref="ObjectContentsEdit"/> changes it (<see cref="ObjectContents"/>). Made by itself when
     /// play starts, as broadcasts need no NetworkBehaviour (and <see cref="MapEditorSubSystem"/> is at its size cap).
     /// </summary>
     [AddComponentMenu("")]
@@ -27,6 +29,9 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
         private const int MaxTextLength = 64;
 
         private static MapEditorObjectSettingsServer Running;
+
+        /// <summary>Contents edits spawn items: one operation per item added, as the editor's own commands charge.</summary>
+        private readonly MapEditorRateLimiter _contentsLimiter = new();
 
         private ServerManager _serverManager;
 
@@ -126,6 +131,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             _serverManager = server;
             _serverManager.RegisterBroadcast<ObjectSettingsRequest>(HandleRequest);
             _serverManager.RegisterBroadcast<ObjectSettingsEdit>(HandleEdit);
+            _serverManager.RegisterBroadcast<ObjectContentsEdit>(HandleContentsEdit);
         }
 
         private void OnDestroy()
@@ -142,6 +148,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
 
             _serverManager.UnregisterBroadcast<ObjectSettingsRequest>(HandleRequest);
             _serverManager.UnregisterBroadcast<ObjectSettingsEdit>(HandleEdit);
+            _serverManager.UnregisterBroadcast<ObjectContentsEdit>(HandleContentsEdit);
             _serverManager = null;
         }
 
@@ -166,7 +173,47 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             Reply(conn, edit.ObjectId);
         }
 
-        private static void Reply(NetworkConnection conn, int objectId)
+        private void HandleContentsEdit(NetworkConnection conn, ObjectContentsEdit edit, Channel channel)
+        {
+            if (!TryResolve(conn, edit.ObjectId, out GameObject root, out string refusal))
+            {
+                Send(conn, new ObjectSettingsReply { ObjectId = edit.ObjectId, Refusal = refusal });
+                return;
+            }
+
+            string notice = null;
+            int cost = edit.Action == (byte)ObjectContentsAction.Add ? Mathf.Clamp(edit.Amount, 1, ObjectContents.MaxAdd) : 1;
+            if (edit.Path == null || edit.Path.Length > ObjectContents.MaxPathLength
+                || (edit.AssetName != null && edit.AssetName.Length > MaxTextLength))
+                notice = "That can't be done to it.";
+            else if (!_contentsLimiter.TryConsume(conn.ClientId, cost, Time.realtimeSinceStartupAsDouble))
+                notice = "Slow down: the server is still catching up.";
+            else
+                notice = ApplyContents(root, conn.ClientId, edit, MapEditorPermissions.IsSandboxPlayer(conn));
+
+            Reply(conn, edit.ObjectId, notice);
+        }
+
+        /// <summary>
+        /// Carries out one contents edit on <paramref name="root"/>, as an undo step owned by <paramref name="clientId"/>
+        /// when that client has the editor open. Null when it was done, else what to tell them.
+        /// </summary>
+        public static string ApplyContents(GameObject root, int clientId, ObjectContentsEdit edit, bool isSandboxPlayer)
+        {
+            SubSystems.TryGet(out TileSubSystem tiles);
+            string notice = null;
+            void ApplyEdit() => notice = ObjectContents.Apply(root, edit, isSandboxPlayer,
+                name => tiles != null ? tiles.GetSavedAsset(null, name) as ItemObjectSo : null);
+
+            if (SubSystems.TryGet(out MapEditorSubSystem editor))
+                editor.SetupTracker.Run(clientId, new[] { root }, ApplyEdit);
+            else
+                ApplyEdit();
+
+            return notice;
+        }
+
+        private static void Reply(NetworkConnection conn, int objectId, string notice = null)
         {
             if (!TryResolve(conn, objectId, out GameObject root, out string refusal))
             {
@@ -179,6 +226,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                 ObjectId = objectId,
                 Title = Title(root),
                 Fields = Describe(root),
+                Contents = ObjectContents.Describe(root),
+                Notice = notice,
             });
         }
 
@@ -220,6 +269,8 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             reply.Fields ??= System.Array.Empty<ObjectSettingsField>();
             reply.Title ??= string.Empty;
             reply.Refusal ??= string.Empty;
+            reply.Contents ??= System.Array.Empty<ObjectContentsRow>();
+            reply.Notice ??= string.Empty;
             conn.Broadcast(reply);
         }
     }

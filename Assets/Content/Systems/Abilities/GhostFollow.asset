@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0419212e534a288a5b028a97180654, type: 3}
+  m_Name: GhostFollow
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Abilities.AbilityDefinition
+  _id: ghost-follow
+  _displayName: Follow a player
+  _description: Pick a player and circle them, the camera on them. Move, or use it
+    again, to stop.
+  _icon: {fileID: 7388822144124034973, guid: 55d59770f25cf7f61b69e4cabbcad5f5, type: 3}
+  _sprite: {fileID: 0}

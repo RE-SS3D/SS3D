@@ -89,6 +89,7 @@ namespace SS3D.Rendering.URP
         public static void Publish(StationShading shading)
         {
             Ambient = shading != null ? shading.ToAmbientParams() : StationShading.DefaultAmbientParams;
+            Ambient.x = Mathf.Max(Ambient.x, StationLightingRequests.AmbientFloor);
             Lights = shading != null ? shading.ToLightParams() : StationShading.DefaultLightParams;
             Falloff = shading != null ? shading.ToFalloffParams() : StationShading.DefaultFalloffParams;
             SetGlobals(Ambient, Lights, Falloff);

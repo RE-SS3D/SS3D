@@ -11,7 +11,8 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Tile.TileMapCreator
 {
     /// <summary>
-    /// With an item in hand, a press on a locker puts it inside instead of on the floor: one for a click, and while the
+    /// With an item in hand, a press on a storage (a locker, crate, parcel, bag or toolbox: <see cref="StoreItemsCommand.StorageOf"/>)
+    /// puts it inside instead of on the floor: one for a click, and while the
     /// button is held the wheel changes how many (Shift: ten at a time). Letting go adds them, wherever the cursor is by then.
     /// The count stops at what fits; with a full locker it counts what spills out in front of it instead.
     /// </summary>

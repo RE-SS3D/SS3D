@@ -63,6 +63,9 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.WirePanel;
 
+        /// <summary>Wires are worked by a hand on them through an open hatch; a ghost watching gets the machine's own screen instead.</summary>
+        public override bool GhostsMayView => false;
+
         /// <summary>
         /// Looked up on first use, not in Awake: the map spawns placed machines before their Awake has run, so
         /// OnStartServer can come first.
