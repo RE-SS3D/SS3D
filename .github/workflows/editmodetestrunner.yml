@@ -155,8 +155,10 @@ jobs:
       contents: read
       # game-ci's test runner posts the results as a check run.
       checks: write
-      # The nightly opens or closes its failure issue; a PR run comments its failed tests.
+      # The nightly opens or closes its failure issue.
       issues: write
+      # A PR run comments its failed tests. issues: write alone gets a 403 on a PR's comments (PlayMode's job has this).
+      pull-requests: write
       # PR runs and `pr` dispatches report the required "EditMode" commit status on the PR head.
       statuses: write
     runs-on: ${{ fromJSON(needs.pick_runner.outputs.runs_on) }}
@@ -330,23 +332,32 @@ jobs:
           name: Test results
           path: artifacts
       - name: Name the failed tests
-        # The same report as the PlayMode job's; the PR comment below posts it.
+        # The same report as the PlayMode job's; the PR comment below posts it. Without a results file it names the
+        # compiler errors in the editor log instead (game-ci writes the last session's log to artifacts/editmode.log),
+        # and the count goes into the commit status.
+        id: names
         if: success() || failure()
         run: |
           python3 -I -B Tools/ci/nightly_failures.py --no-smoke --title EditMode --playmode artifacts/editmode-results.xml \
-            > "$RUNNER_TEMP/names.md" || true
+            --log artifacts/editmode.log > "$RUNNER_TEMP/names.md" || true
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/names.md"
+          count=0
+          [[ -f artifacts/editmode-results.xml ]] || count=$(python3 -I -B Tools/ci/nightly_failures.py --count-compile-errors artifacts/editmode.log || echo 0)
+          echo "compile_errors=$count" >> "$GITHUB_OUTPUT"
       - name: Report the result on the PR head
         if: always() && steps.pr-head.outputs.sha != ''
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ steps.pr-head.outputs.sha }}
+          COMPILE_ERRORS: ${{ steps.names.outputs.compile_errors }}
         run: |
+          failed="EditMode failed: see the run's Test results"
+          [[ "$COMPILE_ERRORS" =~ ^[1-9][0-9]*$ ]] && failed="EditMode did not run: $COMPILE_ERRORS compiler errors, see the PR comment"
           case "${{ job.status }}" in
             success) state=success; description="EditMode passed" ;;
             cancelled) state=error; description="EditMode cancelled (superseded or stopped)" ;;
-            *) state=failure; description="EditMode failed: see the run's Test results" ;;
+            *) state=failure; description="$failed" ;;
           esac
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state="$state" \
             -f context="EditMode" -f description="$description" -f target_url="$RUN_URL" > /dev/null

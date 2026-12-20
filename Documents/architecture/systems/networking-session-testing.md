@@ -109,7 +109,9 @@ PlayMode job; PR label `test:multiplayer` runs both without the nightly-only sce
 the `nightly-failure` issue: [testing philosophy](../2026-11_testing-philosophy.md#harness-contracts) D7 and D9. Each nightly comment names the failed PlayMode tests and smoke scenarios and marks the ones new since the previous
 scheduled night ([nightly_failures.py](../../../Tools/ci/nightly_failures.py)); the PlayMode job's step summary names them on every run.
 On a PR (or a `pr` dispatch), the PlayMode and EditMode jobs each also keep one comment on the PR listing their failed tests, edited by later
-runs; a pass only updates a comment an earlier failure left, and a cancelled run leaves it as it was.
+runs; a pass only updates a comment an earlier failure left, and a cancelled run leaves it as it was. When EditMode
+never got to run its tests, its comment, step summary and `EditMode` status name the compiler and analyzer errors in
+the editor log instead.
 GitHub disables scheduled workflows after 60 days without repo activity; check
 `gh workflow list --all` if nightly runs stop.
 
