@@ -97,9 +97,9 @@ namespace SS3D.Systems.Rounds
             {
                 // Let the loading state reach the UI before disk parsing / object restoration.
                 await UniTask.NextFrame(cancellationToken: cancellationToken);
-                Tile.TileSubSystem tiles = null;
-                await UniTask.WaitUntil(() => SubSystems.TryGet(out tiles) && tiles.CurrentMap != null
-                    && tiles.Loader != null && tiles.Loader.IsInitialized, cancellationToken: cancellationToken);
+                Tile.TileSubSystem tiles = await SubSystems.WaitForRegistered<Tile.TileSubSystem>(cancellationToken);
+                await UniTask.WaitUntil(() => tiles.CurrentMap != null && tiles.Loader != null && tiles.Loader.IsInitialized,
+                    cancellationToken: cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 // Every start restores the selected template, including after a cancelled countdown.
                 // A previous round's in-memory station is never an implicit selection.
@@ -185,11 +185,7 @@ namespace SS3D.Systems.Rounds
 
             RoundState = RoundState.Preparing;
 
-            WorldReadinessSubSystem readiness = null;
-            await UniTask.WaitUntil(
-                () => SubSystems.TryGet(out readiness),
-                cancellationToken: cancellationToken);
-
+            WorldReadinessSubSystem readiness = await SubSystems.WaitForRegistered<WorldReadinessSubSystem>(cancellationToken);
             await readiness.WaitUntilAsync(WorldReadyPhase.WorldReady, cancellationToken);
         }
 

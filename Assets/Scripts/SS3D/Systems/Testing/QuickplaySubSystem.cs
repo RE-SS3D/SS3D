@@ -79,6 +79,8 @@ namespace SS3D.Systems.Testing
             Player player = null;
             ReadyPlayersSubSystem readyPlayers = null;
             RoundSubSystem rounds = null;
+            // A poll, not SubSystems.WaitForRegistered: this starts before the session it waits for, whose start cancels
+            // waits made earlier, and it waits for the server and the local player too.
             yield return new WaitUntil(() => SubSystems.TryGet(out readyPlayers)
                 && SubSystems.TryGet(out rounds) && rounds.IsServerInitialized
                 && TryGetLocalPlayer(out player));

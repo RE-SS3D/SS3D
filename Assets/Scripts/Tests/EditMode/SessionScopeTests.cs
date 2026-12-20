@@ -220,6 +220,28 @@ namespace SS3D.Tests.EditMode
                 + string.Join("\n", raw));
         }
 
+        [Test]
+        public void SubSystems_AreAwaitedWithWaitForRegistered_NotPolled_InGameCode()
+        {
+            string root = System.IO.Path.Combine(UnityEngine.Application.dataPath, "Scripts", "SS3D");
+            // Quickplay waits from before the session begins, which cancels earlier waits; it polls on purpose.
+            string[] allowed = { "Systems/Testing/QuickplaySubSystem.cs" };
+            System.Text.RegularExpressions.Regex poll = new(@"WaitUntil\(\s*\(\)\s*=>\s*SubSystems\.TryGet");
+            List<string> polls = new();
+            foreach (string path in System.IO.Directory.EnumerateFiles(root, "*.cs", System.IO.SearchOption.AllDirectories))
+            {
+                string relative = path.Substring(root.Length + 1).Replace('\\', '/');
+                string source = System.Text.RegularExpressions.Regex.Replace(System.IO.File.ReadAllText(path), @"\s+", " ");
+                if (!allowed.Contains(relative) && poll.IsMatch(source))
+                {
+                    polls.Add(relative);
+                }
+            }
+
+            Assert.IsEmpty(polls, "Await SubSystems.WaitForRegistered<T>(token) (or WhenRegistered) instead of polling TryGet:\n"
+                + string.Join("\n", polls));
+        }
+
         private static IEnumerable<MethodInfo> GameResetMethods() =>
             TypeCache.GetMethodsWithAttribute<SessionResetAttribute>()
                 .Where(m => !(m.DeclaringType?.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal)

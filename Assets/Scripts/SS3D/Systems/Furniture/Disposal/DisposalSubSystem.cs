@@ -129,8 +129,7 @@ namespace SS3D.Systems.Furniture.Disposal
             _readinessCts = new CancellationTokenSource();
             CancellationToken ct = _readinessCts.Token;
 
-            WorldReadinessSubSystem readiness = null;
-            await UniTask.WaitUntil(() => SubSystems.TryGet(out readiness), cancellationToken: ct);
+            WorldReadinessSubSystem readiness = await SubSystems.WaitForRegistered<WorldReadinessSubSystem>(ct);
             await readiness.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, ct);
 
             if (!IsServerInitialized || ct.IsCancellationRequested)

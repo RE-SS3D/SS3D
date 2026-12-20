@@ -13,7 +13,8 @@
         "SerilogExternal",
         "Coimbra",
         "Coimbra.Services.Events",
-        "Coimbra.Services"
+        "Coimbra.Services",
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
