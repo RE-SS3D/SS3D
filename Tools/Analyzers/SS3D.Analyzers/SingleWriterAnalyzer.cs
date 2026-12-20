@@ -96,28 +96,6 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Inventory.Containers.Editor.FurnitureDragPrefabSetup",
             "SS3D.Systems.Npc.Editor.NpcPrefabBuilder");
 
-        /// <summary>Who switches a collider (a bone's, an item's, a <c>CharacterController</c>) on or off. Today's writers, frozen (K4); K1 and K2 take the body's.</summary>
-        private static readonly ImmutableArray<string> ColliderEnabled = ImmutableArray.Create(
-            "SS3D.Systems.Entities.Humanoid.Ragdoll",
-            "SS3D.Systems.Entities.Humanoid.HumanoidLivingController",
-            "SS3D.Systems.Entities.Humanoid.BodyDraggable",
-            "SS3D.Systems.Entities.Humanoid.BodyMover",
-            "SS3D.Systems.Entities.Humanoid.Body.StowRegistry.Stowed",
-            "SS3D.Systems.Health.AnatomyNode",
-            "SS3D.Systems.Health.GibRemains",
-            "SS3D.Systems.Health.HumanAnatomyController",
-            "SS3D.Systems.Health.HumanGibbing",
-            "SS3D.Systems.Inventory.Items.Item",
-            "SS3D.Systems.Entities.Character.OfflineHumanoid",
-            "SS3D.Systems.Furniture.CarriedMachine",
-            "SS3D.Systems.Furniture.Disposal.FurnitureParcel",
-            "SS3D.Systems.Furniture.DoorwayHold",
-            "SS3D.Systems.Tile.TileMapCreator.ConstructionHologram",
-            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll",
-            "SS3D.Systems.Testing.DelamPerfAutomation",
-            "SS3D.Systems.Testing.LiquidPerfAutomation",
-            "SS3D.Systems.Testing.ProceduralPerfAutomation",
-            "SS3D.Systems.Testing.RagdollObserverAutomation");
 
         /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
         private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
@@ -142,25 +120,6 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwin",
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor");
 
-        /// <summary>Who switches a light on or off. Today's writers, frozen (K4); a light owner (K3) takes the held and stowed ones. An effect that owns its light adds itself here.</summary>
-        private static readonly ImmutableArray<string> LightEnabled = ImmutableArray.Create(
-            "SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals",
-            "SS3D.Systems.Entities.Humanoid.Body.StowRegistry.Stowed",
-            "SS3D.Systems.Electricity.LightPower",
-            "SS3D.Systems.Electricity.GameplayLightGuard",
-            "SS3D.Systems.Tile.ServerVisualsUtility",
-            "SS3D.Systems.Entities.Character.CharacterPreviewBooth",
-            "SS3D.Systems.Combat.MuzzleFlashVfx.MuzzleFlashEffect",
-            "SS3D.Systems.Furniture.FireSafety.EmergencyBeacon",
-            "SS3D.Systems.Liquids.FloorLiquidFire",
-            "SS3D.Systems.StructuralDamage.BlastExplosionEffect",
-            "SS3D.Systems.StructuralDamage.SyndicateBomb",
-            "SS3D.Systems.Supermatter.SupermatterCrystalView",
-            "SS3D.Systems.Inventory.Containers.Editor.HandheldLightPrefabSetup",
-            "SS3D.Systems.StructuralDamage.Editor.BlastVfxSetup",
-            "SS3D.Systems.StructuralDamage.Editor.FireSafetySetup",
-            "SS3D.Systems.StructuralDamage.Editor.SyndicateBombPrefabSetup",
-            "SS3D.Systems.Supermatter.Editor.SupermatterMachineSetup");
 
         /// <summary>
         /// Members outside SS3D with one writer by convention: the declaring type's full name, the member, its writers.
@@ -175,15 +134,14 @@ namespace SS3D.Analyzers
                 // another's hide (Phase D, D-18, D-22).
                 ("UnityEngine.Renderer", "forceRenderingOff", RenderingOff),
                 ("UnityEngine.Renderer", "enabled", RendererEnabled),
-                // The body's and items' local state (K4): bone physics, the Animator and lights. A table entry can't see
+                // The body's and items' local state (K4): kinematic bones and the Animator. A table entry can't see
                 // whether a component is under a body or item root, so each list freezes every writer SS3D has today, and
-                // K1-K3 shrink it to one owner. Animator.enabled and Light.enabled are Behaviour.enabled, matched by the
-                // type they are reached through.
+                // K1 and F4 shrink it to one owner. Collider.enabled and Light.enabled wait for K1's BodyPhysics and K3's
+                // light owner: today their writers are mostly furniture and effects no K phase takes over, so a list
+                // would only grow. Animator.enabled is Behaviour.enabled, matched by the type it is reached through.
                 ("UnityEngine.Rigidbody", "isKinematic", Kinematic),
-                ("UnityEngine.Collider", "enabled", ColliderEnabled),
                 ("UnityEngine.Animator", "enabled", AnimatorEnabled),
-                ("UnityEngine.Animator", "SetLayerWeight", LayerWeights),
-                ("UnityEngine.Light", "enabled", LightEnabled));
+                ("UnityEngine.Animator", "SetLayerWeight", LayerWeights));
 
         private const string ItemType = "SS3D.Systems.Inventory.Items.Item";
 
@@ -355,7 +313,7 @@ namespace SS3D.Analyzers
         }
 
         /// <summary>
-        /// The type a member is reached through: <c>Animator.enabled</c> and <c>Light.enabled</c> are <c>Behaviour.enabled</c>,
+        /// The type a member is reached through: <c>Animator.enabled</c> is <c>Behaviour.enabled</c>,
         /// so a table entry names the receiver's type. A write through a variable typed as the base (<c>Behaviour b</c>) isn't seen.
         /// </summary>
         private static ITypeSymbol ReceiverOf(IOperation operation) => operation switch

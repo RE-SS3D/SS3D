@@ -100,11 +100,12 @@ hand-rolled release (take it out of its container, pose it, track it) and is fla
 system's own plumbing; placing a new item from an asset, as the map editor does, passes none. A release that skips the map
 altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
 The body's and items' local state is frozen too (contributor-scale debt K4, 2026-12-20): `Rigidbody.isKinematic`,
-`Collider.enabled` (a `CharacterController` included), `Animator.enabled`, `Animator.SetLayerWeight` and `Light.enabled`.
-The table can't see whether a component sits under a body or item root, so each entry lists every type that writes it
-today, and K1–K3 shrink each list to one owner. `Animator.enabled` and `Light.enabled` are `Behaviour.enabled`, matched
-by the type they are reached through; a write through a variable typed `Behaviour` isn't seen. An effect that owns its
-own light adds itself to the light list, as a renderer-owning effect does for `Renderer.enabled`.
+`Animator.enabled` and `Animator.SetLayerWeight`. The table can't see whether a component sits under a body or item root,
+so each entry lists every type that writes it today, and K1 and F4 shrink each list to one owner. `Animator.enabled` is
+`Behaviour.enabled`, matched by the type it is reached through; a write through a variable typed `Behaviour` isn't seen.
+`Collider.enabled` and `Light.enabled` have no entry yet: most of their writers are furniture, effects and test
+automations that no K phase takes over, so the lists would only grow (TECH_DEBT §1.33). They join the table once K1's
+`BodyPhysics` and K3's light owner exist, scoped to those owners' types.
 It allows no suppression.
 
 #### SS3D0010
@@ -173,7 +174,9 @@ the sites per file on the PR's merge commit and fails when a file has more than 
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
 recipe writes, so a new item adds no recipe and joins none (M); and in total the `GetGenericName()` implementations, so a
-new interaction waits for typed ids (I7). A maintainer lets one PR's growth through with the `growth-waived` label. Its
+new interaction waits for typed ids (I7). A moved file (a git rename) is compared with its old path; a file split in
+two is not a rename, so a split that carries grandfathered sites needs the waiver, or move the sites out first and split
+after. A maintainer lets one PR's growth through with the `growth-waived` label. Its
 regexes approximate the rules; both sides of the comparison use the same ones. When a file's last site goes, delete its
 pragma and lower the ratchet entry.
 

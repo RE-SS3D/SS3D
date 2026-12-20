@@ -210,14 +210,17 @@ def measure(files):
     return result
 
 
-def grown(base, head):
-    """(counter, key, before, after) for every count that rose."""
+def grown(base, head, renames=None):
+    """(counter, key, before, after) for every count that rose. renames: {new path: old path}, so a moved file is
+    compared with its old self; a file split in two is not a rename and counts as new."""
+    renames = renames or {}
     out = []
     for name in COUNTERS:
         before, after = base.get(name, {}), head.get(name, {})
         for key, n in sorted(after.items()):
-            if n > before.get(key, 0):
-                out.append((name, key, before.get(key, 0), n))
+            was = before.get(key, before.get(renames.get(key), 0))
+            if n > was:
+                out.append((name, key, was, n))
     return out
 
 
@@ -253,6 +256,22 @@ def read_files(repo, ref):
     return files
 
 
+def read_renames(repo, base, head):
+    """{new path: old path} for the files git sees as moved between base and head."""
+    out = _git(repo, "diff", "--name-status", "-M", "-z", base, head, "--", "Assets").split(b"\0")
+    renames, i = {}, 0
+    while i < len(out) and out[i]:
+        status = out[i].decode()
+        if status.startswith("R"):
+            renames[out[i + 2].decode("utf-8", "replace")] = out[i + 1].decode("utf-8", "replace")
+            i += 3
+        elif status.startswith("C"):
+            i += 3
+        else:
+            i += 2
+    return renames
+
+
 def describe(name, key, before, after):
     where = "in total" if key == "*" else key
     return f"{name}: {before} -> {after} {where}; {HOW_TO_FIX[name]}"
@@ -278,7 +297,7 @@ def main(argv=None):
         print(f"::error::The scan found {len(head_files)} files at {args.head}; check Assets/Scripts.")
         return 1
 
-    rises = grown(base, measure(head_files))
+    rises = grown(base, measure(head_files), read_renames(args.repo, args.base, args.head))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if not rises:
         print("Growth OK: no guarded count rose.")

@@ -13,7 +13,7 @@ namespace SS3D.Tests.EditMode
     /// the wire identity (<c>InteractionIdentifier</c>), the server's fallback match and the animation key, so two types
     /// sharing one are told apart only by <c>CanInteract</c>. Names read by calling <c>GetGenericName()</c> on an
     /// uninitialized instance; a type whose name comes from data it doesn't have yet (an assembly step, a wrapping
-    /// requirement) throws there and isn't checked. The pairs below share a name today; the list may only shrink.
+    /// requirement) throws there and can't be checked. Both lists below (shared names, unreadable types) may only shrink.
     /// </summary>
     public sealed class InteractionIdUniquenessTests
     {
@@ -36,10 +36,24 @@ namespace SS3D.Tests.EditMode
             { "Wrap", new[] { Disposal + "PackageWrapper+WrapFurnitureInteraction", Disposal + "PackageWrapper+WrapInteraction" } },
         };
 
+        /// <summary>
+        /// Interaction types whose generic name can't be read without their data (2026-12-20), so the name check skips them.
+        /// A new type must return a name from an uninitialized instance; I7's typed ids retire this list.
+        /// </summary>
+        private static readonly string[] UnreadableToday =
+        {
+            "SS3D.Systems.Assembly.AssemblyStepInteraction",
+            "SS3D.Systems.Assembly.AssemblyStepInteraction+MenuOnlyAssemblyStepInteraction",
+            Inventory + "StoreInteraction",
+            Inventory + "TakeFirstInteraction",
+            Inventory + "ViewContainerInteraction",
+            "SS3D.Systems.Substances.KeyStepPourAmountInteraction",
+        };
+
         [Test]
         public void EveryInteractionTypeHasItsOwnGenericName()
         {
-            Dictionary<string, SortedSet<string>> byName = TypesByGenericName();
+            Dictionary<string, SortedSet<string>> byName = TypesByGenericName(out SortedSet<string> unreadable);
             Assert.That(byName.Count, Is.GreaterThan(100), "Found too few interaction types; check the assembly scan.");
 
             List<string> failures = new();
@@ -64,12 +78,23 @@ namespace SS3D.Tests.EditMode
                 }
             }
 
+            foreach (string type in unreadable.Where(t => !UnreadableToday.Contains(t)))
+            {
+                failures.Add($"{type}'s generic name can't be read from an uninitialized instance, so it escapes this check. Return a constant name.");
+            }
+
+            foreach (string type in UnreadableToday.Where(t => !unreadable.Contains(t)))
+            {
+                failures.Add($"{type}'s generic name is readable now (or the type is gone). Good: remove it from UnreadableToday in this PR.");
+            }
+
             Assert.That(failures, Is.Empty, "Interaction generic names (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
         }
 
-        private static Dictionary<string, SortedSet<string>> TypesByGenericName()
+        private static Dictionary<string, SortedSet<string>> TypesByGenericName(out SortedSet<string> unreadable)
         {
             Dictionary<string, SortedSet<string>> byName = new();
+            unreadable = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Type type in InteractionTypes())
             {
                 string name;
@@ -79,11 +104,12 @@ namespace SS3D.Tests.EditMode
                 }
                 catch (Exception)
                 {
-                    continue;
+                    name = null;
                 }
 
                 if (string.IsNullOrEmpty(name))
                 {
+                    unreadable.Add(type.FullName);
                     continue;
                 }
 

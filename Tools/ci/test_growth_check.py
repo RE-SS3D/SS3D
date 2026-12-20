@@ -117,6 +117,34 @@ class GrowthTests(unittest.TestCase):
         head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "interaction-names": {"*": 10}}
         self.assertEqual(growth_check.grown(base, head), [("qol", "b.cs", 2, 3), ("qol", "c.cs", 0, 1)])
 
+    def test_a_moved_file_is_compared_with_its_old_path(self):
+        base = {"qol": {"old/a.cs": 3}}
+        head = {"qol": {"new/a.cs": 3, "new/b.cs": 1}}
+        self.assertEqual(growth_check.grown(base, head, {"new/a.cs": "old/a.cs"}), [("qol", "new/b.cs", 0, 1)])
+        self.assertEqual(growth_check.grown(base, head), [("qol", "new/a.cs", 0, 3), ("qol", "new/b.cs", 0, 1)])
+
+    def test_reads_git_renames(self):
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+
+            git("init", "-q")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "user.name", "test")
+            path = Path(repo, RUNTIME)
+            path.parent.mkdir(parents=True)
+            path.write_text("class A { [Server] void M() { } [Server] void N() { } }\n" + "// filler\n" * 20)
+            git("add", ".")
+            git("commit", "-q", "-m", "base")
+            moved = RUNTIME.replace(".cs", "Moved.cs")
+            git("mv", RUNTIME, moved)
+            git("commit", "-q", "-m", "head")
+            renames = growth_check.read_renames(repo, "HEAD^1", "HEAD")
+            self.assertEqual(renames, {moved: RUNTIME})
+            base = growth_check.measure(growth_check.read_files(repo, "HEAD^1"))
+            head = growth_check.measure(growth_check.read_files(repo, "HEAD"))
+            self.assertEqual(growth_check.grown(base, head, renames), [])
+
     def test_compares_two_git_trees(self):
         with tempfile.TemporaryDirectory() as repo:
             def git(*args):

@@ -715,9 +715,11 @@ namespace Game
     }
 }";
 
+        // Collider.enabled and Light.enabled have no entry until K1 and K3 give them an owner, so only the kinematic,
+        // Animator.enabled and SetLayerWeight writes are flagged.
         [Fact]
-        public void FlagsBoneAnimatorAndLightWritesOutsideTheirWriters() =>
-            Assert.Equal(new[] { "SS3D0009:18", "SS3D0009:18", "SS3D0009:18", "SS3D0009:18", "SS3D0009:18" },
+        public void FlagsKinematicAndAnimatorWritesOutsideTheirWriters() =>
+            Assert.Equal(new[] { "SS3D0009:18", "SS3D0009:18", "SS3D0009:18" },
                 Harness.Run(new SingleWriterAnalyzer(), BodyState));
     }
 
@@ -747,6 +749,18 @@ namespace Game
         [Fact]
         public void IgnoresCodeOutsideSS3D() =>
             Assert.Empty(Harness.Run(new QolAttributeAnalyzer(), Guards, Harness.ExternalPath));
+
+        [Fact]
+        public void FlagsFullyQualifiedAttributes() =>
+            Assert.Equal(new[] { "SS3D0012:6", "SS3D0012:7" }, Harness.Run(new QolAttributeAnalyzer(), @"
+namespace Game
+{
+    class Door : FishNet.Object.NetworkBehaviour
+    {
+        [FishNet.Object.Server] void Open() { }
+        [FishNet.Object.ClientAttribute] void Show() { }
+    }
+}"));
     }
 
     public sealed class MutableStaticTests
@@ -780,6 +794,10 @@ namespace Game
             Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.EditorPath));
             Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.TestPath));
         }
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), "#pragma warning disable SS3D0013 // grandfathered\n" + Statics));
     }
 
     public sealed class UiStyleLiteralTests
@@ -815,5 +833,9 @@ namespace Game
         [Fact]
         public void IgnoresEditorCode() =>
             Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), Styles, "Assets/Scripts/SS3D/UI/Editor/Sample.cs"));
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), "#pragma warning disable SS3D0014 // grandfathered\n" + Styles, Harness.UiPath));
     }
 }
