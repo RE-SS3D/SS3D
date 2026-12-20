@@ -40,6 +40,16 @@ namespace SS3D.Systems.Tile
         /// <summary>/tg/ <c>rad_insulation</c>: the share of a pulse that passes, 1 for open floor.</summary>
         public readonly float RadiationInsulation => 1f - RadiationAbsorption;
 
+        /// <summary>A door that is shut: <see cref="TileOccupancyEvaluator"/> blocks all four edges of a closed door and none of an open one.</summary>
+        public readonly bool IsShutDoor => IsDoor && BlockedEdges != 0;
+
+        /// <summary>
+        /// Nobody walks through it: a wall, girder, window or empty window frame, or a shut door. The one "can a person pass this
+        /// tile" test; solid furniture is <see cref="BlocksWalker"/>, and a creature that flies may pass an empty frame
+        /// (<c>NavWalkability</c>).
+        /// </summary>
+        public readonly bool IsBarrier => HasWall || IsShutDoor;
+
         public float GetDirectionalOpacity(Direction direction)
         {
             int edgeIndex = direction switch
