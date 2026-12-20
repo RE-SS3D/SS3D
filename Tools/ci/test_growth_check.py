@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""growth_check.py fails a PR only for counts its merge raises, measured against develop.
+
+    python3 -I -B Tools/ci/test_growth_check.py
+"""
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("growth_check", HERE / "growth_check.py")
+growth_check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(growth_check)
+
+RUNTIME = "Assets/Scripts/SS3D/Systems/Sample.cs"
+EDITOR = "Assets/Scripts/SS3D/Systems/Editor/Sample.cs"
+UI = "Assets/Scripts/SS3D/UI/Lobby/Sample.cs"
+USS = "Assets/Content/Systems/UI/Lobby/Lobby.uss"
+TOKENS = "Assets/Content/Systems/UI/Tokens/ui-tokens.uss"
+
+
+def counts(path, source):
+    return {name: per_key.get(path, per_key.get("*", 0)) for name, per_key in growth_check.measure({path: source}).items()}
+
+
+class QolTests(unittest.TestCase):
+    def test_counts_server_and_client_but_not_rpcs_or_comments(self):
+        source = """
+class Door : NetworkBehaviour
+{
+    [Server] void Open() { }
+    [Client(RequireOwnership = true)] void Show() { }
+    [ServerRpc(RequireOwnership = false)] void CmdOpen() { }
+    [Server, System.Obsolete] void Old() { }
+    // [Server] is compiled out of builds; /// <c>[Client]</c> too
+    void Close() { Log("[Server] said no"); }
+}"""
+        self.assertEqual(counts(RUNTIME, source)["qol"], 3)
+
+
+class StaticsTests(unittest.TestCase):
+    SOURCE = """
+class Cache
+{
+    private const int Max = 3;
+    private static readonly List<int> Table = new();
+    private static int _count;
+    private static Dictionary<string, (int A, string B)> _byName = new();
+    public static Cache Instance { get; private set; }
+    public static Cache Shared { get; } = new Cache();
+    public static int Computed => _count;
+    public static event Action Changed;
+    public static event Action Explicit { add { } remove { } }
+    public static List<T> Rank<T>(IEnumerable<T> items,
+        int limit) => null;
+    public static bool operator ==(Cache a, Cache b) => true;
+    private int _mine;
+}"""
+
+    def test_counts_mutable_fields_auto_properties_with_setters_and_field_like_events(self):
+        self.assertEqual(counts(RUNTIME, self.SOURCE)["statics"], 4)
+
+    def test_ignores_editor_code(self):
+        self.assertEqual(counts(EDITOR, self.SOURCE)["statics"], 0)
+
+
+class UiTests(unittest.TestCase):
+    SOURCE = """
+void Paint(VisualElement e)
+{
+    e.style.color = new Color(1f, 0f, 0f);
+    e.style.backgroundColor = new StyleColor(StyleKeyword.Null);
+    e.style.fontSize = 14;
+    e.style.width = 20;
+    Color fill = new(0f, 0f, 0f, 0.9f);
+}"""
+
+    def test_counts_style_writes_everywhere_and_colour_literals_in_ui_code(self):
+        self.assertEqual(counts(UI, self.SOURCE)["ui-cs"], 4)
+        self.assertEqual(counts(RUNTIME, self.SOURCE)["ui-cs"], 2)
+
+    def test_uss_literals_outside_tokens(self):
+        uss = """
+/* #fff in a comment */
+#close-button { color: #ffcc00; background-color: rgba(0, 0, 0, 0.5); font-size: 13.6px; }
+.title { font-size: var(--ui-type-title); --lobby-accent: #123456; border-color: var(--ui-line); }
+"""
+        found = counts(USS, uss)
+        self.assertEqual((found["uss-colour"], found["uss-font-size"], found["uss-token"]), (3, 1, 1))
+        self.assertEqual(counts(TOKENS, uss)["uss-colour"], 0)
+
+
+class ContentTests(unittest.TestCase):
+    def test_item_recipes_count_the_item_prefabs_a_saving_editor_script_names(self):
+        source = """
+const string Gun = "Assets/Content/WorldObjects/Items/Weapons/Gun.prefab";
+const string Ammo = "Assets/Content/WorldObjects/Items/Weapons/Ammo.prefab";
+void Build() { PrefabUtility.SaveAsPrefabAsset(root, Gun); }"""
+        self.assertEqual(counts(EDITOR, source)["item-recipes"], 2)
+        self.assertEqual(counts(EDITOR, source.replace("SaveAsPrefabAsset", "LoadPrefabContents"))["item-recipes"], 0)
+        self.assertEqual(counts(RUNTIME, source)["item-recipes"], 0)
+
+    def test_interaction_names_are_a_total(self):
+        source = """
+class A : IInteraction { public string GetGenericName() => "Pickup"; }
+abstract class B { public abstract string GetGenericName(); }
+class C : B { public override string GetGenericName() { return "Wrap"; } }"""
+        measured = growth_check.measure({RUNTIME: source, "Assets/Scripts/SS3D/Systems/Other.cs": source})
+        self.assertEqual(measured["interaction-names"], {"*": 4})
+
+
+class GrowthTests(unittest.TestCase):
+    def test_only_rises_are_reported(self):
+        base = {"qol": {"a.cs": 3, "b.cs": 2}, "interaction-names": {"*": 10}}
+        head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "interaction-names": {"*": 10}}
+        self.assertEqual(growth_check.grown(base, head), [("qol", "b.cs", 2, 3), ("qol", "c.cs", 0, 1)])
+
+    def test_compares_two_git_trees(self):
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+
+            git("init", "-q")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "user.name", "test")
+            path = Path(repo, RUNTIME)
+            path.parent.mkdir(parents=True)
+            path.write_text("class A { [Server] void M() { } }\n")
+            git("add", ".")
+            git("commit", "-q", "-m", "base")
+            path.write_text("class A { [Server] void M() { } [Server] void N() { } }\n")
+            git("commit", "-q", "-am", "head")
+            base = growth_check.measure(growth_check.read_files(repo, "HEAD^1"))
+            head = growth_check.measure(growth_check.read_files(repo, "HEAD"))
+            self.assertEqual(growth_check.grown(base, head), [("qol", RUNTIME, 1, 2)])
+
+
+if __name__ == "__main__":
+    unittest.main()

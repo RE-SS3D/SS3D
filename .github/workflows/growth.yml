@@ -1,0 +1,61 @@
+# Growth check (contributor-scale debt, "freeze the growth"), seconds on GitHub-hosted, no Unity.
+# A PR fails when its merge raises a count of debt that may only shrink: FishNet [Server]/[Client] attributes, mutable
+# statics, UI colour and font-size literals (C# and USS), item prefabs written by editor recipes, per file; and
+# GetGenericName() implementations in total. The analyzer rules SS3D0012-SS3D0014 ban the first three outside the files
+# they grandfather; this keeps those files from gaining more. Like the class-size check, the baseline is the base branch
+# as it is now, read from the merge commit's first parent, so develop's own counts never fail a PR.
+# Documented in Documents/architecture/systems/analyzer-gate.md (Growth check).
+#
+# The rule runs from the base branch's copy of the script (HEAD^1), so a PR that edits the script is still judged by
+# develop's; the PR's copy only runs its unit tests. A maintainer lets one PR's growth through with the growth-waived
+# label (only people with triage access or more can add labels); the growth is still listed in the run summary.
+#
+# Run locally:
+#   python3 -I -B Tools/ci/growth_check.py --base upstream/develop --head HEAD
+#   python3 -I -B Tools/ci/test_growth_check.py
+name: Growth
+on:
+  pull_request:
+    # labeled/unlabeled: the waiver. edited: a stacked PR whose base became develop. Every event runs the
+    # whole job, never a skipped one, since a skipped required check would count as passed.
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+concurrency:
+  group: growth-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  issues: read
+jobs:
+  growth:
+    name: Growth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit (refs/pull/N/merge) and its parents: HEAD^1 is the base branch tip.
+          fetch-depth: 2
+          lfs: false
+          persist-credentials: false
+      - name: Unit tests (the PR's copy)
+        run: python3 -I -B Tools/ci/test_growth_check.py
+      - name: No guarded count rose (the base branch's copy)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          WAIVED: ${{ contains(github.event.pull_request.labels.*.name, 'growth-waived') }}
+        run: |
+          set -euo pipefail
+          script="$RUNNER_TEMP/growth_check.py"
+          # The PR that adds the check has no base copy yet; it runs its own.
+          git show HEAD^1:Tools/ci/growth_check.py > "$script" 2>/dev/null || cp Tools/ci/growth_check.py "$script"
+          args=()
+          if [ "$WAIVED" = true ]; then
+            who=$(gh api --paginate "repos/$REPO/issues/$PR/events" \
+              --jq '.[] | select(.event == "labeled" and .label.name == "growth-waived") | .actor.login' \
+              2>/dev/null | tail -n 1 || true)
+            who=${who:-unknown}
+            echo "growth-waived added by $who" | tee -a "$GITHUB_STEP_SUMMARY"
+            args+=(--waived)
+          fi
+          python3 -I -B "$script" --base HEAD^1 --head HEAD "${args[@]}"
