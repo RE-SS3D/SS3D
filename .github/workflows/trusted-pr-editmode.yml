@@ -45,6 +45,13 @@ jobs:
     outputs:
       trusted: ${{ steps.dispatch.outputs.trusted }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          # develop's trust rule, never the PR's.
+          ref: develop
+          sparse-checkout: Tools/ci
+          lfs: false
+          persist-credentials: false
       - name: Dispatch when the author has write access
         id: dispatch
         env:
@@ -82,33 +89,25 @@ jobs:
             playmode_status pending "Waiting for a maintainer to run PlayMode (not the author's own fork)"
             exit 0
           fi
-          # EditMode already dispatched, or run by a maintainer, for this commit: a reopen, retarget or re-run.
+          # EditMode already dispatched, or run by a maintainer, for this commit: a reopen, retarget or re-run. Only the
+          # latest status counts: guardrail-revalidate.yml marks a draft's pass "Stale" when develop's guardrails
+          # change, and marking it ready has to re-run it.
           already=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" \
-            --jq '[.[] | select(.context == env.STATUS_CONTEXT and (.description | startswith("Waiting") | not))] | length')
-          # .permission is admin, write, read or none; maintain reports as write, triage as read.
-          permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission 2>/dev/null || echo none)
-          case "$permission" in
-            admin|write) trusted_as="$permission access" ;;
-            *)
-              # A merged PR means a maintainer has already read and accepted this person's code (owner,
-              # 2026-12-10: no hand-kept list of names). Only a maintainer can merge, so a PR can't earn it
-              # for itself. A failed search counts as none: the PR waits rather than runs.
-              merged=$(gh api -X GET search/issues -f q="repo:$REPO is:pr is:merged author:$author" \
-                --jq .total_count 2>/dev/null || echo 0)
-              if [ "${merged:-0}" -lt 1 ]; then
-                echo "$author has '$permission' access and no merged PR here yet. PR #$pr waits for a maintainer's dispatch."
-                # Not over a maintainer's dispatched run on an unchanged head (a reopen or ready_for_review).
-                if [ "$already" = "0" ]; then
-                  gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
-                    -f description="Waiting for a maintainer to run EditMode (outside contributor)" \
-                    -f target_url="$editmode_url" > /dev/null
-                fi
-                playmode_status pending "Waiting for a maintainer to run PlayMode (outside contributor)"
-                exit 0
-              fi
-              trusted_as="$merged merged PRs"
-              ;;
-          esac
+            --jq '[.[] | select(.context == env.STATUS_CONTEXT)][0].description // "Waiting"
+              | if startswith("Waiting") or startswith("Stale") then 0 else 1 end')
+          # The trust rule (write access or a merged PR here) is Tools/ci/trusted_author.py, from develop; guardrail-
+          # revalidate.yml uses the same file to re-dispatch a stale pass. A failed API call counts as untrusted.
+          if ! trusted_as=$(python3 -I -B Tools/ci/trusted_author.py "$REPO" "$author"); then
+            echo "$trusted_as. PR #$pr waits for a maintainer's dispatch."
+            # Not over a maintainer's dispatched run on an unchanged head (a reopen or ready_for_review).
+            if [ "$already" = "0" ]; then
+              gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
+                -f description="Waiting for a maintainer to run EditMode (outside contributor)" \
+                -f target_url="$editmode_url" > /dev/null
+            fi
+            playmode_status pending "Waiting for a maintainer to run PlayMode (outside contributor)"
+            exit 0
+          fi
           # PlayMode plans on its own (next job), also for a head whose EditMode already ran: a draft marked ready.
           echo "trusted=true" >> "$GITHUB_OUTPUT"
 

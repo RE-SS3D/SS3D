@@ -206,6 +206,9 @@ pragma and lower the ratchet entry.
 - **New rule:** add a descriptor (`SS3D000N`, Error) and an analyzer class, tests in `RuleTests.cs`, a `#### SS3D000N`
   section here (the descriptor's help link points at it), a `AllowedSuppressions` entry, then `build.sh`, commit the DLL.
   Measure first with the runner; fix or suppress every site in the same PR.
+- **New compiler guardrail file** (a config the compile reads that isn't the DLL, a ruleset, `csc.rsp`,
+  `.editorconfig`, `.globalconfig`, `Directory.Build.*` or an asmdef): add a row to `GUARDRAILS` in
+  [guardrails.py](../../../Tools/ci/guardrails.py), so a change to it re-runs open PRs.
 - **Unity's analyzers:** `SS3DRules.ruleset` in each SS3D asmdef folder sets severities; UNT0007 and UNT0023 are Error.
   Keep the copies identical (template: `Assets/Scripts/EditorTools/RuleSetTemplates/`, applied by `Tools/SS3D/RuleSetManager`).
 
@@ -230,11 +233,16 @@ pragma and lower the ratchet entry.
   reaches the editor compile, so the runner and the Editor miss it and the build fails. When grandfathering a new rule,
   also grep for its sites (the Growth regexes do) and compile the player scripts (`PlayerBuildInterface.CompilePlayerScripts`,
   Player and Server subtargets); `Data/Paths.cs` was the one case for SS3D0013.
+- **A new rule turns open PRs red that passed on the old DLL.** Their EditMode pass is per commit, so before
+  `guardrail-revalidate.yml` they merged green and broke develop's compile (#1928 -> #1930, #1932). It sets each stale
+  pass back to pending and re-dispatches it. A PR merged in the same minute as the rule is still not caught: check the
+  open PRs' EditMode before merging a second PR right after a rule change.
 - **Renaming a private field breaks reflection by name** (`GetField("…")`, test `SetPrivateField`) without a compile error.
 
 ## Tests
 
 `dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `python3 -I -B Tools/ci/test_growth_check.py`;
+`python3 -I -B Tools/ci/test_guardrails.py` (which develop changes re-run open PRs' EditMode);
 `Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet, interaction ids).
 A planted violation of each rule must fail `--steps compile` with `SS3D000N`, file and line.
 
