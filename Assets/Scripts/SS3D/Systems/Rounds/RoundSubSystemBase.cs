@@ -286,6 +286,13 @@ namespace SS3D.Systems.Rounds
                 }
             }
 
+            // A pure client's round reset (E-8): on Stopped, and again on Preparing before the next round spawns anything.
+            // The server resets itself in the round loop, after the unload; a host's client half is skipped above.
+            if (!asServer && newValue is RoundState.Stopped or RoundState.Preparing)
+            {
+                SessionScope.EndRound();
+            }
+
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);
 
             RoundStateUpdated roundStateUpdated = new(newValue);

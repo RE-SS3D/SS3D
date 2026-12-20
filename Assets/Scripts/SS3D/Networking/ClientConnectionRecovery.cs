@@ -24,6 +24,9 @@ namespace SS3D.Networking
     public sealed class ClientConnectionRecovery : MonoBehaviour
     {
         private bool _reachedOnline;
+        private LocalConnectionState _serverTransport = LocalConnectionState.Stopped;
+        private LocalConnectionState _clientTransport = LocalConnectionState.Stopped;
+        private bool _sessionOpen;
 
         public SessionState State { get; private set; } = SessionState.Cold;
 
@@ -140,8 +143,38 @@ namespace SS3D.Networking
             }
         }
 
+        /// <summary>
+        /// A session begins when either side of the transport starts while the other is stopped, and ends when both are
+        /// stopped again (contributor-scale debt E-6). That covers every way in and out: hosting, joining, a dedicated server,
+        /// automation and test boots, Leave, a lost connection. A host's client retrying while its server runs neither ends
+        /// nor begins one, so it keeps the station the server just loaded.
+        /// </summary>
+        private void TrackSession(bool asServer, LocalConnectionState state)
+        {
+            if (asServer)
+            {
+                _serverTransport = state;
+            }
+            else
+            {
+                _clientTransport = state;
+            }
+
+            if (!_sessionOpen && state == LocalConnectionState.Starting)
+            {
+                _sessionOpen = true;
+                SessionScope.BeginSession();
+            }
+            else if (_sessionOpen && _serverTransport == LocalConnectionState.Stopped && _clientTransport == LocalConnectionState.Stopped)
+            {
+                _sessionOpen = false;
+                SessionScope.EndSession();
+            }
+        }
+
         private void HandleServerConnectionState(ServerConnectionStateArgs args)
         {
+            TrackSession(asServer: true, args.ConnectionState);
             switch (args.ConnectionState)
             {
                 case LocalConnectionState.Started:
@@ -169,6 +202,7 @@ namespace SS3D.Networking
 
         private void HandleClientConnectionState(ClientConnectionStateArgs args)
         {
+            TrackSession(asServer: false, args.ConnectionState);
             switch (args.ConnectionState)
             {
                 case LocalConnectionState.Started:

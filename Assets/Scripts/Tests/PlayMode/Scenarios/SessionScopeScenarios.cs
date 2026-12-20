@@ -36,8 +36,16 @@ namespace SS3D.Tests
                 "the station unloads after the round stops", 30f);
             yield return null;
 
+            List<string> failures = new();
+            List<string> leaks = Leaks(SessionScope.LastRoundReset);
+            if (leaks.Count > 0)
+                failures.Add("Round resets found state that should already have gone:\n  " + string.Join("\n  ", leaks));
+
             List<string> destroyed = SessionLeakProbe.StaticsReferencingDestroyedObjects();
-            Assert.IsEmpty(destroyed, "Statics still reference the stopped round's objects:\n" + string.Join("\n", destroyed));
+            if (destroyed.Count > 0)
+                failures.Add("Statics still reference the stopped round's objects:\n  " + string.Join("\n  ", destroyed));
+
+            Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
         // #215: when a session ended (leaving to the main menu), the body's controllers had already lost ownership
@@ -56,6 +64,10 @@ namespace SS3D.Tests
             yield return null;
 
             List<string> failures = new();
+            List<string> leaks = Leaks(SessionScope.LastSessionReset);
+            if (leaks.Count > 0)
+                failures.Add("Session resets found state that should already have gone:\n  " + string.Join("\n  ", leaks));
+
             List<string> stale = CallbacksOnDestroyedObjects(inputs);
             if (stale.Count > 0)
                 failures.Add("Input callbacks still bound to destroyed objects:\n  " + string.Join("\n  ", stale));
@@ -69,6 +81,18 @@ namespace SS3D.Tests
                 failures.Add("Clock channels still have subscribers:\n  " + string.Join("\n  ", subscribed));
 
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        private static List<string> Leaks(IReadOnlyList<ResetCount> report)
+        {
+            List<string> leaks = new();
+            foreach (ResetCount count in report)
+            {
+                if (count.IsLeak)
+                    leaks.Add(count.ToString());
+            }
+
+            return leaks;
         }
 
         private static readonly string[] CallbackFields = { "m_OnStarted", "m_OnPerformed", "m_OnCanceled" };

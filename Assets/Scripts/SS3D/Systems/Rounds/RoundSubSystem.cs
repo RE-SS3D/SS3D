@@ -85,6 +85,8 @@ namespace SS3D.Systems.Rounds
                 return;
             }
 
+            // Whatever a cancelled stop didn't get to (E-8): the reset is idempotent.
+            SessionScope.EndRound();
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();
@@ -313,6 +315,7 @@ namespace SS3D.Systems.Rounds
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
             await UnloadStation(cancellationToken);
+            SessionScope.EndRound();
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
             RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
