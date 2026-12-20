@@ -19,8 +19,8 @@ develop commit it tested.
   back to pending; anyone else's goes pending, waiting for a maintainer. A draft only goes pending: it re-runs when
   marked ready. A newer dispatch cancels the PR's older run (Run Tests' concurrency group). One PR's failed API call
   is logged and the rest still run.
-- `fresh` runs in Run Tests: while it waits for a test merge on the current develop, and before it reports a pass, so a
-  run whose base went stale while it ran posts an error instead. It exits 0 for fresh, 1 for stale, 2 when the API
+- `fresh` runs in Run Tests before it reports a pass, so a run whose base went stale while it ran posts an error
+  instead. A `-f pr=` run merges the PR into develop's tip itself (.github/actions/merge-pr), so it starts fresh. It exits 0 for fresh, 1 for stale, 2 when the API
   call failed.
 
 EditMode's success description names the develop commit it tested ("EditMode passed on develop <sha>"). A pass
