@@ -5682,6 +5682,14 @@ MonoBehaviour:
       such as cables and pipes.
     m_Metadata:
       m_Items: []
+  - m_Id: 312066474847862784
+    m_Localized: Medical Belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Localized: A belt for a health scanner and medical patches.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
