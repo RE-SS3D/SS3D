@@ -65,6 +65,26 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void DirtyChunkTracker_MarksChunkDirtyWhenVapourCrossesTheHaze_UnderThePressureEpsilon()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 2, out int mapId);
+            TileCoord coord = AtmosTestFixtures.InteriorCoord(mapId, 2);
+
+            using var tracker = new AtmosDirtyChunkTracker();
+            var buffer = new List<Vector2Int>();
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            // 0.3 mol is about 0.3 kPa in a cell: no pressure, temperature or composition move, but the haze shows.
+            simulation.DebugAddMoles(coord, AtmosConstants.WaterVapour, AtmosCellVisualEncoding.VapourHazeMoles + 0.05f);
+            tracker.Update(simulation);
+            tracker.ConsumeDirtyChunks(buffer);
+
+            Assert.AreEqual(1, buffer.Count);
+        }
+
+        [Test]
         public void DirtyChunkTracker_MarksChunkDirtyWhenTemperatureChangesMeaningfully()
         {
             TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);

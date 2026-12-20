@@ -77,7 +77,7 @@ namespace SS3D.Systems.Atmospherics
         /// </summary>
         public void SendChunkResync()
         {
-            if (!IsServerInitialized || _simulation == null || _patchBuilder == null)
+            if (!IsServerInitialized || _simulation == null)
                 return;
 
             // After a station template restore, the clients that had Room air on get the new station.
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Atmospherics
             {
                 if (ServerManager.Clients.TryGetValue(clientId, out NetworkConnection conn) && conn.IsActive
                     && _simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
-                    TargetApplyChunkPatch(conn, _patchBuilder.Build(_simulation, chunkIndex, chunkKey, advanceFire: false));
+                    TargetApplyChunkPatch(conn, _patchBroadcaster.Builder.Build(_simulation, chunkIndex, chunkKey, advanceFire: false));
             });
         }
 

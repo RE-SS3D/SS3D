@@ -26,6 +26,7 @@ namespace SS3D.Systems.Atmospherics
         private readonly HashSet<TileCoord> _pendingRefresh = new();
         private readonly HashSet<int> _pendingActivate = new();
         private readonly HashSet<int> _setScratch = new();
+        private readonly HashSet<int> _reshaped = new();
 
         private NativeArray<float> _molesRead;
         private NativeArray<float> _molesWrite;
@@ -145,12 +146,9 @@ namespace SS3D.Systems.Atmospherics
 
         public bool TryGetCellTemperature(TileCoord coord, out float temperature)
         {
-            temperature = 0f;
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return false;
-
-            temperature = _cellMeta[cellIndex].Temperature;
-            return true;
+            bool known = _coordToIndex.TryGetValue(coord, out int cellIndex);
+            temperature = known ? _cellMeta[cellIndex].Temperature : 0f;
+            return known;
         }
 
         public float GetCellPressure(TileCoord coord)
@@ -358,7 +356,17 @@ namespace SS3D.Systems.Atmospherics
                 LevelWithNeighbours(cellIndex);
 
             Losses.CellChanges(_molesRead, _specificHeats, cellIndex, _cellMeta[cellIndex].Temperature, -1);
+            _reshaped.Add(cellIndex);
             ActivateRegion(coord, 1);
+        }
+
+        /// <summary>Moves the cells <see cref="UpdateCell"/> re-read since the last call into <paramref name="cells"/>: one that
+        /// turned Blocked or Vacuum left the active list, and the client sync still has to send its new shape.</summary>
+        public void TakeReshapedCells(NativeList<int> cells)
+        {
+            foreach (int cell in _reshaped)
+                cells.Add(cell);
+            _reshaped.Clear();
         }
 
         public void ActivateRegion(TileCoord coord, int radius)
@@ -493,13 +501,8 @@ namespace SS3D.Systems.Atmospherics
             ActivateRegion(coord, 0);
         }
 
-        public float GetMoles(TileCoord coord, GasId gasId)
-        {
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return 0f;
-
-            return _molesRead[GasMixture.GetMoleIndex(cellIndex, gasId)];
-        }
+        public float GetMoles(TileCoord coord, GasId gasId) =>
+            _coordToIndex.TryGetValue(coord, out int cellIndex) ? _molesRead[GasMixture.GetMoleIndex(cellIndex, gasId)] : 0f;
 
         [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public void SetTemperature(TileCoord coord, float temperature)
         {
@@ -515,14 +518,8 @@ namespace SS3D.Systems.Atmospherics
 
         [SS3D.Attributes.SingleWriter("SS3D.Systems.Atmospherics.AtmosLedgerSite")] public void DebugAddHeat(TileCoord coord, float deltaKelvin)
         {
-            if (!_coordToIndex.TryGetValue(coord, out int cellIndex))
-                return;
-
-            AtmosCellMeta meta = _cellMeta[cellIndex];
-            meta.Temperature = Mathf.Max(0f, meta.Temperature + deltaKelvin);
-            _cellMeta[cellIndex] = meta;
-            _cellMetaWrite[cellIndex] = meta;
-            ActivateRegion(coord, 0);
+            if (TryGetCellTemperature(coord, out float kelvin))
+                SetTemperature(coord, Mathf.Max(0f, kelvin + deltaKelvin));
         }
 
         public void Dispose()
