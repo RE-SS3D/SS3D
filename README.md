@@ -18,7 +18,7 @@
 |---|---|---|
 | Now | **Nuclear Operatives round**: Play a full Nuke Ops round from spawn to end screen | ✅✅✅✅✅✅✅✅🟡⬜ |
 | Next | **Station round: basics**: Every job can do its basics, a traitor plays, and the round ends by evac | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
-| Then | **Station round: full shift**: Every job does what an SS13 player expects, not only its basics | ✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
+| Then | **Station round: full shift**: Every job does what an SS13 player expects, not only its basics | ✅✅🟡🟡🟡🟡⬜⬜⬜⬜ |
 | Later | **Departments with depth, then the full crew**: 14 more jobs and then 10 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ |
 
 Each bar shows how much of what players should be able to do already works: ✅ works · 🟡 partly · ⬜ not yet.
