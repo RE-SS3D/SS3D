@@ -261,7 +261,7 @@ namespace SS3D.UI.MainHud
             RefreshZoneReticle();
             RefreshStackCounts();
             PendingMoveHighlight.Refresh(_view, _inventory, _hands);
-            _pinpointerHud.Refresh(_hands, _view);
+            _pinpointerHud.Refresh(_inventory, _view);
         }
 
         private void RefreshZoneReticle()

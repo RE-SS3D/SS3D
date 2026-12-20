@@ -45,6 +45,7 @@ namespace SS3D.Systems.Entities.Editor
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
             bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             bool carriedAbilitiesAdded = CarriedAbilitiesPrefabSetup.Wire();
+            bool helmetLightWired = HelmetLightPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
@@ -72,6 +73,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Ghost jump ability: {(ghostJumpWired ? "wired" : "already wired")}.\n" +
                 $"Gear switch abilities: {(gearAbilitiesWired ? "wired" : "already wired")}.\n" +
                 $"Carried-item switches (CarriedAbilities): {(carriedAbilitiesAdded ? "added" : "already present")}.\n" +
+                $"Helmet lamp: {(helmetLightWired ? "wired" : "already wired")}.\n" +
                 $"FootstepAudio: {(footstepsAdded ? "added" : "already present")}; {footstepClips} footstep clip(s) registered.\n" +
                 $"CharacterSoot: {(sootWired ? "wired" : "already wired")}.\n" +
                 $"BodyReagents (stomach and blood): {(bodyReagentsWired ? "wired" : "already wired")}.\n" +
@@ -103,6 +105,7 @@ namespace SS3D.Systems.Entities.Editor
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
             bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             bool carriedAbilitiesAdded = CarriedAbilitiesPrefabSetup.Wire();
+            bool helmetLightWired = HelmetLightPrefabSetup.Wire();
             int footstepClips = FootstepContentSetup.RegisterSounds();
             bool footstepsAdded = FootstepContentSetup.WireHuman();
             bool sootWired = CharacterSootPrefabSetup.Wire();
@@ -129,6 +132,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"ghost jump ability {(ghostJumpWired ? "wired" : "already wired")}; " +
                 $"gear switch abilities {(gearAbilitiesWired ? "wired" : "already wired")}; " +
                 $"carried-item switches {(carriedAbilitiesAdded ? "added" : "already present")}; " +
+                $"helmet lamp {(helmetLightWired ? "wired" : "already wired")}; " +
                 $"FootstepAudio {(footstepsAdded ? "added" : "already present")}, {footstepClips} footstep clip(s) registered; " +
                 $"CharacterSoot {(sootWired ? "wired" : "already wired")}; " +
                 $"BodyReagents {(bodyReagentsWired ? "wired" : "already wired")}; " +

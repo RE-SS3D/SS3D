@@ -11,9 +11,9 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Health
 {
     /// <summary>
-    /// The body's gear switches on the ability bar (<c>main-hud.md</c> §8a, <c>armor.md</c> §6): internals, magboots and
-    /// the integrated suit helmet, each a slot while its gear is worn, active while on and locked while the body cannot
-    /// work it. Client only, for the body the local player controls; a switch is still
+    /// The body's gear switches on the ability bar (<c>main-hud.md</c> §8a, <c>armor.md</c> §6): internals, magboots, the
+    /// integrated suit helmet, the suit's jetpack and the helmet's lamp, each a slot while its gear is worn, active while
+    /// on and locked while the body cannot work it. Client only, for the body the local player controls; a switch is still
     /// <see cref="EvaGearController"/>'s ServerRpc, checked there.
     /// </summary>
     [RequireComponent(typeof(EvaGearController))]
@@ -28,11 +28,19 @@ namespace SS3D.Systems.Health
         [SerializeField]
         private AbilityDefinition _helmet;
 
+        [SerializeField]
+        private AbilityDefinition _jetpack;
+
+        [SerializeField]
+        private AbilityDefinition _helmetLight;
+
         private EvaGearController _gear;
         private AbilitySubSystem _abilities;
         private Switch _internalsSwitch;
         private Switch _magbootsSwitch;
         private Switch _helmetSwitch;
+        private Switch _jetpackSwitch;
+        private Switch _helmetLightSwitch;
 
         public AbilityDefinition Internals => _internals;
 
@@ -40,12 +48,19 @@ namespace SS3D.Systems.Health
 
         public AbilityDefinition Helmet => _helmet;
 
-        /// <summary>Recipes: the three slots' looks.</summary>
-        public void SetDefinitions(AbilityDefinition internals, AbilityDefinition magboots, AbilityDefinition helmet)
+        public AbilityDefinition Jetpack => _jetpack;
+
+        public AbilityDefinition HelmetLight => _helmetLight;
+
+        /// <summary>Recipes: the five slots' looks.</summary>
+        public void SetDefinitions(AbilityDefinition internals, AbilityDefinition magboots, AbilityDefinition helmet,
+            AbilityDefinition jetpack, AbilityDefinition helmetLight)
         {
             _internals = internals;
             _magboots = magboots;
             _helmet = helmet;
+            _jetpack = jetpack;
+            _helmetLight = helmetLight;
         }
 
         protected override void OnAwake()
@@ -79,6 +94,8 @@ namespace SS3D.Systems.Health
             _internalsSwitch.Show(_abilities, _gear.InternalsAvailable, _gear.InternalsOn, locked);
             _magbootsSwitch.Show(_abilities, _gear.MagbootsAvailable, _gear.MagbootsOn, locked);
             _helmetSwitch.Show(_abilities, _gear.HelmetAvailable, _gear.HelmetOn, locked);
+            _jetpackSwitch.Show(_abilities, _gear.JetpackAvailable, _gear.JetpackOn, locked);
+            _helmetLightSwitch.Show(_abilities, _gear.HelmetLightAvailable, _gear.HelmetLightOn, locked);
         }
 
         private bool Bind()
@@ -93,6 +110,8 @@ namespace SS3D.Systems.Health
             _internalsSwitch = new Switch(_internals, input.Inputs.Hotkeys.ToggleInternals, _gear.ClientToggleInternals);
             _magbootsSwitch = new Switch(_magboots, input.Inputs.Hotkeys.ToggleMagboots, _gear.ClientToggleMagboots);
             _helmetSwitch = new Switch(_helmet, null, _gear.ClientToggleHelmet);
+            _jetpackSwitch = new Switch(_jetpack, null, _gear.ClientToggleJetpack);
+            _helmetLightSwitch = new Switch(_helmetLight, null, _gear.ClientToggleHelmetLight);
             return true;
         }
 
@@ -104,6 +123,8 @@ namespace SS3D.Systems.Health
             _internalsSwitch.Remove(_abilities);
             _magbootsSwitch.Remove(_abilities);
             _helmetSwitch.Remove(_abilities);
+            _jetpackSwitch.Remove(_abilities);
+            _helmetLightSwitch.Remove(_abilities);
         }
 
         /// <summary>One switch as an ability: green on the bar while on.</summary>

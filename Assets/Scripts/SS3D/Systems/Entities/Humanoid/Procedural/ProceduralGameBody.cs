@@ -184,6 +184,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 HasIntent = hasIntent,
                 IntendedVelocity = intended,
                 Dragged = snapshot.IsBeingDragged,
+                Hovering = snapshot.IsHovering,
             };
             ReadSeat();
             Covered = IsCovered(snapshot);
@@ -306,12 +307,18 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         }
 
         /// <summary>
-        /// Everything but floating, and the Animator states the procedural body has no clip for. A ragdoll is
+        /// Everything but floating (a body hovering on a jetpack is covered: it is upright and in control), and the Animator states the procedural body has no clip for. A ragdoll is
         /// covered with the Animator off: the procedural body shows the bones as the ragdoll leaves them. A dragging body is
         /// covered too: <see cref="HumanoidDragHold"/> poses its grip on top.
         /// </summary>
         private bool IsCovered(BodyAnimationSnapshot snapshot)
         {
+            if (snapshot.IsHovering)
+            {
+                // The Animator plays its floating clip underneath, and the procedural body takes only its legs.
+                return _gameAnimator.enabled;
+            }
+
             if (snapshot.IsFloating)
             {
                 return false;

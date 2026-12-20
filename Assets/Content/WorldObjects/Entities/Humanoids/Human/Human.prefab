@@ -7383,6 +7383,8 @@ GameObject:
   - component: {fileID: 887425984682479353}
   - component: {fileID: 5402486586176025410}
   - component: {fileID: 8561711584569202303}
+  - component: {fileID: 2899402447174742125}
+  - component: {fileID: 4718263559912047301}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -8183,6 +8185,8 @@ MonoBehaviour:
   _internals: {fileID: 11400000, guid: 7624a2da9efa6d3479abd6455c560e1a, type: 2}
   _magboots: {fileID: 11400000, guid: 84f63a121320b8f4ab22db42c2db5651, type: 2}
   _helmet: {fileID: 11400000, guid: 57272bb7df5fb324094ef49a25930e9d, type: 2}
+  _jetpack: {fileID: 11400000, guid: a3d132048c15b524a843c392f1fb27c7, type: 2}
+  _helmetLight: {fileID: 11400000, guid: 02700ef46433fcf4c8d9b2227f938943, type: 2}
 --- !u!114 &8561711584569202303
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8198,6 +8202,45 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 2930813178971533500}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &2899402447174742125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5407c920aa572ac47b98a3dcf98d6aab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.HelmetLightVisuals
+  _localPosition: {x: 0.11151936, y: 0.20707513, z: 0.152964}
+  _color: {r: 1, g: 0.97, b: 0.88, a: 1}
+  _intensity: 20
+  _range: 7
+  _spotAngle: 80
+  _innerSpotAngle: 45
+  _fadeSeconds: 0.08
+--- !u!114 &4718263559912047301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9124c92be2f74eaeb22788ed95581c9b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.JetpackVisuals
+  _fullThrust: 3
+  _pilotLength: 0.1
+  _fullLength: 0.5
+  _flameRadius: 0.032
+  _pilotIntensity: 0.7
+  _fullIntensity: 1.6
+  _glowIntensity: 1.5
+  _glowColor: {r: 0.55, g: 0.8, b: 1, a: 1}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0

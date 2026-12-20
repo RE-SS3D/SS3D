@@ -21,6 +21,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         LimpLeft = 3,
         LimpRight = 4,
         Floating = 5,
+        /// <summary>
+        /// Floating under a worn jetpack's control (armor.md §3): <see cref="BodyAnimationSnapshot.IsFloating"/> stays set, but
+        /// the body is upright and in control: no floating clip, arms and aim as on the deck, legs still.
+        /// </summary>
+        Hovering = 6,
     }
 
     public enum LimpSide : byte

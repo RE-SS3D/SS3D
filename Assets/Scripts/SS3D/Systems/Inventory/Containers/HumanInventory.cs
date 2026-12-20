@@ -67,6 +67,12 @@ namespace SS3D.Systems.Inventory.Containers
 
         public List<AttachedContainer> Containers => _containersOnPlayer.Collection.ToList();
 
+        /// <summary>The body's own slots (hands, worn gear and the slots worn gear adds, as pockets), without a copy. Not what bags hold.</summary>
+        public IReadOnlyList<AttachedContainer> ContainersOnPlayer => _containersOnPlayer.Collection;
+
+        /// <summary>Whether <paramref name="container"/> is one of the body's own slots (<see cref="ContainersOnPlayer"/>).</summary>
+        public bool HasContainer(AttachedContainer container) => container != null && _containersOnPlayer.Contains(container);
+
         /// <summary>
         /// Total carried weight for encumbrance: every inventory container's recursive
         /// <see cref="AttachedContainer.Weight"/> (includes hands, worn gear, and nested contents).

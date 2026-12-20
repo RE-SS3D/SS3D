@@ -271,7 +271,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                 return;
             }
 
-            bool underlay = _frame.OverAnimator && _coverWeight < 0.999f;
+            // A body hovering on a jetpack poses here, upright and in control, but its legs take the Animator's floating clip.
+            bool underlay = _frame.OverAnimator && (_coverWeight < 0.999f || _frame.State.Hovering);
             if (underlay)
             {
                 // The Animator wrote this frame's pose before LateUpdate: keep it for what this body does not cover.
@@ -296,7 +297,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             PoseOverBody(dt);
             if (underlay)
             {
-                _underlay.Blend(1f - _coverWeight);
+                _underlay.Blend(1f - _coverWeight, _frame.State.Hovering ? Rig : null);
             }
 
             _frame.Bones.Record(Rig);
@@ -517,24 +518,31 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>Plans this frame's steps, then reads how far into the walk the body is and the floor it stands on.</summary>
         private void StepGait(float dt)
         {
-            _frame.Gait.Tick(new GaitInput
+            if (_frame.State.Hovering)
             {
-                RootPosition = transform.position,
-                RootYaw = transform.eulerAngles.y,
-                Velocity = _frame.Motion.Velocity,
-                YawRate = _frame.Motion.YawRate,
-                VelocityTurnRate = _frame.Motion.VelocityTurnRate,
-                IntendedVelocity = _frame.State.IntendedVelocity,
-                HasIntent = _frame.State.HasIntent,
-                DeltaTime = dt,
-                LimpFoot = _frame.LimpSign,
-                Limp = _limp.Amount,
-                LeftStretched = _legs.LeftStretched,
-                RightStretched = _legs.RightStretched,
-            }, _probe);
+                _frame.Gait.Hover(transform.position, transform.eulerAngles.y); // on a jetpack: no step, the feet never land
+            }
+            else
+            {
+                _frame.Gait.Tick(new GaitInput
+                {
+                    RootPosition = transform.position,
+                    RootYaw = transform.eulerAngles.y,
+                    Velocity = _frame.Motion.Velocity,
+                    YawRate = _frame.Motion.YawRate,
+                    VelocityTurnRate = _frame.Motion.VelocityTurnRate,
+                    IntendedVelocity = _frame.State.IntendedVelocity,
+                    HasIntent = _frame.State.HasIntent,
+                    DeltaTime = dt,
+                    LimpFoot = _frame.LimpSign,
+                    Limp = _limp.Amount,
+                    LeftStretched = _legs.LeftStretched,
+                    RightStretched = _legs.RightStretched,
+                }, _probe);
+                RaiseLanding(_frame.Gait.Left);
+                RaiseLanding(_frame.Gait.Right);
+            }
 
-            RaiseLanding(_frame.Gait.Left);
-            RaiseLanding(_frame.Gait.Right);
             _frame.Blends.Update(_frame, _gait, _limp.Amount, _stances.CombatBlend, _limp.InjuredBlend, dt, _stances.CycleShare);
             _frame.Blends.TrackFloor(_frame, dt);
         }

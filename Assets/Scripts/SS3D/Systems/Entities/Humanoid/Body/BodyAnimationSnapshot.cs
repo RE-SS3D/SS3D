@@ -38,6 +38,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public bool IsCrawling;
         public bool IsFloating;
         public bool IsDragging;
+
+        /// <summary>
+        /// Floating under a jetpack's control (<see cref="LocomotionMode.Hovering"/>): costs no bit, it is the locomotion mode
+        /// a floating body has then.
+        /// </summary>
+        public readonly bool IsHovering => IsFloating && Locomotion == LocomotionMode.Hovering;
+
         /// <summary>True when the active hand is Left — mirrors Upper Body Mixamo holds/swings.</summary>
         public bool MirrorUpperBody;
         /// <summary>True when the wielded gun uses the pistol hold (Pistol Aim Idle and the pistol leg tree).</summary>

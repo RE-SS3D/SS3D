@@ -45,6 +45,11 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         public bool HasIntent;
         /// <summary>Someone drags this body: lying, it does not crawl, however it is moved, and its loop holds.</summary>
         public bool Dragged;
+        /// <summary>
+        /// The body hovers on a jetpack (the game's <c>LocomotionMode.Hovering</c>): no ground under it and no steps; the legs
+        /// keep the stance under the moving body while the rest poses as on the deck.
+        /// </summary>
+        public bool Hovering;
 
         /// <summary>The body has a seat: sitting, or getting in or out of it (<see cref="SeatLayer"/>).</summary>
         public bool HasSeat;
