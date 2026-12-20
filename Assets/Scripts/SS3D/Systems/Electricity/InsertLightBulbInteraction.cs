@@ -21,8 +21,6 @@ namespace SS3D.Systems.Electricity
                 : "Insert " + Noun(interactionEvent);
         }
 
-        public string GetGenericName() => "InsertLightBulb";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
 
         public bool CanInteract(InteractionEvent interactionEvent)

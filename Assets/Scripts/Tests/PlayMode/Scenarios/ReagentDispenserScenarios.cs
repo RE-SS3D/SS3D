@@ -40,12 +40,12 @@ namespace SS3D.Tests
             SubstanceContainer beaker = HoldVessel(Items.Beaker);
             yield return StandAt(dispenser);
 
-            yield return Run(dispenser.gameObject, "PutVesselIn");
+            yield return Run(dispenser.gameObject, "PutVesselInInteraction");
             yield return WaitFor(() => dispenser.Vessel == beaker, "the beaker goes in");
             Assert.IsTrue(Hand.IsEmpty(), "out of the hand");
             Assert.AreEqual(10, beaker.TransferAmountMl, "a beaker pours 10 mL by default");
 
-            yield return Run(dispenser.gameObject, "OpenMachineInterface");
+            yield return Run(dispenser.gameObject, "OpenMachineInterfaceInteraction");
             yield return Hold(0.3f);
             ReagentDispenserInterfaceController panel = dispenser.GetComponent<ReagentDispenserInterfaceController>();
             float charge = dispenser.ChargeMl;
@@ -74,9 +74,9 @@ namespace SS3D.Tests
             SubstanceContainer glass = HoldVessel(Items.DrinkingGlass);
             yield return StandAt(dispenser);
 
-            yield return Run(dispenser.gameObject, "PutVesselIn");
+            yield return Run(dispenser.gameObject, "PutVesselInInteraction");
             yield return WaitFor(() => dispenser.Vessel == glass, "the glass goes in");
-            yield return Run(dispenser.gameObject, "OpenMachineInterface");
+            yield return Run(dispenser.gameObject, "OpenMachineInterfaceInteraction");
             yield return Hold(0.3f);
             ReagentDispenserInterfaceController panel = dispenser.GetComponent<ReagentDispenserInterfaceController>();
 
@@ -90,7 +90,7 @@ namespace SS3D.Tests
 
             BodyReagents reagents = Body.GetComponent<BodyReagents>();
             float stomach = MixtureOperations.TotalVolumeMl(reagents.Stomach);
-            yield return Run(glass.gameObject, "Drink");
+            yield return Run(glass.gameObject, "DrinkInteraction");
             yield return WaitFor(() => MixtureOperations.TotalVolumeMl(reagents.Stomach) > stomach + 1f, "and is drunk");
         }
 

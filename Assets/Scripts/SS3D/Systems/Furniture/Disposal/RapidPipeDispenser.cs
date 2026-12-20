@@ -317,7 +317,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => DisposalPipeDispenser.Menu[_entry].Name;
 
-            public string GetGenericName() => "Set" + Entry;
+            public InteractionId Id => InteractionId.Of(GetType(), "Set" + Entry);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => DisposalPieceIcons.Get(Entry);
 
@@ -363,7 +363,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => _flip ? "Flip" : "Rotate";
 
-            public string GetGenericName() => _flip ? "FlipDispenser" : "RotateDispenser";
+            public InteractionId Id => InteractionId.Of(GetType(), _flip ? "FlipDispenser" : "RotateDispenser");
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Configure;
 
@@ -394,8 +394,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) =>
                 _dispenser.Wrenches ? "Turn wrench mode off" : "Turn wrench mode on";
-
-            public string GetGenericName() => "WrenchModeDispenser";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Configure;
 
@@ -432,8 +430,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override string GetName(InteractionEvent interactionEvent) => "Lay " + DisposalPieces.Name(_dispenser.Piece);
 
-            public override string GetGenericName() => "LayDisposal";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => DisposalPieceIcons.Get(_dispenser.Piece);
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
@@ -466,8 +462,6 @@ namespace SS3D.Systems.Furniture.Disposal
             public int Priority => 46;
 
             public string GetName(InteractionEvent interactionEvent) => "Scrap piece";
-
-            public string GetGenericName() => "ScrapDisposal";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

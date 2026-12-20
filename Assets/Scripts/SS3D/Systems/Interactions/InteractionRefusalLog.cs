@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -37,11 +37,11 @@ namespace SS3D.Systems.Interactions
             string ckey = CkeyOf(owner);
             float distance = targetGameObject != null ? Vector3.Distance(serverEye, targetGameObject.transform.position) : -1f;
             long queued = ReachLead.ServerQueuedInputsFor(sender as Component);
-            if (id.GenericName == "Drop")
+            if (id.InteractionId == InteractionId.Of<DropInteraction>())
             {
                 Log.Warning(sender,
-                    "Server refused {genericName} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
-                    Logs.Generic, id.GenericName, targetGameObject, ckey, reason,
+                    "Server refused {interactionId} on {target} for {ckey}: {reason}. LOS miss {losMiss:F3} m (allowed {losTolerance} m), server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
+                    Logs.Generic, id.InteractionId, targetGameObject, ckey, reason,
                     DropInteraction.LineOfSightMiss(serverEye, point), DropInteraction.LineOfSightTolerance, eyeDelta, queued);
                 return;
             }
@@ -50,9 +50,9 @@ namespace SS3D.Systems.Interactions
             Item item = targetGameObject != null ? targetGameObject.GetComponent<Item>() : null;
             string container = item != null && item.Container != null ? item.Container.ContainerName : "none";
             Log.Warning(sender,
-                "Server refused {genericName} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
+                "Server refused {interactionId} at target index {targetIndex} on {target} for {ckey}: {reason}. " +
                 "Eye distance {distance:F2} m, target container {container}, server/client eye delta {eyeDelta:F3} m, {queued} inputs queued",
-                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta, queued);
+                Logs.Generic, id.InteractionId, id.TargetComponentIndex, targetGameObject, ckey, reason, distance, container, eyeDelta, queued);
         }
 
         /// <summary>
@@ -68,8 +68,8 @@ namespace SS3D.Systems.Interactions
             string reason)
         {
             Log.Warning(sender,
-                "Server refused inventory interaction {genericName} at target index {targetIndex} on {target} with {source} for {ckey}: {reason}",
-                Logs.Generic, id.GenericName, id.TargetComponentIndex, targetGameObject, sourceObject, CkeyOf(owner), reason);
+                "Server refused inventory interaction {interactionId} at target index {targetIndex} on {target} with {source} for {ckey}: {reason}",
+                Logs.Generic, id.InteractionId, id.TargetComponentIndex, targetGameObject, sourceObject, CkeyOf(owner), reason);
         }
 
         /// <summary>An inventory interaction the server's own pass didn't offer: <see cref="InteractionPipeline.ExplainNotViable"/> says which check refused it.</summary>
@@ -111,7 +111,7 @@ namespace SS3D.Systems.Interactions
                 return;
             }
 
-            Log.Warning(sender, "Server refused {genericName} on {target} for {ckey}: {reason}", Logs.Generic, id.GenericName, targetGameObject, CkeyOf(owner), reason);
+            Log.Warning(sender, "Server refused {interactionId} on {target} for {ckey}: {reason}", Logs.Generic, id.InteractionId, targetGameObject, CkeyOf(owner), reason);
         }
 
         public static string CkeyOf(NetworkConnection owner)

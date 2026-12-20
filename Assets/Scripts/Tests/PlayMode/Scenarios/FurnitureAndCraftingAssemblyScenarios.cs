@@ -138,7 +138,7 @@ namespace SS3D.Tests
                     Assert.GreaterOrEqual(redWardrobeIndex, 0);
                     Assert.IsTrue(radial.TrySelectPetalForTesting(redWardrobeIndex));
                     Assert.IsNotNull(picked);
-                    Assert.AreEqual("AssemblyBuildLockerWardrobeRed", picked.GetGenericName());
+                    Assert.AreEqual("AssemblyBuildLockerWardrobeRed", picked.Id.Name);
 
                     radial.Close();
                     yield return Hold(0.2f);
@@ -306,7 +306,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.15f);
-            yield return RunObjectStep(frameTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(frameTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => frame.Anchored, "frame bolted", 5f);
 
             HoldNew(Items.ScrewdriverBlue);
@@ -316,7 +316,7 @@ namespace SS3D.Tests
                 "PacManGenerator finished", 5f);
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject genTile));
-            yield return RunObjectStep(genTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(genTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => genTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opened", 3f);
 
             GenericToggleInteractionTarget toggle = genTile.GetComponent<GenericToggleInteractionTarget>();

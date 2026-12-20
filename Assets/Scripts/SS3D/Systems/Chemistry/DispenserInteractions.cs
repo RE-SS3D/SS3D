@@ -48,8 +48,6 @@ namespace SS3D.Systems.Chemistry
         public string GetName(InteractionEvent interactionEvent) =>
             interactionEvent?.Target is ReagentDispenser { Vessel: not null } ? "Swap vessel" : "Put in";
 
-        public string GetGenericName() => "PutVesselIn";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         public bool CanInteract(InteractionEvent interactionEvent)
@@ -77,8 +75,6 @@ namespace SS3D.Systems.Chemistry
         public int Priority => 59;
 
         public string GetName(InteractionEvent interactionEvent) => "Take out";
-
-        public string GetGenericName() => "TakeVesselOut";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

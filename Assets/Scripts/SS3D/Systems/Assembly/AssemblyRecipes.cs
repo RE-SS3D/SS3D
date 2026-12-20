@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Interactions;
 using SS3D.Systems.Tile;
 
 namespace SS3D.Systems.Assembly
@@ -25,6 +26,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionPlacePlating",
+                Clip = InteractionClip.Kneel,
                 Verb = "Patch hull",
                 FromNode = AssemblyNodes.HullHole,
                 Requirement = AssemblyRequirementKind.Item,
@@ -40,6 +42,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionPlaceFloorTile",
+                Clip = InteractionClip.Kneel,
                 Verb = "Lay floor tile",
                 FromNode = AssemblyNodes.BarePlating,
                 Requirement = AssemblyRequirementKind.FloorTile,
@@ -53,6 +56,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionPryTile",
+                Clip = InteractionClip.Kneel,
                 Verb = "Pry tile",
                 FromNode = AssemblyNodes.FloorTurf,
                 Requirement = AssemblyRequirementKind.Tool,
@@ -69,6 +73,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionRepairPlating",
+                Clip = InteractionClip.Kneel,
                 Verb = "Repair",
                 FromNode = AssemblyNodes.DamagedPlenum,
                 Requirement = AssemblyRequirementKind.Tool,
@@ -95,6 +100,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "ConstructionClearWreckage",
+                Clip = InteractionClip.Kneel,
                 Verb = "Clear wreckage",
                 FromNode = AssemblyNodes.Wreckage,
                 Requirement = AssemblyRequirementKind.Tool,

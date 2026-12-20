@@ -9,10 +9,8 @@ namespace EditorTests
     public class SearchInteractionTests
     {
         [Test]
-        public void GenericNameIsSearch()
+        public void IsCalledSearch()
         {
-            Assert.AreEqual("Search", SearchInteraction.GenericName);
-            Assert.AreEqual("Search", SearchInteraction.Instance.GetGenericName());
             Assert.AreEqual("Search", SearchInteraction.Instance.GetName(default));
         }
 

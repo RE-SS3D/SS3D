@@ -1,5 +1,9 @@
+using System;
 using System.Linq;
+using System.Runtime.Serialization;
 using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -53,31 +57,53 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(0f, InteractionAnimation.ContactSeconds(InteractionAnimation.None));
         }
 
-        [TestCase("Pickup", 0.1f, false, InteractionAnimation.FloorPickup)]
-        [TestCase("Pickup", 0.85f, false, InteractionAnimation.Reach)]
-        [TestCase("Shove", 1.1f, false, InteractionAnimation.Shove)]
-        [TestCase("Shove", 0.05f, false, InteractionAnimation.FloorPickup)]
-        [TestCase("Drop", 0.02f, false, InteractionAnimation.FloorPutDown)]
-        [TestCase("Drop", 0.9f, false, InteractionAnimation.Reach)]
-        [TestCase("OpenLocker", 1f, false, InteractionAnimation.LockerOpen)]
-        [TestCase("OpenLocker", 1f, true, InteractionAnimation.LockerClose)]
-        [TestCase("LockLocker", 1f, false, InteractionAnimation.LockerTap)]
-        [TestCase("UnlockLocker", 1f, false, InteractionAnimation.LockerTap)]
-        [TestCase("OpenAirlock", 1f, false, InteractionAnimation.DoorReach)]
-        [TestCase(InteractionAnimation.LightSwitchName, 1f, false, InteractionAnimation.LightSwitch)]
-        [TestCase("Toggle", 1f, false, InteractionAnimation.None)]
-        [TestCase("AttachCharge", 1f, false, InteractionAnimation.DoorReach)]
-        [TestCase("DefuseC4", 0f, false, InteractionAnimation.Kneel)]
-        [TestCase("NukeLoadDisk", 1f, false, InteractionAnimation.DoorReach)]
-        [TestCase("NukeArm", 1f, false, InteractionAnimation.DoorReach)]
-        [TestCase("NukeOpenPanel", 1f, false, InteractionAnimation.WallWork)]
-        [TestCase("NukeCutWires", 1f, false, InteractionAnimation.WallWork)]
-        [TestCase("Perform CPR", 0f, false, InteractionAnimation.Kneel)]
-        [TestCase("ArmC4", 1f, false, InteractionAnimation.None)]
-        [TestCase("Bandage", 1f, false, InteractionAnimation.None)]
-        public void ChooseClip_MatchesThePlaytestTier(string genericName, float height, bool closesLocker, int expected)
+        [TestCase(InteractionClip.PickUp, 0.1f, false, InteractionAnimation.FloorPickup)]
+        [TestCase(InteractionClip.PickUp, 0.85f, false, InteractionAnimation.Reach)]
+        [TestCase(InteractionClip.Shove, 1.1f, false, InteractionAnimation.Shove)]
+        [TestCase(InteractionClip.Shove, 0.05f, false, InteractionAnimation.FloorPickup)]
+        [TestCase(InteractionClip.PutDown, 0.02f, false, InteractionAnimation.FloorPutDown)]
+        [TestCase(InteractionClip.PutDown, 0.9f, false, InteractionAnimation.Reach)]
+        [TestCase(InteractionClip.LockerDoor, 1f, false, InteractionAnimation.LockerOpen)]
+        [TestCase(InteractionClip.LockerDoor, 1f, true, InteractionAnimation.LockerClose)]
+        [TestCase(InteractionClip.LockerTap, 1f, false, InteractionAnimation.LockerTap)]
+        [TestCase(InteractionClip.LightSwitch, 1f, false, InteractionAnimation.LightSwitch)]
+        [TestCase(InteractionClip.Reach, 1f, false, InteractionAnimation.DoorReach)]
+        [TestCase(InteractionClip.Kneel, 0f, false, InteractionAnimation.Kneel)]
+        [TestCase(InteractionClip.WallWork, 1f, false, InteractionAnimation.WallWork)]
+        [TestCase(InteractionClip.None, 1f, false, InteractionAnimation.None)]
+        public void ChooseClip_MatchesThePlaytestTier(InteractionClip gesture, float height, bool closesLocker, int expected)
         {
-            Assert.AreEqual(expected, InteractionAnimation.ChooseClip(genericName, height, closesLocker));
+            Assert.AreEqual(expected, InteractionAnimation.ChooseClip(gesture, height, closesLocker));
+        }
+
+        /// <summary>The gestures the interactions declare, as the playtest tier set them when the clip table was keyed by name.</summary>
+        [TestCase("SS3D.Systems.Inventory.Interactions.PickupInteraction", InteractionClip.PickUp)]
+        [TestCase("SS3D.Systems.Inventory.Interactions.StackPickupInteraction", InteractionClip.PickUp)]
+        [TestCase("SS3D.Systems.Entities.Dragging.DragPlaceInteraction", InteractionClip.PickUp)]
+        [TestCase("SS3D.Systems.Entities.Shoving.ShoveInteraction", InteractionClip.Shove)]
+        [TestCase("SS3D.Systems.Inventory.Interactions.DropInteraction", InteractionClip.PutDown)]
+        [TestCase("SS3D.Systems.Furniture.LockerDoorInteraction", InteractionClip.LockerDoor)]
+        [TestCase("SS3D.Systems.Inventory.Interactions.LockLockerInteraction", InteractionClip.LockerTap)]
+        [TestCase("SS3D.Systems.Inventory.Interactions.UnlockLockerInteraction", InteractionClip.LockerTap)]
+        [TestCase("SS3D.Systems.Furniture.AirLockDoorInteraction", InteractionClip.Reach)]
+        [TestCase("SS3D.Systems.StructuralDamage.TimedCharge+AttachInteraction", InteractionClip.Reach)]
+        [TestCase("SS3D.Systems.StructuralDamage.TimedCharge+DefuseInteraction", InteractionClip.Kneel)]
+        [TestCase("SS3D.Systems.StructuralDamage.TimedCharge+ArmInteraction", InteractionClip.None)]
+        [TestCase("SS3D.Systems.Furniture.Nuke+LoadDiskInteraction", InteractionClip.Reach)]
+        [TestCase("SS3D.Systems.Furniture.Nuke+ArmInteraction", InteractionClip.Reach)]
+        [TestCase("SS3D.Systems.Furniture.Nuke+OpenPanelInteraction", InteractionClip.WallWork)]
+        [TestCase("SS3D.Systems.Furniture.Nuke+CutWiresInteraction", InteractionClip.WallWork)]
+        [TestCase("SS3D.Systems.Health.Interactions.CprInteraction", InteractionClip.Kneel)]
+        [TestCase("SS3D.Systems.Health.Interactions.BandageInteraction", InteractionClip.None)]
+        [TestCase("SS3D.Interactions.ToggleInteraction", InteractionClip.None)]
+        public void Interactions_DeclareTheirGesture(string typeName, InteractionClip expected)
+        {
+            Type type = AppDomain.CurrentDomain.GetAssemblies()
+                .Where(a => a.GetName().Name.StartsWith("SS3D", StringComparison.Ordinal))
+                .Select(a => a.GetType(typeName))
+                .FirstOrDefault(t => t != null);
+            Assert.IsNotNull(type, typeName);
+            Assert.AreEqual(expected, ((IInteraction)FormatterServices.GetUninitializedObject(type)).Clip, typeName);
         }
 
         [Test]

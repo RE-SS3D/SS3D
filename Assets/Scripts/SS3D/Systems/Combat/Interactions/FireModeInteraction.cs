@@ -25,8 +25,6 @@ namespace SS3D.Systems.Combat.Interactions
         public string GetName(InteractionEvent interactionEvent) =>
             _weapon != null && _weapon.IsAutomatic ? "Switch to semi" : "Switch to auto";
 
-        public string GetGenericName() => "Fire mode";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);
 

@@ -137,8 +137,6 @@ namespace SS3D.Systems.Paper
             /// <summary>Above opening a door or a crate: with a sheet in hand, the click sticks it on.</summary>
             public int Priority => 65;
 
-            public string GetGenericName() => "PaperMountStick";
-
             public string GetName(InteractionEvent interactionEvent) => "Stick paper on";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.ContainerStore);
@@ -206,8 +204,6 @@ namespace SS3D.Systems.Paper
 
             public int Priority => 64;
 
-            public string GetGenericName() => "PaperMountRead";
-
             public string GetName(InteractionEvent interactionEvent) => "Read " + (_mounts.Noun.StartsWith("a ") ? _mounts.Noun.Substring(2) : _mounts.Noun);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Look);
@@ -240,8 +236,6 @@ namespace SS3D.Systems.Paper
 
             /// <summary>Above opening a crate: its slip comes off first. A door's is menu-only (<see cref="MenuTakeOffInteraction"/>).</summary>
             public int Priority => 65;
-
-            public string GetGenericName() => "PaperMountTakeOff";
 
             public string GetName(InteractionEvent interactionEvent) => "Take paper off";
 

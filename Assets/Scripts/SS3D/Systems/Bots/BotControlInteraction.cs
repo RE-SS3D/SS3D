@@ -36,12 +36,7 @@ namespace SS3D.Systems.Bots
             _ => _bot.Patrols ? "Stop patrol" : "Patrol",
         };
 
-        public string GetGenericName() => _control switch
-        {
-            BotControl.Power => "BotPower",
-            BotControl.Lock => "BotLock",
-            _ => "BotPatrol",
-        };
+        public InteractionId Id => InteractionId.Of(GetType(), _control.ToString());
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => _control switch
         {

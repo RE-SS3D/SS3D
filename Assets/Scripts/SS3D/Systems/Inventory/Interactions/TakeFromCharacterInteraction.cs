@@ -44,8 +44,6 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public override string GetName(InteractionEvent interactionEvent) => "Take";
 
-        public override string GetGenericName() => "TakeFromCharacter";
-
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
             if (interactionEvent.Source is not Hand hand || !hand.IsEmpty())

@@ -19,8 +19,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public string GetName(InteractionEvent interactionEvent) => _unit.PanelOpen ? "Screw panel shut" : "Unscrew panel";
 
-        public string GetGenericName() => "DisposalPanel";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

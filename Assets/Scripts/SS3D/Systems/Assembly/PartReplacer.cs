@@ -72,8 +72,6 @@ namespace SS3D.Systems.Assembly
 
         public string GetName(InteractionEvent interactionEvent) => "Store in RPED";
 
-        public string GetGenericName() => "AssemblyStoreInReplacer";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
@@ -113,8 +111,6 @@ namespace SS3D.Systems.Assembly
             MachineComponentParts parts = PartsOf(interactionEvent?.Target);
             return parts != null && parts.PanelOpen ? "Exchange parts" : "List parts";
         }
-
-        public string GetGenericName() => "AssemblyExchangeParts";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

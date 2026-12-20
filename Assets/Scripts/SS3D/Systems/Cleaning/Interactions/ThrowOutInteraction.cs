@@ -17,8 +17,6 @@ namespace SS3D.Systems.Cleaning
 
         public string GetName(InteractionEvent interactionEvent) => interactionEvent.Target is Sink ? "Throw in" : "Throw out";
 
-        public string GetGenericName() => "ThrowOut";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
 
         public bool CanInteract(InteractionEvent interactionEvent)

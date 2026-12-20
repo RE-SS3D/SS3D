@@ -29,7 +29,9 @@ namespace SS3D.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => Interaction.GetName(interactionEvent);
 
-        public virtual string GetGenericName() => Interaction.GetGenericName();
+        public InteractionId Id => Interaction.Id;
+
+        public InteractionClip Clip => Interaction.Clip;
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => Interaction.GetIcon(interactionEvent);
 

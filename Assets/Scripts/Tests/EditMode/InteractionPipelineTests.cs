@@ -23,9 +23,9 @@ namespace EditorTests
             List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Help);
 
             Assert.AreEqual(3, viable.Count);
-            Assert.AreEqual("High", viable[0].Interaction.GetGenericName());
-            Assert.AreEqual("Mid", viable[1].Interaction.GetGenericName());
-            Assert.AreEqual("Low", viable[2].Interaction.GetGenericName());
+            Assert.AreEqual("High", viable[0].Interaction.Id.Name);
+            Assert.AreEqual("Mid", viable[1].Interaction.Id.Name);
+            Assert.AreEqual("Low", viable[2].Interaction.Id.Name);
         }
 
         [Test]
@@ -39,10 +39,10 @@ namespace EditorTests
                 CreateEntry("Pickup", 10),
                 CreateEntry(new RefusingInteraction(), "Drop"),
             };
-            InteractionIdentifier drop = new("Drop", InteractionIdentifier.SyntheticTargetIndex);
-            InteractionIdentifier hit = new("Hit", InteractionIdentifier.SyntheticTargetIndex);
-            InteractionIdentifier pickup = new("Pickup", InteractionIdentifier.SyntheticTargetIndex);
-            InteractionIdentifier missing = new("Climb", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier drop = Ident("Drop", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier hit = Ident("Hit", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier pickup = Ident("Pickup", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier missing = Ident("Climb", InteractionIdentifier.SyntheticTargetIndex);
 
             Assert.AreEqual(InteractionPipeline.ViabilityFailure.WrongIntent,
                 InteractionPipeline.ExplainNotViable(source, entries, e, IntentType.Help, hit));
@@ -67,7 +67,7 @@ namespace EditorTests
             List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Help);
 
             Assert.AreEqual(1, viable.Count);
-            Assert.AreEqual("Pickup", viable[0].Interaction.GetGenericName());
+            Assert.AreEqual("Pickup", viable[0].Interaction.Id.Name);
         }
 
         [Test]
@@ -84,7 +84,7 @@ namespace EditorTests
             List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Harm);
 
             Assert.AreEqual(1, viable.Count);
-            Assert.AreEqual("Hit", viable[0].Interaction.GetGenericName());
+            Assert.AreEqual("Hit", viable[0].Interaction.Id.Name);
         }
 
         [Test]
@@ -101,9 +101,9 @@ namespace EditorTests
             List<InteractionEntry> harm = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Harm);
 
             Assert.AreEqual(1, help.Count);
-            Assert.AreEqual("Open", help[0].Interaction.GetGenericName());
+            Assert.AreEqual("Open", help[0].Interaction.Id.Name);
             Assert.AreEqual(1, harm.Count);
-            Assert.AreEqual("Hit", harm[0].Interaction.GetGenericName());
+            Assert.AreEqual("Hit", harm[0].Interaction.Id.Name);
         }
 
         [Test]
@@ -122,10 +122,10 @@ namespace EditorTests
                 InteractionEntry.Create(secondTarget, new NamedInteraction(secondTarget.GenericName, 0), targetObject),
             };
 
-            InteractionIdentifier secondId = new("Second", 1);
+            InteractionIdentifier secondId = Ident("Second", 1);
 
             Assert.IsTrue(InteractionEntry.TryResolve(entries, secondId, out InteractionEntry resolved));
-            Assert.AreEqual("Second", resolved.Interaction.GetGenericName());
+            Assert.AreEqual("Second", resolved.Interaction.Id.Name);
             Assert.AreEqual(1, resolved.Id.TargetComponentIndex);
         }
 
@@ -143,7 +143,7 @@ namespace EditorTests
                 new InteractionEntry(target, interaction, InteractionIdentifier.SyntheticTargetIndex),
             };
 
-            InteractionIdentifier id = new("Pickup", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier id = Ident("Pickup", InteractionIdentifier.SyntheticTargetIndex);
 
             Assert.IsTrue(InteractionEntry.TryResolve(entries, id, out InteractionEntry resolved));
             Assert.AreEqual("Pick up the shiny thing", resolved.Interaction.GetName(new InteractionEvent(new StubInteractionSource(), target)));
@@ -152,8 +152,8 @@ namespace EditorTests
         [Test]
         public void InteractionIdentifier_DistinguishesSameGenericNameOnDifferentTargets()
         {
-            InteractionIdentifier first = new("Open", 0);
-            InteractionIdentifier second = new("Open", 1);
+            InteractionIdentifier first = Ident("Open", 0);
+            InteractionIdentifier second = Ident("Open", 1);
 
             Assert.AreNotEqual(first, second);
         }
@@ -174,7 +174,7 @@ namespace EditorTests
             List<InteractionEntry> outlineEntries = InteractionPipeline.FilterForOutline(entries);
 
             Assert.AreEqual(1, outlineEntries.Count);
-            Assert.AreEqual("Pickup", outlineEntries[0].Interaction.GetGenericName());
+            Assert.AreEqual("Pickup", outlineEntries[0].Interaction.Id.Name);
         }
 
         [Test]
@@ -279,7 +279,7 @@ namespace EditorTests
                 CreateEntry("Pickup", 10),
             };
 
-            InteractionIdentifier missing = new("Drop", InteractionIdentifier.SyntheticTargetIndex);
+            InteractionIdentifier missing = Ident("Drop", InteractionIdentifier.SyntheticTargetIndex);
 
             Assert.IsFalse(InteractionEntry.TryResolve(entries, missing, out _));
         }
@@ -296,9 +296,9 @@ namespace EditorTests
 
             Assert.AreEqual(2, discovered.Count);
             Assert.IsFalse(discovered[0].IsSourceOnly);
-            Assert.AreEqual("Pickup", discovered[0].Interaction.GetGenericName());
+            Assert.AreEqual("Pickup", discovered[0].Interaction.Id.Name);
             Assert.IsTrue(discovered[1].IsSourceOnly);
-            Assert.AreEqual("Drop", discovered[1].Interaction.GetGenericName());
+            Assert.AreEqual("Drop", discovered[1].Interaction.Id.Name);
             Assert.AreEqual(InteractionIdentifier.SourceOnlyTargetIndex, discovered[1].Id.TargetComponentIndex);
             Assert.IsTrue(source.LastContext.HasPoint);
             Assert.AreEqual(new Vector3(1f, 0f, 0f), source.LastContext.Point);
@@ -351,8 +351,8 @@ namespace EditorTests
 
             List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, IntentType.Help);
 
-            Assert.AreEqual("Crumple", viable[0].Interaction.GetGenericName(), "still first in the radial menu");
-            Assert.AreEqual("Read", viable[InteractionPipeline.DefaultIndex(viable)].Interaction.GetGenericName(), "but a click reads");
+            Assert.AreEqual("Crumple", viable[0].Interaction.Id.Name, "still first in the radial menu");
+            Assert.AreEqual("Read", viable[InteractionPipeline.DefaultIndex(viable)].Interaction.Id.Name, "but a click reads");
             Assert.AreEqual(-1, InteractionPipeline.DefaultIndex(new List<InteractionEntry> { entries[0] }), "a click does nothing when only menu-only ones are left");
         }
 
@@ -371,9 +371,9 @@ namespace EditorTests
             {
                 List<InteractionEntry> viable = InteractionPipeline.FilterAndSort(source, entries, Vector3.zero, Vector3.up, intent);
 
-                Assert.IsTrue(viable.Exists(e => e.Interaction.GetGenericName() == "Grip"), "offered under " + intent);
-                Assert.AreEqual(intent == IntentType.Help, viable.Exists(e => e.Interaction.GetGenericName() == "Drop"), "an unmarked verb is still Help-only");
-                Assert.AreEqual(intent == IntentType.Harm, viable.Exists(e => e.Interaction.GetGenericName() == "Hit"), "a restricted verb keeps its own intent");
+                Assert.IsTrue(viable.Exists(e => e.Interaction.Id.Name == "Grip"), "offered under " + intent);
+                Assert.AreEqual(intent == IntentType.Help, viable.Exists(e => e.Interaction.Id.Name == "Drop"), "an unmarked verb is still Help-only");
+                Assert.AreEqual(intent == IntentType.Harm, viable.Exists(e => e.Interaction.Id.Name == "Hit"), "a restricted verb keeps its own intent");
             }
 
             Assert.IsTrue(InteractionPipeline.MatchesIntent(new AnyIntentInteraction("Grip", 10), IntentType.Harm));
@@ -390,6 +390,9 @@ namespace EditorTests
             return new InteractionEntry(target, interaction, InteractionIdentifier.SyntheticTargetIndex);
         }
 
+        private static InteractionIdentifier Ident(string name, int targetComponentIndex) =>
+            new(InteractionId.Of(typeof(NamedInteraction), name), targetComponentIndex);
+
         private class NamedInteraction : IInteraction
         {
             public NamedInteraction(string genericName, int priority)
@@ -404,7 +407,8 @@ namespace EditorTests
 
             private string GenericName { get; }
 
-            public string GetGenericName() => GenericName;
+            /// <summary>One id per name, whatever the fake's type, so a test can name it (<see cref="Ident"/>).</summary>
+            public InteractionId Id => InteractionId.Of(typeof(NamedInteraction), GenericName);
 
             public string GetName(InteractionEvent interactionEvent) => DisplayName ?? GenericName;
 

@@ -114,8 +114,6 @@ namespace SS3D.Systems.Paper
             /// </summary>
             public int Priority => _paper != null && _paper.IsStuckOn ? 6 : 5;
 
-            public string GetGenericName() => "Paper";
-
             public string GetName(InteractionEvent interactionEvent) => NameFor(UtensilFor(interactionEvent, _paper.GetComponent<Item>()), string.Empty);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
@@ -157,7 +155,7 @@ namespace SS3D.Systems.Paper
 
             public int Priority => 4;
 
-            public string GetGenericName() => "PaperShape" + _to;
+            public InteractionId Id => InteractionId.Of(GetType(), "PaperShape" + _to);
 
             public string GetName(InteractionEvent interactionEvent) => _to switch
             {
@@ -205,8 +203,6 @@ namespace SS3D.Systems.Paper
             public BundleInteraction(Paper paper) => _paper = paper;
 
             public int Priority => 31;
-
-            public string GetGenericName() => "PaperBundle";
 
             public string GetName(InteractionEvent interactionEvent) => "Put together";
 

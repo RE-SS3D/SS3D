@@ -41,20 +41,20 @@ namespace SS3D.Tests
             // Bottle in hand, a click on the door shuts it rather than putting the bottle back.
             Vector3 leaf = Leaf.bounds.center;
             Assert.IsNotNull(Body.GetComponent<InteractionController>().RunInteractionForTesting(_cabinet.gameObject, leaf,
-                "StoreExtinguisher", IntentType.Help), "A click on the door doesn't store");
-            yield return Run(_cabinet.gameObject, leaf, "ExtinguisherCabinetDoor");
+                "CabinetStoreInteraction", IntentType.Help), "A click on the door doesn't store");
+            yield return Run(_cabinet.gameObject, leaf, "CabinetDoorInteraction");
             yield return WaitFor(() => !_cabinet.IsOpen && DoorAngle < 1f, "the door swings shut");
             Assert.IsNotNull(Body.GetComponent<InteractionController>().RunInteractionForTesting(_cabinet.gameObject,
-                _cabinet.transform.position + Vector3.up, "StoreExtinguisher", IntentType.Help), "A shut door takes nothing");
+                _cabinet.transform.position + Vector3.up, "CabinetStoreInteraction", IntentType.Help), "A shut door takes nothing");
 
             yield return ClickDoor(open: true);
-            yield return Run(_cabinet.gameObject, _cabinet.transform.position + Vector3.up, "StoreExtinguisher");
+            yield return Run(_cabinet.gameObject, _cabinet.transform.position + Vector3.up, "CabinetStoreInteraction");
             yield return WaitFor(() => _cabinet.Stored != null && Hand.IsEmpty(), "it goes back in");
 
             // Full, and with an empty hand, it still shuts and opens.
             yield return ClickDoor(open: false);
             yield return ClickDoor(open: true);
-            yield return Run(_cabinet.Stored.gameObject, _cabinet.Stored.transform.position, "Pickup");
+            yield return Run(_cabinet.Stored.gameObject, _cabinet.Stored.transform.position, "PickupInteraction");
             yield return WaitFor(() => _cabinet.Stored == null && !Hand.IsEmpty(), "a click on the bottle takes it");
         }
 
@@ -118,7 +118,7 @@ namespace SS3D.Tests
             Assert.Greater(tank.GetComponentInChildren<SubstanceContainer>().GetVolume(CoreReagents.Water), 1000f, "A water tank holds water");
             Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
-            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "RefillExtinguisher");
+            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "ExtinguisherRefillInteraction");
             yield return WaitFor(() => extinguisher.Water == ExtinguisherSpray.MaxWater, "the tank fills it up");
 
             Body.GetComponent<InteractionController>().UseHeldItem();
@@ -153,7 +153,7 @@ namespace SS3D.Tests
             Assert.AreNotEqual(SelectionPickContext.GetPickCell(CabinetWall), SelectionPickContext.GetPickCell(bottle.transform.position),
                 "It lies in another pick cell than the cabinet's");
             Assert.IsTrue(bottle.GetComponent<Selectable>().CanMove, "The click pick follows it out of the cabinet");
-            yield return Run(bottle.gameObject, bottle.transform.position, "Pickup");
+            yield return Run(bottle.gameObject, bottle.transform.position, "PickupInteraction");
             yield return WaitFor(() => Hand.ItemInHand == bottle, "a click on the dropped bottle takes it");
         }
 
@@ -184,7 +184,7 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(CabinetWall.x, Body.transform.position.y, CabinetWall.z - 1f));
             yield return Hold(0.5f);
             yield return ClickDoor(open: true);
-            yield return Run(_cabinet.Stored.gameObject, _cabinet.Stored.transform.position, "Pickup");
+            yield return Run(_cabinet.Stored.gameObject, _cabinet.Stored.transform.position, "PickupInteraction");
             yield return WaitFor(() => !Hand.IsEmpty(), "the extinguisher comes to hand");
             yield return Hold(0.5f);
         }
@@ -195,13 +195,13 @@ namespace SS3D.Tests
 
         private IEnumerator ClickDoor(bool open)
         {
-            yield return Run(_cabinet.gameObject, _cabinet.transform.position + Vector3.up, "ExtinguisherCabinetDoor");
+            yield return Run(_cabinet.gameObject, _cabinet.transform.position + Vector3.up, "CabinetDoorInteraction");
             yield return WaitFor(() => _cabinet.IsOpen == open && DoorAngle > 90f == open, open ? "the door opens" : "the door shuts");
         }
 
         /// <summary>Through the held bottle itself, as a click on open space goes.</summary>
         private string Spray(Vector3 at) => Body.GetComponent<InteractionController>().RunInteractionForTesting(
-            Hand.ItemInHand.gameObject, at, "SprayExtinguisher", IntentType.Help);
+            Hand.ItemInHand.gameObject, at, "ExtinguisherSprayInteraction", IntentType.Help);
 
         private IEnumerator Run(GameObject target, Vector3 point, string interaction)
         {

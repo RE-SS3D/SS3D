@@ -30,8 +30,6 @@ namespace SS3D.Systems.Electricity
 
         public string GetName(InteractionEvent interactionEvent) => "Insert power cell";
 
-        public string GetGenericName() => "InsertPowerCell";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
 
         public bool CanInteract(InteractionEvent interactionEvent)
@@ -66,8 +64,6 @@ namespace SS3D.Systems.Electricity
         public int Priority => 61;
 
         public string GetName(InteractionEvent interactionEvent) => "Take power cell";
-
-        public string GetGenericName() => "TakePowerCell";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

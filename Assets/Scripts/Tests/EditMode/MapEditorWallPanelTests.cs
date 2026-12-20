@@ -146,7 +146,7 @@ namespace SS3D.Tests.EditMode
                 crowbar.Source = hand;
 
                 InteractionEvent click = new(crowbar, wall, new Vector3(0f, 1f, 0.5f), Vector3.forward);
-                IInteraction pry = Array.Find(wall.CreateTargetInteractions(click), i => i.GetGenericName() == "WallPanelPry");
+                IInteraction pry = Array.Find(wall.CreateTargetInteractions(click), i => i.Id.Name == "PryInteraction");
                 wall.ServerSetSides(WallPanelSides.With(0, 0b0001, WallPanelKind.Metal));
                 Assert.IsTrue(pry.CanInteract(click));
 

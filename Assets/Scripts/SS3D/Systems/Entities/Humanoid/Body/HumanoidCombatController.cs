@@ -160,7 +160,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _interactionController.TryRunViableEntryByName(ShoveInteraction.GenericName);
+            _interactionController.TryRunViableEntryOf(typeof(ShoveInteraction));
         }
 
         /// <summary>2: flips Help/Harm at once.</summary>

@@ -62,7 +62,8 @@ namespace SS3D.Interactions
             return null;
         }
 
-        public string GetGenericName() => "Toggle";
+        /// <summary>The body's gesture: none, unless the device sets one (a light switch).</summary>
+        public InteractionClip Clip { get; set; } = InteractionClip.None;
 
         /// <summary>
         /// World device toggles (generators, switches) sit above inventory fallbacks but below machine UI panels.

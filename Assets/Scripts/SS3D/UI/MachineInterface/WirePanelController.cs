@@ -399,8 +399,6 @@ namespace SS3D.UI.MachineInterface
 
             public string GetName(InteractionEvent interactionEvent) => "Work the wires";
 
-            public string GetGenericName() => "WorkWires";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.MachineInterface;
 
             public bool CanInteract(InteractionEvent interactionEvent)

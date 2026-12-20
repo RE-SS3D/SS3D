@@ -92,8 +92,6 @@ namespace SS3D.Systems.Furniture
 
             public override string GetName(InteractionEvent interactionEvent) => "Wrench pipe down";
 
-            public override string GetGenericName() => "FitPipe";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             // Only a pipe lying loose: not one in a hand or a bag. Someone else fitting the last of the stack ends this one.

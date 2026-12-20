@@ -25,8 +25,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public string GetName(InteractionEvent interactionEvent) => "Dispose";
 
-        public string GetGenericName() => "Dispose";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 

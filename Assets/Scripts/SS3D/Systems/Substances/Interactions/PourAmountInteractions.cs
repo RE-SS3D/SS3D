@@ -30,7 +30,7 @@ namespace SS3D.Systems.Substances
                 ? PourSteps.ListEntryName(vessel.TransferStepsMl[_index], vessel.StepIndex == _index)
                 : "Amount";
 
-        public string GetGenericName() => "PourAmount" + _index;
+        public InteractionId Id => InteractionId.Of(GetType(), "PourAmount" + _index);
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
@@ -76,7 +76,7 @@ namespace SS3D.Systems.Substances
         public string GetName(InteractionEvent interactionEvent) =>
             Direction > 0 ? "Pour amount up" : Direction < 0 ? "Pour amount down" : "Next pour amount";
 
-        public string GetGenericName() => Direction > 0 ? "PourAmountUp" : Direction < 0 ? "PourAmountDown" : "PourAmountNext";
+        public InteractionId Id => InteractionId.Of(GetType(), Direction > 0 ? "PourAmountUp" : Direction < 0 ? "PourAmountDown" : "PourAmountNext");
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Configure;
 
@@ -114,7 +114,7 @@ namespace SS3D.Systems.Substances
 
         public string GetName(InteractionEvent interactionEvent) => _step.GetName(interactionEvent);
 
-        public string GetGenericName() => _step.GetGenericName();
+        public InteractionId Id => InteractionId.Of(GetType(), ((IInteraction)_step).Id.Name);
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => _step.GetIcon(interactionEvent);
 

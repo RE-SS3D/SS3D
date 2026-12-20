@@ -19,6 +19,7 @@ using SS3D.Systems.Roles;
 using UnityEngine;
 using System.Collections;
 using FishNet.Object.Synchronizing;
+using SS3D.Interactions;
 using System.ComponentModel;
 using static UnityEngine.GraphicsBuffer;
 using SS3D.Systems.Combat;
@@ -359,7 +360,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             if (TryGetComponent(out InteractionController interactions) && !interactions.BeginOwnerHandAction(
-                    Entities.Humanoid.Body.InteractionAnimation.ChooseClip("Drop", point.y - transform.position.y), point))
+                    Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.y - transform.position.y), point))
             {
                 return;
             }
@@ -432,7 +433,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip("Drop", point.y - transform.position.y);
+            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.y - transform.position.y);
             interactions.ServerRunHandAction(clip, point,
                 () => item != null && Hands != null && Hands.SelectedHand != null && Hands.SelectedHand.CanUseHand
                     && CanPlaceInventoryItemInWorld(item, point, surfaceNormal, receiver != null),
