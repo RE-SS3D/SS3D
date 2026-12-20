@@ -60,17 +60,18 @@ the repository setting that holds their workflow runs stays on.
 analyzer stays green after develop tightens it, and merging it breaks develop (#1928 merged a rule; #1929 and #1904
 merged green on the old one and needed #1930 and #1932, 2026-12-20). `guardrail-revalidate.yml` runs on every push to
 `develop`, from `develop`, and asks [guardrails.py](../../Tools/ci/guardrails.py) which open PRs passed EditMode on a
-`develop` that has since changed a guardrail: the analyzer or its DLL, rulesets and compiler settings, the audit tests,
-the code generators, or a changed or deleted assembly definition (the list is `GUARDRAILS`). Each such pass goes back
-to pending; a trusted author's PR (the rule above, kept in step in both files) is re-dispatched with `-f pr=<number>`,
-which cancels its older run, and anyone else's waits for a maintainer's dispatch. A draft only goes pending and re-runs
-when marked ready. A pass names the `develop` it tested ("EditMode passed on develop <sha>"), and Run Tests posts an
-error instead of a pass when a guardrail changed while it ran. When the push changed `class_size.py` or
-`growth_check.py`, each ready PR's Class size and Growth are re-measured on its rebuilt test merge with `develop`'s
-script and posted as commit statuses beside the check runs; GitHub requires a status and a check run of one name to
-both pass. Branch protection's "require branches to be up to date" would do the same for every merge, at the cost of a
-re-run per PR per merge; this re-runs only when a guardrail moved. Two PRs merged within the same minute still slip
-through: nothing has re-run yet.
+`develop` that has since changed a compiler guardrail: the analyzer DLL, a ruleset or compiler setting, or an assembly
+definition that was deleted, renamed or lost a line (a new one, or one that only gains a reference, breaks no one).
+The list is `GUARDRAILS`. Each such pass goes back to pending. A trusted author's PR (the rule above, in
+[trusted_author.py](../../Tools/ci/trusted_author.py), which `trusted-pr-editmode.yml` also calls) is re-dispatched
+with `-f pr=<number>`, which cancels its older run; anyone else's names the dispatch a maintainer runs. A draft only
+goes pending and re-runs when marked ready. A pass names the `develop` it tested ("EditMode passed on develop <sha>"),
+and Run Tests posts an error instead of a pass when a guardrail changed while it ran. Branch protection's "require
+branches to be up to date" would do the same for every merge, at the cost of a re-run per PR per merge; this re-runs
+only when a compiler guardrail moved (8 of 256 develop commits from 2026-12-06 to 12-20: five analyzer rebuilds and
+three deleted or added asmdefs and rulesets). Two PRs
+merged within the same minute still slip through: nothing has re-run yet. Class size and Growth are not re-measured:
+they compare against develop at the PR's last push.
 
 ## When hosting changes hands
 

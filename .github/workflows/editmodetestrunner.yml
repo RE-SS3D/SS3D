@@ -179,12 +179,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          script="$RUNNER_TEMP/guardrails.py"
-          if gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/Tools/ci/guardrails.py?ref=develop" > "$script"; then
-            echo "script=$script" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::develop has no Tools/ci/guardrails.py yet; this run doesn't check guardrail freshness"
-          fi
+          # guardrails.py imports trusted_author.py from its own folder.
+          dir="$RUNNER_TEMP/guardrails"
+          mkdir -p "$dir"
+          for name in guardrails.py trusted_author.py; do
+            if ! gh api -H "Accept: application/vnd.github.raw" \
+                "repos/$GITHUB_REPOSITORY/contents/Tools/ci/$name?ref=develop" > "$dir/$name" 2> "$dir/error"; then
+              # Fail open: the check only guards against a stale pass, and the next guardrail push re-checks it.
+              if grep -q "HTTP 404" "$dir/error"; then
+                echo "::notice::develop has no Tools/ci/$name yet; this run doesn't check guardrail freshness"
+              else
+                echo "::warning::Couldn't fetch develop's Tools/ci/$name ($(cat "$dir/error")); this run doesn't check guardrail freshness"
+              fi
+              exit 0
+            fi
+          done
+          echo "script=$dir/guardrails.py" >> "$GITHUB_OUTPUT"
       - name: Find the PR's merge with its base
         # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
         # head: a branch cut days ago failed on tests develop had fixed since and lacked develop's CI scripts (#1674).
@@ -377,6 +387,7 @@ jobs:
           COMPILE_ERRORS: ${{ steps.names.outputs.compile_errors }}
           BASE: ${{ steps.pr-head.outputs.base }}
           GUARDRAILS: ${{ steps.guardrails.outputs.script }}
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
         run: |
           failed="EditMode failed: see the run's Test results"
           [[ "$COMPILE_ERRORS" =~ ^[1-9][0-9]*$ ]] && failed="EditMode did not run: $COMPILE_ERRORS compiler errors, see the PR comment"
@@ -392,7 +403,7 @@ jobs:
           [ "$state" = success ] && [ -n "$GUARDRAILS" ] && { python3 -I -B "$GUARDRAILS" fresh "$GITHUB_REPOSITORY" "$BASE" || fresh=$?; }
           if [ "$fresh" = 1 ]; then
             state=error
-            description="Stale: develop changed a guardrail after the develop this run tested; re-run EditMode"
+            description="Stale: a guardrail changed during this run; push, or: gh workflow run editmodetestrunner.yml -f pr=$PR"
           fi
           gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state="$state" \
             -f context="EditMode" -f description="$description" -f target_url="$RUN_URL" > /dev/null

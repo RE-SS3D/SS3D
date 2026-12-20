@@ -1,19 +1,17 @@
-# Re-runs open PRs' checks when develop tightens a guardrail: the analyzer, rulesets and compiler settings, the
-# class-size and growth scripts, the audit tests, the code generators or an assembly definition. A status is per
-# commit, so before this a PR that passed EditMode on the old rules stayed green and broke develop's compile when
-# merged (#1928 -> #1930, #1932 on 2026-12-20).
+# Re-runs open PRs' EditMode when develop tightens a compiler guardrail: the analyzer DLL, a ruleset or compiler
+# setting, or an assembly definition that loses a reference or constraint. A status is per commit, so before this a PR
+# that passed EditMode on the old rules stayed green and broke develop's compile when merged (#1928 -> #1930, #1932 on
+# 2026-12-20).
 #
 # On every push to develop, Tools/ci/guardrails.py (from develop: this file never checks out a PR) looks at each open
-# PR into develop. One whose EditMode passed on a develop that has since changed a guardrail goes back to pending and
-# gets a fresh `-f pr=` dispatch of editmodetestrunner.yml if its author is trusted (trusted-pr-editmode.yml's rule),
-# or waits for a maintainer if not; a draft only goes pending. The new run cancels the PR's older one through Run
-# Tests' concurrency group. A push that changed class_size.py or growth_check.py also re-measures Class size and Growth
-# on each ready PR's fresh test merge, with develop's copy of the script. The rule list and the reasons are in the
-# script's docstring.
+# PR into develop. One whose EditMode passed on a develop that has since changed a guardrail is re-dispatched with
+# `-f pr=` if its author is trusted (Tools/ci/trusted_author.py, trusted-pr-editmode.yml's rule) and goes back to
+# pending, or goes pending waiting for a maintainer if not; a draft only goes pending. The new run cancels the PR's
+# older one through Run Tests' concurrency group. The rule list and the reasons are in the script's docstring.
 #
 # Runs on every push, not a paths filter, so the rule list lives in one place and a run a newer push cancelled is
 # caught up by the next one. A push with no stale PR finishes in seconds. GITHUB_TOKEN posts the statuses: branch
-# protection pins EditMode and Class size to the github-actions app.
+# protection pins EditMode to the github-actions app. A manual run checks the passes that name their develop.
 name: Guardrail revalidation
 on:
   push:
@@ -37,16 +35,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
+          sparse-checkout: Tools/ci
           lfs: false
-          # The PRs' test merges are fetched into this checkout (git objects only) for the size scripts.
           persist-credentials: false
       - name: Re-run what develop's guardrail changes made stale
         env:
           GH_TOKEN: ${{ github.token }}
-          # Empty on a manual run: only passes that name their develop are checked.
           BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: |
-          set -euo pipefail
-          # The fetch of a PR's test merge needs no token: the repository is public.
-          python3 -I -B Tools/ci/guardrails.py revalidate "$GITHUB_REPOSITORY" --tip "$GITHUB_SHA" --before "$BEFORE"
+        run: python3 -I -B Tools/ci/guardrails.py revalidate "$GITHUB_REPOSITORY" --tip "$GITHUB_SHA" --before "$BEFORE"
