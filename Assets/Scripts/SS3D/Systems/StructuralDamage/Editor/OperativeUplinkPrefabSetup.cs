@@ -14,8 +14,8 @@ namespace SS3D.Systems.StructuralDamage.Editor
     /// Tier-B recipe for the operative uplink item (antagonist-content.md §4, §6 later pass), run by
     /// <see cref="StructuralDamageContentPrefabRecipes"/> after the Syndicate bomb beacon it is cut from: same
     /// placeholder model (dark box, antenna, red lamp) until someone models an uplink. Swaps the beacon behaviour
-    /// for <c>OperativeUplinkController</c>, registers the item and its examine text. Idempotent. Then run
-    /// <c>SS3D → Roles → Apply Job Kits</c>, which puts the uplink in the operative kit.
+    /// for <c>OperativeUplinkController</c>, registers the item and its examine text. Idempotent. The operative loadout asset
+    /// carries the uplink in its bag.
     /// </summary>
     public static class OperativeUplinkPrefabSetup
     {

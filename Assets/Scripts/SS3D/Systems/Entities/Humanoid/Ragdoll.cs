@@ -117,7 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _timeline = GetComponent<BodyTimeline>();
             CacheRagdollParts();
             // While the bones still hold the prefab's pose, which the joints' limits are measured from.
-            _muscles.Build(_ragdollParts, GetComponent<Animator>());
+            _muscles.Build(gameObject, _ragdollParts, GetComponent<Animator>());
             // Animator drives bones during locomotion.
             ToggleKinematic(true);
         }

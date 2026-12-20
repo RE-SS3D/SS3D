@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 17397842055070559}
   - component: {fileID: 3120566800692115642}
   - component: {fileID: 4374441043070293233}
+  - component: {fileID: 7254779181568240308}
   m_Layer: 0
   m_Name: AtmosPipesSurfaceOrange
   m_TagString: Untagged
@@ -276,3 +277,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07784fc113b2d60a58e5e9eb924ab2ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeRepair
+--- !u!114 &7254779181568240308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7798948275975320688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba6b730caf9f9e607ba0957e6e105a4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeWrench

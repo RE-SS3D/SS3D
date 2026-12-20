@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 3348114064591672973}
   - component: {fileID: 5059576894634600009}
   - component: {fileID: 6509328518985860398}
+  - component: {fileID: 3868548432055923636}
   m_Layer: 0
   m_Name: AtmosPipesHeatExchange
   m_TagString: Untagged
@@ -263,6 +264,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a85dbcc1102620ad494a2522b9a177af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Atmospherics.Pipes.HeatExchangePipe
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7504710446299882864}
+  _networkObjectCache: {fileID: 0}
 --- !u!114 &5059576894634600009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -289,3 +293,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07784fc113b2d60a58e5e9eb924ab2ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeRepair
+--- !u!114 &3868548432055923636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6361861511822830364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba6b730caf9f9e607ba0957e6e105a4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.PipeWrench

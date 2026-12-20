@@ -22,7 +22,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - One `Shared` instance per server, reset when the round id changes.
   - `Tick(roundSeconds)` posts due stipends and returns orders due on the pad.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, starting budget, approval threshold, approval access, stipend and delivery delay.
-- `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (12 packs). Balancing data: edit the asset. `SupplyCatalogSetup.Reseed()` rebuilds it from code.
+- `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (12 packs). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
 - `Assets/Scripts/SS3D/UI/MachineInterface/CargoConsoleController.cs`: the console (machine interface).
   - Control ids: `Order` (pack index), `Approve` / `Deny` (order id).
   - Approval checks the actor's ID with `IdAccessSubSystem.CheckAccess`.

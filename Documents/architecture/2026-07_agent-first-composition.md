@@ -22,7 +22,7 @@ Pressure already in-tree:
 
 - New features **must not** require edits to `Boot.unity` / `Game.unity` to register systems or UI hosts (unless the task *is* the bootstrap effort).
 - Subsystems are code-owned: `SystemsBootstrap` (process-wide DDOL) + `NetworkSystemsHub` prefab (Online) — not scene-placed GameObjects.
-- Networked subsystems: one hub NetworkObject; a new one is appended by a hub recipe. The full **Rebuild NetworkSystemsHub Prefab** resets every component's settings and is being removed ([TECH_DEBT](TECH_DEBT.md) §4).
+- Networked subsystems: one hub NetworkObject (`Assets/Resources/NetworkSystemsHub.prefab`) — a new one is appended by a tier-B hub recipe (`ConstructionHubRecipe`); the prefab is never rebuilt whole.
 
 ## Prefab composition policy
 
