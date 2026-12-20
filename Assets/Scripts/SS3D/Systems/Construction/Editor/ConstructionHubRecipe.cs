@@ -8,8 +8,7 @@ namespace SS3D.Systems.Construction.Editor
 {
     /// <summary>
     /// Tier-B recipe: puts <see cref="ConstructionPlacementSubSystem"/> on the NetworkSystemsHub prefab; FishNet
-    /// lists it with the hub's other behaviours at runtime. The full hub rebuild
-    /// (SS3D → Bootstrap → Rebuild NetworkSystemsHub Prefab) lists the type too. Idempotent.
+    /// lists it with the hub's other behaviours at runtime. Idempotent.
     /// </summary>
     public static class ConstructionHubRecipe
     {
