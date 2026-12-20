@@ -138,7 +138,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_addressables-expansion-migration](2026-07_addressables-expansion-migration.md) | in-progress |
 | [2026-07_agent-first-composition](2026-07_agent-first-composition.md) | shipped (standing policy) |
 | [2026-07_asset-file-structure-taxonomy](2026-07_asset-file-structure-taxonomy.md) | in-progress |
-| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | in-progress (Phase 3 wire format next, then Phase 2 AOI) |
+| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | in-progress (Phase 3 wire format built; Phase 2 AOI next) |
 | [2026-07_audio-foundation](2026-07_audio-foundation.md) | in-progress |
 | [2026-07_camera-ownership](2026-07_camera-ownership.md) | planned |
 | [2026-07_ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md) | shipped (reference) |

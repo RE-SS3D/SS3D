@@ -202,6 +202,7 @@ namespace SS3D.Systems.Testing
             var tick = new List<float>();
             var sim = new List<float>();
             var chunks = new List<int>();
+            var bytes = new List<int>();
             int maxActive = 0;
             int maxPushed = 0;
             var sent = new List<float>();
@@ -223,6 +224,7 @@ namespace SS3D.Systems.Testing
                 tick.Add(atmos.LastTickMilliseconds);
                 sim.Add(atmos.LastSimulationMilliseconds);
                 chunks.Add(atmos.LastPatchChunks);
+                bytes.Add(atmos.LastPatchBytes);
                 maxActive = Mathf.Max(maxActive, atmos.Simulation.ActiveCellCount);
                 maxPushed = Mathf.Max(maxPushed, atmos.LooseBodies.PushedCount);
             }
@@ -236,11 +238,19 @@ namespace SS3D.Systems.Testing
                 maxChunks = Mathf.Max(maxChunks, count);
             }
 
-            float bytesPerSecond = AtmosChunkPatch.WireBytes / AtmosConstants.TickInterval;
+            int totalBytes = 0;
+            int maxBytes = 0;
+            foreach (int count in bytes)
+            {
+                totalBytes += count;
+                maxBytes = Mathf.Max(maxBytes, count);
+            }
+
+            float ticksPerSecond = 1f / AtmosConstants.TickInterval;
             string report = $"ticks={tick.Count} tick p50/max={Percentile(tick, 0.5f):F2}/{Percentile(tick, 1f):F2} ms " +
                 $"sim p50/max={Percentile(sim, 0.5f):F2}/{Percentile(sim, 1f):F2} ms active max={maxActive} " +
                 $"chunks mean/max={(float)totalChunks / Mathf.Max(tick.Count, 1):F1}/{maxChunks} " +
-                $"traffic mean/max={bytesPerSecond * totalChunks / Mathf.Max(tick.Count, 1) / 1024f:F0}/{bytesPerSecond * maxChunks / 1024f:F0} KB/s " +
+                $"traffic mean/max={ticksPerSecond * totalBytes / Mathf.Max(tick.Count, 1) / 1024f:F1}/{ticksPerSecond * maxBytes / 1024f:F1} KB/s " +
                 $"sent to all connections p50/max={Percentile(sent, 0.5f):F0}/{Percentile(sent, 1f):F0} KB/s pushed max={maxPushed} adrift={atmos.LooseBodies.AdriftCount}";
             Debug.Log($"[atmos-budget] {report}");
             // Fires per simulation channel over the sample; per-tick GC is read from the SS3D.Clock.* Profiler markers.

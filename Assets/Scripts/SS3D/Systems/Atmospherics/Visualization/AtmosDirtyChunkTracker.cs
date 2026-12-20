@@ -18,6 +18,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// last tick's: a big room's slow drain changes each tick by less than any threshold, and
     /// clients would never hear of it. Chunks queue oldest first, so a cap on chunks per tick
     /// delays changes evenly instead of starving a chunk.
+    /// <para>
+    /// Each chunk also keeps which of its cells moved (<see cref="TakeChangedCells"/>), added up while it waits in the
+    /// queue: a cell's reported value moves on when the move is seen, not when the chunk is sent, so the patch of only
+    /// changed cells has to remember every cell that moved since the chunk last went out.
+    /// </para>
     /// </summary>
     public sealed class AtmosDirtyChunkTracker : IDisposable
     {
@@ -39,8 +44,14 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private NativeArray<byte> _prevMask;
         private NativeList<int> _changedChunks;
 
+        // The cells that moved since their chunk was last taken, one bit each, AtmosChunkPatch.ChangedWords words per chunk.
+        private NativeArray<ulong> _changedCells;
+
         private readonly HashSet<Vector2Int> _dirtyChunks = new();
         private readonly Queue<Vector2Int> _dirtyOrder = new();
+
+        // Chunks MarkCellsChanged marked, queued by the next update.
+        private readonly List<Vector2Int> _markedChunks = new();
 
         public void Update(AtmosSimulation simulation)
         {
@@ -68,8 +79,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 Flow = _prevFlow,
                 Composition = _prevComposition,
                 Mask = _prevMask,
+                ChangedCells = _changedCells,
                 ChangedChunks = _changedChunks,
             }.Run();
+
+            foreach (Vector2Int chunk in _markedChunks)
+                MarkDirty(chunk);
+            _markedChunks.Clear();
 
             for (int i = 0; i < _changedChunks.Length; i++)
                 MarkDirty(chunks[_changedChunks[i]].ChunkKey);
@@ -82,12 +98,56 @@ namespace SS3D.Systems.Atmospherics.Visualization
         public void ConsumeDirtyChunks(List<Vector2Int> results, int maxChunks = int.MaxValue)
         {
             results.Clear();
-            while (results.Count < maxChunks && _dirtyOrder.Count > 0)
-            {
-                Vector2Int chunk = _dirtyOrder.Dequeue();
-                _dirtyChunks.Remove(chunk);
+            while (results.Count < maxChunks && TryTakeDirtyChunk(out Vector2Int chunk))
                 results.Add(chunk);
+        }
+
+        /// <summary>Takes the longest-waiting dirty chunk, if any.</summary>
+        public bool TryTakeDirtyChunk(out Vector2Int chunk)
+        {
+            if (!_dirtyOrder.TryDequeue(out chunk))
+                return false;
+
+            _dirtyChunks.Remove(chunk);
+            return true;
+        }
+
+        /// <summary>
+        /// Copies the cells of chunk <paramref name="chunkIndex"/> (its index in <see cref="AtmosSimulation.Chunks"/>) that
+        /// moved since it was last taken into <paramref name="cells"/> (<see cref="AtmosChunkPatch.ChangedWords"/> words),
+        /// and forgets them. Call it as the chunk is sent.
+        /// </summary>
+        public void TakeChangedCells(int chunkIndex, ulong[] cells)
+        {
+            int first = chunkIndex * AtmosChunkPatch.ChangedWords;
+            for (int i = 0; i < AtmosChunkPatch.ChangedWords; i++)
+            {
+                bool known = _changedCells.IsCreated && first + i < _changedCells.Length;
+                cells[i] = known ? _changedCells[first + i] : 0UL;
+                if (known)
+                    _changedCells[first + i] = 0UL;
             }
+        }
+
+        /// <summary>
+        /// Marks <paramref name="cells"/> of a chunk as moved, as if the next update had seen them move, which queues the
+        /// chunk: for what the sender changes itself, like visual fire fading out after the burn.
+        /// </summary>
+        public void MarkCellsChanged(int chunkIndex, Vector2Int chunkKey, ulong[] cells)
+        {
+            int first = chunkIndex * AtmosChunkPatch.ChangedWords;
+            if (!_changedCells.IsCreated || first + AtmosChunkPatch.ChangedWords > _changedCells.Length)
+                return;
+
+            bool any = false;
+            for (int i = 0; i < AtmosChunkPatch.ChangedWords; i++)
+            {
+                _changedCells[first + i] |= cells[i];
+                any |= cells[i] != 0UL;
+            }
+
+            if (any)
+                _markedChunks.Add(chunkKey);
         }
 
         private void MarkDirty(Vector2Int chunk)
@@ -101,6 +161,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
         {
             _dirtyChunks.Clear();
             _dirtyOrder.Clear();
+            _markedChunks.Clear();
             if (!_prevMask.IsCreated)
                 return;
 
@@ -111,6 +172,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _prevComposition.Dispose();
             _prevMask.Dispose();
             _changedChunks.Dispose();
+            _changedCells.Dispose();
         }
 
         private void EnsureCapacity(int cellCount)
@@ -127,6 +189,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             Grow(ref _prevFlow, cellCount);
             Grow(ref _prevMask, cellCount);
             Grow(ref _prevComposition, cellCount * CompositionChannels);
+            Grow(ref _changedCells, (cellCount + AtmosConstants.CellsPerChunk - 1) / AtmosConstants.CellsPerChunk * AtmosChunkPatch.ChangedWords);
         }
 
         private static void Grow<T>(ref NativeArray<T> array, int length)
@@ -160,6 +223,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             public NativeArray<Vector2> Flow;
             public NativeArray<float> Composition;
             public NativeArray<byte> Mask;
+            public NativeArray<ulong> ChangedCells;
             public NativeList<int> ChangedChunks;
 
             public void Execute()
@@ -171,7 +235,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 {
                     int cell = all ? i : Cells[i];
                     int chunk = cell / AtmosConstants.CellsPerChunk;
-                    if (!Report(cell) || chunk >= ChunkCount || listed[chunk])
+                    if (!Report(cell) || chunk >= ChunkCount)
+                        continue;
+
+                    int local = cell - (chunk * AtmosConstants.CellsPerChunk);
+                    ChangedCells[(chunk * AtmosChunkPatch.ChangedWords) + (local >> 6)] |= 1UL << (local & 63);
+                    if (listed[chunk])
                         continue;
 
                     listed[chunk] = true;

@@ -31,8 +31,11 @@ namespace SS3D.Systems.Atmospherics
         private static readonly ProfilerMarker NetworkSyncPerformanceMarker = new("SS3D.Atmos.NetworkSync");
 
         // Keeps a client under 300 KB/s of patches with room for transport overhead, however much of
-        // the station changes at once. Chunks over the cap wait their turn, oldest first.
-        private const int MaxPatchesPerTick = 16;
+        // the station changes at once: what 16 raw whole chunks cost. Chunks over it wait their turn, oldest first.
+        private const int MaxPatchBytesPerTick = 16 * AtmosChunkPatch.WireBytes;
+
+        // Room air's resync sends whole chunks, at most this many per call.
+        private const int MaxResyncChunksPerCall = 16;
 
         private AtmosSimulation _simulation;
         private AtmosTileObserver _tileObserver;
@@ -54,7 +57,12 @@ namespace SS3D.Systems.Atmospherics
         private AtmosClientVisualizationBridge _clientVisualizationBridge;
         private readonly AtmosDirtyChunkTracker _dirtyChunkTracker = new();
         private AtmosChunkPatchBuilder _patchBuilder;
-        private readonly List<Vector2Int> _dirtyChunkBuffer = new();
+        private readonly ulong[] _changedCells = new ulong[AtmosChunkPatch.ChangedWords];
+
+        // Chunks broadcast whole since the last client began observing: after that, only their changed cells go out.
+        private readonly HashSet<Vector2Int> _chunksSentWhole = new();
+        private readonly HashSet<int> _remoteClientIds = new();
+        private readonly HashSet<int> _remoteClientsSeen = new();
         private CancellationTokenSource _readinessCts;
 
         public event Action WhenReady;
@@ -96,6 +104,9 @@ namespace SS3D.Systems.Atmospherics
 
         /// <summary>Chunk patches the last tick sent to clients.</summary>
         public int LastPatchChunks { get; private set; }
+
+        /// <summary>Bytes of chunk patches the last tick sent to each client (<see cref="AtmosChunkPatchSerializer.MeasureBytes"/>).</summary>
+        public int LastPatchBytes { get; private set; }
 
         /// <summary>Atmos ticks run on this server so far.</summary>
         public int TickCount { get; private set; }
@@ -155,7 +166,6 @@ namespace SS3D.Systems.Atmospherics
 
             DisposeSimulation();
             _dirtyChunkTracker.Dispose();
-            _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
         }
 
@@ -281,6 +291,7 @@ namespace SS3D.Systems.Atmospherics
             IsReady = false;
             SimulationPaused = false;
             _chunkResync.Restart();
+            _chunksSentWhole.Clear();
             Channel.ResetPhase();
             LastTickMilliseconds = 0f;
             SubSystems.TryGet(out TileSubSystem tileSubSystem);
@@ -391,47 +402,67 @@ namespace SS3D.Systems.Atmospherics
         /// Documents/architecture/2026-07_atmos-client-visualization-sync.md.
         /// Host GPU visuals use <see cref="AtmosVisualizationBridge.PublishSnapshot"/> — skip
         /// patch build/serialize when there are no remote clients.
+        /// A chunk goes out whole the first time, and again after a client starts observing, so the newcomer has every cell of what
+        /// changes; after that only its changed cells (a delta). Every client gets every broadcast patch, so each one
+        /// holds the cells a delta leaves out. Up to <see cref="MaxPatchBytesPerTick"/> a tick, oldest chunk first.
         /// </summary>
         private void BroadcastDirtyChunks()
         {
             LastPatchChunks = 0;
+            LastPatchBytes = 0;
             if (_patchBuilder == null)
                 return;
 
-            if (!HasRemoteAtmosClients())
+            if (!TrackRemoteAtmosClients(out bool joined))
                 return;
+
+            if (joined)
+                _chunksSentWhole.Clear();
 
             _dirtyChunkTracker.Update(_simulation);
-            _dirtyChunkTracker.ConsumeDirtyChunks(_dirtyChunkBuffer, MaxPatchesPerTick);
-            if (_dirtyChunkBuffer.Count == 0)
-                return;
-
-            foreach (Vector2Int chunkKey in _dirtyChunkBuffer)
+            while (LastPatchBytes < MaxPatchBytesPerTick && _dirtyChunkTracker.TryTakeDirtyChunk(out Vector2Int chunkKey))
             {
                 if (!_simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
                     continue;
 
+                _dirtyChunkTracker.TakeChangedCells(chunkIndex, _changedCells);
+                bool whole = _chunksSentWhole.Add(chunkKey) || AtmosChunkPatch.Count(_changedCells) == AtmosChunkPatch.CellCount;
+                if (!whole && AtmosChunkPatch.Count(_changedCells) == 0)
+                    continue;
+
                 AtmosChunkPatch patch = _patchBuilder.Build(_simulation, chunkIndex, chunkKey);
+                patch.Changed = whole ? null : _changedCells;
+                _dirtyChunkTracker.MarkCellsChanged(chunkIndex, chunkKey, _patchBuilder.FadingCells);
+                LastPatchBytes += AtmosChunkPatchSerializer.MeasureBytes(patch);
                 RpcApplyChunkPatch(AtmosSentWind.Sent(patch, TimeManager.Tick));
                 LastPatchChunks++;
             }
         }
 
         /// <summary>
-        /// Pure clients need chunk patches; host-only Play Mode does not (atlas is local).
+        /// Pure clients need chunk patches; host-only Play Mode does not (atlas is local). Also says whether a remote
+        /// client started observing this object since the last call: the broadcast reaches observers, so one that
+        /// connected but hasn't loaded in yet would miss a whole chunk sent for it.
         /// </summary>
-        private bool HasRemoteAtmosClients()
+        private bool TrackRemoteAtmosClients(out bool joined)
         {
-            if (ServerManager == null || ServerManager.Clients.Count == 0)
-                return false;
-
-            foreach (NetworkConnection conn in ServerManager.Clients.Values)
+            joined = false;
+            _remoteClientsSeen.Clear();
+            if (Observers != null)
             {
-                if (conn != null && conn.IsActive && !conn.IsLocalClient)
-                    return true;
+                foreach (NetworkConnection conn in Observers)
+                {
+                    if (conn != null && conn.IsActive && !conn.IsLocalClient)
+                    {
+                        _remoteClientsSeen.Add(conn.ClientId);
+                        joined |= !_remoteClientIds.Contains(conn.ClientId);
+                    }
+                }
             }
 
-            return false;
+            _remoteClientIds.Clear();
+            _remoteClientIds.UnionWith(_remoteClientsSeen);
+            return _remoteClientIds.Count > 0;
         }
 
         [ObserversRpc]

@@ -2,7 +2,7 @@
 > Touches systems: atmospherics, rendering, networking-session
 > Status: in-progress
 
-**Progress:** Phase 1 shipped. Next: Phase 3 (wire format), then Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
+**Progress:** Phase 1 shipped. Phase 3 (wire format) built on `feature/atmos-net-traffic`, unmeasured on a playtest. Next: Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
 
 # Atmospherics Client Visualization Sync
 
@@ -54,7 +54,7 @@ What a reader needs before changing the patch path. Numbers come from the server
 | 0 | Effort doc + system-map gap noted (this doc) | done |
 | 1 | Dirty-chunk tracking on server; client bridge applies patches; visuals work in dedicated-server + client | done |
 | 2 | Each client gets only the chunks near it, and a chunk's current state when it comes into range (which is also the late-join bootstrap) | planned (partial: host-only skips patch broadcast; dirty scan = active cells only; patch buffer reuse; bandwidth cap and quantized patches shipped in [edge flow](2026-11_atmos-edge-flow.md#phase-3-results)) |
-| 3 | Smaller patches: send only the changed cells, and compress full chunks | planned (host AOI atlas bounds shipped in [2026-07_metastation-scale-perf.md](../archive/architecture/2026-07_metastation-scale-perf.md)) |
+| 3 | Smaller patches: send only the changed cells, and compress full chunks | built, see [as built](#phase-3-as-built) (host AOI atlas bounds shipped in [2026-07_metastation-scale-perf.md](../archive/architecture/2026-07_metastation-scale-perf.md)) |
 | 4 | Optional: trim channels to what clients read; slower sends for far or slow chunks | planned |
 
 **Order: 3, then 2, then 4.** Phase 3 only changes the wire format and keeps the one `ObserversRpc` for everyone, so it ships alone and its gain is easy to measure. Phase 2 changes who receives what. Its "send on entering range" path sends full chunks, which Phase 3 makes cheap.
@@ -83,6 +83,16 @@ Goal: same visuals, same recipients, far fewer bytes. Both parts are a wire-form
    - Optional first step: log patch sizes in a leak + fire scenario, and compute offline what full, delta and RLE would cost, to pick the encoding.
    - After: compare `ClientNet.out` and `ServerNet.top` on a playtest against the baseline above.
    - Tests: extend `AtmosChunkPatchSerializerTests` (round trip of full and delta, and RLE on uniform and noisy chunks), `AtmosDirtyChunkTrackerTests` (mask accumulates while queued, clears on consume) and `AtmosClientAtlasTests` (delta onto a known chunk and onto an unknown one).
+
+#### Phase 3 as built
+
+- **Format** (`AtmosChunkPatchSerializer`): map id, chunk key, a kind byte (whole or delta), for a delta the 256-bit mask (`AtmosChunkPatch.Changed`), then each channel of the carried cells in cell order as PackBits runs (a control byte: up to 128 literals, or one value repeated up to 129 times). A room at rest is about 45 bytes instead of 3.3 KB; pure noise costs 2 bytes a channel more than raw. Flow's x and z go as one 2-byte value, so still air is one run.
+- **Changed cells:** `AtmosDirtyChunkTracker` ORs a per-chunk bit mask in its Burst job when a cell reports, and `TakeChangedCells` hands it over and clears it as the chunk is sent. The builder still builds the whole chunk fresh; the mask only says which cells go out.
+- **When a chunk goes whole:** the first time the broadcast sends it, when all 256 cells changed, and again for every chunk after a remote client **starts observing** the atmos object (`TrackRemoteAtmosClients`; observing rather than connecting, since an `ObserversRpc` doesn't reach a client still loading in). So a late joiner gets every cell of each chunk that changes after it arrives, as in Phase 1. Room air's resync sends whole chunks.
+- **Fading fire.** The builder decays each cell's visual fire once per patch, which the simulation doesn't see. Sending only changed cells would freeze a dying fire on clients at the value it had when the burn stopped. The builder now lists the fading cells (`FadingCells`), and the sender marks them changed for the next update (`MarkCellsChanged`), so each step of the fade goes out. Below 0.02 the fade snaps to 0 and stops.
+- **Budget:** `MaxPatchBytesPerTick` = 16 × `WireBytes` (the old 16-chunk ceiling), counted with `MeasureBytes`; the patch that crosses it still goes. `LastPatchBytes` reports it, and `atmos_budget`'s `[atmos-budget]` traffic is now real bytes.
+- **`AtmosSentWind`** applies a delta onto the previous version, so the server still reads the atlas its owner had.
+- **Measured offline** (2026-12-20, a throwaway EditMode probe running the tracker, builder and `MeasureBytes` on a sealed 60×30 room, 8 chunks, for 60 s): a plasma fire with a leak went from 97 KB/s mean and 131 KB/s peak per client as whole raw chunks to 5.7 and 14.7 KB/s; a hull breach went from 121 and 131 KB/s to 5.5 and 7.4 KB/s. Not yet measured on a playtest (`ClientNet.out`, `ServerNet.top`) or with `--steps mppm:breach-budget`.
 
 ### Phase 2 — send each client the chunks near it
 

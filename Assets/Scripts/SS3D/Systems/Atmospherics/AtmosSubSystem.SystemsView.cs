@@ -90,7 +90,7 @@ namespace SS3D.Systems.Atmospherics
             if (!_chunkResync.HasWork)
                 return;
 
-            _chunkResync.Drain(MaxPatchesPerTick, (clientId, chunkKey) =>
+            _chunkResync.Drain(MaxResyncChunksPerCall, (clientId, chunkKey) =>
             {
                 if (ServerManager.Clients.TryGetValue(clientId, out NetworkConnection conn) && conn.IsActive
                     && _simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
