@@ -333,10 +333,20 @@
     width: 32.5%;
     min-height: 28px;
     margin: 0 0.8% 4px 0;
-    padding: 0 8px;
-    border-left-width: 3px;
+    padding: 0 8px 0 11px;
     border-radius: var(--ui-cell-radius);
     background-color: var(--ui-editor-field);
+}
+
+/* The tap's colour down its left edge: a DataColourFill, since the colour is the reagent's, not a token. */
+.dispenser-interface .dispenser-tile__edge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-top-left-radius: var(--ui-cell-radius);
+    border-bottom-left-radius: var(--ui-cell-radius);
 }
 
 .dispenser-interface .dispenser-tile:hover {
