@@ -103,7 +103,7 @@ Found while building phases 1–4, open for the owner:
 - **Short look wording.** With no ID, a character reads "Unknown crew member in engineering jumpsuit" (outer suit, else jumpsuit, item name lower-cased); the design's article ("an … in an …") would need per-locale grammar.
 - **Organ condition** waits on extraction/surgery: organ items carry no condition yet.
 - **Action lines live in the Examine table** (`action.` keys) rather than a separate ActionMessages table, so one seed and one keyword audit cover both.
-- **Hub rebuild menu is unsafe now:** *Rebuild NetworkSystemsHub Prefab* copies serialized fields from Game, which no longer holds those systems, so the hub would lose settings such as `LocalSpeechBubbleController._config`. New hub systems use a tier-B append recipe (`ConstructionHubRecipe`, `ActionMessageHubRecipe`).
+- **Hub rebuild menu deleted (2026-12):** *Rebuild NetworkSystemsHub Prefab* copied serialized fields from Game, which no longer holds those systems, so the hub lost settings such as `LocalSpeechBubbleController._config`. New hub systems use a tier-B append recipe (`ConstructionHubRecipe`, `ActionMessageHubRecipe`).
 
 ## Related docs
 

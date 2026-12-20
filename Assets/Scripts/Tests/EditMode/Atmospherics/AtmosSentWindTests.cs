@@ -70,6 +70,26 @@ namespace SS3D.Tests.EditMode.Atmospherics
             Assert.AreEqual(6f, wind.x, 0.1f);
         }
 
+        [Test]
+        public void ADelta_ChangesOnlyItsTiles()
+        {
+            AtmosSentWind.Sent(Patch(new Vector3(3f, 0f, 0f)), 10);
+            AtmosChunkPatch delta = Patch(new Vector3(-6f, 0f, 0f));
+            delta.Changed = new ulong[AtmosChunkPatch.ChangedWords];
+            for (int x = 0; x < 4; x++)
+            {
+                for (int z = 0; z < 4; z++)
+                    AtmosChunkPatch.Set(delta.Changed, z * AtmosConstants.ChunkSize + x);
+            }
+
+            AtmosSentWind.Sent(delta, 11);
+
+            Assert.IsTrue(AtmosSentWind.TrySampleAt(11, new Vector3(1f, 0f, 1f), out Vector3 changed));
+            Assert.AreEqual(-6f, changed.x, 0.1f);
+            Assert.IsTrue(AtmosSentWind.TrySampleAt(11, new Vector3(10f, 0f, 10f), out Vector3 kept));
+            Assert.AreEqual(3f, kept.x, 0.1f, "a tile the delta left out keeps the earlier wind");
+        }
+
         /// <summary>Chunk (0, 0), every tile open air blowing <paramref name="wind"/>.</summary>
         private static AtmosChunkPatch Patch(Vector3 wind)
         {

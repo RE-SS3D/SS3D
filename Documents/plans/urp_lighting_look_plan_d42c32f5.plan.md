@@ -178,7 +178,7 @@ Create `Assets/Settings/URP/VolumeProfiles/SS3D_GameplayVolumeProfile.asset` by 
 | Vignette          | Subtle or off     | Design §8: HUD effects already provide edge feedback.                                                                                         |
 
 
-Wire to the in-round player camera prefab (find spawned camera under game content — likely derived from lobby `PlayerCamera.prefab` pattern with global Volume component). Use [URPVolumeMigrationSetup.cs](Assets/Editor/URPMigration/URPVolumeMigrationSetup.cs) patterns if helpful.
+Wire to the in-round player camera prefab (find spawned camera under game content — likely derived from lobby `PlayerCamera.prefab` pattern with global Volume component).
 
 ### 1e. Fixture & scene light tuning
 

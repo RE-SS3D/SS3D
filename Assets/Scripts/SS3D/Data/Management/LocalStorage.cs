@@ -1,4 +1,5 @@
-﻿using JetBrains.Annotations;
+﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using JetBrains.Annotations;
 using SS3D.Logging;
 using System;
 using System.Collections.Generic;

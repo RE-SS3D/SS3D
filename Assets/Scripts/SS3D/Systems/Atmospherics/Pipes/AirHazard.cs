@@ -37,7 +37,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
 
         /// <summary>Whether a tile holds air a person could be standing in: built, no wall, and no shut door on it.</summary>
         public static bool HasRoomAir(TileOccupancy occupancy) =>
-            occupancy.HasPlenum && !occupancy.HasWall && !(occupancy.IsDoor && occupancy.BlockedEdges != 0);
+            occupancy.HasPlenum && !occupancy.IsBarrier;
 
         private static AirAlarmState Evaluate(AtmosAreaSample sample, float margin)
         {

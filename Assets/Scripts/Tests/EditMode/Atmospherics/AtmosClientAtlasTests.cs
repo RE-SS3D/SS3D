@@ -51,6 +51,46 @@ namespace EditorTests.Atmospherics
             Assert.That(secondSampled, Is.EqualTo(second.Pressure[firstLocal]).Within(0.01f));
         }
 
+        [Test]
+        public void ADelta_ChangesOnlyItsCells_OfAKnownChunk()
+        {
+            using var atlas = new AtmosClientAtlas();
+            atlas.ApplyChunkPatch(CreatePatch(mapId: 5, chunkKey: Vector2Int.zero, pressureSeed: 100f));
+
+            AtmosChunkPatch delta = CreatePatch(mapId: 5, chunkKey: Vector2Int.zero, pressureSeed: 900f);
+            delta.Changed = new ulong[AtmosChunkPatch.ChangedWords];
+            int changed = 4 * AtmosConstants.ChunkSize + 3;
+            AtmosChunkPatch.Set(delta.Changed, changed);
+            atlas.ApplyChunkPatch(delta);
+
+            AtmosRenderContext.Snapshot snapshot = atlas.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
+            Assert.That(AtmosTestFixtures.SampleSnapshotScalar(snapshot, new TileCoord(5, 3, 4), snapshot.Pressure), Is.EqualTo(900f + changed).Within(0.01f));
+            Assert.That(AtmosTestFixtures.SampleSnapshotScalar(snapshot, new TileCoord(5, 4, 4), snapshot.Pressure), Is.EqualTo(100f + changed + 1).Within(0.01f), "the cell beside it keeps what it had");
+        }
+
+        [Test]
+        public void ADelta_ForAnUnknownChunk_LeavesItsOtherCellsUnknown()
+        {
+            using var atlas = new AtmosClientAtlas();
+            atlas.ApplyChunkPatch(CreatePatch(mapId: 5, chunkKey: Vector2Int.zero, pressureSeed: 100f));
+
+            AtmosChunkPatch delta = CreatePatch(mapId: 5, chunkKey: new Vector2Int(1, 0), pressureSeed: 900f);
+            delta.Changed = new ulong[AtmosChunkPatch.ChangedWords];
+            AtmosChunkPatch.Set(delta.Changed, 0);
+            atlas.ApplyChunkPatch(delta);
+
+            AtmosRenderContext.Snapshot snapshot = atlas.BuildSnapshot(GasVisualProfileBuilder.CoreDefaults);
+            Assert.That(AtmosTestFixtures.SampleSnapshotScalar(snapshot, new TileCoord(5, AtmosConstants.ChunkSize, 0), snapshot.Pressure), Is.EqualTo(900f).Within(0.01f));
+            Assert.AreEqual(AtmosCellVisualEncoding.MaskSimulated, MaskAt(snapshot, AtmosConstants.ChunkSize, 0));
+            Assert.AreEqual(AtmosCellVisualEncoding.MaskEmpty, MaskAt(snapshot, AtmosConstants.ChunkSize + 1, 0), "not sent is unknown, not vacuum");
+            Assert.AreEqual(0.5f, snapshot.FlowData[TexelAt(snapshot, AtmosConstants.ChunkSize + 1, 0) * 2], "and still");
+        }
+
+        private static int TexelAt(AtmosRenderContext.Snapshot snapshot, int x, int z) =>
+            (z - (int)snapshot.AtlasBounds.y) * (int)snapshot.AtlasBounds.z + x - (int)snapshot.AtlasBounds.x;
+
+        private static byte MaskAt(AtmosRenderContext.Snapshot snapshot, int x, int z) => snapshot.MaskData[TexelAt(snapshot, x, z)];
+
         private static AtmosChunkPatch CreatePatch(int mapId, Vector2Int chunkKey, float pressureSeed)
         {
             var patch = new AtmosChunkPatch

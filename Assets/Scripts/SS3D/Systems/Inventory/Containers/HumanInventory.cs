@@ -1,4 +1,5 @@
-﻿using Coimbra.Services.Events;
+﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using System.Collections.Generic;
 using System.Linq;
@@ -65,6 +66,12 @@ namespace SS3D.Systems.Inventory.Containers
         public ContainerViewer containerViewer;
 
         public List<AttachedContainer> Containers => _containersOnPlayer.Collection.ToList();
+
+        /// <summary>The body's own slots (hands, worn gear and the slots worn gear adds, as pockets), without a copy. Not what bags hold.</summary>
+        public IReadOnlyList<AttachedContainer> ContainersOnPlayer => _containersOnPlayer.Collection;
+
+        /// <summary>Whether <paramref name="container"/> is one of the body's own slots (<see cref="ContainersOnPlayer"/>).</summary>
+        public bool HasContainer(AttachedContainer container) => container != null && _containersOnPlayer.Contains(container);
 
         /// <summary>
         /// Total carried weight for encumbrance: every inventory container's recursive

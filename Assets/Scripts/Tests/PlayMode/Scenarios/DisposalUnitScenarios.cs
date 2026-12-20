@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -209,6 +210,30 @@ namespace SS3D.Tests
             Assert.IsTrue(mop != null && mop.Holder.Kind == HolderKind.None, "The mop survives, in the room");
         }
 
+        /// <summary>
+        /// Opening the window again while it is open must not subscribe to the electricity tick twice: the spare
+        /// subscription outlived its machine, and a wire panel's threw on every tick after (playtest 2026-12-19).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReopenedWindow_HoldsOneTick_AndLetsGoWhenDestroyed()
+        {
+            ChangesRoom = true;
+            DisposalUnit unit = Place(pipes: false, out Vector3 cell);
+            yield return Stand(cell);
+            DisposalUnitInterfaceController window = unit.GetComponent<DisposalUnitInterfaceController>();
+
+            yield return Use(unit, "OpenMachineInterface");
+            yield return Use(unit, "OpenMachineInterface");
+            yield return Hold(0.3f);
+            Assert.AreEqual(1, TickSubscriptions(window), "One subscription however often it is opened");
+
+            SubSystems.Get<StructuralDamageSubSystem>().TryApplyStructuralDamage(
+                Tiles.QueryService.WorldToTile(unit.transform.position, Tiles.CurrentMap.MapId), 100000f,
+                StructuralDamageSource.Console, unit.transform.position + (Vector3.up * 0.9f), Vector3.up);
+            yield return WaitFor(() => unit == null, "the unit is destroyed", 3f);
+            Assert.AreEqual(0, TickSubscriptions(window), "The destroyed window no longer ticks");
+        }
+
         [UnityTest]
         public IEnumerator RiderGetsOutByTrying()
         {
@@ -369,6 +394,15 @@ namespace SS3D.Tests
         {
             string answer = Run(unit, "none");
             return answer.Substring(answer.IndexOf("viable: ", System.StringComparison.Ordinal) + "viable: ".Length);
+        }
+
+        /// <summary>How many of the electricity tick's handlers belong to <paramref name="window"/>.</summary>
+        private static int TickSubscriptions(MachineInterfaceBehaviour window)
+        {
+            FieldInfo field = typeof(ElectricitySubSystem).GetField(nameof(ElectricitySubSystem.OnTick),
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Delegate handlers = (System.Delegate)field.GetValue(SubSystems.Get<ElectricitySubSystem>());
+            return handlers == null ? 0 : handlers.GetInvocationList().Count(h => ReferenceEquals(h.Target, window));
         }
 
         private IEnumerator Use(DisposalUnit unit, string verb)

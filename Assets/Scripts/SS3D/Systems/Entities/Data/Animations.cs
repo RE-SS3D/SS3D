@@ -14,6 +14,7 @@ namespace SS3D.Systems.Entities.Data
             /// <summary>Base-layer locomotion playback multiplier (exhaustion); default 1 in the controller.</summary>
             public static readonly int LocoRate = Animator.StringToHash("LocoRate");
             public static readonly int Floating = Animator.StringToHash("Floating");
+            public static readonly int FloatRate = Animator.StringToHash("FloatRate");
             public static readonly int LimpSide = Animator.StringToHash("LimpSide");
             public static readonly int IsCrawling = Animator.StringToHash("IsCrawling");
             public static readonly int IsDragging = Animator.StringToHash("IsDragging");

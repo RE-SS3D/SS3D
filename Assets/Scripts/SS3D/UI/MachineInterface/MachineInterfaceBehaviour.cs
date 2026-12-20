@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
@@ -19,6 +20,7 @@ namespace SS3D.UI.MachineInterface
     public abstract class MachineInterfaceBehaviour : InteractionTargetNetworkBehaviour, IMachineInterfaceProvider, IMachineInterfaceClientBridge, IUseTarget
     {
         private readonly HashSet<NetworkConnection> _viewers = new();
+        private ElectricitySubSystem _tickSource;
 
         public abstract string InterfaceId { get; }
 
@@ -467,30 +469,47 @@ namespace SS3D.UI.MachineInterface
             return InteractionExtensions.RangeCheck(interactionEvent);
         }
 
+        /// <summary>
+        /// One subscription per machine, however many times a viewer reopens it. Reopening used to subscribe again with
+        /// the viewer count still at 1; the extra delegate outlived the machine and threw on every electricity tick,
+        /// which skipped every subscriber after it (playtest 2026-12-19).
+        /// </summary>
         private void EnsureTickSubscription()
         {
-            if (!IsServerInitialized || _viewers.Count != 1)
+            if (_tickSource != null || !IsServerInitialized || _viewers.Count == 0)
             {
                 return;
             }
 
-            if (SubSystems.TryGet(out global::SS3D.Systems.Electricity.ElectricitySubSystem electricitySubSystem))
+            if (SubSystems.TryGet(out ElectricitySubSystem electricitySubSystem))
             {
-                electricitySubSystem.OnTick += OnInterfaceTick;
+                _tickSource = electricitySubSystem;
+                _tickSource.OnTick += HandleElectricityTick;
             }
         }
 
+        /// <summary>Not gated on IsServerInitialized: teardown can run after FishNet has deinitialized the object.</summary>
         private void ReleaseTickSubscription()
         {
-            if (!IsServerInitialized)
+            if (_tickSource == null)
             {
                 return;
             }
 
-            if (SubSystems.TryGet(out global::SS3D.Systems.Electricity.ElectricitySubSystem electricitySubSystem))
+            _tickSource.OnTick -= HandleElectricityTick;
+            _tickSource = null;
+        }
+
+        private void HandleElectricityTick()
+        {
+            // A machine destroyed without its teardown running drops its own subscription instead of throwing.
+            if (this == null || !IsServerInitialized)
             {
-                electricitySubSystem.OnTick -= OnInterfaceTick;
+                ReleaseTickSubscription();
+                return;
             }
+
+            OnInterfaceTick();
         }
     }
 }

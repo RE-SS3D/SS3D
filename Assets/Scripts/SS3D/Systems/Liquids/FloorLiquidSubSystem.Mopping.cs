@@ -5,7 +5,7 @@ using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using UnityEngine;
-
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Liquids
 {
     /// <summary>

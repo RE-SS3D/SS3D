@@ -1,7 +1,7 @@
-> Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
-> Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1)
+> Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Tools/ci/growth_check.py, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
+> Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1), Tools/ci/growth_check.py
 > Status: shipped
-> Verified: b7a294e72 — 2026-12-02
+> Verified: b762ba4d3 — 2026-12-20
 
 # Analyzer gate
 
@@ -31,7 +31,7 @@ No `FindObjectOfType`/`FindObjectsOfType`/`FindObjectsByType`/`FindFirstObjectBy
 Reasoned exceptions: [TECH_DEBT §1.12](../TECH_DEBT.md#112-scene-wide-findobjectsbytype-calls-in-gameplay-code-not-just-editor-tooling).
 
 #### SS3D0004
-No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)). The ten
+No `UnityEngine.UI` or `TMPro` types in SS3D runtime code; new UI is UI Toolkit ([AGENTS.md](../../../AGENTS.md)). The nine
 grandfathered views are suppressed at type level, so the rule doesn't catch new uGUI inside them; review does.
 
 #### SS3D0005
@@ -99,6 +99,13 @@ Releases go the same way: a `TryPlaceItem` on the map's construction service tha
 hand-rolled release (take it out of its container, pose it, track it) and is flagged outside `ItemLifecycle` and the tile
 system's own plumbing; placing a new item from an asset, as the map editor does, passes none. A release that skips the map
 altogether can't be seen statically: `ItemPlacementCheck` logs it at run time (`is loose but not on the map`).
+The body's and items' local state is frozen too (contributor-scale debt K4, 2026-12-20): `Rigidbody.isKinematic`,
+`Animator.enabled` and `Animator.SetLayerWeight`. The table can't see whether a component sits under a body or item root,
+so each entry lists every type that writes it today, and K1 and F4 shrink each list to one owner. `Animator.enabled` is
+`Behaviour.enabled`, matched by the type it is reached through; a write through a variable typed `Behaviour` isn't seen.
+`Collider.enabled` and `Light.enabled` have no entry yet: most of their writers are furniture, effects and test
+automations that no K phase takes over, so the lists would only grow (TECH_DEBT §1.33). They join the table once K1's
+`BodyPhysics` and K3's light owner exist, scoped to those owners' types.
 It allows no suppression.
 
 #### SS3D0010
@@ -132,6 +139,47 @@ attributes live in `Systems/Substances/Ledger/MatterReservoirAttribute.cs`, in t
 attribute on a job struct from `SS3D.Attributes`. It allows no suppression. Raw `float` arrays handed to a helper still
 escape it: the run-time `MatterAudit` is the net under both rules.
 
+#### SS3D0012
+
+No FishNet `[Server]` or `[Client]` in SS3D code (game, editor and tests). `DISABLE_QOL_ATTRIBUTES` is defined for
+Standalone and Server builds, so they guard nothing there and the method only reads as guarded
+([TECH_DEBT §1.42](../TECH_DEBT.md#142-peers-compute-rules-from-their-own-inputs), contributor-scale debt L2). Guard in
+code with `IsServerInitialized`, `IsClientInitialized` or `IsOwner`. The 631 sites of 2026-12-20 are grandfathered per
+file (see [Grandfathered files](#grandfathered-files-and-the-growth-check)); L2 converts them folder by folder.
+
+#### SS3D0013
+
+No new mutable static state in SS3D runtime code: a static field that is neither `const` nor `readonly`, a static
+auto-property with a setter (`Instance { get; private set; }`), or a static field-like event. Static state outlives the
+session, so each one needs its own reset (TECH_DEBT §1.34, contributor-scale debt E2). Keep the state on an instance a
+session owns (a SubSystem or a component). `static readonly` collections still hold state and aren't caught; E1's
+`ISessionScoped` is the fix for those. Editor code and tests are out of scope. 442 sites grandfathered per file.
+
+#### SS3D0014
+
+UI colours and font sizes come from the USS tokens ([TECH_DEBT §1.45](../TECH_DEBT.md#145-the-ui-has-no-single-design-system),
+contributor-scale debt N1). In SS3D runtime code it flags a write to an inline style's `color`, `backgroundColor`,
+border colours, `unityBackgroundImageTintColor`, `unityTextOutlineColor` or `fontSize`, except a reset to a
+`StyleKeyword`; and in UI code (a path with a `UI` folder) any `new Color(…)` or `new Color32(…)`. Toggle a USS class
+instead. 197 sites grandfathered per file. USS literals are counted by the Growth check, not the analyzer.
+
+### Grandfathered files and the Growth check
+
+SS3D0012–SS3D0014 had hundreds of sites when they landed, so each grandfathered file carries one pragma,
+`#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
+on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
+(131, 233, 49), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
+the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
+develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
+literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
+recipe writes, so a new item adds no recipe and joins none (M); and in total the `GetGenericName()` implementations, so a
+new interaction waits for typed ids (I7). A moved file (a git rename) is compared with its old path; a file split in
+two is not a rename, so a split that carries grandfathered sites needs the waiver, or move the sites out first and split
+after. A maintainer lets one PR's growth through with the `growth-waived` label. Its
+regexes approximate the rules; both sides of the comparison use the same ones. When a file's last site goes, delete its
+pragma and lower the ratchet entry.
+
 ## Start here
 
 - `Tools/Analyzers/SS3D.Analyzers/` — one `DiagnosticAnalyzer` per rule; `Descriptors.cs` (ids, messages), `Scope.cs` (path scope)
@@ -148,6 +196,9 @@ escape it: the run-time `MatterAudit` is the net under both rules.
   suppression has a reason; no bare `#pragma warning disable`, no SS3D entry in a ruleset or `csc.rsp`; Unity's rsp for
   `SS3D.Systems` passes the analyzer DLL
 - `Assets/Scripts/Tests/AssetAudit/ServerRpcAuthorityAuditTests.cs` — G1, the reflection net under SS3D0002
+- `Tools/ci/growth_check.py` (+ `test_growth_check.py`, `.github/workflows/growth.yml`) — per-file counts that only fall
+- `Assets/Scripts/Tests/EditMode/InteractionIdUniquenessTests.cs` — every interaction type its own `GetGenericName()` (I7);
+  today's shared names are listed and may only shrink
 - `.github/workflows/analyzers.yml` — every PR; when it touches the analyzer: tests, rebuild, fail if the committed DLL is stale. Fit to be a required status (that is a branch-protection setting)
 
 ## Extension points
@@ -175,11 +226,16 @@ escape it: the run-time `MatterAudit` is the net under both rules.
   rsp files, which go stale when files are added without a Unity compile (it warns).
 - **Assemblies without a ruleset** (`CargoEditorAssembly`, `VisionEditor`, …) run UNT rules at their default severity;
   only the SS3D rules are errors there.
+- **Player-only code is analyzed only in player builds.** A site inside `#if !UNITY_EDITOR` (or `UNITY_SERVER`) never
+  reaches the editor compile, so the runner and the Editor miss it and the build fails. When grandfathering a new rule,
+  also grep for its sites (the Growth regexes do) and compile the player scripts (`PlayerBuildInterface.CompilePlayerScripts`,
+  Player and Server subtargets); `Data/Paths.cs` was the one case for SS3D0013.
 - **Renaming a private field breaks reflection by name** (`GetField("…")`, test `SetPrivateField`) without a compile error.
 
 ## Tests
 
-`dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet).
+`dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `python3 -I -B Tools/ci/test_growth_check.py`;
+`Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet, interaction ids).
 A planted violation of each rule must fail `--steps compile` with `SS3D000N`, file and line.
 
 ## Depends on / Used by

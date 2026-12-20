@@ -61,6 +61,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>World speed scale from worn gear. Reads synced state, because movement is owner-side.</summary>
         public float GearSpeedFactor => _evaGear != null ? _evaGear.MovementSpeedFactor : 1f;
 
+        /// <summary>The worn jetpack is on: a floating body flies (<see cref="JetpackFlight"/>). Reads synced state, as movement is owner-side.</summary>
+        public bool JetpackThrusts => _evaGear != null && _evaGear.JetpackOn;
+
         /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
         public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
 
@@ -149,42 +152,8 @@ namespace SS3D.Systems.Entities.Humanoid
             ResetPrediction();
         }
 
-        /// <summary>
-        /// Only the owning peer simulates CharacterController. Remotes (including on the server)
-        /// must keep it disabled so the body's timeline can move the transform (BodyTimeline.Motion);
-        /// an enabled CC ignores teleports and freezes server-side proximity (airlocks, etc.).
-        /// </summary>
-        internal void ApplyCharacterControllerOwnership()
-        {
-            if (_characterController == null)
-            {
-                _characterController = GetComponent<CharacterController>();
-            }
-
-            if (_characterController == null)
-            {
-                return;
-            }
-
-            if (!IsOwner || StowRegistry.IsStowed(gameObject)) // a stowed body touches nothing
-            {
-                _characterController.enabled = false;
-                return;
-            }
-
-            if (TryGetComponent(out Ragdoll ragdoll) && ragdoll.IsKnockedDown)
-            {
-                _characterController.enabled = false;
-                return;
-            }
-
-            // A pure client instantiates the body at the origin and FishNet then writes the spawn
-            // position to the transform. With auto sync transforms off, an already-enabled controller
-            // keeps the origin, and its first Move puts the owner there (and, client-authoritative,
-            // the server too). Re-enabling rebuilds it at the transform.
-            _characterController.enabled = false;
-            _characterController.enabled = true;
-        }
+        /// <summary>Only the owning peer simulates the CharacterController (<see cref="CharacterControllerOwnership"/>).</summary>
+        internal void ApplyCharacterControllerOwnership() => CharacterControllerOwnership.Apply(ref _characterController, this, IsOwner);
 
         /// <summary>
         /// Server packs Floating SyncVar from full-map support so pure clients / remotes see deep space. A body someone owns

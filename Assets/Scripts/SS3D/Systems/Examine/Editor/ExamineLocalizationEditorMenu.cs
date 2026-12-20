@@ -3,6 +3,10 @@ using UnityEngine;
 
 namespace SS3D.Systems.Examine.Editor
 {
+    /// <summary>
+    /// Exports the examine strings to JSON. The one-shot English migration that rewrote the string table and every
+    /// ExamineData asset is gone (tier C): run <see cref="ExamineLocalizationImporter"/> from code if it is ever needed.
+    /// </summary>
     public static class ExamineLocalizationEditorMenu
     {
         private const string MenuRoot = "SS3D/Localization/Examine/";
@@ -23,67 +27,6 @@ namespace SS3D.Systems.Examine.Editor
 
             ExamineLocalizationExporter.ExportToFile(outputPath);
             Debug.Log($"Exported examine strings to '{outputPath}'.");
-        }
-
-        [MenuItem(MenuRoot + "Import English Migration from JSON")]
-        public static void ImportEnglishMigrationFromJson()
-        {
-            string inputPath = EditorUtility.OpenFilePanel(
-                "Import Examine English Migration",
-                "Documents/localization",
-                "json");
-
-            if (string.IsNullOrEmpty(inputPath))
-            {
-                return;
-            }
-
-            ImportEnglishMigration(inputPath);
-        }
-
-        [MenuItem(MenuRoot + "Export and Import English Migration")]
-        public static void ExportAndImportEnglishMigration()
-        {
-            RunEnglishMigration(logExportPath: true);
-        }
-
-        /// <summary>
-        /// Batch-mode entry point for CI or headless migration runs.
-        /// </summary>
-        public static void RunEnglishMigrationBatch()
-        {
-            RunEnglishMigration(logExportPath: true);
-            EditorApplication.Exit(0);
-        }
-
-        private static void RunEnglishMigration(bool logExportPath)
-        {
-            ExamineLocalizationExportFile exportFile = ExamineLocalizationExporter.ExportAll();
-            ExamineLocalizationImporter.ImportResult result = ExamineLocalizationImporter.ImportEnglishMigration(
-                exportFile,
-                updateExamineDataAssets: true);
-
-            const string exportPath = ExamineCanonicalKeyGenerator.DefaultExportPath;
-            ExamineLocalizationExporter.ExportToFile(exportFile, exportPath);
-
-            if (logExportPath)
-            {
-                Debug.Log(
-                    $"Examine English migration complete. Entries written: {result.EntriesWritten}, " +
-                    $"assets updated: {result.AssetsUpdated}, duplicate keys skipped: {result.DuplicateKeysSkipped}. " +
-                    $"Export saved to '{exportPath}'.");
-            }
-        }
-
-        private static void ImportEnglishMigration(string inputPath)
-        {
-            ExamineLocalizationImporter.ImportResult result = ExamineLocalizationImporter.ImportEnglishMigrationFromFile(
-                inputPath,
-                updateExamineDataAssets: true);
-
-            Debug.Log(
-                $"Examine English migration imported from '{inputPath}'. Entries written: {result.EntriesWritten}, " +
-                $"assets updated: {result.AssetsUpdated}, duplicate keys skipped: {result.DuplicateKeysSkipped}.");
         }
     }
 }

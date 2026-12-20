@@ -12,7 +12,7 @@ Static `LocalizedTextService` (own `SS3D.Localization` asmdef): per-table, per-l
 ## Start here
 
 - `Assets/Scripts/SS3D/Localization/LocalizedTextService.cs` — shared localization service
-- `Assets/Scripts/SS3D/Systems/Examine/Editor/ExamineLocalizationEditorMenu.cs` — `SS3D/Localization/Examine/` menu (export, import English migration)
+- `Assets/Scripts/SS3D/Systems/Examine/Editor/ExamineLocalizationEditorMenu.cs` — `SS3D/Localization/Examine/` menu (export only; the English migration menus that rewrote the table and every ExamineData asset were deleted 2026-12)
 - `Assets/Scripts/SS3D/Systems/Examine/Editor/ExamineLocalizationExporter.cs` / `ExamineLocalizationImporter.cs` — JSON round-trip for translation
 - `Assets/Scripts/SS3D/Systems/Examine/Editor/ExamineIdentificationKeySetup.cs` — Tier C (no menu) seeding of ID-card and integrity template keys
 

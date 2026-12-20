@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Tile;
@@ -17,8 +18,8 @@ namespace SS3D.Systems.Furniture
         /// <summary>A click on a table's side is on the edge between two tiles: it means the one behind it, m.</summary>
         private const float PastTheEdge = 0.1f;
 
-        /// <summary>The height walls are looked for at between the body and the tile, above the tables, m.</summary>
-        private const float LineHeight = 1f;
+        /// <summary>How finely the line from the body to a tile is walked for walls, m.</summary>
+        private const float LineStep = 0.1f;
 
         /// <summary>The tile a click at <paramref name="point"/> means to a body standing at <paramref name="feet"/>.</summary>
         public static bool TryGetClickedCell(Vector3 feet, Vector3 point, out Vector2Int cell)
@@ -38,7 +39,7 @@ namespace SS3D.Systems.Furniture
         {
             Vector2Int own = DragPlaceRules.TileOf(feet);
             return map != null && machine != null && cell != own && DragPlaceRules.IsWithinReach(own, cell)
-                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell);
+                && FreeTile.IsFree(map, machine.tileObjectSO, World(cell), facing) && !IsWallBetween(feet, cell, BarrierTest(map));
         }
 
         /// <summary>
@@ -65,6 +66,7 @@ namespace SS3D.Systems.Furniture
 
             near.Sort((a, b) => Distance(a, feet).CompareTo(Distance(b, feet)));
             bool found = false;
+            Func<Vector2Int, bool> isBarrier = BarrierTest(map);
             foreach (Vector2Int candidate in near)
             {
                 if (!FreeTile.IsFree(map, machine.tileObjectSO, World(candidate), facing))
@@ -72,7 +74,7 @@ namespace SS3D.Systems.Furniture
                     continue;
                 }
 
-                if (!IsWallBetween(feet, candidate))
+                if (!IsWallBetween(feet, candidate, isBarrier))
                 {
                     cell = candidate;
                     return true;
@@ -92,7 +94,51 @@ namespace SS3D.Systems.Furniture
 
         private static float Distance(Vector2Int cell, Vector3 feet) => (new Vector2(feet.x, feet.z) - cell).sqrMagnitude;
 
-        private static bool IsWallBetween(Vector3 feet, Vector2Int cell) => Physics.Linecast(
-            feet + (Vector3.up * LineHeight), new Vector3(cell.x, feet.y + LineHeight, cell.y), LayerMask.GetMask("Walls"), QueryTriggerInteraction.Ignore);
+        /// <summary>
+        /// Whether a wall stands between <paramref name="feet"/> and <paramref name="cell"/>: a tile <paramref name="isBarrier"/>
+        /// calls a barrier on the straight line between them, or a diagonal step squeezed between two solid tiles, as /tg/'s
+        /// <c>Adjacent</c> refuses. The tiles at either end don't count. Asks the tile grid, as the carp's clearance does,
+        /// because walls are on the Default physics layer with everything else.
+        /// </summary>
+        public static bool IsWallBetween(Vector3 feet, Vector2Int cell, Func<Vector2Int, bool> isBarrier)
+        {
+            Vector2 from = new(feet.x, feet.z);
+            Vector2Int previous = DragPlaceRules.TileOf(feet);
+            int steps = Mathf.CeilToInt(Vector2.Distance(from, cell) / LineStep);
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector2 at = Vector2.Lerp(from, cell, (float)i / steps);
+                Vector2Int tile = new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y));
+                if (tile == previous)
+                {
+                    continue;
+                }
+
+                if (tile != cell && isBarrier(tile))
+                {
+                    return true;
+                }
+
+                if (tile.x != previous.x && tile.y != previous.y
+                    && isBarrier(new Vector2Int(tile.x, previous.y)) && isBarrier(new Vector2Int(previous.x, tile.y)))
+                {
+                    return true;
+                }
+
+                previous = tile;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a person couldn't pass a tile of <paramref name="map"/> (<see cref="TileOccupancy.IsBarrier"/>). A query
+        /// per call rather than a cached static, which would outlive the session (SS3D0013).
+        /// </summary>
+        private static Func<Vector2Int, bool> BarrierTest(TileMap map)
+        {
+            TileQueryService query = new(map);
+            return tile => query.TryGetOccupancy(new TileCoord(map.MapId, tile), out TileOccupancy occupancy) && occupancy.IsBarrier;
+        }
     }
 }
