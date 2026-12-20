@@ -151,9 +151,10 @@ jobs:
         run: |
           echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           echo "SS3D_EDITOR_LIBRARY_STASH=$RUNNER_WORKSPACE/ss3d-library-editor" >> "$GITHUB_ENV"
-      - name: Find the PR's merge with its base
-        # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
-        # head: a branch cut days ago failed on tests develop had fixed since and lacked nightly_failures.py (#1674).
+      - name: Find the PR's head and develop
+        # A `pr` dispatch tests the PR merged into develop, as a PR event does, never the bare head: a branch cut days
+        # ago failed on tests develop had fixed since and lacked nightly_failures.py (#1674). It makes that merge itself
+        # (merge-pr) instead of using GitHub's test merge, which can lag develop by hours (#1926, 2026-12-20).
         id: pr-merge
         if: inputs.pr != ''
         env:
@@ -161,35 +162,34 @@ jobs:
           PR: ${{ inputs.pr }}
         run: |
           set -euo pipefail
-          # mergeable is null while GitHub computes the test merge; asking for the PR starts that.
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            read -r state mergeable head merge <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
-              --jq '"\(.state) \(.mergeable) \(.head.sha) \(.merge_commit_sha)"')"
-            [[ "$mergeable" != null ]] && break
-            sleep 6
-          done
+          read -r state head base_ref <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+            --jq '"\(.state) \(.head.sha) \(.base.ref)"')"
           if [[ "$state" != open ]]; then
             echo "::error::PR #$PR is $state; there is nothing left to test"
             exit 1
           fi
-          if [[ "$mergeable" != true ]]; then
-            echo "::error::PR #$PR doesn't merge cleanly into its base (mergeable: $mergeable). Merge develop into it, then dispatch again."
-            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$head" -f state=failure -f context=PlayMode \
-              -f description="Conflicts with develop: merge it in, then re-run" \
-              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
-            exit 1
-          fi
           echo "head=$head" >> "$GITHUB_OUTPUT"
-          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          echo "base=$(gh api "repos/$GITHUB_REPOSITORY/branches/$base_ref" --jq .commit.sha)" >> "$GITHUB_OUTPUT"
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          # Empty for a PR event (its own merge commit) and the nightly (develop).
-          ref: ${{ steps.pr-merge.outputs.merge }}
+          # Empty for a PR event (its own merge commit) and the nightly (develop). A `pr` dispatch: develop's tip with
+          # the history merging the PR needs (blobs load on demand).
+          ref: ${{ steps.pr-merge.outputs.base }}
+          fetch-depth: ${{ inputs.pr != '' && '0' || '1' }}
+          filter: ${{ inputs.pr != '' && 'blob:none' || '' }}
           lfs: false
           # The PR's own code runs here; a token left in .git/config could set its required statuses
           # (EditMode, Independent review). The status steps pass GH_TOKEN explicitly.
           persist-credentials: false
+      - name: Merge the PR into develop
+        if: inputs.pr != ''
+        uses: ./.github/actions/merge-pr
+        with:
+          pr: ${{ inputs.pr }}
+          head-sha: ${{ steps.pr-merge.outputs.head }}
+          context: PlayMode
+          token: ${{ github.token }}
       - name: Restore editor Library stash
         run: |
           set -euo pipefail

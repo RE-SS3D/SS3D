@@ -29,9 +29,10 @@ the PR's own branch, so a fork PR could edit those gates away. What stops that i
 that holds every outside contributor's workflow run until a maintainer approves it. **Before approving a
 run on an outside PR, check whether it changes anything under `.github/`.** If it does, read that change
 first, or test the PR with a maintainer dispatch (`-f pr=<number>`) instead, which runs the workflow files
-from `develop`. Like a PR event, the dispatch tests GitHub's merge of the PR into `develop`, not its bare head, so
+from `develop`. Like a PR event, the dispatch tests the PR merged into `develop`, not its bare head, so
 an old branch isn't failed for tests `develop` has fixed since; a PR that conflicts with `develop` gets a failed
-status asking for a merge instead (#1674, 2026-12-10).
+status asking for a merge instead (#1674, 2026-12-10). The run makes that merge itself from `develop`'s tip: GitHub's
+cached test merge can lag `develop` by hours, and a re-run on it tested the old `develop` (#1926, 2026-12-20).
 
 **Trusted authors' fork PRs.** `trusted-pr-editmode.yml` dispatches that same `-f pr=<number>` EditMode run
 by itself when a fork PR's author has write access here and the PR comes from the author's own fork. It
