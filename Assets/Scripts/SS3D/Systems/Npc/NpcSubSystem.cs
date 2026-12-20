@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using FishNet;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -17,6 +18,7 @@ namespace SS3D.Systems.Npc
     /// clears them for the admin commands, and clears them all when the round stops. Plain and process-wide
     /// (SystemsBootstrap); it syncs nothing itself, each NPC's own NetworkObject does.
     /// </summary>
+    [ProcessScoped("creature catalog service; NPCs are spawned network objects")]
     public sealed class NpcSubSystem : SubSystem
     {
         public const float ThinksPerSecond = 5f;

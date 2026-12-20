@@ -51,7 +51,7 @@ namespace SS3D.UI.MainHud.Components
 
             Bootstrapped = true;
             GameObject host = new(nameof(CornerReadoutView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(CornerReadoutView));
             host.AddComponent<CornerReadoutView>();
         }
 

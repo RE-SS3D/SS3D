@@ -44,7 +44,7 @@ namespace SS3D.Systems.ScreenEffects
             Bootstrapped = true;
 
             GameObject host = new(nameof(ScreenEffectsDebugMenuView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(ScreenEffectsDebugMenuView));
             host.AddComponent<ScreenEffectsDebugMenuView>();
         }
 

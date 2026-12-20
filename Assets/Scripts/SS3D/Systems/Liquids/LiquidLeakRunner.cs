@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using SS3D.Attributes;
+using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -56,7 +57,7 @@ namespace SS3D.Systems.Liquids
                 return;
 
             GameObject go = new(nameof(LiquidLeakRunner));
-            DontDestroyOnLoad(go);
+            SessionScope.KeepAcrossScenes(go, typeof(LiquidLeakRunner));
             Instance = go.AddComponent<LiquidLeakRunner>();
         }
 

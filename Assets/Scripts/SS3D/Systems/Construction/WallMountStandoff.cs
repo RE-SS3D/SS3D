@@ -174,7 +174,7 @@ namespace SS3D.Systems.Construction
         [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed map is destroyed with the session")]
         private static int ForgetMap()
         {
-            int found = ObservedMap is null ? 0 : 1;
+            int found = ReferenceEquals(ObservedMap, null) ? 0 : 1;
             ObservedMap = null;
             return found;
         }

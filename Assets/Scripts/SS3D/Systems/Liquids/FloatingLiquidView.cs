@@ -104,6 +104,15 @@ namespace SS3D.Systems.Liquids
             ResetStatics();
         }
 
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local blobs of the station's floating liquid")]
+        private static int ClearRound()
+        {
+            int found = Balls.Count;
+            Clear();
+            return found;
+        }
+
         private static void Show(Vector2Int tile)
         {
             if (!FloorLiquidView.IsSupported || !UnityEngine.Application.isPlaying)

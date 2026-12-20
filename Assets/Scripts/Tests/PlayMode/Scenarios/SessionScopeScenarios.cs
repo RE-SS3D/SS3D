@@ -80,6 +80,14 @@ namespace SS3D.Tests
             if (destroyed.Count > 0)
                 failures.Add("Statics still reference the session's objects:\n  " + string.Join("\n  ", destroyed));
 
+            List<string> held = SessionLeakProbe.PersistentComponentsReferencingDestroyedObjects();
+            if (held.Count > 0)
+                failures.Add("Process-wide components still reference the session's objects:\n  " + string.Join("\n  ", held));
+
+            List<string> undeclared = SessionLeakProbe.UndeclaredPersistentRoots();
+            if (undeclared.Count > 0)
+                failures.Add("DontDestroyOnLoad roots nothing declared (SessionScope.KeepAcrossScenes):\n  " + string.Join("\n  ", undeclared));
+
             List<string> subscribed = SessionLeakProbe.ClockChannelsWithSubscribers();
             if (subscribed.Count > 0)
                 failures.Add("Clock channels still have subscribers:\n  " + string.Join("\n  ", subscribed));

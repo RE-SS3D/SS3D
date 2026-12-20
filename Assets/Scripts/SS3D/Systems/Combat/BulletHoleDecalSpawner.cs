@@ -214,14 +214,17 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Releases this client's surface marks at the round boundary.</summary>
-        public static void Clear()
+        /// <summary>Removes every hole and returns how many there were.</summary>
+        public static int Clear()
         {
+            int count = ActiveDecals.Count;
             foreach ((GameObject decal, Material material) in ActiveDecals)
             {
                 DestroyDecal(decal, material);
             }
 
             ActiveDecals.Clear();
+            return count;
         }
 
         private static void TrimOldDecals()

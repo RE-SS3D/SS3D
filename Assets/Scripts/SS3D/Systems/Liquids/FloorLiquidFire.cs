@@ -86,7 +86,7 @@ namespace SS3D.Systems.Liquids
             if (Fires.Count > 0 && Instance == null && EnsureMaterials())
             {
                 GameObject host = new(nameof(FloorLiquidFire)) { hideFlags = HideFlags.HideInHierarchy };
-                DontDestroyOnLoad(host);
+                SessionScope.KeepAcrossScenes(host, typeof(FloorLiquidFire));
                 Instance = host.AddComponent<FloorLiquidFire>();
             }
         }

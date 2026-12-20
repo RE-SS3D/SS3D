@@ -38,7 +38,7 @@ namespace SS3D.UI.MainHud.Components
 
             Bootstrapped = true;
             GameObject host = new(nameof(LogIndicatorView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(LogIndicatorView));
             host.AddComponent<LogIndicatorView>();
         }
 

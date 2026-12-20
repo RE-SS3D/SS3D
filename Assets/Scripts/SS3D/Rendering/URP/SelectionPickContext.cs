@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Rendering.URP
@@ -120,6 +121,15 @@ namespace SS3D.Rendering.URP
             HasFrustum = false;
             CursorCullArmed = false;
             HasPickRay = false;
+        }
+
+        /// <summary>Pick sources unregister as they despawn, so a stopped round should leave none.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRoundSources()
+        {
+            int found = Sources.Count;
+            ClearAllSources();
+            return found;
         }
 
         /// <summary>EditMode / tests: drop all registered pick sources.</summary>

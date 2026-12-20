@@ -6,6 +6,7 @@ using FishNet.Managing;
 using FishNet.Transporting;
 using SS3D.Application;
 using SS3D.Application.Events;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
@@ -53,6 +54,7 @@ namespace SS3D.Systems.Testing
     /// Play Mode until the driver stops it.
     /// </para>
     /// </summary>
+    [ProcessScoped("test automation driver; a run spans sessions")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Test automation, not gameplay; tech-debt P8.1 moves Systems/Testing out of SS3D.Systems (TECH_DEBT 1.12).")]
     public sealed class AutomationSubSystem : SubSystem
     {

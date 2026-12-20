@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -18,6 +19,7 @@ namespace SS3D.Systems.IngameConsoleSystem
     /// caller's role as for any admin command. Moving the mouse while holding turns the camera as before. A click elsewhere or
     /// Escape closes it. Creates itself when Play starts; nothing in a scene holds it.
     /// </summary>
+    [ProcessScoped("debug UI host built once per process")]
     public sealed class EntityDebugMenu : MonoBehaviour
     {
         private const float HoldSeconds = 0.35f;
@@ -43,7 +45,7 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             GameObject menu = new(nameof(EntityDebugMenu));
-            DontDestroyOnLoad(menu);
+            SessionScope.KeepAcrossScenes(menu, typeof(EntityDebugMenu));
             menu.AddComponent<EntityDebugMenu>();
         }
 

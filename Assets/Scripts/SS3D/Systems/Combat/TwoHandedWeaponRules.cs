@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using SS3D.Attributes;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Inventory.Containers;
@@ -23,6 +24,8 @@ namespace SS3D.Systems.Combat
     public static class TwoHandedWeaponRules
     {
         /// <summary>A held item started or stopped taking both hands (<see cref="IOccupiesBothHands"/>), or a gun's grip changed (<see cref="Hands.TwoHandGrip"/>), for the HUD.</summary>
+        // Subscribers: the HUD while it is bound to the local player; all live within a session.
+        [SessionScoped]
         public static event Action ReservationChanged;
 
         public static void NotifyReservationChanged() => ReservationChanged?.Invoke();

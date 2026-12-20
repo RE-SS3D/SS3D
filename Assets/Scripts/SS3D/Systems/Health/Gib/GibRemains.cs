@@ -71,8 +71,10 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Takes every gibbed body's remains away (a round's end).</summary>
-        public static void ClearAll()
+        /// <summary>Removes every remain and the gib effects still running; returns how many remains there were.</summary>
+        public static int ClearAll()
         {
+            int count = Lying.Count;
             // A copy: outside play the remains go at once, and each takes itself off the list as it goes.
             foreach (GibRemains remains in Lying.ToArray())
             {
@@ -87,6 +89,7 @@ namespace SS3D.Systems.Health
             BloodDrops.Clear();
             GibChunks.Clear();
             GibSpatter.Clear();
+            return count;
         }
 
         internal static Vector3 OnSphere(System.Random random)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Admin.Inspector;
@@ -27,6 +28,7 @@ namespace SS3D.UI.AdminInspector
     /// passes edits, undos and tabs to <see cref="AdminInspectorSubSystem"/>, which re-checks all of them. Escape leaves a
     /// field first, then closes the panel instead of opening the menu.
     /// </summary>
+    [ProcessScoped("UI host built once per process")]
     public sealed class AdminInspectorUiSubSystem : SubSystem
     {
         private const string LeftButtonPath = "<Mouse>/leftButton";
@@ -72,7 +74,7 @@ namespace SS3D.UI.AdminInspector
             }
 
             GameObject host = new(nameof(AdminInspectorUiSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(AdminInspectorUiSubSystem));
             host.AddComponent<AdminInspectorUiSubSystem>();
         }
 

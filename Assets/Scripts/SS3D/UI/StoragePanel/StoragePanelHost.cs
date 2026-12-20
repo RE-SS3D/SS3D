@@ -1,6 +1,7 @@
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
@@ -40,7 +41,7 @@ namespace SS3D.UI.StoragePanel
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class StoragePanelHost : SubSystem
+    public sealed class StoragePanelHost : SubSystem, ISessionScoped
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -51,7 +52,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             GameObject host = new(nameof(StoragePanelHost));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(StoragePanelHost));
             host.AddComponent<UIDocument>();
             host.AddComponent<StoragePanelHost>();
         }
@@ -99,7 +100,7 @@ namespace SS3D.UI.StoragePanel
 
             BuildRoot();
             InputInterface.RegisterDocument(_document);
-            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            SessionScope.Register(this);
         }
 
         protected override void OnStart()
@@ -131,7 +132,7 @@ namespace SS3D.UI.StoragePanel
 
         protected override void OnDestroyed()
         {
-            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SessionScope.Unregister(this);
             UnsubscribeMachineUi();
             UnsubscribeMenu();
             UnsubscribeMapEditor();
@@ -274,7 +275,8 @@ namespace SS3D.UI.StoragePanel
 
         private void UnsubscribeMapEditor()
         {
-            if (_mapEditor == null)
+            // A destroyed source reads as null; drop the reference anyway.
+            if (ReferenceEquals(_mapEditor, null))
             {
                 return;
             }
@@ -320,7 +322,8 @@ namespace SS3D.UI.StoragePanel
 
         private void UnsubscribeMachineUi()
         {
-            if (_machineUi == null)
+            // A destroyed source reads as null; drop the reference anyway.
+            if (ReferenceEquals(_machineUi, null))
             {
                 return;
             }
@@ -405,19 +408,21 @@ namespace SS3D.UI.StoragePanel
             }
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
         /// <summary>
         /// This host lives across scenes, and leaving to the main menu doesn't always reach
         /// <see cref="UnbindContainerViewer"/> (the local body's ownership is already gone when it
-        /// despawns). Once Game unloads every container is gone, so drop whatever panels and drag
+        /// despawns). Once the session ends (<see cref="SessionScope"/>) every container is gone, so drop whatever panels and drag
         /// state are left rather than leave them drawn over the launcher.
         /// </summary>
-        private void HandleSceneUnloaded(Scene scene)
+        int ISessionScoped.ResetScopedState()
         {
-            if (scene.name != Scenes.Game)
-            {
-                return;
-            }
-
+            int found = _openPanels.Count;
+            UnsubscribeMachineUi();
+            UnsubscribeMapEditor();
             CleanupDrag();
             UnbindContainerViewer();
             _pendingAnchors.Clear();
@@ -430,6 +435,8 @@ namespace SS3D.UI.StoragePanel
 
             _openPanels.Clear();
             _layout.ResetCascade();
+
+            return found;
         }
 
         /// <summary>

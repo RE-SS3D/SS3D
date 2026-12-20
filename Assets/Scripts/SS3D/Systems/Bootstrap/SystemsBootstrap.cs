@@ -165,7 +165,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             GameObject host = new(typeof(T).Name);
-            UnityEngine.Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(T));
             return host.AddComponent<T>();
         }
 
@@ -186,7 +186,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             GameObject host = new(type.Name);
-            UnityEngine.Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, type);
             host.AddComponent(type);
         }
     }

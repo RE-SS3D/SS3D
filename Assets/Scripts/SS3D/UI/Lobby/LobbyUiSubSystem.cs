@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using System.Linq;
 using FishNet;
@@ -40,7 +41,7 @@ namespace SS3D.UI.Lobby
     /// visibility, ready/late-join and administrator round requests. While the local player has a body, Escape
     /// (<c>Other/Toggle Menu</c>) opens the shell as an in-round menu.
     /// </summary>
-    public sealed class LobbyUiSubSystem : SubSystem
+    public sealed class LobbyUiSubSystem : SubSystem, ISessionScoped
     {
         private LobbyAssetCatalog _catalog;
         private LobbyView _shellView;
@@ -65,12 +66,19 @@ namespace SS3D.UI.Lobby
             }
 
             GameObject host = new(nameof(LobbyUiSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(LobbyUiSubSystem));
             host.AddComponent<LobbyUiSubSystem>();
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            SessionScope.Register(this);
         }
 
         protected override void OnDestroyed()
         {
+            SessionScope.Unregister(this);
             BindToggleMenu(null);
             SetMenuBlur(false);
             _menuHandle?.Dispose();
@@ -553,6 +561,19 @@ namespace SS3D.UI.Lobby
 
         private ServerSettingsService _shownSettingsService;
         private int _shownAdminSettingsVersion;
+
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>The settings shown came from the session's service; the next session's are shown afresh.</summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = ReferenceEquals(_shownSettingsService, null) ? 0 : 1;
+            _shownSettingsService = null;
+            _shownAdminSettingsVersion = 0;
+            return found;
+        }
 
         /// <summary>
         /// Shows the latest admin snapshot. The session's event calls it; <see cref="RefreshSession"/> calls it too, so a

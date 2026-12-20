@@ -266,20 +266,23 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Takes every splat away (a round's end).</summary>
-        public static void Clear()
+        /// <summary>Removes every splat and returns how many were showing.</summary>
+        public static int Clear()
         {
             Pending.Clear();
             Removed.Clear();
             if (Vertices == null)
             {
-                return;
+                return 0;
             }
 
+            int count = Live;
             Live = 0;
             System.Array.Clear(Vertices, 0, Vertices.Length);
             DirtyFrom = 0;
             DirtyTo = MostSplats - 1;
             Next = 0;
+            return count;
         }
 
         private static void WriteQuad(int splat, Vector3 at, Vector3 normal, Vector3 along, float size, float stretch,

@@ -112,9 +112,6 @@ namespace SS3D.Systems.Liquids
         public override void OnStopClient()
         {
             FloorLiquidExaminer.Unregister();
-            FloorLiquidView.Clear();
-            FloorMarkView.Clear();
-            FloatingLiquidView.Clear();
             base.OnStopClient();
         }
 

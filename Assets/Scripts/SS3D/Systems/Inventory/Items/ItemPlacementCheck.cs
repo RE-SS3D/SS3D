@@ -172,7 +172,7 @@ namespace SS3D.Systems.Inventory.Items
         private static void Begin()
         {
             var host = new GameObject(nameof(ItemPlacementCheck)) { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(ItemPlacementCheck));
             host.AddComponent<ItemPlacementCheck>();
         }
 #endif

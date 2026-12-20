@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using SS3D.Attributes;
+using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -125,7 +126,7 @@ namespace SS3D.Systems.Health
 
             GameObject template = new("Gut Links Template") { layer = layer };
             template.SetActive(false);
-            DontDestroyOnLoad(template);
+            SessionScope.KeepAcrossScenes(template, typeof(GutRope));
 
             // Each side runs out of one end of the middle link, curling the other way to the other side: an S.
             for (int side = 0; side < 2; side++)

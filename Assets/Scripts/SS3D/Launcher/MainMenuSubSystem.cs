@@ -6,6 +6,7 @@ using FishNet;
 using FishNet.Managing;
 using FishNet.Transporting;
 using SS3D.Application;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
@@ -35,6 +36,7 @@ namespace SS3D.Launcher
     /// A join stays on that dialog, over the loaded Game scene, until the server accepts the login;
     /// a lost session comes back to it from the Game scene with the reason.
     /// </summary>
+    [ProcessScoped("the main menu, shown between sessions")]
     public sealed class MainMenuSubSystem : SubSystem
     {
         public const ushort DefaultPort = 1151;

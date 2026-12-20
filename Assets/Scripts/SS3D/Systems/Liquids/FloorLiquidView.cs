@@ -273,6 +273,15 @@ namespace SS3D.Systems.Liquids
             FloorLiquidMeshes.Clear();
         }
 
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local view of the station's floor liquid")]
+        private static int ClearRound()
+        {
+            int found = Tiles.Count;
+            Clear();
+            return found;
+        }
+
         internal static void Tick(float deltaTime)
         {
             FloorLiquidMeshes.Finish();

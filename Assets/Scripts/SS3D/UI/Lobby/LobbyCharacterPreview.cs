@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Roles;
@@ -14,6 +15,7 @@ namespace SS3D.UI.Lobby
     /// booth, what it shows (body, look, and the High job's worn clothes, Decision 14) and the head-crop portraits the
     /// switchers show. <see cref="LobbyUiSubSystem"/> owns it and calls <see cref="Tick"/> each frame.
     /// </summary>
+    [ProcessScoped("the lobby preview rig, reused between sessions")]
     public sealed class LobbyCharacterPreview
     {
         private const int PortraitSize = 128;
@@ -60,7 +62,7 @@ namespace SS3D.UI.Lobby
             }
 
             GameObject host = new("CharacterPreviewBooth");
-            Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(LobbyCharacterPreview));
             _booth = host.AddComponent<CharacterPreviewBooth>();
             _booth.Initialize(prefab);
             // The lobby's stage, the character window and the switcher portraits show the character unlit: flat albedo.

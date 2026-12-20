@@ -182,14 +182,15 @@ namespace SS3D.Networking
         }
 
         /// <summary>
-        /// The transport stops before the session's scene goes: FishNet loads the offline scene after it, and Destroy
-        /// finishes at the end of a frame. Resetting straight away would count the session's last objects as leaks.
+        /// The transport stops before the session's scene goes: FishNet loads the offline scene after it, the old scene
+        /// unloads after the new one is active, and Destroy finishes at the end of a frame. Resetting any earlier would
+        /// count the session's last objects as leaks, and services would bind again to subsystems about to go.
         /// </summary>
         private IEnumerator EndSessionAfterTeardown()
         {
             UnityEngine.SceneManagement.Scene session = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             float deadline = Time.realtimeSinceStartup + 10f;
-            while (UnityEngine.SceneManagement.SceneManager.GetActiveScene() == session && Time.realtimeSinceStartup < deadline)
+            while (session.IsValid() && session.isLoaded && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }

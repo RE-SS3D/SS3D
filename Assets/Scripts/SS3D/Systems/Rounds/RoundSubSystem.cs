@@ -85,8 +85,14 @@ namespace SS3D.Systems.Rounds
                 return;
             }
 
-            // Whatever a cancelled stop didn't get to (E-8): the reset is idempotent.
-            SessionScope.EndRound();
+            // Whatever a stop cancelled after its unload didn't get to (E-8). Only with no station loaded: a station still
+            // up (a stop cancelled mid-unload, an unplayable map) is despawned by the load below, which unregisters its
+            // objects, while a reset now would wipe their live registrations.
+            if (_stationLoadState.Value == StationLoadState.NotLoaded)
+            {
+                SessionScope.EndRound();
+            }
+
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();

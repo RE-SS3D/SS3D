@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.UI.Shell.MainMenu;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.Audio
     /// one does and the player's Menu music setting is on, and fades when the player takes a body or observes.
     /// Tracks come from the main-menu catalog.
     /// </summary>
+    [ProcessScoped("menu music plays on across scenes (lobby Decision 15)")]
     public sealed class MenuMusicSubSystem : SubSystem
     {
         private readonly MenuMusicDemand _demand = new();

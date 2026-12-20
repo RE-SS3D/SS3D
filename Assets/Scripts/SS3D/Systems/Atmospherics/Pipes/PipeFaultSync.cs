@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
@@ -45,6 +46,8 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         /// <summary>Server: a pipe burst at this tile, on this layer. Raised after the atmos tick, so a listener may change tiles.</summary>
+        // Subscribers: StructuralDamageSubSystem; all live within a session.
+        [SessionScoped]
         public static event Action<TileCoord, TileLayer> PipeRuptured;
 
         public PipeFaultSync(AtmosPipeSimulation pipes, TileMap map, AtmosLedgerSite cells, IDictionary<Vector3Int, PipeFault> synced)

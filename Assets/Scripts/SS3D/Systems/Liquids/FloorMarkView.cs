@@ -102,6 +102,15 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local view of the station's footprints and drips")]
+        private static int ClearRound()
+        {
+            int found = Count;
+            Clear();
+            return found;
+        }
+
         /// <summary>
         /// What marks the floor tile under <paramref name="point"/>: its strongest footprint or drip, and the film on it if it
         /// was mopped, each with no strength if there is none.

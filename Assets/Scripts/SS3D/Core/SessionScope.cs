@@ -107,6 +107,81 @@ namespace SS3D.Core
 
         public static void Unregister(ISessionScoped scoped) => State.Objects.Remove(scoped);
 
+        /// <summary>
+        /// The one way to keep an object across scene loads (<see cref="UnityEngine.Object.DontDestroyOnLoad"/>). Such a root
+        /// outlives every session, so <paramref name="owner"/> must say what becomes of its state: <c>[ProcessScoped]</c> on
+        /// the class, <see cref="ISessionScoped"/>, or a <c>[SessionReset]</c> method. The leak test checks every root that
+        /// survives a session was kept here.
+        /// </summary>
+        public static void KeepAcrossScenes(UnityEngine.Object target, Type owner)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            UnityEngine.Object.DontDestroyOnLoad(target);
+            GameObject root = target is Component component ? component.transform.root.gameObject : target as GameObject;
+            if (root != null && !State.Kept.ContainsKey(root))
+            {
+                State.Kept.Add(root, owner);
+            }
+
+            if (Debug.isDebugBuild && !DeclaresLifetime(owner))
+            {
+                Log.Error(typeof(SessionScope), "{owner} keeps {root} across scenes but declares no lifetime: add [ProcessScoped(reason)], "
+                    + "ISessionScoped or a [SessionReset] method", Logs.Important, owner?.FullName ?? "null", target.name);
+            }
+        }
+
+        /// <summary>The roots kept with <see cref="KeepAcrossScenes"/> that still exist, with their owners (for the leak test).</summary>
+        public static IReadOnlyDictionary<GameObject, Type> KeptRoots
+        {
+            get
+            {
+                List<GameObject> gone = new();
+                foreach (GameObject root in State.Kept.Keys)
+                {
+                    if (root == null)
+                    {
+                        gone.Add(root);
+                    }
+                }
+
+                foreach (GameObject root in gone)
+                {
+                    State.Kept.Remove(root);
+                }
+
+                return State.Kept;
+            }
+        }
+
+        /// <summary>Whether <paramref name="owner"/> says what becomes of its state when a session or round ends.</summary>
+        public static bool DeclaresLifetime(Type owner)
+        {
+            if (owner == null)
+            {
+                return false;
+            }
+
+            if (owner.IsDefined(typeof(ProcessScopedAttribute), inherit: false) || typeof(ISessionScoped).IsAssignableFrom(owner))
+            {
+                return true;
+            }
+
+            foreach (MethodInfo method in owner.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public
+                | BindingFlags.DeclaredOnly))
+            {
+                if (method.IsDefined(typeof(SessionResetAttribute), inherit: false))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
 #if UNITY_EDITOR
         /// <summary>Entering Play Mode without a domain reload keeps every static: reset all of them, Domain state included.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -209,6 +284,7 @@ namespace SS3D.Core
         private sealed class Registry
         {
             public readonly List<ISessionScoped> Objects = new();
+            public readonly Dictionary<GameObject, Type> Kept = new();
             public IReadOnlyList<ResetCount> LastSession = Array.Empty<ResetCount>();
             public IReadOnlyList<ResetCount> LastRound = Array.Empty<ResetCount>();
             private List<StaticReset> _statics;

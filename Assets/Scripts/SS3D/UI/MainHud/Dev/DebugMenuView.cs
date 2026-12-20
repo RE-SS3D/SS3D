@@ -42,7 +42,7 @@ namespace SS3D.UI.MainHud.Dev
 
             Bootstrapped = true;
             GameObject host = new(nameof(DebugMenuView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(DebugMenuView));
             host.AddComponent<DebugMenuView>();
         }
 

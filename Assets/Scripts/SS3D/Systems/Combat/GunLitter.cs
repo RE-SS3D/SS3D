@@ -74,12 +74,16 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Takes everything off the floor (round end).</summary>
-        public static void Clear()
+        /// <summary>Removes every piece and returns how many there were.</summary>
+        public static int Clear()
         {
+            int count = Pieces.Count;
             while (Pieces.Count > 0)
             {
                 Remove(Pieces.Dequeue());
             }
+
+            return count;
         }
 
         /// <summary>How a piece made at runtime, with no prefab to say so, bounces, slides and tumbles.</summary>

@@ -3,6 +3,7 @@ using System.Linq;
 using FishNet;
 using FishNet.Managing;
 using FishNet.Transporting.Tugboat.Server;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Networking;
@@ -18,6 +19,7 @@ namespace SS3D.Systems.Rounds
     /// once a second; the transport's handler runs on its receive thread (so a probe is answered the
     /// moment it arrives, not at the next server tick) and only reads the cached bytes. Process-wide, created by <c>SystemsBootstrap</c>.
     /// </summary>
+    [ProcessScoped("publishes this process's server status")]
     public sealed class ServerStatusPublisher : SubSystem
     {
         private const float RefreshSeconds = 1f;

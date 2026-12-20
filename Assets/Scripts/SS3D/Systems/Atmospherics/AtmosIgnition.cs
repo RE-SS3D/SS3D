@@ -27,6 +27,8 @@ namespace SS3D.Systems.Atmospherics
         /// Every exposure, whether or not it caught: a spark, a flame or a blast touching a tile, with its heat. What else
         /// burns on a tile listens (floor liquid: FloorLiquidHazards), and checks it is the simulation it tracks.
         /// </summary>
+        // Subscribers: map objects that burn or burst, and the floor-liquid hazards; all live within a session.
+        [SessionScoped]
         public static event Action<AtmosSimulation, TileCoord, float> Exposed;
 
         public static bool CanIgnite(float oxygenMoles, float plasmaMoles, float sourceTemperature)

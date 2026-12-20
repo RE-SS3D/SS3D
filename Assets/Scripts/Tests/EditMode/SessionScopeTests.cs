@@ -187,6 +187,39 @@ namespace SS3D.Tests.EditMode
             Assert.IsEmpty(hooks, "Reset with [SessionReset(scope)] instead; register at AfterAssembliesLoaded:\n" + string.Join("\n", hooks));
         }
 
+        [Test]
+        public void SessionScope_KeepAcrossScenes_IsTheOnlyDontDestroyOnLoad_InGameCode()
+        {
+            string root = System.IO.Path.Combine(UnityEngine.Application.dataPath, "Scripts", "SS3D");
+            string[] allowed =
+            {
+                "Core/SessionScope.cs", // the choke point itself
+                "Utils/DontDestroyOnLoad.cs", // the scene component, declared [ProcessScoped]
+            };
+            System.Text.RegularExpressions.Regex call = new(@"\bDontDestroyOnLoad\s*\(");
+            List<string> raw = new();
+            foreach (string path in System.IO.Directory.EnumerateFiles(root, "*.cs", System.IO.SearchOption.AllDirectories))
+            {
+                string relative = path.Substring(root.Length + 1).Replace('\\', '/');
+                if (allowed.Contains(relative))
+                {
+                    continue;
+                }
+
+                string[] lines = System.IO.File.ReadAllLines(path);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (call.IsMatch(lines[i]) && !lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    {
+                        raw.Add($"{relative}:{i + 1}");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(raw, "Keep an object across scenes with SessionScope.KeepAcrossScenes(target, typeof(Owner)):\n"
+                + string.Join("\n", raw));
+        }
+
         private static IEnumerable<MethodInfo> GameResetMethods() =>
             TypeCache.GetMethodsWithAttribute<SessionResetAttribute>()
                 .Where(m => !(m.DeclaringType?.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal)

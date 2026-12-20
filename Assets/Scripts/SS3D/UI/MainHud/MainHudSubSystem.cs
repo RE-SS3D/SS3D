@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
@@ -61,7 +62,7 @@ namespace SS3D.UI.MainHud
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class MainHudSubSystem : SubSystem
+    public sealed class MainHudSubSystem : SubSystem, ISessionScoped
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -77,7 +78,7 @@ namespace SS3D.UI.MainHud
             }
 
             GameObject host = new(nameof(MainHudSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(MainHudSubSystem));
             host.AddComponent<UIDocument>();
             host.AddComponent<MainHudSubSystem>();
         }
@@ -121,6 +122,7 @@ namespace SS3D.UI.MainHud
         protected override void OnAwake()
         {
             base.OnAwake();
+            SessionScope.Register(this);
 
             if (_document == null)
             {
@@ -224,6 +226,7 @@ namespace SS3D.UI.MainHud
 
         protected override void OnDestroyed()
         {
+            SessionScope.Unregister(this);
             MeleeConnectFeedback.LocalConnectHitLanded -= HandleMeleeConnectHitLanded;
             UnsubscribeMachineUi();
             UnsubscribeMenu();
@@ -735,6 +738,27 @@ namespace SS3D.UI.MainHud
             ApplyVisibility();
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>
+        /// The HUD outlives the session but binds to its body, machine UI and map editor. It used to wait for them to read
+        /// as destroyed; let go here instead, and <see cref="Update"/> follows the next session's.
+        /// </summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = (ReferenceEquals(_localPlayer, null) ? 0 : 1) + (ReferenceEquals(_machineUi, null) ? 0 : 1) + (ReferenceEquals(_mapEditor, null) ? 0 : 1);
+            if (found > 0)
+            {
+                UnbindLocalPlayer();
+            }
+
+            UnsubscribeMachineUi();
+            UnsubscribeMapEditor();
+            return found;
+        }
+
         private void EnsureMachineUiSubscription()
         {
             // The HUD outlives the session; each session brings a new machine UI, so follow it once the old one is destroyed.
@@ -758,7 +782,8 @@ namespace SS3D.UI.MainHud
 
         private void UnsubscribeMachineUi()
         {
-            if (_machineUi == null)
+            // A destroyed source reads as null; drop the reference anyway.
+            if (ReferenceEquals(_machineUi, null))
             {
                 return;
             }
@@ -804,7 +829,8 @@ namespace SS3D.UI.MainHud
 
         private void UnsubscribeMapEditor()
         {
-            if (_mapEditor == null)
+            // A destroyed source reads as null; drop the reference anyway.
+            if (ReferenceEquals(_mapEditor, null))
             {
                 return;
             }

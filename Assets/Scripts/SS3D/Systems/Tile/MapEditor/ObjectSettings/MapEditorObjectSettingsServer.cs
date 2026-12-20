@@ -37,7 +37,7 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
                 return;
 
             GameObject holder = new("Map Editor Object Settings") { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(holder);
+            SessionScope.KeepAcrossScenes(holder, typeof(MapEditorObjectSettingsServer));
             Running = holder.AddComponent<MapEditorObjectSettingsServer>();
         }
 

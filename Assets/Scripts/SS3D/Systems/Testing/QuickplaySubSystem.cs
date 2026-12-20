@@ -3,6 +3,7 @@ using Coimbra;
 using Coimbra.Services.Events;
 using FishNet;
 using SS3D.Application.Events;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Testing
     /// <see cref="Application.MultiplayerPlayModePlayer.IsQuickplay"/>.
     /// </para>
     /// </summary>
+    [ProcessScoped("quickplay driver; it starts sessions")]
     public sealed class QuickplaySubSystem : SubSystem
     {
         private const string LoopbackAddress = "127.0.0.1";

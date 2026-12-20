@@ -65,6 +65,117 @@ namespace SS3D.Tests
             return found;
         }
 
+        /// <summary>
+        /// The roots in the DontDestroyOnLoad scene that nothing declared (E-30): not kept through
+        /// <see cref="SessionScope.KeepAcrossScenes"/>, with no <c>[ProcessScoped]</c> component, and not vendored (every
+        /// component from an assembly outside SS3D, such as FishNet's NetworkManager or DOTween).
+        /// </summary>
+        public static List<string> UndeclaredPersistentRoots()
+        {
+            IReadOnlyDictionary<GameObject, Type> kept = SessionScope.KeptRoots;
+            List<string> found = new();
+            foreach (GameObject root in PersistentRoots())
+            {
+                if (kept.ContainsKey(root))
+                    continue;
+
+                bool declared = false;
+                bool vendored = false;
+                List<string> types = new();
+                foreach (MonoBehaviour component in root.GetComponents<MonoBehaviour>())
+                {
+                    if (component == null)
+                        continue;
+                    Type type = component.GetType();
+                    types.Add(type.Name);
+                    if (!IsOurs(type))
+                        vendored = true;
+                    if (type.IsDefined(typeof(Attributes.ProcessScopedAttribute), inherit: false)
+                        || typeof(ISessionScoped).IsAssignableFrom(type))
+                        declared = true;
+                }
+
+                if (!vendored && !declared)
+                    found.Add($"{root.name} [{string.Join(", ", types)}]");
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Instance fields of SS3D components on the DontDestroyOnLoad roots that still reference destroyed objects: a
+        /// process-wide service holding on to a finished session's objects.
+        /// </summary>
+        public static List<string> PersistentComponentsReferencingDestroyedObjects()
+        {
+            List<string> found = new();
+            foreach (GameObject root in PersistentRoots())
+            {
+                // The root's own components: the services. What a kept rig holds inside (the lobby preview's body) is its own.
+                foreach (MonoBehaviour component in root.GetComponents<MonoBehaviour>())
+                {
+                    if (component == null || !IsOurs(component.GetType()))
+                        continue;
+
+                    for (Type type = component.GetType(); type != null && IsOurs(type); type = type.BaseType)
+                    {
+                        foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public
+                            | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        {
+                            // A serialized field left unassigned holds the editor's "fake null", which reads as destroyed;
+                            // what a service picks up from a session goes in its private fields.
+                            if (field.IsPublic || field.IsDefined(typeof(SerializeField), inherit: false))
+                                continue;
+
+                            object value;
+                            try
+                            {
+                                value = field.GetValue(component);
+                            }
+                            catch (Exception)
+                            {
+                                continue;
+                            }
+
+                            int destroyed = CountDestroyed(value, 0);
+                            if (destroyed > 0)
+                                found.Add($"{type.FullName}.{field.Name}: {destroyed} destroyed");
+                        }
+                    }
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>The DontDestroyOnLoad scene's roots, found through a probe object put there for the moment.</summary>
+        private static List<GameObject> PersistentRoots()
+        {
+            GameObject probe = new("SessionLeakProbe");
+            Object.DontDestroyOnLoad(probe);
+            List<GameObject> roots = new();
+            try
+            {
+                foreach (GameObject root in probe.scene.GetRootGameObjects())
+                {
+                    if (root != probe)
+                        roots.Add(root);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+
+            return roots;
+        }
+
+        private static bool IsOurs(Type type)
+        {
+            string assembly = type.Assembly.GetName().Name;
+            return assembly.StartsWith("SS3D", StringComparison.Ordinal) && !assembly.StartsWith("SS3D.Tests", StringComparison.Ordinal);
+        }
+
         /// <summary>Every <see cref="SimulationClock"/> channel that still has subscribers, as "name: count".</summary>
         public static List<string> ClockChannelsWithSubscribers()
         {

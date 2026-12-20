@@ -6,6 +6,7 @@ using FishNet.Managing.Client;
 using FishNet.Object;
 using FishNet.Transporting;
 using SS3D.Attributes;
+using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -38,7 +39,7 @@ namespace SS3D.Systems.Health
             }
 
             GameObject holder = new("Gib Runner") { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(holder);
+            SessionScope.KeepAcrossScenes(holder, typeof(GibRunner));
             Running = holder.AddComponent<GibRunner>();
         }
 

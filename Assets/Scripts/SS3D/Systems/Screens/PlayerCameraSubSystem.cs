@@ -60,6 +60,11 @@ namespace SS3D.Systems.Screens
         private void HandlePlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
         {
             GameObject target = e.PlayerObject;
+            if (target == null)
+            {
+                // The session ended with no body to follow (Entity.AnnounceNoLocalBody); the next one sets a target.
+                return;
+            }
 
 #if !UNITY_SERVER
             _fovSequence?.Kill();
