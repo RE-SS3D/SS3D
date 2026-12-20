@@ -1,5 +1,4 @@
 using SS3D.Systems.Atmospherics.Jobs;
-using SS3D.Systems.Tile;
 using System;
 using UnityEngine;
 
@@ -14,7 +13,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// </summary>
     public sealed class AtmosChunkPatchBuilder
     {
+        // Below this a fading fire is out, so it stops being sent. The dirty tracker's fire threshold.
+        private const float FireOutBelow = 0.02f;
+
         private float[] _visualFire = Array.Empty<float>();
+        private readonly ulong[] _fading = new ulong[AtmosChunkPatch.ChangedWords];
         private readonly float[] _pressure = new float[AtmosChunkPatch.CellCount];
         private readonly float[] _temperature = new float[AtmosChunkPatch.CellCount];
         private readonly Color32[] _composition = new Color32[AtmosChunkPatch.CellCount];
@@ -22,6 +25,12 @@ namespace SS3D.Systems.Atmospherics.Visualization
         private readonly float[] _flow = new float[AtmosChunkPatch.CellCount * 2];
         private readonly float[] _fireIntensity = new float[AtmosChunkPatch.CellCount];
         private readonly byte[] _mask = new byte[AtmosChunkPatch.CellCount];
+
+        /// <summary>
+        /// The cells of the last <see cref="Build"/> whose visual fire is fading out after the burn. The simulation doesn't
+        /// move for them, so the dirty tracker won't see it; the sender marks them changed so each step of the fade goes out.
+        /// </summary>
+        public ulong[] FadingCells => _fading;
 
         /// <param name="advanceFire">
         /// The broadcast decays each cell's visual fire once per patch it sends. A one-off copy for a single client (Room air's
@@ -45,6 +54,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
             };
 
             int baseIndex = chunkIndex * AtmosConstants.CellsPerChunk;
+            Array.Clear(_fading, 0, _fading.Length);
 
             for (int localZ = 0; localZ < AtmosConstants.ChunkSize; localZ++)
             {
@@ -52,11 +62,6 @@ namespace SS3D.Systems.Atmospherics.Visualization
                 {
                     int local = localZ * AtmosConstants.ChunkSize + localX;
                     int cellIndex = baseIndex + local;
-                    var coord = new TileCoord(
-                        simulation.MapId,
-                        chunkKey.x * AtmosConstants.ChunkSize + localX,
-                        chunkKey.y * AtmosConstants.ChunkSize + localZ);
-
                     BuildCell(simulation, patch, cellIndex, local, advanceFire);
                 }
             }
@@ -71,9 +76,15 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
             float simFire = simulation.BurnIntensity.IsCreated ? simulation.BurnIntensity[cellIndex] : 0f;
             float decayedFire = _visualFire[cellIndex] * (advanceFire ? AtmosVisualMetrics.VisualFireDecayPerTick : 1f);
+            if (decayedFire < FireOutBelow)
+                decayedFire = 0f;
+
             float visualFire = Mathf.Max(simFire, decayedFire);
             if (advanceFire)
                 _visualFire[cellIndex] = visualFire;
+
+            if (decayedFire > simFire)
+                AtmosChunkPatch.Set(_fading, local);
 
             patch.Pressure[local] = pressure;
             patch.Temperature[local] = meta.Temperature;

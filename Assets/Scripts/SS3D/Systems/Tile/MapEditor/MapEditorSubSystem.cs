@@ -36,7 +36,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>

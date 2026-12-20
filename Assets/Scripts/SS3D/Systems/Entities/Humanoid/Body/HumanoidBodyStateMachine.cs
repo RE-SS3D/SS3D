@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Attributes;
@@ -414,7 +415,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public void SetLocomotionMode(LocomotionMode mode)
         {
             _snapshot.Locomotion = mode;
-            _snapshot.IsFloating = mode == LocomotionMode.Floating;
+            _snapshot.IsFloating = mode is LocomotionMode.Floating or LocomotionMode.Hovering;
             PublishSnapshot();
         }
 
@@ -547,11 +548,15 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             PublishSnapshot();
         }
 
-        public void SetFloating(bool floating)
+        /// <summary>
+        /// Floating or not; a floating body <paramref name="hovering"/> is under a jetpack's control
+        /// (<see cref="LocomotionMode.Hovering"/>) and is shown upright instead of tumbling.
+        /// </summary>
+        public void SetFloating(bool floating, bool hovering = false)
         {
             LocomotionMode nextLocomotion = floating
-                ? LocomotionMode.Floating
-                : (_snapshot.Locomotion == LocomotionMode.Floating
+                ? (hovering ? LocomotionMode.Hovering : LocomotionMode.Floating)
+                : (_snapshot.Locomotion is LocomotionMode.Floating or LocomotionMode.Hovering
                     ? LocomotionMode.Idle
                     : _snapshot.Locomotion);
 

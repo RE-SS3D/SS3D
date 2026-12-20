@@ -8,7 +8,7 @@ namespace SS3D.Systems.ActionMessages.Editor
     /// <summary>
     /// Tier-B recipe: puts <see cref="ActionMessageSubSystem"/> on the NetworkSystemsHub prefab, appended
     /// last so existing component indices are unchanged, and rewrites the hub NetworkObject's behaviour
-    /// list with ConstructionHubRecipe's rewrite. The full hub rebuild lists the type too. Idempotent.
+    /// list with ConstructionHubRecipe's rewrite. Idempotent.
     /// </summary>
     public static class ActionMessageHubRecipe
     {

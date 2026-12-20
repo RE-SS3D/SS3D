@@ -13,7 +13,7 @@ using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-
+#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
 namespace SS3D.Systems.Combat
 {
     /// <summary>How a body readies a throw (throw mode on, a throwable item in hand), as the other clients are told.</summary>
@@ -435,14 +435,14 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>
-        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20). The
-        /// server's movement step takes the push at its next tick (P4.4); the owner sees it with the reconcile.
+        /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20), unless a
+        /// jetpack holds them still. The server's movement step takes the push at its next tick (P4.4); the owner sees it later.
         /// </summary>
         [Server]
         private void ServerPushFloatingThrower(Vector3 heading, float thrownWeight)
         {
-            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !body.Snapshot.IsFloating
-                || !TryGetComponent(out HumanoidLivingController controller))
+            if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !TryGetComponent(out HumanoidLivingController controller)
+                || !ZeroGravityRules.ThrowPushesThrower(body.Snapshot.IsFloating, controller.JetpackThrusts))
             {
                 return;
             }

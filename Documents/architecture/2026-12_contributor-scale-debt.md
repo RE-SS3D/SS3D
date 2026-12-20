@@ -1,8 +1,8 @@
 > Implements: infrastructure — structural debt that grows with the number of contributors, from the 2026-12-04 re-audit of [TECH_DEBT.md](TECH_DEBT.md); Documents/design/networking.md §10 (server authority over outcomes, for Phase H)
-> Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
+> Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering, health, furniture, cargo, roles, id-access, map-editor-creative-hooks; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
 > Status: in-progress
 
-**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as one PR in five steps (owner) after two live bugs of its class. Its five steps were built on 2026-12-15 (`feature/item-holder-owner`), with a follow-up that moved the last `Renderer.enabled` writers under NetworkObjects (pet heart, liquid stream, icon clone, test automation, `PlacedTileObject`) to `RendererHiding` or FishNet's cache and the scenario tests' releases to `ItemLifecycle`. Left: the owner's hand check and D-23's bad-patterns line a week after merge. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as one PR in five steps (owner) after two live bugs of its class. Its five steps were built on 2026-12-15 (`feature/item-holder-owner`), with a follow-up that moved the last `Renderer.enabled` writers under NetworkObjects (pet heart, liquid stream, icon clone, test automation, `PlacedTileObject`) to `RendererHiding` or FishNet's cache and the scenario tests' releases to `ItemLifecycle`. Left: the owner's hand check and D-23's bad-patterns line a week after merge. **Re-audited 2026-12-20** for the bugs each item causes and the bloat it multiplies ([TECH_DEBT](TECH_DEBT.md) §1.42–§1.46 and the refreshed §1.34, §1.39, §1.40, §4): Decision 8 and Phases J–N were added, I5–I7, G3 and K's half of F4 joined existing phases, and the order below replaces the growth ranking. Phase E is the most frequent bug class and has not started. Phases J–N are planned; their open questions are listed below. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
 
 # Contributor-scale debt (Dec 2026)
 
@@ -53,6 +53,8 @@ Proposed by the agent; the owner confirms or overrides them in [Open questions](
 5. **One writer per piece of state** (the November Decision 2, still in force). Phases D and F finish what its Phase 4 started.
 6. **One PR per phase item, behaviour-preserving, with a characterization test first** (November Decision 6). Several items of one phase may share a PR when they touch the same files. That is one delivery under review decision 34.
 7. **Versioning as in November Decision 7.** Phase D and H items that change the wire format carry `Protocol-Bump: yes`.
+8. **An effort that takes over state closes with its owners locked in** (proposed 2026-12-20). Before an effort is archived, every piece of state it touched has one named owner and an SS3D0009 entry or `[SingleWriter]`, including state it deliberately leaves to each peer. [Body network state](../archive/architecture/2026-12_body-network-state.md) Decision 5 kept presentation local and named no owner for the body's colliders, kinematic flags, Animator and lights; three features added writers to them within eleven days of its close (TECH_DEBT §1.40). The independent review checks this item when an effort's last PR is reviewed.
+9. **Order by bugs caused, then bloat multiplied** (proposed 2026-12-20, refines Decision 1). Live bugs (J), session scope (E), peer parity (L) and single owners (K, I, F) come before the gates and extension work they don't depend on; class size and the assembly split wait.
 
 ## Phase overview
 
@@ -66,9 +68,17 @@ Proposed by the agent; the owner confirms or overrides them in [Open questions](
 | [F](#phase-f--hand-actions-and-upper-body-pose) | One owner for hand actions and pose | §1.20, §1.9 | L | D |
 | [G](#phase-g--outer-layers-out-of-ss3dsystems) | Automation and UI views leave `SS3D.Systems` | §1.24 | M | C3 |
 | [H](#phase-h--replicate-only-what-a-client-may-see) | Hidden state stays on the server | §1.31 | M | D |
-| [I](#phase-i--other-single-owners) | One owner for focus, knockdown, HUD visibility, property blocks | §1.40 | M | A6 |
+| [I](#phase-i--other-single-owners) | One owner for focus, knockdown, HUD visibility, property blocks, locks; shared predicates and interaction ids | §1.39, §1.40, §1.43 | M | A6 |
+| [J](#phase-j--live-bugs-and-dangerous-tools) | Fix the live bugs and remove the dangerous tools the 2026-12-20 audit found | §4, §1.46 | S | — |
+| [K](#phase-k--one-owner-for-the-bodys-local-state) | One owner for the body's bone physics, Animator, lights and unowned root | §1.40 | M | A6 |
+| [L](#phase-l--peers-read-the-servers-values) | Rules are computed on the server and read by peers; `[Server]` banned | §1.42 | M | B |
+| [M](#phase-m--content-from-data-and-one-editor-menu) | Items from one definition each; one editor menu | §1.5, §1.39, §1.44 | L | C5 |
+| [N](#phase-n--one-ui-design-system) | One token sheet and one widget kit, guarded | §1.29, §1.45 | M | — |
 
-A and B can run in parallel. C, D, E and I can run in parallel once their dependencies land. The body's root transform and `CharacterController` get one owner in [body network state](../archive/architecture/2026-12_body-network-state.md) Phase 4, not here.
+**Order since 2026-12-20 (Decision 9):** J, then E, L and K in parallel, then I and F; A and B continue alongside; M and N once
+the bug phases are under way; C, G and H after. J needs no dependency and is small.
+
+A and B can run in parallel. C, D, E and I can run in parallel once their dependencies land. The root transform and `CharacterController` of an owned body got one owner in [body network state](../archive/architecture/2026-12_body-network-state.md) Phase 4; an unowned body's movers are K2.
 
 ## Phases
 
@@ -97,7 +107,9 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
   UNT0008 (`?.` on Unity objects, 321 sites) becomes an error only after its sites are fixed folder by folder. Don't suppress them, and don't codemod them blindly: a `ctrl?.Unsubscribe()` on a destroyed host is exactly the teardown leak E1 fixes.
 
-  Not analyzer rules: "server code calls a ServerRpc" and "client code calls a `[Server]` method" need a call graph, and both real bugs crossed a framework callback (B1 and the dedicated-server smoke test catch those); per-tick allocation (a budget in A5 instead); broad Unity setters (`SetParent`, `isKinematic`), whose allowlists would only grow. `Renderer.enabled` and `forceRenderingOff` became the exception in Phase D (D-22): FishNet writes `enabled` back on a host, so a stray writer under a NetworkObject is a live bug, not a style issue. Their SS3D0009 lists name the few components whose renderers no NetworkObject caches; a new renderer-owning effect adds itself there or hides through `RendererHiding`. If the lists keep growing, a marker attribute on those owners replaces them.
+  Proposed 2026-12-20 (L2): `[Server]` and `[Client]` in SS3D code, which do nothing in Standalone and Server builds.
+
+  Not analyzer rules: "server code calls a ServerRpc" and "client code calls a `[Server]` method" need a call graph, and both real bugs crossed a framework callback (B1 and the dedicated-server smoke test catch those); per-tick allocation (a budget in A5 instead); broad Unity setters (`SetParent`, `isKinematic`), whose allowlists would only grow. *Revisited 2026-12-20:* scoped to body and item roots, `isKinematic`, `Collider.enabled`, `Animator.enabled` and `Light.enabled` get short owner lists in K4 (owner question 4). `Renderer.enabled` and `forceRenderingOff` became the exception in Phase D (D-22): FishNet writes `enabled` back on a host, so a stray writer under a NetworkObject is a live bug, not a style issue. Their SS3D0009 lists name the few components whose renderers no NetworkObject caches; a new renderer-owning effect adds itself there or hides through `RendererHiding`. If the lists keep growing, a marker attribute on those owners replaces them.
 - **A5 — EditMode audits** for what an analyzer can't see:
   - a player-scripts compile (`PlayerBuildInterface.CompilePlayerScripts`), which catches every editor-only compile break, not only `using`s;
   - every runtime `Shader.Find` literal (34 sites) resolves to an Always Included or referenced shader (`e496b5a3e`, `f61fdfab`);
@@ -149,11 +161,12 @@ A and B can run in parallel. C, D, E and I can run in parallel once their depend
 
 ### Phase C — Extend by adding files
 
-- **C1 — Per-item data on the item.** Size and weight (`ItemSizeWeightTable`), audio (`AudioContentPrefabRecipes`, keyed by prefab name) and the examine identification key (`ExamineIdentificationKeySetup`) move to serialized fields on the item prefab, or a per-domain ScriptableObject beside it. The tables' tests become audits ("every item prefab declares a size"). `Data/Generated/Items.cs` is generated in CI and checked, not edited by hand.
+- **C1 — Per-item data on the item.** Done as part of M1, which gives each item one definition asset instead of moving each table separately. Size and weight (`ItemSizeWeightTable`), audio (`AudioContentPrefabRecipes`, keyed by prefab name) and the examine identification key (`ExamineIdentificationKeySetup`) move to serialized fields on the item prefab, or a per-domain ScriptableObject beside it. The tables' tests become audits ("every item prefab declares a size"). `Data/Generated/Items.cs` is generated in CI and checked, not edited by hand.
 - **C2 — Machine-interface devices register themselves.**
   - A device is one folder: controller, snapshot, serializer, view model, binder and UXML.
   - It registers through an attribute that `MachineInterfaceNetworkRegistry`, `MachineUiCatalog` and the catalog builder find by reflection or codegen, replacing the six central edits.
   - The 15 device controllers move out of the UI assembly in the same pass (November P7.8, pulled forward because C2 touches the same files). `UiBinderBase` goes (November Decision 16).
+  - *Added 2026-12-20:* a device declares each control once (id, range, step), and the device, the server's apply and the client prediction read that declaration; today each clamps it separately and some use literals (TECH_DEBT §1.39). Snapshots share one header and their serializers are generated. Without this, C2 moves the boilerplate without shrinking it (about 19.5k lines over 20 devices).
 - **C3 — Automation steps register themselves.** Each `*Automation.cs` family declares its opcodes, and `AutomationSubSystem` dispatches through a table built at start, replacing the 43-case switch and the 9 `Handles(x)` guards. This is a prerequisite for G1. The remote-proof sets do this already (`IRemoteProofSteps`, found by `RemoteProofAutomation`), and the rest can follow the same way.
 - **C4 — Body events: closed kinds, open handlers** (agent's call, owner deferred to it on 2026-12-04). `EventKind` stays a closed enum, because each kind is a byte on the wire: a fixed list keeps its numbers stable and makes adding one an obvious `Protocol-Bump` change. What moves out of the central file is the handling. Each kind registers its encoder and `ApplyEvent` handler in its own file, and `BodyTimeline` dispatches through that table instead of a switch. Adding an event then means appending one enum line, which merges trivially, plus a file of its own. `EventsOnSpawn` reads the same table.
 - **C5 — Shared registry assets in CI.**
@@ -227,7 +240,7 @@ The rule both break: a client may present an item only from the item's own repli
 ### Phase E — Session scope and start order
 
 - **E1 — `ISessionScoped`.** Static state and process-wide singletons register with one registry, which the session state machine resets on Leave and before a new round. The ad-hoc resets go: `sceneUnloaded` handlers, `OnStopNetwork` unsubscribes gated on `IsOwner`, Unity-null checks on subscribed hosts (`ac6f264b`, `1d51ca7dc`, `51dca3f2d`, `6006293f3`).
-- **E2 — Guard against mutable statics.** An analyzer rule or audit test fails on a new mutable `static` field in `SS3D.Systems` that isn't `readonly`, isn't `[SessionScoped]`, and isn't on a grandfather list that only shrinks. There are 45 static `Instance` / event / collection sites today, against 23 in November.
+- **E2 — Guard against mutable statics.** An analyzer rule or audit test fails on a new mutable `static` field in `SS3D.Systems` that isn't `readonly`, isn't `[SessionScoped]`, and isn't on a grandfather list that only shrinks. There are 45 static `Instance` / event / collection sites today, against 23 in November. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): SS3D0013 flags non-`readonly` static fields, settable static auto-properties and field-like events in runtime code; the 442 sites (in 233 files) are grandfathered per file and the Growth check keeps each file from gaining one. `static readonly` collections aren't caught; E1 covers them. `[SessionScoped]` waits for E1.
 - **E3 — A start-order gate.** Spawned objects that need a SubSystem wait for it through one `WhenReady<T>` hook instead of assuming `Start` order (`1cae3c1aa`, `925b6a798`). On every peer, presentation `OnChange` handlers recompute from the replicated state they read instead of applying deltas.
 - **E4 — A leak test for every subsystem.** `LeavingToMainMenu_LeavesNoInputCallbacksBehind` generalizes to: after Leave, no registered `ISessionScoped` holds state, no DDOL object is left beyond the bootstrap set, and no SimulationClock channel fires.
 - **Tests:** E4 is the characterization test, written first and expected red on today's leaks; `lifecycle`; `mppm:reconnect`.
@@ -238,7 +251,7 @@ This is the November paydown's P4.1–P4.3 and P4.5, in scope as written there, 
 
 - **F1 — One "can act" rule.** The new predicates join the merge: `Hand.CanActNow`, static `Hand.CanUse`, `BodyDraggable.CanDraggerAct`, `HumanoidDropPoint` / `HumanoidDragHold`'s `IsKnockedDown || reach`, and `HumanoidCombatController.cs:140`.
 - **F2 — The procedural pose layer gets an order.** Its seven per-frame pose writers (TurnLean −20 … HandRelease 30) are ordered by one pose pipeline that reads the upper-body activity model (P4.2), not by script execution order.
-- **F4 — `AnimationOrchestrator` is the only Animator writer.** `Ragdoll`, `RagdollPoseBlend` and `ProceduralHumanoidAnimator` stop setting `Animator.enabled`, layer weights and parameters. They request instead: `SuppressPosing(reason)` (enabled while the set is empty), a full-body request with its layer-3 weight, and a capture that restores layer weights. Layer 3 reads `Ragdoll.Presentation` directly, not a `BodyState` copy that can arrive late.
+- **F4 — `AnimationOrchestrator` is the only Animator writer.** Done with K4 since 2026-12-20, because one SS3D0009 entry locks it with the body's other local state; the design below stands. `Ragdoll`, `RagdollPoseBlend` and `ProceduralHumanoidAnimator` stop setting `Animator.enabled`, layer weights and parameters. They request instead: `SuppressPosing(reason)` (enabled while the set is empty), a full-body request with its layer-3 weight, and a capture that restores layer weights. Layer 3 reads `Ragdoll.Presentation` directly, not a `BodyState` copy that can arrive late.
 - **F3 — Owner-sent pose state is validated.** `CmdSetThrowReady` accepts `Active` only when `CanThrow` holds, and `CmdSetMovementIntent` is clamped to legal values. Both pose the server's hit zones (review of RE-SS3D/SS3D#1569).
 - **Tests:** as November Phase 4; `visual` for any pose change.
 
@@ -248,6 +261,7 @@ This is the November P8.1 and P8.5, pulled forward because they cut compile time
 
 - **G1 — `SS3D.Automation`.** `Systems/Testing` (5.7k lines, 11 `*Automation.cs` families) moves to an asmdef compiled under `SS3D_AUTOMATION`. The rest is as November P8.1 and its Decision 15.
 - **G2 — UI views out of Systems.** The 44 UI Toolkit files in `SS3D.Systems` (15.3k lines, up from 26) move to `SS3D.UI.*` feature assemblies (November P8.5).
+- **G3 — The Procedural Animation Viewer leaves the player build** (added 2026-12-20). `Procedural/Viewer` (104 files, 29.6k lines, 5.4k under `#if UNITY_EDITOR`) moves to an editor or dev assembly, and its rule copies (limp threshold, capabilities, one-handed holds) call the real functions (TECH_DEBT §1.24).
 - **Tests:** as November Phase 8, including its Pitfalls list for moved types.
 
 ### Phase H — Replicate only what a client may see
@@ -279,16 +293,70 @@ Each follows the pattern of the owners with a quiet bug history (doors, lights, 
 - **Lower, fix when touched:**
   - the map editor restores the camera FOV it changed;
   - one movement-speed function, so the coast copy stops dropping gear;
-  - a locker's lock goes through a `Locker` method like `SupplyCrate`'s, as its door does (`ServerSetOpen`);
+  - a locker's lock goes through a `Locker` method like `SupplyCrate`'s, as its door does (`ServerSetOpen`); folded into I5;
   - `SimulationChannel.Paused` becomes reasons, like `WorldSimSuspension`.
-- **Tests:** an EditMode test per owner on its combine rule (a fake clock for the ledger); `scenarios:Combat` for I2; `visual` for I3 and I4; a PlayMode focus test for I1 (WASD in a focused field moves nothing and walks no focus).
+- **I5 — One `Openable` and `IdLock`** (added 2026-12-20, TECH_DEBT §1.39). The about nine open flags and five ID-lock toggles become one pair: the open state and the lock each have one setter, access goes through `IdAccessSubSystem.CheckAccess` with a device for the auth log, and the gate raises a change that the container system answers by closing panels. `Locker.IsLocked` loses its public setter (four writers today). Locker, SupplyCrate, ExtinguisherCabinet, MaintenancePanel, ApcCover and the Emitter move first.
+- **I6 — Shared body predicates.** `IsOnFloor`, `IsIncapacitated` and `IsDead` on the health snapshot replace the seven, five and two-source copies (TECH_DEBT §1.40). Behaviour differences between the copies (Critical speech, getting up) are listed in the PR and kept unless the design doc says otherwise.
+- **I7 — Typed interaction ids** (TECH_DEBT §1.43). A unique id per interaction type, checked by a test, replaces `GetGenericName()` as the wire identity and dispatch fallback; each interaction declares its animation kind, replacing `InteractionAnimation.ChooseClip`'s switch. The display name stays a localized string. `Protocol-Bump: yes`. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): `InteractionIdUniquenessTests` fails when a new type shares a generic name (eight names are shared today, listed, and may only shrink), and the Growth check fails a PR that adds a `GetGenericName()` implementation, until a maintainer waives it or typed ids land.
+- **Tests:** an EditMode test per owner on its combine rule (a fake clock for the ledger); `scenarios:Combat` for I2; `visual` for I3 and I4; a PlayMode focus test for I1 (WASD in a focused field moves nothing and walks no focus); `scenarios` for the lockers and crates in I5; the id-uniqueness test and `mppm:oneshots` for I7.
+
+### Phase J — Live bugs and dangerous tools
+
+Small fixes from the 2026-12-20 audit (TECH_DEBT §4). Each is its own PR or rides with the phase named.
+
+- **J1 — Carrying sees walls.** `CarryRules.IsWallBetween` uses the layer walls are actually on, through the query helper of TECH_DEBT §1.46, with a test that every layer a query names is used by some asset.
+- **J2 — Stowed bodies.** `RagdollMuscles.Wake()` does nothing to a stowed body; `HandheldLightVisuals` stays dark while its holder is stowed. Interim fixes with a regression test each; K1 and K3 replace them.
+- **J3 — The hub rebuild goes.** Delete "Rebuild NetworkSystemsHub Prefab" and its batch entry; fix the docs that point to it ([editor-tooling-tiers](2026-07_editor-tooling-tiers.md), the networking-session and core-subsystems maps, agent-first composition, `NetworkSystemsHub.cs:12`). M4 replaces the append recipes.
+- **J4 — Recipes stop reseeding.** `CleanbotRecipe` stops calling "Reseed Supply Catalog"; that menu, "Apply Job Kits" and the Examine localization migration menus are deleted (tier C).
+- **J5 — ID access is checked in editor play.** `AllowConsoleAccessEditing` defaults to false, toggled from the F1 menu; check whether release builds define `DEVELOPMENT_BUILD`.
+- **J6 — The client memory leak.** Find what grows 250 MB a minute (`248fa0d1`'s census), with `diagnosing-bugs`.
+- **J7 — Dead code and tests that guard nothing.** Delete `Tile/UI/AssetSlot.cs` (unreferenced; lower SS3D0004's ratchet), `Assets/Editor/URPMigration`, `Tools/migrate_health_prefabs.py`, the empty `KnownIssueReproduction` assembly and the two unreferenced PanelSettings assets. Rewrite the six tests that pass with their fix removed (TECH_DEBT §4) so each fails without it.
+- **Tests:** a test per fix that fails on develop; `compile,editmode`; `scenarios:Environment` for J2.
+
+### Phase K — One owner for the body's local state
+
+What body network state left to each peer (Decision 8, TECH_DEBT §1.40). Each owner combines reasons like `ItemPhysics` and `RendererHiding`; snapshot-and-restore goes.
+
+- **K1 — `BodyPhysics`.** Bone `Collider.enabled` and `Rigidbody.isKinematic` come from reasons: Stowed, Severed (per zone), Gibbed, Resting, NotSimulated (a client, or the server's standing body). `StowRegistry`, `HumanAnatomyController`, `AnatomyNode`, `HumanGibbing`, `GibRemains`, `RagdollMuscles` and `Ragdoll.ToggleKinematic` add and remove reasons; `Wake` clears Resting only.
+- **K2 — One mover for a body nobody owns.** `BodyDraggable.StepController`, `Ragdoll.MoveUpright` and `BodyMover` send step requests to the server's movement step, as an owned body's do; the get-up's root writes join them. `CharacterController.enabled` is computed in one place, with the knockdown rule `HumanoidLivingController` uses.
+- **K3 — Stow by reasons.** `StowRegistry` adds a Stowed reason to `RendererHiding`, `BodyPhysics` and a light owner instead of remembering and restoring values; `HandheldLightVisuals` asks the light owner, which hides a held light while its holder is stowed.
+- **K4 — Lock them in.** SS3D0009's table gains `Rigidbody.isKinematic`, `Collider.enabled`, `Animator.enabled`, `Animator.SetLayerWeight` and `Light.enabled` for components under a body or item root, each with its owner list and no suppressions. This takes F4 (one Animator writer) into this phase, because the same rule locks both. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): `isKinematic`, `Animator.enabled` and `SetLayerWeight` are in, each listing every writer SS3D has today (15, 8 and 9 types; the table can't see a component's root, so the lists cover all writers, not only bodies and items). K1 and F4 shrink them. `Collider.enabled` and `Light.enabled` were dropped in review (RE-SS3D/SS3D#1928): their writers are mostly furniture, effects and automations no K phase takes over, so the lists would only grow (§1.33). They land with K1's `BodyPhysics` and K3's light owner, scoped to those types.
+- **Tests:** characterization first, expected red on develop: stow a resting body, push it, sever a limb while stowed, unstow; assert no bone is simulated with its collider off and no stowed light shines. `scenarios:Environment`, `scenarios:Combat`, `mppm:ragdoll-observer`, `mppm:drag`, and `mppm:late-join-poses` for K4's Animator part.
+
+### Phase L — Peers read the server's values
+
+- **L1 — The rule, written down.** In the [networking-session](systems/networking-session.md) map and the review skill: a value that decides an outcome is computed on the server from the server's state and replicated; a peer may predict it but never decides it from its own inputs (TECH_DEBT §1.42). A PR that adds such a computation on a client blocks.
+- **L2 — `[Server]` and `[Client]` banned.** An analyzer error (A4) on the attributes in SS3D code, with the ~570 sites converted to `IsServerInitialized` / `IsClientInitialized` guards folder by folder under a ratchet that only falls. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): SS3D0012; the 631 sites in 131 files are grandfathered per file, and the Growth check keeps each file's count from rising. The conversion sweep is still open.
+- **L3 — Parity checks.** The rule-planned PlayMode set (B) includes a remote-client parity check for each system of the 22 fixes (wading, wind, fire rate, stance, inventory): a remote client reads the value the server computed, never its own.
+- **Tests:** analyzer unit tests for L2; the L3 checks fail on the pre-fix commits they cite.
+
+### Phase M — Content from data and one editor menu
+
+TECH_DEBT §1.44 and §1.5. Behaviour-preserving: the prefabs it produces match today's, checked by a prefab diff.
+
+- **M1 — `ItemDefinition`.** One asset per item beside its prefab: mesh source, base prefab (a real prefab variant), display name, examine key and text, size class, weight, collision material, sounds, map-editor family. It is the only writer of those fields; the prefab keeps the tuned pose, grip and icon. This is C1.
+- **M2 — One builder and one registry sync.** `ItemContentBuilder` creates or updates the variant from the definition and never touches undeclared fields, so no "keep on rerun" code is needed. One `ContentRegistrySync` pass updates the Items database, Addressables, `DefaultPrefabObjects`, `MapEditorCatalog`, the examine string table and sounds (the C5 CI job runs it). `ItemSizeWeightTable` and the collision-material map become validators. Per-item recipes are deleted as their items move; truly custom wiring is applied once to the variant and its script deleted (tier C). *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): the Growth check fails a PR that adds an editor recipe writing an item prefab, or a new item prefab to an existing one.
+- **M3 — One menu.** About 16 human-facing items (TECH_DEBT §1.5): Build, "Rebuild All Generated Content", "Run All Content Recipes" (a registry of every domain's batch entry, replacing 13 submenus), a UI preview picker, the pose editor and icon baker, Import DMM, Perf, and the Testing pilots. Dev toggles move to F1; recipes never call each other by menu path. [editor-tooling-tiers](2026-07_editor-tooling-tiers.md) is updated to match: tier B registers on the one registry instead of adding a menu.
+- **M4 — One hub recipe.** An idempotent recipe that appends missing hub components and never resets settings replaces the five append recipes, with an EditMode test that the hub carries every hub system.
+- **M5 — One tool resolver.** One `ToolKind` resolver replaces the five ways of identifying a held tool, and a data-driven "tool step on target" interaction replaces the bespoke wrench, pry, cut and screw interactions (TECH_DEBT §1.39).
+- **Tests:** a prefab-diff test for each migrated item family; the C5 drift job; `scenarios` for the tools in M5.
+- **Done when:** adding an item is one definition asset, its model and an optional variant tweak, with no edit to a central file or a new editor script.
+
+### Phase N — One UI design system
+
+TECH_DEBT §1.45. The guard lands first, so the counts only fall; surfaces migrate when touched, then by sweep. The plumbing stays in the November Phase 7 and I3.
+
+- **N1 — Guards.** AssetAudit tests: no `#hex`, `rgb(` or literal `font-size` in USS outside `Tokens/`, and no new `:root` custom-property block outside it, each with per-file counts that only fall; an analyzer rule (beside SS3D0004) on `style.color`, `style.backgroundColor`, border colours, `style.fontSize` and `new Color(` in UI assemblies, grandfathered per file. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): SS3D0014 for C# (197 sites in 49 files grandfathered); the USS counts went to the Growth check instead of AssetAudit tests, so the baseline is develop (Decision 3). It counts custom-property definitions outside `Tokens/` rather than `:root` blocks, which no surface uses.
+- **N2 — One token sheet.** `ui-tokens.uss` becomes the shell's root sheet; `--ss3d-*` become aliases of `--ui-*` and are retired surface by surface; diegetic tokens stay as a scoped Machine Interface skin derived from `--ui-*`; about six `--ui-type-*` sizes and font classes replace the 43 literal sizes.
+- **N3 — One widget kit.** Button (primary, secondary, icon), CloseButton, WindowFrame (header, title, close, drag), Tooltip, Toggle, StatusChip and one drag threshold, in the widgets assembly with MI's generic components (November P7.1). MachineWindow, StoragePanel, the admin inspector and the map editor's popovers move to WindowFrame first.
+- **Tests:** the N1 guards; `visual` for each migrated surface.
 
 ## Out of scope
 
 Deferred, not dropped. These stay in the [November paydown](2026-11_tech-debt-paydown.md) and TECH_DEBT:
 
 - Map Editor and tile authority: November Phase 5; TECH_DEBT §1.17, §1.18, §1.22.
-- The UI consolidation beyond P7.8 and P7.2: November Phase 7; TECH_DEBT §1.4, §1.13, §1.29.
+- The UI consolidation beyond P7.8, P7.2 and Phase N: November Phase 7; TECH_DEBT §1.4, §1.13, §1.29.
 - The Map Editor, console and bug-report assembly splits: November P8.2–P8.4, P8.6.
 - Addressables (§1.15), condemned UI (§1.8) and the asset taxonomy (§1.14).
 - Merge friction in `INDEX.md`, `ROADMAP.md` and the milestone files. They're generated or append-only, and review decision 32 already carries the review across those merges.
@@ -298,6 +366,15 @@ Deferred, not dropped. These stay in the [November paydown](2026-11_tech-debt-pa
 Settled on 2026-12-04: the ratchet slack goes (Decision 3); `pr-smoke` runs automatically on every PR (B1; replaced 2026-12-08 by rule-planned PlayMode); body events keep a closed enum with self-registered handlers (C4, the owner deferred to the agent); the armor/stun difference is probably not intended, and waits for the armor tuning pass (I2).
 
 None. The A1 scope threshold was replaced by review decision 35 (2026-12-04): size never decides, an unrelated feature or artifact blocks at any size, and a coherent change stays one PR at any size.
+
+From the 2026-12-20 re-audit (Decisions 8 and 9, Phases J–N). Each has a recommendation the work follows until the owner says otherwise:
+
+1. **Confirm Decisions 8 and 9** (closing lock-in; order by bugs caused). Recommendation: yes.
+2. **Ban `[Server]` and `[Client]` (L2).** About 570 sites convert to explicit guards over several PRs. Recommendation: yes, folder by folder under a ratchet.
+3. **`ItemDefinition` scope (M1).** Every item, or items first and machines later. Recommendation: items first; machines keep their recipes until C2 lands.
+4. **Reverse A4's "no broad Unity setters" for body and item roots (K4).** Recommendation: yes, scoped as K4 says; the allowlists are short because K1–K3 give each property one owner.
+5. **`--ui-*` as the one token family (N2).** Recommendation: yes; Machine Interface keeps its diegetic look as a skin over it.
+6. **Editor ID-access bypass off by default (J5).** Recommendation: yes; testers turn it on from F1.
 
 Phase D, from the 2026-12-14 self-grill. The build follows each recommendation until the owner says otherwise:
 

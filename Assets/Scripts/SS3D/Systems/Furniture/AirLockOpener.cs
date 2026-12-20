@@ -17,7 +17,7 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Furniture
 {
     /// <summary>

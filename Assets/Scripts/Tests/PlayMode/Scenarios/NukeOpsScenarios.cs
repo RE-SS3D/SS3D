@@ -99,6 +99,17 @@ namespace SS3D.Tests
             Assert.AreEqual(1, uplinks.Length, "The operative carries a telecrystal uplink");
             Assert.IsNotNull(uplinks[0].GetComponent<Item>().Container, "The uplink fits in the operative's bag");
 
+            // No gas mask: the Syndicate helmet is the mask, as its lamp is its light (owner, 2026-12-20).
+            HumanInventory inventory = Body.GetComponentInParent<HumanInventory>();
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            Assert.IsTrue(inventory.TryGetTypeContainer(ContainerType.Mask, 0, out AttachedContainer maskSlot), "The body has a mask slot");
+            Assert.IsTrue(maskSlot.Empty, "The operative spawns without a gas mask");
+            yield return WaitFor(() => gear.HelmetOn && gear.InternalsAvailable, "the deployed helmet and the suit storage tank offer internals", 5f);
+            Assert.IsTrue(gear.ServerSetHelmet(false), "The helmet retracts");
+            yield return WaitFor(() => !gear.InternalsAvailable, "with the helmet retracted there is nothing to breathe through", 3f);
+            Assert.IsTrue(gear.ServerSetHelmet(true), "And deploys again");
+            yield return WaitFor(() => gear.InternalsAvailable, "deployed, it breathes from the tank again", 3f);
+
             yield return WaitFor(() => Briefings.Count > 0, "the briefing reaches the operative's feed", 10f);
             StringAssert.Contains("Operative", Briefings[0], "The briefing names the role");
             Assert.IsTrue(Briefings[0].IndexOf("detonate", System.StringComparison.OrdinalIgnoreCase) >= 0,
@@ -231,7 +242,8 @@ namespace SS3D.Tests
         /// <summary>
         /// MVP1 M14: the operative's pinpointer spawns off, turns on and off with Use (E) in hand, and once on reads the disk wherever it is: in the vault (band from the
         /// planar distance, bearing toward it), in the holder's own backpack (Reached however far, plan Decision 8)
-        /// and seated in the device. The readings arrive by TargetRpc to the host's client.
+        /// and seated in the device. It reads from a pocket too, as /tg/'s does without being held, and nothing from inside
+        /// a bag. The readings arrive by TargetRpc to the host's client.
         /// </summary>
         [UnityTest]
         public IEnumerator Pinpointer_TracksTheDisk_InTheVault_TheBackpack_AndTheDevice()
@@ -290,6 +302,35 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it off");
             yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Off, "the pinpointer switches off", 3f);
+
+            // Switched on again, in a pocket it keeps pointing, as /tg/'s does without being held (owner, 2026-12-20); inside a bag it reads nothing.
+            pinpointer.Toggle();
+            yield return WaitFor(() => pinpointer.IsOn, "the pinpointer is switched on again", 3f);
+            Item pinpointerItem = pinpointer.GetComponent<Item>();
+            AttachedContainer pocket = inventory.ContainersOnPlayer.First(container => container.ContainerType == ContainerType.Pocket && container.Empty);
+            Assert.IsTrue(pocket.AddItem(pinpointerItem), "The pinpointer goes into a pocket");
+            Vector3 side = new(-away.z, 0f, away.x);
+            Teleport(Body, new Vector3(device.x + side.x * 6f, Body.transform.position.y, device.z + side.z * 6f));
+            Vector3 diskAt = disk.transform.position;
+            yield return WaitFor(
+                () => pinpointer.ClientReading.Band == PinpointerRules.Band(PinpointerRules.PlanarDistance(Body.transform.position, diskAt), false)
+                    && Mathf.Abs(Mathf.DeltaAngle(PinpointerRules.PlanarYaw(Body.transform.position, diskAt), pinpointer.ClientReading.WorldYaw)) < 1f,
+                "from a pocket it points at the device from where the body now stands", 3f);
+            AssertReading(pinpointer, diskAt, carried: false, "the disk in the device, pinpointer in a pocket");
+
+            Assert.IsTrue(ItemLifecycle.ServerReleaseInPlace(pinpointerItem), "The pinpointer is dropped");
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Unknown, "on the floor it reads nothing", 3f);
+            // A bag the body holds: its storage is not one of the body's slots. (A fresh one: the pinpointer came out of the
+            // worn backpack, and put straight back there by a test it doesn't show as stored.)
+            Item bag = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Data.Generated.Items.Backpack, diskHand.Container);
+            Assert.IsNotNull(bag, "A spare backpack in the other hand");
+            Assert.IsTrue(ItemStorage.TryGetStorageOn(bag, out AttachedContainer bagStorage), "The backpack has its storage");
+            Assert.IsTrue(bagStorage.AddItem(pinpointerItem), "It is packed into the backpack");
+            yield return WaitFor(() => pinpointerItem.Container == bagStorage, $"it is in the backpack now (in {(pinpointerItem.Container != null ? pinpointerItem.Container.name : "nothing")})", 2f);
+            Assert.IsFalse(inventory.HasContainer(bagStorage), "A bag's storage is not one of the body's slots");
+            yield return Hold(1f);
+            Assert.AreEqual(PinpointerBand.Unknown, pinpointer.ClientReading.Band, "Packed in a bag it reads nothing");
+            Assert.IsTrue(ItemLifecycle.ServerReleaseInPlace(bag), "The spare backpack is put down");
         }
 
         /// <summary>The held pinpointer's last reading matches the rules for the body's position.</summary>

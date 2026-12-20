@@ -78,6 +78,49 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
             "SS3D.Systems.Inventory.Containers.Editor.JanitorPrefabSetup");
 
+        /// <summary>Who sets a body bone, item or other rigidbody kinematic. Today's writers, frozen (K4); <c>BodyPhysics</c> (K1) and <c>ItemPhysics</c> take them over.</summary>
+        private static readonly ImmutableArray<string> Kinematic = ImmutableArray.Create(
+            "SS3D.Systems.Entities.Humanoid.Ragdoll",
+            "SS3D.Systems.Entities.Humanoid.RagdollMuscles",
+            "SS3D.Systems.Health.AnatomyNode",
+            "SS3D.Systems.Health.HumanGibbing",
+            "SS3D.Systems.Inventory.Items.Item",
+            "SS3D.Systems.Inventory.Items.ItemPhysics",
+            "SS3D.Systems.Entities.Character.OfflineHumanoid",
+            "SS3D.Systems.Combat.CombatDummyBootstrap",
+            "SS3D.Systems.Npc.NpcMover",
+            "SS3D.Systems.Tile.TileMapCreator.ConstructionHologram",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll",
+            "SS3D.Editor.HumanoidClipBakeUtility",
+            "SS3D.Systems.Cargo.Editor.SupplyCrateSetup",
+            "SS3D.Systems.Inventory.Containers.Editor.FurnitureDragPrefabSetup",
+            "SS3D.Systems.Npc.Editor.NpcPrefabBuilder");
+
+
+        /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
+        private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
+            "SS3D.Systems.Entities.Humanoid.AnimationOrchestrator",
+            "SS3D.Systems.Entities.Humanoid.Ragdoll",
+            "SS3D.Systems.Entities.Humanoid.RagdollPoseBlend",
+            "SS3D.Systems.Entities.Humanoid.Procedural.ProceduralHumanoidAnimator",
+            "SS3D.Systems.Entities.Character.OfflineHumanoid",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ProceduralAnimationViewer",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor",
+            "SS3D.Systems.Inventory.Containers.Editor.HumanReferencePose");
+
+        /// <summary>Who sets an Animator layer weight. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
+        private static readonly ImmutableArray<string> LayerWeights = ImmutableArray.Create(
+            "SS3D.Systems.Entities.Humanoid.AnimationOrchestrator",
+            "SS3D.Systems.Entities.Humanoid.Ragdoll",
+            "SS3D.Systems.Entities.Humanoid.RagdollPoseBlend",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerClipCapture",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerDownedCapture",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerHits",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerInjuryCapture",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwin",
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinFloor");
+
+
         /// <summary>
         /// Members outside SS3D with one writer by convention: the declaring type's full name, the member, its writers.
         /// Each owner adds its entry in the PR that creates it (contributor-scale debt A6).
@@ -90,7 +133,15 @@ namespace SS3D.Analyzers
                 // Renderer hiding goes through RendererHiding's reasons, so one owner showing a renderer never undoes
                 // another's hide (Phase D, D-18, D-22).
                 ("UnityEngine.Renderer", "forceRenderingOff", RenderingOff),
-                ("UnityEngine.Renderer", "enabled", RendererEnabled));
+                ("UnityEngine.Renderer", "enabled", RendererEnabled),
+                // The body's and items' local state (K4): kinematic bones and the Animator. A table entry can't see
+                // whether a component is under a body or item root, so each list freezes every writer SS3D has today, and
+                // K1 and F4 shrink it to one owner. Collider.enabled and Light.enabled wait for K1's BodyPhysics and K3's
+                // light owner: today their writers are mostly furniture and effects no K phase takes over, so a list
+                // would only grow. Animator.enabled is Behaviour.enabled, matched by the type it is reached through.
+                ("UnityEngine.Rigidbody", "isKinematic", Kinematic),
+                ("UnityEngine.Animator", "enabled", AnimatorEnabled),
+                ("UnityEngine.Animator", "SetLayerWeight", LayerWeights));
 
         private const string ItemType = "SS3D.Systems.Inventory.Items.Item";
 
@@ -137,9 +188,9 @@ namespace SS3D.Analyzers
         private static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol attribute)
         {
             var invocation = (IInvocationOperation)context.Operation;
-            if (TryGetOwner(invocation.TargetMethod.OriginalDefinition, attribute, out ISymbol owned, out ImmutableArray<string> writers))
+            if (TryGetOwner(invocation.TargetMethod.OriginalDefinition, attribute, out ISymbol owned, out ImmutableArray<string> writers, invocation.Instance?.Type))
             {
-                Check(context, owned, writers);
+                Check(context, owned, writers, invocation.Instance?.Type);
                 return;
             }
 
@@ -168,9 +219,9 @@ namespace SS3D.Analyzers
         private static void AnalyzeWrite(OperationAnalysisContext context, INamedTypeSymbol attribute, IOperation target)
         {
             ISymbol member = MemberOf(target);
-            if (member != null && TryGetOwner(member, attribute, out ISymbol owned, out ImmutableArray<string> writers))
+            if (member != null && TryGetOwner(member, attribute, out ISymbol owned, out ImmutableArray<string> writers, ReceiverOf(target)))
             {
-                Check(context, owned, writers);
+                Check(context, owned, writers, ReceiverOf(target));
                 return;
             }
 
@@ -261,6 +312,45 @@ namespace SS3D.Analyzers
                 what, writer?.Name ?? "this code", instead));
         }
 
+        /// <summary>
+        /// The type a member is reached through: <c>Animator.enabled</c> is <c>Behaviour.enabled</c>,
+        /// so a table entry names the receiver's type. A write through a variable typed as the base (<c>Behaviour b</c>) isn't seen.
+        /// </summary>
+        private static ITypeSymbol ReceiverOf(IOperation operation) => operation switch
+        {
+            IPropertyReferenceOperation property => property.Instance?.Type,
+            IFieldReferenceOperation field => field.Instance?.Type,
+            _ => null,
+        };
+
+        /// <summary>The short name of the table entry a base member (<c>Behaviour.enabled</c>) matched through its receiver, else null.</summary>
+        private static string TableTypeReachedThrough(ISymbol owned, ITypeSymbol receiver)
+        {
+            string declaring = owned.ContainingType?.ToDisplayString(FullName);
+            foreach ((string Type, string Member, ImmutableArray<string> Writers) entry in Table)
+            {
+                if (entry.Member == owned.Name && entry.Type != declaring && DerivesFrom(receiver, entry.Type))
+                {
+                    return entry.Type.Substring(entry.Type.LastIndexOf('.') + 1);
+                }
+            }
+
+            return null;
+        }
+
+        private static bool DerivesFrom(ITypeSymbol type, string fullName)
+        {
+            for (ITypeSymbol current = type; current != null; current = current.BaseType)
+            {
+                if (current.ToDisplayString(FullName) == fullName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static ISymbol MemberOf(IOperation operation) => operation switch
         {
             IFieldReferenceOperation field => field.Field,
@@ -268,7 +358,8 @@ namespace SS3D.Analyzers
             _ => null,
         };
 
-        private static bool TryGetOwner(ISymbol member, INamedTypeSymbol attribute, out ISymbol owned, out ImmutableArray<string> writers)
+        private static bool TryGetOwner(ISymbol member, INamedTypeSymbol attribute, out ISymbol owned, out ImmutableArray<string> writers,
+            ITypeSymbol receiver = null)
         {
             owned = member.OriginalDefinition;
             writers = default;
@@ -302,7 +393,7 @@ namespace SS3D.Analyzers
             string type = owned.ContainingType?.ToDisplayString(FullName);
             foreach ((string Type, string Member, ImmutableArray<string> Writers) entry in Table)
             {
-                if (entry.Type == type && entry.Member == owned.Name)
+                if (entry.Member == owned.Name && (entry.Type == type || DerivesFrom(receiver, entry.Type)))
                 {
                     writers = entry.Writers;
                     return true;
@@ -317,7 +408,7 @@ namespace SS3D.Analyzers
                 ? data.ConstructorArguments[0].Values.Select(v => v.Value as string).Where(v => v != null).ToImmutableArray()
                 : ImmutableArray<string>.Empty;
 
-        private static void Check(OperationAnalysisContext context, ISymbol owned, ImmutableArray<string> writers)
+        private static void Check(OperationAnalysisContext context, ISymbol owned, ImmutableArray<string> writers, ITypeSymbol receiver = null)
         {
             if (!Scope.IsProduct(context.Operation.Syntax.SyntaxTree))
             {
@@ -337,9 +428,10 @@ namespace SS3D.Analyzers
             }
 
             string writer = (context.ContainingSymbol as INamedTypeSymbol ?? context.ContainingSymbol?.ContainingType)?.Name ?? "this code";
-            string allowed = string.Join(", ", new[] { declaring?.Name }.Concat(writers.Select(w => w.Substring(w.LastIndexOf('.') + 1))));
+            string shown = TableTypeReachedThrough(owned, receiver) ?? declaring?.Name;
+            string allowed = string.Join(", ", new[] { shown }.Concat(writers.Select(w => w.Substring(w.LastIndexOf('.') + 1))));
             context.ReportDiagnostic(Diagnostic.Create(Descriptors.SingleWriter, context.Operation.Syntax.GetLocation(),
-                $"{declaring?.Name}.{owned.Name}", writer, allowed));
+                $"{shown}.{owned.Name}", writer, allowed));
         }
     }
 }

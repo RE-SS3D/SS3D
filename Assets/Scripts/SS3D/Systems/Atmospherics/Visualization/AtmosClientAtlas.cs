@@ -10,6 +10,11 @@ namespace SS3D.Systems.Atmospherics.Visualization
     /// Client-side counterpart to <see cref="AtmosGpuUploader"/>. Instead of reading a local
     /// simulation, it caches the latest <see cref="AtmosChunkPatch"/> per chunk received over the
     /// network and rebuilds the same GPU atlas layout from that cache.
+    /// <para>
+    /// The cache holds its own copy of each chunk. A whole-chunk patch replaces it; a delta merges its cells into it, and a
+    /// delta for a chunk not seen yet starts that chunk with every other cell unknown (<see cref="AtmosCellVisualEncoding.MaskEmpty"/>,
+    /// which is not vacuum).
+    /// </para>
     /// </summary>
     public sealed class AtmosClientAtlas : IDisposable
     {
@@ -40,10 +45,13 @@ namespace SS3D.Systems.Atmospherics.Visualization
 
         public bool IsValid => _valid;
 
-        public void ApplyChunkPatch(AtmosChunkPatch patch)
+        public void ApplyChunkPatch(AtmosChunkPatch received)
         {
-            _chunks[patch.ChunkKey] = patch;
-            _mapId = patch.MapId;
+            if (!_chunks.TryGetValue(received.ChunkKey, out AtmosChunkPatch patch))
+                _chunks[received.ChunkKey] = patch = UnknownChunk(received.ChunkKey);
+
+            Merge(received, patch);
+            _mapId = received.MapId;
 
             ComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight);
             bool boundsChanged = !_valid
@@ -112,6 +120,46 @@ namespace SS3D.Systems.Atmospherics.Visualization
             _valid = false;
         }
 
+        private static AtmosChunkPatch UnknownChunk(Vector2Int chunkKey)
+        {
+            var patch = new AtmosChunkPatch
+            {
+                ChunkKey = chunkKey,
+                Pressure = new float[AtmosChunkPatch.CellCount],
+                Temperature = new float[AtmosChunkPatch.CellCount],
+                Composition = new Color32[AtmosChunkPatch.CellCount],
+                Vapour = new byte[AtmosChunkPatch.CellCount],
+                Flow = new float[AtmosChunkPatch.CellCount * 2],
+                FireIntensity = new float[AtmosChunkPatch.CellCount],
+                Mask = new byte[AtmosChunkPatch.CellCount],
+            };
+
+            // Still air; the rest is zero, and the zero mask is MaskEmpty.
+            for (int i = 0; i < patch.Flow.Length; i++)
+                patch.Flow[i] = 0.5f;
+
+            return patch;
+        }
+
+        // Copies the cells the received patch carries into the cached chunk.
+        private static void Merge(AtmosChunkPatch received, AtmosChunkPatch cached)
+        {
+            for (int cell = 0; cell < AtmosChunkPatch.CellCount; cell++)
+            {
+                if (!received.Carries(cell))
+                    continue;
+
+                cached.Pressure[cell] = received.Pressure[cell];
+                cached.Temperature[cell] = received.Temperature[cell];
+                cached.Composition[cell] = received.Composition[cell];
+                cached.Vapour[cell] = received.Vapour != null ? received.Vapour[cell] : (byte)0;
+                cached.FireIntensity[cell] = received.FireIntensity[cell];
+                cached.Mask[cell] = received.Mask[cell];
+                cached.Flow[cell * 2] = received.Flow[cell * 2];
+                cached.Flow[cell * 2 + 1] = received.Flow[cell * 2 + 1];
+            }
+        }
+
         private void ComputeBounds(out int minX, out int minZ, out int atlasWidth, out int atlasHeight)
         {
             int localMinX = int.MaxValue;
@@ -154,7 +202,7 @@ namespace SS3D.Systems.Atmospherics.Visualization
                     _pressureScratch[texel] = patch.Pressure[local];
                     _temperatureScratch[texel] = patch.Temperature[local];
                     _compositionScratch[texel] = patch.Composition[local];
-                    _vapourScratch[texel] = patch.Vapour != null ? patch.Vapour[local] : (byte)0;
+                    _vapourScratch[texel] = patch.Vapour[local];
                     _fireScratch[texel] = patch.FireIntensity[local];
                     _maskScratch[texel] = patch.Mask[local];
 

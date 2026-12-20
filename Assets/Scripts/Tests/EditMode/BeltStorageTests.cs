@@ -103,14 +103,16 @@ namespace SS3D.Tests.EditMode
             }
         }
 
-        [Test]
-        public void EngineerSpawnsWithTheCrowbarOnTheBelt_NotInTheBackpack()
+        // The operative's toolbelt carries one too, as /tg/'s Syndicate toolbelt does (belt/utility/syndicate; owner, 2026-12-20).
+        [TestCase("EngineerLoadout")]
+        [TestCase("OperativeLoadout")]
+        public void SpawnsWithTheCrowbarOnTheBelt_NotInTheBackpack(string loadoutName)
         {
-            RoleLoadout engineer = Load<RoleLoadout>(Loadouts + "EngineerLoadout.asset");
+            RoleLoadout loadout = Load<RoleLoadout>(Loadouts + loadoutName + ".asset");
             ObjectAssetReference crowbar = Load<ObjectAssetReference>(References + "Crowbar.asset");
 
-            LoadoutContents belt = engineer.EquipmentContents.Single(contents => contents.Slot == ContainerType.Belt);
-            LoadoutContents bag = engineer.EquipmentContents.Single(contents => contents.Slot == ContainerType.Bag);
+            LoadoutContents belt = loadout.EquipmentContents.Single(contents => contents.Slot == ContainerType.Belt);
+            LoadoutContents bag = loadout.EquipmentContents.Single(contents => contents.Slot == ContainerType.Bag);
             Assert.AreEqual(1, belt.Items.Count(item => item == crowbar), "One crowbar on the belt");
             CollectionAssert.DoesNotContain(bag.Items, crowbar);
 

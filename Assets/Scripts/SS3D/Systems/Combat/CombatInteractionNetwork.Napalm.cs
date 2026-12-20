@@ -5,7 +5,7 @@ using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;
 using SS3D.Utils;
 using UnityEngine;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Combat
 {
     public sealed partial class CombatInteractionNetwork

@@ -6,7 +6,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
@@ -117,7 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _timeline = GetComponent<BodyTimeline>();
             CacheRagdollParts();
             // While the bones still hold the prefab's pose, which the joints' limits are measured from.
-            _muscles.Build(_ragdollParts, GetComponent<Animator>());
+            _muscles.Build(gameObject, _ragdollParts, GetComponent<Animator>());
             // Animator drives bones during locomotion.
             ToggleKinematic(true);
         }

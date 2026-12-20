@@ -190,6 +190,41 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void FallingMachine_StaysThisSideOfAWall()
+        {
+            Vector3 beyond = Cell + (Vector3.right * 2f);
+            Vector3 thisSide = Cell + (Vector3.left * 2f);
+            TileMapTestUtilities.PlacePlenum(_context, beyond);
+            TileMapTestUtilities.PlacePlenum(_context, thisSide);
+            TileMapTestUtilities.PlaceAirtightWall(_context, Cell + Vector3.right);
+            Place(_machine);
+            PlacedTileObject machine = On(TileLayer.FurnitureTop);
+            Assert.IsTrue(TileRelocation.TryLift(_context.Map, machine));
+            Place(_locker);
+
+            Assert.IsTrue(CarryRules.TryFindNear(_context.Map, machine, Cell + (Vector3.right * 0.45f), Direction.North, out Vector2Int cell));
+            Assert.AreEqual(new Vector2Int(18, 20), cell, "the nearer free tile is behind the wall");
+        }
+
+        [Test]
+        public void PutDown_RefusesADiagonalBetweenTwoWalls([Values] bool bothWalls)
+        {
+            Vector3 corner = Cell + new Vector3(1f, 0f, 1f);
+            TileMapTestUtilities.PlacePlenum(_context, corner);
+            TileMapTestUtilities.PlaceAirtightWall(_context, Cell + Vector3.right);
+            if (bothWalls)
+            {
+                TileMapTestUtilities.PlaceAirtightWall(_context, Cell + Vector3.forward);
+            }
+
+            Place(_machine);
+            PlacedTileObject machine = On(TileLayer.FurnitureTop);
+            Assert.IsTrue(TileRelocation.TryLift(_context.Map, machine));
+
+            Assert.AreEqual(!bothWalls, CarryRules.CanPutDown(_context.Map, machine, Cell, new Vector2Int(21, 21), Direction.North));
+        }
+
+        [Test]
         public void MapEditor_OnlyPlacesAMachineOnATable()
         {
             PlacementPlan bare = MapEditorPlacementRules.Plan(_context.Map, _machine, Cell, Direction.North, true, true);

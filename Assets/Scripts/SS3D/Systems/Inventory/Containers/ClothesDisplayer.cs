@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Linq;
 using System.Collections.Generic;
 using SS3D.Core.Behaviours;
@@ -51,6 +52,20 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         private readonly Dictionary<ClothType, Item> _shownClothes = new();
 
+        /// <summary>A suit's helmet sweeps on and off the head instead of appearing (armor.md §3); client only.</summary>
+        private ClothSweep _sweep;
+
+        /// <summary>The body parts showing a suit's helmet, which sweeps off when it goes.</summary>
+        private readonly HashSet<ClothType> _sweepingParts = new();
+
+        private readonly List<(ClothType Type, bool Deployed)> _sweepsDone = new();
+
+        /// <summary>Clothes already on when this client first sees the body (spawn, join) just show; later ones sweep.</summary>
+        private float _sweepsFrom = float.MaxValue;
+
+        /// <summary>A helmet this long after the client starts showing the body sweeps on; before that it is the loadout.</summary>
+        private const float SweepAfterStartSeconds = 1f;
+
         /// <summary>
         /// Hides the renderers the worn clothing covers. Human calls it again after respawning the hair, which a hat hides.
         /// </summary>
@@ -60,6 +75,8 @@ namespace SS3D.Systems.Inventory.Containers
             Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
             foreach (ClothDisplayData data in _clothedBodyParts)
             {
+                // A helmet still sweeping on hides nothing yet: the hair shows where it hasn't reached.
+                if (_sweep != null && _sweep.IsDeploying(data.Type)) continue;
                 if (data.ClothToDisplay == null || !data.ClothToDisplay.TryGetComponent(out Cloth cloth)) continue;
                 foreach (Renderer renderer in renderers)
                 {
@@ -131,6 +148,8 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStartClient()
         {
             base.OnStartClient();
+            _sweep = new ClothSweep(transform, GetComponentInChildren<Animator>());
+            _sweepsFrom = Time.time + SweepAfterStartSeconds;
             _clothedBodyParts.OnChange += ClothedBodyPartsOnChange;
             foreach (ClothDisplayData data in _clothedBodyParts)
             {
@@ -147,6 +166,13 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStopClient()
         {
             _clothedBodyParts.OnChange -= ClothedBodyPartsOnChange;
+            foreach (ClothType type in _sweepingParts)
+            {
+                _sweep?.Cancel(type);
+            }
+
+            _sweepingParts.Clear();
+            _sweep = null;
             _shownClothes.Clear();
             RestoreOcclusion();
             base.OnStopClient();
@@ -190,10 +216,27 @@ namespace SS3D.Systems.Inventory.Containers
                         return;
                     }
 
+                    _sweep?.Cancel(newData.Type);
                     newClothedBodyPart.gameObject.SetActive(true);
                     _shownClothes[newData.Type] = newData.ClothToDisplay;
                     meshRenderer.sharedMesh = newCloth.GetClothMesh(newClothedBodyPart.Type);
                     newClothedBodyPart.ApplyMaterials(meshRenderer, newCloth.WornMaterials);
+                    // A suit's helmet sweeps on from the back of the head (owner, 2026-12-20); clothes put on by hand,
+                    // and what the body already wore when this client first saw it, just show.
+                    bool suitHelmet = SuitBoundItem.IsBound(newData.ClothToDisplay);
+                    if (suitHelmet)
+                    {
+                        _sweepingParts.Add(newData.Type);
+                    }
+                    else
+                    {
+                        _sweepingParts.Remove(newData.Type);
+                    }
+
+                    if (suitHelmet && Time.time >= _sweepsFrom)
+                    {
+                        _sweep?.Begin(newData.Type, meshRenderer, deploying: true);
+                    }
                     // A new sharedMesh starts with zero shape-key weights; keep it fitted to the body.
                     if (TryGetComponent(out Human human))
                     {
@@ -212,6 +255,29 @@ namespace SS3D.Systems.Inventory.Containers
             RefreshOcclusion();
         }
 
+        private void LateUpdate()
+        {
+            if (_sweep == null)
+            {
+                return;
+            }
+
+            _sweepsDone.Clear();
+            _sweep.Tick(Time.deltaTime, _sweepsDone);
+            foreach ((ClothType type, bool deployed) in _sweepsDone)
+            {
+                if (deployed)
+                {
+                    // On at last: now it hides the hair under it.
+                    RefreshOcclusion();
+                }
+                else if (!_shownClothes.ContainsKey(type) && TryGetClothedBodyPart(type, out ClothedBodyPart part))
+                {
+                    part.gameObject.SetActive(false);
+                }
+            }
+        }
+
         /// <summary>
         /// Takes off every shown cloth whose body part no longer has an entry in the synced list.
         /// </summary>
@@ -227,7 +293,14 @@ namespace SS3D.Systems.Inventory.Containers
                 _shownClothes.Remove(type);
                 if (TryGetClothedBodyPart(type, out ClothedBodyPart bodyPart))
                 {
-                    bodyPart.gameObject.SetActive(false);
+                    // A suit's helmet sweeps back off the head and hides when it is gone (LateUpdate).
+                    bool sweepsOff = _sweepingParts.Remove(type) && _sweep != null && bodyPart.gameObject.activeSelf
+                        && bodyPart.TryGetComponent(out SkinnedMeshRenderer skin)
+                        && _sweep.Begin(type, skin, deploying: false);
+                    if (!sweepsOff)
+                    {
+                        bodyPart.gameObject.SetActive(false);
+                    }
                 }
             }
         }

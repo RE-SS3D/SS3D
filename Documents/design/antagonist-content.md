@@ -183,7 +183,8 @@ What a Nuclear Operatives round is in this pass:
   with the access an operative needs, and the tools to load and arm the device. No shopping, no
   starting decisions beyond the plan.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
-  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. The
+  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. It works
+  from a hand, a pocket or the belt, as /tg/'s does without being held, but not from inside a bag. The
   crew know the ops can track it, so moving the disk is a real defensive play, not a way to make the
   round unwinnable.
 - **The authentication disk is a team steal-target.** Sited in the station's vault (access-gated the

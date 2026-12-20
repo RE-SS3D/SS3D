@@ -8,7 +8,8 @@ using SS3D.Systems.Screens;
 namespace SS3D.UI.MainHud
 {
     /// <summary>
-    /// Drives the disk pinpointer chip (MVP1 M14): shown while either local hand holds a <see cref="Pinpointer"/>,
+    /// Drives the disk pinpointer chip (MVP1 M14): shown while a <see cref="Pinpointer"/> sits in one of the local body's
+    /// own slots (a hand, a pocket, the belt, suit storage; not inside a bag), as in /tg/ (owner, 2026-12-20),
     /// with its last server reading; the arrow is turned for the camera every frame (plan Decisions 3, 14, 15).
     /// Kept out of <see cref="MainHudSubSystem"/>, which is at its class-size ratchet.
     /// </summary>
@@ -16,7 +17,7 @@ namespace SS3D.UI.MainHud
     {
         private readonly List<PinpointerReading?> _heldPinpointers = new();
 
-        public void Refresh(Hands hands, MainHudView view)
+        public void Refresh(HumanInventory inventory, MainHudView view)
         {
             if (view == null)
             {
@@ -24,14 +25,21 @@ namespace SS3D.UI.MainHud
             }
 
             _heldPinpointers.Clear();
-            if (hands != null && hands.PlayerHands != null)
+            IReadOnlyList<AttachedContainer> slots = inventory != null ? inventory.ContainersOnPlayer : null;
+            for (int i = 0; slots != null && i < slots.Count; i++)
             {
-                foreach (Hand hand in hands.PlayerHands)
+                AttachedContainer slot = slots[i];
+                if (slot == null)
                 {
-                    Item held = hand != null && hand.Container != null ? hand.ItemInHand : null;
-                    _heldPinpointers.Add(held != null && held.TryGetComponent(out Pinpointer pinpointer)
-                        ? pinpointer.ClientReading
-                        : null);
+                    continue;
+                }
+
+                foreach (Item carried in slot.Items)
+                {
+                    if (carried != null && carried.TryGetComponent(out Pinpointer pinpointer))
+                    {
+                        _heldPinpointers.Add(pinpointer.ClientReading);
+                    }
                 }
             }
 

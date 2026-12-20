@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Containers;
@@ -9,8 +10,8 @@ namespace SS3D.Systems.Inventory.Items.Generic
 {
     /// <summary>
     /// How a <see cref="HandheldLight"/> looks and sounds on this client. A switch clicks, presses the model once and
-    /// brings the light and lens glow up or down in a few hundredths of a second. A light stored out of sight shines
-    /// nothing and stays switched on.
+    /// brings the light and lens glow up or down in a few hundredths of a second. A light stored out of sight, or held
+    /// by a body stowed in a locker or a pipe, shines nothing and stays switched on.
     /// </summary>
     /// <remarks>
     /// Runs late so a held light aims from where the body's animation put the item this frame. It watches the synced
@@ -167,13 +168,20 @@ namespace SS3D.Systems.Inventory.Items.Generic
             UpdatePress(age, on);
 
             float level = Level(age, on);
-            if (level > 0f && _item != null && !_item.IsShown)
+            if (level > 0f && IsOutOfView(_item, _body))
             {
                 level = 0f;
             }
 
             ShowLevel(level);
         }
+
+        /// <summary>
+        /// Whether a light shines nothing: its item is stored out of sight, or its body mesh is hidden with the stowed body
+        /// that holds it (a held item is not under the body, so the stow's own switch-off misses its light).
+        /// </summary>
+        internal static bool IsOutOfView(Item item, Renderer body) =>
+            (item != null && !item.IsShown) || RendererHiding.IsHidden(body, RendererHiding.Reason.Stowed);
 
         private void OnDisable()
         {

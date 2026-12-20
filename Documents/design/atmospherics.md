@@ -181,7 +181,26 @@ This also doubles as the countermeasure for a hostile feed (§11A): pressurizing
 - **Which pipe goes is random** (owner, 2026-12-16), with a heat-exchange pipe ten times as likely as a plain one. Devices and manifolds never rupture, nor does a pipe under a wall or door.
 - **A ruptured pipe is an open end.** Gas jets out of the torn ends until the line and the room are level, in 10 to 30 seconds for a station line; an emptier line draws room air in. There is no blast, the same venting-before-catastrophe pattern explosives set for walls (`explosives-destruction.md` §3).
 - **Under the floor it blows the floor tile off**, so you see the pipe and can reach it. The plating stays: a rupture never opens the hull.
-- **A welder closes it where it lies**, in four seconds. You can weld while gas still pours out, but the flame lights plasma. Once players can lay pipes, repair becomes cutting the segment out and fitting a new one.
+- **A welder closes it where it lies**, in four seconds. You can weld while gas still pours out, but the flame lights plasma. A wrench also takes the torn pipe out (below); it comes out as a steel rod, not a usable pipe.
+
+### Wrenching pipes out and in
+
+**A wrench takes a pipe out of its line and puts it back** ([pipe-wrenching](../plans/pipe-wrenching.plan.md); /tg/ `atmosmachinery.dm` `wrench_act`, `pipe/construction.dm`).
+
+- **Taking out.** Uncover the pipe (pry up the floor tile; Surface pipes need nothing) and wrench it for 2 seconds. It comes out as a pipe item of its own kind and colour.
+- **The cut ends seal themselves** (owner, 2026-12-16): only the removed pipe's own gas escapes, as in /tg/ and SS14.
+- **Fitting.** Lay a pipe item on bare plating, or on a floor for a Surface pipe, and wrench it for 2 seconds. It joins every neighbour on its line, as in the map editor. It refuses with a reason when there's no plating, a floor tile over an underfloor line, a wall or door, or something already on that line. /tg/ fits at once; the 2 seconds match taking it out (proposal, plan decision 8).
+- **Not in walls or doors.** A pipe under a wall or door can't be wrenched out, and none can be fitted there (proposal, decision 9).
+- **Pressure decides how it goes** (owner, 2026-12-16), from the line's pressure above the room's:
+
+  | Above the room | At the start | On finishing |
+  |---|---|---|
+  | Up to 202.65 kPa (2 atm) | Nothing | The pipe comes loose |
+  | More | A loud hiss and a warning | It comes loose; the gas knocks you down and throws you away from the pipe |
+  | The line is past its 9,000 kPa rating | The same | The pipe bursts where it is, an open end as above, and throws you |
+
+  The pressure is read again on finishing, since the line can change in between. The throw grows with the pressure up to a pump's 4,500 kPa: about 3 m at 1,500 kPa. /tg/'s rule throws `pressure / 250` tiles, 18 tiles at a pump's outlet, so ours is capped. The safe way is to shut a valve and drain the line first.
+- **Only plain, painted and heat-exchange pipes** for now. New pipes wait for the RPD, and pumps, valves, filters, meters, ports, manifolds and the heat-exchange junction wait for their own plan (owner, 2026-12-16).
 
 ## 9. What you see
 

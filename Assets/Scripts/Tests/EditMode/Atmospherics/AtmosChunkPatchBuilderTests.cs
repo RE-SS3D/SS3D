@@ -81,6 +81,36 @@ namespace EditorTests.Atmospherics
             Assert.That(patch.FireIntensity[local], Is.EqualTo(info.BurnIntensity).Within(0.01f));
         }
 
+        [Test]
+        public void AFireThatWentOut_FadesAsFading_ThenStops()
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            using var simulation = AtmosTestFixtures.CreateSealedRoomSimulation(context, 1, out int mapId);
+
+            var coord = AtmosTestFixtures.InteriorCoord(mapId, 1);
+            AtmosTestFixtures.IgnitePlasmaFire(simulation, coord, plasmaMoles: 10f, oxygenMoles: 40f);
+            simulation.Tick(AtmosConstants.TickInterval);
+
+            var builder = new AtmosChunkPatchBuilder();
+            Assert.IsTrue(simulation.TryGetChunkIndex(Vector2Int.zero, out int chunkIndex));
+            int local = LocalIndex(coord);
+            float burning = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+            Assert.Greater(burning, 0.02f);
+            Assert.IsFalse(AtmosChunkPatch.IsSet(builder.FadingCells, local), "still burning");
+
+            simulation.DebugAddMoles(coord, AtmosConstants.Plasma, -simulation.GetMoles(coord, AtmosConstants.Plasma));
+            simulation.Tick(AtmosConstants.TickInterval);
+            float fading = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+            Assert.That(fading, Is.LessThan(burning).And.GreaterThan(0f));
+            Assert.IsTrue(AtmosChunkPatch.IsSet(builder.FadingCells, local), "the fade has to be sent");
+
+            for (int i = 0; i < 200 && AtmosChunkPatch.IsSet(builder.FadingCells, local); i++)
+                fading = builder.Build(simulation, chunkIndex, Vector2Int.zero).FireIntensity[local];
+
+            Assert.AreEqual(0f, fading, "out, and sent as out");
+            Assert.IsFalse(AtmosChunkPatch.IsSet(builder.FadingCells, local));
+        }
+
         private static int LocalIndex(TileCoord coord) => coord.Grid.y * AtmosConstants.ChunkSize + coord.Grid.x;
     }
 }

@@ -16,7 +16,8 @@
 // positionWS), which the forward pass calls instead, for albedo that depends on
 // where the surface is in the world (floor paint).
 // A custom-input shader that also turns on _DOORWAY_CLIP declares
-// _DoorwayClipRow0..2 in its Properties and UnityPerMaterial. A shader that
+// _DoorwayClipRow0..2 in its Properties and UnityPerMaterial (and _SWEEP_REVEAL,
+// _SweepPivot, _SweepAxis, _SweepBack and _SweepGlow). A shader that
 // writes its own forward fragment needs only Station_Albedo and those rows to
 // reuse the vertex and depth passes (StationUnlit.shader).
 
@@ -44,6 +45,11 @@ CBUFFER_START(UnityPerMaterial)
     float4 _DoorwayClipRow0;
     float4 _DoorwayClipRow1;
     float4 _DoorwayClipRow2;
+    // Sweep Reveal: set per renderer while a suit's helmet deploys or retracts (ClothSweep.cs).
+    float4 _SweepPivot;
+    float4 _SweepAxis;
+    float4 _SweepBack;
+    float4 _SweepGlow;
 CBUFFER_END
 
 // Albedo (rgb) and alpha before lighting, from the mesh UV.
@@ -78,6 +84,51 @@ void Station_DoorwayClip(float3 positionWS)
     float4 p = float4(positionWS, 1.0);
     float3 inBox = abs(float3(dot(_DoorwayClipRow0, p), dot(_DoorwayClipRow1, p), dot(_DoorwayClipRow2, p)));
     clip(0.5 - max(inBox.x, max(inBox.y, inBox.z)));
+#endif
+}
+
+// Sweep Reveal (_SWEEP_REVEAL): a suit's helmet sweeps on over the head from the
+// back (armor.md §3). A surface point shows once its angle around _SweepAxis (the
+// head's left-right axis, through _SweepPivot, the head's centre), counted from
+// _SweepBack (down the back of the head) up over the crown to the face, is inside
+// the swept angle _SweepAxis.w. The edge is jagged by noise of up to _SweepGlow.a
+// radians each way, and glows _SweepGlow.rgb over its last _SweepBack.w radians.
+// Every pass clips the same way, so the shadow and depth follow the edge.
+// Returns the edge glow (0..1); 0 without the keyword.
+#if defined(_SWEEP_REVEAL)
+float Station_SweepHash(float3 cell)
+{
+    return frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+
+float Station_SweepNoise(float3 p)
+{
+    float3 cell = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float x00 = lerp(Station_SweepHash(cell), Station_SweepHash(cell + float3(1, 0, 0)), f.x);
+    float x10 = lerp(Station_SweepHash(cell + float3(0, 1, 0)), Station_SweepHash(cell + float3(1, 1, 0)), f.x);
+    float x01 = lerp(Station_SweepHash(cell + float3(0, 0, 1)), Station_SweepHash(cell + float3(1, 0, 1)), f.x);
+    float x11 = lerp(Station_SweepHash(cell + float3(0, 1, 1)), Station_SweepHash(cell + float3(1, 1, 1)), f.x);
+    return lerp(lerp(x00, x10, f.y), lerp(x01, x11, f.y), f.z);
+}
+#endif
+
+half Station_SweepReveal(float3 positionWS)
+{
+#if defined(_SWEEP_REVEAL)
+    float3 v = positionWS - _SweepPivot.xyz;
+    float3 up = cross(_SweepAxis.xyz, _SweepBack.xyz);
+    float angle = atan2(dot(v, up), dot(v, _SweepBack.xyz));
+    angle += angle < 0.0 ? 6.2831853 : 0.0;
+    // Coarse teeth and a finer crackle, in the head's own space so the edge doesn't crawl as the body moves.
+    float3 local = float3(dot(v, _SweepAxis.xyz), dot(v, up), dot(v, _SweepBack.xyz));
+    float jag = (Station_SweepNoise(local * 22.0) - 0.5) * 2.0 + (Station_SweepNoise(local * 70.0) - 0.5) * 0.9;
+    float inside = _SweepAxis.w + jag * _SweepGlow.a - angle;
+    clip(inside);
+    return (half)saturate(1.0 - inside / max(_SweepBack.w, 1e-4));
+#else
+    return 0;
 #endif
 }
 
@@ -161,6 +212,7 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     Station_DoorwayClip(input.positionWS);
+    half sweepEdge = Station_SweepReveal(input.positionWS);
 
     float2 uv = TRANSFORM_TEX(input.uv, _MainTex);
 #if defined(STATION_ALBEDO_WS)
@@ -198,6 +250,10 @@ half4 StationForwardFragment(StationVaryings input) : SV_Target
     StationSurface surface;
     surface.albedo = albedo;
     surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).rgb * _EmissionColor.rgb;
+#if defined(_SWEEP_REVEAL)
+    // The sweeping edge burns blue-white, brightest right at the edge.
+    surface.emission += _SweepGlow.rgb * (sweepEdge * sweepEdge);
+#endif
     surface.normalWS = Station_NormalWS(input.normalWS, input.positionWS, input.uv);
     surface.positionWS = input.positionWS;
     surface.viewDirWS = GetWorldSpaceViewDir(input.positionWS);
@@ -218,7 +274,7 @@ struct StationDepthVaryings
 #if defined(_ALPHATEST_ON)
     float2 uv : TEXCOORD0;
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     float3 positionWS : TEXCOORD1;
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -235,7 +291,7 @@ StationDepthVaryings StationDepthOnlyVertex(StationAttributes input)
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
 #endif
     return output;
@@ -245,8 +301,9 @@ half StationDepthOnlyFragment(StationDepthVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     Station_DoorwayClip(input.positionWS);
+    Station_SweepReveal(input.positionWS);
 #endif
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
@@ -285,7 +342,7 @@ StationDepthVaryings StationShadowVertex(StationAttributes input)
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     output.positionWS = positionWS;
 #endif
     return output;
@@ -294,8 +351,9 @@ StationDepthVaryings StationShadowVertex(StationAttributes input)
 half4 StationShadowFragment(StationDepthVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     Station_DoorwayClip(input.positionWS);
+    Station_SweepReveal(input.positionWS);
 #endif
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
@@ -316,7 +374,7 @@ struct StationDepthNormalsVaryings
 #if defined(_ALPHATEST_ON)
     float2 uv : TEXCOORD1;
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     float3 positionWS : TEXCOORD2;
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -334,7 +392,7 @@ StationDepthNormalsVaryings StationDepthNormalsVertex(StationAttributes input)
 #if defined(_ALPHATEST_ON)
     output.uv = input.uv;
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
 #endif
     return output;
@@ -357,8 +415,9 @@ void StationDepthNormalsFragment(
 #if defined(_ALPHATEST_ON)
     Station_AlphaClip(input.uv);
 #endif
-#if defined(_DOORWAY_CLIP)
+#if defined(_DOORWAY_CLIP) || defined(_SWEEP_REVEAL)
     Station_DoorwayClip(input.positionWS);
+    Station_SweepReveal(input.positionWS);
 #endif
     outNormalWS = half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
 

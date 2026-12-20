@@ -24,13 +24,13 @@ Process-wide services: `SystemsBootstrap` (DDOL, `AfterSceneLoad`; creates netwo
 - `Assets/Scripts/SS3D/Systems/Bootstrap/SystemsBootstrap.cs` — DDOL process-wide services
 - `Assets/Scripts/SS3D/Systems/Bootstrap/CodeWarmup.cs` — compiles `SS3D.Systems` and URP's decals on a background thread as a player starts
 - `Assets/Scripts/SS3D/Networking/NetworkSystemsHub.cs` + `Assets/Resources/NetworkSystemsHub.prefab` — Online hub
-- `Assets/Scripts/SS3D/Editor/Bootstrap/SessionWorldLifecycleEditorMenus.cs` — hub rebuild menu + its type list; scene strip is Tier C (no menu)
+- `Assets/Scripts/SS3D/Editor/Bootstrap/` — tier-B hub append recipes (`AdminInspectorHubRecipe`, `FloorLiquidHubRecipe`)
 - `Assets/Scripts/SS3D/Core/Debugging/DebugTools.cs` — named F1 debug-tool registry (usage in [inputs](inputs.md), [ui-shell](ui-shell.md))
 
 ## Extension points
 
 - New process-wide SubSystem: add to `SystemsBootstrap.EnsureProcessWideServices`, before `ApplicationInitializerSubSystem`. Types in assemblies `SS3D.Systems` cannot reference (Networking, CommandLine, Launcher) go through `EnsureSubSystemType` by assembly-qualified name.
-- New networked domain: add type to hub rebuild menu list, then append it with a tier-B recipe (`ConstructionHubRecipe`, `ActionMessageHubRecipe`: `AddComponent`; FishNet 4 lists the behaviour at runtime) — do not edit Game.unity. Prefer that to `SS3D/Bootstrap/Rebuild NetworkSystemsHub Prefab`: the rebuild copies serialized fields from Game's system objects, which the Phase 3 strip removed, so by reading the code it would reset hub settings to defaults (unverified by a run).
+- New networked domain: append it to the hub prefab with a tier-B recipe (`ConstructionHubRecipe`, `ActionMessageHubRecipe`: `AddComponent`; FishNet 4 lists the behaviour at runtime) — do not edit Game.unity. There is no full hub rebuild: the old one copied settings from Game's system objects, which the Phase 3 strip removed, so it reset every hub component's settings and was deleted (2026-12).
 - World sim: implement `IWorldReady`; notify via `WorldReadinessSubSystem` after TileMapLoaded / AreasFlooded — never treat `OnMapCreated` as ready.
 - Fixed-rate sim: `SimulationClock.GetOrCreate(name, interval, pausedByWorldSuspension)` and `Subscribe`, never an `Update` accumulator. Every caller of a name must agree on its interval. `SimulationChannel.Step()` fires one counted tick now, paused or not (never during a world suspension): the map editor's admin step ([map-editor-systems-views](map-editor-systems-views.md)) and the F1 atmos step use it, so everything on the channel steps together. Each fire runs inside an `SS3D.Clock.<name>` Profiler marker, which is where to read its per-tick GC; `FireMs` keeps its wall-clock total for release builds (the `Server hitch` line, [logging](logging.md)).
 - Finding live instances: register in `SceneRegistry<T>` from `OnEnabled`/`OnDisabled` (or server start/stop when only spawned ones count), never `FindObjectsByType` in gameplay code. Edit mode runs no `OnEnable`, so EditMode tests register by hand.

@@ -93,6 +93,24 @@ namespace SS3D.Systems.Entities.Humanoid
 
             return state.CoastVelocity * deltaTime + TakePush(ref state, false, deltaTime);
         }
+
+        /// <summary>
+        /// One floating tick on a jetpack: the wind drags the coast along as it does a drifting body, then the thrust and
+        /// the stabilizers work on it (<see cref="ZeroGravityRules.JetpackStep"/>): <paramref name="throttle"/> is where the
+        /// keys push, length 0–1, and no grabbing on is needed. Returns the move: the coast and the shove, as
+        /// <see cref="Float"/> does.
+        /// </summary>
+        public static Vector3 Thrust(ref BodyMoveState state, Vector3 throttle, float topSpeed, float thrust, float deltaTime)
+        {
+            if (state.Wind != Vector3.zero)
+            {
+                state.CoastVelocity = ZeroGravityRules.AddImpulse(state.CoastVelocity,
+                    ZeroGravityRules.FloatingWindImpulse(state.Wind, state.CoastVelocity, deltaTime), topSpeed);
+            }
+
+            state.CoastVelocity = ZeroGravityRules.JetpackStep(state.CoastVelocity, throttle, topSpeed, thrust, deltaTime);
+            return state.CoastVelocity * deltaTime + TakePush(ref state, false, deltaTime);
+        }
     }
 
     /// <summary>
