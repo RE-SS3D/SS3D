@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Utils;
 using UnityEngine;
 
@@ -39,11 +40,13 @@ namespace SS3D.Systems.Audio
 
         private static float NextListenerSearch;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetListenerCache()
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the cached listener is on the session's camera; it is found again on next use")]
+        private static int ResetListenerCache()
         {
+            int found = Listener != null ? 1 : 0;
             Listener = null;
             NextListenerSearch = 0f;
+            return found;
         }
 
         /// <summary>How well the listener's air carries sound, 0..1. Driven by <see cref="AmbienceSubSystem"/>.</summary>

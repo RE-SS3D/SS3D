@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 
 namespace SS3D.Core.Debugging
 {
@@ -54,7 +55,11 @@ namespace SS3D.Core.Debugging
         public static void Clear() => Tools.Clear();
 
         // Enter Play Mode skips the domain reload, so drop the previous session's subscribers.
-        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlayMode() => Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetForPlayMode()
+        {
+            Clear();
+            return 0;
+        }
     }
 }

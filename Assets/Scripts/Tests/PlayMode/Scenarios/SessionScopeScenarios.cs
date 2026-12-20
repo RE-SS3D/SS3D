@@ -30,11 +30,13 @@ namespace SS3D.Tests
         [Order(1)]
         public IEnumerator StoppingTheRound_LeavesNoWorldStateBehind()
         {
+            IReadOnlyList<ResetCount> before = SessionScope.LastRoundReset;
             yield return ServerHelpers.StopRound();
             RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
             yield return WaitFor(() => rounds.CurrentStationLoadState == StationLoadState.NotLoaded,
                 "the station unloads after the round stops", 30f);
-            yield return null;
+            yield return WaitFor(() => !ReferenceEquals(SessionScope.LastRoundReset, before),
+                "the round reset runs after the unload settles", 10f);
 
             List<string> failures = new();
             List<string> leaks = Leaks(SessionScope.LastRoundReset);
@@ -58,10 +60,12 @@ namespace SS3D.Tests
             Entity body = Body;
             InputActionAsset inputs = SubSystems.Get<InputSubSystem>().Inputs.asset;
 
+            IReadOnlyList<ResetCount> before = SessionScope.LastSessionReset;
             SubSystems.Get<NetworkSessionSubSystem>().LeaveToMainMenu();
             yield return WaitFor(() => body == null && SceneManager.GetActiveScene().name == Scenes.Launcher,
                 "the session ends, the body is destroyed and the main menu loads", 30f);
-            yield return null;
+            yield return WaitFor(() => !ReferenceEquals(SessionScope.LastSessionReset, before),
+                "the session reset runs after the session's scene is gone", 15f);
 
             List<string> failures = new();
             List<string> leaks = Leaks(SessionScope.LastSessionReset);

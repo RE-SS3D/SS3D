@@ -5,6 +5,7 @@ using FishNet.Managing;
 using FishNet.Managing.Client;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -145,10 +146,11 @@ namespace SS3D.Systems.Health
             HumanGibbing.ServerRemoveBody(body);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Running = null;
+            return 0;
         }
     }
 }

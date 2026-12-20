@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -32,7 +33,12 @@ namespace SS3D.Systems.Tile
 
         public static bool Contains(PlacedTileObject placed) => Doomed.Count > 0 && placed is not null && Doomed.Contains(placed);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession() => Doomed.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetForNewSession()
+        {
+            int found = Doomed.Count;
+            Doomed.Clear();
+            return found;
+        }
     }
 }

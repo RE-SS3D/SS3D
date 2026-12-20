@@ -24,8 +24,12 @@ namespace SS3D.Systems.Admin.Inspector
 
         private static readonly Dictionary<Type, FieldPlan[]> Plans = new();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Plans.Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Plans.Clear();
+            return 0;
+        }
 
         /// <summary>One section per component, until the target's caps run out. A tile (no root) has none.</summary>
         public static void Build(GameObject root, InspectBuilder builder)

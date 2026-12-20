@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
@@ -92,7 +93,11 @@ namespace SS3D.Systems.Health
         /// <summary>Server: pours none of what is still to come (a round's end, as its floors are dried).</summary>
         public static void Clear() => Falling.Clear();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Clear();
+            return 0;
+        }
     }
 }

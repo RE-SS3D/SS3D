@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -185,10 +186,12 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Play keeps nothing from the last session (meshes made in play are gone).</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Bodies.Count;
             Bodies.Clear();
+            return found;
         }
     }
 }

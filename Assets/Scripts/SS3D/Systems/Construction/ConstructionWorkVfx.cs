@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Assembly;
 using SS3D.Systems.Interactions;
@@ -264,7 +265,11 @@ namespace SS3D.Systems.Construction
             return true;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => SharedSmokeMaterial = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            SharedSmokeMaterial = null;
+            return 0;
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Rendering.URP
@@ -80,10 +81,24 @@ namespace SS3D.Rendering.URP
 
             foreach (Renderer renderer in Dead)
                 Hidden.Remove(renderer);
+            Dead.Clear();
+        }
+
+        /// <summary>A round's renderers are destroyed with their objects, and nothing tells this map; drop them with the round.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "renderers destroyed with their objects; the map only prunes itself past 4096 entries")]
+        private static int PruneRound()
+        {
+            int before = Hidden.Count;
+            PruneDestroyed();
+            return before - Hidden.Count;
         }
 
         // Play sessions without a domain reload must not inherit the last session's renderers.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Hidden.Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Hidden.Clear();
+            return 0;
+        }
     }
 }

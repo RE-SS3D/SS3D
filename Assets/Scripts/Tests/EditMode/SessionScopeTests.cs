@@ -159,6 +159,34 @@ namespace SS3D.Tests.EditMode
             Assert.IsEmpty(wrong, "[SessionReset] methods must be private static int Name():\n" + string.Join("\n", wrong));
         }
 
+        // E-13: SessionScope's Domain reset is the only SubsystemRegistration hook, so nothing can register into a static
+        // and then have the reset wipe it (Unity doesn't order hooks of one load type). Registration runs later.
+        [Test]
+        public void SessionScope_IsTheOnlySubsystemRegistrationHook_InGameCode()
+        {
+            List<string> hooks = new();
+            foreach (MethodInfo method in TypeCache.GetMethodsWithAttribute<UnityEngine.RuntimeInitializeOnLoadMethodAttribute>())
+            {
+                string assembly = method.DeclaringType?.Assembly.GetName().Name ?? "";
+                if (!assembly.StartsWith("SS3D", StringComparison.Ordinal) || assembly.StartsWith("SS3D.Tests", StringComparison.Ordinal)
+                    || method.DeclaringType == typeof(SessionScope))
+                {
+                    continue;
+                }
+
+                foreach (UnityEngine.RuntimeInitializeOnLoadMethodAttribute hook in
+                    method.GetCustomAttributes<UnityEngine.RuntimeInitializeOnLoadMethodAttribute>())
+                {
+                    if (hook.loadType == UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)
+                    {
+                        hooks.Add($"{method.DeclaringType?.FullName}.{method.Name}");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(hooks, "Reset with [SessionReset(scope)] instead; register at AfterAssembliesLoaded:\n" + string.Join("\n", hooks));
+        }
+
         private static IEnumerable<MethodInfo> GameResetMethods() =>
             TypeCache.GetMethodsWithAttribute<SessionResetAttribute>()
                 .Where(m => !(m.DeclaringType?.Assembly.GetName().Name ?? "").StartsWith("SS3D.Tests", StringComparison.Ordinal)

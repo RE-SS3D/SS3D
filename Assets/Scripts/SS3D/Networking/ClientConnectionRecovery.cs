@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using System.Collections;
 using Coimbra;
 using FishNet;
 using FishNet.Component.Scenes;
@@ -27,6 +28,7 @@ namespace SS3D.Networking
         private LocalConnectionState _serverTransport = LocalConnectionState.Stopped;
         private LocalConnectionState _clientTransport = LocalConnectionState.Stopped;
         private bool _sessionOpen;
+        private Coroutine _endingSession;
 
         public SessionState State { get; private set; } = SessionState.Cold;
 
@@ -162,14 +164,39 @@ namespace SS3D.Networking
 
             if (!_sessionOpen && state == LocalConnectionState.Starting)
             {
+                // A session that starts before the last one's end ran resets it here, without the leak report.
+                if (_endingSession != null)
+                {
+                    StopCoroutine(_endingSession);
+                    _endingSession = null;
+                }
+
                 _sessionOpen = true;
                 SessionScope.BeginSession();
             }
             else if (_sessionOpen && _serverTransport == LocalConnectionState.Stopped && _clientTransport == LocalConnectionState.Stopped)
             {
                 _sessionOpen = false;
-                SessionScope.EndSession();
+                _endingSession = StartCoroutine(EndSessionAfterTeardown());
             }
+        }
+
+        /// <summary>
+        /// The transport stops before the session's scene goes: FishNet loads the offline scene after it, and Destroy
+        /// finishes at the end of a frame. Resetting straight away would count the session's last objects as leaks.
+        /// </summary>
+        private IEnumerator EndSessionAfterTeardown()
+        {
+            UnityEngine.SceneManagement.Scene session = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (UnityEngine.SceneManagement.SceneManager.GetActiveScene() == session && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            _endingSession = null;
+            SessionScope.EndSession();
         }
 
         private void HandleServerConnectionState(ServerConnectionStateArgs args)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using FishNet;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.StructuralDamage;
@@ -52,8 +53,8 @@ namespace SS3D.Systems.Combat
         public float ScorchReveal => _scorchReveal;
         public bool HasScorch => _scorch != null;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetState()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetState()
         {
             Views.Clear();
             StopAudio();
@@ -67,6 +68,7 @@ namespace SS3D.Systems.Combat
             EmberMaterial = null;
             HeatMaterial = null;
             CachedScorchMaterial = null;
+            return 0;
         }
 
         private static readonly HashSet<int> Retained = new();

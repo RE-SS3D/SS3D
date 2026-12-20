@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using SS3D.Attributes;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -60,7 +61,11 @@ namespace SS3D.Systems.Atmospherics
             return cells.SetKelvinNow(coord, sourceTemperature, MatterAccount.Fire);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Exposed = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Exposed = null;
+            return 0;
+        }
     }
 }

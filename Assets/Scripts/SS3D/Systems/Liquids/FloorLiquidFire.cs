@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
@@ -285,8 +286,8 @@ namespace SS3D.Systems.Liquids
             return chosen;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Fires.Clear();
             Instance = null;
@@ -294,6 +295,7 @@ namespace SS3D.Systems.Liquids
             FlameMaterial = null;
             SmokeMaterial = null;
             EmberMaterial = null;
+            return 0;
         }
     }
 }

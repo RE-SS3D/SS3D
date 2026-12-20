@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Coimbra;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
@@ -355,10 +356,12 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Bursting.Count;
             Bursting.Clear();
+            return found;
         }
     }
 }

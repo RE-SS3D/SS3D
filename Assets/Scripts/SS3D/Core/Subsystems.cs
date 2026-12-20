@@ -40,12 +40,13 @@ namespace SS3D.Core
         /// Entering Play Mode without a domain reload (the MCP / Test Runner path) keeps statics: without this reset a
         /// previous session's quit flag made every <see cref="Get{T}"/> return null, and its instances lingered.
         /// </summary>
-        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession()
+        [SS3D.Attributes.SessionReset(SS3D.Attributes.StateScope.Domain)]
+        private static int ResetForNewSession()
         {
             IsQuitting = false;
             SuppressMissingErrors = false;
             RegisteredSubsystems.Clear();
+            return 0;
         }
 
         /// <summary>

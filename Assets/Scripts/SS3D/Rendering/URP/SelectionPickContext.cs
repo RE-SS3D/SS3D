@@ -308,6 +308,9 @@ namespace SS3D.Rendering.URP
 
             foreach (ISelectionPickSource source in CollectScratch)
                 source.CollectPickDraws(buffer);
+
+            // Scratch: held to the next pick, it kept the last frame's sources alive past their scene.
+            CollectScratch.Clear();
         }
 
         static void ReindexIfMoved(ISelectionPickSource source)

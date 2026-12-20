@@ -315,9 +315,11 @@ namespace SS3D.Systems.Rounds
             RoundState = RoundState.Stopped;
             RoundSeconds = 0;
             await UnloadStation(cancellationToken);
-            SessionScope.EndRound();
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
+            // After the settle, not straight after the unload: Destroy finishes at the end of the frame, so the last
+            // despawns' registrations would still count as leaks. A cancelled stop is covered by the next round's start.
+            SessionScope.EndRound();
             RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
             ExitIfRoundLimitReached();
         }

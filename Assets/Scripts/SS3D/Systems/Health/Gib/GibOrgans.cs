@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data.Generated;
 using SS3D.Systems.Entities;
@@ -108,10 +109,12 @@ namespace SS3D.Systems.Health
             HumanGibbing.ThrowPiece(item, organ.Middle, random);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Waiting.Count;
             Waiting.Clear();
+            return found;
         }
     }
 }

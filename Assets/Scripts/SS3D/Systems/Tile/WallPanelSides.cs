@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile
@@ -130,7 +131,12 @@ namespace SS3D.Systems.Tile
             return best;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Registry.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
+        {
+            int found = Registry.Count;
+            Registry.Clear();
+            return found;
+        }
     }
 }

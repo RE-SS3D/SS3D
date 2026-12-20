@@ -6,6 +6,7 @@ using FishNet.Managing;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Inventory.Items;
@@ -40,8 +41,12 @@ namespace SS3D.Systems.Tile.MapEditor.ObjectSettings
             Running = holder.AddComponent<MapEditorObjectSettingsServer>();
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Running = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Running = null;
+            return 0;
+        }
 
         /// <summary>The fields the panel shows for <paramref name="root"/>, in component then declaration order.</summary>
         public static ObjectSettingsField[] Describe(GameObject root)

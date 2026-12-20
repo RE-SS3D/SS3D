@@ -318,7 +318,101 @@ State on the `NetworkSystemsHub` already lives exactly one session, because the 
 
 #### Phase E appendix — hook classification
 
-Filled in by commit 3: one row per `SubsystemRegistration` hook, with its file, what it clears, its scope (Domain, Session or Round) and Expect.
+Commit 3 converted the 85 hooks. Ten of them registered rather than reset, and moved to `AfterAssembliesLoaded`:
+`InvariantCultureBootstrap.ApplyInPlayer`, `Paths.CacheExecutableFolder`, the Power, Atmos and Patrol
+`SystemsViewDomain.Register`s, `AutomationCharacter.Register`, `BugReportLogTail.Hook`, `ConstructionFloorTiles`,
+`PourSlosh.Install`, `NpcSpawnPalette.Register` and `BotSpawns.Register`. `SessionScope.ResetDomain` is the one
+`SubsystemRegistration` hook left, and `SessionScope_IsTheOnlySubsystemRegistrationHook_InGameCode` keeps it that way.
+
+The rest became the resets below. Rule: world objects are Round, connections, players and the running session are
+Session, and settings, caches, shared materials and bootstrap flags are Domain (reset only when the editor enters Play
+Mode). Four resets were added beside a hook, because the leak tests found what the hook only cleared on the next Play:
+`AreaCrisis.ClearWarnings`, `RendererHiding.PruneRound`, `BodyNetworkCounters.DropDespawnedBodies` and
+`SimulationClock.DropSubscribers`, plus both `WallMountStandoff` resets. An empty "Why it clears" means Expect.Empty:
+the owner should already have removed it, so a count is a leak.
+
+| Scope | Type.method | Expect | Why it clears |
+|---|---|---|---|
+| Round | `AreaCrisis.ClearWarnings` | Empty |  |
+| Round | `BloodFall.ResetStatics` | Empty |  |
+| Round | `BodyNetworkCounters.DropDespawnedBodies` | Clears | despawned bodies wait for the next telemetry window |
+| Round | `BreakableDevice.ResetLooseDevices` | Empty |  |
+| Round | `ClientSightTiles.ResetStatics` | Empty |  |
+| Round | `ClientWallMounts.ResetStatics` | Empty |  |
+| Round | `FloorDrain.ResetStatics` | Empty |  |
+| Round | `FloorLiquidStir.ResetStatics` | Empty |  |
+| Round | `FloorLitter.ResetStatics` | Empty |  |
+| Round | `GibOrgans.ResetStatics` | Empty |  |
+| Round | `GibRemains.ResetStatics` | Empty |  |
+| Round | `GibSettle.ResetStatics` | Empty |  |
+| Round | `HumanGibbing.ResetStatics` | Empty |  |
+| Round | `HumanHealthController.ResetServerBodies` | Empty |  |
+| Round | `ItemPlacementApplier.ResetStatics` | Empty |  |
+| Round | `ItemPlacementCheck.ResetStatics` | Empty |  |
+| Round | `PackingSlipReceipts.ResetStatics` | Clears | a round's packing slips end with the round |
+| Round | `RendererHiding.PruneRound` | Clears | renderers destroyed with their objects; the map only prunes itself past 4096 entries |
+| Round | `StowRegistry.Forget` | Empty |  |
+| Round | `TileRemovalSchedule.ResetForNewSession` | Empty |  |
+| Round | `WallMountStandoff.ForgetMounts` | Empty |  |
+| Round | `WallPanelSides.ResetStatics` | Empty |  |
+| Round | `WindPassable.ResetStatics` | Empty |  |
+| Session | `AudioSourceOcclusion.ResetListenerCache` | Clears | the cached listener is on the session's camera; it is found again on next use |
+| Session | `BodyInputCounters.ResetStatics` | Clears | per-connection telemetry, pruned only at the next window's flush |
+| Session | `GhostRosterClient.ResetStatics` | Clears | a count of ghost rosters received this session |
+| Session | `IMapEditorLiquids.ResetStatics` | Clears | the map editor's liquids view of the session |
+| Session | `InspectClickInput.ResetStatics` | Clears | an inspect click armed in the last session |
+| Session | `InteractionOutlineView.ResetInspected` | Clears | the view under inspection belongs to the session |
+| Session | `SimulationClock.DropSubscribers` | Empty |  |
+| Session | `StationDetonationPresentation.ResetOnPlay` | Clears | when the last detonation played, on this session's clock |
+| Session | `TileMutationBatch.ResetForNewSession` | Empty |  |
+| Session | `WallMountStandoff.ForgetMap` | Clears | the observed map is destroyed with the session |
+| Session | `WorldSimSuspension.ResetForNewSession` | Empty |  |
+| Domain | `AdminInspectorSubSystem.ResetStatics` | Empty |  |
+| Domain | `AreaCrisis.ClearStatics` | Empty |  |
+| Domain | `AssemblyItemIconCache.ResetStatics` | Empty |  |
+| Domain | `AtmosIgnition.ResetStatics` | Empty |  |
+| Domain | `BloodSplats.ResetStatics` | Empty |  |
+| Domain | `BodyNetworkCounters.ResetStatics` | Empty |  |
+| Domain | `ConstructionWorkVfx.ResetStatics` | Empty |  |
+| Domain | `CornerReadoutView.ResetStatics` | Empty |  |
+| Domain | `DebugMenuView.ResetStatics` | Empty |  |
+| Domain | `DebugTools.ResetForPlayMode` | Empty |  |
+| Domain | `DragContacts.Reset` | Empty |  |
+| Domain | `DualGridWallConnector.ResetShells` | Empty |  |
+| Domain | `EnergyWeaponVfx.ResetState` | Empty |  |
+| Domain | `ExtinguisherSprayVfx.ResetState` | Empty |  |
+| Domain | `FlamethrowerVfx.ResetState` | Empty |  |
+| Domain | `FloatingLiquidView.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidFire.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidFlames.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidKinds.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidWaves.ResetStatics` | Empty |  |
+| Domain | `FloorMarkView.ResetStatics` | Empty |  |
+| Domain | `GhostJumpAbility.ResetStatics` | Empty |  |
+| Domain | `GibChunks.ResetStatics` | Empty |  |
+| Domain | `GibPools.ResetStatics` | Empty |  |
+| Domain | `GibRunner.ResetStatics` | Empty |  |
+| Domain | `GibSpatter.ResetStatics` | Empty |  |
+| Domain | `GutRope.ResetStatics` | Empty |  |
+| Domain | `InspectItemCatalog.ResetStatics` | Empty |  |
+| Domain | `InspectTileCatalog.ResetStatics` | Empty |  |
+| Domain | `InspectorFieldReader.ResetStatics` | Empty |  |
+| Domain | `LiquidDrops.ResetStatics` | Empty |  |
+| Domain | `LiquidLeakRunner.ResetStatics` | Empty |  |
+| Domain | `LiquidStream.ResetStatics` | Empty |  |
+| Domain | `LocalSpeechDebugTrigger.ResetStatics` | Empty |  |
+| Domain | `LockerPileSpace.ResetStatics` | Empty |  |
+| Domain | `LogIndicatorView.ResetStatics` | Empty |  |
+| Domain | `MachineScreenVideo.ResetStatics` | Empty |  |
+| Domain | `MapEditorObjectSettingsServer.ResetStatics` | Empty |  |
+| Domain | `NapalmSurfaceVfx.ResetState` | Empty |  |
+| Domain | `RendererHiding.ResetStatics` | Empty |  |
+| Domain | `SceneRegistry.ResetForNewSession` | Empty |  |
+| Domain | `ScreenEffectsDebugMenuView.ResetStatics` | Empty |  |
+| Domain | `SimulationClock.ResetForNewSession` | Empty |  |
+| Domain | `StructuralHitResolver.ResetStatics` | Empty |  |
+| Domain | `Subsystems.ResetForNewSession` | Empty |  |
+| Domain | `SystemsBootstrap.ResetStatics` | Empty |  |
 
 ### Phase F — Hand actions and upper-body pose
 

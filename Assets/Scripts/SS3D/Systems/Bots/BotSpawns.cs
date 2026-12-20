@@ -11,7 +11,7 @@ namespace SS3D.Systems.Bots
         /// <summary>The Cleanbot's id in <see cref="NpcCatalog"/>.</summary>
         public const string CleanbotId = "cleanbot";
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif

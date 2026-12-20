@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Localization;
@@ -272,8 +273,13 @@ namespace SS3D.Systems.StructuralDamage
             _registeredLoose = false;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetLooseDevices() => LooseDevices.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetLooseDevices()
+        {
+            int found = LooseDevices.Count;
+            LooseDevices.Clear();
+            return found;
+        }
 
         private void ApplyBrokenVisual()
         {

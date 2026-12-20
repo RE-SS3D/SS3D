@@ -143,6 +143,8 @@ namespace SS3D.Systems.Interactions
                 targets.Add(target);
             }
 
+            // Held to the next call, the scratch kept the last target's components alive past their scene.
+            ComponentsScratch.Clear();
             if (targets.Count < 1)
             {
                 // Rare (no IInteractionTarget on selectable). New instance — do not reuse a

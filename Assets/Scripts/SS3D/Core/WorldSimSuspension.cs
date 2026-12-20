@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Core
@@ -50,7 +51,12 @@ namespace SS3D.Core
         }
 
         /// <summary>Enter Play Mode without a domain reload must not inherit a scope a previous session leaked.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession() => _depth = 0;
+        [SessionReset(StateScope.Session)]
+        private static int ResetForNewSession()
+        {
+            int found = _depth;
+            _depth = 0;
+            return found;
+        }
     }
 }

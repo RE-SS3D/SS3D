@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using SS3D.Attributes;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
 using Unity.Mathematics;
@@ -349,8 +350,8 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Play keeps no splats from the last session (a mesh made in play is gone).</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Pending.Clear();
             Vertices = null;
@@ -364,6 +365,7 @@ namespace SS3D.Systems.Health
             TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
             FloorLiquidSubSystem.Mopped -= Wipe;
             FloorLiquidSubSystem.Mopped += Wipe;
+            return 0;
         }
     }
 }

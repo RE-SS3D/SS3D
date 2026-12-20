@@ -17,7 +17,7 @@ namespace SS3D.Systems.BugReports
         private static readonly Queue<string> Lines = new();
         private static bool Hooked;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Hook()
         {
             lock (Gate)

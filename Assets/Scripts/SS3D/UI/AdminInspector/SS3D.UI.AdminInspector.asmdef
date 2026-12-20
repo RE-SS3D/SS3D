@@ -2,6 +2,7 @@
     "name": "SS3D.UI.AdminInspector",
     "rootNamespace": "SS3D.UI.AdminInspector",
     "references": [
+        "SS3D.Attributes",
         "SS3D.Core",
         "SS3D.Data",
         "Coimbra",

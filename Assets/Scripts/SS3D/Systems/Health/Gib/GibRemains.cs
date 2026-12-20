@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Inventory.Items;
@@ -157,10 +158,12 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Play keeps no remains from the last session.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Lying.Count;
             Lying.Clear();
+            return found;
         }
     }
 }

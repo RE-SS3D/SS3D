@@ -5,6 +5,7 @@ using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Abilities;
@@ -63,14 +64,15 @@ namespace SS3D.Systems.Entities.Observing
         /// <summary>Client: the last result line; empty before the first jump.</summary>
         public string LastResultLine { get; private set; } = string.Empty;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             if (SubscribedServer != null)
                 SubscribedServer.OnRemoteConnectionState -= HandleRemoteConnectionState;
 
             SubscribedServer = null;
             Limiter = new RequestLimiter(MaxRequestsPerSecond);
+            return 0;
         }
 
         /// <summary>Recipes and tests: the slot's look.</summary>

@@ -61,8 +61,8 @@ namespace SS3D.Systems.Admin.Inspector
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("admin-inspector", TickSeconds, false);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             if (SubscribedServer != null)
             {
@@ -71,6 +71,7 @@ namespace SS3D.Systems.Admin.Inspector
 
             SubscribedServer = null;
             Limiter = new RequestLimiter(MaxRequestsPerSecond);
+            return 0;
         }
 
         public override void OnStartServer()

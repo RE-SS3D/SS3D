@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
@@ -86,11 +87,17 @@ namespace SS3D.Systems.Assembly
 #endif
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear()
         {
             Cache.Clear();
             Failed.Clear();
+        }
+
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Clear();
+            return 0;
         }
     }
 }

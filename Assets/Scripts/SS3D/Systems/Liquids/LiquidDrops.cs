@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Substances;
 using Unity.Mathematics;
 using UnityEngine;
@@ -169,7 +170,11 @@ namespace SS3D.Systems.Liquids
             return emitter;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Emitter = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Emitter = null;
+            return 0;
+        }
     }
 }

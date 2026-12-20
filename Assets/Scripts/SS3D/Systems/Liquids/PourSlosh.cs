@@ -12,7 +12,7 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     internal static class PourSlosh
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Install()
         {
             HandPours.Poured -= Play;

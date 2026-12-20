@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Coimbra;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -136,12 +137,13 @@ namespace SS3D.Systems.Liquids
             ball.Fill(known.Ball.GetMix(), known.Ball.FloorY, known.IsSpilled);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Known.Clear();
             Balls.Clear();
             ShowsSpilled = false;
+            return 0;
         }
     }
 }
