@@ -31,8 +31,9 @@ run on an outside PR, check whether it changes anything under `.github/`.** If i
 first, or test the PR with a maintainer dispatch (`-f pr=<number>`) instead, which runs the workflow files
 from `develop`. Like a PR event, the dispatch tests the PR merged into `develop`, not its bare head, so
 an old branch isn't failed for tests `develop` has fixed since; a PR that conflicts with `develop` gets a failed
-status asking for a merge instead (#1674, 2026-12-10). The run makes that merge itself from `develop`'s tip: GitHub's
-cached test merge can lag `develop` by hours, and a re-run on it tested the old `develop` (#1926, 2026-12-20).
+status asking for a merge instead (#1674, 2026-12-10). The run makes that merge itself from `develop`'s tip with
+`.github/actions/merge-pr`, before any PR code is in the workspace: GitHub's cached test merge can lag `develop` by
+hours, and a re-run on it tested the old `develop` (#1926, 2026-12-20).
 
 **Trusted authors' fork PRs.** `trusted-pr-editmode.yml` dispatches that same `-f pr=<number>` EditMode run
 by itself when a fork PR's author has write access here and the PR comes from the author's own fork. It

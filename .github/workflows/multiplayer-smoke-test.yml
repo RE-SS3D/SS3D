@@ -14,7 +14,8 @@
 # is done (`-f nightly=true -f build_run=<its run id>`, run name "Nightly"; owner, 2026-12-17).
 # PRs from forks never run on the self-hosted runner: a maintainer who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
-# PR events and `pr` dispatches both test the PR merged into develop (GitHub's test merge), not its bare head.
+# PR events and `pr` dispatches both test the PR merged into develop, not its bare head: GitHub's test merge for a PR
+# event, one the job makes from develop's tip for a dispatch (.github/actions/merge-pr).
 #
 # PlayMode alone also runs on a ready PR without the label: the fixtures its **PlayMode:** line declares plus
 # those it changes, or, with no line, those Tools/ci/playmode_plan.py's rule picks for a change that crosses the
@@ -137,8 +138,9 @@ jobs:
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 60
     outputs:
-      # A `pr` dispatch's test merge, so the smoke build tests the same commit.
-      merge: ${{ steps.pr-merge.outputs.merge }}
+      # A `pr` dispatch's develop and PR head, so the smoke build merges the same two (the same tree PlayMode tested).
+      base: ${{ steps.pr-merge.outputs.base }}
+      head: ${{ steps.pr-merge.outputs.head }}
     env:
       # The host editor (not game-ci's container) keeps its own Library: a different project
       # path and editor install would otherwise recompile the shared one on every switch.
@@ -396,11 +398,11 @@ jobs:
     steps:
       - name: Start budget clock
         run: echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      - name: A PR dispatch needs PlayMode's merge
-        # Without it the checkout below would silently build develop instead of the PR.
-        if: inputs.pr != '' && needs.playmode.outputs.merge == ''
+      - name: A PR dispatch needs PlayMode's develop and head
+        # Without them the checkout below would silently build develop instead of the PR.
+        if: inputs.pr != '' && (needs.playmode.outputs.base == '' || needs.playmode.outputs.head == '')
         run: |
-          echo "::error::PlayMode found no test merge for PR #${{ inputs.pr }} (see its first step); nothing to build"
+          echo "::error::PlayMode found no develop and head for PR #${{ inputs.pr }} (see its first step); nothing to build"
           exit 1
       - name: Find the release run's commit
         # The harness scripts come from the commit the downloaded build was made from.
@@ -421,13 +423,22 @@ jobs:
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          # The release build's commit; else the same test merge PlayMode ran; empty for a PR event (its own merge
-          # commit) and a nightly without a build.
-          ref: ${{ steps.release.outputs.sha || needs.playmode.outputs.merge }}
+          # The release build's commit; else, for a `pr` dispatch, the develop PlayMode merged the PR into (merged again
+          # below); empty for a PR event (its own merge commit) and a nightly without a build.
+          ref: ${{ steps.release.outputs.sha || needs.playmode.outputs.base }}
+          fetch-depth: ${{ inputs.pr != '' && '0' || '1' }}
+          filter: ${{ inputs.pr != '' && 'blob:none' || '' }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
           # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).
           persist-credentials: false
+      - name: Merge the PR into develop
+        # The same develop and head as PlayMode, so the same tree. No status here: PlayMode already merged the two.
+        if: inputs.pr != ''
+        uses: ./.github/actions/merge-pr
+        with:
+          pr: ${{ inputs.pr }}
+          head-sha: ${{ needs.playmode.outputs.head }}
       - name: Restore Unity Library stash
         if: inputs.build_run == ''
         uses: ./.github/actions/restore-library-stash
