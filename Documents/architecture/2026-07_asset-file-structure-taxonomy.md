@@ -103,9 +103,8 @@ and should be left alone, same as we don't rename `Assets/FishNet/`.
 `AssemblyInfo.cs`, `Assembly-CSharp-Assets.asmdef`, `ExternalRules.ruleset` sit directly at `Assets/` root
 alongside Unity/package-required singletons (`DefaultPrefabObjects.asset`, `DefaultVolumeProfile.asset`,
 `UniversalRenderPipelineGlobalSettings.asset` — these are created at root by FishNet/URP by convention and
-should **not** be moved). Separately, `Assets/Editor/URPMigration/SS3D.Editor.URPMigration.asmdef` is a
-first-party asmdef living outside `Assets/Scripts/`, contradicting `CLAUDE.md`'s "gameplay code under
-`Assets/Scripts/SS3D/`" premise for first-party C#.
+should **not** be moved). The one first-party asmdef that lived outside `Assets/Scripts/`,
+`Assets/Editor/URPMigration`, was deleted with the finished URP migration (2026-12).
 
 ### 9. Legacy stub
 
@@ -177,7 +176,7 @@ not just a file move — enumerate call sites before each move in this phase.
 - [ ] Move `Content/Systems/Substances/**` domain data (Drinks/Elements/Fuel/Nutrients/Organic/Recipes) into
       `Content/Data/`, alongside the game's other Recipes/Roles/Traits definitions — this is genuinely
       cross-system data, not UI-private config.
-- [ ] Move first-party `Assets/Editor/*` code (`UIElements`, `StyleSheetImporter`, `URPMigration`) under
+- [ ] Move first-party `Assets/Editor/*` code (`UIElements`, `StyleSheetImporter`) under
       `Assets/Scripts/SS3D/Editor/`, consolidating onto one `SS3D.*` asmdef (§8).
 
 ### Phase 3 — Cosmetic (optional, lowest value/risk ratio, do last)
