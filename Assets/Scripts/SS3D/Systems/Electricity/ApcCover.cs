@@ -48,7 +48,7 @@ namespace SS3D.Systems.Electricity
             {
                 if (_cell == null && _cellSlot != null && _cellSlot.ItemCount > 0)
                 {
-                    _cell = PowerCellSlotOps.CellIn(_cellSlot);
+                    _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot);
                 }
 
                 return _cell;
@@ -138,12 +138,12 @@ namespace SS3D.Systems.Electricity
                 return false;
             }
 
-            return PowerCellSlotOps.Insert(CellSlot, cell);
+            return SingleSlotOps.Insert(CellSlot, cell);
         }
 
         public bool ServerTakeCellInto(Hand hand)
         {
-            return CanWriteState && ReleasesCell && PowerCellSlotOps.TakeInto(Cell, hand);
+            return CanWriteState && ReleasesCell && SingleSlotOps.TakeInto(Cell, hand);
         }
 
         /// <summary>/tg/ <c>examine</c>: "The cover is open and the power cell is installed."</summary>
@@ -167,7 +167,7 @@ namespace SS3D.Systems.Electricity
 
         private void HandleCellSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            _cell = PowerCellSlotOps.CellIn(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
+            _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
         }
     }
 }

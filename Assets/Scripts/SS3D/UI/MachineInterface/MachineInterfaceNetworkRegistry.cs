@@ -36,6 +36,9 @@ namespace SS3D.UI.MachineInterface
             Register<DisposalUnitInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 DisposalUnitInterfaceSnapshotMapper.ToViewModel);
+            Register<ReagentDispenserInterfaceSnapshot>(
+                snapshot => snapshot.InterfaceId,
+                ReagentDispenserInterfaceSnapshotMapper.ToViewModel);
             Register<DestinationTaggerInterfaceSnapshot>(
                 snapshot => snapshot.InterfaceId,
                 DestinationTaggerInterfaceSnapshotMapper.ToViewModel);
