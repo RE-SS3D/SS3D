@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Networking/, Assets/Scripts/SS3D/Editor/ServerBuildScript.cs, Assets/Scripts/SS3D/Editor/ClientBuildScript.cs, Assets/Scripts/SS3D/Systems/Testing/, Testing/multiplayer/
 > Entry points: NetworkSessionSubSystem, ClientConnectionRecovery, NetworkSystemsHub, SS3D.Systems.Testing.AutomationSubSystem
 > Status: partial
-> Verified: db359c989 — 2026-11-06
+> Verified: 3c30d8475 — 2026-12-20
 
 # Networking (session)
 
@@ -12,7 +12,7 @@ FishNet session management — host/join, network type and port settings. Distin
 ## Start here
 
 - `Assets/Scripts/SS3D/Networking/SessionState.cs` — `Cold → Connecting → Online → Disconnecting → WaitingForServer`
-- `Assets/Scripts/SS3D/Networking/ClientConnectionRecovery.cs` — DDOL session FSM owner; arms `Scenes.EmptyPath` offline after first Online; raises `ConnectionLost` for a session that dropped with no screen left to say so; suppresses `SubSystems.Get` Errors while WaitingForServer; spawns `NetworkSystemsHub` on server Online
+- `Assets/Scripts/SS3D/Networking/ClientConnectionRecovery.cs` — DDOL session FSM owner; arms `Scenes.EmptyPath` offline after first Online; raises `ConnectionLost` for a session that dropped with no screen left to say so; decides when a session begins and ends for `SessionScope` ([core-subsystems](core-subsystems.md)): `BeginSession` when either transport side starts while the other is stopped (a host's client retry doesn't fire it again), `EndSession` once both are stopped and the session's scene has unloaded (10 s at most), one frame later, cancelled by a new `BeginSession`; suppresses `SubSystems.Get` Errors while WaitingForServer; spawns `NetworkSystemsHub` on server Online
 - `Assets/Scripts/SS3D/Networking/NetworkSessionSubSystem.cs` — session host/join; gates on `ClientConnectionRecovery.CanStart`; UNITY_SERVER auto-starts on `ApplicationInitializing`; `LeaveToMainMenu` stops client/server, waits for FishNet's Empty swap, then loads Launcher
 - `Assets/Scripts/SS3D/Networking/NetworkSystemsHub.cs` + `Assets/Resources/NetworkSystemsHub.prefab` — Online hub NetworkObject (all Game NetworkSubSystems)
 - `Assets/Scripts/SS3D/Networking/ServerConnectionView.cs` — Intro connection progress/fail UI; Retry calls `StartNetworkSession` again. Launches without args use the [main menu](ui-shell-main-menu.md) instead, which owns its failures (`ClientConnectionRecovery.FailureUiOwnedElsewhere`) and arms Empty before joining (`ArmEmptyOfflineScene`)
@@ -38,6 +38,8 @@ FishNet session management — host/join, network type and port settings. Distin
 - Traffic statistics are on in every build type (Boot.unity `StatisticsManager`: `_runInRelease`, `_networkTraffic._enableMode` Headless, client and server). FishNet 4 reports them per tick through `NetworkTrafficStatistics.OnNetworkTraffic`; `BodyNetworkCounters`, `ServerNetTraffic` and `AtmosAutomation` read `InboundBytes`/`OutboundBytes` from it. FishNet's per-packet breakdown compiles out of player and server builds and names RPCs only in the editor, so the server's per-sender counts come from the SS3D `TrafficTap` instead (on only while `ServerPerf` runs on the server), and per-client wire counts from LiteNetLib (`TransportTraffic` switches its `EnableStatistics` on)
 - Boot.unity `DefaultScene._offlineScene` stays Boot for cold start; CCR arms Empty after first Online.
 - Prefer `SessionState` / `ClientConnectionRecovery.Instance` over inferring session status from subsystem presence.
+- Session-lived state resets in a `[SessionReset(StateScope.Session, …)]` method or an `ISessionScoped` object, never a `sceneUnloaded` handler or an `OnStopClient` clear ([core-subsystems](core-subsystems.md) Extension points).
+- **SyncVar `OnChange` rule (E-28):** presentation recomputes from the current value, and a one-shot effect (a sound, a flash, a popup) fires only on a live transition: never on the first sync or a late join (RE-SS3D/SS3D#1594). Phase L3's parity sweep converts the existing handlers.
 - New networked SubSystem: append it to the hub prefab with a recipe like `AdminInspectorHubRecipe` (one idempotent hub recipe replaces these in contributor-scale M4) — never hand-edit Game.unity. There is no full hub rebuild; the old one reset every hub component's settings and was deleted.
 - Harness scripts: `wait_timeout <s>` sets later waits; windowed clients can probe UITK with `ui_wait <#name|.class> visible|hidden|enabled|disabled|absent`, `ui_text <selector> <substring>`, `ui_submit <selector>` (NavigationSubmit, not OS input) and `screenshot <name>` (to `SS3D_AUTOMATION_OUTPUT_DIR`, else `persistentDataPath`). Example: `Testing/multiplayer/scenarios/lobby-remote-client.txt`.
 
