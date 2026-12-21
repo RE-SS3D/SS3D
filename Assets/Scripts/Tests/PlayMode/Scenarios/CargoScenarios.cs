@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Economy;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
@@ -30,6 +31,15 @@ namespace SS3D.Tests
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         private static bool Drawn => SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+
+        /// <summary>What the Cargo budget holds for an ordering scenario: it starts a shift nearly empty (economy.md §3).</summary>
+        private const int CargoFunds = 3000;
+
+        private static void FundCargo()
+        {
+            DepartmentBudget budget = SubSystems.Get<EconomySubSystem>().Bank.BudgetOf(Department.Cargo);
+            budget.Adjust(CargoFunds - budget.Balance);
+        }
 
         [UnityTest]
         public IEnumerator Order_ArrivesOnThePad_OpensByHand_AndShowsItsContents()
@@ -57,10 +67,11 @@ namespace SS3D.Tests
             Assert.IsEmpty(shipped.Validate(CargoConsoleSnapshot.MaxPacks, CargoConsoleSnapshot.MaxCategories), "The shipped catalog is sound");
 
             // The shipped catalog with a one-second delivery, so the scenario doesn't wait a minute.
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null); // forget any earlier binding; the console rebinds to `quick`
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null); // forget any earlier binding; the console rebinds to `quick`
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f; // packed as ordered: this is about the crate, not the paperwork
 
@@ -144,10 +155,11 @@ namespace SS3D.Tests
             Place("CargoPad", out Vector3 padCell, consoleCell);
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f; // a correct slip, so APPROVED is the right call
 
@@ -329,14 +341,15 @@ namespace SS3D.Tests
             Place("CargoPad", out _, consoleCell);
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
 
             try
             {
-                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= quick.StartingBudget);
+                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= CargoFunds);
                 Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack over the threshold");
 
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);

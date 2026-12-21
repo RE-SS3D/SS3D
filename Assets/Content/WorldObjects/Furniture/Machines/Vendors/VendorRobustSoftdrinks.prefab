@@ -208,21 +208,40 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _powerConsumer: {fileID: 2921440247678111929}
   _productsToDispense:
-  - Product: {fileID: 11400000, guid: dd302b5636b41bb48ba3a2cdc72cc64c, type: 2}
-    Stock: 10
-  - Product: {fileID: 11400000, guid: a49cca9d10e0a3146aae1906542ea50a, type: 2}
-    Stock: 10
-  - Product: {fileID: 11400000, guid: e450161ce63de9045b97061a364533b1, type: 2}
-    Stock: 10
-  - Product: {fileID: 11400000, guid: 5c76cb2799458404db16e87cc1606975, type: 2}
-    Stock: 10
   - Product: {fileID: 11400000, guid: 6ccd0b8aea90f5a489d73c02ccab3a98, type: 2}
     Stock: 10
-  - Product: {fileID: 11400000, guid: be837baab1848a14d944ab050bfebc15, type: 2}
+    Tier: 0
+    Price: 45
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: dd302b5636b41bb48ba3a2cdc72cc64c, type: 2}
     Stock: 10
+    Tier: 0
+    Price: 45
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: a49cca9d10e0a3146aae1906542ea50a, type: 2}
+    Stock: 10
+    Tier: 0
+    Price: 45
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: 5c76cb2799458404db16e87cc1606975, type: 2}
+    Stock: 10
+    Tier: 0
+    Price: 45
+    PremiumPrice: 0
   - Product: {fileID: 11400000, guid: f5c190c5bf049bc429ca90309c334105, type: 2}
     Stock: 10
+    Tier: 0
+    Price: 45
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: e450161ce63de9045b97061a364533b1, type: 2}
+    Stock: 1
+    Tier: 1
+    Price: 45
+    PremiumPrice: 0
   _requiredAccessBits: 0
+  _department: 7
+  _price: 35
+  _premiumPrice: 50
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: ROBUST SOFTDRINKS
   _deviceKind: Soft Drinks Dispenser

@@ -2,15 +2,18 @@ using System.Linq;
 using NUnit.Framework;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Economy;
+using SS3D.Systems.IdAccess;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
-    // Guards: the cargo budget's rules (cargo.md §2–§4) and the packing-slip audit: under-threshold orders pay at once, over-threshold ones wait for an authorised approval and deduct only then, a denial costs nothing, every credit that moves is a ledger line, stipends post on schedule as their own lines, and approved orders fall due after the delivery delay · Not cheaper because: already the cheapest tier (plain C#, no scene)
+    // Guards: the cargo budget's rules (cargo.md §2–§4) and the packing-slip audit: under-threshold orders pay at once, over-threshold ones wait for an authorised approval and deduct only then, a denial costs nothing, every credit that moves is a ledger line, the bank's grant and payroll appear among them in order, and approved orders fall due after the delivery delay · Not cheaper because: already the cheapest tier (plain C#, no scene)
     public class CargoLedgerTests
     {
         private SupplyCatalog _catalog;
         private CargoLedger _ledger;
+        private DepartmentBudget _budget;
         private int _round = 1;
 
         [SetUp]
@@ -21,11 +24,12 @@ namespace SS3D.Tests.EditMode
                 new[]
                 {
                     SupplyPack.Create("medical", "Medical", "Medical resupply", 200, new[] { Item("Medkit"), Item("Medkit"), Item("HealthScanner") }),
-                    SupplyPack.Create("armor", "Security", "Armor plates", 900, new[] { Item("ArmorVest") }, SS3D.Systems.IdAccess.AccessLevel.Security),
+                    SupplyPack.Create("armor", "Security", "Armor plates", 900, new[] { Item("ArmorVest") }, AccessLevel.Security),
                 },
-                startingBudget: 1000, approvalThreshold: 500, stipend: 150, stipendIntervalSeconds: 300, deliverySeconds: 60);
+                approvalThreshold: 500, deliverySeconds: 60);
+            _budget = new DepartmentBudget(Department.Cargo, 1000);
             _ledger = new CargoLedger();
-            _ledger.Sync(_round, _catalog);
+            _ledger.Sync(_round, _catalog, _budget);
         }
 
         [TearDown]
@@ -107,30 +111,34 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Stipends_PostAsTheirOwnLines_StampedWhenDue()
+        public void TheBanksGrantAndPayroll_AreLedgerLines_InTheOrderTheMoneyMoved()
         {
-            _ledger.Tick(299);
-            Assert.AreEqual(0, _ledger.Entries.Count);
+            _budget.Post(300, BudgetLineKind.Grant, "Station grant", 500);
+            _budget.Post(300, BudgetLineKind.Payroll, "Payroll: 2 crew", -100);
+            _ledger.TryOrder(_catalog.At(0), "Ada", 310, out _);
+            _budget.Post(600, BudgetLineKind.Grant, "Station grant", 500);
+            _ledger.Tick(601);
 
-            _ledger.Tick(905);
-            Assert.AreEqual(3, _ledger.Entries.Count, "Three stipends fell due by 905 s");
-            CollectionAssert.AreEqual(new[] { 300, 600, 900 }, _ledger.Entries.Select(e => e.RoundSeconds).ToArray());
-            Assert.IsTrue(_ledger.Entries.All(e => e.Kind == CargoLedgerKind.Stipend && e.Delta == 150));
-            Assert.AreEqual(1450, _ledger.Balance);
+            CollectionAssert.AreEqual(
+                new[] { CargoLedgerKind.Grant, CargoLedgerKind.Payroll, CargoLedgerKind.Order, CargoLedgerKind.Grant },
+                _ledger.Entries.Select(e => e.Kind).ToArray());
+            CollectionAssert.AreEqual(new[] { 1500, 1400, 1200, 1700 }, _ledger.Entries.Select(e => e.BalanceAfter).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, _ledger.Entries.Select(e => e.Number).ToArray());
 
-            _ledger.Tick(905);
-            Assert.AreEqual(3, _ledger.Entries.Count, "Ticking again posts nothing twice");
+            _ledger.Tick(601);
+            Assert.AreEqual(4, _ledger.Entries.Count, "Ticking again copies nothing twice");
         }
 
         [Test]
         public void NewRound_StartsOver()
         {
             _ledger.TryOrder(_catalog.At(0), "Ada", 10, out _);
-            _ledger.Sync(_round, _catalog);
+            _ledger.Sync(_round, _catalog, _budget);
             Assert.AreEqual(800, _ledger.Balance, "Same round keeps the books");
 
-            _ledger.Sync(_round + 1, _catalog);
-            Assert.AreEqual(1000, _ledger.Balance);
+            _budget.Reset(0);
+            _ledger.Sync(_round + 1, _catalog, _budget);
+            Assert.AreEqual(0, _ledger.Balance, "The balance is the budget's, which the bank resets");
             Assert.IsEmpty(_ledger.Entries);
             Assert.IsEmpty(_ledger.Orders);
         }

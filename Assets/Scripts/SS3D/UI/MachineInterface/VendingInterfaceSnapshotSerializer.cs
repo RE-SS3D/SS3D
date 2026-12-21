@@ -1,4 +1,6 @@
+using System;
 using FishNet.Serializing;
+using SS3D.Systems.Economy;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -17,17 +19,13 @@ namespace SS3D.UI.MachineInterface
             writer.WriteUInt8Unpacked((byte)snapshot.IdState);
             writer.WriteUInt64(snapshot.RequiredAccess);
             writer.WriteUInt8Unpacked(snapshot.VendingProductIndex);
+            writer.WriteInt32(snapshot.Balance);
 
-            int productCount = snapshot.ProductCount;
-            if (productCount > VendingInterfaceSnapshot.MaxProducts)
-            {
-                productCount = VendingInterfaceSnapshot.MaxProducts;
-            }
-
+            int productCount = Math.Min(snapshot.Products?.Length ?? 0, VendingInterfaceSnapshot.MaxProducts);
             writer.WriteUInt8Unpacked((byte)productCount);
             for (int i = 0; i < productCount; i++)
             {
-                WriteProduct(writer, GetProduct(snapshot, i));
+                WriteProduct(writer, snapshot.Products[i]);
             }
 
             int trayCount = snapshot.TrayItemCount;
@@ -70,18 +68,13 @@ namespace SS3D.UI.MachineInterface
                 IdState = (VendingIdState)reader.ReadUInt8Unpacked(),
                 RequiredAccess = reader.ReadUInt64(),
                 VendingProductIndex = reader.ReadUInt8Unpacked(),
-                ProductCount = reader.ReadUInt8Unpacked(),
+                Balance = reader.ReadInt32(),
             };
 
-            if (snapshot.ProductCount > VendingInterfaceSnapshot.MaxProducts)
+            snapshot.Products = new VendingProductSnapshot[Math.Min((int)reader.ReadUInt8Unpacked(), VendingInterfaceSnapshot.MaxProducts)];
+            for (int i = 0; i < snapshot.Products.Length; i++)
             {
-                snapshot.ProductCount = VendingInterfaceSnapshot.MaxProducts;
-            }
-
-            for (int i = 0; i < snapshot.ProductCount; i++)
-            {
-                VendingProductSnapshot product = ReadProduct(reader);
-                SetProduct(ref snapshot, i, product);
+                snapshot.Products[i] = ReadProduct(reader);
             }
 
             snapshot.TrayItemCount = reader.ReadUInt8Unpacked();
@@ -113,18 +106,24 @@ namespace SS3D.UI.MachineInterface
 
         private static void WriteProduct(Writer writer, VendingProductSnapshot product)
         {
+            writer.WriteUInt8Unpacked(product.Index);
             writer.WriteString(product.Name);
             writer.WriteString(product.ItemId);
             writer.WriteInt32(product.Stock);
+            writer.WriteInt32(product.Price);
+            writer.WriteUInt8Unpacked((byte)product.Tier);
         }
 
         private static VendingProductSnapshot ReadProduct(Reader reader)
         {
             return new VendingProductSnapshot
             {
+                Index = reader.ReadUInt8Unpacked(),
                 Name = reader.ReadStringAllocated(),
                 ItemId = reader.ReadStringAllocated(),
                 Stock = reader.ReadInt32(),
+                Price = reader.ReadInt32(),
+                Tier = (VendorTier)reader.ReadUInt8Unpacked(),
             };
         }
 
@@ -141,104 +140,6 @@ namespace SS3D.UI.MachineInterface
                 Name = reader.ReadStringAllocated(),
                 ItemId = reader.ReadStringAllocated(),
             };
-        }
-
-        private static VendingProductSnapshot GetProduct(VendingInterfaceSnapshot snapshot, int index)
-        {
-            return index switch
-            {
-                0 => snapshot.Product0,
-                1 => snapshot.Product1,
-                2 => snapshot.Product2,
-                3 => snapshot.Product3,
-                4 => snapshot.Product4,
-                5 => snapshot.Product5,
-                6 => snapshot.Product6,
-                7 => snapshot.Product7,
-                8 => snapshot.Product8,
-                9 => snapshot.Product9,
-                10 => snapshot.Product10,
-                11 => snapshot.Product11,
-                _ => default,
-            };
-        }
-
-        private static void SetProduct(ref VendingInterfaceSnapshot snapshot, int index, VendingProductSnapshot product)
-        {
-            switch (index)
-            {
-                case 0:
-                {
-                    snapshot.Product0 = product;
-                    break;
-                }
-
-                case 1:
-                {
-                    snapshot.Product1 = product;
-                    break;
-                }
-
-                case 2:
-                {
-                    snapshot.Product2 = product;
-                    break;
-                }
-
-                case 3:
-                {
-                    snapshot.Product3 = product;
-                    break;
-                }
-
-                case 4:
-                {
-                    snapshot.Product4 = product;
-                    break;
-                }
-
-                case 5:
-                {
-                    snapshot.Product5 = product;
-                    break;
-                }
-
-                case 6:
-                {
-                    snapshot.Product6 = product;
-                    break;
-                }
-
-                case 7:
-                {
-                    snapshot.Product7 = product;
-                    break;
-                }
-
-                case 8:
-                {
-                    snapshot.Product8 = product;
-                    break;
-                }
-
-                case 9:
-                {
-                    snapshot.Product9 = product;
-                    break;
-                }
-
-                case 10:
-                {
-                    snapshot.Product10 = product;
-                    break;
-                }
-
-                case 11:
-                {
-                    snapshot.Product11 = product;
-                    break;
-                }
-            }
         }
 
         private static VendingTrayItemSnapshot GetTrayItem(VendingInterfaceSnapshot snapshot, int index)

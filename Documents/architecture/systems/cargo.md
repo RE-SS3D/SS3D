@@ -1,15 +1,15 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Cargo/, Assets/Scripts/SS3D/UI/MachineInterface/CargoConsole*, Assets/Content/Data/Cargo/
 > Entry points: CargoConsoleController, CargoLedger, SupplyCatalog, SupplyCrate, SupplyCrateSpawner, SupplyCrateStyle, CargoPad
 > Status: partial
-> Verified: 7fd7cab95 — 2026-12-16
+> Verified: 07120be5b — 2026-12-21
 
 # Cargo
 
 ## Overview
 
 The first pass of [cargo.md](../../design/cargo.md) (§2–§5):
-- **Ordering:** a supply ordering console sells catalog packs against one shared station budget. Orders over the approval threshold wait for a Command ID at the console.
-- **Ledger:** every credit that moves is a ledger line, including the periodic stipend.
+- **Ordering:** a supply ordering console sells catalog packs against the Cargo budget ([economy](economy.md)). Orders over the approval threshold wait for a Command ID at the console.
+- **Ledger:** every credit that moves is a ledger line, the bank's grant and payroll included.
 - **Delivery:** approved orders arrive after a delay as a crate on the nearest free cargo pad, in the style its pack names. The crate is furniture: solid to walk into, dragged or shoved like a locker, never picked up. Examine reads "A medical crate. Too heavy to pick up.", then its label ("Medical supplies, ordered by Hector Duarte."), then how it opens. The contents aren't on the outside: they're on the packing slip inside, and can change.
 - **Paperwork (the /tg/ manifest loop):** every crate carries a printed packing slip. About one slip in twenty is deliberately wrong, as on /tg/. Stamp it APPROVED if it matches the crate, DENIED if it doesn't, and hand it back at the console for credits; a bad stamp job costs. Most lids come off by hand; a wooden crate needs a crowbar; a secure crate opens for the orderer's ID or one with the pack's access.
 
@@ -18,10 +18,10 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/Cargo/CargoLedger.cs`: the rules, plain C#.
-  - Covers the budget, orders (Pending → Approved → Delivered, or Denied), ledger lines and stipends.
+  - Covers orders (Pending → Approved → Delivered, or Denied) and ledger lines. The money is a `DepartmentBudget` handed to `Sync`; the ledger copies the lines the bank posted on it (grant, payroll) in the order the money moved.
   - One `Shared` instance per server, reset when the round id changes.
-  - `Tick(roundSeconds)` posts due stipends and returns orders due on the pad.
-- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, starting budget, approval threshold, approval access, stipend and delivery delay.
+  - `Tick(roundSeconds)` copies the bank's new lines and returns orders due on the pad.
+- `Assets/Scripts/SS3D/Systems/Cargo/SupplyCatalog.cs` and `SupplyPack.cs`: the catalog asset. It holds the packs, approval threshold, approval access and delivery delay.
 - `Assets/Content/Data/Cargo/SupplyCatalog.asset`: the shipped catalog (12 packs). Balancing data: edit the asset. `SupplyCatalogSetup` only seeds it when it is missing; nothing rebuilds an existing one.
 - `Assets/Scripts/SS3D/UI/MachineInterface/CargoConsoleController.cs`: the console (machine interface).
   - Control ids: `Order` (pack index), `Approve` / `Deny` (order id).
@@ -59,8 +59,8 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 - **The crate is on `FurnitureTop`, not `FurnitureBase`.** The cargo pad fills the pad tile's `FurnitureBase` slot. `FurnitureStacking` still keeps the crate out of solid furniture on the other layer, and `NpcFootprints` blocks creatures with it from where it stands. It is `indestructible`: a damageable one would need to spill its contents (`LockerSpill`).
 - **A tile object stays registered where it was placed until something moves it.** `DragTileFollower` registers the crate where it is let go or stops sliding (`Draggable.ServerCameToRest`), which frees the pad and keeps a saved map right. If that tile is taken it stays registered on the old one.
 - **Maps saved before schema 5 list crates as items.** `ItemToFurnitureMigration` places each on its tile, or the nearest free one, with its contents.
-- **Stipends post when they fall due, not when they're read.** Any call to `Tick(t)` posts every stipend due by `t`, each stamped with its own second. A test that ticks far ahead and then checks the balance gets the stipends too.
-- **The ledger keeps the first catalog it saw for a round.** To swap catalogs in a test, call `CargoLedger.Shared.Sync(<other round>, null)` first (`CargoScenarios` does).
+- **The ledger keeps the first catalog it saw for a round.** To swap catalogs in a test, call `CargoLedger.Shared.Sync(<other round>, null, null)` first (`CargoScenarios` does).
+- **The budget starts a shift at 0** and receives its first grant after the round-start spawns. A test that orders sets the budget first (`CargoScenarios.FundCargo`).
 - **Shape keys in SS3D-Art parts:** a mesh with shape keys imports into Unity as a `SkinnedMeshRenderer`, and `ImportedItemPrefab.BakeMesh` then finds no `MeshFilter` ("Sequence contains no matching element"). Blender also ignores vertex positions written under shape keys. Both export scripts clear them before baking.
 - **Secure lids in the blend are modelled beside their crates.** The export centres each one on its lid; the Unity recipe then rebases every lid on its base centre, so the pop and squash scale from where the lid sits.
 - **The contents preview copies an item's renderers, so it must skip the hover outline shells.** `InteractionOutlineView` adds them as child renderers of a hovered item (disabled until shown). The preview leaves out any renderer with `SelectionRenderingLayers.ExcludeFromSelectionPick`, or the copies draw green.
@@ -70,7 +70,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 ## Tests
 
 - EditMode:
-  - `CargoLedgerTests`: threshold, approval and denial, overspending, stipends, round reset, manifest text.
+  - `CargoLedgerTests`: threshold, approval and denial, overspending, the bank's lines, round reset, manifest text.
   - `CargoConsoleTests`: serializer round trip and caps, mapper.
 - PlayMode `CargoScenarios`:
   - order → crate on the pad in its pack's style → manifest → opens by hand → shows its contents → closes;
@@ -83,7 +83,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
 
 ## Depends on / Used by
 
-- **Depends on:** [machine-interface](machine-interface.md), [id-access](id-access.md), [inventory](inventory.md), [examine](examine.md), [chat-audio-screens](chat-audio-screens.md) (Supply radio), construction (`ConstructionTool` crowbar check), [electricity](electricity.md) (console power).
+- **Depends on:** [economy](economy.md) (the budget), [machine-interface](machine-interface.md), [id-access](id-access.md), [inventory](inventory.md), [examine](examine.md), [chat-audio-screens](chat-audio-screens.md) (Supply radio), construction (`ConstructionTool` crowbar check), [electricity](electricity.md) (console power).
 - **Uses:** [paper](paper.md) for the packing slip (`PackingSlip`, `NetworkedCanvas.ServerPrint`, `NetworkedCanvas.ServerFlagSet`).
 - **Used by:** nothing yet. The cargo shuttle and exports will be.
 

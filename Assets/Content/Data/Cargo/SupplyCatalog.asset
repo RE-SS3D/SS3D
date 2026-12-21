@@ -12,11 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9802c5f171380fa48bf3be3b9339eb82, type: 3}
   m_Name: SupplyCatalog
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Cargo.SupplyCatalog
-  _startingBudget: 3000
   _approvalThreshold: 500
   _approvalAccessBits: 1
-  _stipend: 150
-  _stipendIntervalSeconds: 300
   _deliverySeconds: 60
   _categories:
   - Medical

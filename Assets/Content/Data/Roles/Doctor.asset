@@ -21,3 +21,5 @@ MonoBehaviour:
   _loadout: {fileID: 11400000, guid: be997d38d1654c1a84cd74a57d757d1e, type: 2}
   _antagonistCategory: 
   _description: Treats the injured and keeps the crew alive. Carries a medkit, gauze and a portable defibrillator for bringing people back.
+  _payGrade: 50
+  _payDepartment: 4
