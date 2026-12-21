@@ -69,10 +69,13 @@
     --ui-glyph-placeholder: 0.48; /* empty slot showing what it takes (equipment grid, empty hands) */
     --ui-glyph-hover: 0.9;        /* a bare glyph lit under the pointer (the equipment pocket) */
     --ui-glyph-open: 0.7;         /* the bare corner mark of an item that holds things; 1 under the pointer or while open */
+    --ui-glyph-disabled: 0.16;    /* a control that can't be used now (map editor undo with nothing to undo) */
 
     /* ── Radial menu ─────────────────────────────────────────────────────── */
     --ui-radial-disc-alpha: 0.86;  /* disc (black ring) alpha; measured on the screenshot */
     --ui-radial-wedge-alpha: 0.41; /* wedge (white) alpha; measured */
+    --ui-radial-disc: rgba(0, 0, 0, 0.86);       /* the disc, as ui-tokens.uss names it (map editor camera dial) */
+    --ui-radial-wedge: rgba(255, 255, 255, 0.41); /* the wedge, as ui-tokens.uss names it */
     --ui-radial-hub: rgba(156, 146, 130, 0.9); /* unused: the hub lost its plate; ui-tokens.uss still declares it */
     --ui-radial-size: 290px;       /* reference disc: 541 screenshot px at 1.87 */
     --ui-radial-hub-size: 109px;   /* the ring's hole, which is the hub: 37.7 % of the disc */
@@ -101,6 +104,7 @@
     --ui-palette-slot: 78px;       /* map editor palette cell */
     --ui-palette-slot-radius: 11.7px; /* 15 % of 78, the gear slot's share */
     --ui-tool-radius: 6px;         /* 15 % of 40 */
+    --ui-tool-strip-radius: 10px;  /* the plate round a row of tool cells */
     /* State colours, clearer since 2026-11-21 (owner: "clearer colors"): saturated enough to read as a hue at a
        glyph's or an edge's size on the near-black plates. New, no reference */
     --ui-danger: rgb(242, 88, 74);
@@ -116,7 +120,7 @@
     --ui-vitals-lime: rgb(174, 201, 93);   /* the health trace between --ui-ok and --ui-warn (vitals, /tg/'s third band) */
     --ui-vitals-orange: rgb(249, 138, 69); /* and between --ui-warn and --ui-danger (its fifth) */
     /* Departments as UI text, glyphs, edges and soft fills (lobby, character window): brighter than the shipped
-       pastels, so eight read apart. The decals' darker tones (DepartmentColorsSettings) stay in the world. */
+       pastels, so eight read apart. Floor paint has its own colours (TilePaintColorsSettings), named by colour. */
     --ui-dept-command: rgb(112, 160, 255);
     --ui-dept-security: rgb(255, 104, 136);
     --ui-dept-engineering: rgb(255, 204, 60);
@@ -145,10 +149,23 @@
     --ui-cat-lower: rgb(236, 142, 84);
     --ui-cat-items: rgb(176, 214, 104);
     --ui-cat-scripts: rgb(188, 140, 240);
+    /* The map editor redraw's sub-tab hues (2026-12-20, owner: "the subcategories need color coding"): one per sub-tab,
+       told apart inside a category; a tab whose system has a colour takes that instead (cables power, pipes atmos). */
+    --ui-code-coral: rgb(240, 112, 100);
+    --ui-code-orange: rgb(240, 150, 76);
+    --ui-code-amber: rgb(236, 196, 84);
+    --ui-code-lime: rgb(176, 214, 92);
+    --ui-code-green: rgb(98, 206, 128);
+    --ui-code-teal: rgb(72, 206, 190);
+    --ui-code-sky: rgb(98, 178, 240);
+    --ui-code-indigo: rgb(136, 148, 250);
+    --ui-code-violet: rgb(186, 128, 240);
+    --ui-code-pink: rgb(236, 124, 192);
 
     /* ── Menus (character setup, lobby-style screens); measured on the screenshots, text corrected for blur ── */
     --ui-menu-tab: rgba(0, 0, 0, 0.46);
     --ui-menu-tab-text: rgba(255, 255, 255, 0.26);
+    --ui-menu-tab-text-hover: rgba(255, 255, 255, 0.7);
     --ui-menu-field: rgba(0, 0, 0, 0.48);
     --ui-menu-field-text: rgba(255, 255, 255, 0.32); /* dropdown value, placeholder: dim in the reference */
     --ui-menu-selected: #fdfdfb;

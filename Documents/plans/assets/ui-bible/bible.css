@@ -813,6 +813,22 @@ h4 {
     max-width: calc(100% - 46px);
 }
 
+/* The map editor's scenes: one row per group, its label in front. */
+.me-scenes {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+}
+
+.me-scenes .cmp-bar__group {
+    align-items: baseline;
+    max-width: none;
+}
+
+.me-scenes .cmp-bar__label {
+    min-width: 64px;
+}
+
 .cmp-bar__group .chip-btn.is-on,
 .cmp-tune .chip-btn.is-on {
     border-color: var(--hue, #e4e3de);
@@ -1523,163 +1539,6 @@ table.port th {
 .toast.is-shown {
     opacity: 1;
     transform: translate(-50%, 0);
-}
-
-/* ── Map editor stage (page only): the drawn station, stand-in thumbnails, click-through layers ── */
-.me-world {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 1200px;
-    height: 675px;
-}
-
-/* The camera's turn and zoom. */
-.me-world__station {
-    transform-origin: 600px 337.5px;
-    transform-box: view-box;
-    transition: transform 0.35s ease;
-}
-
-/* Systems views: the world dims and the system they show stands out. */
-.me-world--atmos [data-layer="turfs"],
-.me-world--power [data-layer="turfs"] {
-    opacity: 0.3;
-}
-
-.me-world--atmos [data-layer="cables"],
-.me-world--power [data-layer="gas pipes"] {
-    opacity: 0.2;
-}
-
-/* UI Toolkit: pickingMode Ignore. Only the parts that take clicks catch them. */
-.me-popover-layer {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-}
-
-.me-popover-layer > * {
-    pointer-events: auto;
-}
-
-.map-editor-root > .map-editor-hint,
-.map-editor-root > .map-editor-toast,
-.map-editor-cursor-badge {
-    pointer-events: none;
-}
-
-.map-editor-cursor-badge {
-    transition: left 0.35s ease, top 0.35s ease;
-}
-
-/* ScrollViews in UI Toolkit; thin web scrollbars here. */
-.map-editor-grid-scroll,
-.map-check__issues {
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-}
-
-/* Stand-ins for baked tile renders: most tiles have no icon sprite yet. */
-.me-thumb {
-    position: relative;
-    width: 54px;
-    height: 54px;
-    border-radius: 4.5px;
-    background-color: var(--c, #888);
-}
-
-.me-thumb--floor {
-    background-image:
-        linear-gradient(90deg, transparent calc(50% - 1.5px), rgba(0, 0, 0, 0.28) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-        linear-gradient(transparent calc(50% - 1.5px), rgba(0, 0, 0, 0.28) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-        linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.14));
-}
-
-.me-thumb--checker {
-    background: repeating-conic-gradient(#d6d6d6 0 25%, #3b3b3b 0 50%) 0 0 / 50% 50%;
-}
-
-.me-thumb--plating {
-    background: radial-gradient(circle, #5d636b 2px, transparent 2.75px) 1.5px 1.5px / 25.5px 25.5px, #3f434a;
-    box-shadow: inset 0 0 0 3px #2c2f34;
-}
-
-.me-thumb--wall {
-    box-shadow: inset 0 0 0 4.5px rgba(0, 0, 0, 0.35), inset 0 9px rgba(255, 255, 255, 0.1);
-}
-
-.me-thumb--window {
-    background: linear-gradient(#41464d 0 30%, rgba(111, 182, 214, 0.85) 30% 70%, #41464d 70%);
-}
-
-.me-thumb--girder {
-    background: linear-gradient(45deg, transparent 46%, #6b7079 46% 54%, transparent 54%),
-        linear-gradient(-45deg, transparent 46%, #6b7079 46% 54%, transparent 54%);
-    border: 3px solid #6b7079;
-}
-
-.me-thumb--door {
-    background: linear-gradient(90deg, transparent calc(50% - 1.5px), #3a3e44 calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-        linear-gradient(var(--c) 0 9px, #8e949b 9px);
-}
-
-.me-thumb--door.me-thumb--glass {
-    background: linear-gradient(90deg, transparent calc(50% - 1.5px), #3a3e44 calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-        linear-gradient(var(--c) 0 9px, #8e949b 9px 16.5px, rgba(111, 182, 214, 0.85) 16.5px 40.5px, #8e949b 40.5px);
-}
-
-.me-thumb--catwalk {
-    background: repeating-linear-gradient(90deg, #6b7078 0 4.5px, transparent 4.5px 10.5px), #2a2d32;
-}
-
-.me-thumb--lattice {
-    background: linear-gradient(45deg, transparent 46%, #6b7078 46% 54%, transparent 54%) 0 0 / 50% 50%,
-        linear-gradient(-45deg, transparent 46%, #6b7078 46% 54%, transparent 54%) 0 0 / 50% 50%;
-}
-
-.me-thumb--cable {
-    background: linear-gradient(transparent calc(50% - 3px), #e8c547 calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)), #3f434a;
-}
-
-.me-thumb--pipe {
-    background: linear-gradient(transparent calc(50% - 7.5px), var(--c) calc(50% - 7.5px) calc(50% + 7.5px), transparent calc(50% + 7.5px)), #3f434a;
-}
-
-.me-thumb--area {
-    background: none;
-    border: 3px solid var(--c);
-}
-
-.me-thumb--area::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--c);
-    opacity: 0.3;
-}
-
-/* Floor paint's "unpainted": no colour, so a hatch. */
-.me-unpainted {
-    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 7px);
-}
-
-/* Tinted marker glyphs: the sprite as a mask over its colour. USS: -unity-background-image-tint-color. */
-.me-tint {
-    -webkit-mask-size: contain;
-    mask-size: contain;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-}
-
-.state-pad {
-    padding: 6px;
 }
 
 /* ── Main menu tab: the state chips wrap ── */

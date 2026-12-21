@@ -1,0 +1,97 @@
+/*
+ * Map editor, web-only: what the game gets from outside MapEditor.uss, so the page can draw it.
+ *
+ * map-editor.css is generated from the shipped sheet and is overwritten when it is converted again; this file is not.
+ * Load it after map-editor.css. It holds the C# pickingMode = Ignore on layers and regions, as pointer-events, and the
+ * page's own stand-ins: the glyph masks, the world. UI Toolkit's theme is in uitk-theme.css.
+ */
+
+/* ── pickingMode = Ignore (MapEditorView: root, hud-layer, popover-layer, regions, hint, toast, labels) ── */
+.map-editor-root,
+.map-editor-root [data-name="hud-layer"],
+.map-editor-root [data-name="popover-layer"],
+.map-editor-root [data-name="systems-trace-labels"],
+.map-editor-root [data-name="area-name-labels"],
+.map-editor-region,
+.map-editor-right-column,
+.map-editor-camera-column,
+.map-editor-hint,
+.map-editor-toast,
+.map-editor-select-brackets {
+    pointer-events: none;
+}
+
+.map-editor-toolbar-strip,
+.map-editor-camera-dial,
+.map-editor-mode-rail,
+.map-editor-library,
+.map-editor-popover,
+.map-editor-systems-sim,
+.map-editor-systems-legend,
+.map-editor-systems-trace,
+.map-editor-object-settings,
+.map-editor-room-panel,
+.map-editor-patrol-panel,
+.map-editor-reveal-btn {
+    pointer-events: auto;
+}
+
+/* A hover hint hangs off its button and takes no clicks. */
+.map-editor-toolbar-hint {
+    pointer-events: none;
+}
+
+/* ── Glyphs: a coloured tint is a mask over background-color (white unless a rule colours it) ── */
+:where(.me-tint) {
+    background-color: #ffffff;
+}
+
+.me-tint {
+    background-image: none !important;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+
+:where(.me-tint) {
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+/* The caret is DropdownArrow.png tinted to the surface: the image becomes the mask. */
+.map-editor-caret {
+    background-image: none;
+    -webkit-mask-image: url("../../../../../Assets/Art/Graphics/UI/Chrome/DropdownArrow.png");
+    mask-image: url("../../../../../Assets/Art/Graphics/UI/Chrome/DropdownArrow.png");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+}
+
+/* A switch the form has turned off (Use department access greys the access list). */
+.me-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* ── The page's world: the 3D scene drawn top-down, behind the panel ── */
+.me-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+}
+
+.me-hotspot {
+    fill: rgba(255, 255, 255, 0);
+    stroke: rgba(255, 255, 255, 0);
+    stroke-width: 2;
+    cursor: pointer;
+}
+
+.me-hotspot:hover {
+    fill: rgba(255, 255, 255, 0.14);
+    stroke: rgba(255, 255, 255, 0.85);
+}
