@@ -14,11 +14,9 @@ namespace SS3D.Systems.Interactions
     /// </summary>
     public static class InteractionDispatch
     {
-        public const string ExamineInteractionName = "Examine";
-
         /// <summary>
         /// Resolves a client-dispatched interaction. Exact <see cref="InteractionIdentifier"/> match first;
-        /// falls back to generic name when the client hovered a child Selectable (body part) but the RPC
+        /// falls back to the interaction's id on another target component when the client hovered a child Selectable (body part) but the RPC
         /// revalidates against the parent NetworkObject root (different target-component indices).
         /// </summary>
         public static bool TryResolveDispatchedInteraction(
@@ -33,7 +31,7 @@ namespace SS3D.Systems.Interactions
 
             for (int i = 0; i < viableInteractions.Count; i++)
             {
-                if (string.Equals(viableInteractions[i].Id.GenericName, id.GenericName, System.StringComparison.Ordinal))
+                if (viableInteractions[i].Id.InteractionId == id.InteractionId)
                 {
                     interaction = viableInteractions[i];
                     return true;
@@ -144,7 +142,7 @@ namespace SS3D.Systems.Interactions
             // The body's own business only shows in the menu M opens (InteractionController.HandleMetabolism); the pour amount
             // steps run on their keys, and the menu lists the amounts themselves.
             return interactions
-                .Where(entry => entry.Interaction.GetGenericName() != ExamineInteractionName && entry.Interaction is not IMetabolismInteraction
+                .Where(entry => entry.Interaction is not IMetabolismInteraction
                                 && entry.Interaction is not IAmountStepInteraction)
                 .ToList();
         }

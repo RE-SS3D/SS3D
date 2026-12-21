@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
@@ -40,6 +41,9 @@ namespace SS3D.UI.MachineInterface
         private float _nextLiveUpdate;
 
         public override string InterfaceId => MachineInterfaceIds.HealthScanner;
+
+        /// <summary>A handheld's readout, not a machine's screen.</summary>
+        public override bool GhostsMayView => false;
 
         /// <summary>The scanner opens by being used on a patient, never by clicking the scanner itself.</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)

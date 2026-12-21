@@ -31,10 +31,12 @@ namespace SS3D.Systems.Assembly.Editor
         {
             ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Tools/TG/Screwdriver.ogg");
             ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Tools/TG/Screwdriver2.ogg");
+            ImportedItemPrefab.RegisterSound("Assets/Art/Sound/Items/Tools/TG/Rped.ogg");
             int examine = AssemblyExamineRecipe.SetupAll();
             int frame = AssemblyFrameRecipe.SetupAll();
             int furniture = AssemblyFurnitureRecipe.SetupAll();
             int items = AssemblyItemRecipe.SetupAll();
+            int parts = AssemblyStockPartRecipe.SetupAll();
             int machines = AssemblyMachineTeardownRecipe.SetupAll();
             SS3D.Data.AssetDatabases.AssetDatabase itemsDb = UnityEditor.AssetDatabase
                 .LoadAssetAtPath<SS3D.Data.AssetDatabases.AssetDatabase>(AssemblyPrefabHelper.ItemsDatabasePath);
@@ -48,6 +50,7 @@ namespace SS3D.Systems.Assembly.Editor
                 + $"Assembly frame: {frame} change(s).\n"
                 + $"Assembly furniture: {furniture} updated.\n"
                 + $"Assembly items: {items} updated.\n"
+                + $"Stock parts and RPED: {parts} updated.\n"
                 + $"Teardown machines: {machines} updated.\n"
                 + "Items.cs codegen and MapEditorCatalog regenerated.";
         }

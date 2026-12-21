@@ -285,7 +285,7 @@ namespace SS3D.Tests
                 Teleport(Body, new Vector3(0f, Body.transform.position.y, 0f));
                 Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
                 yield return Hold(0.3f);
-                Assert.IsNotNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "Drag", IntentType.Help),
+                Assert.IsNotNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "DragInteraction", IntentType.Help),
                     "A living carp can't be dragged");
             }
             finally
@@ -296,7 +296,7 @@ namespace SS3D.Tests
             carp.Health.ServerApplyHit(new CreatureHit(carp.Profile.MaxHealth, 0f, 0f, 0f, Vector3.zero));
             yield return WaitFor(() => carp.transform.position.y < 0.4f, "it sinks to the floor", 3f);
             Body.transform.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
-            Assert.IsNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "Drag", IntentType.Help),
+            Assert.IsNull(hands.RunInteractionForTesting(carp.gameObject, carp.transform.position, "DragInteraction", IntentType.Help),
                 "A dead carp can be");
             yield return WaitFor(() => drag.Dragged, "the drag starts");
 

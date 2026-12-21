@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -185,7 +186,7 @@ namespace SS3D.Systems.Construction
             }
 
             // Held loops (kneel, wall work) are the server's replicated body state; anything else plays here at once.
-            int clip = InteractionAnimation.ChooseClip(_ghostRule.GenericName);
+            int clip = InteractionAnimation.ChooseClip(_ghostRule.Clip);
             InteractionController owner = InteractionController.Local;
             if (!InteractionAnimation.IsHold(clip) && owner != null)
             {
@@ -453,7 +454,7 @@ namespace SS3D.Systems.Construction
             action.Controller = hands.GetComponentInParent<InteractionController>();
             if (action.Controller != null)
             {
-                action.Controller.ServerBeginStepAnimation(rule.GenericName, grid);
+                action.Controller.ServerBeginStepAnimation(rule.Clip, grid);
             }
             action.CueId = ServerBeginWorkCue(grid + Vector3.up * 0.1f, hands.transform.position,
                 ConstructionInputs.InputOf(rule), AssemblyWorkCueClassifier.ClassifyVfx(rule),

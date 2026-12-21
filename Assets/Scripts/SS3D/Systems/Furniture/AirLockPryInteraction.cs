@@ -31,8 +31,6 @@ namespace SS3D.Systems.Furniture
 
         public string GetName(InteractionEvent interactionEvent) => _airLock.IsOpen ? "Pry shut" : "Pry open";
 
-        public string GetGenericName() => "PryAirlock";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

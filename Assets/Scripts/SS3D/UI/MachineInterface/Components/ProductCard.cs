@@ -1,9 +1,10 @@
+using SS3D.Systems.Economy;
 using System;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.Components
 {
-    /// <summary>One thing a vending machine sells: its icon, name and remaining stock. Click to vend it.</summary>
+    /// <summary>One thing a vending machine sells: its icon, name, price and remaining stock. Click to vend it.</summary>
     [UxmlElement]
     public partial class ProductCard : VisualElement
     {
@@ -17,6 +18,7 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly VisualElement _vendDot;
         private readonly Label _nameLabel;
         private readonly Label _qtyLabel;
+        private readonly Label _priceLabel;
         private int _productIndex = -1;
         private IVisualElementScheduledItem _vendPulse;
         private bool _vendPulseVisible = true;
@@ -53,8 +55,12 @@ namespace SS3D.UI.MachineInterface.Components
             _qtyLabel = new Label();
             _qtyLabel.AddToClassList("product-card__qty");
 
+            _priceLabel = new Label();
+            _priceLabel.AddToClassList("product-card__price");
+
             Add(slotWrap);
             Add(_nameLabel);
+            Add(_priceLabel);
             Add(_qtyLabel);
 
             RegisterCallback<ClickEvent>(OnClick);
@@ -66,6 +72,10 @@ namespace SS3D.UI.MachineInterface.Components
             _productIndex = product.Index;
             _nameLabel.text = product.Name;
             _qtyLabel.text = $"×{product.Stock}";
+            _priceLabel.text = product.Price > 0 ? $"{product.Price} cr" : "Free";
+            EnableInClassList("product-card--premium", product.Tier == VendorTier.Premium);
+            EnableInClassList("product-card--contraband", product.Tier == VendorTier.Contraband);
+            EnableInClassList("product-card--unaffordable", !product.Affordable);
             MachineItemIcons.Apply(_slot, product.ItemId);
 
             EnableInClassList("product-card--disabled", !product.CanSelect);

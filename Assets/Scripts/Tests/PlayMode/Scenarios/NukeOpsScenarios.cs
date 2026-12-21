@@ -99,6 +99,17 @@ namespace SS3D.Tests
             Assert.AreEqual(1, uplinks.Length, "The operative carries a telecrystal uplink");
             Assert.IsNotNull(uplinks[0].GetComponent<Item>().Container, "The uplink fits in the operative's bag");
 
+            // No gas mask: the Syndicate helmet is the mask, as its lamp is its light (owner, 2026-12-20).
+            HumanInventory inventory = Body.GetComponentInParent<HumanInventory>();
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            Assert.IsTrue(inventory.TryGetTypeContainer(ContainerType.Mask, 0, out AttachedContainer maskSlot), "The body has a mask slot");
+            Assert.IsTrue(maskSlot.Empty, "The operative spawns without a gas mask");
+            yield return WaitFor(() => gear.HelmetOn && gear.InternalsAvailable, "the deployed helmet and the suit storage tank offer internals", 5f);
+            Assert.IsTrue(gear.ServerSetHelmet(false), "The helmet retracts");
+            yield return WaitFor(() => !gear.InternalsAvailable, "with the helmet retracted there is nothing to breathe through", 3f);
+            Assert.IsTrue(gear.ServerSetHelmet(true), "And deploys again");
+            yield return WaitFor(() => gear.InternalsAvailable, "deployed, it breathes from the tank again", 3f);
+
             yield return WaitFor(() => Briefings.Count > 0, "the briefing reaches the operative's feed", 10f);
             StringAssert.Contains("Operative", Briefings[0], "The briefing names the role");
             Assert.IsTrue(Briefings[0].IndexOf("detonate", System.StringComparison.OrdinalIgnoreCase) >= 0,
@@ -153,10 +164,10 @@ namespace SS3D.Tests
             StringAssert.Contains("loaded", Examine(nuke));
 
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
-            Assert.IsNotNull(Run(nuke, "NukeCutWires"), "Nothing to cut without a tool");
+            Assert.IsNotNull(Run(nuke, "CutWiresInteraction"), "Nothing to cut without a tool");
 
             // Pulling the disk does not stop the clock.
-            Assert.IsNull(Run(nuke, "NukeEjectDisk"), "An empty hand ejects the disk");
+            Assert.IsNull(Run(nuke, "EjectDiskInteraction"), "An empty hand ejects the disk");
             yield return WaitFor(() => hand.ItemInHand is NukeCard, "the disk lands in the hand", 3f);
             Assert.IsFalse(nuke.State.DiskLoaded);
             Assert.IsTrue(nuke.State.Armed, "The clock keeps running without the disk");
@@ -165,7 +176,7 @@ namespace SS3D.Tests
             Item screwdriver = SubSystems.Get<ItemSubSystem>().SpawnItem(Data.Generated.Items.ScrewdriverBlue, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(screwdriver), "The screwdriver goes in the active hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeOpenPanel"), "The screwdriver opens the panel");
+            Assert.IsNull(Run(nuke, "OpenPanelInteraction"), "The screwdriver opens the panel");
             yield return WaitFor(() => nuke.State.PanelOpen, "the wiring panel opens", Nuke.OpenPanelSeconds + 2f);
             StringAssert.Contains("panel is", Examine(nuke));
             screwdriver.Delete();
@@ -173,7 +184,7 @@ namespace SS3D.Tests
             Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Data.Generated.Items.Wirecutters, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(cutters), "The wirecutters go in the active hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeCutWires"), "The wirecutters cut the wires");
+            Assert.IsNull(Run(nuke, "CutWiresInteraction"), "The wirecutters cut the wires");
             yield return WaitFor(() => !nuke.State.Armed, "the device is defused", Nuke.CutWiresSeconds + 2f);
             Assert.IsNull(CurrentOutcome(), "A defuse does not end the round");
             StringAssert.Contains("not armed", Examine(nuke));
@@ -198,7 +209,7 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
 
             SS3D.UI.MachineInterface.MachineInterfaceSubSystem panels = SubSystems.Get<SS3D.UI.MachineInterface.MachineInterfaceSubSystem>();
-            Assert.IsNull(Run(uplink.gameObject, "OpenUplink"), "Use in hand opens the uplink");
+            Assert.IsNull(Run(uplink.gameObject, "OpenUplinkInteraction"), "Use in hand opens the uplink");
             yield return WaitFor(() => panels.IsOpen, "the uplink panel opens", 3f);
 
             int start = uplink.Account.Balance;
@@ -231,7 +242,8 @@ namespace SS3D.Tests
         /// <summary>
         /// MVP1 M14: the operative's pinpointer spawns off, turns on and off with Use (E) in hand, and once on reads the disk wherever it is: in the vault (band from the
         /// planar distance, bearing toward it), in the holder's own backpack (Reached however far, plan Decision 8)
-        /// and seated in the device. The readings arrive by TargetRpc to the host's client.
+        /// and seated in the device. It reads from a pocket too, as /tg/'s does without being held, and nothing from inside
+        /// a bag. The readings arrive by TargetRpc to the host's client.
         /// </summary>
         [UnityTest]
         public IEnumerator Pinpointer_TracksTheDisk_InTheVault_TheBackpack_AndTheDevice()
@@ -277,7 +289,7 @@ namespace SS3D.Tests
             hands.ServerSelectHand(diskHand);
             Assert.IsTrue(diskHand.Container.AddItem(disk), "The disk comes out of the backpack into the other hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeLoadDisk"), "The held disk loads into the device");
+            Assert.IsNull(Run(nuke, "LoadDiskInteraction"), "The held disk loads into the device");
             yield return WaitFor(() => nuke.State.DiskLoaded, "the disk is seated", Nuke.LoadDiskSeconds + 2f);
             Assert.AreSame(pinpointer.GetComponent<Item>(), pinpointerHand.ItemInHand, "The pinpointer stayed in its hand");
 
@@ -290,6 +302,35 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use (E) in hand turns it off");
             yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Off, "the pinpointer switches off", 3f);
+
+            // Switched on again, in a pocket it keeps pointing, as /tg/'s does without being held (owner, 2026-12-20); inside a bag it reads nothing.
+            pinpointer.Toggle();
+            yield return WaitFor(() => pinpointer.IsOn, "the pinpointer is switched on again", 3f);
+            Item pinpointerItem = pinpointer.GetComponent<Item>();
+            AttachedContainer pocket = inventory.ContainersOnPlayer.First(container => container.ContainerType == ContainerType.Pocket && container.Empty);
+            Assert.IsTrue(pocket.AddItem(pinpointerItem), "The pinpointer goes into a pocket");
+            Vector3 side = new(-away.z, 0f, away.x);
+            Teleport(Body, new Vector3(device.x + side.x * 6f, Body.transform.position.y, device.z + side.z * 6f));
+            Vector3 diskAt = disk.transform.position;
+            yield return WaitFor(
+                () => pinpointer.ClientReading.Band == PinpointerRules.Band(PinpointerRules.PlanarDistance(Body.transform.position, diskAt), false)
+                    && Mathf.Abs(Mathf.DeltaAngle(PinpointerRules.PlanarYaw(Body.transform.position, diskAt), pinpointer.ClientReading.WorldYaw)) < 1f,
+                "from a pocket it points at the device from where the body now stands", 3f);
+            AssertReading(pinpointer, diskAt, carried: false, "the disk in the device, pinpointer in a pocket");
+
+            Assert.IsTrue(ItemLifecycle.ServerReleaseInPlace(pinpointerItem), "The pinpointer is dropped");
+            yield return WaitFor(() => pinpointer.ClientReading.Band == PinpointerBand.Unknown, "on the floor it reads nothing", 3f);
+            // A bag the body holds: its storage is not one of the body's slots. (A fresh one: the pinpointer came out of the
+            // worn backpack, and put straight back there by a test it doesn't show as stored.)
+            Item bag = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Data.Generated.Items.Backpack, diskHand.Container);
+            Assert.IsNotNull(bag, "A spare backpack in the other hand");
+            Assert.IsTrue(ItemStorage.TryGetStorageOn(bag, out AttachedContainer bagStorage), "The backpack has its storage");
+            Assert.IsTrue(bagStorage.AddItem(pinpointerItem), "It is packed into the backpack");
+            yield return WaitFor(() => pinpointerItem.Container == bagStorage, $"it is in the backpack now (in {(pinpointerItem.Container != null ? pinpointerItem.Container.name : "nothing")})", 2f);
+            Assert.IsFalse(inventory.HasContainer(bagStorage), "A bag's storage is not one of the body's slots");
+            yield return Hold(1f);
+            Assert.AreEqual(PinpointerBand.Unknown, pinpointer.ClientReading.Band, "Packed in a bag it reads nothing");
+            Assert.IsTrue(ItemLifecycle.ServerReleaseInPlace(bag), "The spare backpack is put down");
         }
 
         /// <summary>The held pinpointer's last reading matches the rules for the body's position.</summary>
@@ -373,12 +414,12 @@ namespace SS3D.Tests
             Assert.IsTrue(hand.Container.AddItem(disk), "The disk goes in the active hand");
             yield return Hold(0.3f);
 
-            Assert.IsNotNull(Run(nuke, "NukeArm"), "No arming before the disk is loaded");
-            Assert.IsNull(Run(nuke, "NukeLoadDisk"), "The held disk loads into the device");
+            Assert.IsNotNull(Run(nuke, "ArmInteraction"), "No arming before the disk is loaded");
+            Assert.IsNull(Run(nuke, "LoadDiskInteraction"), "The held disk loads into the device");
             yield return WaitFor(() => nuke.State.DiskLoaded, "the disk is seated", Nuke.LoadDiskSeconds + 2f);
             Assert.IsNull(hand.ItemInHand, "The disk left the hand");
 
-            Assert.IsNull(Run(nuke, "NukeArm"), "An empty hand arms the loaded device");
+            Assert.IsNull(Run(nuke, "ArmInteraction"), "An empty hand arms the loaded device");
             yield return WaitFor(() => nuke.State.Armed, "the device arms", Nuke.ArmSeconds + 2f);
         }
 

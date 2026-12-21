@@ -20,6 +20,7 @@ namespace SS3D.Systems.Construction
         public const string SteelSheetItem = AssemblyNames.SteelSheet;
         public const string GlassSheetItem = AssemblyNames.GlassSheet;
         public const string FloorTileItem = AssemblyNames.FloorTileItem;
+        public const string SteelRodItem = AssemblyNames.SteelRod;
         public const string WelderItem = AssemblyNames.WelderItem;
         public const string CrowbarItem = AssemblyNames.CrowbarItem;
     }

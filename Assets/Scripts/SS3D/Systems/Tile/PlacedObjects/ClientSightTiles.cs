@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using UnityEngine;
 
@@ -44,7 +46,7 @@ namespace SS3D.Systems.Tile
         // One entry for every tile of every wall and door, side by side: a station has thousands, and following each
         // object's references every frame cost more than all the sight worked out from them. A door's kind is
         // asked when stamped; a wall's never changes.
-        private static readonly List<(Vector2Int Cell, SightTileKind Wall, Member Door)> Tiles = new();
+        private static readonly List<(TileCoord Cell, SightTileKind Wall, Member Door)> Tiles = new();
         private static bool OutOfDate;
 
         /// <summary>
@@ -67,17 +69,17 @@ namespace SS3D.Systems.Tile
         /// the world tile <paramref name="origin"/>. A tile with more than one (a firelock around an airlock) takes
         /// the one that blocks most. The caller clears the grid first.
         /// </summary>
-        public static void Stamp(SightTileKind[] kinds, int size, Vector2Int origin)
+        public static void Stamp(SightTileKind[] kinds, int size, TileCoord origin)
         {
             if (OutOfDate)
                 Gather();
 
             for (int i = 0; i < Tiles.Count; i++)
             {
-                (Vector2Int cell, SightTileKind kind, Member door) = Tiles[i];
-                int x = cell.x - origin.x;
-                int y = cell.y - origin.y;
-                if (x < 0 || y < 0 || x >= size || y >= size)
+                (TileCoord cell, SightTileKind kind, Member door) = Tiles[i];
+                int x = cell.Grid.x - origin.Grid.x;
+                int y = cell.Grid.y - origin.Grid.y;
+                if (cell.MapId != origin.MapId || x < 0 || y < 0 || x >= size || y >= size)
                     continue;
 
                 if (door != null)
@@ -127,26 +129,29 @@ namespace SS3D.Systems.Tile
                 Member door = member.Door != null ? member : null;
                 SightTileKind wall = door == null ? member.Kind : SightTileKind.Clear;
                 TileObjectSo tile = placed.tileObjectSO;
+                TileCoord tileCoord = new(placed.MapId, placed.WorldOrigin);
                 if (tile.width == 1 && tile.height == 1)
                 {
-                    Tiles.Add((placed.WorldOrigin, wall, door));
+                    Tiles.Add((tileCoord, wall, door));
                     continue;
                 }
 
                 List<Vector2Int> offsets = placed.GridOffsetList;
                 for (int i = 0; i < offsets.Count; i++)
-                    Tiles.Add((placed.WorldOrigin + offsets[i], wall, door));
+                    Tiles.Add((tileCoord.Offset(offsets[i]), wall, door));
             }
 
             OutOfDate = false;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Members.Count; // Tiles is rebuilt from Members on the next read: a cache, not a leak.
             Members.Clear();
             Tiles.Clear();
             OutOfDate = false;
+            return found;
         }
     }
 }

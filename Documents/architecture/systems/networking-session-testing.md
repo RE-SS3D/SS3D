@@ -1,7 +1,7 @@
 > Parent map: [networking-session.md](networking-session.md)
 > Code paths: Assets/Scripts/SS3D/Systems/Testing/, Testing/multiplayer/
 > Status: partial
-> Verified: 7785df8dc — 2026-11-06
+> Verified: 3c30d8475 — 2026-12-20
 
 # Multiplayer testing
 
@@ -109,7 +109,9 @@ PlayMode job; PR label `test:multiplayer` runs both without the nightly-only sce
 the `nightly-failure` issue: [testing philosophy](../2026-11_testing-philosophy.md#harness-contracts) D7 and D9. Each nightly comment names the failed PlayMode tests and smoke scenarios and marks the ones new since the previous
 scheduled night ([nightly_failures.py](../../../Tools/ci/nightly_failures.py)); the PlayMode job's step summary names them on every run.
 On a PR (or a `pr` dispatch), the PlayMode and EditMode jobs each also keep one comment on the PR listing their failed tests, edited by later
-runs; a pass only updates a comment an earlier failure left, and a cancelled run leaves it as it was.
+runs; a pass only updates a comment an earlier failure left, and a cancelled run leaves it as it was. When EditMode
+never got to run its tests, its comment, step summary and `EditMode` status name the compiler and analyzer errors in
+the editor log instead.
 GitHub disables scheduled workflows after 60 days without repo activity; check
 `gh workflow list --all` if nightly runs stop.
 
@@ -149,6 +151,16 @@ signals, not continuous liveness. No performance thresholds or scheduled 24/7 so
 
 Coverage gaps: rendered selection/drop/pickup, dedicated-client pocket/container round trips,
 the complete Nuke Ops loop, and Windows clients. The headless runner cannot prove visual behavior.
+
+**Session and round leaks** (PlayMode, `SessionScopeScenarios`, contributor-scale debt E4): a host round Stop → Start
+asserts every Round `Empty` reset reported nothing; Leave to the main menu asserts every Session `Empty` reset reported
+nothing, no static field still references a destroyed object (`SessionLeakProbe`), no `DontDestroyOnLoad` root is
+undeclared (kept through `SessionScope.KeepAcrossScenes`, a `[ProcessScoped]`/`ISessionScoped` component, or vendored),
+and no persistent component's own fields hold a destroyed object; it plays a parentless sound first, whose pooled source
+once outlived the session. A third test hosts again after Leave and checks every handler process-wide code had wired
+(`SessionLeakProbe.ProcessWiring`: static methods, static lambdas, components under kept roots) is still there. Each
+waits for the reset it checks (`SessionScope.LastRoundReset` / `LastSessionReset` changing) before asserting. A failure
+names the field, root or handler.
 
 ## Depends on / Used by
 

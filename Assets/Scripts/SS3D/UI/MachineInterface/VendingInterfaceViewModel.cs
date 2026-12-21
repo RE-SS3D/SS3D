@@ -1,3 +1,4 @@
+using SS3D.Systems.Economy;
 using System.Collections.Generic;
 
 namespace SS3D.UI.MachineInterface
@@ -28,6 +29,9 @@ namespace SS3D.UI.MachineInterface
 
         public List<VendingProductViewData> Products { get; set; } = new();
 
+        /// <summary>The viewer's balance, or <see cref="VendingInterfaceSnapshot.NoBalance"/>.</summary>
+        public int Balance { get; set; } = VendingInterfaceSnapshot.NoBalance;
+
         public List<VendingTrayItemViewData> TrayItems { get; set; } = new();
 
         public List<string> ActionLog { get; set; } = new();
@@ -43,14 +47,15 @@ namespace SS3D.UI.MachineInterface
                 StockedReadout = "7/9",
                 PowerOk = true,
                 IdState = VendingIdState.Granted,
+                Balance = 275,
                 Products = new List<VendingProductViewData>
                 {
-                    new() { Index = 0, Name = "Multitool", Stock = 5, CanSelect = true },
-                    new() { Index = 1, Name = "Wrench", Stock = 5, CanSelect = true },
-                    new() { Index = 2, Name = "Crowbar", Stock = 4, CanSelect = true },
-                    new() { Index = 3, Name = "Welder", Stock = 3, CanSelect = true },
-                    new() { Index = 4, Name = "Light bulb", Stock = 10, CanSelect = true },
-                    new() { Index = 5, Name = "Light tube", Stock = 0, CanSelect = false },
+                    new() { Index = 0, Name = "Wrench", Stock = 5, Price = 50, CanSelect = true },
+                    new() { Index = 1, Name = "Crowbar", Stock = 4, Price = 50, CanSelect = true },
+                    new() { Index = 2, Name = "Welder", Stock = 3, Price = 50, CanSelect = true },
+                    new() { Index = 3, Name = "Screwdriver", Stock = 0, Price = 50, CanSelect = false },
+                    new() { Index = 4, Name = "Multitool", Stock = 4, Price = 150, Tier = VendorTier.Premium, CanSelect = true },
+                    new() { Index = 5, Name = "Insulated gloves", Stock = 1, Price = 600, Tier = VendorTier.Premium, Affordable = false },
                 },
                 ActionLog = new List<string>
                 {

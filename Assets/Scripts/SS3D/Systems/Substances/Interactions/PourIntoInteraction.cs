@@ -22,11 +22,9 @@ namespace SS3D.Systems.Substances
         public int Priority => 35;
 
         public string GetName(InteractionEvent interactionEvent) =>
-            HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer source)
-                ? PourSteps.PourIntoName(source.TransferAmountMl)
-                : "Pour into";
-
-        public string GetGenericName() => "PourInto";
+            !HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer source) ? "Pour into"
+            : source.TryGetComponent(out Syringe _) ? PourSteps.InjectName(source.TransferAmountMl)
+            : PourSteps.PourIntoName(source.TransferAmountMl);
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Transfer);
 

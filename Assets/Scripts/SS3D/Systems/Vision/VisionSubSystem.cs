@@ -1,5 +1,7 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using FishNet;
+using SS3D.Attributes;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Profiling;
@@ -54,6 +56,7 @@ namespace SS3D.Systems.Vision
     /// <c>_VisionTiles</c>. <c>VisionRendererFeature</c> draws the mask from those; <see cref="IsVisible"/>
     /// answers the same question for gameplay. The only owner of the vision state.
     /// </summary>
+    [ProcessScoped("vision passes built once per process")]
     public class VisionSubSystem : Core.Behaviours.SubSystem
     {
         // Bootstrapped by SystemsBootstrap (process-wide DDOL). Scene VisionSystem GO must not
@@ -94,6 +97,7 @@ namespace SS3D.Systems.Vision
         private static readonly ProfilerMarker HistoryMarker = new("Vision.History");
 
         private readonly VisionEntityCuller _culler = new();
+        private readonly VisionAids _aids = new();
         private readonly VisionRooms _rooms = new();
         private SightTileKind[] _tileKinds;
         private VisionMode _mode = VisionMode.TileSight;
@@ -153,6 +157,14 @@ namespace SS3D.Systems.Vision
         private Vector2Int _castTileOrigin;
 
         public VisionState State { get; private set; }
+
+        /// <summary>
+        /// Editor only: the toolbar's FOV/FoW toggle turns the field of view off for the whole session, showing
+        /// everything as <see cref="VisionState.Suppressed"/> does. It is separate from <see cref="SetSuppressed"/> so
+        /// closing the map editor doesn't switch it back on. Static so it holds across Play Modes and is there before
+        /// the subsystem is.
+        /// </summary>
+        public static bool EditorFieldOfViewOff { get; set; }
 
         /// <summary>
         /// How bright your room is where you have no line of sight, 0 (black: a tile is seen or it isn't) to 1. The
@@ -386,7 +398,7 @@ namespace SS3D.Systems.Vision
             if (!_clientVisionInitialized || Target == null)
                 SetState(VisionState.Off);
             else
-                SetState(_suppressed ? VisionState.Suppressed : VisionState.Active);
+                SetState(_suppressed || EditorFieldOfViewOff ? VisionState.Suppressed : VisionState.Active);
         }
 
         private void SetState(VisionState state)
@@ -413,8 +425,12 @@ namespace SS3D.Systems.Vision
                 _castHandle.Complete();
                 _castPending = false;
                 _history.Forget();
+                _aids.Clear();
                 return;
             }
+
+            // fov.md §6a-§6b: meson goggles worn and a T-ray scanner carried, for the body whose sight this is.
+            _aids.Update(_targetEntity, DetectionCenter);
 
             if (_mode != VisionMode.LineOfSight)
             {
@@ -445,7 +461,7 @@ namespace SS3D.Systems.Vision
             using (RoomsMarker.Auto())
             {
                 Array.Clear(_tileKinds, 0, _tileKinds.Length);
-                ClientSightTiles.Stamp(_tileKinds, _tileSize, tileOrigin);
+                ClientSightTiles.Stamp(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
                 _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
                     new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
                     tileOrigin);

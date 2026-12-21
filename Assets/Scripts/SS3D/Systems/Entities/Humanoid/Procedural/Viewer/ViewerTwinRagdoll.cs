@@ -71,7 +71,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 partBones[i] = _twinParts[i].transform;
             }
 
-            _muscles.Build(partBones, _viewer.Twin.Animator);
+            _muscles.Build(null, partBones, _viewer.Twin.Animator);
             if (_viewer.TwinFloor.Hips == null)
             {
                 return;

@@ -25,7 +25,6 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor.Persistence;
 using SS3D.Systems.Tile.MapEditor.UI;
 using SS3D.Systems.Tile.GasMarkers;
-using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
@@ -36,7 +35,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-
+#pragma warning disable SS3D0012, SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E-23)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
@@ -137,15 +136,15 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Settings › Auto Subfloor: place commands ask the server to lay a subfloor where one is missing.</summary>
         public bool AutoSubfloor => _viewModel.AutoSubfloor;
 
-        /// <summary>A tab that takes the input itself is open (Rooms, Floor Paint, Wall Panels): no ghosts, no tool.</summary>
+        /// <summary>A tab that takes the input itself is open (Rooms, Tile Paints, Wall Panels): no ghosts, no tool.</summary>
         public bool TakesOwnInput => IsRoomCategory || PaintTabs.IsOpen;
 
         private MapEditorPaintTabs _paintTabsInstance;
         private MapEditorPaintTabs PaintTabs => _paintTabsInstance ??= new MapEditorPaintTabs(this, _viewModel);
 
-        private MapEditorLiquidTab _liquidTabInstance;
-        private MapEditorLiquidTab LiquidTab => _liquidTabInstance ??= new MapEditorLiquidTab(_viewModel, _hologramManager, key => _view.OpenPopover(key));
-        public float LiquidLitres => _viewModel.LiquidLitres;
+        private MapEditorSubstanceTabs _substanceTabsInstance;
+        private MapEditorSubstanceTabs Substances => _substanceTabsInstance ??= new MapEditorSubstanceTabs(_viewModel, _hologramManager, key => _view.OpenPopover(key));
+        public IMapEditorAmounts Amounts => _viewModel;
 
         /// <summary>Dropper on a paint tab: hold the picked swatch (<see cref="MapEditorPaintTabs"/>) and go back to painting.</summary>
         public void PickPaint(string assetName, string noneToast)
@@ -201,8 +200,7 @@ namespace SS3D.Systems.Tile.MapEditor
             base.OnAwake();
             if (_document == null)
                 _document = GetComponent<UIDocument>();
-            MapEditorLiquids.IsShowingSpilled = () => _active && CurrentSubcategory == MapEditorSubcategory.Liquids;
-            MapEditorLiquids.IsAnyoneEditing = () => SetupTracker?.AnyEditing == true;
+            MapEditorSubstances.Bind(() => _active ? CurrentSubcategory : null, () => SetupTracker?.AnyEditing == true);
         }
 
         protected override void OnStart()
@@ -286,8 +284,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         protected override void OnDestroyed()
         {
-            MapEditorLiquids.IsShowingSpilled = null;
-            MapEditorLiquids.IsAnyoneEditing = null;
+            MapEditorSubstances.Unbind();
             if (_templatePersistence != null)
             {
                 _templatePersistence.StationTemplateSaved -= TemplateSaved;
@@ -531,6 +528,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 EditorOpened?.Invoke();
                 ReportEditorOpen(true);
                 RpcRequestUndoState(LocalConnection);
+                Gases.MapEditorGases.Current?.ClientEditorOpened();
                 ApplySessionSettingsOnOpen();
                 RequestValidation();
             }
@@ -632,7 +630,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            if (LiquidTab.TrySelect(entry.AssetName))
+            if (Substances.TrySelect(entry.AssetName))
                 return;
 
             if (asset != null && _viewModel.CurrentTool == MapEditorTool.Edit)
@@ -662,7 +660,7 @@ namespace SS3D.Systems.Tile.MapEditor
             UpdatePendingValidation();
 
             if (_session.IsActive)
-                _session.Update(updateEvent.DeltaTime, wheelZooms: !LiquidTab.Scroll(_mouseOverUI) && !_hologramManager.IsFillingLocker);
+                _session.Update(updateEvent.DeltaTime, wheelZooms: !Substances.Scroll(_mouseOverUI) && !_hologramManager.IsFillingLocker);
 
             // While orbiting, skip UI hover / tool clicks — placement picks are frozen too.
             if (!_session.IsOrbiting)
@@ -770,7 +768,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// </summary>
         private void HandleDropperClick()
         {
-            if (TryPickGasMarker(MapEditorTool.Dropper) || LiquidTab.TryCopy(_catalog, _hologramManager.GetPlacementPoint(forceTileSnap: true)))
+            if (TryPickGasMarker(MapEditorTool.Dropper) || Substances.TryCopy(_catalog, _hologramManager.GetPlacementPoint(forceTileSnap: true)))
                 return;
 
             if (!MapEditorCursorPick.TryPick(PickCamera, _tileSystem.CurrentMap, _viewModel,
@@ -870,7 +868,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 label = _hologramManager.WithDragReadout(label);
 
             if (!_viewModel.HideUI && !_mouseOverUI)
-                label = MapEditorSystemsViewClient.CursorLabel(LiquidTab.WithTile(label), SystemsViewHoverLabel());
+                label = MapEditorSystemsViewClient.CursorLabel(Substances.WithTile(label), SystemsViewHoverLabel());
 
             _examine.SetCursorLabelOverride(label);
         }
@@ -881,7 +879,7 @@ namespace SS3D.Systems.Tile.MapEditor
 
         private string PlacingLabel(MapEditorCatalogEntry entry)
         {
-            if (LiquidTab.Label(entry) is { } liquid)
+            if (Substances.Label(entry) is { } liquid)
                 return liquid;
 
             if (!ReferenceEquals(entry, _placingLabelEntry))
@@ -1124,7 +1122,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void HandleToolHotkeys()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed)
+            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed || _selectTool?.TakesNumberKeys == true)
                 return;
 
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -146,6 +147,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _stillFor;
         private bool _resting;
         private bool _built;
+        private GameObject _root;
 
         /// <summary>The swapped joints, for code that changes their limits for a while (a shock).</summary>
         public IReadOnlyList<ConfigurableJoint> Joints => _joints;
@@ -161,9 +163,10 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Swaps the character joints on <paramref name="parts"/> for configurable ones and aims their drives at the neutral
-        /// posture. Call once, while the bones are in the prefab's pose (Awake).
+        /// posture. Call once, while the bones are in the prefab's pose (Awake). <paramref name="root"/> is the body's root,
+        /// whose stow <see cref="Wake"/> respects.
         /// </summary>
-        public void Build(Transform[] parts, Animator animator)
+        public void Build(GameObject root, Transform[] parts, Animator animator)
         {
             if (_built || parts == null)
             {
@@ -171,6 +174,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _built = true;
+            _root = root;
             HashSet<Transform> arms = BoneSet(animator, ArmBones);
             HashSet<Transform> trunk = BoneSet(animator, TrunkBones);
 
@@ -301,10 +305,14 @@ namespace SS3D.Systems.Entities.Humanoid
             TickRest(dt);
         }
 
-        /// <summary>A resting body's bones back under physics, still. False if it was not resting.</summary>
+        /// <summary>
+        /// A resting body's bones back under physics, still. False if it was not resting, or if the body is stowed: its bone
+        /// colliders are off there, so simulated bones would fall through the floor. It stays resting until it is woken out of
+        /// the stow. An interim guard; one owner of the bones' physics (contributor-scale debt K1) replaces it.
+        /// </summary>
         public bool Wake()
         {
-            if (!_resting)
+            if (!_resting || StowRegistry.IsStowed(_root))
             {
                 return false;
             }

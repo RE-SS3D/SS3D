@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Systems.Economy;
 
 namespace SS3D.Systems.Cargo
 {
@@ -28,10 +29,17 @@ namespace SS3D.Systems.Cargo
         Order = 0,
         Approved = 1,
         Denied = 2,
-        Stipend = 3,
+        /// <summary>The station's grant to the budget (economy.md §3).</summary>
+        Grant = 3,
         Delivered = 4,
         Received = 5,
         Disputed = 6,
+
+        /// <summary>Cargo staff paid out of the budget.</summary>
+        Payroll = 7,
+
+        /// <summary>A vendor earning for Cargo sold something.</summary>
+        Sale = 8,
     }
 
     public enum CargoRefusal : byte
@@ -79,10 +87,11 @@ namespace SS3D.Systems.Cargo
     }
 
     /// <summary>
-    /// The station's shared cargo budget, its orders and its ledger (cargo.md §2–§4). Every credit that moves is
-    /// a ledger line with a reason: an order paid, an approval, a stipend. A denial and a pending order are lines
-    /// too, though they move nothing. Plain C# so the rules are EditMode-testable; one <see cref="Shared"/>
-    /// instance per server, reset when the round changes (the same round-keyed shape as the uplink's squad stock).
+    /// The cargo orders and the ledger of the Cargo budget (cargo.md §2–§4). The money is the bank's Cargo budget
+    /// (economy.md §6). Every credit that moves is a ledger line with a reason: an order paid, an approval, the
+    /// grant, the payroll. A denial and a pending order are lines too, though they move nothing. Plain C# so the
+    /// rules are EditMode-testable; one <see cref="Shared"/> instance per server, reset when the round changes (the
+    /// same round-keyed shape as the uplink's squad stock).
     /// </summary>
     public sealed class CargoLedger
     {
@@ -92,34 +101,37 @@ namespace SS3D.Systems.Cargo
         private readonly List<CargoLedgerEntry> _entries = new();
         private readonly List<CargoOrder> _dueScratch = new();
         private SupplyCatalog _rules;
+        private DepartmentBudget _budget;
         private int _roundId = int.MinValue;
         private int _nextOrderId = 1;
-        private int _stipendsPaid;
 
-        public int Balance { get; private set; }
+        /// <summary>The last of the budget's own lines copied into the ledger.</summary>
+        private int _lastBudgetLine;
+
+        public int Balance => _budget?.Balance ?? 0;
 
         public IReadOnlyList<CargoOrder> Orders => _orders;
 
         public IReadOnlyList<CargoLedgerEntry> Entries => _entries;
 
         /// <summary>
-        /// Binds the ledger to this round and these rules. A new round id (or a first call) starts over from the
-        /// catalog's starting budget; within a round, the first catalog seen keeps the rules.
+        /// Binds the ledger to this round, these rules and the budget it spends. A new round id or another budget (or
+        /// a first call) starts the books over; within a round, the first catalog seen keeps the rules.
         /// </summary>
-        public void Sync(int roundId, SupplyCatalog rules)
+        public void Sync(int roundId, SupplyCatalog rules, DepartmentBudget budget)
         {
-            if (roundId == _roundId && _rules != null)
+            if (roundId == _roundId && _rules != null && ReferenceEquals(budget, _budget))
             {
                 return;
             }
 
             _roundId = roundId;
             _rules = rules;
+            _budget = budget;
             _orders.Clear();
             _entries.Clear();
             _nextOrderId = 1;
-            _stipendsPaid = 0;
-            Balance = rules != null ? rules.StartingBudget : 0;
+            _lastBudgetLine = 0;
         }
 
         /// <summary>
@@ -219,9 +231,8 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>
-        /// Posts every standard operations stipend due by <paramref name="roundSeconds"/>, each as its own line
-        /// stamped with the moment it fell due (§4), and returns the approved orders now due on the pad. The
-        /// caller spawns each crate and then calls <see cref="MarkDelivered"/>. Safe to call every frame.
+        /// Brings the ledger up to date with what the bank moved, and returns the approved orders now due on the pad.
+        /// The caller spawns each crate and then calls <see cref="MarkDelivered"/>. Safe to call every frame.
         /// </summary>
         public IReadOnlyList<CargoOrder> Tick(int roundSeconds)
         {
@@ -231,15 +242,7 @@ namespace SS3D.Systems.Cargo
                 return _dueScratch;
             }
 
-            if (_rules.Stipend > 0)
-            {
-                int interval = _rules.StipendIntervalSeconds;
-                while ((_stipendsPaid + 1) * interval <= roundSeconds)
-                {
-                    _stipendsPaid++;
-                    Post(_stipendsPaid * interval, CargoLedgerKind.Stipend, "Standard operations stipend", _rules.Stipend);
-                }
-            }
+            PullBudgetLines();
 
             foreach (CargoOrder order in _orders)
             {
@@ -304,7 +307,7 @@ namespace SS3D.Systems.Cargo
         {
             CargoRefusal.None => string.Empty,
             CargoRefusal.NoSuchPack => "That pack isn't in the catalog.",
-            CargoRefusal.CannotAfford => "Insufficient funds in the station budget.",
+            CargoRefusal.CannotAfford => "Insufficient funds in the Cargo budget.",
             CargoRefusal.NoSuchOrder => "That order no longer exists.",
             CargoRefusal.NotPending => "That order has already been decided.",
             CargoRefusal.NoAuthority => "Approval needs a Head of Staff's ID.",
@@ -324,7 +327,39 @@ namespace SS3D.Systems.Cargo
 
         private void Post(int roundSeconds, CargoLedgerKind kind, string text, int delta)
         {
-            Balance += delta;
+            // What the bank moved first, so the lines stay in the order the money moved.
+            PullBudgetLines();
+            int moved = _budget?.Adjust(delta) ?? 0;
+            Add(roundSeconds, kind, text, moved, Balance);
+        }
+
+        private void PullBudgetLines()
+        {
+            if (_budget == null)
+            {
+                return;
+            }
+
+            foreach (BudgetLine line in _budget.Lines)
+            {
+                if (line.Number <= _lastBudgetLine)
+                {
+                    continue;
+                }
+
+                _lastBudgetLine = line.Number;
+                CargoLedgerKind kind = line.Kind switch
+                {
+                    BudgetLineKind.Grant => CargoLedgerKind.Grant,
+                    BudgetLineKind.Payroll => CargoLedgerKind.Payroll,
+                    _ => CargoLedgerKind.Sale,
+                };
+                Add(line.RoundSeconds, kind, line.Text, line.Delta, line.BalanceAfter);
+            }
+        }
+
+        private void Add(int roundSeconds, CargoLedgerKind kind, string text, int delta, int balanceAfter)
+        {
             _entries.Add(new CargoLedgerEntry
             {
                 Number = _entries.Count + 1,
@@ -332,7 +367,7 @@ namespace SS3D.Systems.Cargo
                 Kind = kind,
                 Text = text,
                 Delta = delta,
-                BalanceAfter = Balance,
+                BalanceAfter = balanceAfter,
             });
         }
 

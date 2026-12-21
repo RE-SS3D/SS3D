@@ -345,7 +345,7 @@ namespace EditorTests
             Assert.AreEqual(1, operative.EquipmentContents
                 .Where(c => c.Slot == ContainerType.Bag)
                 .SelectMany(c => c.Items)
-                .Count(r => r == item.Asset), "Run SS3D → Roles → Apply Job Kits");
+                .Count(r => r == item.Asset), "Add it to the loadout asset in the Inspector");
 
             // The uplink replaces the fixed kit (antagonist-content.md §6): nothing it sells but the sidearm and
             // the survival gear is issued.
@@ -353,7 +353,7 @@ namespace EditorTests
             string[] bought = { "C20R", "C4", "SyndicateMiniBomb", "SyndicateBombBeacon" };
             foreach (ObjectAssetReference reference in operative.EquipmentContents.Concat(operative.FirstHolderContents)
                          .SelectMany(c => c.Items))
-                CollectionAssert.DoesNotContain(bought, reference.name, "Run SS3D → Roles → Apply Job Kits");
+                CollectionAssert.DoesNotContain(bought, reference.name, "Add it to the loadout asset in the Inspector");
         }
     }
 }

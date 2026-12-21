@@ -147,6 +147,12 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _ => ("Locked", model.AccessNeeded, "Read ID"),
             };
 
+            // Once the ID is read the row says what it can spend.
+            if (model.Unlocked)
+            {
+                sub = model.Balance == VendingInterfaceSnapshot.NoBalance ? "No bank account" : $"Balance: {model.Balance} cr";
+            }
+
             _idReader.StatusText = status;
             _idReader.SubText = sub;
             _idReader.ButtonText = button;

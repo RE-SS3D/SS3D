@@ -23,8 +23,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public string GetName(InteractionEvent interactionEvent) => "Tag parcel";
 
-        public string GetGenericName() => "Tag parcel";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 

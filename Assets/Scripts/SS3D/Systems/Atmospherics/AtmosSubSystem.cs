@@ -30,9 +30,8 @@ namespace SS3D.Systems.Atmospherics
         private static readonly ProfilerMarker UploadPerformanceMarker = new("SS3D.Atmos.Upload");
         private static readonly ProfilerMarker NetworkSyncPerformanceMarker = new("SS3D.Atmos.NetworkSync");
 
-        // Keeps a client under 300 KB/s of patches with room for transport overhead, however much of
-        // the station changes at once. Chunks over the cap wait their turn, oldest first.
-        private const int MaxPatchesPerTick = 16;
+        // Room air's resync sends whole chunks, at most this many per call.
+        private const int MaxResyncChunksPerCall = 16;
 
         private AtmosSimulation _simulation;
         private AtmosTileObserver _tileObserver;
@@ -52,9 +51,9 @@ namespace SS3D.Systems.Atmospherics
         private readonly AtmosAreaPortIndex _areaPortIndex = new();
         private AtmosVisualizationBridge _visualizationBridge;
         private AtmosClientVisualizationBridge _clientVisualizationBridge;
-        private readonly AtmosDirtyChunkTracker _dirtyChunkTracker = new();
-        private AtmosChunkPatchBuilder _patchBuilder;
-        private readonly List<Vector2Int> _dirtyChunkBuffer = new();
+        private readonly AtmosPatchBroadcaster _patchBroadcaster = new();
+        private readonly List<int> _remoteObservers = new();
+        private Action<AtmosChunkPatch> _sendPatch;
         private CancellationTokenSource _readinessCts;
 
         public event Action WhenReady;
@@ -95,7 +94,10 @@ namespace SS3D.Systems.Atmospherics
         public float LastSimulationMilliseconds { get; private set; }
 
         /// <summary>Chunk patches the last tick sent to clients.</summary>
-        public int LastPatchChunks { get; private set; }
+        public int LastPatchChunks => _patchBroadcaster.LastPatchChunks;
+
+        /// <summary>Bytes of chunk patches the last tick sent to each client (<see cref="AtmosChunkPatchSerializer.MeasureBytes"/>).</summary>
+        public int LastPatchBytes => _patchBroadcaster.LastPatchBytes;
 
         /// <summary>Atmos ticks run on this server so far.</summary>
         public int TickCount { get; private set; }
@@ -111,8 +113,6 @@ namespace SS3D.Systems.Atmospherics
                 _visualizationBridge = gameObject.AddComponent<AtmosVisualizationBridge>();
             else
                 _visualizationBridge = GetComponent<AtmosVisualizationBridge>();
-
-            _patchBuilder = new AtmosChunkPatchBuilder();
 
             if (SubSystems.TryGet(out WorldReadinessSubSystem readiness))
             {
@@ -154,8 +154,6 @@ namespace SS3D.Systems.Atmospherics
             }
 
             DisposeSimulation();
-            _dirtyChunkTracker.Dispose();
-            _dirtyChunkBuffer.Clear();
             InitializeWhenMapReady().Forget();
         }
 
@@ -166,8 +164,7 @@ namespace SS3D.Systems.Atmospherics
             _readinessCts = new CancellationTokenSource();
             CancellationToken ct = _readinessCts.Token;
 
-            WorldReadinessSubSystem readiness = null;
-            await UniTask.WaitUntil(() => SubSystems.TryGet(out readiness), cancellationToken: ct);
+            WorldReadinessSubSystem readiness = await SubSystems.WaitForRegistered<WorldReadinessSubSystem>(ct);
 
             await readiness.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, ct);
 
@@ -270,8 +267,6 @@ namespace SS3D.Systems.Atmospherics
             DisposeSimulation();
             _visualizationBridge = null;
             _clientVisualizationBridge = null;
-            _dirtyChunkTracker.Dispose();
-            _patchBuilder = null;
             AtmosScorchView.Clear();
             base.OnDestroyed();
         }
@@ -281,6 +276,7 @@ namespace SS3D.Systems.Atmospherics
             IsReady = false;
             SimulationPaused = false;
             _chunkResync.Restart();
+            _patchBroadcaster.Reset();
             Channel.ResetPhase();
             LastTickMilliseconds = 0f;
             SubSystems.TryGet(out TileSubSystem tileSubSystem);
@@ -386,52 +382,23 @@ namespace SS3D.Systems.Atmospherics
         }
 
         /// <summary>
-        /// Sends each visually-dirty chunk to observing clients so pure clients (which have no
-        /// local <see cref="AtmosSimulation"/>) can build a matching atlas. See
-        /// Documents/architecture/2026-07_atmos-client-visualization-sync.md.
-        /// Host GPU visuals use <see cref="AtmosVisualizationBridge.PublishSnapshot"/> — skip
-        /// patch build/serialize when there are no remote clients.
+        /// Sends the visually-dirty chunks to the remote clients observing (<see cref="AtmosPatchBroadcaster"/>). Host GPU
+        /// visuals use <see cref="AtmosVisualizationBridge.PublishSnapshot"/>, so host-only Play Mode builds nothing.
         /// </summary>
         private void BroadcastDirtyChunks()
         {
-            LastPatchChunks = 0;
-            if (_patchBuilder == null)
-                return;
-
-            if (!HasRemoteAtmosClients())
-                return;
-
-            _dirtyChunkTracker.Update(_simulation);
-            _dirtyChunkTracker.ConsumeDirtyChunks(_dirtyChunkBuffer, MaxPatchesPerTick);
-            if (_dirtyChunkBuffer.Count == 0)
-                return;
-
-            foreach (Vector2Int chunkKey in _dirtyChunkBuffer)
+            _remoteObservers.Clear();
+            if (Observers != null)
             {
-                if (!_simulation.TryGetChunkIndex(chunkKey, out int chunkIndex))
-                    continue;
-
-                AtmosChunkPatch patch = _patchBuilder.Build(_simulation, chunkIndex, chunkKey);
-                RpcApplyChunkPatch(AtmosSentWind.Sent(patch, TimeManager.Tick));
-                LastPatchChunks++;
-            }
-        }
-
-        /// <summary>
-        /// Pure clients need chunk patches; host-only Play Mode does not (atlas is local).
-        /// </summary>
-        private bool HasRemoteAtmosClients()
-        {
-            if (ServerManager == null || ServerManager.Clients.Count == 0)
-                return false;
-
-            foreach (NetworkConnection conn in ServerManager.Clients.Values)
-            {
-                if (conn != null && conn.IsActive && !conn.IsLocalClient)
-                    return true;
+                foreach (NetworkConnection conn in Observers)
+                {
+                    if (conn != null && conn.IsActive && !conn.IsLocalClient)
+                        _remoteObservers.Add(conn.ClientId);
+                }
             }
 
-            return false;
+            _sendPatch ??= RpcApplyChunkPatch;
+            _patchBroadcaster.Broadcast(_simulation, _remoteObservers, TimeManager.Tick, _sendPatch);
         }
 
         [ObserversRpc]

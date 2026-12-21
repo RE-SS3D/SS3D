@@ -1,4 +1,5 @@
-﻿using Coimbra.Services.Events;
+﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +19,7 @@ using SS3D.Systems.Roles;
 using UnityEngine;
 using System.Collections;
 using FishNet.Object.Synchronizing;
+using SS3D.Interactions;
 using System.ComponentModel;
 using static UnityEngine.GraphicsBuffer;
 using SS3D.Systems.Combat;
@@ -65,6 +67,12 @@ namespace SS3D.Systems.Inventory.Containers
         public ContainerViewer containerViewer;
 
         public List<AttachedContainer> Containers => _containersOnPlayer.Collection.ToList();
+
+        /// <summary>The body's own slots (hands, worn gear and the slots worn gear adds, as pockets), without a copy. Not what bags hold.</summary>
+        public IReadOnlyList<AttachedContainer> ContainersOnPlayer => _containersOnPlayer.Collection;
+
+        /// <summary>Whether <paramref name="container"/> is one of the body's own slots (<see cref="ContainersOnPlayer"/>).</summary>
+        public bool HasContainer(AttachedContainer container) => container != null && _containersOnPlayer.Contains(container);
 
         /// <summary>
         /// Total carried weight for encumbrance: every inventory container's recursive
@@ -352,7 +360,7 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             if (TryGetComponent(out InteractionController interactions) && !interactions.BeginOwnerHandAction(
-                    Entities.Humanoid.Body.InteractionAnimation.ChooseClip("Drop", point.y - transform.position.y), point))
+                    Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.y - transform.position.y), point))
             {
                 return;
             }
@@ -425,7 +433,7 @@ namespace SS3D.Systems.Inventory.Containers
                 return;
             }
 
-            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip("Drop", point.y - transform.position.y);
+            int clip = Entities.Humanoid.Body.InteractionAnimation.ChooseClip(InteractionClip.PutDown, point.y - transform.position.y);
             interactions.ServerRunHandAction(clip, point,
                 () => item != null && Hands != null && Hands.SelectedHand != null && Hands.SelectedHand.CanUseHand
                     && CanPlaceInventoryItemInWorld(item, point, surfaceNormal, receiver != null),

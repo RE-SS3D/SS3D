@@ -14,7 +14,8 @@
 # is done (`-f nightly=true -f build_run=<its run id>`, run name "Nightly"; owner, 2026-12-17).
 # PRs from forks never run on the self-hosted runner: a maintainer who has read the change runs them with
 #   gh workflow run multiplayer-smoke-test.yml --ref develop -f pr=<number>
-# PR events and `pr` dispatches both test the PR merged into develop (GitHub's test merge), not its bare head.
+# PR events and `pr` dispatches both test the PR merged into develop, not its bare head: GitHub's test merge for a PR
+# event, one the job makes from develop's tip for a dispatch (.github/actions/merge-pr).
 #
 # PlayMode alone also runs on a ready PR without the label: the fixtures its **PlayMode:** line declares plus
 # those it changes, or, with no line, those Tools/ci/playmode_plan.py's rule picks for a change that crosses the
@@ -137,8 +138,9 @@ jobs:
     runs-on: [self-hosted, linux, x64, unity]
     timeout-minutes: 60
     outputs:
-      # A `pr` dispatch's test merge, so the smoke build tests the same commit.
-      merge: ${{ steps.pr-merge.outputs.merge }}
+      # A `pr` dispatch's develop and PR head, so the smoke build merges the same two (the same tree PlayMode tested).
+      base: ${{ steps.pr-merge.outputs.base }}
+      head: ${{ steps.pr-merge.outputs.head }}
     env:
       # The host editor (not game-ci's container) keeps its own Library: a different project
       # path and editor install would otherwise recompile the shared one on every switch.
@@ -151,9 +153,10 @@ jobs:
         run: |
           echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           echo "SS3D_EDITOR_LIBRARY_STASH=$RUNNER_WORKSPACE/ss3d-library-editor" >> "$GITHUB_ENV"
-      - name: Find the PR's merge with its base
-        # A `pr` dispatch tests GitHub's test merge of the PR into develop, as a PR event does, never the bare
-        # head: a branch cut days ago failed on tests develop had fixed since and lacked nightly_failures.py (#1674).
+      - name: Find the PR's head and develop
+        # A `pr` dispatch tests the PR merged into develop, as a PR event does, never the bare head: a branch cut days
+        # ago failed on tests develop had fixed since and lacked nightly_failures.py (#1674). It makes that merge itself
+        # (merge-pr) instead of using GitHub's test merge, which can lag develop by hours (#1926, 2026-12-20).
         id: pr-merge
         if: inputs.pr != ''
         env:
@@ -161,35 +164,34 @@ jobs:
           PR: ${{ inputs.pr }}
         run: |
           set -euo pipefail
-          # mergeable is null while GitHub computes the test merge; asking for the PR starts that.
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            read -r state mergeable head merge <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
-              --jq '"\(.state) \(.mergeable) \(.head.sha) \(.merge_commit_sha)"')"
-            [[ "$mergeable" != null ]] && break
-            sleep 6
-          done
+          read -r state head base_ref <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+            --jq '"\(.state) \(.head.sha) \(.base.ref)"')"
           if [[ "$state" != open ]]; then
             echo "::error::PR #$PR is $state; there is nothing left to test"
             exit 1
           fi
-          if [[ "$mergeable" != true ]]; then
-            echo "::error::PR #$PR doesn't merge cleanly into its base (mergeable: $mergeable). Merge develop into it, then dispatch again."
-            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$head" -f state=failure -f context=PlayMode \
-              -f description="Conflicts with develop: merge it in, then re-run" \
-              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
-            exit 1
-          fi
           echo "head=$head" >> "$GITHUB_OUTPUT"
-          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          echo "base=$(gh api "repos/$GITHUB_REPOSITORY/branches/$base_ref" --jq .commit.sha)" >> "$GITHUB_OUTPUT"
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          # Empty for a PR event (its own merge commit) and the nightly (develop).
-          ref: ${{ steps.pr-merge.outputs.merge }}
+          # Empty for a PR event (its own merge commit) and the nightly (develop). A `pr` dispatch: develop's tip with
+          # the history merging the PR needs (blobs load on demand).
+          ref: ${{ steps.pr-merge.outputs.base }}
+          fetch-depth: ${{ inputs.pr != '' && '0' || '1' }}
+          filter: ${{ inputs.pr != '' && 'blob:none' || '' }}
           lfs: false
           # The PR's own code runs here; a token left in .git/config could set its required statuses
           # (EditMode, Independent review). The status steps pass GH_TOKEN explicitly.
           persist-credentials: false
+      - name: Merge the PR into develop
+        if: inputs.pr != ''
+        uses: ./.github/actions/merge-pr
+        with:
+          pr: ${{ inputs.pr }}
+          head-sha: ${{ steps.pr-merge.outputs.head }}
+          context: PlayMode
+          token: ${{ github.token }}
       - name: Restore editor Library stash
         run: |
           set -euo pipefail
@@ -396,11 +398,11 @@ jobs:
     steps:
       - name: Start budget clock
         run: echo "SS3D_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      - name: A PR dispatch needs PlayMode's merge
-        # Without it the checkout below would silently build develop instead of the PR.
-        if: inputs.pr != '' && needs.playmode.outputs.merge == ''
+      - name: A PR dispatch needs PlayMode's develop and head
+        # Without them the checkout below would silently build develop instead of the PR.
+        if: inputs.pr != '' && (needs.playmode.outputs.base == '' || needs.playmode.outputs.head == '')
         run: |
-          echo "::error::PlayMode found no test merge for PR #${{ inputs.pr }} (see its first step); nothing to build"
+          echo "::error::PlayMode found no develop and head for PR #${{ inputs.pr }} (see its first step); nothing to build"
           exit 1
       - name: Find the release run's commit
         # The harness scripts come from the commit the downloaded build was made from.
@@ -421,13 +423,22 @@ jobs:
       - name: Checkout project code
         uses: actions/checkout@v4
         with:
-          # The release build's commit; else the same test merge PlayMode ran; empty for a PR event (its own merge
-          # commit) and a nightly without a build.
-          ref: ${{ steps.release.outputs.sha || needs.playmode.outputs.merge }}
+          # The release build's commit; else, for a `pr` dispatch, the develop PlayMode merged the PR into (merged again
+          # below); empty for a PR event (its own merge commit) and a nightly without a build.
+          ref: ${{ steps.release.outputs.sha || needs.playmode.outputs.base }}
+          fetch-depth: ${{ inputs.pr != '' && '0' || '1' }}
+          filter: ${{ inputs.pr != '' && 'blob:none' || '' }}
           # No LFS-tracked files; git lfs fetch fails ("missing object") in the reused partial-clone workspace.
           lfs: false
           # PR code builds and runs here; keep the token out of .git/config (see the PlayMode job).
           persist-credentials: false
+      - name: Merge the PR into develop
+        # The same develop and head as PlayMode, so the same tree. No status here: PlayMode already merged the two.
+        if: inputs.pr != ''
+        uses: ./.github/actions/merge-pr
+        with:
+          pr: ${{ inputs.pr }}
+          head-sha: ${{ needs.playmode.outputs.head }}
       - name: Restore Unity Library stash
         if: inputs.build_run == ''
         uses: ./.github/actions/restore-library-stash

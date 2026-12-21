@@ -1,4 +1,5 @@
-﻿using FishNet.Object;
+﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using FishNet.Object;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -29,9 +30,9 @@ namespace SS3D.Systems.Health.Interactions
 
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
-        public override string GetName(InteractionEvent interactionEvent) => "Perform CPR";
+        public override InteractionClip Clip => InteractionClip.Kneel;
 
-        public override string GetGenericName() => "Perform CPR";
+        public override string GetName(InteractionEvent interactionEvent) => "Perform CPR";
 
         public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent)
         {

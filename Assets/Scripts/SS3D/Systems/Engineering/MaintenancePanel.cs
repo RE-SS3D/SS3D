@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -147,8 +148,6 @@ namespace SS3D.Systems.Engineering
             public int Priority => 45;
 
             public string GetName(InteractionEvent interactionEvent) => _panel.IsOpen ? "Screw the panel shut" : "Open the maintenance panel";
-
-            public string GetGenericName() => "MaintenancePanel";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 

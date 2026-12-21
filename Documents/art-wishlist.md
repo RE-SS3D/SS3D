@@ -46,8 +46,7 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 10 | Jetpack (only a game-icons SVG exists) | jetpack through vacuum (N16) |
-| 11 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 
@@ -83,12 +82,10 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
 | `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
-| `AtmosphericHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
-| `EngineerHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |
 | `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
-| `trayscanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
+| `TRayScanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
 | `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

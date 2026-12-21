@@ -1,3 +1,5 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections;
@@ -28,7 +30,10 @@ namespace SS3D.Systems.Electricity
         // Rebuild-scoped caches (see BeginRebuildCache): each cable run is walked once, and its grid devices
         // listed once, instead of once per grid device on it.
         private static int CacheDepth;
-        private static readonly Dictionary<Vector2Int, HashSet<Vector2Int>> RunByTile = new();
+        [RoundScoped]
+        private static readonly CellMap<HashSet<Vector2Int>> RunByTile = new();
+
+        [RoundScoped]
         private static readonly Dictionary<HashSet<Vector2Int>, List<PlacedTileObject>> GridDevicesByRun = new();
 
         /// <summary>
@@ -57,6 +62,15 @@ namespace SS3D.Systems.Electricity
             }
         }
 
+        /// <summary>A rebuild empties these as its scope closes, so a stopped round should find none.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRebuild()
+        {
+            CacheDepth = 0;
+            GridDevicesByRun.Clear();
+            return RunByTile.Clear();
+        }
+
         public static List<PlacedTileObject> GetCableLinkedDevices(PlacedTileObject deviceTile)
         {
             var linked = new List<PlacedTileObject>();
@@ -76,7 +90,7 @@ namespace SS3D.Systems.Electricity
             HashSet<Vector2Int> networkTiles = CollectCableNetworkTiles(map, deviceTile.WorldOrigin);
             networkTiles.Add(deviceTile.WorldOrigin);
 
-            if (CacheDepth > 0 && RunByTile.ContainsKey(deviceTile.WorldOrigin))
+            if (CacheDepth > 0 && RunByTile.ContainsKey(new TileCoord(map.MapId, deviceTile.WorldOrigin)))
             {
                 if (!GridDevicesByRun.TryGetValue(networkTiles, out List<PlacedTileObject> onRun))
                 {
@@ -171,7 +185,7 @@ namespace SS3D.Systems.Electricity
 
         private static HashSet<Vector2Int> CollectCableNetworkTiles(TileMap map, Vector2Int originGrid)
         {
-            if (CacheDepth > 0 && RunByTile.TryGetValue(originGrid, out HashSet<Vector2Int> cached))
+            if (CacheDepth > 0 && RunByTile.TryGetValue(new TileCoord(map.MapId, originGrid), out HashSet<Vector2Int> cached))
             {
                 return cached;
             }
@@ -194,7 +208,7 @@ namespace SS3D.Systems.Electricity
                 visited.Add(originGrid);
                 foreach (Vector2Int tile in visited)
                 {
-                    RunByTile[tile] = visited;
+                    RunByTile[new TileCoord(map.MapId, tile)] = visited;
                 }
             }
 

@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
 
 namespace EditorTests.Disposal
@@ -69,6 +71,46 @@ namespace EditorTests.Disposal
             StowRegistry.Clear(_body);
 
             Assert.That(RendererHiding.IsHidden(late, RendererHiding.Reason.Stowed), Is.False);
+        }
+
+        // A resting body's bones are kinematic; woken inside the stow, with their colliders off, they fell through the floor.
+        [Test]
+        public void Wake_LeavesAStowedRestingBodyStill_AndWorksOnceItIsOut()
+        {
+            Rigidbody bone = Child<Rigidbody>();
+            RagdollMuscles muscles = new();
+            muscles.Build(_body, new[] { bone.transform }, null);
+            for (int i = 0; i < 10 && !muscles.IsResting; i++)
+            {
+                muscles.Tick(1f, 0f);
+            }
+
+            Assert.That(muscles.IsResting, Is.True, "the body came to rest");
+            StowRegistry.Set(_body, new Holder());
+
+            Assert.That(muscles.Wake(), Is.False);
+            Assert.That(bone.isKinematic, Is.True, "the bone stays out of physics while stowed");
+
+            StowRegistry.Clear(_body);
+
+            Assert.That(muscles.Wake(), Is.True);
+            Assert.That(bone.isKinematic, Is.False);
+        }
+
+        // A held item is not under the body, so the stow's light switch-off misses it; its mesh is hidden, so the light goes dark.
+        [Test]
+        public void HeldLight_ShinesNothing_WhileItsHolderIsStowed()
+        {
+            MeshRenderer lightBody = Child<MeshRenderer>();
+            Assert.That(HandheldLightVisuals.IsOutOfView(null, lightBody), Is.False);
+
+            StowRegistry.Set(_body, new Holder());
+
+            Assert.That(HandheldLightVisuals.IsOutOfView(null, lightBody), Is.True);
+
+            StowRegistry.Clear(_body);
+
+            Assert.That(HandheldLightVisuals.IsOutOfView(null, lightBody), Is.False);
         }
 
         private T Child<T>()

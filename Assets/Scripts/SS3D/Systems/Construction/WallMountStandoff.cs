@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections.DualGrid;
@@ -35,18 +37,19 @@ namespace SS3D.Systems.Construction
         /// <summary>How far the classic wall's face stands from the tile's centre: what mounts are modelled against.</summary>
         public const float ClassicFaceDepth = 0.221f;
 
-        private static readonly Dictionary<Vector2Int, List<WallMountStandoff>> ByCell = new();
+        [RoundScoped]
+        private static readonly CellMap<List<WallMountStandoff>> ByCell = new();
         private static readonly TurfObserver Turfs = new();
         private static TileMap ObservedMap;
 
-        private Vector2Int _cell;
+        private TileCoord _cell;
         private bool _registered;
 
         /// <summary>How far out the mount stands now.</summary>
         public float Standoff { get; private set; }
 
         /// <summary>Re-checks every mount on the wall at <paramref name="cell"/>.</summary>
-        public static void RefreshCell(Vector2Int cell)
+        public static void RefreshCell(TileCoord cell)
         {
             if (!ByCell.TryGetValue(cell, out List<WallMountStandoff> mounts))
             {
@@ -76,7 +79,7 @@ namespace SS3D.Systems.Construction
         private void Refresh()
         {
             Vector3 position = transform.position;
-            Vector2Int cell = new(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+            TileCoord cell = TileCoord.At(position);
             if (!_registered || cell != _cell)
             {
                 Unregister();
@@ -101,7 +104,7 @@ namespace SS3D.Systems.Construction
                 height.SetOnShortWall(dualGrid != null);
             }
 
-            Vector3 target = new(cell.x + (facing.x * Standoff), position.y, cell.y + (facing.y * Standoff));
+            Vector3 target = new(cell.Grid.x + (facing.x * Standoff), position.y, cell.Grid.y + (facing.y * Standoff));
             if ((target - position).sqrMagnitude > 1e-8f)
             {
                 transform.position = target;
@@ -136,10 +139,10 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>The kit of the dual-grid wall at <paramref name="cell"/>, or null when it isn't one.</summary>
-        private static DualGridWallKit DualGridKitAt(Vector2Int cell)
+        private static DualGridWallKit DualGridKitAt(TileCoord cell)
         {
             TileMap map = SubSystems.GetOrNull<TileSubSystem>()?.CurrentMap;
-            if (map == null || !map.TryGetTileLocations(new Vector3(cell.x, 0f, cell.y), out ITileLocation[] locations)
+            if (map == null || map.MapId != cell.MapId || !map.TryGetTileLocations(new Vector3(cell.Grid.x, 0f, cell.Grid.y), out ITileLocation[] locations)
                 || locations[(int)TileLayer.Turf] is not SingleTileLocation turf || turf.PlacedObject == null)
             {
                 return null;
@@ -159,6 +162,19 @@ namespace SS3D.Systems.Construction
         private static int Side(Vector2Int facing) =>
             facing.y > 0 ? 0 : facing.x > 0 ? 1 : facing.y < 0 ? 2 : 3;
 
+        /// <summary>Mounts leave their cell when disabled, so a stopped round should find none.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetMounts() => ByCell.Clear();
+
+        /// <summary>The observer lives on the map, which goes with the session; the next map is observed afresh.</summary>
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed map is destroyed with the session")]
+        private static int ForgetMap()
+        {
+            int found = ReferenceEquals(ObservedMap, null) ? 0 : 1;
+            ObservedMap = null;
+            return found;
+        }
+
         /// <summary>Re-checks the mounts on a cell when a wall is placed there or taken away, on the server or a client's map.</summary>
         private sealed class TurfObserver : ITileMutationObserver
         {
@@ -166,7 +182,7 @@ namespace SS3D.Systems.Construction
             {
                 if (occupant != null && occupant.Layer == TileLayer.Turf)
                 {
-                    RefreshCell(coord.Grid);
+                    RefreshCell(coord);
                 }
             }
 
@@ -174,7 +190,7 @@ namespace SS3D.Systems.Construction
             {
                 if (layer == TileLayer.Turf)
                 {
-                    RefreshCell(coord.Grid);
+                    RefreshCell(coord);
                 }
             }
 

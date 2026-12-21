@@ -32,8 +32,6 @@ namespace SS3D.Systems.Health.Interactions
 
         public override string GetName(InteractionEvent interactionEvent) => "Help up";
 
-        public override string GetGenericName() => "Help up";
-
         public override bool CanInteract(InteractionEvent interactionEvent)
         {
             if (interactionEvent.Source is not Hand hand || !hand.IsEmpty())

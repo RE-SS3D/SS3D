@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using System.Collections.Generic;
@@ -7,7 +8,8 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// The spawn points, gas markers and balls of liquid on a set of grid cells, and how to take them off and put them back:
+    /// The spawn points, gas markers, balls of liquid and clouds of gas on a set of grid cells, and how to take them off and put
+    /// them back:
     /// <see cref="MoveCellsCommand"/> carries them along with the cells they stand on.
     /// </summary>
     internal static class CellMarkers
@@ -78,6 +80,45 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 }
 
                 MapEditorLiquids.Current?.ServerPutBall(moved);
+            }
+        }
+
+        public static List<MapEditorGasCloud> GasCloudsIn(HashSet<Vector2Int> cells)
+        {
+            List<MapEditorGasCloud> found = new();
+            if (MapEditorGases.Current == null)
+                return found;
+
+            foreach (MapEditorGasCloud cloud in MapEditorGases.Current.ServerClouds())
+            {
+                if (cells.Contains(SpawnPointRegistry.TileKey(cloud.Position)))
+                    found.Add(cloud);
+            }
+
+            return found;
+        }
+
+        public static void RemoveGasClouds(List<MapEditorGasCloud> clouds)
+        {
+            foreach (MapEditorGasCloud cloud in clouds)
+                MapEditorGases.Current?.ServerRemoveCloud(cloud.Position, out _);
+        }
+
+        /// <summary>Puts these clouds on the map, shifted. One that moved has let nothing go where it is now.</summary>
+        public static void PlaceGasClouds(List<MapEditorGasCloud> clouds, Vector3 shift)
+        {
+            foreach (MapEditorGasCloud cloud in clouds)
+            {
+                MapEditorGasCloud moved = cloud;
+                moved.Position += shift;
+                if (shift != Vector3.zero)
+                {
+                    moved.Gases = (MapEditorGasPortion[])cloud.Gases.Clone();
+                    for (int i = 0; i < moved.Gases.Length; i++)
+                        moved.Gases[i].Released = 0f;
+                }
+
+                MapEditorGases.Current?.ServerPutCloud(moved);
             }
         }
 

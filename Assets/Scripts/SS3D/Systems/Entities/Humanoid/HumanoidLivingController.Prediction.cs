@@ -4,7 +4,7 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using UnityEngine;
-
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
@@ -29,6 +29,7 @@ namespace SS3D.Systems.Entities.Humanoid
         private TickHandlers _ticks;
 
         private bool _carried; // this step put a stowed body where its holder is
+        private bool _spendsGear; // this step is the server's own, not a replay: it may spend gear
         /// <summary>Where the last step, its own or a replay, left the root: anything else moved it since.</summary>
         private Vector3 _steppedPosition;
 
@@ -266,7 +267,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            input.Facing = ResolveFacing(!floating && Input.magnitude != 0, out float facingYaw);
+            input.Facing = ResolveFacing((!floating || JetpackThrusts) && Input.magnitude != 0, out float facingYaw);
             input.FacingYaw = facingYaw;
             input.Flags |= BodyMoveFlags.Walks | (!floating && OwnerHasNoFloor() ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
             if (base.IsRunning)
@@ -335,6 +336,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 start = transform.position;
             float sprint = 0f;
             bool sideEffects = IsOwner && !state.ContainsReplayed();
+            _spendsGear = IsServerInitialized && !state.ContainsReplayed();
             if (!(IsServerInitialized && IsOwner)) BodyStepHolds.Begin(start, input.SeenTick); // the host's own body sees what the server sees
             if (enabled && !RootIsRagdolls)
             {
@@ -398,7 +400,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 {
                     bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position) == HumanoidSupportState.Unsupported;
                     BodyPushStep.SetFloating(ref _move, floating, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
-                    BodyStateMachine?.SetFloating(_move.Floating);
+                    BodyStateMachine?.SetFloating(_move.Floating, _move.Floating && JetpackThrusts);
                 }
 
                 windTarget = _windSeen.ServerTarget(TimeManager.Tick, IsOwner ? TimeManager.Tick : input.SeenTick, BodyRagdoll != null ? BodyRagdoll.ServerWindTarget : Vector3.zero, IsOwner ? null : transform.position, _evaGear != null && _evaGear.MagbootsAnchored);
@@ -410,12 +412,20 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>
         /// Floating: within reach held keys push off and none brake, the wind drags the coast along, and the body coasts. The
-        /// walk eases to rest without moving it, and it turns only to an aim. Never sprints.
+        /// walk eases to rest without moving it, and it turns only to an aim. Never sprints. A jetpack flies it (<see cref="ThrustStep"/>).
         /// </summary>
         private float FloatStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
-            MoveController(BodyPushStep.Float(ref _move, input.Intent, HasStructureInReach(), WalkSpeed, WalkAcceleration, RunSpeed, deltaTime));
-            RestStep(input, sideEffects, deltaTime);
+            if (JetpackThrusts)
+            {
+                ThrustStep(input, sideEffects, deltaTime);
+            }
+            else
+            {
+                MoveController(BodyPushStep.Float(ref _move, input.Intent, HasStructureInReach(), WalkSpeed, WalkAcceleration, RunSpeed, deltaTime));
+                RestStep(input, sideEffects, deltaTime);
+            }
+
             if (sideEffects)
             {
                 IntendedMovement = Vector3.zero;
@@ -423,6 +433,23 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             return 0f;
+        }
+
+        /// <summary>The jetpack's float (<see cref="JetpackFlight"/>), at the deck's walk or run speed; the server pays the tank.</summary>
+        private void ThrustStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
+        {
+            bool running = RunsWith(input.Has(BodyMoveFlags.Run));
+            Vector3 throttle = JetpackFlight.Throttle(input.Intent);
+            Vector3 from = transform.position;
+            float topSpeed = WorldSpeedPerGaitFor(input.Has(BodyMoveFlags.FacesAim), running) * (running ? RunAnimatorValue : WalkAnimatorValue);
+            MoveController(JetpackFlight.Thrust(ref _move, throttle, topSpeed, deltaTime));
+            if (_spendsGear && throttle != Vector3.zero && _evaGear != null)
+            {
+                _evaGear.ServerJetpackFlew(JetpackFlight.Flown(from, transform.position));
+            }
+
+            RestStep(input, sideEffects, deltaTime);
+            JetpackFlight.Face(ref _move, transform, input.Facing, throttle, _movementFeel, deltaTime);
         }
 
         /// <summary>

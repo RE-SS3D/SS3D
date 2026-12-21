@@ -1,3 +1,5 @@
+#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Coimbra;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
@@ -56,6 +58,12 @@ namespace SS3D.Systems.Tile
         public SpawnPointRegistry SpawnPoints => _spawnPoints;
 
         public event Action OnMapCreated;
+
+        /// <summary>
+        /// On a remote client, as a tile object's spawn reaches it: at joining, or as its tile comes within the client's
+        /// area of interest. It stands where it belongs and knows what it is by then.
+        /// </summary>
+        public event Action<PlacedTileObject> ClientPlacedObjectStarted;
 
         public string SavePath => savePath;
 
@@ -131,6 +139,8 @@ namespace SS3D.Systems.Tile
                 _currentMap.AddClientPlacedObject(placed);
             else if (!_pendingClientPlaced.Contains(placed))
                 _pendingClientPlaced.Add(placed);
+
+            ClientPlacedObjectStarted?.Invoke(placed);
         }
 
         /// <summary>
@@ -574,6 +584,7 @@ namespace SS3D.Systems.Tile
                 _steelWreckage.Clear();
                 if (SubSystems.TryGet(out SS3D.Systems.Combat.NapalmSubSystem napalm)) napalm.ClearFuel();
                 MapEditor.Liquids.MapEditorLiquids.Current?.ServerMapCleared();
+                MapEditor.Gases.MapEditorGases.Current?.ServerMapCleared();
             }
         }
 

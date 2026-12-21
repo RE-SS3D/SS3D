@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
@@ -81,6 +82,10 @@ namespace SS3D.Systems.IdAccess
             OnCrewRecordChanged?.Invoke(record);
             return true;
         }
+
+        /// <summary>Server: the cards bound to a record, for what is shown on them.</summary>
+        public IReadOnlyCollection<IDCard> CardsBoundTo(CrewRecordId recordId) =>
+            _cardsByRecord.TryGetValue(recordId, out HashSet<IDCard> cards) ? cards : System.Array.Empty<IDCard>();
 
         public bool TryGetRecordView(CrewRecordId recordId, out CrewRecord record)
         {

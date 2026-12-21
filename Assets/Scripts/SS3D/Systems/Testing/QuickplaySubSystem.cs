@@ -3,6 +3,7 @@ using Coimbra;
 using Coimbra.Services.Events;
 using FishNet;
 using SS3D.Application.Events;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -17,7 +18,7 @@ using UnityEngine;
 namespace SS3D.Systems.Testing
 {
     /// <summary>
-    /// The editor's Quickplay play mode: makes this process the host, readies the local player as soon as the lobby is
+    /// The editor toolbar's Quickplay run: makes this process the host, readies the local player as soon as the lobby is
     /// up, starts the round and skips its warmup once the station has loaded. It acts once; after that the session
     /// behaves like any other hosted one. Getting there is the normal boot with the intro skipped
     /// (<c>SceneSubSystem</c>, <c>IntroUIHelper</c>), which starts the session.
@@ -26,6 +27,7 @@ namespace SS3D.Systems.Testing
     /// <see cref="Application.MultiplayerPlayModePlayer.IsQuickplay"/>.
     /// </para>
     /// </summary>
+    [ProcessScoped("quickplay driver; it starts sessions")]
     public sealed class QuickplaySubSystem : SubSystem
     {
         private const string LoopbackAddress = "127.0.0.1";
@@ -77,6 +79,8 @@ namespace SS3D.Systems.Testing
             Player player = null;
             ReadyPlayersSubSystem readyPlayers = null;
             RoundSubSystem rounds = null;
+            // A poll, not SubSystems.WaitForRegistered: this starts before the session it waits for, whose start cancels
+            // waits made earlier, and it waits for the server and the local player too.
             yield return new WaitUntil(() => SubSystems.TryGet(out readyPlayers)
                 && SubSystems.TryGet(out rounds) && rounds.IsServerInitialized
                 && TryGetLocalPlayer(out player));

@@ -1,8 +1,10 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Linq;
 using System.Collections.Generic;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using FishNet.Object.Synchronizing;
@@ -51,6 +53,20 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         private readonly Dictionary<ClothType, Item> _shownClothes = new();
 
+        /// <summary>A suit's helmet sweeps on and off the head instead of appearing (armor.md §3); client only.</summary>
+        private ClothSweep _sweep;
+
+        /// <summary>The body parts showing a suit's helmet, which sweeps off when it goes.</summary>
+        private readonly HashSet<ClothType> _sweepingParts = new();
+
+        private readonly List<(ClothType Type, bool Deployed)> _sweepsDone = new();
+
+        /// <summary>Clothes already on when this client first sees the body (spawn, join) just show; later ones sweep.</summary>
+        private float _sweepsFrom = float.MaxValue;
+
+        /// <summary>A helmet this long after the client starts showing the body sweeps on; before that it is the loadout.</summary>
+        private const float SweepAfterStartSeconds = 1f;
+
         /// <summary>
         /// Hides the renderers the worn clothing covers. Human calls it again after respawning the hair, which a hat hides.
         /// </summary>
@@ -60,6 +76,8 @@ namespace SS3D.Systems.Inventory.Containers
             Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
             foreach (ClothDisplayData data in _clothedBodyParts)
             {
+                // A helmet still sweeping on hides nothing yet: the hair shows where it hasn't reached.
+                if (_sweep != null && _sweep.IsDeploying(data.Type)) continue;
                 if (data.ClothToDisplay == null || !data.ClothToDisplay.TryGetComponent(out Cloth cloth)) continue;
                 foreach (Renderer renderer in renderers)
                 {
@@ -131,6 +149,8 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStartClient()
         {
             base.OnStartClient();
+            _sweep = new ClothSweep(transform, GetComponentInChildren<Animator>());
+            _sweepsFrom = Time.time + SweepAfterStartSeconds;
             _clothedBodyParts.OnChange += ClothedBodyPartsOnChange;
             foreach (ClothDisplayData data in _clothedBodyParts)
             {
@@ -147,6 +167,13 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStopClient()
         {
             _clothedBodyParts.OnChange -= ClothedBodyPartsOnChange;
+            foreach (ClothType type in _sweepingParts)
+            {
+                _sweep?.Cancel(type);
+            }
+
+            _sweepingParts.Clear();
+            _sweep = null;
             _shownClothes.Clear();
             RestoreOcclusion();
             base.OnStopClient();
@@ -190,10 +217,27 @@ namespace SS3D.Systems.Inventory.Containers
                         return;
                     }
 
+                    _sweep?.Cancel(newData.Type);
                     newClothedBodyPart.gameObject.SetActive(true);
                     _shownClothes[newData.Type] = newData.ClothToDisplay;
                     meshRenderer.sharedMesh = newCloth.GetClothMesh(newClothedBodyPart.Type);
                     newClothedBodyPart.ApplyMaterials(meshRenderer, newCloth.WornMaterials);
+                    // A suit's helmet sweeps on from the back of the head (owner, 2026-12-20); clothes put on by hand,
+                    // and what the body already wore when this client first saw it, just show.
+                    bool suitHelmet = SuitBoundItem.IsBound(newData.ClothToDisplay);
+                    if (suitHelmet)
+                    {
+                        _sweepingParts.Add(newData.Type);
+                    }
+                    else
+                    {
+                        _sweepingParts.Remove(newData.Type);
+                    }
+
+                    if (suitHelmet && Time.time >= _sweepsFrom)
+                    {
+                        _sweep?.Begin(newData.Type, meshRenderer, deploying: true, CoveredBy(newCloth));
+                    }
                     // A new sharedMesh starts with zero shape-key weights; keep it fitted to the body.
                     if (TryGetComponent(out Human human))
                     {
@@ -212,6 +256,60 @@ namespace SS3D.Systems.Inventory.Containers
             RefreshOcclusion();
         }
 
+        private void LateUpdate()
+        {
+            if (_sweep == null)
+            {
+                return;
+            }
+
+            _sweepsDone.Clear();
+            _sweep.Tick(Time.deltaTime, _sweepsDone);
+            foreach ((ClothType type, bool deployed) in _sweepsDone)
+            {
+                if (deployed)
+                {
+                    // On at last: now it hides the hair under it.
+                    RefreshOcclusion();
+                }
+                else if (!_shownClothes.ContainsKey(type) && TryGetClothedBodyPart(type, out ClothedBodyPart part))
+                {
+                    part.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// What <paramref name="cloth"/> hides on the head once worn, which a sweeping helmet takes out with it, because it
+        /// would poke through the shell until the sweep is done: the hair, beard and eyebrows, and the masks, glasses and
+        /// headsets worn under it.
+        /// </summary>
+        private List<Renderer> CoveredBy(Cloth cloth)
+        {
+            List<Renderer> covered = new();
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                if (IsWornOnHead(renderer) && cloth.Occludes(renderer))
+                {
+                    covered.Add(renderer);
+                }
+            }
+
+            return covered;
+        }
+
+        private static bool IsWornOnHead(Renderer renderer)
+        {
+            if (HumanoidStyleApplier.IsHeadHair(renderer.transform) || HumanoidStyleApplier.IsFacialStyle(renderer.transform))
+            {
+                return true;
+            }
+
+            // A part nothing is worn on is off, and has nothing to take out.
+            return renderer.TryGetComponent(out ClothedBodyPart part) && part.gameObject.activeSelf
+                && Cloth.HardsuitHelmetOccludedClothTypes.Contains(part.Type);
+        }
+
         /// <summary>
         /// Takes off every shown cloth whose body part no longer has an entry in the synced list.
         /// </summary>
@@ -224,10 +322,22 @@ namespace SS3D.Systems.Inventory.Containers
                     continue;
                 }
 
+                _shownClothes.TryGetValue(type, out Item removed);
                 _shownClothes.Remove(type);
                 if (TryGetClothedBodyPart(type, out ClothedBodyPart bodyPart))
                 {
-                    bodyPart.gameObject.SetActive(false);
+                    // A suit's helmet sweeps back off the head and hides when it is gone (LateUpdate), and what it
+                    // covered (hair, glasses) comes back behind it, not all at once while the helmet is still there.
+                    IEnumerable<Renderer> covered = removed != null && removed.TryGetComponent(out Cloth removedCloth)
+                        ? CoveredBy(removedCloth)
+                        : null;
+                    bool sweepsOff = _sweepingParts.Remove(type) && _sweep != null && bodyPart.gameObject.activeSelf
+                        && bodyPart.TryGetComponent(out SkinnedMeshRenderer skin)
+                        && _sweep.Begin(type, skin, deploying: false, covered);
+                    if (!sweepsOff)
+                    {
+                        bodyPart.gameObject.SetActive(false);
+                    }
                 }
             }
         }

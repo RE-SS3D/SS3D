@@ -34,7 +34,7 @@ Arguments: a PR number on `RE-SS3D/SS3D` (required); `--out <dir>` (default `rev
    - Could this review read the PR properly? On the risk route, how much runtime code went unread (bar item 6)? Are there **stray** files?
    - Is this one **delivery**, or several riding together? A bundle of unrelated work is a noted item with the split it suggests, not a blocker on its own: it blocks only through bar item 6, when it makes the PR too large to read. The deliveries list in step 2 feeds both.
    - Needless complexity, a simpler approach that would do.
-   - Any guardrail pushed past or raised: the `SystemsFolderCycleTests` cap, the analyzer suppression counts. Class-size growth is the **Class size** check's to block, settled by a split or a maintainer's `class-size-waived` label: note it if the growth hides a split worth making, never block on it again.
+   - Any guardrail pushed past or raised: the `SystemsFolderCycleTests` cap, the analyzer suppression counts. Class-size growth is the **Class size** check's to block, settled by a split or a maintainer's `class-size-waived` label: note it if the growth hides a split worth making, never block on it again. Likewise the **Growth** check owns grandfathered-site, item-recipe and interaction-name growth, settled by a fix or a maintainer's `growth-waived` label: don't block on it again.
    - This dimension owns the final sort in step 5.
 
 **Ratings:**

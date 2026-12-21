@@ -1,4 +1,5 @@
-﻿using System;
+﻿#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -401,8 +402,9 @@ namespace SS3D.Systems.Furniture
             private readonly Nuke _nuke;
             public LoadDiskInteraction(Nuke nuke) { _nuke = nuke; Delay = LoadDiskSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
+            public override InteractionClip Clip => InteractionClip.Reach;
+
             public override string GetName(InteractionEvent e) => "Load disk";
-            public override string GetGenericName() => "NukeLoadDisk";
             public override Sprite GetIcon(InteractionEvent e) => NukeIcon;
             public override bool CanInteract(InteractionEvent e) => _nuke != null && e.Source is NukeCard
                 && _nuke.State.CanLoadDisk && InteractionExtensions.RangeCheck(e);
@@ -422,7 +424,6 @@ namespace SS3D.Systems.Furniture
             public EjectDiskInteraction(Nuke nuke) => _nuke = nuke;
             public int Priority => 20;
             public string GetName(InteractionEvent e) => "Eject disk";
-            public string GetGenericName() => "NukeEjectDisk";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Take;
             public bool CanInteract(InteractionEvent e) => _nuke != null && e.Source is Hand hand && hand.IsEmpty()
                 && _nuke.State.CanEjectDisk && InteractionExtensions.RangeCheck(e);
@@ -442,8 +443,9 @@ namespace SS3D.Systems.Furniture
             private readonly Nuke _nuke;
             public ArmInteraction(Nuke nuke) { _nuke = nuke; Delay = ArmSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
+            public override InteractionClip Clip => InteractionClip.Reach;
+
             public override string GetName(InteractionEvent e) => $"Arm nuke ({NukeDeviceState.FormatTime(CountdownSeconds)})";
-            public override string GetGenericName() => "NukeArm";
             public override Sprite GetIcon(InteractionEvent e) => NukeIcon;
             public override bool CanInteract(InteractionEvent e) => _nuke != null && e.Source is Hand
                 && _nuke.State.CanArm && InteractionExtensions.RangeCheck(e);
@@ -462,8 +464,9 @@ namespace SS3D.Systems.Furniture
             private readonly Nuke _nuke;
             public OpenPanelInteraction(Nuke nuke) { _nuke = nuke; Delay = OpenPanelSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
+            public override InteractionClip Clip => InteractionClip.WallWork;
+
             public override string GetName(InteractionEvent e) => "Unscrew wiring panel";
-            public override string GetGenericName() => "NukeOpenPanel";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
             public override bool CanInteract(InteractionEvent e) => _nuke != null && IsTool(e, Items.ScrewdriverBlue)
                 && _nuke.State.CanOpenPanel(_nuke.Now) && InteractionExtensions.RangeCheck(e);
@@ -492,8 +495,9 @@ namespace SS3D.Systems.Furniture
             private readonly Nuke _nuke;
             public CutWiresInteraction(Nuke nuke) { _nuke = nuke; Delay = CutWiresSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
+            public override InteractionClip Clip => InteractionClip.WallWork;
+
             public override string GetName(InteractionEvent e) => "Cut the wires (defuse)";
-            public override string GetGenericName() => "NukeCutWires";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _nuke != null && IsTool(e, Items.Wirecutters)
                 && _nuke.State.CanCutWires(_nuke.Now) && InteractionExtensions.RangeCheck(e);

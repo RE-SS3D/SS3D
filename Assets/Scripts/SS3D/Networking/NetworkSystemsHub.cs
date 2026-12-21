@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using FishNet;
 using FishNet.Object;
@@ -9,8 +10,8 @@ namespace SS3D.Networking
 {
     /// <summary>
     /// Single networked hub NetworkObject for world/session <see cref="NetworkSubSystem"/>s.
-    /// Prefab is edit-time owned (SS3D/Bootstrap/Rebuild NetworkSystemsHub Prefab); server spawns
-    /// on Online. Scene Boot/Game no longer place per-system GameObjects.
+    /// Prefab is edit-time owned: a new hub behaviour is added by a tier-B append recipe (such as ConstructionHubRecipe),
+    /// never by rebuilding the prefab; server spawns on Online. Scene Boot/Game no longer place per-system GameObjects.
     /// </summary>
     public sealed class NetworkSystemsHub : NetworkActor
     {

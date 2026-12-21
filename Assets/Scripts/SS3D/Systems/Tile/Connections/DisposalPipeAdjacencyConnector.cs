@@ -15,6 +15,7 @@ using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.Connections.AdjacencyTypes;
+using SS3D.Systems.Tile.TileMapCreator;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -32,7 +33,7 @@ namespace SS3D.Systems.Tile.Connections
     /// </summary>
     public class DisposalPipeAdjacencyConnector : InteractionTargetNetworkBehaviour, IAdjacencyConnector, ICustomAdjacencyRecompute,
         IEditableSetup, IExamineContentProvider, IExamineDescriptionProvider,
-        IStructuralBreak
+        IStructuralBreak, IDrawnFacing
     {
         /// <summary>
         /// The height a piece wearing the bend up into a machine is drawn at, so it runs from the other pipes' level up to
@@ -89,6 +90,15 @@ namespace SS3D.Systems.Tile.Connections
 
         /// <summary>A trunk's one end, else the way the piece was placed.</summary>
         public Direction FacingDirection => _verticalConnection ? _direction : PlacedDirection;
+
+        /// <summary>A fixed piece keeps one mesh, turned from this to its facing; a segment's follows its ends.</summary>
+        public Direction DrawnFacing => _kind switch
+        {
+            DisposalPipeKind.Junction or DisposalPipeKind.Sorting => Direction.East,
+            DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped => Direction.West,
+            DisposalPipeKind.YJunction or DisposalPipeKind.Trunk => Direction.South,
+            _ => Direction.North,
+        };
 
         /// <summary>The ways this piece is open, one <see cref="DisposalPipeRouting.Bit"/> each.</summary>
         public byte Ends
@@ -605,15 +615,8 @@ namespace SS3D.Systems.Tile.Connections
             // A junction's or rotator's mesh is fixed: turn it so the arrow overlay reads for the way it faces.
             if (_kind != DisposalPipeKind.Segment && _kind != DisposalPipeKind.Trunk)
             {
-                Direction drawn = _kind switch
-                {
-                    DisposalPipeKind.YJunction => Direction.South,
-                    DisposalPipeKind.Rotator or DisposalPipeKind.RotatorFlipped => Direction.North,
-                    DisposalPipeKind.JunctionFlipped or DisposalPipeKind.SortingFlipped => Direction.West,
-                    _ => Direction.East,
-                };
                 transform.localRotation = Quaternion.Euler(0f,
-                    TileHelper.GetRotationAngle(PlacedDirection) - TileHelper.GetRotationAngle(drawn), 0f);
+                    TileHelper.GetRotationAngle(PlacedDirection) - TileHelper.GetRotationAngle(DrawnFacing), 0f);
                 return;
             }
 
@@ -658,8 +661,6 @@ namespace SS3D.Systems.Tile.Connections
             public int Priority => 35;
 
             public string GetName(InteractionEvent interactionEvent) => "Toggle filter";
-
-            public string GetGenericName() => "Toggle filter";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);

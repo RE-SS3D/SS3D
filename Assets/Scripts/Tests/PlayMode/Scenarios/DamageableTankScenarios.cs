@@ -113,7 +113,7 @@ namespace SS3D.Tests
             yield return Hold(0.25f);
 
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                container.gameObject, container.transform.position + Vector3.up * 0.3f, "ToggleTap", IntentType.Help);
+                container.gameObject, container.transform.position + Vector3.up * 0.3f, "ToggleTapInteraction", IntentType.Help);
             Assert.IsNull(refusal, $"wrench should open tank tap: {refusal}");
             yield return WaitFor(() => leak.IsTapOpen, "wrench opens water tank tap", 3f);
 
@@ -125,7 +125,7 @@ namespace SS3D.Tests
             Assert.Greater(Liquids.ServerLitresAt(startPos), 0.01f, "starting tile also received tap liquid");
 
             refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                container.gameObject, container.transform.position + Vector3.up * 0.3f, "ToggleTap", IntentType.Help);
+                container.gameObject, container.transform.position + Vector3.up * 0.3f, "ToggleTapInteraction", IntentType.Help);
             Assert.IsNull(refusal, $"wrench should close tank tap: {refusal}");
             yield return WaitFor(() => !leak.IsTapOpen, "wrench closes water tank tap", 3f);
             Liquids.ServerClear();

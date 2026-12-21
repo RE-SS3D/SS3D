@@ -21,6 +21,33 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: AdvancedCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: AdvancedMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: AdvancedScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: AirAlarm
     Mode: 0
     Subcategory: 103
@@ -144,6 +171,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - gas pipes
+  - AssetName: AtmosHardsuit
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: AtmosHeater
     Mode: 1
     Subcategory: 202
@@ -160,6 +196,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: AtmosMagboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: AtmosManifold3
     Mode: 1
     Subcategory: 202
@@ -449,6 +494,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: BluespaceMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: Boombox
     Mode: 2
     Subcategory: 305
@@ -1077,6 +1131,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: Dropper
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: DualGridGlassPanelGrille
     Mode: 0
     Subcategory: 101
@@ -1192,6 +1255,24 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: EngineerHardsuit
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: EngineerMagboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: EngineeringAirlock
     Mode: 0
     Subcategory: 102
@@ -1258,6 +1339,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - floors
+  - AssetName: FemtoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: FireAlarm
     Mode: 0
     Subcategory: 103
@@ -1595,6 +1685,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: HighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: IDCard
     Mode: 2
     Subcategory: 305
@@ -2304,6 +2403,33 @@ MonoBehaviour:
     VariantLabel: Glass
     SearchTags:
     - doors
+  - AssetName: MedicalBelt
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: MedicalHardsuit
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
+  - AssetName: MedicalMagboots
+    Mode: 2
+    Subcategory: 302
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - clothing
   - AssetName: MedicalPatch
     Mode: 2
     Subcategory: 303
@@ -2428,6 +2554,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: NanoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: NuclearAuthenticationDisk
     Mode: 2
     Subcategory: 305
@@ -2603,6 +2738,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - misc
+  - AssetName: PhasicScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PicoManipulator
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: Pinpointer
     Mode: 2
     Subcategory: 300
@@ -2612,6 +2765,114 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: PipeItemHeatExchange
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemMixed
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSupply
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurface
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceBlue
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceCyan
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceGreen
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceOrange
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfacePurple
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceRed
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemSurfaceYellow
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: PipeItemWaste
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: PlantEarth
     Mode: 0
     Subcategory: 104
@@ -2935,6 +3196,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: PosterHorizontalRipped
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: PosterKC13DOESNOTEXIST
     Mode: 0
     Subcategory: 103
@@ -3191,6 +3460,14 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - wall mounts
+  - AssetName: PosterVerticalRipped
+    Mode: 0
+    Subcategory: 103
+    Heading: Posters
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - wall mounts
   - AssetName: PowerCell
     Mode: 2
     Subcategory: 301
@@ -3262,6 +3539,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: QuadUltraHighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: QuadraticCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: RadiationHood
     Mode: 2
     Subcategory: 302
@@ -3280,6 +3575,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: RapidPartExchangeDevice
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: RapidPipeDispenser
     Mode: 2
     Subcategory: 300
@@ -3306,6 +3610,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - machines
+  - AssetName: ScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: ScienceAirlock
     Mode: 0
     Subcategory: 102
@@ -3858,6 +4171,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: SuperCapacitor
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
+  - AssetName: SuperMatterBin
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: SupermatterCrystal
     Mode: 0
     Subcategory: 105
@@ -4000,6 +4331,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - weapons
+  - AssetName: Syringe
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
+  - AssetName: TRayScanner
+    Mode: 2
+    Subcategory: 300
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - tools
   - AssetName: TableBoozeDispenser
     Mode: 0
     Subcategory: 105
@@ -4180,6 +4529,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - tools
+  - AssetName: TriphasicScanningModule
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: TruckerCap
     Mode: 2
     Subcategory: 302
@@ -4189,6 +4547,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: UltraHighPowerMicroLaser
+    Mode: 2
+    Subcategory: 301
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - materials & parts
   - AssetName: VendorHotDrinks
     Mode: 0
     Subcategory: 105
@@ -4269,6 +4636,15 @@ MonoBehaviour:
     VariantLabel: 
     SearchTags:
     - furniture
+  - AssetName: WaterJug
+    Mode: 2
+    Subcategory: 307
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - misc
   - AssetName: WaterTank
     Mode: 0
     Subcategory: 105

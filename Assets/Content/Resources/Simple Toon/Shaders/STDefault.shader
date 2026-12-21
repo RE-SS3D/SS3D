@@ -14,6 +14,13 @@
 // every pass, so a sliding leaf vanishes into the wall instead of showing through
 // it. Only the *Doorway leaf materials turn it on; each door sets its own box
 // (DoorwayClip.cs).
+//
+// Sweep Reveal (_SWEEP_REVEAL) shows only the part of a deploying suit helmet that
+// the sweep from the back of the head has reached, with a glowing jagged edge, in
+// every pass. ClothSweep.cs turns it on (through Resources/HelmetSweep/StationSweep)
+// and sets the sweep per renderer while the helmet deploys or retracts. The hair under
+// the helmet takes the same sweep turned round (a negative _SweepBack.w), so it goes
+// where the helmet comes and returns where it leaves instead of poking through it.
 Shader "SS3D/Station"
 {
     Properties
@@ -34,6 +41,12 @@ Shader "SS3D/Station"
         [HideInInspector] _DoorwayClipRow0 ("Doorway Box Row 0", Vector) = (0,0,0,0)
         [HideInInspector] _DoorwayClipRow1 ("Doorway Box Row 1", Vector) = (0,0,0,0)
         [HideInInspector] _DoorwayClipRow2 ("Doorway Box Row 2", Vector) = (0,0,0,0)
+
+        [Toggle(_SWEEP_REVEAL)] _SweepReveal ("Sweep Reveal (set per renderer)", Float) = 0
+        [HideInInspector] _SweepPivot ("Sweep Pivot", Vector) = (0,0,0,0)
+        [HideInInspector] _SweepAxis ("Sweep Axis, w swept angle", Vector) = (1,0,0,7)
+        [HideInInspector] _SweepBack ("Sweep Start, w edge width", Vector) = (0,0,-1,0.3)
+        [HideInInspector] _SweepGlow ("Sweep Glow, a jag", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -70,6 +83,7 @@ Shader "SS3D/Station"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _DOORWAY_CLIP
+            #pragma shader_feature_local_fragment _SWEEP_REVEAL
 
             #define STATION_FORWARD_PASS
             #include "StationFlat.hlsl"
@@ -96,6 +110,7 @@ Shader "SS3D/Station"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
+            #pragma shader_feature_local _SWEEP_REVEAL
 
             #define STATION_SHADOW_CASTER_PASS
             #include "StationFlat.hlsl"
@@ -119,6 +134,7 @@ Shader "SS3D/Station"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
+            #pragma shader_feature_local _SWEEP_REVEAL
 
             #include "StationFlat.hlsl"
             ENDHLSL
@@ -141,6 +157,7 @@ Shader "SS3D/Station"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _DOORWAY_CLIP
+            #pragma shader_feature_local _SWEEP_REVEAL
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
 
             #define STATION_DEPTH_NORMALS_PASS

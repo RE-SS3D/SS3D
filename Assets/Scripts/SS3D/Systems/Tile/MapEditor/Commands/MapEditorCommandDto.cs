@@ -64,6 +64,12 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Rename a patrol beacon or change its next stop (<see cref="EditPatrolBeaconCommand"/>).</summary>
         SetPatrolBeacon,
+
+        /// <summary>Add <see cref="MapEditorCommandDto.Moles"/> of a gas to the cloud over a tile (<see cref="Gases.PlaceGasCloudCommand"/>).</summary>
+        PlaceGasCloud,
+
+        /// <summary>Take <see cref="MapEditorCommandDto.Moles"/> away from the cloud over a tile (<see cref="Gases.ClearGasCloudCommand"/>).</summary>
+        ClearGasCloud,
     }
 
     [Serializable]
@@ -115,6 +121,9 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>Place liquid: how much.</summary>
         public float Litres;
+
+        /// <summary>Place and clear gas cloud: how much.</summary>
+        public float Moles;
 
         /// <summary>Set patrol beacon: its name and its next stop's.</summary>
         public string BeaconName;

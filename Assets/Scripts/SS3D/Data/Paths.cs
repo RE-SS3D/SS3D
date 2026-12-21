@@ -30,10 +30,11 @@ namespace SS3D.Data
 		/// The folder holding the executable. Config/ and Data/ ship beside it, so a player started from
 		/// another working directory (e.g. <c>./Game/SS3D-Client</c>) still finds its maps and permissions.
 		/// </summary>
+		[SS3D.Attributes.ProcessScoped("the executable's folder, resolved once per process")]
 		private static string CachedExecutableFolder;
 
 		/// <summary>Application.dataPath is main-thread only, so resolve it before any scene loads.</summary>
-		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+		[UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 		private static void CacheExecutableFolder() => CachedExecutableFolder = ExecutableFolder();
 
 		// dataPath is <folder>/<product>_Data on Windows and Linux players.

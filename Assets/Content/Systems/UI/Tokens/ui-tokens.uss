@@ -118,6 +118,7 @@
     --ui-cat-upper: rgb(120, 196, 236);
     --ui-cat-lower: rgb(236, 142, 84);
     --ui-cat-items: rgb(176, 214, 104);
+    --ui-cat-substances: rgb(236, 116, 176);
     --ui-cat-scripts: rgb(188, 140, 240);
     /* State colours, clearer since 2026-11-21 (owner: "clearer colors"): saturated enough to read as a hue at a glance
        on the near-black plates, at a glyph's or an edge's size. */

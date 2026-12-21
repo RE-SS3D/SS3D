@@ -20,8 +20,15 @@ namespace SS3D.Data.Persistence
         /// drops the beacons' names and reads them as crew spawns.
         /// 8: an SMES built from a machine frame saves which cells it holds (setup key <c>smesCells</c>). An older build
         /// ignores the key and gives it the mapped SMES's high-capacity cells.
+        /// 9: a machine built from a frame saves the board and parts it holds, cells included, as the contents of its parts
+        /// container (<c>MachineComponentParts</c>, setup key <c>container:&lt;its container&gt;</c>); which parts, not a
+        /// cell's charge. An SMES's charge is its panel's setup (<c>smes</c>, <c>chargePercent</c>), set once its cells
+        /// arrive. <c>smesCells</c>
+        /// is no longer written; a schema 8 save's is still read, and its cells take the SMES's megacell slots
+        /// (<c>SmesBattery.RestoreSetup</c>). An older build ignores the parts container's key and gives the machine the
+        /// mapped machine's parts.
         /// </summary>
-        public const int CurrentSchemaVersion = 8;
+        public const int CurrentSchemaVersion = 9;
 
         /// <summary>
         /// A template saved by a newer build: it still loads, but settings that build added may be missing here.

@@ -11,7 +11,7 @@ namespace EditorTests
     public class InteractionDispatchTests : EditModeTest
     {
         [Test]
-        public void TryResolveDispatched_FallsBackToGenericNameWhenIndexMismatches()
+        public void TryResolveDispatched_FallsBackToTheIdWhenIndexMismatches()
         {
             StubTarget target = new();
             NamedInteraction interaction = new("Search", 10);
@@ -21,29 +21,16 @@ namespace EditorTests
             };
 
             // Client hovered a child Selectable (index 3); server rediscovers on root (index 0).
-            InteractionIdentifier mismatched = new("Search", 3);
+            InteractionIdentifier mismatched = Ident("Search", 3);
 
             Assert.IsFalse(InteractionEntry.TryResolve(entries, mismatched, out _));
             Assert.IsTrue(InteractionDispatch.TryResolveDispatchedInteraction(entries, mismatched, out InteractionEntry resolved));
-            Assert.AreEqual("Search", resolved.Interaction.GetGenericName());
+            Assert.AreEqual("Search", resolved.Interaction.Id.Name);
             Assert.AreEqual(0, resolved.Id.TargetComponentIndex);
         }
 
-        [Test]
-        public void FilterRadialInteractions_ExcludesExamine()
-        {
-            StubTarget target = new();
-            List<InteractionEntry> entries = new()
-            {
-                new InteractionEntry(target, new NamedInteraction("Pickup", 10), 0),
-                new InteractionEntry(target, new NamedInteraction(InteractionDispatch.ExamineInteractionName, 5), 0),
-            };
-
-            List<InteractionEntry> filtered = InteractionDispatch.FilterRadialInteractions(entries);
-
-            Assert.AreEqual(1, filtered.Count);
-            Assert.AreEqual("Pickup", filtered[0].Interaction.GetGenericName());
-        }
+        private static InteractionIdentifier Ident(string name, int targetComponentIndex) =>
+            new(InteractionId.Of(typeof(NamedInteraction), name), targetComponentIndex);
 
         private sealed class StubTarget : IInteractionTarget
         {
@@ -62,7 +49,8 @@ namespace EditorTests
 
             private string GenericName { get; }
 
-            public string GetGenericName() => GenericName;
+            /// <summary>One id per name, whatever the fake's type, so a test can name it (<see cref="Ident"/>).</summary>
+            public InteractionId Id => InteractionId.Of(typeof(NamedInteraction), GenericName);
 
             public string GetName(InteractionEvent interactionEvent) => GenericName;
 

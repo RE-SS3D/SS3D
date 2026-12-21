@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Tile.Connections.DualGrid;
 using UnityEditor;
 using UnityEngine;
@@ -41,6 +42,26 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(1f, box.size.z, 1e-4f);
             int characters = 1 << LayerMask.NameToLayer("Characters");
             Assert.AreEqual(~characters, (int)box.excludeLayers.value, "collides with characters and nothing else");
+        }
+
+        [TestCase("DualGridSteelWall")]
+        [TestCase("DualGridSteelWallReinforced")]
+        [TestCase("DualGridSteelWindow")]
+        [TestCase("DualGridSteelWindowReinforced")]
+        [TestCase("DualGridGlassPanelWindow")]
+        [TestCase("DualGridGlassPanelGrille")]
+        [TestCase("DualGridSteelWindowFrame")]
+        [TestCase("DualGridSteelWindowFrameReinforced")]
+        [TestCase("DualGridGrille")]
+        public void WallTop_ReachesStationBoundsLowWallTop(string name)
+        {
+            GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Walls + name + ".prefab");
+            BoxCollider box = wall.GetComponent<BoxCollider>();
+            if (box == null) box = wall.transform.Find("CharacterBuffer").GetComponent<BoxCollider>();
+
+            float top = wall.transform.localScale.y * (box.center.y + box.size.y * 0.5f);
+            Assert.That(top, Is.GreaterThanOrEqualTo(StationBounds.LowWallTop),
+                "debris is kept under StationBounds.LowWallTop; a lower wall lets it over the top, a lower constant lets it hover");
         }
 
         [TestCase("DualGridSteelWindowFrame")]

@@ -13,7 +13,7 @@ using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Roles;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Rounds.Messages;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>
@@ -166,10 +166,7 @@ namespace SS3D.Systems.Rounds
             return true;
         }
 
-        /// <summary>
-        /// Admin Force End on an ongoing round: Stop, then the summary beat is skipped. An unanswered map-editor save
-        /// prompt leaves the round Ongoing with no outcome; the skip is then dropped, so a later end keeps its beat.
-        /// </summary>
+        /// <summary>Admin Force End on an ongoing round: Stop, then the beat is skipped (dropped if a save prompt keeps it Ongoing).</summary>
         [Server]
         private void ForceEndOngoingRound(FishNet.Connection.NetworkConnection sender)
         {

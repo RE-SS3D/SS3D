@@ -10,13 +10,14 @@ main object's space. Shape keys are flattened to the mix the source shows. Objec
 Unity-side recipes read these FBXs: SS3D -> Combat -> Run Content Prefab Recipes (guns, stun baton)
 SS3D -> Health -> Run Medical Item Recipes (gauze, defibrillator) and SS3D -> Inventory -> Run Content
 Prefab Recipes (pinpointer, banana, banana peel, mop, bucket), SS3D -> Substances -> Run Content Prefab Recipes
-(beakers, drinking glass, cocktail shaker) and SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm).
+(beakers, drinking glass, cocktail shaker, dropper, syringe), SS3D -> NPC -> Run Cleanbot Recipes (proximity sensor, robot arm) and
+SS3D -> Assembly -> Run Content Prefab Recipes (RPED).
 """
 import sys
 from math import radians
 from pathlib import Path
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 # name: (source .blend under Assets/Models, main object, extra objects kept as their own mesh, objects joined into main)
 ITEMS = {
@@ -29,6 +30,9 @@ ITEMS = {
     'PortableDefibrillator': ('Items/Functional/Tools/Medical/PortableDefibrillator', 'PortableDefibrillator', [],
                               ['PortableDefibrillatorPaddle']),
     'Pinpointer': ('Items/Functional/Tools/Generic/Locator', 'Locator', [], []),
+    'RapidPartExchangeDevice': ('Items/Functional/Tools/Science/RapidPartExchangeDeviceRPED', 'RPEDBody', [],
+                                ['RPEDArm1A', 'RPEDArm1B', 'RPEDArm1C', 'RPEDArm2A', 'RPEDArm2B', 'RPEDArm2C', 'RPEDArm3A',
+                                 'RPEDArm3B', 'RPEDArm3C', 'RPEDClaw1', 'RPEDClaw2', 'RPEDClaw3', 'RPEDMagnet', 'RPEDSuction']),
     'PenBlack': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlack', [], []),
     'PenBlue': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenBlue', [], []),
     'PenRed': ('Items/Functional/Generic/BooksPapersPens/Pens', 'PenRed', [], []),
@@ -65,8 +69,13 @@ ITEMS = {
     'BeakerLarge': ('Items/Functional/Storage/Substances/Beakers', 'BeakerLarge', [], []),
     'DrinkingGlass': ('Items/Functional/Storage/Substances/DrinkingGlass', 'DrinkingGlass', [], []),
     'CocktailShaker': ('Items/Functional/Storage/Substances/CocktailShaker', 'CocktailShaker', [], ['CocktailShakerTop', 'CocktailShakerCap']),
+    # The graduated one of the blend's three, stood up as the other vessels are.
+    'Dropper': ('Items/Functional/Tools/Medical/Dropper', 'DropperV2', [], []),
+    'Syringe': ('Items/Functional/Tools/Medical/Syringe', 'Syringe', [], []),
     'EpinephrineMedipen': ('Items/Consumable/Chemical/Medications/AutoinjectorPen', 'medipen_epi', [], []),
     'GeigerCounter': ('Items/Functional/Tools/Engineering/GeigerCounter', 'GeigerCounter', [], []),
+    # The source object's name ends in a space.
+    'TRayScanner': ('Items/Functional/Tools/Engineering/TRayScanner', 'TRayScanner ', [], []),
     'AshPile': ('Items/Cosmetic/Debris/AshPile', 'AshPile', [], []),
     'ProximitySensor': ('Items/Functional/Tools/Science/ProximitySensor', 'ProximitySensor', [], []),
     # The Cleanbot's arm: SS3D-Art has no loose robot arm yet, so the engineering borg's right arm and hand stand in.
@@ -92,7 +101,7 @@ STATES = {
 
 # Objects turned about their own X axis before baking, in degrees: the bucket's handle stands up, where a hand takes it,
 # and the borg's hanging arm lies flat.
-TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33}
+TURNED = {'BucketHandle': -90, 'EngineerBorgArmR': -33, 'DropperV2': 90, 'Syringe': 90}
 
 args = sys.argv[sys.argv.index('--') + 1:]
 source = Path(args[0])
@@ -141,12 +150,20 @@ def export(relative, name, kept):
 
 
 def bake(obj, centre):
-    """Writes world-space geometry relative to centre into the mesh and clears the object's transform."""
-    world = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    """Writes world-space geometry relative to centre into the mesh and clears the object's transform.
+    Mesh.transform turns custom normals with the vertices; rewriting positions alone left them facing the old way."""
+    world = obj.matrix_world.copy()
     obj.parent = None
     obj.matrix_world.identity()
-    for vertex, position in zip(obj.data.vertices, world):
-        vertex.co = position - centre
+    obj.data.transform(Matrix.Translation(-centre) @ world)
+
+
+def apply_modifiers(obj):
+    """Join keeps only the active object's modifiers and runs them over every joined part (an Auto Smooth on the body
+    re-smooths the arms), so each part's own modifiers are applied first."""
+    bpy.context.view_layer.objects.active = obj
+    for modifier in list(obj.modifiers):
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 
 for name in wanted:
@@ -180,6 +197,9 @@ for name in wanted:
         bake(obj, centre)
     bpy.ops.object.select_all(action='DESELECT')
     if joined:
+        for obj in [main] + joined:
+            apply_modifiers(obj)
+        bpy.ops.object.select_all(action='DESELECT')
         for obj in [main] + joined:
             obj.select_set(True)
         bpy.context.view_layer.objects.active = main

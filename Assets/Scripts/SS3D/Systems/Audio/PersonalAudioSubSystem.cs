@@ -1,11 +1,12 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Systems.Entities.Events;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace SS3D.Systems.Audio
 {
@@ -19,7 +20,7 @@ namespace SS3D.Systems.Audio
     /// intensities in; this subsystem only owns playback. Breathing takes the max of stamina and
     /// health contributors so neither overwrites the other.
     /// </summary>
-    public sealed class PersonalAudioSubSystem : SubSystem
+    public sealed class PersonalAudioSubSystem : SubSystem, ISessionScoped
     {
         private const float IntensityLerpPerSecond = 4f;
         private const float AlertCueVolumeScale = 0.8f;
@@ -60,12 +61,12 @@ namespace SS3D.Systems.Audio
 
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
             AddHandle(LocalPlayerObjectChanged.AddListener(HandleLocalPlayerObjectChanged));
-            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            SessionScope.Register(this);
         }
 
         protected override void OnDestroyed()
         {
-            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SessionScope.Unregister(this);
             base.OnDestroyed();
         }
 
@@ -86,19 +87,21 @@ namespace SS3D.Systems.Audio
             ClearTargets();
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
         /// <summary>
-        /// Leaving to the main menu unloads Game. This subsystem lives across scenes, so cut every
+        /// The session ended (<see cref="SessionScope"/>). This subsystem lives across scenes, so cut every
         /// loop dead there rather than letting it fade (or never fade) under the launcher.
         /// </summary>
-        private void HandleSceneUnloaded(Scene scene)
+        int ISessionScoped.ResetScopedState()
         {
-            if (scene.name != Scenes.Game)
-            {
-                return;
-            }
-
+            int found = _localPlayerObject != null ? 1 : 0;
             _localPlayerObject = null;
             SilenceAll();
+
+            return found;
         }
 
         /// <summary>Zeroes every loop target; the sources fade out and stop on their own.</summary>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
@@ -16,6 +17,7 @@ namespace SS3D.Systems.Audio
     /// its machine and occluded like any other positional sound. Client-local: nothing here is
     /// networked. Self-bootstrapped by <c>SystemsBootstrap</c>.
     /// </summary>
+    [ProcessScoped("audio sources built once per process")]
     public sealed class AmbientLoopSubSystem : SubSystem
     {
         public const int VoiceCount = 12;

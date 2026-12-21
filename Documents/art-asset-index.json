@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-19T11:11:56.405291+00:00",
+  "generated_at": "2026-12-19T22:00:27.017877+00:00",
   "purpose": "Agent reference for locating SS3D art assets and determining import status.",
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6044
+      "file_count": 6053
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
       "branch": "main",
-      "file_count": 2521
+      "file_count": 2517
     }
   },
   "summary": {
-    "in_game_files": 6044,
-    "ss3d_art_files": 2521,
-    "unique_assets": 8175,
-    "imported": 390,
-    "in_game_only": 5664,
-    "ss3d_art_only": 2121,
-    "available_for_import": 1906,
+    "in_game_files": 6053,
+    "ss3d_art_files": 2517,
+    "unique_assets": 8177,
+    "imported": 393,
+    "in_game_only": 5670,
+    "ss3d_art_only": 2114,
+    "available_for_import": 1899,
     "artwork_only": 215
   },
   "categories": [
@@ -73,19 +73,19 @@
     },
     {
       "path": "Models",
-      "in_game": 231,
+      "in_game": 238,
       "ss3d_art": 752,
-      "imported": 115,
-      "in_game_only": 116,
-      "ss3d_art_only": 637
+      "imported": 118,
+      "in_game_only": 120,
+      "ss3d_art_only": 634
     },
     {
       "path": "Sound",
-      "in_game": 450,
-      "ss3d_art": 256,
+      "in_game": 452,
+      "ss3d_art": 252,
       "imported": 89,
-      "in_game_only": 361,
-      "ss3d_art_only": 167
+      "in_game_only": 363,
+      "ss3d_art_only": 163
     },
     {
       "path": "Textures",
@@ -1562,6 +1562,22 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Models/Items/Clothing/Atmos",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
+    },
+    {
+      "path": "Models/Items/Clothing/Engineer",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
+    },
+    {
       "path": "Models/Items/Clothing/Headwear/Helmets",
       "in_game": 0,
       "ss3d_art": 1,
@@ -1576,6 +1592,14 @@
       "imported": 0,
       "in_game_only": 6,
       "ss3d_art_only": 0
+    },
+    {
+      "path": "Models/Items/Clothing/Medical",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
     },
     {
       "path": "Models/Items/Clothing/Syndicate",
@@ -1883,11 +1907,11 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Engineering",
-      "in_game": 8,
+      "in_game": 9,
       "ss3d_art": 11,
-      "imported": 8,
+      "imported": 9,
       "in_game_only": 0,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 2
     },
     {
       "path": "Models/Items/Functional/Tools/Generic",
@@ -1907,18 +1931,18 @@
     },
     {
       "path": "Models/Items/Functional/Tools/Medical",
-      "in_game": 2,
+      "in_game": 4,
       "ss3d_art": 11,
-      "imported": 2,
+      "imported": 4,
       "in_game_only": 0,
-      "ss3d_art_only": 9
+      "ss3d_art_only": 7
     },
     {
       "path": "Models/Items/Functional/Tools/Science",
-      "in_game": 1,
+      "in_game": 2,
       "ss3d_art": 11,
       "imported": 1,
-      "in_game_only": 0,
+      "in_game_only": 1,
       "ss3d_art_only": 10
     },
     {
@@ -2514,6 +2538,14 @@
       "ss3d_art_only": 0
     },
     {
+      "path": "Sound/Items/Posters/TG",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "in_game_only": 1,
+      "ss3d_art_only": 0
+    },
+    {
       "path": "Sound/Items/Storage/TG",
       "in_game": 5,
       "ss3d_art": 0,
@@ -2531,10 +2563,10 @@
     },
     {
       "path": "Sound/Items/Tools/TG",
-      "in_game": 7,
+      "in_game": 8,
       "ss3d_art": 0,
       "imported": 0,
-      "in_game_only": 7,
+      "in_game_only": 8,
       "ss3d_art_only": 0
     },
     {
@@ -2596,10 +2628,10 @@
     {
       "path": "Sound/Items/Weapons/Firearms/AR-15",
       "in_game": 6,
-      "ss3d_art": 7,
+      "ss3d_art": 6,
       "imported": 6,
       "in_game_only": 0,
-      "ss3d_art_only": 1
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/Items/Weapons/Firearms/FAL",
@@ -2708,10 +2740,10 @@
     {
       "path": "Sound/World/Ambience/Alarms",
       "in_game": 3,
-      "ss3d_art": 4,
+      "ss3d_art": 1,
       "imported": 1,
       "in_game_only": 2,
-      "ss3d_art_only": 3
+      "ss3d_art_only": 0
     },
     {
       "path": "Sound/World/Ambience/Engineering",
@@ -3445,10 +3477,10 @@
   "extensions": {
     "svg": 4258,
     "png": 2160,
-    "blend": 642,
-    "fbx": 421,
-    "ogg": 399,
-    "wav": 200,
+    "blend": 639,
+    "fbx": 428,
+    "ogg": 401,
+    "wav": 196,
     "ttf": 31,
     "mp3": 18,
     "ma": 13,
@@ -73069,6 +73101,28 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AtmosHardsuit.fbx",
+      "stem": "atmoshardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Atmos",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Atmos/AtmosHardsuit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "EngineerHardsuit.fbx",
+      "stem": "engineerhardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Engineer",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Engineer/EngineerHardsuit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "HardHats.blend",
       "stem": "hardhats",
       "extension": "blend",
@@ -73140,6 +73194,17 @@
       "extension": "fbx",
       "category": "Models/Items/Clothing/Jobs",
       "in_game_path": "Assets/Art/Models/Items/Clothing/Jobs/Syndicate.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MedicalHardsuit.fbx",
+      "stem": "medicalhardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Medical",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Medical/MedicalHardsuit.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -76204,15 +76269,15 @@
       "status": "imported"
     },
     {
-      "name": "TRayScanner.blend",
+      "name": "TRayScanner.fbx",
       "stem": "trayscanner",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Engineering",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/TRayScanner.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Engineering/TRayScanner.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Engineering/TRayScanner.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Engineering/TRayScanner.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "WarningCone.blend",
@@ -76446,15 +76511,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Dropper.blend",
+      "name": "Dropper.fbx",
       "stem": "dropper",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Medical",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Dropper.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Medical/Dropper.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Medical/Dropper.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Dropper.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "ElectricRazor.blend",
@@ -76534,15 +76599,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "Syringe.blend",
+      "name": "Syringe.fbx",
       "stem": "syringe",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Items/Functional/Tools/Medical",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Syringe.fbx",
       "ss3d_art_path": "Assets/Models/Items/Functional/Tools/Medical/Syringe.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Medical/Syringe.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Medical/Syringe.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "SyringeGuns.blend",
@@ -76631,6 +76696,17 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Items/Functional/Tools/Science/ProximitySensor.blend",
       "import_target_path": "Assets/Art/Models/Items/Functional/Tools/Science/ProximitySensor.fbx",
       "status": "imported"
+    },
+    {
+      "name": "RapidPartExchangeDevice.fbx",
+      "stem": "rapidpartexchangedevice",
+      "extension": "fbx",
+      "category": "Models/Items/Functional/Tools/Science",
+      "in_game_path": "Assets/Art/Models/Items/Functional/Tools/Science/RapidPartExchangeDevice.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
     },
     {
       "name": "RapidPartExchangeDeviceRPED.blend",
@@ -82254,6 +82330,17 @@
       "status": "in_game_only"
     },
     {
+      "name": "PosterRip.ogg",
+      "stem": "posterrip",
+      "extension": "ogg",
+      "category": "Sound/Items/Posters/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Posters/TG/PosterRip.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "Rustle1.ogg",
       "stem": "rustle1",
       "extension": "ogg",
@@ -82512,6 +82599,17 @@
       "extension": "ogg",
       "category": "Sound/Items/Tools/TG",
       "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Ratchet.ogg",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "Rped.ogg",
+      "stem": "rped",
+      "extension": "ogg",
+      "category": "Sound/Items/Tools/TG",
+      "in_game_path": "Assets/Art/Sound/Items/Tools/TG/Rped.ogg",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,
@@ -83054,17 +83152,6 @@
       "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav",
       "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AKM-AK47/AK Selector Up.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "AR Charging (Edited).wav",
-      "stem": "ar charging (edited)",
-      "extension": "wav",
-      "category": "Sound/Items/Weapons/Firearms/AR-15",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
-      "import_target_path": "Assets/Art/Sound/Items/Weapons/Firearms/AR-15/AR Charging (Edited).wav",
       "status": "ss3d_art_only"
     },
     {
@@ -84122,39 +84209,6 @@
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Alarm 1.wav",
       "status": "imported"
-    },
-    {
-      "name": "Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "stem": "emergency station alarm (alarm 1) loop-able",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alarm (Alarm 1) Loop-able.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 1) Single Use.wav",
-      "stem": "emergency station alert (alarm 1) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 1) Single Use.wav",
-      "status": "ss3d_art_only"
-    },
-    {
-      "name": "Emergency Station Alert (Alarm 2) Single Use.wav",
-      "stem": "emergency station alert (alarm 2) single use",
-      "extension": "wav",
-      "category": "Sound/World/Ambience/Alarms",
-      "in_game_path": null,
-      "ss3d_art_path": "Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "import_target_path": "Assets/Art/Sound/World/Ambience/Alarms/Emergency Station Alert (Alarm 2) Single Use.wav",
-      "status": "ss3d_art_only"
     },
     {
       "name": "FireAlarmSiren.wav",

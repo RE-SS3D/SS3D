@@ -659,11 +659,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239901
-    m_Localized: Poster
+    m_Localized: Rolled poster
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239902
-    m_Localized: Placed on walls, usually.
+    m_Localized: A poster rolled up for carrying. Hang it on a finished wall.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239903
@@ -1122,11 +1122,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240016
-    m_Localized: Lusty Xenomorph Poster
+    m_Localized: Lusty Xenomorph
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240017
-    m_Localized: A poster that is taller than wide.
+    m_Localized: A heretical poster depicting the titular star of an equally heretical
+      book.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022240034
@@ -5372,7 +5373,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 311655617939087361
-    m_Localized: A large glass beaker, marked up to 100 mL.
+    m_Localized: A large glass beaker, marked up to 250 mL.
     m_Metadata:
       m_Items: []
   - m_Id: 311655620715716608
@@ -5389,6 +5390,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Localized: A steel shaker for mixing drinks.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311671699023953920
     m_Localized: Emitter circuit board
     m_Metadata:
@@ -5479,6 +5482,470 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311700870173392896
     m_Localized: Bolt the frame down with a wrench before that board goes in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038469792931840
+    m_Localized: Supply pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038469813903360
+    m_Localized: A length of supply pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473991430144
+    m_Localized: Mixed pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473995624448
+    m_Localized: A length of mixed pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422720
+    m_Localized: Waste pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422721
+    m_Localized: A length of waste pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643136
+    m_Localized: Surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643137
+    m_Localized: A length of surface pipe. Lay it on bare plating and wrench it down
+      to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778112
+    m_Localized: Red surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778113
+    m_Localized: A length of red surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050432
+    m_Localized: Orange surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050433
+    m_Localized: A length of orange surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517056
+    m_Localized: Yellow surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517057
+    m_Localized: A length of yellow surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846336
+    m_Localized: Green surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846337
+    m_Localized: A length of green surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232576
+    m_Localized: Cyan surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232577
+    m_Localized: A length of cyan surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007424
+    m_Localized: Blue surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007425
+    m_Localized: A length of blue surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199360
+    m_Localized: Purple surface pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199361
+    m_Localized: A length of purple surface pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191936
+    m_Localized: Heat-exchange pipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191937
+    m_Localized: A length of heat-exchange pipe. Lay it on bare plating and wrench
+      it down to join a line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130565349376
+    m_Localized: You feel air rushing past the fitting, and the pipe hisses loudly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257538625536
+    m_Localized: '{0} starts wrenching the {1} down.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126593
+    m_Localized: The escaping gas throws you off your feet!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126594
+    m_Localized: The pipe bursts open in your hands!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257521848320
+    m_Localized: '{0} starts unwrenching the {1}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126596
+    m_Localized: There's no plating here to fasten the pipe to.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126597
+    m_Localized: A pipe can't go in a wall or under a door.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126598
+    m_Localized: Pry the floor tile up first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126599
+    m_Localized: There's already something on that line here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257541980160
+    m_Localized: Dropper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Localized: A glass dropper, marked up to 5 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215234473984
+    m_Localized: Syringe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Localized: A syringe, marked up to 15 mL.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Localized: '{0} is trying to inject you!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Localized: You inject {3} into yourself.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Localized: '{0} injects {1} with the {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Localized: Their blood can't take any more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499712
+    m_Localized: You fill the {2} with {3} of water.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311999701997944832
+    m_Localized: Wirecutters take it down; a bare hand rips it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494509244416
+    m_Localized: Ripped poster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494601519104
+    m_Localized: You can't make out anything from the poster's original print. It's
+      ruined. Wirecutters clear what's left.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370742153216
+    m_Localized: It contains {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067776
+    m_Localized: Rapid part exchange device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067777
+    m_Localized: A mechanical module that stores, sorts and fits standard machine
+      parts. Use it on a machine with its panel open to swap in better parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067778
+    m_Localized: Advanced capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067779
+    m_Localized: An advanced capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067780
+    m_Localized: Super capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067781
+    m_Localized: A super-high capacity capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067782
+    m_Localized: Quadratic capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067783
+    m_Localized: A quadratic capacitor used in machine construction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067784
+    m_Localized: Scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067785
+    m_Localized: A compact, high resolution scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067786
+    m_Localized: Advanced scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067787
+    m_Localized: A compact, high resolution scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067788
+    m_Localized: Phasic scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067789
+    m_Localized: A compact, high resolution phasic scanning module used in the construction
+      of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067790
+    m_Localized: Triphasic scanning module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067791
+    m_Localized: A tiny device capable of sensing and scanning in three dimensions.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067792
+    m_Localized: Nano manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067793
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067794
+    m_Localized: Pico manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067795
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067796
+    m_Localized: Femto manipulator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067797
+    m_Localized: A tiny little manipulator used in the construction of certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067798
+    m_Localized: High-power micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067799
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067800
+    m_Localized: Ultra-high-power micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067801
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067802
+    m_Localized: Quad-ultra micro laser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067803
+    m_Localized: A tiny laser used in certain devices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067804
+    m_Localized: Advanced matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067805
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067806
+    m_Localized: Super matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067807
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067808
+    m_Localized: Bluespace matter bin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067809
+    m_Localized: A container designed to hold compressed matter awaiting reconstruction.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499713
+    m_Localized: You dispense {3} into the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499714
+    m_Localized: The dispenser needs a moment to recharge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195803246592
+    m_Localized: T-ray Scanner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Localized: A terahertz-ray emitter and scanner used to detect underfloor objects
+      such as cables and pipes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474847862784
+    m_Localized: Medical Belt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Localized: A belt for a health scanner and medical patches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626171695104
+    m_Localized: Water jug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626242998272
+    m_Localized: A big glass jug of water, the kind a water cooler takes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629720076288
+    m_Localized: You set the {2} on the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270592
+    m_Localized: You lift the {2} off the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270593
+    m_Localized: It has no water jug on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792854876160
+    m_Localized: Atmospherics Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790720
+    m_Localized: Armored pressure suit with heat shielding where the radiation plates
+      were. Sealed with its helmet it keeps out vacuum, cold and fire, but it does
+      not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790721
+    m_Localized: Atmospherics Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790722
+    m_Localized: Armored sealed helmet with heat shielding. It completes the hardsuit's
+      seal and doubles as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790723
+    m_Localized: Atmospherics Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790724
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790725
+    m_Localized: Engineering Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790726
+    m_Localized: Armored pressure suit with radiation shielding. Sealed with its
+      helmet it keeps out vacuum, cold and radiation, but it does not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790727
+    m_Localized: Engineering Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790728
+    m_Localized: Armored sealed helmet with radiation shielding. It completes the
+      hardsuit's seal and doubles as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790729
+    m_Localized: Engineering Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790730
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790731
+    m_Localized: Medical Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790732
+    m_Localized: Armored pressure suit. Sealed with its helmet it keeps out vacuum
+      and cold, but it does not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790733
+    m_Localized: Medical Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790734
+    m_Localized: Armored sealed helmet. It completes the hardsuit's seal and doubles
+      as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790735
+    m_Localized: Medical Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790736
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
     m_Metadata:
       m_Items: []
   references:

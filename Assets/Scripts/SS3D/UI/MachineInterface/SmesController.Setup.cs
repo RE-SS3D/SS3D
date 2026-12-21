@@ -14,6 +14,10 @@ namespace SS3D.UI.MachineInterface
     {
         private const int FullPercent = 100;
 
+        // A restore comes right after spawn, before the parts container has its cells (they arrive a frame later, or with
+        // its own restore): their charge is set when they arrive. -1: nothing waiting.
+        private int _chargePercentOnCells = -1;
+
         public string SetupKey => "smes";
 
         public string SetupTitle => "SMES";
@@ -76,10 +80,19 @@ namespace SS3D.UI.MachineInterface
             if (battery == null)
                 return;
 
-            float stored = battery.MaxCapacityKwh * Mathf.Clamp(setup.chargePercent, 0, FullPercent) / FullPercent;
-            battery.Init(_outputMaxKw.Value, battery.MaxCapacityKwh, stored, _inputEnabled.Value ? _inputMaxKw.Value : 0f);
+            int chargePercent = Mathf.Clamp(setup.chargePercent, 0, FullPercent);
+            if (battery.HasAllCells)
+            {
+                battery.StoredEnergyKwh = battery.MaxCapacityKwh * chargePercent / FullPercent;
+                _chargePercentOnCells = -1;
+            }
+            else
+            {
+                _chargePercentOnCells = chargePercent;
+            }
+
             ApplyOutputEnabled(_outputEnabled.Value);
-            ApplyInputSettings();
+            ApplyRates();
         }
 
         // A restore can come before OnStartServer has cached it.

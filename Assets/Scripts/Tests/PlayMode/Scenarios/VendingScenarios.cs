@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
+using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -13,12 +14,15 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the Security vendor sells nothing without an ID read, refuses an ID without Security, checks the ID again on every take, and locks again when the buyer walks off (id-access CheckAccess, VendingMachineController) · Not cheaper because: crosses the vendor prefab's access, a powered placed machine, inventory credential lookup, the per-viewer interface RPCs and the electricity tick in one host
+    // Guards: the Security vendor sells nothing without an ID read, refuses an ID without Security or without a bank account, takes its price from that account into Security's budget, checks the ID again on every take, and locks again when the buyer walks off (id-access CheckAccess, economy.md §5, VendingMachineController) · Not cheaper because: crosses the vendor prefab's access and prices, a powered placed machine, inventory credential lookup, the bank on the network hub, the per-viewer interface RPCs and the electricity tick in one host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Access)]
     public class VendingScenarios : ScenarioFixture
     {
         private const int FirstProduct = 0;
+
+        /// <summary>A flashlight at SecTech, for someone Security doesn't pay.</summary>
+        private const int FirstProductPrice = 50;
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
@@ -61,8 +65,21 @@ namespace SS3D.Tests
             yield return Console.Expect("accessgrant me Security", "Granted");
             yield return ReadId(vendor, VendingIdState.Granted);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct);
+            Assert.AreEqual(stock, vendor.StockOf(FirstProduct), "A card with no bank account buys nothing");
+
+            EconomySubSystem economy = SubSystems.Get<EconomySubSystem>();
+            economy.ServerOpenAccount(record.Id, record.Name, Department.Engineering, PayGrade.Crew, "scenario", Body.Owner);
+            Assert.IsTrue(economy.Bank.TryGetAccount(record.Id, out BankAccount account));
+            int balance = account.Balance;
+            Assert.IsTrue(economy.TryGetBudget(Department.Security, out int budget));
+
+            yield return Press(vendor, MachineInterfaceControlIds.Vending.SelectProduct);
             yield return WaitFor(() => vendor.TrayCount == 1, "the granted ID vends to the tray", 3f);
             Assert.AreEqual(stock - 1, vendor.StockOf(FirstProduct));
+            Assert.AreEqual(balance - FirstProductPrice, account.Balance, "Charged as it was chosen");
+            Assert.AreEqual(account.Balance, card.AccountBalance, "The card shows the account behind it");
+            Assert.IsTrue(economy.TryGetBudget(Department.Security, out int after));
+            Assert.AreEqual(budget + FirstProductPrice, after);
 
             yield return Console.Expect("accessrevoke me Security", "Revoked");
             yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
@@ -73,6 +90,7 @@ namespace SS3D.Tests
             yield return ReadId(vendor, VendingIdState.Granted);
             yield return Press(vendor, MachineInterfaceControlIds.Vending.TakeTrayItem);
             Assert.AreEqual(0, vendor.TrayCount, "The granted ID takes it");
+            Assert.AreEqual(balance - FirstProductPrice, account.Balance, "Taking it costs nothing more");
 
             Teleport(Body, new Vector3(beside.x, beside.y, beside.z - 4f));
             yield return WaitFor(() => vendor.ServerIdStateFor(Body.Owner) == VendingIdState.Locked,
@@ -105,7 +123,7 @@ namespace SS3D.Tests
         {
             InteractionController interactions = Body.GetComponent<InteractionController>();
             string refusal = interactions.RunInteractionForTesting(vendor.gameObject, vendor.transform.position + Vector3.up,
-                "OpenMachineInterface", IntentType.Help);
+                "OpenMachineInterfaceInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return Hold(0.3f);
         }

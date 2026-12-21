@@ -8,7 +8,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Profiling;
 using UnityEngine;
-
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
@@ -43,6 +43,7 @@ namespace SS3D.Systems.Liquids
         private TileFloorLiquidTerrain _terrain;
         private FloorLiquidHazards _hazards;
         private int _steps;
+        private readonly FloorLiquidArrivals _arrivals = new();
 
         private static SimulationChannel Channel => MatterTick.Liquids;
 
@@ -107,14 +108,13 @@ namespace SS3D.Systems.Liquids
         {
             base.OnStartClient();
             FloorLiquidExaminer.Register();
+            _arrivals.Watch();
         }
 
         public override void OnStopClient()
         {
             FloorLiquidExaminer.Unregister();
-            FloorLiquidView.Clear();
-            FloorMarkView.Clear();
-            FloatingLiquidView.Clear();
+            _arrivals.Stop();
             base.OnStopClient();
         }
 

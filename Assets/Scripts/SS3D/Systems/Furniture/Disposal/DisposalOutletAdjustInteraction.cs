@@ -24,8 +24,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public string GetName(InteractionEvent interactionEvent) => "Adjust ejection force";
 
-        public string GetGenericName() => "Adjust ejection force";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 

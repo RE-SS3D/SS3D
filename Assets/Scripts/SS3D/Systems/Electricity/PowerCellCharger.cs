@@ -29,6 +29,7 @@ namespace SS3D.Systems.Electricity
 
         private PowerCellItem _cell;
         private BreakableDevice _breakable;
+        private IMachineParts _parts;
         private IInteraction[] _interactions;
 
         // The cell moves only through this machine's own interactions. The inventory's container commands would
@@ -44,7 +45,7 @@ namespace SS3D.Systems.Electricity
             {
                 if (_cell == null && _cellSlot != null && _cellSlot.ItemCount > 0)
                 {
-                    _cell = PowerCellSlotOps.CellIn(_cellSlot);
+                    _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot);
                 }
 
                 return _cell;
@@ -86,10 +87,21 @@ namespace SS3D.Systems.Electricity
         {
             base.OnStartServer();
             isIdle = Cell == null || Cell.IsFull;
+            _parts = GetComponentInChildren<IMachineParts>(true);
+            if (_parts != null)
+            {
+                _parts.PartsChanged += ServerRefreshParts;
+                ServerRefreshParts();
+            }
         }
 
         public override void OnStopServer()
         {
+            if (_parts != null)
+            {
+                _parts.PartsChanged -= ServerRefreshParts;
+            }
+
             // A charger that leaves its floor takes the cell in it (/tg/ Destroy: QDEL_NULL(charging)).
             if (InstanceFinder.IsServerStarted)
             {
@@ -98,6 +110,12 @@ namespace SS3D.Systems.Electricity
 
             base.OnStopServer();
         }
+
+        /// <summary>
+        /// Server: /tg/ <c>recharger.dm</c> <c>RefreshParts</c>, recharge_coeff = capacitor grade. It draws and passes on its
+        /// in-use power that many times over; a cell still takes no more than its own charge rate.
+        /// </summary>
+        private void ServerRefreshParts() => InUseScale = Mathf.Max(1, _parts.TierSum(StockPartFamily.Capacitor));
 
         public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {
@@ -128,12 +146,12 @@ namespace SS3D.Systems.Electricity
                 return false;
             }
 
-            return PowerCellSlotOps.Insert(_cellSlot, cell);
+            return SingleSlotOps.Insert(_cellSlot, cell);
         }
 
         public bool ServerTakeCellInto(Hand hand)
         {
-            return CanWriteState && ReleasesCell && PowerCellSlotOps.TakeInto(Cell, hand);
+            return CanWriteState && ReleasesCell && SingleSlotOps.TakeInto(Cell, hand);
         }
 
         public override void AppendSections(IExaminable examinable, List<ExamineSection> sections)
@@ -161,7 +179,7 @@ namespace SS3D.Systems.Electricity
         // a full cell (ServerOnFunded). Never written elsewhere, so a funded charger doesn't flip every tick.
         private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
-            _cell = PowerCellSlotOps.CellIn(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
+            _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
             // Every peer: the slot's change reaches clients too, a late joiner's included.
             if (_leads != null)
             {

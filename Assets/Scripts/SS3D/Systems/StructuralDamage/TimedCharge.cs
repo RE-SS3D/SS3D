@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -243,7 +244,6 @@ namespace SS3D.Systems.StructuralDamage
             // A minibomb's arm outranks its other in-hand verbs for Use; it is never offered on the floor, so pickup wins there.
             public int Priority => _charge._kind == ExplosiveKind.Minibomb ? 40 : 15;
             public string GetName(InteractionEvent e) => $"Arm {_charge.Label} ({_charge.FuseDuration:0} seconds)";
-            public string GetGenericName() => "ArmC4";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed.Value && !_charge._spent
                 && (_charge._kind != ExplosiveKind.X4 || _charge._attached.Value)
@@ -280,8 +280,9 @@ namespace SS3D.Systems.StructuralDamage
                 return true;
             }
             public int Priority => 40;
+            public InteractionClip Clip => InteractionClip.Reach;
+
             public string GetName(InteractionEvent e) => $"Attach and arm {_charge.Label}";
-            public string GetGenericName() => "AttachCharge";
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public bool CanInteract(InteractionEvent e) => _charge != null && !_charge._armed.Value && !_charge._spent
                 && _charge.HeldHand(e) != null && AttachmentTarget(e) != null && InteractionExtensions.RangeCheck(e);
@@ -313,8 +314,9 @@ namespace SS3D.Systems.StructuralDamage
             private readonly TimedCharge _charge;
             public DefuseInteraction(TimedCharge charge) { _charge = charge; Delay = DefuseSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
+            public override InteractionClip Clip => InteractionClip.Kneel;
+
             public override string GetName(InteractionEvent e) => $"Defuse {_charge.Label} (wirecutters)";
-            public override string GetGenericName() => "DefuseC4";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _charge != null && _charge._kind != ExplosiveKind.Minibomb
                 && _charge._armed.Value && !_charge._spent && _charge.Remaining > 0f && _charge.HasCutters(e)

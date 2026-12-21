@@ -9,15 +9,15 @@ using UnityEngine;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Empties the held container onto the floor where the player clicked (cleaning.md §2): everything in it that pours at
-    /// once, as a splash does in /tg/; what is frozen stays. Only from an open, drainable one. Under Drop, so a plain click
+    /// Pours the held container's amount onto the floor where the player clicked (cleaning.md §2; chemistry.md §3): as much as
+    /// a pour into a cup would move, so filling, pouring and scooping all go by the one amount (owner, 2026-12-19: a shaker that
+    /// filled by 250 mL emptied all at once). A bucket's amount is all of it. What is frozen stays. Only from an open, drainable one. Under Drop, so a plain click
     /// with a mug still puts the mug down.
     /// </summary>
     public sealed class PourOutInteraction : IInteraction
     {
-        public string GetName(InteractionEvent interactionEvent) => "Pour out";
-
-        public string GetGenericName() => "PourOut";
+        public string GetName(InteractionEvent interactionEvent) =>
+            TryGetContainer(interactionEvent, out SubstanceContainer container) ? PourSteps.PourOutName(container.TransferAmountMl) : "Pour out";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
@@ -36,7 +36,7 @@ namespace SS3D.Systems.Liquids
             if (TryGetContainer(interactionEvent, out SubstanceContainer container)
                 && SubSystems.TryGet(out FloorLiquidSubSystem liquids))
             {
-                liquids.Moves.PourOut(interactionEvent.Point, container, container.LooseVolumeMl);
+                liquids.Moves.PourOut(interactionEvent.Point, container, Mathf.Min(container.LooseVolumeMl, container.TransferAmountMl));
             }
 
             return false;

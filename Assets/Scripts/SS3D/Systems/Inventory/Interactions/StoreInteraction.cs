@@ -32,7 +32,7 @@ namespace SS3D.Systems.Inventory.Interactions
             return "Store in " + _attachedContainer.ContainerName;
         }
 
-        public string GetGenericName() => "Store:" + _attachedContainer.ContainerName;
+        public InteractionId Id => InteractionId.Of(GetType(), "Store:" + _attachedContainer.ContainerName);
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

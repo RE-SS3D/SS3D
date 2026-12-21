@@ -22,8 +22,6 @@ namespace SS3D.Systems.Electricity
             return "Remove " + broken + (fixture.Kind == LightBulbKind.Tube ? "light tube" : "light bulb");
         }
 
-        public string GetGenericName() => "RemoveLightBulb";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public bool CanInteract(InteractionEvent interactionEvent)

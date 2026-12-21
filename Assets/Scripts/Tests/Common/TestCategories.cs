@@ -16,6 +16,9 @@ namespace SS3D.Tests
 
         public const string EvaGear = "EvaGear";
 
+        /// <summary>Meson goggles and the T-ray scanner (fov.md §6a, §6b).</summary>
+        public const string Meson = "Meson";
+
         public const string Atmos = "Atmos";
 
         public const string Access = "Access";
@@ -31,6 +34,9 @@ namespace SS3D.Tests
 
         /// <summary>Death, ghost and respawn.</summary>
         public const string Respawn = "Respawn";
+
+        /// <summary>A stopped round and a left session leave no state behind (contributor-scale debt E4).</summary>
+        public const string Session = "Session";
 
         public const string Speech = "Speech";
 

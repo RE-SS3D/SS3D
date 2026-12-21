@@ -1,5 +1,6 @@
 using Coimbra;
 using Coimbra.Services.Events;
+using SS3D.Attributes;
 using SS3D.Logging;
 using SS3D.Networking;
 using SS3D.Networking.Settings;
@@ -17,6 +18,7 @@ namespace SS3D.CommandLine
     /// <summary>
     /// Loads the command line args and processes them for the application settings.
     /// </summary>
+    [ProcessScoped("the process's command-line arguments")]
     public sealed class CommandLineArgsSubSystem : SubSystem
     {
         private List<string> _commandLineArgs;

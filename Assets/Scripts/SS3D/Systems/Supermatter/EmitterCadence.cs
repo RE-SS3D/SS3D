@@ -5,7 +5,7 @@ namespace SS3D.Systems.Supermatter
     /// <summary>
     /// When an emitter fires (/tg/ <c>singularity/emitter.dm</c> <c>fire_beam</c>, stock T1 laser): the first shot
     /// comes <see cref="MaximumDelay"/> after switching on, then shots come in bursts of four, 2 s apart, with a
-    /// random 2–10 s pause after each burst. As in /tg/, the wait counts from the last shot whether or not there
+    /// random 2–10 s pause after each burst. A better micro laser shortens both delays (<see cref="LaserTier"/>). As in /tg/, the wait counts from the last shot whether or not there
     /// is power, so an emitter that was overdue fires as soon as its power comes back.
     /// </summary>
     public sealed class EmitterCadence
@@ -25,6 +25,21 @@ namespace SS3D.Systems.Supermatter
         private float _sinceLastShot;
         private float _delay = MaximumDelay;
         private int _shotNumber;
+        private int _laserTier = 1;
+
+        /// <summary>
+        /// The micro laser's grade (/tg/ <c>emitter.dm</c> <c>RefreshParts</c>): the long wait is 12 − 2 × grade s and the
+        /// shortest pause 2.4 − 0.4 × grade s, so grade 1 gives <see cref="MaximumDelay"/> and <see cref="MinimumDelay"/>.
+        /// </summary>
+        public int LaserTier
+        {
+            get => _laserTier;
+            set => _laserTier = Mathf.Max(1, value);
+        }
+
+        public float MaxDelay => 12f - 2f * _laserTier;
+
+        public float MinDelay => 2.4f - 0.4f * _laserTier;
 
         /// <summary>Seconds left before the next shot is due.</summary>
         public float UntilNextShot => Mathf.Max(0f, _delay - _sinceLastShot);
@@ -33,7 +48,7 @@ namespace SS3D.Systems.Supermatter
         public void Reset()
         {
             _sinceLastShot = 0f;
-            _delay = MaximumDelay;
+            _delay = MaxDelay;
             _shotNumber = 0;
         }
 
@@ -62,7 +77,7 @@ namespace SS3D.Systems.Supermatter
             }
 
             _shotNumber = 0;
-            return Mathf.Lerp(MinimumDelay, MaximumDelay, (float)random.NextDouble());
+            return Mathf.Lerp(MinDelay, MaxDelay, (float)random.NextDouble());
         }
     }
 }

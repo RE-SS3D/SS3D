@@ -103,6 +103,9 @@ namespace SS3D.Editor
             VisualTreeAsset disposalTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DisposalUnitTemplate, missing);
             StyleSheet disposalStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DisposalUnitTemplateStyle, missing);
             StyleSheet[] disposalComponents = LoadStyleSheets(MachineUiAssetPaths.DisposalUnitComponentStyles, missing);
+            VisualTreeAsset dispenserTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ReagentDispenserTemplate, missing);
+            StyleSheet dispenserStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.ReagentDispenserTemplateStyle, missing);
+            StyleSheet[] dispenserComponents = LoadStyleSheets(MachineUiAssetPaths.ReagentDispenserComponentStyles, missing);
             VisualTreeAsset taggerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DestinationTaggerTemplate, missing);
             StyleSheet taggerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DestinationTaggerTemplateStyle, missing);
 
@@ -211,7 +214,10 @@ namespace SS3D.Editor
                 wirePanelTemplate,
                 wirePanelStyle,
                 supermatterMonitorTemplate,
-                supermatterMonitorStyle);
+                supermatterMonitorStyle,
+                dispenserTemplate,
+                dispenserStyle,
+                dispenserComponents);
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

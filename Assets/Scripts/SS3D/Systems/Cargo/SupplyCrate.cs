@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using Coimbra;
 using DG.Tweening;
@@ -731,8 +732,6 @@ namespace SS3D.Systems.Cargo
 
             public string GetName(InteractionEvent e) => "Open crate";
 
-            public string GetGenericName() => "SupplyCrateOpen";
-
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
 
             public bool CanInteract(InteractionEvent e) =>
@@ -764,8 +763,6 @@ namespace SS3D.Systems.Cargo
 
             public override string GetName(InteractionEvent e) => "Pry open";
 
-            public override string GetGenericName() => "SupplyCratePry";
-
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
 
             public override bool CanInteract(InteractionEvent e) =>
@@ -795,8 +792,6 @@ namespace SS3D.Systems.Cargo
 
             public string GetName(InteractionEvent e) => "Unlock";
 
-            public string GetGenericName() => "SupplyCrateUnlock";
-
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Unlock);
 
             // The ID check needs the server's records, so it waits for Start.
@@ -825,8 +820,6 @@ namespace SS3D.Systems.Cargo
 
             public string GetName(InteractionEvent e) => "Lock";
 
-            public string GetGenericName() => "SupplyCrateLock";
-
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Lock);
 
             public bool CanInteract(InteractionEvent e) =>
@@ -853,8 +846,6 @@ namespace SS3D.Systems.Cargo
             public int Priority => 20;
 
             public string GetName(InteractionEvent e) => "Close crate";
-
-            public string GetGenericName() => "SupplyCrateClose";
 
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(SS3D.Data.Generated.InteractionIcons.Close);
 

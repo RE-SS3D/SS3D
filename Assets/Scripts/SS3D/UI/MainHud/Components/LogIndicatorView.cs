@@ -1,6 +1,8 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using IngameDebugConsole;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Settings;
@@ -19,8 +21,12 @@ namespace SS3D.UI.MainHud.Components
 
         private PlayerSettingsSubSystem _settings;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Bootstrapped = false;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Bootstrapped = false;
+            return 0;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -32,7 +38,7 @@ namespace SS3D.UI.MainHud.Components
 
             Bootstrapped = true;
             GameObject host = new(nameof(LogIndicatorView));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(LogIndicatorView));
             host.AddComponent<LogIndicatorView>();
         }
 

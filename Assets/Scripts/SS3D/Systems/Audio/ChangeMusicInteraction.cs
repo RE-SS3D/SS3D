@@ -18,8 +18,6 @@ namespace SS3D.Systems.Audio
             return "Change Music";
         }
 
-        public string GetGenericName() => "ChangeMusic";
-
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             if (interactionEvent.Target is Boombox boom)

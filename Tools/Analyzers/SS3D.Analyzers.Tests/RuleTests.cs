@@ -691,4 +691,317 @@ namespace Game
 #pragma warning restore SS3D0009
     }"));
     }
+
+    public sealed class SingleWriterBodyStateTests
+    {
+        private const string BodyState = @"
+using UnityEngine;
+namespace SS3D.Systems.Entities.Humanoid
+{
+    class Ragdoll
+    {
+        void Owner(Rigidbody b, BoxCollider c, Animator a, Light l) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); }
+    }
+}
+namespace SS3D.Systems.Inventory.Items.Generic
+{
+    class HandheldLightVisuals { void Owner(Light l) { l.enabled = false; } }
+}
+namespace Game
+{
+    class NewFeature
+    {
+        void M(Rigidbody b, BoxCollider c, Animator a, Light l, Behaviour other) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); l.enabled = false; other.enabled = false; }
+    }
+}";
+
+        // Collider.enabled and Light.enabled have no entry until K1 and K3 give them an owner, so only the kinematic,
+        // Animator.enabled and SetLayerWeight writes are flagged.
+        [Fact]
+        public void FlagsKinematicAndAnimatorWritesOutsideTheirWriters() =>
+            Assert.Equal(new[] { "SS3D0009:18", "SS3D0009:18", "SS3D0009:18" },
+                Harness.Run(new SingleWriterAnalyzer(), BodyState));
+    }
+
+    public sealed class QolAttributeTests
+    {
+        private const string Guards = @"
+using FishNet.Object;
+namespace Game
+{
+    class Door : NetworkBehaviour
+    {
+        [Server] void Open() { }
+        [Client(RequireOwnership = true)] void Show() { }
+        [ServerRpc] void CmdOpen() { }
+        void Close() { if (!IsServerInitialized) return; }
+    }
+}";
+
+        [Fact]
+        public void FlagsServerAndClientAttributes() =>
+            Assert.Equal(new[] { "SS3D0012:7", "SS3D0012:8" }, Harness.Run(new QolAttributeAnalyzer(), Guards));
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new QolAttributeAnalyzer(), "#pragma warning disable SS3D0012 // grandfathered\n" + Guards));
+
+        [Fact]
+        public void IgnoresCodeOutsideSS3D() =>
+            Assert.Empty(Harness.Run(new QolAttributeAnalyzer(), Guards, Harness.ExternalPath));
+
+        [Fact]
+        public void FlagsFullyQualifiedAttributes() =>
+            Assert.Equal(new[] { "SS3D0012:6", "SS3D0012:7" }, Harness.Run(new QolAttributeAnalyzer(), @"
+namespace Game
+{
+    class Door : FishNet.Object.NetworkBehaviour
+    {
+        [FishNet.Object.Server] void Open() { }
+        [FishNet.Object.ClientAttribute] void Show() { }
+    }
+}"));
+    }
+
+    public sealed class MutableStaticTests
+    {
+        private const string Statics = @"
+using System;
+using System.Collections.Generic;
+namespace Game
+{
+    class Cache
+    {
+        private const int Max = 3;
+        private static readonly List<int> Table = new List<int>();
+        private static int _count;
+        public static Cache Instance { get; private set; }
+        public static Cache Shared { get; } = new Cache();
+        public static int Computed => _count;
+        public static event Action Changed;
+        public static event Action Explicit { add { } remove { } }
+        private int _mine;
+    }
+}";
+
+        [Fact]
+        public void FlagsMutableStaticFieldsPropertiesAndEvents() =>
+            Assert.Equal(new[] { "SS3D0013:10", "SS3D0013:11", "SS3D0013:14" }, Harness.Run(new MutableStaticAnalyzer(), Statics));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), Statics, Harness.TestPath));
+        }
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), "#pragma warning disable SS3D0013 // grandfathered\n" + Statics));
+
+        [Fact]
+        public void AcceptsStaticsThatDeclareAScope() =>
+            Assert.Equal(new[] { "SS3D0013:11" }, Harness.Run(new MutableStaticAnalyzer(), @"
+using System;
+using SS3D.Attributes;
+namespace Game
+{
+    class Cache
+    {
+        [SessionScoped] private static int _count;
+        [ProcessScoped(""settings"")] public static Cache Instance { get; private set; }
+        [RoundScoped] public static event Action Changed;
+        private static int _undeclared;
+    }
+}"));
+    }
+
+    public sealed class StaticCollectionTests
+    {
+        private const string Collections = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+namespace Game
+{
+    class Registry
+    {
+        private static readonly List<int> Table = new List<int> { 1 };
+        private static readonly Dictionary<int, string> Names = new Dictionary<int, string>();
+        private static readonly int[] Slots = new int[4];
+        [RoundScoped] private static readonly List<int> Declared = new List<int>();
+        private readonly List<int> _instance = new List<int>();
+        static Registry() { Table.Add(2); Names[1] = ""one""; }
+        public static void Register(int id)
+        {
+            Table.Add(id);
+            Names[id] = ""x"";
+            Slots[0] = id;
+            Declared.Add(id);
+            int count = Table.Count;
+            Names.TryGetValue(id, out _);
+        }
+        [SessionReset(StateScope.Round, ResetExpect.Clears)]
+        private static int Reset() { Table.Clear(); return 0; }
+    }
+}";
+
+        [Fact]
+        public void FlagsMutationsOutsideTheInitializer() =>
+            Assert.Equal(new[] { "SS3D0015:16", "SS3D0015:17" },
+                Harness.Run(new StaticCollectionAnalyzer(), Collections));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new StaticCollectionAnalyzer(), Collections, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new StaticCollectionAnalyzer(), Collections, Harness.TestPath));
+        }
+
+        [Fact]
+        public void FlagsAMutationFromAnotherType() =>
+            Assert.Equal(new[] { "SS3D0015:6" }, Harness.Run(new StaticCollectionAnalyzer(), @"
+using System.Collections.Generic;
+namespace Game
+{
+    static class Table { public static readonly HashSet<int> Ids = new HashSet<int>(); }
+    static class Other { public static void Note(int id) => Table.Ids.Add(id); }
+}"));
+    }
+
+    public sealed class StaticCellKeyTests
+    {
+        private const string Registries = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Systems.Tile;
+using UnityEngine;
+namespace Game
+{
+    class Registry
+    {
+        [RoundScoped] private static readonly Dictionary<Vector2Int, int> Bare = new Dictionary<Vector2Int, int>();
+        private static readonly Dictionary<Vector3Int, int> Bare3 = new Dictionary<Vector3Int, int>();
+        private static readonly Dictionary<TileCoord, int> Tiles = new Dictionary<TileCoord, int>();
+        private static readonly Dictionary<(TileCoord, int), int> Layers = new Dictionary<(TileCoord, int), int>();
+        private static readonly HashSet<Vector2Int> BareSet = new HashSet<Vector2Int>();
+        public static Dictionary<Vector2Int, int> Shared { get; } = new Dictionary<Vector2Int, int>();
+        [NotTileKeyed(""half-tile squares"")] private static readonly Dictionary<Vector2Int, int> Squares = new Dictionary<Vector2Int, int>();
+        private static readonly HashSet<TileCoord> TileSet = new HashSet<TileCoord>();
+        private static readonly Dictionary<int, Vector2Int> CellOf = new Dictionary<int, Vector2Int>();
+        private static readonly List<Vector2Int> Scratch = new List<Vector2Int>();
+        private readonly Dictionary<Vector2Int, int> _owned = new Dictionary<Vector2Int, int>();
+    }
+}";
+
+        [Fact]
+        public void FlagsStaticRegistriesKeyedByACell() =>
+            Assert.Equal(new[] { "SS3D0017:10", "SS3D0017:11", "SS3D0017:12", "SS3D0017:13", "SS3D0017:14", "SS3D0017:15" },
+                Harness.Run(new StaticCellKeyAnalyzer(), Registries));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new StaticCellKeyAnalyzer(), Registries, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new StaticCellKeyAnalyzer(), Registries, Harness.TestPath));
+        }
+    }
+
+    public sealed class ReadBeforeStartTests
+    {
+        private const string Subsystem = @"
+using SS3D.Core.Behaviours;
+namespace Game
+{
+    class Loader { public int Count; }
+    class TileSystem : SubSystem
+    {
+        private Loader _loader;
+        private int _early;
+        private int _private;
+        public int Ready { get; private set; }
+        protected override void OnAwake() { _early = 1; }
+        protected override void OnStart()
+        {
+            _loader = new Loader();
+            Ready = 1;
+            _private = 2;
+        }
+        public int Count => _loader.Count;
+        public bool IsReady() => Ready > 0 && _early > 0;
+        private int Hidden() => _private;
+    }
+}";
+
+        [Fact]
+        public void FlagsStartWritesThatPublicMembersRead() =>
+            Assert.Equal(new[] { "SS3D0016:15", "SS3D0016:16" }, Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem));
+
+        [Fact]
+        public void IgnoresTypesThatAreNotSubsystems() =>
+            Assert.Empty(Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem.Replace("class TileSystem : SubSystem",
+                "class TileSystem : UnityEngine.MonoBehaviour").Replace("protected override", "protected")));
+
+        [Fact]
+        public void IgnoresEditorCode() =>
+            Assert.Empty(Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem, Harness.EditorPath));
+
+        [Fact]
+        public void FollowsPrivateHelpersTheStartCalls() =>
+            Assert.Equal(new[] { "SS3D0016:13" }, Harness.Run(new ReadBeforeStartAnalyzer(), @"
+using SS3D.Core.Behaviours;
+namespace Game
+{
+    class Map { }
+    class TileSystem : NetworkSubSystem
+    {
+        private Map _map;
+        protected override void OnStart() => Setup();
+        private void Setup() => CreateMap();
+        private void CreateMap()
+        {
+            _map = new Map();
+        }
+        public Map CurrentMap => _map;
+    }
+}"));
+    }
+
+    public sealed class UiStyleLiteralTests
+    {
+        private const string Styles = @"
+using UnityEngine;
+using UnityEngine.UIElements;
+namespace Game
+{
+    class View
+    {
+        void Paint(VisualElement e)
+        {
+            e.style.color = new Color(1f, 0f, 0f);
+            e.style.backgroundColor = new StyleColor(StyleKeyword.Null);
+            e.style.borderTopColor = StyleKeyword.Null;
+            e.style.fontSize = 14f;
+            e.style.width = 20f;
+            var tint = new Color32(1, 2, 3, 4);
+        }
+    }
+}";
+
+        [Fact]
+        public void FlagsColourAndFontSizeWritesAnywhere_AndColourLiteralsInUiCode() =>
+            Assert.Equal(new[] { "SS3D0014:10", "SS3D0014:10", "SS3D0014:13", "SS3D0014:15" },
+                Harness.Run(new UiStyleLiteralAnalyzer(), Styles, Harness.UiPath));
+
+        [Fact]
+        public void LeavesGameplayColoursOutsideUiCodeAlone() =>
+            Assert.Equal(new[] { "SS3D0014:10", "SS3D0014:13" }, Harness.Run(new UiStyleLiteralAnalyzer(), Styles));
+
+        [Fact]
+        public void IgnoresEditorCode() =>
+            Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), Styles, "Assets/Scripts/SS3D/UI/Editor/Sample.cs"));
+
+        [Fact]
+        public void HonoursAFileWidePragma() =>
+            Assert.Empty(Harness.Run(new UiStyleLiteralAnalyzer(), "#pragma warning disable SS3D0014 // grandfathered\n" + Styles, Harness.UiPath));
+    }
 }

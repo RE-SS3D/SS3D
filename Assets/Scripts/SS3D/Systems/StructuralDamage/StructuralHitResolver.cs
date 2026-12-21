@@ -1,4 +1,6 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -258,11 +260,12 @@ namespace SS3D.Systems.StructuralDamage
             return cached;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             MeshCache.Clear();
             Filters.Clear();
+            return 0;
         }
     }
 }

@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -154,8 +155,6 @@ namespace SS3D.Systems.Furniture
             public int Priority => 45;
 
             public override string GetName(InteractionEvent interactionEvent) => _bolts.Anchored ? "Unbolt" : "Bolt down";
-
-            public override string GetGenericName() => "FloorBolts";
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 

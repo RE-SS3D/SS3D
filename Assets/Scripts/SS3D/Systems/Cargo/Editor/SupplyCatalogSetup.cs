@@ -13,8 +13,8 @@ namespace SS3D.Systems.Cargo.Editor
     /// Tier-B recipe for the shipped supply catalog (cargo.md §2, §12). Packs are built only from items the game has
     /// and priced for the 3000 cr starting budget: a few sit over the 500 cr approval threshold, and the Security
     /// ones (and the defibrillator) are ID-locked. Each pack names its crate style. Prices and contents are a
-    /// balancing pass, so an existing asset is never rewritten: edit it in the Inspector, or call
-    /// <see cref="Reseed"/> to rebuild it from this table.
+    /// balancing pass, so an existing asset is never rewritten: edit it in the Inspector. This table only seeds a
+    /// missing asset.
     /// </summary>
     public static class SupplyCatalogSetup
     {
@@ -34,14 +34,10 @@ namespace SS3D.Systems.Cargo.Editor
                 return existing;
             }
 
-            return Reseed();
+            return Seed();
         }
 
-        [MenuItem("SS3D/Cargo/Reseed Supply Catalog")]
-        public static void ReseedFromMenu() => Reseed();
-
-        /// <summary>Overwrites the catalog asset with this table (GUID and references to it survive).</summary>
-        public static SupplyCatalog Reseed()
+        private static SupplyCatalog Seed()
         {
             SupplyCatalog asset = ImportedItemPrefab.EnsureAsset<SupplyCatalog>(CatalogPath);
             SupplyCatalog fresh = Build();

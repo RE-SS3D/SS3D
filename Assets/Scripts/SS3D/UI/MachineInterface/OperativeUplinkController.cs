@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -45,6 +46,9 @@ namespace SS3D.UI.MachineInterface
         private bool _deliveredToHand;
 
         public override string InterfaceId => MachineInterfaceIds.OperativeUplink;
+
+        /// <summary>An operative's hidden uplink: a ghost clicking it would out it.</summary>
+        public override bool GhostsMayView => false;
 
         /// <summary>Server: the device's balance and ledger.</summary>
         public UplinkAccount Account => _account ??= new UplinkAccount(
@@ -357,8 +361,6 @@ namespace SS3D.UI.MachineInterface
             public OpenUplinkInteraction(OperativeUplinkController uplink) => _uplink = uplink;
 
             public int Priority => 60;
-
-            public string GetGenericName() => "OpenUplink";
 
             public string GetName(InteractionEvent interactionEvent) => "Open uplink";
 

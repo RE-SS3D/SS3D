@@ -45,26 +45,26 @@ todos:
     content: "rig — PR1. Owner's visual pass, 2026-12-18: vessels at real heights against the 15 cm mug (beaker 9 cm, large beaker and glass 13 cm, shaker 20 cm), their own VesselGlass so they read on a glass table, and E steps the amount on every vessel with more than one (owner b, revised; /tg/ attack_self). `_drinkFirst` is gone; Drink is a menu verb, and the use key's only on an opened can."
     status: completed
   - id: dropper
-    content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test."
-    status: pending
+    content: "blind + rig — PR2. Dropper from SS3D-Art Dropper.blend: a 5 mL vessel, 1/2/3/4/5 (/tg/ dropper.dm). A plain click fills it when it's empty and squirts when it isn't, through Fill from and Pour into. Not drinkable. EditMode prefab test. Built 2026-12-19: the graduated DropperV2 of the blend's three, stood up at export, 15 cm (a 10 cm dropper at 1.5); Pinch hold; no Spillable or floor pour; Draw up is Fill from's move as a plain click on an empty dropper (DrawUpInteraction), and Fill from skips droppers. One lies on classic-ministation's chemistry table. Owner hand-checked 2026-12-19."
+    status: completed
   - id: syringe
-    content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan."
-    status: pending
+    content: "blind + rig — PR2. Syringe from SS3D-Art Syringe.blend: 15 mL, 5/10/15 (/tg/ syringes.dm). Inject (default) into a container or a person's blood (TransferToSite on BodyReagents.BloodSite), 3 s DelayedInteraction on someone else, instant on yourself; Draw (secondary) from a container only. Drawing blood waits for a blood reagent. EditMode: moles conserved into the blood site; scenario: inject yourself, scan. Built 2026-12-19: Syringe.blend stood up at export, 21 cm (14 cm at 1.5), Pinch; InjectInteraction made per offer (0 s self, 3 s other, warning line to the target); an empty one draws up by plain click (decision 50). Blood draw deferred: it needs a site-to-container pull (CoreReagents.Blood exists now). The scenario draws from a beaker (a sink fills only vessels that pour out) and checks the blood mix rather than scanning. Owner hand-checked 2026-12-19."
+    status: completed
   - id: shatter
-    content: "blind + rig — PR2. Glass vessels (beakers, drinking glass) shatter on a hard impact, thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
-    status: pending
+    content: "blind + rig — PR2. The drinking glass shatters on a hard impact (beakers only spill: owner, 2026-12-19, lab glass, and a broken beaker would wreck the chemist's job; vessels pour out, only the bucket throws out), thrown, knocked off or dropped (owner, 2026-12-18; stricter than /tg/'s thrown drinking glasses), placing never: despawn, spawn a GlassShard, spill the contents through Spillable's floor path, a glass break sound. Impact speed threshold in a pure rule with EditMode tests."
+    status: completed
   - id: liquid-shader
-    content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference."
-    status: pending
+    content: "blind + rig — PR2. Issue RE-SS3D/SS3D#1337: the art's liquid mesh in each vessel, cut at a world-horizontal plane at the fill height, the plane springing and wobbling from the vessel's motion; the back faces drawn as the surface. Replaces the flat LiquidSurface disc where a vessel has a liquid mesh; the bucket keeps its disc. Seteron's old branch for reference. Rescoped 2026-12-19 (decision 51): no shader; LiquidSurface's disc stays level with the world (up to 35° off the vessel's axis) and sloshes, a spring on the vessel's acceleration over gravity plus a kick from its swing. Every vessel with a surface gets it, the bucket too. Owner checked 2026-12-19."
+    status: completed
   - id: dispenser-core
-    content: "blind — PR3. Systems/Substances/ReagentDispenser: authored tap ids (resolved at a [ReagentIdBoundary]), dispense kelvin or 'cell air', an AttachedContainer vessel slot with IItemPresenter as PowerCellCharger's. 'Put in' (held open refillable vessel), 'Take out', ServerDispense(tap) books from MatterAccount.Supply min(amount, room) at the dispense temperature. Its amount is dispenser state, from the vessel's step list, clamped on insert. MachinePowerConsumer load; unpowered refuses. Broken: the vessel drops to the floor; despawn takes it along. EditMode: booking to Supply balances, partial fill, clamp, no power."
-    status: pending
+    content: "blind — PR3. Systems/Substances/ReagentDispenser: authored tap ids (resolved at a [ReagentIdBoundary]), dispense kelvin or 'cell air', an AttachedContainer vessel slot with IItemPresenter as PowerCellCharger's. 'Put in' (held open refillable vessel), 'Take out', ServerDispense(tap) books from MatterAccount.Supply min(amount, room) at the dispense temperature. Its amount is dispenser state, from the vessel's step list, clamped on insert. MachinePowerConsumer load; unpowered refuses. Broken: the vessel drops to the floor; despawn takes it along. EditMode: booking to Supply balances, partial fill, clamp, no power. Built 2026-12-19 as PR 3a in Systems/Chemistry (a Substances machine would make a folder cycle, decision 58): the amount is the vessel's own step, not dispenser state (decision 56); no ID gate (53); an energy store, /tg/'s cell (54); a loaded dispenser swaps (55). No BreakableDevice on these prefabs: destroyed, the furniture path drops the vessel. Only Put in and Take out are hand verbs; tapping and the amount are the panel's (owner, 2026-12-19: no radial stand-in)."
+    status: completed
   - id: dispenser-panel
-    content: "blind — PR3. Machine-interface panel on the diegetic shell, as vending: DispenserInterfaceSnapshot/Mapper/Serializer/ViewModel/Controller, MachineInterfaceIds `substances.reagent-dispenser`, catalog rebuild. Tap list, amount row, the vessel's fill and eject; 'No power'. Chem dispenser wrapped in AccessGatedMachineInterfaceBehaviour (Medical, owner question c); booze/soda ungated. EditMode snapshot round-trip and view-model rules."
-    status: pending
+    content: "blind — PR3. Machine-interface panel on the diegetic shell, as vending: DispenserInterfaceSnapshot/Mapper/Serializer/ViewModel/Controller, MachineInterfaceIds `substances.reagent-dispenser`, catalog rebuild. Tap list, amount row, the vessel's fill and eject; 'No power'. Chem dispenser wrapped in AccessGatedMachineInterfaceBehaviour (Medical, owner question c); booze/soda ungated. EditMode snapshot round-trip and view-model rules. Now PR 3b (decision 52): the bible page was redrawn 2026-12-19 and its calls settled (57); no access gate; a charge bar. Built 2026-12-19: `ReagentDispenserInterfaceController` + snapshot/serializer/mapper/view model/binder, `ReagentDispenserInterface.uxml`/`.uss`, both prefabs via `DispenserPrefabSetup`; a press lights its tap 1.5 s; an empty-handed click opens the panel (Take out drops to priority 59). Tests `ReagentDispenserPanelTests` and the panel cases in `ReagentDispenserTests`."
+    status: completed
   - id: dispenser-rig
-    content: "rig — PR3. Prefab recipe: ReagentDispenser + panel on ChemicalDispenser (water, precursor_a, precursor_b, heat_precursor; cell air) and TableBoozeDispenser (water, space_cola; 274.5 K) (owner question h). Scenario: dispense into a glass, pour into the shaker with a second glass, the placeholder recipe fires in a beaker, drink, scan. Visual check of the panel against the UI bible's machine shell."
-    status: pending
+    content: "rig — PR3. Prefab recipe: ReagentDispenser + panel on ChemicalDispenser (water, precursor_a, precursor_b, heat_precursor; cell air) and TableBoozeDispenser (water, space_cola; 274.5 K) (owner question h). Scenario: dispense into a glass, pour into the shaker with a second glass, the placeholder recipe fires in a beaker, drink, scan. Visual check of the panel against the UI bible's machine shell. Done 2026-12-19: prefab recipe run; `ReagentDispenserScenarios` 2/2 (the chem beaker fills from the panel and reacts, Take out; the drinks glass fills chilled and is drunk). The shaker pour and the health scan are not repeated here; `LiquidTransferScenarios` covers pouring, and drinking reaches the stomach. Panel and tray slot owner-checked in game."
+    status: completed
   - id: plan-docs
     content: "blind — each PR: update-system-docs (substances, liquids, cleaning, machine-interface maps), catalog rows CHM1/BAR2/BAR3 status, archive this plan when PR3 merges."
     status: pending
@@ -160,6 +160,24 @@ All in [chemistry.md](../design/chemistry.md), on this branch:
 | 39 | Glass vessels shatter on any hard impact, never when placed (owner, 2026-12-18) | taste (stricter than tg) | `cups/drinks.dm` `smash` on throw only |
 | 40 | Dropper and syringe in PR2; syringe draws from containers only | tg + adaptation | `dropper.dm`, `syringes.dm`; no blood reagent yet |
 | 41 | Liquid fill cut at a world-level plane with wobble (RE-SS3D/SS3D#1337) | SS3D | owner request; Seteron's branch |
+| 42 | Only the drinking glass breaks; beakers and the shaker only spill | owner | 2026-12-19 hand test: lab glass is hardened, and breaking beakers would wreck the chemist's job (amends 39) |
+| 43 | Held vessels pour out, only the bucket throws out | owner | 2026-12-19 hand test: Throw out beside Pour out on a floor was two verbs for one thing |
+| 44 | Cocktail shaker 32 cm tall | owner | 2026-12-19 hand tests: 20 cm, then 26 cm, read as small for 500 mL |
+| 45 | A break leaves a shard one time in three | tg | owner 2026-12-19; `glassbottle.dm` `mimic_broken` `prob(33)` |
+| 46 | Pour out and Scoop up move the vessel's pour amount | SS3D | owner 2026-12-19: a shaker filled by 250 mL and emptied all at once; a bucket's amount is all of it |
+| 47 | The shaker hides its liquid; the mug's static full-cup mesh is removed so its surface shows | owner | 2026-12-19 hand test |
+| 48 | Held vessels hold the real amount, models at 1.5x real height: mug 300 mL (25/50/100/300, default full), large beaker 11 cm, glass 15 cm, soda cans 17 cm; bucket and tanks excepted | owner | 2026-12-19; amends a and e; guarded by `VesselScaleTests` |
+| 49 | Large beaker is a real 250 mL beaker at 14 cm (5–250 mL, default 10), not /tg/'s 2:1 | owner | 2026-12-19: at 100 mL it was too close to the 50 mL beaker to tell apart; amends a and 48 |
+| 50 | An empty syringe draws up with a plain click, as the dropper; Draw in its menu tops it up | agent | 2026-12-19: /tg/ draws on right click, which SS3D doesn't have; a menu-only draw on an empty syringe left its plain click doing nothing. Owner may revert to menu-only |
+| 51 | The liquid wobble is the existing surface disc kept level and sloshing, not a cut-mesh shader | owner | 2026-12-19: "add some kind of interesting wobble to make it clear that there's a liquid in there"; no need to port Seteron's look (amends 41) |
+| 52 | PR3 splits: 3a the dispenser with radial verbs and the prefabs; 3b the panel, after the UI bible page is approved | owner | 2026-12-19: "I first would like to see something in the UI Bible for this before building it" |
+| 53 | No ID gate on the chem dispenser: the chemistry door gates it, as /tg/ | owner | 2026-12-19, agreed with the agent's recommendation; reverses owner c |
+| 54 | The dispenser has an energy store, /tg/'s cell: 100 J a mL, 100 kJ, refilled at 300 W while its area powers it; a press it can't pay for in full pours nothing | owner | 2026-12-19, agreed; the panel shows a charge bar (amends the bible's "No power only") |
+| 55 | Putting a vessel in a loaded dispenser swaps them: the old one goes to the hand (/tg/ `replace_beaker`) | owner | 2026-12-19, agreed |
+| 56 | The amount is the vessel's own pour step, not dispenser state: the dispenser's Amount list and E on the vessel set the same thing | agent | 2026-12-19: one setting instead of two; /tg/'s dispenser keeps its own, limited to the beaker's list (amends `dispenser-core`) |
+| 57 | Taps pour at once on a press; no removing at the machine; recorded recipes deferred with a greyed spot; temperature shown in °C | owner | 2026-12-19, agreed to the bible's five calls (question 5 superseded by 54) |
+| 58 | The dispenser lives in `Systems/Chemistry`, not `Substances`: Inventory depends on Substances, so a dispenser there would make a folder cycle | agent | 2026-12-19, `SystemsFolderCycleTests` |
+| 59 | PR3 ships as one branch and one PR, the machine and its panel together (amends 52: the split was for ordering the bible review, not for review size) | owner | 2026-12-19: "I think 3a and 3b should be one branch" |
 
 ## Phases
 
@@ -217,3 +235,22 @@ PR1 unblocks the content work for drinks and chemicals; PR3 closes CHM1 and BAR2
 - **Vessels (2026-12-18).** `VesselPrefabSetup` (Inventory editor, beside the janitor's) copies the mug and swaps in the SS3D-Art mesh, with the glass slot in `PaletteGlass`; `SubstancesContentPrefabSetup` sets capacity, amounts and the surface as for the mug. Lids and the art's liquid meshes are left out; the shaker's top and cap are joined to it. The glass and shaker default to 50 mL, a fifth of a glass as /tg/'s 10 of 50. Scaled to real heights in `vessel-fixes`. Three beakers on the glass tables by the chem dispenser, three glasses and the shaker on the bar's wood counter. `VesselPrefabTests` checks each prefab.
 - **Visual pass (2026-12-18).** The owner found the flow good; fixed here: the vessels' scale and visibility on glass tables, and E (decision 38). New for PR2: dropper, syringe, shattering, liquid shader (39–41).
 - **Rig so far (2026-12-16).** Recipe run (mug, cans, bucket, fuel tank; the water tank inherits the fuel tank's flags). `LiquidTransferScenarios` 2/2 with the extinguisher and tank scenarios. Action and examine keys seeded. MPPM steps written for `mppm:container` were dropped unrun (2026-12-18, see `core-rig`). Visual check of the slot label and the Amount list still to do.
+
+## Implementation notes
+
+PR2 (`feature/liquid-transfer-2`, 2026-12-19) departs from the plan here:
+
+- **No liquid shader.** The owner asked for a wobble that shows there's liquid in a vessel, not Seteron's look. So `LiquidSurface`'s disc stays level and sloshes, on every vessel with a surface, the bucket included (decision 51).
+- **The syringe doesn't draw blood.** `CoreReagents.Blood` exists now, but pulling from a body site into a container needs ledger code that doesn't exist yet. Clothing and zones don't gate an injection yet either (chemistry.md §9).
+- **An empty syringe draws up on a plain click,** as the dropper does (decision 50).
+- **Neither the dropper nor the syringe fills at a sink.** A sink fills only vessels that pour out, and /tg/'s syringe isn't sink-refillable either.
+- **The sink's fill was silent.** It now narrates `action.fill_at_sink`.
+
+PR 3a (`feature/liquid-transfer-3`, 2026-12-19) departs from the plan here:
+
+- **Built in two steps, shipped as one.** The owner wanted the panel in the UI bible first, so the machine and prefabs came first and the approved panel second (decision 52); both ship on `feature/liquid-transfer-3` as one PR (decision 59). No radial Dispense or Amount list stands in for it (owner, 2026-12-19).
+- **Closer to /tg/ than planned.** No ID gate, an energy store that a run of presses drains, and swapping on insert (53–55).
+- **The amount is the vessel's.** The plan made it dispenser state; it is the vessel's own pour step, which the dispenser's Amount list and E both set (56).
+- **The chem model's own beaker mesh** sits where the slot is, and a vessel in it overlaps it; left for the owner's visual check.
+- **`dispenser-rig` is half done:** both prefabs are wired and tested; the scenario and the visual check of the slot positions wait for PR prep.
+

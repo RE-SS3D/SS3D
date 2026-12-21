@@ -6220,27 +6220,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &7420018853196004117
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5299992164951989202}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dcb1ae4a72887f34ebfabb1861fc5411, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  _length: 0.12
-  _gravity: 9.81
-  _damping: 4
-  _trail: 0.25
-  _maxSwing: 45
-  _maxInward: 3
-  _bounce: 0.3
-  _outward: {x: 1, y: 0, z: 0}
-  _down: {x: 0, y: -0.995, z: 0.096}
 --- !u!4 &658316473173035848
 Transform:
   m_ObjectHideFlags: 0
@@ -6256,6 +6235,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2312129763742525980}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7420018853196004117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5299992164951989202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcb1ae4a72887f34ebfabb1861fc5411, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _length: 0.12
+  _gravity: 9.81
+  _damping: 4
+  _trail: 0.25
+  _maxSwing: 45
+  _maxInward: 3
+  _bounce: 0.3
+  _outward: {x: 1, y: 0, z: 0}
+  _down: {x: 0, y: -0.995, z: 0.096}
 --- !u!1 &5479548291615498498
 GameObject:
   m_ObjectHideFlags: 0
@@ -7382,6 +7382,9 @@ GameObject:
   - component: {fileID: 8987133010405415791}
   - component: {fileID: 887425984682479353}
   - component: {fileID: 5402486586176025410}
+  - component: {fileID: 8561711584569202303}
+  - component: {fileID: 2899402447174742125}
+  - component: {fileID: 4718263559912047301}
   m_Layer: 11
   m_Name: Human
   m_TagString: Player
@@ -7803,6 +7806,14 @@ MonoBehaviour:
     _fadeSeconds: 2.5
     _settleSpeed: 0.2
     _settledFadeScale: 3
+    _braceSeconds: 0.45
+    _braceSpringPerKg: 30
+    _braceDamperPerKg: 1.5
+    _plankSpringPerKg: 150
+    _plankDamperPerKg: 4
+    _stillSpeed: 0.08
+    _stillSpin: 3
+    _stillSeconds: 1.5
 --- !u!114 &8703868999579586524
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8174,6 +8185,62 @@ MonoBehaviour:
   _internals: {fileID: 11400000, guid: 7624a2da9efa6d3479abd6455c560e1a, type: 2}
   _magboots: {fileID: 11400000, guid: 84f63a121320b8f4ab22db42c2db5651, type: 2}
   _helmet: {fileID: 11400000, guid: 57272bb7df5fb324094ef49a25930e9d, type: 2}
+  _jetpack: {fileID: 11400000, guid: a3d132048c15b524a843c392f1fb27c7, type: 2}
+  _helmetLight: {fileID: 11400000, guid: 02700ef46433fcf4c8d9b2227f938943, type: 2}
+--- !u!114 &8561711584569202303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fedd512534f1ce241a2b26668d29196f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.CarriedAbilities
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 2930813178971533500}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &2899402447174742125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5407c920aa572ac47b98a3dcf98d6aab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Health.HelmetLightVisuals
+  _localPosition: {x: 0.11151936, y: 0.20707513, z: 0.152964}
+  _color: {r: 1, g: 0.97, b: 0.88, a: 1}
+  _intensity: 20
+  _range: 7
+  _spotAngle: 80
+  _innerSpotAngle: 45
+  _fadeSeconds: 0.08
+--- !u!114 &4718263559912047301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6415765038646171405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9124c92be2f74eaeb22788ed95581c9b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Humanoid.JetpackVisuals
+  _fullThrust: 3
+  _pilotLength: 0.1
+  _fullLength: 0.5
+  _flameRadius: 0.032
+  _pilotIntensity: 0.7
+  _fullIntensity: 1.6
+  _glowIntensity: 1.5
+  _glowColor: {r: 0.55, g: 0.8, b: 1, a: 1}
 --- !u!1 &6418095482179841189
 GameObject:
   m_ObjectHideFlags: 0
@@ -12003,6 +12070,14 @@ PrefabInstance:
       propertyPath: <ParentNetworkObject>k__BackingField
       value: 
       objectReference: {fileID: 2930813178971533500}
+    - target: {fileID: 8289451257275823804, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: _addedNetworkObject
+      value: 
+      objectReference: {fileID: 2930813178971533500}
+    - target: {fileID: 8289451257275823804, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
+      propertyPath: _networkObjectCache
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 8507624796066769891, guid: 4a9d34a6cf84ef045a740513d8ae30b1, type: 3}
       propertyPath: m_ConnectedBody
       value: 

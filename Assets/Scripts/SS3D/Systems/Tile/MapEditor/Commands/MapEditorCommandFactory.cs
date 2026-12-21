@@ -1,5 +1,6 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
@@ -60,6 +61,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                     new PlaceLiquidCommand(dto.Position, MapEditorLiquidCatalog.TryDecode(dto.AssetName, out string liquidId) ? liquidId : null, dto.Litres),
                 MapEditorCommandKind.ClearLiquid =>
                     new ClearLiquidCommand(dto.Position, dto.Litres),
+                MapEditorCommandKind.PlaceGasCloud =>
+                    new PlaceGasCloudCommand(dto.Position, MapEditorGasCatalog.TryDecode(dto.AssetName, out string gasId) ? gasId : null, dto.Moles),
+                MapEditorCommandKind.ClearGasCloud =>
+                    new ClearGasCloudCommand(dto.Position, dto.Moles),
                 _ => throw new ArgumentOutOfRangeException(nameof(dto), dto.Kind, "Not an edit a client can ask for."),
             };
         }
@@ -68,7 +73,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public static bool IsPlaceKind(MapEditorCommandKind kind) => kind is MapEditorCommandKind.PlaceTile
             or MapEditorCommandKind.PlaceItem or MapEditorCommandKind.SetFloorDecal or MapEditorCommandKind.PlaceSpawnPoint
             or MapEditorCommandKind.PlaceGasMarker or MapEditorCommandKind.SetFloorPaint or MapEditorCommandKind.SetWallPanels
-            or MapEditorCommandKind.PlaceLiquid;
+            or MapEditorCommandKind.PlaceLiquid or MapEditorCommandKind.PlaceGasCloud;
 
         /// <summary>
         /// Whether a client may ask for this kind of edit: the ones <see cref="FromDto"/> builds, bar a setup change, which
@@ -82,7 +87,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             or MapEditorCommandKind.ClearGasMarker or MapEditorCommandKind.SetFloorPaint
             or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
             or MapEditorCommandKind.SetWallPanels or MapEditorCommandKind.StoreItems
-            or MapEditorCommandKind.PlaceLiquid or MapEditorCommandKind.ClearLiquid;
+            or MapEditorCommandKind.PlaceLiquid or MapEditorCommandKind.ClearLiquid
+            or MapEditorCommandKind.PlaceGasCloud or MapEditorCommandKind.ClearGasCloud;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
@@ -93,6 +99,16 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             {
                 // Whether the liquid exists and the tile is open floor is checked as it is placed.
                 if (!PlaceLiquidCommand.IsAmount(dto.Litres) || !MapEditorLiquidCatalog.TryDecode(dto.AssetName, out _))
+                    return false;
+
+                into.Add(FromDto(dto, ctx));
+                return true;
+            }
+
+            if (dto.Kind == MapEditorCommandKind.PlaceGasCloud)
+            {
+                // Likewise whether the gas exists and the tile has a floor.
+                if (!PlaceGasCloudCommand.IsAmount(dto.Moles) || !MapEditorGasCatalog.TryDecode(dto.AssetName, out _))
                     return false;
 
                 into.Add(FromDto(dto, ctx));

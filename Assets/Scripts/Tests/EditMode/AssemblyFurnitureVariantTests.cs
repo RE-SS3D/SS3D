@@ -58,7 +58,7 @@ namespace EditorTests
 
             Assert.IsNotNull(dismantleStep, $"Missing dismantle step {dismantleId}");
             Assert.AreEqual(variant.AssetName, dismantleStep.FromNode);
-            Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(dismantleId),
+            Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(dismantleStep.Clip),
                 $"{dismantleId} must map to WallWork");
 
             if (variant.DeconstructOnly)
@@ -76,7 +76,7 @@ namespace EditorTests
                 Assert.Greater(buildStep.CategoryPath.Count, 0);
                 Assert.AreEqual(AssemblyRadialCategories.Build.Id, buildStep.CategoryPath[0].Id,
                     $"{buildId} must live under root Build category");
-                Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(buildId),
+                Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(buildStep.Clip),
                     $"{buildId} must map to WallWork");
 
                 // Material conservation: deconstruction never returns more than build cost.

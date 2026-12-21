@@ -44,6 +44,18 @@ namespace SS3D.UI.MachineInterface
             public const byte Eject = 2;
         }
 
+        public static class Dispenser
+        {
+            /// <summary>Pour from the tap with this number.</summary>
+            public const byte Tap = 0;
+
+            /// <summary>Set the vessel's pour amount to its step with this number.</summary>
+            public const byte Amount = 1;
+
+            /// <summary>Take the vessel out into a free hand.</summary>
+            public const byte TakeOut = 2;
+        }
+
         public static class Tagger
         {
             /// <summary>Set the tagger to the destination with this number.</summary>

@@ -1,5 +1,5 @@
 """Export the whole human from HumanTemporary.blend: the outfit garments go to their own files (OUTFIT_FILES: the
-department sets in Jobs/ and the Syndicate hardsuit, which their Unity importers read one file each), picked by mesh
+department sets in Jobs/ and the four hardsuit sets, which their Unity importers read one file each), picked by mesh
 name, so a garment can sit in any collection; everything else (body, dismemberment pieces, organs, gore, hair, brows,
 the starter clothing) goes to Assets/Art/Models/Entities/Humanoids/Human/Human.fbx. Every file holds the same 49-bone
 HumanArmature.
@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 HUMAN_FILE = "Assets/Art/Models/Entities/Humanoids/Human/Human.fbx"
 # Each outfit file and the meshes written to it, by exported name; every other mesh goes to Human.fbx.
-# ClothingImportSetup reads Jobs/<set>.fbx and SyndicateHardsuitSetup the hardsuit file, each finding its garments by
+# ClothingImportSetup reads Jobs/<set>.fbx and SyndicateHardsuitSetup the hardsuit files, each finding its garments by
 # these names, so a new garment needs its importer to know it as well.
 OUTFIT_FILES = {
     "Assets/Art/Models/Items/Clothing/Jobs/Command.fbx": (
@@ -58,6 +58,12 @@ OUTFIT_FILES = {
     "Assets/Art/Models/Items/Clothing/Syndicate/SyndicateHardsuit.fbx": (
         "SyndicateHardsuit", "SyndicateHardsuitHelmet", "SyndicateHardsuitItem", "SyndicateMagboots",
         "SyndicateMagbootsItem"),
+    "Assets/Art/Models/Items/Clothing/Atmos/AtmosHardsuit.fbx": (
+        "AtmosHardsuit", "AtmosHardsuitHelmet", "AtmosHardsuitItem", "AtmosMagboots", "AtmosMagbootsItem"),
+    "Assets/Art/Models/Items/Clothing/Engineer/EngineerHardsuit.fbx": (
+        "EngineerHardsuit", "EngineerHardsuitHelmet", "EngineerHardsuitItem", "EngineerMagboots", "EngineerMagbootsItem"),
+    "Assets/Art/Models/Items/Clothing/Medical/MedicalHardsuit.fbx": (
+        "MedicalHardsuit", "MedicalHardsuitHelmet", "MedicalHardsuitItem", "MedicalMagboots", "MedicalMagbootsItem"),
 }
 FRAMES = os.path.join(HERE, "mesh_frames.json")
 ARMATURE = "HumanArmature"

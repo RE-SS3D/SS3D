@@ -19,3 +19,5 @@ MonoBehaviour:
   _startingAccessBits: 32768
   _loadout: {fileID: 11400000, guid: 183919438ab543098be82895d0f54837, type: 2}
   _antagonistCategory: nukeop
+  _payGrade: 50
+  _payDepartment: 0

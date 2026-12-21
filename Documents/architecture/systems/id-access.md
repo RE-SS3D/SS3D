@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/IdAccess/
 > Entry points: IdAccessSubSystem, AccessCredentialResolver
 > Status: partial
-> Verified: 7e404aaf1 — 2026-12-16
+> Verified: 07120be5b — 2026-12-21
 
 # ID / access
 
@@ -11,13 +11,12 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Systems/IdAccess/IdAccessSubSystem.cs` — crew records, card binding, `CheckAccess` (all of the required levels; `needsAll: false` takes any one, for a door an admin set so), console edits
+- `Assets/Scripts/SS3D/Systems/IdAccess/IdAccessSubSystem.cs` — crew records, card binding (`CardsBoundTo` lists a record's cards), `CheckAccess` (all of the required levels; `needsAll: false` takes any one, for a door an admin set so), console edits
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessCredentialResolver.cs` — finds bound ID on inventory containers and hands (direct card or PDA-inserted)
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessMask.cs` / `AccessLevel.cs` — flat bitmask model
 - `Assets/Scripts/SS3D/Systems/IdAccess/AccessLevelCatalog.cs` — editable level list for ID console UI
 - `Assets/Scripts/SS3D/Systems/IdAccess/AuthLogDeviceBehaviour.cs` — per-device auth log adapter
-- `Assets/Scripts/SS3D/Systems/IdAccess/DepartmentColors.cs` — one colour per `Department` (ScriptableSettings, Project Settings › SS3D › Assets › Department Colors; asset `Assets/Settings/DepartmentColorsSettings.asset`); floor paint reads it
-- `Assets/Scripts/SS3D/Systems/Inventory/Items/Identification/IDCard.cs` — physical token; no independent access state
+- `Assets/Scripts/SS3D/Systems/Inventory/Items/Identification/IDCard.cs` — physical token; no independent access state. It shows its record's bank balance, which the [economy](economy.md) pushes to it
 - `Assets/Scripts/SS3D/Systems/Furniture/AirLockAccessGate.cs` — door access from room explicit/department requirements; legacy skin masks only outside assigned rooms
 - `Assets/Scripts/SS3D/UI/MachineInterface/AccessGatedMachineInterfaceBehaviour.cs` — server ID scan session for machine UIs
 - `Assets/Scripts/SS3D/UI/MachineInterface/IdConsoleController.cs` — Change ID gated editing
@@ -33,9 +32,9 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 **Per-viewer gate:** `VendingMachineController` keeps its own read for each viewer and checks again at each vend and take, instead of the shared scan session.
 
-**Department colour:** `DepartmentColors.Get(department)` (sRGB; the shipped defaults until the asset loads). Subscribe to `DepartmentColors.Changed` to redraw when a colour is edited. The lobby's `LobbyTokens.uss` `--dept-*` tokens hold the same values by hand, since USS can't read the asset.
+**Department colour:** only the UI has one, the `--ui-dept-*` tokens in `Assets/Content/Systems/UI/Tokens/ui-tokens.uss`. Nothing in the world is coloured by department: map editor floor paint is named by colour (2026-12-20, owner; `TilePaintColors`, [tile](tile.md) Floor paint).
 
-**Dev testing:** use in-game console commands or `IdAccessDevSettings.AllowConsoleAccessEditing` to bypass Change ID on the ID console.
+**Dev testing:** use in-game console commands, or turn on **SS3D → Dev → Id Access → Allow Console Access Editing** (`IdAccessDevSettings.AllowConsoleAccessEditing`) to bypass Change ID on the ID console. It is off by default, so editor play checks access as a release build does, and it resets with each domain reload. Release builds (not development builds) never bypass.
 
 ## Pitfalls
 
@@ -50,7 +49,7 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 ## Depends on / Used by
 
 - **Depends on:** [inventory](inventory.md) (ID cards, PDA, `HumanInventory`), [roles](gamemodes-roles-traits.md) (spawn-time record creation)
-- **Used by:** [machine-interface](machine-interface.md), [area](area.md) (door defaults), [furniture](furniture.md) (airlocks)
+- **Used by:** [machine-interface](machine-interface.md), [economy](economy.md) (the card that pays), [area](area.md) (door defaults), [furniture](furniture.md) (airlocks)
 
 ## Related docs
 

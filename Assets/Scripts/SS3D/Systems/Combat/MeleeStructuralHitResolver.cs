@@ -3,6 +3,7 @@ using SS3D.Interactions;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using System;
+using SS3D.Utils;
 using UnityEngine;
 
 namespace SS3D.Systems.Combat
@@ -122,7 +123,7 @@ namespace SS3D.Systems.Combat
                     continue;
                 }
 
-                Vector3 reachPoint = hit.collider.ClosestPoint(reachOrigin);
+                Vector3 reachPoint = hit.collider.NearestPoint(reachOrigin);
                 if (!range.IsInRange(reachOrigin, reachPoint))
                 {
                     continue;

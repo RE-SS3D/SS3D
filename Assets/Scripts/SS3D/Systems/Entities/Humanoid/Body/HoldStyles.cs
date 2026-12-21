@@ -32,7 +32,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             { "Backpack", HoldStyle.Briefcase },
             { "ArmorVest", HoldStyle.Briefcase },
             { "SyndicateHardsuit", HoldStyle.Briefcase },
+            { "AtmosHardsuit", HoldStyle.Briefcase },
+            { "EngineerHardsuit", HoldStyle.Briefcase },
+            { "MedicalHardsuit", HoldStyle.Briefcase },
             { "Toolbelt", HoldStyle.Briefcase },
+            { "MedicalBelt", HoldStyle.Briefcase },
             // A broken light tube is short: carried at the side, not over the shoulder like a whole one.
             { "LightTubeBroken", HoldStyle.Briefcase },
             // Long things over the shoulder.

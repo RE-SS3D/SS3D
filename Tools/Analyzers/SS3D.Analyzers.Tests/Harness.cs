@@ -19,11 +19,18 @@ namespace SS3D.Analyzers.Tests
         public const string TestPath = "Assets/Scripts/Tests/EditMode/Sample.cs";
         public const string BodyPath = "Assets/Scripts/SS3D/Systems/Entities/Humanoid/Body/Sample.cs";
         public const string BodyEditorPath = "Assets/Scripts/SS3D/Systems/Entities/Humanoid/Editor/Sample.cs";
+        public const string UiPath = "Assets/Scripts/SS3D/UI/Lobby/Sample.cs";
         public const string ExternalPath = "Assets/Scripts/External/Sample.cs";
 
         private const string Stubs = @"
+namespace SS3D.Systems.Tile
+{
+    public struct TileCoord { }
+}
 namespace UnityEngine
 {
+    public struct Vector2Int { }
+    public struct Vector3Int { }
     public class Object
     {
         public static T FindObjectOfType<T>() where T : Object => null;
@@ -41,7 +48,14 @@ namespace UnityEngine
         public static T[] FindObjectsOfTypeAll<T>() where T : Object => null;
     }
     public class Component : Object { public T GetComponent<T>() => default; public GameObject gameObject => null; }
-    public class Behaviour : Component { }
+    public class Behaviour : Component { public bool enabled { get; set; } }
+    public sealed class Light : Behaviour { }
+    public class Animator : Behaviour { public void SetLayerWeight(int layer, float weight) { } }
+    public class Rigidbody : Component { public bool isKinematic { get; set; } }
+    public class Collider : Component { public bool enabled { get; set; } }
+    public class BoxCollider : Collider { }
+    public struct Color { public Color(float r, float g, float b, float a = 1f) { } }
+    public struct Color32 { public Color32(byte r, byte g, byte b, byte a) { } }
     public class MonoBehaviour : Behaviour { }
     public class Renderer : Component { public bool enabled { get; set; } public bool forceRenderingOff { get; set; } }
     public class LineRenderer : Renderer { }
@@ -53,7 +67,31 @@ namespace UnityEngine
     public sealed class SerializeField : System.Attribute { }
 }
 namespace UnityEngine.UI { public class Image : UnityEngine.MonoBehaviour { } }
-namespace UnityEngine.UIElements { public class VisualElement { } }
+namespace UnityEngine.UIElements
+{
+    public enum StyleKeyword { Undefined, Null, Auto, None, Initial }
+    public struct StyleColor
+    {
+        public StyleColor(UnityEngine.Color c) { }
+        public StyleColor(StyleKeyword k) { }
+        public static implicit operator StyleColor(UnityEngine.Color c) => default;
+        public static implicit operator StyleColor(StyleKeyword k) => default;
+    }
+    public struct StyleLength
+    {
+        public static implicit operator StyleLength(float v) => default;
+        public static implicit operator StyleLength(StyleKeyword k) => default;
+    }
+    public interface IStyle
+    {
+        StyleColor color { get; set; }
+        StyleColor backgroundColor { get; set; }
+        StyleColor borderTopColor { get; set; }
+        StyleLength fontSize { get; set; }
+        StyleLength width { get; set; }
+    }
+    public class VisualElement { public IStyle style => null; }
+}
 namespace TMPro { public class TMP_Text : UnityEngine.MonoBehaviour { public string text; } }
 namespace FishNet.Object
 {
@@ -67,6 +105,10 @@ namespace FishNet.Object
         public bool IsServer => IsServerInitialized;
         public bool IsServerInitialized => false;
     }
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public class ServerAttribute : System.Attribute { }
+    [System.AttributeUsage(System.AttributeTargets.Method)]
+    public class ClientAttribute : System.Attribute { public bool RequireOwnership; }
     [System.AttributeUsage(System.AttributeTargets.Method)]
     public class ServerRpcAttribute : System.Attribute { public bool RequireOwnership = true; }
     [System.AttributeUsage(System.AttributeTargets.Method)]
@@ -130,6 +172,12 @@ namespace Coimbra.Services.PlayerLoopEvents
         public static void AddListener(Coimbra.Services.Events.EventContextHandler<LateUpdateEvent> handler) { }
     }
 }
+namespace SS3D.Core.Behaviours
+{
+    public class Actor : UnityEngine.MonoBehaviour { protected virtual void OnAwake() { } protected virtual void OnStart() { } }
+    public class SubSystem : Actor, SS3D.Core.ISubSystem { }
+    public class NetworkSubSystem : Actor, SS3D.Core.ISubSystem { }
+}
 namespace SS3D.Core
 {
     public interface ISubSystem { }
@@ -163,6 +211,13 @@ namespace SS3D.Attributes
     public sealed class MatterReservoirAttribute : System.Attribute { }
     public sealed class MatterStateAttribute : System.Attribute { }
     public sealed class MatterCopyAttribute : System.Attribute { public MatterCopyAttribute(string why) { } }
+    public sealed class SessionScopedAttribute : System.Attribute { }
+    public sealed class RoundScopedAttribute : System.Attribute { }
+    public sealed class NotTileKeyedAttribute : System.Attribute { public NotTileKeyedAttribute(string reason) { } }
+    public sealed class ProcessScopedAttribute : System.Attribute { public ProcessScopedAttribute(string reason) { } }
+    public enum StateScope { Domain, Session, Round }
+    public enum ResetExpect { Empty, Clears }
+    public sealed class SessionResetAttribute : System.Attribute { public SessionResetAttribute(StateScope scope, ResetExpect expect) { } }
 }
 namespace Unity.Collections
 {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -170,20 +171,7 @@ namespace SS3D.Systems.Selection
         /// <see cref="Collider.ClosestPoint"/> only supports box/sphere/capsule and convex meshes.
         /// Non-convex MeshColliders (common on furniture) must use bounds instead or Unity logs every frame.
         /// </summary>
-        private static Vector3 GetClosestPoint(Collider collider, Vector3 position)
-        {
-            if (collider is MeshCollider { convex: false })
-            {
-                return collider.ClosestPointOnBounds(position);
-            }
-
-            if (collider is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider)
-            {
-                return collider.ClosestPoint(position);
-            }
-
-            return collider.ClosestPointOnBounds(position);
-        }
+        private static Vector3 GetClosestPoint(Collider collider, Vector3 position) => collider.NearestPoint(position);
 
         private static void CollectColliders(GameObject gameObject, Selectable root, List<Collider> colliders)
         {

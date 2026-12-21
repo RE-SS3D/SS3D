@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Collections;
 using FishNet.Object;
@@ -71,8 +72,8 @@ namespace SS3D.Systems.Engineering
     /// (code/datums/wires). Cutting, mending and pulsing run here on the server through a <see cref="WireBoard"/>, which
     /// holds the rules; the machine reads the results (<see cref="HasWirePower"/>, <see cref="Bolted"/>,
     /// <see cref="AutoCloseEnabled"/>, <see cref="IdScanEnabled"/>...). First pass: backup power, bolts, open, timer,
-    /// safeties and shock act on an airlock; shock, ID check and the feed act on a vending machine. AI control, the
-    /// speaker and extra stock have their wires and lamps but no effect yet.
+    /// safeties and shock act on an airlock; shock, ID check, the feed, the speaker and extra stock act on a vending
+    /// machine. AI control has its wire and lamp but no effect yet.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MachineWiring : NetworkBehaviour, IWireBoardHost
@@ -168,6 +169,9 @@ namespace SS3D.Systems.Engineering
         public bool IdScanEnabled => Board.IdScanEnabled;
 
         public bool SpeakerMuted => Board.SpeakerMuted;
+
+        /// <summary>A vending machine's contraband is on its menu.</summary>
+        public bool ExtraStockShown => Board.ExtraStock;
 
         public bool Powered => Machine == null || Machine.WiringPowered;
 

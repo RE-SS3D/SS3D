@@ -173,6 +173,20 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             PlantAtRest(Right, rootPosition, rootYaw, probe);
         }
 
+        /// <summary>
+        /// A body with nothing under it to step on (hovering on a jetpack): both feet at their rest spots, 0.3 m above the root
+        /// (where the floating clip holds a drifting body's hips), so the whole body eases up off the deck. No step lands.
+        /// </summary>
+        public void Hover(Vector3 rootPosition, float rootYaw)
+        {
+            Reset(rootPosition + (Vector3.up * 0.3f), rootYaw, null);
+            Speed = 0f;
+            RunBlend = 0f;
+            StrideFrequency = 0f;
+            Left.Landed = false;
+            Right.Landed = false;
+        }
+
         /// <summary>The feet are placed afresh: the next tick's facing is not a turn from the last one.</summary>
         private void ForgetTurn()
         {

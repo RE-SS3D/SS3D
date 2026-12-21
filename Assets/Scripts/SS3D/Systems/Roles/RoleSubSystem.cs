@@ -1,4 +1,5 @@
-﻿using FishNet.Object;
+﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using FishNet.Object;
 using FishNet.Transporting;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.PlayerControl;
@@ -15,6 +16,7 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Inventory.Items.Generic;
+using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Roles.Messages;
 using SS3D.Systems.Rounds;
@@ -587,6 +589,7 @@ namespace SS3D.Systems.Roles
             Assign(player, job);
             RefreshJobCounts();
             RecordInManifest(player, entity, role);
+            SubSystems.GetOrNull<EconomySubSystem>()?.ServerChangeJob(player.Ckey, role.PayDepartment, role.PayGrade);
             return true;
         }
 
@@ -661,6 +664,7 @@ namespace SS3D.Systems.Roles
                 role.StartingAccess);
 
             idAccess.BindIdCard(idCard, crewRecord.Id);
+            OpenBankAccount(entity, role, crewRecord);
 
             Item pdaItem = SpawnItemInSlot(role.PDAAsset, true, container);
             PDA pda = (PDA)pdaItem;
@@ -668,6 +672,14 @@ namespace SS3D.Systems.Roles
             pda.EnsureStartingIdCardInserted();
 
             Log.Information(this, "Bound crew record " + crewRecord.Id + " to ID card of " + entity.Ckey);
+        }
+
+        private static void OpenBankAccount(Entity entity, RoleData role, CrewRecord record)
+        {
+            if (SubSystems.TryGet(out EconomySubSystem economy))
+            {
+                economy.ServerOpenAccount(record.Id, record.Name, role.PayDepartment, role.PayGrade, entity.Ckey, entity.Owner);
+            }
         }
 
         /// <summary>

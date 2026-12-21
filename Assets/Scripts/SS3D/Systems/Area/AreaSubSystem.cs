@@ -11,7 +11,7 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Atmospherics;
 using System.Linq;
 using UnityEngine;
-
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Area
 {
     /// <summary>

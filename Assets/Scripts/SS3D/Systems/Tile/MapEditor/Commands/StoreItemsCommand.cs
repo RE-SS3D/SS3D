@@ -5,14 +5,15 @@ using SS3D.Systems.Furniture;
 using SS3D.Systems.Furniture.Disposal;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Tile.MapEditor.ObjectSettings;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace SS3D.Systems.Tile.MapEditor.Commands
 {
     /// <summary>
-    /// Puts new items straight into a placed locker, shut or open, or into a placed parcel (click and hold one in the map
-    /// editor). What it has no room for spills onto the floor in front of it. What it holds is its saved setup, so undo and
+    /// Puts new items straight into a placed storage, shut or open: a locker, crate, parcel, bag or toolbox (click and hold
+    /// one in the map editor; <see cref="ObjectContents.StoragesOf"/> says what counts). What it has no room for spills onto the floor in front of it. What it holds is its saved setup, so undo and
     /// redo are the setup change it made (<see cref="SetObjectSetupCommand"/>) and the spilled items' placing.
     /// </summary>
     public sealed class StoreItemsCommand : IMapEditorCommand, IReportsChange, IToastsResult
@@ -68,21 +69,29 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 target.transform.position, Direction.North).ToDto();
         }
 
-        /// <summary>The storage of a placed locker or parcel; null for anything else.</summary>
+        /// <summary>The first storage of a placed object (<see cref="ObjectContents.StoragesOf"/>); null for one with none.</summary>
         public static AttachedContainer StorageOf(GameObject placed)
         {
-            if (placed == null)
+            if (placed == null || (!placed.TryGetComponent(out PlacedTileObject _) && !placed.TryGetComponent(out PlacedItemObject _)))
                 return null;
 
-            if (placed.TryGetComponent(out Parcel parcel))
-                return placed.TryGetComponent(out PlacedItemObject _) ? parcel.Contents : null;
-
-            return placed.TryGetComponent(out Locker _) ? placed.GetComponentInChildren<AttachedContainer>(true) : null;
+            List<AttachedContainer> storages = ObjectContents.StoragesOf(placed);
+            return storages.Count > 0 ? storages[0] : null;
         }
 
-        /// <summary>What the map editor calls <paramref name="placed"/>.</summary>
-        public static string NounFor(GameObject placed) =>
-            placed != null && placed.TryGetComponent(out Parcel _) ? "parcel" : "locker";
+        /// <summary>What the map editor calls <paramref name="placed"/>: "locker", "parcel", else its palette name.</summary>
+        public static string NounFor(GameObject placed)
+        {
+            if (placed == null || placed.TryGetComponent(out Locker _))
+                return "locker";
+
+            if (placed.TryGetComponent(out Parcel _))
+                return "parcel";
+
+            string name = placed.TryGetComponent(out PlacedItemObject item) ? item.NameString
+                : placed.TryGetComponent(out PlacedTileObject tile) ? tile.NameString : null;
+            return string.IsNullOrEmpty(name) ? "storage" : MapEditorCatalog.PaletteLabel(name);
+        }
 
         public MapEditorCommandDto ToDto() =>
             new()

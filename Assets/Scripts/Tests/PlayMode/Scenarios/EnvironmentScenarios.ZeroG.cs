@@ -1,11 +1,15 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Screens;
@@ -28,6 +32,8 @@ namespace SS3D.Tests
         private static readonly Vector3 OpenSpace = new(40f, 0f, 40f);
 
         private const string WrenchAsset = "772da386eb7b01745913050fee544c32";
+        private const string HardsuitAsset = "e5e035169e67c766b8bc119007b84634";
+        private const string OxygenTankAsset = "5479411218b869144b7d09d6db6dc58e";
 
         // Guards: a wind/blast knockdown that runs out over open space gets up into Floating instead of ragdolling forever, and keeps drifting the way the ragdoll did (R2; Ragdoll.MayRecoverFromKnockdown, ZeroGravityRules.WindKnockdownRecovery; the server hands its hips' drift to the step's coast, body network state P5.3) · Not cheaper because: needs the server's knockdown timer, the server's ragdoll and the living controller's float entry on one live body
         [UnityTest]
@@ -150,6 +156,117 @@ namespace SS3D.Tests
             Assert.That(controller.CoastVelocity.x, Is.LessThan(-0.5f), "The throw pushes the thrower back");
             Assert.AreEqual(expected, controller.CoastVelocity.magnitude, 0.3f, "By the weight's Δv");
             wrench.Delete();
+        }
+
+        // Guards: with the Syndicate suit's jetpack on, a body floating over open space is thrust the way the keys point, building up to its walking pace and no faster, turns to where it goes, hovers (upright, posed procedurally, no floating clip, no walking cycle), glides to a stop when the keys are let go (out of reach, where a drifting body would not), a throw does not push it back, and switched off it floats as any body and the keys do nothing again (armor §3; HumanoidLivingController.ThrustStep, BodyPushStep.Thrust, ZeroGravityRules.JetpackStep and ThrowPushesThrower, LocomotionMode.Hovering)
+        [UnityTest]
+        public IEnumerator FloatingBody_WithAJetpack_SteersStopsAndThrowsWithoutRecoil()
+        {
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            HumanoidLivingController controller = Body.GetComponent<HumanoidLivingController>();
+            EvaGearController gear = Body.GetComponent<EvaGearController>();
+            Vector3 forward = CameraForwardOnDeck();
+            AttachedContainer suitSlot = Body.GetComponent<HumanInventory>().Containers.First(worn => worn.ContainerType == ContainerType.ExoSuit);
+            foreach (Item worn in suitSlot.Items.ToList())
+            {
+                worn.Delete();
+            }
+
+            Item suit = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(HardsuitAsset, suitSlot);
+            AttachedContainer storage = Body.GetComponent<HumanInventory>().Containers.First(worn => worn.ContainerType == ContainerType.SuitStorage);
+            foreach (Item stored in storage.Items.ToList())
+            {
+                stored.Delete();
+            }
+
+            GasTankItemExtension fuel = SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(OxygenTankAsset, storage).GetComponent<GasTankItemExtension>();
+            EmptyHands(Body);
+            Hand hand = Body.GetComponent<Hands>().SelectedHand;
+            Item wrench = SubSystems.Get<ItemSubSystem>().SpawnItem(WrenchAsset, Body.transform.position, Quaternion.identity);
+            Assert.IsTrue(hand.Container.AddItem(wrench), "The wrench goes in the active hand");
+            InputSettings.BackgroundBehavior background = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                yield return WaitFor(() => gear.JetpackAvailable, "the suit offers its jetpack");
+                gear.ServerSetJetpack(true);
+                yield return WaitFor(() => gear.JetpackOn, "the jetpack comes on");
+                yield return FloatAt(OpenSpace);
+                float fuelBefore = fuel.Contents.TotalMoles;
+                Vector3 thrustFrom = Body.transform.position;
+                Assert.IsTrue(controller.JetpackThrusts, "The owner's step knows the jetpack is on");
+
+                Assert.IsNotNull(Body.GetComponent<JetpackVisuals>(), "The recipe puts the jetpack's flames on the body");
+                yield return WaitFor(() => state.Snapshot.IsHovering, "a floating body on a jetpack hovers");
+                ProceduralGameBody pose = Body.GetComponent<ProceduralGameBody>();
+                float firstQuarter = 0f;
+                for (float elapsed = 0f; elapsed < 1f; elapsed += Time.deltaTime)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    if (elapsed < 0.25f)
+                    {
+                        firstQuarter = controller.CoastVelocity.magnitude;
+                    }
+
+                    yield return null;
+                }
+
+                Vector3 coast = controller.CoastVelocity;
+                float thrusted = Vector3.Distance(Body.transform.position, thrustFrom);
+                float burned = fuelBefore - fuel.Contents.TotalMoles;
+                Assert.That(burned, Is.InRange(EvaGearController.JetpackMolesPerTile * (Mathf.Floor(thrusted) - 1f), EvaGearController.JetpackMolesPerTile * (Mathf.Floor(thrusted) + 1f)),
+                    $"Thrusting burns the suit storage tank, 0.01 mol a tile (flew {thrusted:F2} m, burned {burned:F4} mol)");
+                Assert.That(Vector3.Dot(coast.normalized, forward), Is.GreaterThan(0.9f), "The keys thrust the coast the way they point");
+                Assert.That(firstQuarter, Is.LessThan(controller.WalkSpeed * 0.6f), "Speed builds up: a quarter second in it is not at walking pace yet");
+                Assert.That(coast.magnitude, Is.EqualTo(controller.WalkSpeed).Within(0.05f), "A second of thrust reaches walking pace, and no faster");
+                Assert.IsTrue(state.Snapshot.IsFloating && state.Snapshot.IsHovering, "It floats, upright and in control");
+                Assert.AreEqual(0f, state.Snapshot.MovementSpeed, "No walking cycle: nothing publishes a walk");
+                Assert.IsNotNull(pose, "A human body poses procedurally");
+                Assert.IsTrue(pose.Covered, "The procedural body poses it, arms and aim as on the deck");
+                Animator animator = Body.GetComponent<Animator>();
+                Assert.That(animator.GetFloat(Animations.Humanoid.FloatRate), Is.LessThan(0.5f), "Its legs only steady themselves: the floating clip plays slowly");
+                JetpackVisuals visuals = Body.GetComponent<JetpackVisuals>();
+                Assert.That(visuals.FlameLength, Is.GreaterThan(0.05f), "The thrusters burn: a flame out of each");
+
+                Assert.That(Vector3.Dot(Body.transform.forward, forward), Is.GreaterThan(0.8f), "The body turns to where it is going");
+
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                Vector3 released = Body.transform.position;
+                yield return WaitFor(() => controller.CoastVelocity.sqrMagnitude < 0.0001f, "letting go of the keys glides it to a stop", 4f);
+                Assert.That(Vector3.Distance(Body.transform.position, released), Is.GreaterThan(0.5f), "It glides on before it stops");
+                Assert.IsFalse(ZeroGravityReach.IsStructureInReach(Body.transform.position + Vector3.up), "Nothing here to grab: the jetpack did the braking");
+
+                Vector3 aim = Body.transform.position + new Vector3(5f, 0f, 0f);
+                Assert.IsTrue(Body.GetComponent<CombatInteractionNetwork>().TryThrowAt(aim), "A floating body can throw");
+                yield return WaitFor(() => hand.ItemInHand == null, "the wrench leaves the hand", 3f);
+                yield return Hold(0.3f);
+                Assert.That(controller.CoastVelocity.magnitude, Is.LessThan(0.05f), "The jetpack's stabilizers take the throw's recoil");
+
+                gear.ServerSetJetpack(false);
+                yield return WaitFor(() => !controller.JetpackThrusts, "the jetpack goes off");
+                yield return WaitFor(() => state.Snapshot.IsFloating && !state.Snapshot.IsHovering, "off, it floats as any body does");
+                yield return WaitFor(() => Mathf.Approximately(animator.GetFloat(Animations.Humanoid.FloatRate), 1f), "off, the floating clip plays at its own pace again");
+                Assert.AreEqual(0f, visuals.FlameLength, "Off, the thrusters go out");
+                for (float elapsed = 0f; elapsed < 0.5f; elapsed += Time.deltaTime)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    yield return null;
+                }
+
+                Assert.That(controller.CoastVelocity.magnitude, Is.LessThan(0.05f), "Off, out of reach, the keys do nothing again: the old drift is back");
+            }
+            finally
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editor;
+                wrench.Delete();
+                suit.Delete();
+            }
         }
 
         // Guards: station structures count as reach and things that move don't (R5, Decision 46; ZeroGravityReach on the Default and Walls layers) · Not cheaper because: the layers and PlacedTileObject parents come from the real tile prefabs

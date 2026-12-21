@@ -27,12 +27,12 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public int Priority => 25;
 
+        public InteractionClip Clip => InteractionClip.LockerTap;
+
         public string GetName(InteractionEvent interactionEvent)
         {
             return "Unlock Locker";
         }
-
-        public string GetGenericName() => "UnlockLocker";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

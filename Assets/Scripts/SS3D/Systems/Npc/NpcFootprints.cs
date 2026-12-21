@@ -1,3 +1,5 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Health;
 using SS3D.Systems.Tile;
@@ -17,12 +19,15 @@ namespace SS3D.Systems.Npc
         /// <summary>Bounds are shrunk by this (m) on each side, so a locker against a tile's edge covers only its own tile.</summary>
         private const float Inset = 0.15f;
 
-        private static readonly HashSet<Vector2Int> Cells = new();
+        [RoundScoped]
+        private static readonly HashSet<TileCoord> Cells = new();
+
+        [RoundScoped]
         private static readonly List<Collider> Colliders = new();
         private static int BuiltFrame = -1;
 
         /// <summary>Whether movable furniture stands on <paramref name="cell"/> right now.</summary>
-        public static bool IsBlocked(Vector2Int cell)
+        public static bool IsBlocked(TileCoord cell)
         {
             if (BuiltFrame != Time.frameCount)
             {
@@ -53,11 +58,12 @@ namespace SS3D.Systems.Npc
         }
 
         /// <summary>The tiles a box overlaps, after a small inset, and always the one under its centre.</summary>
-        public static void AddCells(Bounds bounds, HashSet<Vector2Int> into)
+        public static void AddCells(Bounds bounds, HashSet<TileCoord> into)
         {
             // Tile middles sit on whole metres (TileQueryService.TileToWorld), so a tile is the square within half a metre.
             Vector3 min = Vector3.Min(bounds.min + new Vector3(Inset, 0f, Inset), bounds.center);
             Vector3 max = Vector3.Max(bounds.max - new Vector3(Inset, 0f, Inset), bounds.center);
+            int map = TileCoord.At(bounds.center).MapId;
             int minX = Mathf.RoundToInt(min.x);
             int maxX = Mathf.RoundToInt(max.x);
             int minZ = Mathf.RoundToInt(min.z);
@@ -66,7 +72,7 @@ namespace SS3D.Systems.Npc
             {
                 for (int z = minZ; z <= maxZ; z++)
                 {
-                    into.Add(new Vector2Int(x, z));
+                    into.Add(new TileCoord(map, x, z));
                 }
             }
         }
@@ -111,7 +117,19 @@ namespace SS3D.Systems.Npc
                 }
             }
 
+            // Scratch: held to the next walker, it kept a round's colliders alive past their station.
+            Colliders.Clear();
             return bounds;
+        }
+
+        /// <summary>A frame's cache: what it holds is no leak, and the next walker's question builds it again.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Cells.Clear();
+            Colliders.Clear();
+            BuiltFrame = -1;
+            return 0;
         }
     }
 }

@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.StructuralDamage;
@@ -25,8 +26,6 @@ namespace SS3D.Systems.Tile
             _steelWreckage.OnChange -= OnWreckageChanged;
             if (_wreckageView != null) Destroy(_wreckageView);
             if (_structuralAudio != null) Destroy(_structuralAudio);
-            // The next server's floor paint arrives with its own sync; this one's must not stay on its floors.
-            FloorVisuals.FloorPaintView.Clear();
             base.OnStopClient();
         }
 

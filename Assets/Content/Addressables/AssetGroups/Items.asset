@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Items
   m_GUID: 0c7a929acec0e9043a37792976e35e97
   m_SerializeEntries:
+  - m_GUID: 0032ff62bc14ed728b47bebe488cad49
+    m_Address: PipeItemSurfacePurple
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0093915e8d4bab14a89227b85146dc6a
     m_Address: CardboardTube
     m_ReadOnly: 0
@@ -32,6 +37,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0211c49cbbb3e58de96a4869fb087d4b
     m_Address: OperativeUplink
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 032c982950231ffa7bd2cfcd68b71396
+    m_Address: PipeItemSurfaceCyan
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -80,6 +90,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 073b0e853979abb40b9aa2051e5d62c3
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/UltraHighPowerMicroLaser.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 07e8dac934d3a934b9f71f8a371b200f
     m_Address: Assets/Content/WorldObjects/Structures/Walls/DualGridSteelWallReinforced.prefab
     m_ReadOnly: 0
@@ -92,6 +107,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 088b3303fd54c28709c60e9f3e79a273
     m_Address: GeigerCounter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a1bb8cc9fb363b43a79c8acd6f7df5e
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/PhasicScanningModule.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -112,6 +132,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0bbee4fa46e630f3f86855573917091d
     m_Address: Assets/Content/WorldObjects/Structures/Doors/MedicalAirlockDoubleGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c0ad4d6c46f53b4ca6672595da64fa5
+    m_Address: TRayScanner
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -215,6 +240,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 132130024a8132d42b5c410e79c59b15
+    m_Address: EngineerMagboots
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13b6cb69f622a0846b97591259da85a2
     m_Address: ShotgunShellSpent
     m_ReadOnly: 0
@@ -222,6 +252,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13ea143158801054d97144551f2340aa
     m_Address: BoxCutter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 14d1a8db745557b9bba24cce365b7bb3
+    m_Address: Syringe
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -337,6 +372,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1fdbf899a87d5e1abae7a8b38741b651
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Horizontal/PosterDunkChips.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2058ac57f7a84aa40a0ee385912da59c
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/AdvancedMatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 206be6c492b962c41a4e9c60e115d1c4
+    m_Address: AtmosMagboots
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -465,6 +510,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a0edd10adaf429e3aba34641fc610cc
+    m_Address: PipeItemMixed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2a63163a4db141744a802f3ff67087db
     m_Address: Assets/Content/WorldObjects/Items/Functional/Identification/SecurityPDA.prefab
     m_ReadOnly: 0
@@ -590,6 +640,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3382c7b7c2148bd4b8227a203923591c
+    m_Address: PosterVerticalRipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 33cf8c913dfb584985916b4db19e0537
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterRock.prefab
     m_ReadOnly: 0
@@ -610,6 +665,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 37be604e4ade5e345a807fcef4369ba1
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Science/RapidPartExchangeDevice.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 37de9d9e1e302cdb3829e8cc6272b13d
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerSurgery.prefab
     m_ReadOnly: 0
@@ -622,6 +682,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 38d3171ba9bf73373ac44c7e0bc723a9
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerAtmospherics.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 38dba02ec474eb24f91088dd84a7de58
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/QuadraticCapacitor.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -655,8 +720,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3d1f0336b8fd2d045b7ee531a2fb68a0
+    m_Address: WaterJug
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3d9956f3dd3eb6e6896253feed752237
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerFreezerReinforced.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3f0e963ce414bc2cb963508e22982923
+    m_Address: PipeItemHeatExchange
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -890,6 +965,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4cd802a1b3f35074e9a1900198bb8d94
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/BluespaceMatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4d48472d06930bd42a15897e6a1794ac
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TableGlass.prefab
     m_ReadOnly: 0
@@ -897,6 +977,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4d79ea0e76521054c80903d512b70ae2
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/SurfacePaint/AtmosPipesSurfacePurple.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4df79b3ec0bc2c842a503cd880e00d7d
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/SuperMatterBin.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1075,6 +1160,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5cd526e767c394d45a37a5a691e66c30
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/NanoManipulator.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5d81e175170456f2ba1379643a236409
+    m_Address: PipeItemSurfaceGreen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5dba4171f2124fb48b0e32c0e10841e0
     m_Address: Assets/Content/WorldObjects/Structures/Walls/SteelGirderUnbolted.prefab
     m_ReadOnly: 0
@@ -1102,6 +1197,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5e8a02c5ce0073644ac01bdb55d72a70
     m_Address: Assets/Content/WorldObjects/Furniture/Generic/Surfaces/Tables/TableWood.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e9c65767feee7547a870be3a9567654
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/SuperCapacitor.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1242,6 +1342,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e5eb55f1bdb70eefba047eaa48efb2f
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockGlass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6ec5070497575394b927e1a3ddf32082
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/FemtoManipulator.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1390,6 +1495,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7f383f0fce761424b8753b2c658c2766
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/ScanningModule.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7f41435a0cd960b63a7ca52fed26d076
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerWarden.prefab
     m_ReadOnly: 0
@@ -1420,6 +1530,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8248c3ae46dcac41288761e310e92ef4
+    m_Address: PipeItemSurface
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8253969df7cf4374baa16167d7eac2eb
     m_Address: PenBlack
     m_ReadOnly: 0
@@ -1432,6 +1547,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 82e6c250e7310ef41889c924e305612a
     m_Address: DisposalJunction
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8328ba8c24e102b4c8ffcb4de66ee796
+    m_Address: EngineerHardsuitHelmet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1487,6 +1607,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 870840f0565d5f309ebc8bf34dc66822
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/Poster12Gauge.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 887e39a093a1e8b46b4ff47f7f24f08a
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/AdvancedScanningModule.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1555,6 +1680,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ffba0d8394f5e04a904f293d5be1c76
+    m_Address: AtmosHardsuit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9107e0211e12367f1b1d484cf5db436a
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Atmospherics/Canisters/CanisterCarbonDioxide.prefab
     m_ReadOnly: 0
@@ -1615,6 +1745,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94815df69c10c2854bbe30b486966c74
+    m_Address: PipeItemSurfaceRed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 94aaf82bb6ab002418e01d9cc7c6eaaa
     m_Address: Assets/Content/WorldObjects/Entities/Humanoids/Human/HumanBodyParts/HumanFootLeft.prefab
     m_ReadOnly: 0
@@ -1632,6 +1767,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 96f34e849ae8c5640a9343b5ef370179
     m_Address: Assets/Content/WorldObjects/Structures/Doors/CivillianAirlockDouble.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 976b4c775f1c32343b3f6af0c1e4bb3b
+    m_Address: MedicalBelt
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1720,8 +1860,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e31f63ac3965195494fc284b9ab9e7b
+    m_Address: Dropper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e967cb4084bf064c8a0ca5f57a33b0c
     m_Address: Assets/Content/WorldObjects/Items/Functional/Tools/Botany/Hatchet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e9ceea8a8cbaee44a3c5d182c1680ca
+    m_Address: MedicalMagboots
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1737,6 +1887,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a098e7b1a3f1e6a8fb7a7cf4b5f3dd83
     m_Address: BackpackSecurity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0be69e8e41b8f88eae0aa667df1f62c
+    m_Address: PipeItemSupply
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1795,6 +1950,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a6c5da2d5b29d8ab89eb243a55bd4246
+    m_Address: PipeItemSurfaceYellow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a777a6da30f0704478e25312963a8151
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Mirror.prefab
     m_ReadOnly: 0
@@ -1807,6 +1967,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a7c35693adae32f43b4d7fe2eb8b091b
     m_Address: Assets/Content/WorldObjects/Items/Consumable/Drinks/Soda/SodaCanTonic.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8090cd142fa22243830a0fcec51aa4f
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/TriphasicScanningModule.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1827,6 +1992,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a861a9b7f77525f48b3553181189e94b
     m_Address: Paper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a86f5855e3d277d47a7d0bcfac86596d
+    m_Address: AtmosHardsuitHelmet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1940,6 +2110,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2aadd84f8e5ab8a6b4ff0d05ed3324e
+    m_Address: PipeItemWaste
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b35a2498ed516c0ad8a703bd70069a85
     m_Address: Taser
     m_ReadOnly: 0
@@ -2000,6 +2175,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ba5145914abe61245a457292e0248110
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/HighPowerMicroLaser.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bafabc47401d80ecf9713c038311eeec
     m_Address: Stechkin
     m_ReadOnly: 0
@@ -2037,6 +2217,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: be650ea524ad55f69ef312df1aa999a8
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterCola.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: beebcc4aa2df40143959afbca38c4607
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/AdvancedCapacitor.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2245,6 +2430,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4369521799f6b54caebb5e4f32ab7a2
+    m_Address: MedicalHardsuitHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d47ecda18d475bed8fb884cc8b3856e7
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterChemicals.prefab
     m_ReadOnly: 0
@@ -2360,6 +2550,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ddc0de131dc8d544e842d14e2416e295
+    m_Address: MedicalHardsuit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ddc7c44731a455908fcfaa727b0362a5
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterPodRight.prefab
     m_ReadOnly: 0
@@ -2377,6 +2572,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: de6f06ad18d50134295959f438ba9c5d
     m_Address: Assets/Content/WorldObjects/Structures/Pipes/Atmospherics/AtmosPipesSupply.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: de9da848c8dfbc24dadb8b100c704971
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/PicoManipulator.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2417,6 +2617,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e103f4c20b38e364d807218638f04448
     m_Address: HumanLegLeftFoot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e1609c0dca7c46c49aa37bd35305ffc4
+    m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/QuadUltraHighPowerMicroLaser.prefab
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2530,6 +2735,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eb38fa7642e17bd21965ba3f5470555c
+    m_Address: PipeItemSurfaceOrange
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eb9bd509b5c95acd9b58790888386a32
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterClean.prefab
     m_ReadOnly: 0
@@ -2552,6 +2762,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ed77d98d3e75b7946b404face1fe8f82
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/MatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ed97c31299799f5e1a4006b6b292d644
+    m_Address: PipeItemSurfaceBlue
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2620,6 +2835,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f5d0c496c245987499ca7a77ed48455c
+    m_Address: PosterHorizontalRipped
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f6528d8afa18fa14998a0158260ef26c
     m_Address: Assets/Content/WorldObjects/Items/DoodadTestItem.prefab
     m_ReadOnly: 0
@@ -2662,6 +2882,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fa1909e0d40b4cf408ff599df7a2043f
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa4ddcd8f33006e4fbda5d3d7ee4436d
+    m_Address: EngineerHardsuit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

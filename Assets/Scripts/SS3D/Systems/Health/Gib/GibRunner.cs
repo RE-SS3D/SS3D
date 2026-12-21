@@ -1,9 +1,12 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections;
 using FishNet;
 using FishNet.Managing;
 using FishNet.Managing.Client;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
+using SS3D.Core;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -36,7 +39,7 @@ namespace SS3D.Systems.Health
             }
 
             GameObject holder = new("Gib Runner") { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(holder);
+            SessionScope.KeepAcrossScenes(holder, typeof(GibRunner));
             Running = holder.AddComponent<GibRunner>();
         }
 
@@ -144,10 +147,11 @@ namespace SS3D.Systems.Health
             HumanGibbing.ServerRemoveBody(body);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Running = null;
+            return 0;
         }
     }
 }

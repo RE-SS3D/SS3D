@@ -112,7 +112,7 @@ holding the real ID, exactly as it would expose the objectives tab — a deliber
 **Telecrystals are a real, logged currency**, spent at the uplink and nowhere else. Every purchase
 itemizes on the tab's own transaction list — the same "real, inspectable ledger" discipline
 `cargo.md` §4 already runs for its budget, just scoped to one antagonist's own private shop instead
-of a shared station budget. Starting balance is a content/balancing number (§11).
+of the Cargo budget. Starting balance is a content/balancing number (§11).
 
 **Purchases materialize the item directly** — the one deliberate, bounded exception §1 already
 flags. No further mechanic needed: this isn't a delivery system to build, it's a single, contained
@@ -183,7 +183,8 @@ What a Nuclear Operatives round is in this pass:
   with the access an operative needs, and the tools to load and arm the device. No shopping, no
   starting decisions beyond the plan.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
-  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. The
+  authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. It works
+  from a hand, a pocket or the belt, as /tg/'s does without being held, but not from inside a bag. The
   crew know the ops can track it, so moving the disk is a real defensive play, not a way to make the
   round unwinnable.
 - **The authentication disk is a team steal-target.** Sited in the station's vault (access-gated the

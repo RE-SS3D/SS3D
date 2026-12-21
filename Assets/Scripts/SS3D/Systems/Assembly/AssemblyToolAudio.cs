@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using FishNet;
 using FishNet.Object;
@@ -37,6 +38,9 @@ namespace SS3D.Systems.Assembly
         /// <summary>/tg/ <c>screwdriver.ogg</c> and <c>screwdriver2.ogg</c>.</summary>
         public static readonly string[] Screwdriver = { "323cd67371550844bacaffa5894e1b5d", "275d051198dc3b84a9d657b8a9445e38" };
 
+        /// <summary>/tg/ <c>tools/rped.ogg</c>, the rapid part exchange device at work.</summary>
+        public const string Rped = "aecddc799d894de8be8317e1d2bfac79";
+
         private const float Volume = 0.5f;
         private const float MaxRange = 14f;
 
@@ -73,6 +77,8 @@ namespace SS3D.Systems.Assembly
 
         /// <summary>Server: a step that spent material sets it in place with /tg/'s clunk.</summary>
         public static void ServerPlayPlaced(Vector3 position) => ServerPlay(Placed, position);
+
+        public static void ServerPlayRped(Vector3 position) => ServerPlay(Rped, position);
 
         /// <summary>Server: one crowbar pry, as a supply crate's lid comes off.</summary>
         public static void ServerPlayCrowbar(Vector3 position) => ServerPlay(Crowbar[0], position);

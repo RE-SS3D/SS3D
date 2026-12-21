@@ -60,6 +60,26 @@
     -unity-text-align: middle-center;
 }
 
+.product-card__price {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.product-card--premium .product-card__price {
+    color: var(--ui-cat-trade);
+}
+
+.product-card--contraband {
+    border-bottom-color: var(--ui-danger);
+}
+
+.product-card--unaffordable .product-card__price {
+    color: var(--ui-danger);
+}
+
 .product-card--disabled {
     opacity: 0.6;
 }

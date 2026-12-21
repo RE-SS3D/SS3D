@@ -71,7 +71,7 @@ namespace SS3D.Systems.Construction
         private uint _preview;
         private bool _hasPreview;
         private bool _registered;
-        private Vector2Int _cell;
+        private TileCoord _cell;
         private Transform _holder;
 
         protected override void OnAwake()
@@ -109,7 +109,7 @@ namespace SS3D.Systems.Construction
         public WallPanelKind Get(int side) => (WallPanelKind)((_sides.Value >> (side * 8)) & 0xFF);
 
         /// <summary>Whether the wall at <paramref name="cell"/> is panelled on <paramref name="side"/> (for wall mounts).</summary>
-        public static bool IsPanelledAt(Vector2Int cell, int side) =>
+        public static bool IsPanelledAt(TileCoord cell, int side) =>
             WallPanelSides.At(cell) is { } wall && wall.Get(side) != WallPanelKind.None;
 
         public static string Describe(WallPanelKind kind) => kind switch
@@ -152,8 +152,9 @@ namespace SS3D.Systems.Construction
         {
             base.OnStartNetwork();
             ClassicWallHeight.Changed += OnClassicWallsChanged;
-            Vector3 p = transform.position;
-            _cell = new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z));
+
+            // By position: on a client the wall's PlacedTileObject may not know its map yet.
+            _cell = TileCoord.At(transform.position);
             WallPanelSides.Register(_cell, this);
             _registered = true;
             RefreshAround();
@@ -202,7 +203,7 @@ namespace SS3D.Systems.Construction
             {
                 for (int dy = -1; dy <= 1; dy++)
                 {
-                    if ((dx != 0 || dy != 0) && WallPanelSides.At(_cell + new Vector2Int(dx, dy)) is WallPanels other)
+                    if ((dx != 0 || dy != 0) && WallPanelSides.At(_cell.Offset(dx, dy)) is WallPanels other)
                     {
                         other.Rebuild();
                     }
@@ -221,7 +222,7 @@ namespace SS3D.Systems.Construction
         private static int Turn(int side, int quarterTurns) => (((side + quarterTurns) % 4) + 4) % 4;
 
         private WallPanels Neighbour(Vector2Int offset) =>
-            WallPanelSides.At(_cell + offset) is WallPanels other && other != this ? other : null;
+            WallPanelSides.At(_cell.Offset(offset)) is WallPanels other && other != this ? other : null;
 
         /// <summary>
         /// The sides one panel covers when fitted to <paramref name="side"/>: a straight face alone, or the two sides
@@ -745,9 +746,11 @@ namespace SS3D.Systems.Construction
             /// <summary>Above the construction steps (35): a tile on a wall means panelling.</summary>
             public int Priority => _split ? 34 : 36;
 
+            public override InteractionClip Clip => InteractionClip.WallWork;
+
             public override string GetName(InteractionEvent interactionEvent) => _split ? "Fit split panelling" : "Fit panelling";
 
-            public override string GetGenericName() => _split ? "WallPanelFitSplit" : "WallPanelFit";
+            public override InteractionId Id => InteractionId.Of(GetType(), _split ? "WallPanelFitSplit" : "WallPanelFit");
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
@@ -824,9 +827,9 @@ namespace SS3D.Systems.Construction
             /// <summary>Above the construction steps (35): the panelling comes off before the wall does.</summary>
             public int Priority => 36;
 
-            public override string GetName(InteractionEvent interactionEvent) => "Pry off panelling";
+            public override InteractionClip Clip => InteractionClip.WallWork;
 
-            public override string GetGenericName() => "WallPanelPry";
+            public override string GetName(InteractionEvent interactionEvent) => "Pry off panelling";
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

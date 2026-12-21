@@ -13,6 +13,12 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             ragdoll.CacheRagdollParts();
             ragdoll.ToggleKinematic(!(ragdoll.IsKnockedDown && ragdoll.IsRagdollPhysicsAuthority()));
+
+            // One that lay resting when it went in is under physics again: it may rest again once still (RagdollMuscles.Wake).
+            if (!ragdoll.IsStowed() && ragdoll.IsKnockedDown)
+            {
+                ragdoll.ServerWakeRagdoll();
+            }
         }
 
         /// <summary>Moves a ragdolled body so its hips are just over <paramref name="deck"/>.</summary>

@@ -1,4 +1,5 @@
-﻿using FishNet.Object;
+﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using FishNet.Object;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
@@ -49,8 +50,6 @@ namespace SS3D.Systems.Combat.Interactions
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Instant;
 
         public override string GetName(InteractionEvent interactionEvent) => "Hit";
-
-        public override string GetGenericName() => "Hit";
 
         /// <summary>
         /// Radial/armed targeting still requires a living zone under the cursor.

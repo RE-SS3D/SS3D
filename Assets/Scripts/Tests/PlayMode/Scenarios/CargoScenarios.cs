@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Economy;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Interactions;
@@ -30,6 +31,15 @@ namespace SS3D.Tests
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
         private static bool Drawn => SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+
+        /// <summary>What the Cargo budget holds for an ordering scenario: it starts a shift nearly empty (economy.md §3).</summary>
+        private const int CargoFunds = 3000;
+
+        private static void FundCargo()
+        {
+            DepartmentBudget budget = SubSystems.Get<EconomySubSystem>().Bank.BudgetOf(Department.Cargo);
+            budget.Adjust(CargoFunds - budget.Balance);
+        }
 
         [UnityTest]
         public IEnumerator Order_ArrivesOnThePad_OpensByHand_AndShowsItsContents()
@@ -57,10 +67,11 @@ namespace SS3D.Tests
             Assert.IsEmpty(shipped.Validate(CargoConsoleSnapshot.MaxPacks, CargoConsoleSnapshot.MaxCategories), "The shipped catalog is sound");
 
             // The shipped catalog with a one-second delivery, so the scenario doesn't wait a minute.
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null); // forget any earlier binding; the console rebinds to `quick`
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null); // forget any earlier binding; the console rebinds to `quick`
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f; // packed as ordered: this is about the crate, not the paperwork
 
@@ -102,8 +113,8 @@ namespace SS3D.Tests
                 EmptyHands(Body);
                 Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
                 yield return Hold(0.5f);
-                Assert.IsNotNull(Run(crate, "SupplyCratePry"), "An ordinary crate has nothing to pry");
-                string refusal = Run(crate, "SupplyCrateOpen");
+                Assert.IsNotNull(Run(crate, "PryInteraction"), "An ordinary crate has nothing to pry");
+                string refusal = Run(crate, "OpenInteraction");
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => crate.IsOpen, "the lid comes off by hand", 2f);
                 Assert.IsTrue(crate.AllowsStorageAccess, "Open, its storage is usable");
@@ -117,7 +128,7 @@ namespace SS3D.Tests
                     Assert.LessOrEqual(crate.PreviewCount, 3, "Only a few of them");
                 }
 
-                refusal = Run(crate, "SupplyCrateClose");
+                refusal = Run(crate, "CloseInteraction");
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => !crate.IsOpen, "the lid goes back on", 2f);
                 Assert.IsFalse(crate.AllowsStorageAccess, "Closed, the contents are shut away again");
@@ -144,10 +155,11 @@ namespace SS3D.Tests
             Place("CargoPad", out Vector3 padCell, consoleCell);
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
             float errorChance = PackingSlipAudit.ErrorChance;
             PackingSlipAudit.ErrorChance = 0f; // a correct slip, so APPROVED is the right call
 
@@ -182,7 +194,7 @@ namespace SS3D.Tests
                 Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
                 yield return Hold(0.5f);
                 // Tear it off the closed crate with an empty hand: the click takes it before opening the crate.
-                Assert.IsNull(Run(crate, "PaperMountTakeOff"), "The slip tears off a closed crate");
+                Assert.IsNull(Run(crate, "TakeOffInteraction"), "The slip tears off a closed crate");
                 Hands hands = Body.GetComponent<HumanInventory>().Hands;
                 Hand slipHand = hands.SelectedHand;
                 yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes off into the hand", 2f);
@@ -235,7 +247,7 @@ namespace SS3D.Tests
 
             EmptyHands(Body);
             yield return Hold(0.3f);
-            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "Its lid doesn't come off by hand");
+            Assert.IsNotNull(Run(crate, "OpenInteraction"), "Its lid doesn't come off by hand");
 
             // A hovered item carries outline shells (child renderers kept out of the selection pick). Plant one on the
             // packed wrench: the preview must copy the wrench's look, not its outline.
@@ -248,7 +260,7 @@ namespace SS3D.Tests
 
             yield return Console.Expect("spawn Crowbar hand", "spawned in hand");
             yield return null;
-            string refusal = Run(crate, "SupplyCratePry");
+            string refusal = Run(crate, "PryInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "the crowbar pries it open", SupplyCrate.PrySeconds + 3f);
             Assert.IsTrue(crate.AllowsStorageAccess, "Pried open, its storage is usable");
@@ -291,7 +303,7 @@ namespace SS3D.Tests
                 jobCard.Delete();
             EmptyHands(Body);
             yield return Hold(0.3f);
-            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "A locked lid doesn't come off");
+            Assert.IsNotNull(Run(crate, "OpenInteraction"), "A locked lid doesn't come off");
             Assert.IsFalse(crate.ServerTryUnlock(inventory), "No ID, no unlock");
 
             yield return Console.Expect("spawn IDCard hand", "spawned in hand");
@@ -302,7 +314,7 @@ namespace SS3D.Tests
 
             idAccess.BindIdCard(card, orderer.Id);
             yield return null;
-            string refusal = Run(crate, "SupplyCrateUnlock");
+            string refusal = Run(crate, "UnlockInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => !crate.IsLocked, "the orderer's ID unlocks it", 1f);
             if (Drawn)
@@ -316,7 +328,7 @@ namespace SS3D.Tests
             idAccess.BindIdCard(card, officer.Id);
             yield return null;
             Assert.IsTrue(crate.ServerTryUnlock(inventory), "An ID with the department's access unlocks it");
-            refusal = Run(crate, "SupplyCrateOpen");
+            refusal = Run(crate, "OpenInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "unlocked, the lid comes off by hand", 2f);
         }
@@ -329,14 +341,15 @@ namespace SS3D.Tests
             Place("CargoPad", out _, consoleCell);
             CargoConsoleController console = consoleObject.GetComponent<CargoConsoleController>();
             SupplyCatalog shipped = console.Catalog;
-            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs, shipped.StartingBudget,
-                shipped.ApprovalThreshold, shipped.Stipend, shipped.StipendIntervalSeconds, 1, shipped.ApprovalAccess);
+            SupplyCatalog quick = SupplyCatalog.Create(shipped.Categories, shipped.Packs,
+                shipped.ApprovalThreshold, 1, shipped.ApprovalAccess);
             typeof(CargoConsoleController).GetField("_catalog", Private).SetValue(console, quick);
-            CargoLedger.Shared.Sync(int.MinValue + 1, null);
+            FundCargo();
+            CargoLedger.Shared.Sync(int.MinValue + 1, null, null);
 
             try
             {
-                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= quick.StartingBudget);
+                int big = IndexOf(quick, pack => pack.Cost > quick.ApprovalThreshold && pack.Cost <= CargoFunds);
                 Assert.GreaterOrEqual(big, 0, "The catalog has an affordable pack over the threshold");
 
                 yield return WaitFor(() => console.IsPowered, "the console's APC powers it", 2f);

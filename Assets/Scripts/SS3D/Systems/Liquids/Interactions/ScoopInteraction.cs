@@ -12,8 +12,8 @@ namespace SS3D.Systems.Liquids
 {
     /// <summary>
     /// Scoops liquid up off the floor into the held open container (cleaning.md §2), as a cup takes up a puddle in /tg/
-    /// (<c>code/game/objects/effects/decals/cleanable.dm</c> <c>item_interaction</c>): as much as it can take of what is
-    /// still wet on the tile clicked, in the share it's mixed. A dried stain stays. Above Drop, so a click on a puddle with
+    /// (<c>code/game/objects/effects/decals/cleanable.dm</c> <c>item_interaction</c>): up to its amount, as much as it can take
+    /// of what is still wet on the tile clicked, in the share it's mixed. A dried stain stays. Above Drop, so a click on a puddle with
     /// a bucket scoops it rather than putting the bucket down in it.
     /// </summary>
     public sealed class ScoopInteraction : IInteraction
@@ -26,9 +26,8 @@ namespace SS3D.Systems.Liquids
 
         public int Priority => 6;
 
-        public string GetName(InteractionEvent interactionEvent) => "Scoop up";
-
-        public string GetGenericName() => "ScoopUp";
+        public string GetName(InteractionEvent interactionEvent) =>
+            TryGetContainer(interactionEvent, out SubstanceContainer container) ? PourSteps.ScoopName(container.TransferAmountMl) : "Scoop up";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
@@ -57,7 +56,7 @@ namespace SS3D.Systems.Liquids
             FloorLiquidMix scooped;
             using (container.BatchPut())
             {
-                scooped = liquids.Moves.Scoop(interactionEvent.Point, container.Site, container.RemainingVolumeMl * 0.001f);
+                scooped = liquids.Moves.Scoop(interactionEvent.Point, container.Site, Mathf.Min(container.RemainingVolumeMl, container.TransferAmountMl) * 0.001f);
             }
 
             if (scooped.Total <= 0f)

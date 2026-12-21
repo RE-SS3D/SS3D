@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Interactions;
@@ -43,18 +44,18 @@ namespace SS3D.Tests
             Item mop = Held;
 
             string verbs = Verbs(unit);
-            foreach (string verb in new[] { "Dispose", "OpenMachineInterface" })
+            foreach (string verb in new[] { "DisposalDropInInteraction", "OpenMachineInterfaceInteraction" })
             {
                 Assert.AreEqual(1, verbs.Split(new[] { ", " }, System.StringSplitOptions.None).Count(v => v == verb), verb + " once in: " + verbs);
             }
 
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
             Assert.IsNull(Held);
             yield return WaitFor(() => unit.Loaded, "the unit says it is loaded", 1f);
             StringAssert.Contains("Mop", ContainerContentsSetup.Capture(unit.Contents), "What is inside is saved with the station");
 
-            yield return Use(unit, "OpenMachineInterface");
+            yield return Use(unit, "OpenMachineInterfaceInteraction");
             yield return Hold(0.3f);
             DisposalUnitInterfaceController window = unit.GetComponent<DisposalUnitInterfaceController>();
             window.CmdSetActionControl(MachineInterfaceControlIds.Disposal.Eject, 0);
@@ -72,13 +73,13 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Full, "a unit on a pipe starts ready", 3f);
             yield return Console.Expect("spawn Mop hand", "spawned in hand");
             Item mop = Held;
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
             Animator lids = unit.GetComponent<Animator>();
             yield return Hold(0.3f);
             Assert.IsTrue(lids.GetCurrentAnimatorStateInfo(0).IsName("Idle"), "Putting something in moves nothing");
 
-            yield return Use(unit, "OpenMachineInterface");
+            yield return Use(unit, "OpenMachineInterfaceInteraction");
             yield return Hold(0.3f);
             unit.GetComponent<DisposalUnitInterfaceController>().CmdSetControl(MachineInterfaceControlIds.Disposal.Handle, true);
             yield return WaitFor(() => unit.Flushing, "the handle flushes a ready unit", 5f);
@@ -114,7 +115,7 @@ namespace SS3D.Tests
 
             yield return Console.Expect("spawn Mop hand", "spawned in hand");
             Item mop = Held;
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
             for (float waited = 0f; !unit.Flushing && waited <= DisposalUnitRules.AutoFlushCheckSeconds; waited += 0.5f)
             {
@@ -138,7 +139,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit.Full, "a unit on a pipe starts ready", 3f);
             yield return Console.Expect("spawn Mop hand", "spawned in hand");
             Item mop = Held;
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
 
             unit.ServerSetHandle(true, Body.NetworkObject);
@@ -194,7 +195,7 @@ namespace SS3D.Tests
             yield return Stand(cell);
             yield return Console.Expect("spawn Mop hand", "spawned in hand");
             Item mop = Held;
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(mop), "the mop is in the unit", 3f);
             Assert.IsTrue(unit.ServerTryTakeIn(Body.gameObject));
             yield return WaitFor(() => StowRegistry.IsStowed(Body.gameObject), "the body is inside", 2f);
@@ -207,6 +208,30 @@ namespace SS3D.Tests
             yield return WaitFor(() => unit == null, "the unit is destroyed", 3f);
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the body is let out", 3f);
             Assert.IsTrue(mop != null && mop.Holder.Kind == HolderKind.None, "The mop survives, in the room");
+        }
+
+        /// <summary>
+        /// Opening the window again while it is open must not subscribe to the electricity tick twice: the spare
+        /// subscription outlived its machine, and a wire panel's threw on every tick after (playtest 2026-12-19).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReopenedWindow_HoldsOneTick_AndLetsGoWhenDestroyed()
+        {
+            ChangesRoom = true;
+            DisposalUnit unit = Place(pipes: false, out Vector3 cell);
+            yield return Stand(cell);
+            DisposalUnitInterfaceController window = unit.GetComponent<DisposalUnitInterfaceController>();
+
+            yield return Use(unit, "OpenMachineInterfaceInteraction");
+            yield return Use(unit, "OpenMachineInterfaceInteraction");
+            yield return Hold(0.3f);
+            Assert.AreEqual(1, TickSubscriptions(window), "One subscription however often it is opened");
+
+            SubSystems.Get<StructuralDamageSubSystem>().TryApplyStructuralDamage(
+                Tiles.QueryService.WorldToTile(unit.transform.position, Tiles.CurrentMap.MapId), 100000f,
+                StructuralDamageSource.Console, unit.transform.position + (Vector3.up * 0.9f), Vector3.up);
+            yield return WaitFor(() => unit == null, "the unit is destroyed", 3f);
+            Assert.AreEqual(0, TickSubscriptions(window), "The destroyed window no longer ticks");
         }
 
         [UnityTest]
@@ -298,7 +323,7 @@ namespace SS3D.Tests
                 .First(item => item != bag && item.Container == null && item.name.StartsWith("Wrench"));
             Assert.IsTrue(inside.AddItem(rubbish), "A wrench fits the bag");
 
-            yield return Use(unit, "Dispose");
+            yield return Use(unit, "DisposalDropInInteraction");
             yield return WaitFor(() => unit.Contents.ContainsItem(rubbish), "the bag empties in", 3f);
             Assert.AreSame(bag, Held);
             Assert.AreEqual(0, inside.ItemCount);
@@ -369,6 +394,15 @@ namespace SS3D.Tests
         {
             string answer = Run(unit, "none");
             return answer.Substring(answer.IndexOf("viable: ", System.StringComparison.Ordinal) + "viable: ".Length);
+        }
+
+        /// <summary>How many of the electricity tick's handlers belong to <paramref name="window"/>.</summary>
+        private static int TickSubscriptions(MachineInterfaceBehaviour window)
+        {
+            FieldInfo field = typeof(ElectricitySubSystem).GetField(nameof(ElectricitySubSystem.OnTick),
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Delegate handlers = (System.Delegate)field.GetValue(SubSystems.Get<ElectricitySubSystem>());
+            return handlers == null ? 0 : handlers.GetInvocationList().Count(h => ReferenceEquals(h.Target, window));
         }
 
         private IEnumerator Use(DisposalUnit unit, string verb)

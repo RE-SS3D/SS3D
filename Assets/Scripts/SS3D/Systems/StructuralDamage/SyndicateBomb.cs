@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -321,7 +322,7 @@ namespace SS3D.Systems.StructuralDamage
                 float next = SyndicateBombState.ClampTimer(_bomb.State.TimerSeconds + _steps * SyndicateBombState.TimerStepSeconds);
                 return $"Set timer to {NukeDeviceState.FormatTime(next)}";
             }
-            public string GetGenericName() => _steps > 0 ? "SyndicateBombTimerUp" : "SyndicateBombTimerDown";
+            public InteractionId Id => InteractionId.Of(GetType(), _steps > 0 ? "SyndicateBombTimerUp" : "SyndicateBombTimerDown");
             public Sprite GetIcon(InteractionEvent e) => BombIcon;
             public bool CanInteract(InteractionEvent e) => _bomb != null && e.Source is Hand
                 && (_steps > 0 ? _bomb.State.CanRaiseTimer : _bomb.State.CanLowerTimer) && InteractionExtensions.RangeCheck(e);
@@ -342,7 +343,6 @@ namespace SS3D.Systems.StructuralDamage
             public ArmInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = ArmSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
             public override string GetName(InteractionEvent e) => $"Arm bomb ({NukeDeviceState.FormatTime(_bomb.State.TimerSeconds)})";
-            public override string GetGenericName() => "SyndicateBombArm";
             public override Sprite GetIcon(InteractionEvent e) => BombIcon;
             public override bool CanInteract(InteractionEvent e) => _bomb != null && e.Source is Hand
                 && _bomb.State.CanArm && InteractionExtensions.RangeCheck(e);
@@ -361,7 +361,6 @@ namespace SS3D.Systems.StructuralDamage
             public WrenchInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = WrenchSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
             public override string GetName(InteractionEvent e) => _bomb.State.Anchored ? "Unbolt from floor" : "Bolt to floor";
-            public override string GetGenericName() => "SyndicateBombWrench";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Wrench;
             public override bool CanInteract(InteractionEvent e)
             {
@@ -390,7 +389,6 @@ namespace SS3D.Systems.StructuralDamage
             public OpenPanelInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = OpenPanelSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
             public override string GetName(InteractionEvent e) => "Unscrew wiring panel";
-            public override string GetGenericName() => "SyndicateBombOpenPanel";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Open;
             public override bool CanInteract(InteractionEvent e) => _bomb != null && IsTool(e, Items.ScrewdriverBlue)
                 && _bomb.State.CanOpenPanel(_bomb.Now) && InteractionExtensions.RangeCheck(e);
@@ -419,7 +417,6 @@ namespace SS3D.Systems.StructuralDamage
             public CutWiresInteraction(SyndicateBomb bomb) { _bomb = bomb; Delay = CutWiresSeconds; CheckInterval = 0.1f; }
             public int Priority => 40;
             public override string GetName(InteractionEvent e) => "Cut the wires (defuse)";
-            public override string GetGenericName() => "SyndicateBombCutWires";
             public override Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Power;
             public override bool CanInteract(InteractionEvent e) => _bomb != null && IsTool(e, Items.Wirecutters)
                 && _bomb.State.CanCutWires(_bomb.Now) && InteractionExtensions.RangeCheck(e);

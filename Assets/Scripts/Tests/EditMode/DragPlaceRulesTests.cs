@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Dragging;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
@@ -283,11 +286,12 @@ namespace EditorTests
         [Test]
         public void PlacingPushesWithTheShovesReach()
         {
-            Assert.That(InteractionAnimation.ChooseClip(DragPlaceInteraction.GenericName, 0.2f), Is.EqualTo(InteractionAnimation.FloorPickup),
+            InteractionClip placing = ((IInteraction)FormatterServices.GetUninitializedObject(typeof(DragPlaceInteraction))).Clip;
+            Assert.That(InteractionAnimation.ChooseClip(placing, 0.2f), Is.EqualTo(InteractionAnimation.FloorPickup),
                 "down to a body or an item on the floor");
-            Assert.That(InteractionAnimation.ChooseClip(DragPlaceInteraction.GenericName, 1f), Is.EqualTo(InteractionAnimation.Reach),
+            Assert.That(InteractionAnimation.ChooseClip(placing, 1f), Is.EqualTo(InteractionAnimation.Reach),
                 "a locker at chest height");
-            Assert.That(InteractionAnimation.ChooseClip(DragPlaceInteraction.GenericName, 0.2f), Is.EqualTo(InteractionAnimation.ChooseClip("Shove", 0.2f)));
+            Assert.That(InteractionAnimation.ChooseClip(placing, 0.2f), Is.EqualTo(InteractionAnimation.ChooseClip(InteractionClip.Shove, 0.2f)));
         }
 
         private static Func<Vector2Int, bool> Taken(params Vector2Int[] tiles) => tile => Array.IndexOf(tiles, tile) < 0;

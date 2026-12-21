@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Atmospherics.Canisters;
 using SS3D.Systems.Audio;
@@ -44,6 +45,7 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         /// <summary>Server: a pipe burst at this tile, on this layer. Raised after the atmos tick, so a listener may change tiles.</summary>
+        [ProcessScoped("one process-wide subscriber, StructuralDamageSubSystem, from its OnAwake")]
         public static event Action<TileCoord, TileLayer> PipeRuptured;
 
         public PipeFaultSync(AtmosPipeSimulation pipes, TileMap map, AtmosLedgerSite cells, IDictionary<Vector3Int, PipeFault> synced)

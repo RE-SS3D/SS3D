@@ -32,7 +32,7 @@ namespace SS3D.Systems.Inventory.Interactions
             return (isOpen ? "Close " : "View ") + AttachedContainer.ContainerName;
         }
 
-        public string GetGenericName() => "View:" + AttachedContainer.ContainerName;
+        public InteractionId Id => InteractionId.Of(GetType(), "View:" + AttachedContainer.ContainerName);
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

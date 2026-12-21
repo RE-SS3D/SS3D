@@ -46,7 +46,7 @@ namespace EditorTests
 
             public bool UsesPreviewIcon => _usesPreviewIcon;
 
-            public string GetGenericName() => _genericName;
+            public InteractionId Id => InteractionId.Of(GetType(), _genericName);
 
             public string GetName(InteractionEvent interactionEvent) => _displayName;
 

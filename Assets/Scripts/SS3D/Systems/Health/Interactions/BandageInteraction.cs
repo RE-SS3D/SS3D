@@ -20,8 +20,6 @@ namespace SS3D.Systems.Health.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => "Bandage";
 
-        public string GetGenericName() => "Bandage";
-
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)

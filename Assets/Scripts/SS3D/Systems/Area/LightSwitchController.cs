@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
@@ -48,6 +49,7 @@ namespace SS3D.Systems.Area
                     OffName = "Turn lights on",
                     CanInteractCallback = _ => IsPowered(),
                     NarrationKey = SS3D.Systems.ActionMessages.ActionMessageKeys.LightSwitch,
+                    Clip = InteractionClip.LightSwitch,
                 },
             };
         }

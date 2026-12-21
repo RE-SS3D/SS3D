@@ -140,6 +140,15 @@ namespace AssetAudit
         /// </summary>
         [TestCase("SyndicateHardsuit")]
         [TestCase("SyndicateHardsuitHelmet")]
+        [TestCase("AtmosHardsuit")]
+        [TestCase("AtmosHardsuitHelmet")]
+        [TestCase("AtmosMagboots")]
+        [TestCase("EngineerHardsuit")]
+        [TestCase("EngineerHardsuitHelmet")]
+        [TestCase("EngineerMagboots")]
+        [TestCase("MedicalHardsuit")]
+        [TestCase("MedicalHardsuitHelmet")]
+        [TestCase("MedicalMagboots")]
         [TestCase("SyndicateMagboots")]
         public void HardsuitPiecesKeepNothingOfTheirTemplate(string name)
         {

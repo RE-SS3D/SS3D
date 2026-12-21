@@ -2,6 +2,7 @@
     "name": "SS3D.SceneManagement",
     "rootNamespace": "",
     "references": [
+        "GUID:43c1375cedfd4704d8556970fe75a17e",
         "GUID:6e00473804df0f0468c07310fbce5737",
         "GUID:eb242eaf9f292954eb8c6fbd63c46deb",
         "GUID:3cf19ecc459d5694491bb233fc4fccbd",

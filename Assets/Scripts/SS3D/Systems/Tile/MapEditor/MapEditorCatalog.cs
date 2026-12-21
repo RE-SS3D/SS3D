@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
@@ -152,6 +153,21 @@ namespace SS3D.Systems.Tile.MapEditor
             AppendFloorPaint();
             AppendWallPanels();
             AppendLiquids();
+            AppendGases();
+        }
+
+        private void AppendGases()
+        {
+            if (MapEditorGases.Current == null)
+                return;
+
+            foreach (MapEditorGas gas in MapEditorGases.Current.Kinds)
+            {
+                MapEditorCatalogEntry entry = Virtual(MapEditorGasCatalog.Encode(gas.Id), MapEditorSubcategory.Gases,
+                    "gas", "cloud", "air", gas.Name);
+                _entries.Add(entry);
+                _byAssetName[entry.AssetName] = entry;
+            }
         }
 
         private void AppendLiquids()
@@ -296,9 +312,10 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (string.IsNullOrWhiteSpace(search))
             {
-                // Marker rails other than Spawn Points, the panels and the liquids list in kind order.
+                // Marker rails other than Spawn Points, the panels, the liquids and the gases list in kind order.
                 return MapEditorSubTabs.TryGet(subcategory, out MapEditorSubTab row)
-                    && ((row.IsMarker && subcategory != MapEditorSubcategory.SpawnPoints) || subcategory is MapEditorSubcategory.WallPanels or MapEditorSubcategory.Liquids)
+                    && ((row.IsMarker && subcategory != MapEditorSubcategory.SpawnPoints)
+                        || subcategory is MapEditorSubcategory.WallPanels or MapEditorSubcategory.Liquids or MapEditorSubcategory.Gases)
                     ? query
                     : query.OrderBy(e => e.AssetName);
             }
@@ -307,6 +324,27 @@ namespace SS3D.Systems.Tile.MapEditor
             return query
                 .Where(e => MatchesSearch(e, term))
                 .OrderBy(e => e.AssetName);
+        }
+
+        /// <summary>
+        /// Items matching <paramref name="search"/>, by name, for the Settings panel's Add box (what goes into a storage):
+        /// the Items tab's entries, less what the sandbox denies. At most <paramref name="max"/>; an empty term finds nothing.
+        /// </summary>
+        public IReadOnlyList<(string AssetName, string Label)> SearchItems(string search, int max)
+        {
+            if (string.IsNullOrWhiteSpace(search) || max <= 0)
+                return Array.Empty<(string, string)>();
+
+            string term = search.Trim();
+            return _entries
+                .Where(e => e.Mode == MapEditorMode.Items && !IsVirtualKey(e.AssetName)
+                    && !(HideSandboxDenied && MapEditorSandboxRules.IsDeniedAsset(e.AssetName))
+                    && MatchesSearch(e, term))
+                .OrderBy(e => DisplayLabel(e).StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                .ThenBy(e => DisplayLabel(e), StringComparer.OrdinalIgnoreCase)
+                .Take(max)
+                .Select(e => (e.AssetName, DisplayLabel(e)))
+                .ToArray();
         }
 
         /// <summary>
@@ -459,6 +497,9 @@ namespace SS3D.Systems.Tile.MapEditor
             if (MapEditorLiquidCatalog.TryDecode(assetName, out string liquidId))
                 return MapEditorLiquidCatalog.DisplayName(liquidId);
 
+            if (MapEditorGasCatalog.TryDecode(assetName, out string gasId))
+                return MapEditorGasCatalog.DisplayName(gasId);
+
             if (RenamedLabels.TryGetValue(assetName, out string renamed))
                 return renamed;
 
@@ -500,14 +541,18 @@ namespace SS3D.Systems.Tile.MapEditor
                 : $"{entry.Family} ({entry.VariantLabel})";
         }
 
-        /// <summary>Whether <paramref name="assetName"/> is a key of the editor's own (a decal, marker, paint, panel or liquid), not a tile asset.</summary>
+        /// <summary>
+        /// Whether <paramref name="assetName"/> is a key of the editor's own (a decal, marker, paint, panel, liquid or gas), not a
+        /// tile asset.
+        /// </summary>
         public static bool IsVirtualKey(string assetName) =>
             MapEditorFloorDecalCatalog.TryDecode(assetName, out _)
             || MapEditorSpawnCatalog.IsSpawnKey(assetName)
             || MapEditorGasMarkerCatalog.TryDecode(assetName, out _)
             || MapEditorFloorPaintCatalog.TryDecode(assetName, out _)
             || MapEditorWallPanelCatalog.TryDecode(assetName, out _)
-            || MapEditorLiquidCatalog.TryDecode(assetName, out _);
+            || MapEditorLiquidCatalog.TryDecode(assetName, out _)
+            || MapEditorGasCatalog.TryDecode(assetName, out _);
 
         /// <summary>
         /// The words that find <paramref name="assetName"/> in search: a marker's job, antagonist or kind,
@@ -538,6 +583,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
             if (MapEditorLiquidCatalog.TryDecode(assetName, out string liquidId))
                 return MapEditorLiquidCatalog.DisplayName(liquidId);
+
+            if (MapEditorGasCatalog.TryDecode(assetName, out string gasId))
+                return MapEditorGasCatalog.DisplayName(gasId);
 
             if (MapEditorFloorDecalCatalog.TryDecode(assetName, out ushort decalId)
                 && FloorDecalCatalog.Get()?.TryGet(decalId, out FloorDecalDefinition decal) == true)

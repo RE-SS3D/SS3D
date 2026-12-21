@@ -30,6 +30,9 @@ namespace SS3D.UI.MachineInterface
 
         public const string DestinationTagger = "sanitation.destination-tagger";
 
+        /// <summary>The chem and drinks dispensers (Systems/Chemistry ReagentDispenser).</summary>
+        public const string ReagentDispenser = "substances.reagent-dispenser";
+
         public const string OperativeUplink = "antag.operative-uplink";
         public const string HealthScanner = "medical.health-scanner";
 

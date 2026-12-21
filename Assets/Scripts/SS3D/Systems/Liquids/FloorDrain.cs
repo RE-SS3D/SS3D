@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -22,7 +23,8 @@ namespace SS3D.Systems.Liquids
         private const float PullReach = 2.5f;
 
         // Drains by tile, and how many stand there.
-        private static readonly Dictionary<TileCoord, int> Drains = new();
+        [RoundScoped]
+        private static readonly CellMap<int> Drains = new();
 
         private TileCoord _tile;
         private bool _isDraining;
@@ -111,7 +113,7 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Drains.Clear();
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics() => Drains.Clear();
     }
 }

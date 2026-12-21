@@ -1,0 +1,59 @@
+name: 'Merge a PR into develop'
+description: >-
+  For a `-f pr=<number>` dispatch: merge the PR head into the develop the caller checked out (fetch-depth 0,
+  filter blob:none, ref = develop's tip), so the run tests the PR on today's develop. GitHub's own test merge can lag
+  develop by hours (#1926, 2026-12-20). On a conflict it sets the given status (if any) to failure and fails. Runs
+  from the develop checkout, before any PR code is in the workspace.
+inputs:
+  pr:
+    description: 'PR number'
+    required: true
+  head-sha:
+    description: 'The PR head the run reports on; the run fails if the PR has moved past it'
+    required: true
+  context:
+    description: 'Commit status to fail on a conflict (EditMode, PlayMode); empty sets none'
+    required: false
+    default: ''
+  token:
+    description: 'Token that can set commit statuses; needed with context'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR: ${{ inputs.pr }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        CONTEXT: ${{ inputs.context }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        # Anonymous: the repository is public, and fork PR heads live under its refs/pull/.
+        git fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+        if [[ "$(git rev-parse refs/remotes/pr/head)" != "$HEAD_SHA" ]]; then
+          echo "::error::PR #$PR moved past $HEAD_SHA as this run started; test the new head (a trusted author's push is dispatched by itself)"
+          exit 1
+        fi
+        if ! git -c user.name="SS3D CI" -c user.email="ci@ss3d.invalid" merge -q --no-ff --no-edit \
+            -m "Merge PR #$PR into develop" "$HEAD_SHA"; then
+          conflicts=$(git diff --name-only --diff-filter=U)
+          git merge --abort || true
+          # The caller's own status steps come after this one, so the result is posted here.
+          if [[ -z "$conflicts" ]]; then
+            # Not a conflict: a failed on-demand blob fetch, say.
+            echo "::error::git merge of PR #$PR failed without a conflict; see the log above and re-run"
+            state=error description="Couldn't merge the PR into develop (not a conflict): re-run"
+          else
+            echo "::error::PR #$PR doesn't merge cleanly into develop ($(echo $conflicts)). Merge develop into it, then dispatch again."
+            state=failure description="Conflicts with develop: merge it in, then re-run"
+          fi
+          if [[ -n "$CONTEXT" ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context="$CONTEXT" \
+              -f description="$description" -f target_url="$RUN_URL" > /dev/null
+          fi
+          exit 1
+        fi
+        git log -1 --format='Testing %H: %s'

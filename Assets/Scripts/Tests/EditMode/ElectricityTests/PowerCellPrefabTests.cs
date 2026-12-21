@@ -151,9 +151,13 @@ namespace EditorTests
             SerializedObject battery = new(smes.GetComponent<SmesBattery>());
             AttachedContainer bank = (AttachedContainer)battery.FindProperty("_cellBank").objectReferenceValue;
 
-            Assert.AreSame(AssetDatabase.LoadAssetAtPath<GameObject>(Cells + "MegacellHigh.prefab"),
-                battery.FindProperty("_startingCell").objectReferenceValue);
-            Assert.AreEqual(SmesBattery.CellCount, bank.Size.x * bank.Size.y);
+            // The bank is the SMES's parts holder: it starts with high-capacity megacells beside the board and capacitor.
+            SS3D.Systems.Assembly.MachineComponentParts parts = bank.GetComponent<SS3D.Systems.Assembly.MachineComponentParts>();
+            Assert.IsNotNull(parts, "the cell bank keeps the SMES's parts");
+            SerializedProperty starting = new SerializedObject(parts).FindProperty("_startingParts");
+            Assert.AreEqual(1, starting.arraySize);
+            Assert.AreEqual("MegacellHigh", starting.GetArrayElementAtIndex(0).stringValue);
+            Assert.GreaterOrEqual(bank.Size.x * bank.Size.y, SmesBattery.BankSlots);
             Assert.IsTrue(bank.HideItems);
             Assert.That(smes.GetComponent<SmesBattery>().MaxCapacityKwh, Is.EqualTo(50000f / 3600f).Within(0.0001f), "50 MJ, as /tg/");
         }

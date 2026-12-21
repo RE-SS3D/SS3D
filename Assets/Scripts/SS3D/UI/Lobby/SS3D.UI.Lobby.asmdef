@@ -2,6 +2,7 @@
     "name": "SS3D.UI.Lobby",
     "rootNamespace": "SS3D.UI.Lobby",
     "references": [
+        "SS3D.Attributes",
         "SS3D.Core",
         "SS3D.Data",
         "SS3D.Systems",

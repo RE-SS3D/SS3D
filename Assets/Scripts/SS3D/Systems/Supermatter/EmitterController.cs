@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -49,6 +50,9 @@ namespace SS3D.Systems.Supermatter
         private bool _subscribed;
         private IInteraction[] _interactions;
         private AtmosRunningGlow _lamp;
+        private IMachineParts _parts;
+        private BasicPowerConsumer _basicPower;
+        private float _baseDrawKw;
 
         public bool IsOn => Toggle != null && Toggle.GetState();
 
@@ -87,6 +91,15 @@ namespace SS3D.Systems.Supermatter
             base.OnStartServer();
             _random = new System.Random(GetInstanceID());
             _power = GetComponent<IPowerConsumer>();
+            _basicPower = GetComponent<BasicPowerConsumer>();
+            _baseDrawKw = _basicPower != null ? _basicPower.PowerNeeded : 0f;
+            _parts = GetComponentInChildren<IMachineParts>(true);
+            if (_parts != null)
+            {
+                _parts.PartsChanged += ServerRefreshParts;
+                ServerRefreshParts();
+            }
+
             if (Toggle != null)
                 Toggle.OnToggle += HandleToggled;
 
@@ -99,6 +112,9 @@ namespace SS3D.Systems.Supermatter
 
         public override void OnStopServer()
         {
+            if (_parts != null)
+                _parts.PartsChanged -= ServerRefreshParts;
+
             if (Toggle != null)
                 Toggle.OnToggle -= HandleToggled;
 
@@ -108,6 +124,21 @@ namespace SS3D.Systems.Supermatter
             _subscribed = false;
             base.OnStopServer();
         }
+
+        /// <summary>
+        /// Server: /tg/ <c>emitter.dm</c> <c>RefreshParts</c>. The micro laser's grade shortens its fire delays; the
+        /// manipulator's cuts its draw, 350 − 50 × grade W in /tg/, here scaled so grade 1 draws what the prefab says.
+        /// </summary>
+        private void ServerRefreshParts()
+        {
+            _cadence.LaserTier = Mathf.Max(1, _parts.TierSum(StockPartFamily.MicroLaser));
+            int manipulator = Mathf.Max(1, _parts.TierSum(StockPartFamily.Manipulator));
+            if (_basicPower != null)
+                _basicPower.SetPowerNeeded(_baseDrawKw * EmitterDrawScale(manipulator));
+        }
+
+        /// <summary>/tg/'s draw for a manipulator grade over its grade-1 draw: (350 − 50 × grade) / 300.</summary>
+        public static float EmitterDrawScale(int manipulatorTier) => Mathf.Max(0f, 350f - 50f * manipulatorTier) / 300f;
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             _interactions ??= new IInteraction[] { new LockInteraction(this, true), new LockInteraction(this, false) };
@@ -240,7 +271,7 @@ namespace SS3D.Systems.Supermatter
 
             public string GetName(InteractionEvent e) => _lock ? "Lock controls" : "Unlock controls";
 
-            public string GetGenericName() => _lock ? "EmitterLock" : "EmitterUnlock";
+            public InteractionId Id => InteractionId.Of(GetType(), _lock ? "EmitterLock" : "EmitterUnlock");
 
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(_lock ? InteractionIcons.Lock : InteractionIcons.Unlock);
 

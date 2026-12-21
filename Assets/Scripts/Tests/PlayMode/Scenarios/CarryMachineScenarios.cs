@@ -50,12 +50,12 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
 
             EmptyHands(Body);
-            Assert.IsNotNull(Run(machine.gameObject, "LiftMachine"), "bolted down, it stays");
+            Assert.IsNotNull(Run(machine.gameObject, "LiftMachineInteraction"), "bolted down, it stays");
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(machine.gameObject, "FloorBolts"));
+            Assert.IsNull(Run(machine.gameObject, "WrenchInteraction"));
             yield return WaitFor(() => !bolts.Anchored, "the wrench loosens it", 5f);
-            Assert.IsNotNull(Run(machine.gameObject, "LiftMachine"), "with a wrench in hand there is no room for it");
+            Assert.IsNotNull(Run(machine.gameObject, "LiftMachineInteraction"), "with a wrench in hand there is no room for it");
             yield return Hold(0.5f);
             float loose = power.StoredEnergyKwh;
             yield return Hold(1f);
@@ -63,7 +63,7 @@ namespace SS3D.Tests
 
             EmptyHands(Body);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(machine.gameObject, "LiftMachine"));
+            Assert.IsNull(Run(machine.gameObject, "LiftMachineInteraction"));
             yield return WaitFor(() => machine.Carrier == Body.NetworkObject, "it is in both hands");
 
             Hands hands = Body.GetComponent<Hands>();
@@ -81,7 +81,7 @@ namespace SS3D.Tests
             PlacedTileObject table = Place(AssemblyNames.TableSteel, Home);
             Assert.IsNotNull(Run(table.gameObject, "AssemblyTableRemoveSteelTop"), "full hands do nothing else");
             yield return Hold(0.2f);
-            Assert.IsNull(Run(table.gameObject, "PutDownMachine", Home + (Vector3.up * table.tileObjectSO.surfaceHeight)));
+            Assert.IsNull(Run(table.gameObject, "PutDownMachineInteraction", Home + (Vector3.up * table.tileObjectSO.surfaceHeight)));
             yield return WaitFor(() => !machine.IsCarried, "it is put down");
             Assert.That(Vector3.Distance(machine.transform.position, Home + (Vector3.up * table.tileObjectSO.surfaceHeight)), Is.LessThan(0.01f));
             Assert.IsTrue(machine.GetComponent<Collider>().enabled, "and can be touched again");
@@ -90,7 +90,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(machine.gameObject, "FloorBolts"));
+            Assert.IsNull(Run(machine.gameObject, "WrenchInteraction"));
             yield return WaitFor(() => bolts.Anchored, "it is bolted to the table", 5f);
             Assert.AreEqual(table.tileObjectSO.surfaceHeight, machine.transform.position.y, 0.001f, "where it stays");
             float before = power.StoredEnergyKwh;
@@ -107,7 +107,7 @@ namespace SS3D.Tests
             StandFacing(Stand, Home);
             EmptyHands(Body);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(machine.gameObject, "LiftMachine"));
+            Assert.IsNull(Run(machine.gameObject, "LiftMachineInteraction"));
             yield return WaitFor(() => machine.IsCarried, "it is carried");
 
             SavedTileMap saved = (SavedTileMap)new TileMapPersistenceContributor(() => Tiles).Capture();

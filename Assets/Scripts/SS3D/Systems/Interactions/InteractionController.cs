@@ -25,7 +25,7 @@ using SS3D.Systems.Inventory.Interactions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-
+#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
 namespace SS3D.Systems.Interactions
 {
     /// <summary>
@@ -317,7 +317,7 @@ namespace SS3D.Systems.Interactions
         {
             // Shift+click searches another character.
             if (SearchClickInput.IsModifierHeld(_inputSystem)
-                && SearchClickInput.TryHandle(this, ref _selectionSystem, TryRunViableEntryByName))
+                && SearchClickInput.TryHandle(this, ref _selectionSystem, TryRunViableEntryOf))
             {
                 return;
             }
@@ -377,15 +377,15 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        /// <summary>Runs the viable entry named <paramref name="genericName"/> under the cursor, if there is one (search, shove).</summary>
+        /// <summary>Runs the viable entry of type <paramref name="interactionType"/> under the cursor, if there is one (search, shove).</summary>
         [Client]
-        public bool TryRunViableEntryByName(string genericName) =>
-            TryFindViableEntry(genericName, out InteractionEntry entry, out InteractionEvent interactionEvent)
+        public bool TryRunViableEntryOf(Type interactionType) =>
+            TryFindViableEntry(interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent)
             && TryRunEntry(entry, interactionEvent);
 
-        /// <summary>The viable interaction named <paramref name="genericName"/> on the selection under the cursor.</summary>
+        /// <summary>The viable interaction of type <paramref name="interactionType"/> (or derived from it) on the selection under the cursor.</summary>
         [Client]
-        private bool TryFindViableEntry(string genericName, out InteractionEntry entry, out InteractionEvent interactionEvent)
+        private bool TryFindViableEntry(Type interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent)
         {
             if (_selectionSystem == null)
             {
@@ -397,7 +397,7 @@ namespace SS3D.Systems.Interactions
 
             for (int i = 0; i < viableInteractions.Count; i++)
             {
-                if (viableInteractions[i].Interaction?.GetGenericName() == genericName)
+                if (interactionType.IsInstanceOfType(viableInteractions[i].Interaction))
                 {
                     entry = viableInteractions[i];
                     return true;
@@ -413,7 +413,7 @@ namespace SS3D.Systems.Interactions
         private bool TryRunEntry(InteractionEntry entry, InteractionEvent interactionEvent)
         {
             interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
-            Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, entry.Id.GenericName, entry.Target);
+            Log.Information(this, "Running interaction {interactionId} on target {target}", Logs.Generic, entry.Id, entry.Target);
             if (!TryGetNetworkTargetForDispatch(entry, interactionEvent, out NetworkObject networkTarget))
             {
                 return false;
@@ -779,7 +779,7 @@ namespace SS3D.Systems.Interactions
 
             InteractionOptimisticFeedback.TryBeginDelayed(entry.Interaction, interactionEvent);
             InteractionOutlineView.TryBeginPending(entry.Interaction, interactionEvent);
-            CmdRunInventoryInteraction(target, interactionEvent.Source.GameObject, entry.Id.GenericName, entry.Id.TargetComponentIndex);
+            CmdRunInventoryInteraction(target, interactionEvent.Source.GameObject, entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex);
             return true;
         }
 
@@ -838,8 +838,8 @@ namespace SS3D.Systems.Interactions
                 targetEvent.Normal,
                 out _);
 
-            string genericName = state.Interaction.GetGenericName();
-            InteractionEntry entry = viableInteractions.Find(e => e.Interaction.GetGenericName() == genericName);
+            InteractionId armedId = state.Interaction.Id;
+            InteractionEntry entry = viableInteractions.Find(e => e.Interaction.Id == armedId);
             if (entry.Interaction == null)
             {
                 return false;
@@ -872,7 +872,7 @@ namespace SS3D.Systems.Interactions
         internal void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
         {
             HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
-            CmdRunInteraction(target, point, entry.Id.GenericName, entry.Id.TargetComponentIndex, EyePosition());
+            CmdRunInteraction(target, point, entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
         }
 
         /// <summary>The body's eye on this peer: <see cref="Entity.ViewPoint"/>, else the root.</summary>
@@ -888,7 +888,7 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
-        private void CmdRunInteraction(NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, Vector3 clientEye)
+        private void CmdRunInteraction(NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, Vector3 clientEye)
         {
             if (!RpcInput.IsInStation(point)
                 || !InteractionDispatch.TryValidateInteractionTarget(target, out GameObject targetGameObject))
@@ -898,7 +898,7 @@ namespace SS3D.Systems.Interactions
             }
 
             List<InteractionEntry> viableInteractions = GetViableInteractionsFromTarget(targetGameObject, point, out InteractionEvent interactionEvent);
-            InteractionIdentifier id = new(genericName, targetComponentIndex);
+            InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
 
             if (!InteractionDispatch.TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
             {
@@ -922,7 +922,7 @@ namespace SS3D.Systems.Interactions
                 TrackActiveInteraction(interactionEvent.Source, reference, interaction.Interaction);
                 if (Owner.IsValid)
                 {
-                    TargetExecuteClientInteraction(Owner, target, point, genericName, targetComponentIndex, reference.Id);
+                    TargetExecuteClientInteraction(Owner, target, point, interactionId, targetComponentIndex, reference.Id);
                 }
             });
             if (!accepted)
@@ -935,7 +935,7 @@ namespace SS3D.Systems.Interactions
         /// Confirms an interaction issued by a client. Sent to the owner only.
         /// </summary>
         [TargetRpc(RunLocally = true)]
-        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, Vector3 point, string genericName, int targetComponentIndex, int referenceId)
+        private void TargetExecuteClientInteraction(NetworkConnection conn, NetworkObject target, Vector3 point, uint interactionId, int targetComponentIndex, int referenceId)
         {
             if (!IsOwner)
             {
@@ -950,12 +950,12 @@ namespace SS3D.Systems.Interactions
                 }
 
                 List<InteractionEntry> viableInteractions = GetViableInteractionsFromTarget(targetGameObject, point, out InteractionEvent interactionEvent);
-                InteractionIdentifier id = new(genericName, targetComponentIndex);
+                InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
 
                 if (!InteractionDispatch.TryResolveDispatchedInteraction(viableInteractions, id, out InteractionEntry interaction))
                 {
-                    Log.Warning(this, "Observer failed to resolve interaction {genericName} at target index {targetIndex}",
-                        Logs.Generic, genericName, targetComponentIndex);
+                    Log.Warning(this, "Observer failed to resolve interaction {interactionId} at target index {targetIndex}",
+                        Logs.Generic, id.InteractionId, targetComponentIndex);
 
                     return;
                 }
@@ -1090,9 +1090,9 @@ namespace SS3D.Systems.Interactions
 
         [AuthorityCheck(AuthorityKind.Revalidated)]
         [ServerRpc]
-        private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, string genericName, int targetComponentIndex)
+        private void CmdRunInventoryInteraction(GameObject target, GameObject sourceObject, uint interactionId, int targetComponentIndex)
         {
-            InteractionIdentifier id = new(genericName, targetComponentIndex);
+            InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
             if (!TryValidateInventorySource(sourceObject))
             {
                 InteractionRefusalLog.WriteInventory(this, Owner, target, sourceObject, id, InteractionRefusalLog.InvalidInventorySource);
@@ -1130,7 +1130,7 @@ namespace SS3D.Systems.Interactions
                 {
                     if (Owner.IsValid)
                     {
-                        TargetExecuteClientInventoryInteraction(Owner, target, sourceObject, genericName, targetComponentIndex, reference.Id);
+                        TargetExecuteClientInventoryInteraction(Owner, target, sourceObject, interactionId, targetComponentIndex, reference.Id);
                     }
                 }
             });
@@ -1148,7 +1148,7 @@ namespace SS3D.Systems.Interactions
         /// <param name="interactionName"></param>
         /// <param name="referenceId"></param>
         [TargetRpc(RunLocally = true)]
-        private void TargetExecuteClientInventoryInteraction(NetworkConnection conn, GameObject target, GameObject sourceObject, string genericName, int targetComponentIndex, int referenceId)
+        private void TargetExecuteClientInventoryInteraction(NetworkConnection conn, GameObject target, GameObject sourceObject, uint interactionId, int targetComponentIndex, int referenceId)
         {
             if (!IsOwner)
             {
@@ -1161,12 +1161,12 @@ namespace SS3D.Systems.Interactions
                 List<IInteractionTarget> targets = GetTargetsFromGameObject(source, target);
                 InteractionEvent interactionEvent = new(source, new InteractionTargetGameObject(target));
                 List<InteractionEntry> entries = InteractionPipeline.GetViableInteractions(source, targets, interactionEvent, CurrentIntent);
-                InteractionIdentifier id = new(genericName, targetComponentIndex);
+                InteractionIdentifier id = new(InteractionId.FromWire(interactionId), targetComponentIndex);
 
                 if (!InteractionEntry.TryResolve(entries, id, out InteractionEntry chosenInteraction))
                 {
-                    Log.Warning(this, "Observer failed to resolve inventory interaction {genericName} at target index {targetIndex}",
-                        Logs.Generic, genericName, targetComponentIndex);
+                    Log.Warning(this, "Observer failed to resolve inventory interaction {interactionId} at target index {targetIndex}",
+                        Logs.Generic, id.InteractionId, targetComponentIndex);
 
                     return;
                 }

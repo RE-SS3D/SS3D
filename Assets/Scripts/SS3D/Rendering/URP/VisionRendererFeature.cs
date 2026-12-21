@@ -18,10 +18,17 @@ namespace SS3D.Rendering.URP
 
         VisionMaskRenderPass _maskPass;
         VisionCompositeRenderPass _compositePass;
+        VisionMesonRenderPass _mesonPass;
+        VisionTRayRenderPass _tRayPass;
         Material _maskMaterial;
         Material _compositeMaterial;
+        Material _mesonMaterial;
+        Material _tRayMaterial;
 
         internal TextureHandle MaskTexture { get; set; }
+
+        /// <summary>This frame's meson scanner picture (fov.md §6a), or null while no meson goggles are worn.</summary>
+        internal TextureHandle MesonTexture { get; set; }
 
         public override void Create()
         {
@@ -34,12 +41,30 @@ namespace SS3D.Rendering.URP
             if (_visionCompositeShader != null && _compositeMaterial == null)
                 _compositeMaterial = CoreUtils.CreateEngineMaterial(_visionCompositeShader);
 
+            // fov.md §6a-§6b: found by name, as they live under Resources beside the mask and composite.
+            Shader mesonShader = Shader.Find("Vision/VisionMeson");
+            Shader tRayShader = Shader.Find("Vision/VisionTRay");
+            if (mesonShader != null && _mesonMaterial == null)
+            {
+                _mesonMaterial = CoreUtils.CreateEngineMaterial(mesonShader);
+                _mesonMaterial.enableInstancing = true;
+            }
+
+            if (tRayShader != null && _tRayMaterial == null)
+            {
+                _tRayMaterial = CoreUtils.CreateEngineMaterial(tRayShader);
+                _tRayMaterial.enableInstancing = true;
+            }
+
             _maskPass = new VisionMaskRenderPass(_maskMaterial);
             _compositePass = new VisionCompositeRenderPass(_compositeMaterial);
+            _mesonPass = new VisionMesonRenderPass(_mesonMaterial);
+            _tRayPass = new VisionTRayRenderPass(_tRayMaterial);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
+            MesonTexture = TextureHandle.nullHandle;
             if (_maskMaterial == null || _compositeMaterial == null || !VisionRenderContext.Enabled)
                 return;
 
@@ -62,6 +87,16 @@ namespace SS3D.Rendering.URP
             if (_debugMask)
                 return;
 
+            // Only while the local body wears mesons or carries a switched-on T-ray scanner (fov.md §6a-§6b).
+            if (VisionAidsRenderContext.TRayActive && _tRayMaterial != null)
+                renderer.EnqueuePass(_tRayPass);
+
+            if (VisionAidsRenderContext.MesonActive && _mesonMaterial != null)
+            {
+                _mesonPass.Setup(this);
+                renderer.EnqueuePass(_mesonPass);
+            }
+
             _compositePass.Setup(this);
             renderer.EnqueuePass(_compositePass);
         }
@@ -70,8 +105,12 @@ namespace SS3D.Rendering.URP
         {
             CoreUtils.Destroy(_maskMaterial);
             CoreUtils.Destroy(_compositeMaterial);
+            CoreUtils.Destroy(_mesonMaterial);
+            CoreUtils.Destroy(_tRayMaterial);
             _maskMaterial = null;
             _compositeMaterial = null;
+            _mesonMaterial = null;
+            _tRayMaterial = null;
         }
     }
 }

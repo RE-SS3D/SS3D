@@ -30,6 +30,15 @@ namespace SS3D.Systems.Screens
 
         private Sequence _fovSequence;
 
+        /// <summary>What the local player controls: the camera's target whenever nothing is being spectated.</summary>
+        private GameObject _playerTarget;
+
+        /// <summary>What a ghost follows (<c>observer.md</c> §3), shown instead of the ghost itself; null when none.</summary>
+        private GameObject _spectateTarget;
+
+        /// <summary>The camera follows something other than the local player (a ghost following someone).</summary>
+        public bool IsSpectating => _spectateTarget != null;
+
         /// <summary>The field of view the camera rests at, as its prefab has it.</summary>
         private float _restFieldOfView;
 
@@ -60,6 +69,11 @@ namespace SS3D.Systems.Screens
         private void HandlePlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
         {
             GameObject target = e.PlayerObject;
+            if (target == null)
+            {
+                // The session ended with no body to follow (Entity.AnnounceNoLocalBody); the next one sets a target.
+                return;
+            }
 
 #if !UNITY_SERVER
             _fovSequence?.Kill();
@@ -70,10 +84,46 @@ namespace SS3D.Systems.Screens
 #endif
 
             Log.Information(this, "setting new camera target {gameObject}", Logs.Generic, target.name);
+            _playerTarget = target;
+            _spectateTarget = null;
             _cameraFollow.SetTarget(target);
             ApplyGameplayVolumeProfile();
 
             new CameraTargetChanged(GameObject).Invoke(this);
+        }
+
+        /// <summary>
+        /// Points the camera at <paramref name="target"/> instead of the local player: a ghost following someone watches them,
+        /// not its own circling (<c>observer.md</c> §3). The view glides over. <see cref="ClearSpectateTarget"/> or a new
+        /// player object puts it back.
+        /// </summary>
+        public void SetSpectateTarget(GameObject target)
+        {
+            if (target == null)
+            {
+                ClearSpectateTarget();
+                return;
+            }
+
+            _spectateTarget = target;
+            _cameraFollow.SetTarget(target);
+            new CameraTargetChanged(GameObject).Invoke(this);
+        }
+
+        /// <summary>The camera goes back to the local player, if it was spectating.</summary>
+        public void ClearSpectateTarget()
+        {
+            if (_spectateTarget == null)
+            {
+                return;
+            }
+
+            _spectateTarget = null;
+            if (_playerTarget != null)
+            {
+                _cameraFollow.SetTarget(_playerTarget);
+                new CameraTargetChanged(GameObject).Invoke(this);
+            }
         }
 
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using FishNet.Managing.Server;
+using SS3D.Core;
 using SS3D.Data.Management;
 using SS3D.Data.Persistence;
 using SS3D.Logging;
@@ -31,6 +32,20 @@ namespace SS3D.Systems.Rounds
         public int items;
         /// <summary>The largest groups of game objects left after unload, by scene and root name; see <see cref="LeftoverGroup"/>.</summary>
         public LeftoverGroup[] leftovers;
+        /// <summary>
+        /// The round resets (<see cref="SessionScope.EndRound"/>) that found something, by registrant. An <c>Empty</c> one is
+        /// a leak the reset just fixed; a <c>Clears</c> one is the round's own state.
+        /// </summary>
+        public ResetRegistrant[] registrants;
+    }
+
+    /// <summary>One round reset that found something: the reset, whether it expected anything, and how much it cleared.</summary>
+    [Serializable]
+    public sealed class ResetRegistrant
+    {
+        public string name;
+        public string expect;
+        public int count;
     }
 
     /// <summary>
@@ -54,10 +69,16 @@ namespace SS3D.Systems.Rounds
     /// </summary>
     public static class RoundObservability
     {
-        /// <summary>Server: writes the reset-health line once the station is unloaded and the crew despawned.</summary>
+        /// <summary>
+        /// Server, once the station is unloaded, the crew despawned and the settle has passed: runs the round reset
+        /// (<see cref="SessionScope.EndRound"/>) and writes the reset-health line with what it found. Not straight after the
+        /// unload: Destroy finishes at the end of the frame, so the last despawns' registrations would count as leaks. A stop
+        /// cancelled before this point is covered by the next round's start.
+        /// </summary>
         [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Leak check after a station unload: counts what by definition isn't in any registry (TECH_DEBT 1.12).")]
-        public static void AppendResetHealth(object logSource, int roundId, ServerManager serverManager)
+        public static void EndRound(object logSource, int roundId, ServerManager serverManager)
         {
+            SessionScope.EndRound();
             GameObject[] gameObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             ResetHealthEntry entry = new()
             {
@@ -71,6 +92,9 @@ namespace SS3D.Systems.Rounds
                 tileObjects = Object.FindObjectsByType<PlacedTileObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
                 items = Object.FindObjectsByType<Item>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
                 leftovers = GroupByRoot(gameObjects, MaxLeftoverGroups),
+                registrants = SessionScope.LastRoundReset.Where(reset => reset.Count > 0)
+                    .Select(reset => new ResetRegistrant { name = reset.Name, expect = reset.Expect.ToString(), count = reset.Count })
+                    .ToArray(),
             };
             if (!LocalStorage.AppendJsonlLine(PersistencePaths.ResetHealth, JsonUtility.ToJson(entry)))
                 Log.Warning(logSource, "Could not write reset-health", Logs.ServerOnly);

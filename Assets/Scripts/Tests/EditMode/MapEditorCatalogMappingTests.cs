@@ -361,8 +361,10 @@ namespace SS3D.Tests.EditMode
             MapEditorCatalog catalog = BuildCommittedCatalog();
 
             // Decals has no committed decals since floor paint replaced the department-corner stand-in: it stays hidden.
-            // Liquids lists the running station's reagents, so it is empty here (MapEditorLiquidTests).
-            foreach (MapEditorSubTab row in MapEditorSubTabs.All.Where(row => row.Id is not (MapEditorSubcategory.Decals or MapEditorSubcategory.Liquids)))
+            // Liquids and Gases list the running station's reagents, so they are empty here (MapEditorLiquidTests,
+            // MapEditorGasCloudTests).
+            foreach (MapEditorSubTab row in MapEditorSubTabs.All.Where(row =>
+                         row.Id is not (MapEditorSubcategory.Decals or MapEditorSubcategory.Liquids or MapEditorSubcategory.Gases)))
                 Assert.IsTrue(catalog.IsShown(row, restrictedPalette: false), $"{MapEditorSubTabs.PathOf(row.Id)} is empty");
         }
 
@@ -370,13 +372,14 @@ namespace SS3D.Tests.EditMode
         public void SubTabs_AreInTheDesignOrder()
         {
             CollectionAssert.AreEqual(
-                new[] { "Floors", "Walls & Windows", "Doors", "Wall Panels", "Wall Mounts", "Furniture", "Machines", "Decals", "Floor Paint", "Liquids" },
+                new[] { "Floors", "Walls & Windows", "Doors", "Wall Panels", "Wall Mounts", "Furniture", "Machines", "Decals", "Tile Paints" },
                 Labels(MapEditorMode.Upper));
             CollectionAssert.AreEqual(new[] { "Subfloor", "Cables", "Gas Pipes", "Disposal Pipes" }, Labels(MapEditorMode.Lower));
             CollectionAssert.AreEqual(
                 new[] { "Tools", "Materials & Parts", "Clothing", "Medical", "Food & Drink", "Devices", "Weapons", "Misc" },
                 Labels(MapEditorMode.Items));
-            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Starting Air", "Creatures", "Patrol" }, Labels(MapEditorMode.Scripting));
+            CollectionAssert.AreEqual(new[] { "Liquids", "Gases", "Starting Air" }, Labels(MapEditorMode.Substances));
+            CollectionAssert.AreEqual(new[] { "Spawn Points", "Rooms", "Creatures", "Patrol" }, Labels(MapEditorMode.Scripting));
             Assert.AreEqual("Scripts → Spawn Points", MapEditorSubTabs.PathOf(MapEditorSubcategory.SpawnPoints));
         }
 

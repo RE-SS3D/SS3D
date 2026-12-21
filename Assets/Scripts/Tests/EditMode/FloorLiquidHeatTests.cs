@@ -249,9 +249,9 @@ namespace SS3D.Tests.EditMode
             List<FloorLiquidTileSnapshot> sent = new();
             _tiles.TakeChanges(sent);
 
-            Assert.That(sent.Find(s => s.Tile == new Vector2Int(0, 0)).Frozen, Is.EqualTo(255));
-            Assert.That(sent.Find(s => s.Tile == new Vector2Int(1, 0)).Burning, Is.GreaterThan(0));
-            Assert.That(sent.Find(s => s.Tile == new Vector2Int(0, 0)).Burning, Is.EqualTo(0));
+            Assert.That(sent.Find(s => s.Tile == Tile(0, 0)).Frozen, Is.EqualTo(255));
+            Assert.That(sent.Find(s => s.Tile == Tile(1, 0)).Burning, Is.GreaterThan(0));
+            Assert.That(sent.Find(s => s.Tile == Tile(0, 0)).Burning, Is.EqualTo(0));
         }
 
         [Test]

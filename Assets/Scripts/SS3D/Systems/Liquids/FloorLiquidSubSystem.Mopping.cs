@@ -5,7 +5,7 @@ using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using UnityEngine;
-
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
@@ -44,7 +44,7 @@ namespace SS3D.Systems.Liquids
             // Along the tile, so the film fills it and stays off its neighbours.
             Vector3 middle = new(tile.Grid.x, point.y, tile.Grid.y);
             Moves.Film(middle, Mathf.Round(yaw / 90f) * 90f, mop, filmMl, FilmMetres, FilmStrength);
-            ObserversMopped(tile.Grid, floorY);
+            ObserversMopped(tile, floorY);
             return true;
         }
 
@@ -69,7 +69,7 @@ namespace SS3D.Systems.Liquids
             }
 
             pool = FloatingLiquids.ToMap(new Vector3(tile.Grid.x, floorY, tile.Grid.y), mix, default);
-            ObserversMopped(tile.Grid, floorY);
+            ObserversMopped(tile, floorY);
             SyncTilesNow();
             return wasWet;
         }
@@ -94,7 +94,7 @@ namespace SS3D.Systems.Liquids
             }
 
             FloorLiquidMix mix = Moves.Scoop(point, MatterSite.External(MatterAccount.Admin), litres);
-            Vector2Int tile = FloorLiquidView.TileUnder(point);
+            Vector2Int tile = FloorLiquidView.TileUnder(point).Grid;
             taken = FloatingLiquids.ToMap(new Vector3(tile.x, floorY, tile.y), mix, default);
             SyncTilesNow();
             return mix.Total > 0f;
@@ -155,14 +155,14 @@ namespace SS3D.Systems.Liquids
         {
             mix = default;
             return IsServerInitialized && _marks != null
-                   && _marks.TryGetFilm(FloorLiquidView.TileUnder(point), Time.time, out mix, out float dryness) && dryness < FilmDry;
+                   && _marks.TryGetFilm(FloorLiquidView.TileUnder(point).Grid, Time.time, out mix, out float dryness) && dryness < FilmDry;
         }
 
         [ObserversRpc]
-        private void ObserversMopped(Vector2Int tile, float floorY)
+        private void ObserversMopped(TileCoord tile, float floorY)
         {
             FloorLiquidView.Wipe(tile);
-            Mopped?.Invoke(tile, floorY);
+            Mopped?.Invoke(tile.Grid, floorY);
         }
     }
 }

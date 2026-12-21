@@ -291,11 +291,10 @@ namespace SS3D.Systems.Bots
             return nearest != int.MaxValue;
         }
 
-        // A wall, window, girder or shut door.
         private bool IsBarrier(Vector2Int tile) =>
             _navigator.Query != null && _navigator.TryGetTile(tile, out TileCoord coord)
             && _navigator.Query.TryGetOccupancy(coord, out TileOccupancy occupancy)
-            && (occupancy.HasWall || (occupancy.IsDoor && occupancy.BlockedEdges != 0));
+            && occupancy.IsBarrier;
 
         private void Drop(ItemSubSystem items, ObjectAssetReference part)
         {

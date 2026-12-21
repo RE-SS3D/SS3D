@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
 using SS3D.Data;
@@ -22,9 +23,6 @@ namespace SS3D.Systems.Entities.Dragging
     /// </summary>
     public sealed class DragPlaceInteraction : IInteraction, IPlaceInteraction
     {
-        /// <summary>The wire name; the interaction clip table gives it the shove's reach by it.</summary>
-        public const string GenericName = "PlaceDragged";
-
         /// <summary>A tile is taken when a wall, a door leaf or furniture stands in its middle between these heights above the floor, m ...</summary>
         private const float TakenFrom = 0.3f;
 
@@ -43,9 +41,9 @@ namespace SS3D.Systems.Entities.Dragging
 
         public int Priority => -10;
 
-        public string GetName(InteractionEvent interactionEvent) => "Place";
+        public InteractionClip Clip => InteractionClip.PickUp;
 
-        public string GetGenericName() => GenericName;
+        public string GetName(InteractionEvent interactionEvent) => "Place";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Drop);

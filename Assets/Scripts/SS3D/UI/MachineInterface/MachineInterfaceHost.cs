@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0014 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt N1)
 using SS3D.Systems.Settings;
 using System;
 using DG.Tweening;
@@ -154,6 +155,15 @@ namespace SS3D.UI.MachineInterface
             if (_diegeticShell != null)
             {
                 _diegeticShell.ScreenOff = !powered;
+            }
+        }
+
+        /// <summary>The open screen is a ghost's to look at only: VIEW ONLY in its header, and nothing on it takes a click.</summary>
+        public void SetReadOnly(bool readOnly)
+        {
+            if (_diegeticShell != null)
+            {
+                _diegeticShell.ReadOnly = readOnly;
             }
         }
 

@@ -1,4 +1,5 @@
-using SS3D.Systems.IdAccess;
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,15 +16,28 @@ namespace SS3D.Systems.Tile.FloorVisuals
     /// </summary>
     public static class FloorPaintView
     {
-        private const int ChunkTexels = TileChunk.ChunkSize * 2;
+        private const int TileTexels = 2;
+        private const int ChunkTexels = TileChunk.ChunkSize * TileTexels;
         private const float PendingSeconds = 3f;
 
         private static readonly int MapId = Shader.PropertyToID("_FloorPaintMap");
         private static readonly int RectId = Shader.PropertyToID("_FloorPaintRect");
 
-        private static readonly Dictionary<Vector2Int, ushort[]> Chunks = new();
+        // The paint sync carries no map id: every map would draw into the one world texture.
+        private const int OnlyMap = 0;
+
+        // By the chunk's first tile.
+        [RoundScoped]
+        private static readonly CellMap<ushort[]> Chunks = new();
+
+        [RoundScoped]
+        [NotTileKeyed("half-tile floor squares, the texels of the one world paint texture")]
         private static readonly Dictionary<Vector2Int, byte> Pending = new();
+
+        [RoundScoped]
+        [NotTileKeyed("half-tile floor squares, the texels of the one world paint texture")]
         private static readonly Dictionary<Vector2Int, byte> Preview = new();
+
         private static float PendingSince;
 
         // Each palette index's colour, read once per rebuild rather than once per square.
@@ -35,8 +49,8 @@ namespace SS3D.Systems.Tile.FloorVisuals
         // The texture's texels in world half-tiles.
         private static RectInt PaintRect;
 
-        // A department colour edited in Project Settings redraws the floors with it.
-        static FloorPaintView() => DepartmentColors.Changed += () => Rebuild(rebuildBase: true);
+        /// <summary>Redraws the paint in the palette's current colours: <see cref="TilePaintColors"/> calls it when one is edited.</summary>
+        public static void RedrawColors() => Rebuild(rebuildBase: true);
 
         /// <summary>The server's paint, chunk by chunk; replaces everything this client had.</summary>
         public static void ReplaceChunks(IReadOnlyList<(Vector2Int chunkKey, ushort[] floorPaint)> chunks)
@@ -48,7 +62,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
                 foreach ((Vector2Int chunkKey, ushort[] floorPaint) in chunks)
                 {
                     if (floorPaint != null && floorPaint.Length == TileChunk.ChunkSize * TileChunk.ChunkSize)
-                        Chunks[chunkKey] = (ushort[])floorPaint.Clone();
+                        Chunks[new TileCoord(OnlyMap, chunkKey * TileChunk.ChunkSize)] = (ushort[])floorPaint.Clone();
                 }
             }
 
@@ -59,12 +73,12 @@ namespace SS3D.Systems.Tile.FloorVisuals
         public static int IndexAt(Vector2Int texel)
         {
             Vector2Int tile = FloorPaint.TileOf(texel);
-            Vector2Int key = new(FloorDiv(tile.x, TileChunk.ChunkSize), FloorDiv(tile.y, TileChunk.ChunkSize));
+            TileCoord key = new TileCoord(OnlyMap, tile).BlockOf(TileChunk.ChunkSize);
             if (!Chunks.TryGetValue(key, out ushort[] paint))
                 return 0;
 
-            int localX = tile.x - key.x * TileChunk.ChunkSize;
-            int localY = tile.y - key.y * TileChunk.ChunkSize;
+            int localX = tile.x - key.Grid.x;
+            int localY = tile.y - key.Grid.y;
             return FloorPaint.Get(paint[localY * TileChunk.ChunkSize + localX], FloorPaint.SquareOf(texel));
         }
 
@@ -115,6 +129,15 @@ namespace SS3D.Systems.Tile.FloorVisuals
             Pending.Clear();
             Preview.Clear();
             Shader.SetGlobalVector(RectId, Vector4.zero);
+        }
+
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local view of the station's floor paint")]
+        private static int ClearRound()
+        {
+            int found = Chunks.Count;
+            Clear();
+            return found;
         }
 
         private static void Rebuild(bool rebuildBase)
@@ -174,7 +197,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
         private static void FillBase()
         {
             System.Array.Clear(Base, 0, Base.Length);
-            foreach (KeyValuePair<Vector2Int, ushort[]> chunk in Chunks)
+            foreach (KeyValuePair<TileCoord, ushort[]> chunk in Chunks)
             {
                 for (int localY = 0; localY < TileChunk.ChunkSize; localY++)
                 {
@@ -184,7 +207,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
                         if (paint == 0)
                             continue;
 
-                        Vector2Int tile = new(chunk.Key.x * TileChunk.ChunkSize + localX, chunk.Key.y * TileChunk.ChunkSize + localY);
+                        Vector2Int tile = new(chunk.Key.Grid.x + localX, chunk.Key.Grid.y + localY);
                         for (int square = 0; square < 4; square++)
                         {
                             int index = FloorPaint.Get(paint, square);
@@ -211,12 +234,12 @@ namespace SS3D.Systems.Tile.FloorVisuals
         private static bool TryGetBounds(out RectInt bounds)
         {
             int xMin = int.MaxValue, yMin = int.MaxValue, xMax = int.MinValue, yMax = int.MinValue;
-            foreach (Vector2Int key in Chunks.Keys)
+            foreach (TileCoord key in Chunks.Keys)
             {
-                xMin = Mathf.Min(xMin, key.x * ChunkTexels);
-                yMin = Mathf.Min(yMin, key.y * ChunkTexels);
-                xMax = Mathf.Max(xMax, (key.x + 1) * ChunkTexels);
-                yMax = Mathf.Max(yMax, (key.y + 1) * ChunkTexels);
+                xMin = Mathf.Min(xMin, key.Grid.x * TileTexels);
+                yMin = Mathf.Min(yMin, key.Grid.y * TileTexels);
+                xMax = Mathf.Max(xMax, key.Grid.x * TileTexels + ChunkTexels);
+                yMax = Mathf.Max(yMax, key.Grid.y * TileTexels + ChunkTexels);
             }
 
             Grow(Pending.Keys, ref xMin, ref yMin, ref xMax, ref yMax);
@@ -238,7 +261,5 @@ namespace SS3D.Systems.Tile.FloorVisuals
 
         private static bool Contains(RectInt outer, RectInt inner) =>
             inner.xMin >= outer.xMin && inner.yMin >= outer.yMin && inner.xMax <= outer.xMax && inner.yMax <= outer.yMax;
-
-        private static int FloorDiv(int value, int divisor) => value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
     }
 }

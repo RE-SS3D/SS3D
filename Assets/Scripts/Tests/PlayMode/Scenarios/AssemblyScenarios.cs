@@ -21,6 +21,7 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
+using SS3D.UI.MachineInterface;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -122,7 +123,7 @@ namespace SS3D.Tests
             // 4. Bolt down with wrench, so the charger gets power, then finish with screwdriver into a working cell charger.
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(frameTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(frameTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => bolts.Anchored, "wrench bolts frame down", 5f);
 
             HoldNew(Items.ScrewdriverBlue);
@@ -148,7 +149,7 @@ namespace SS3D.Tests
             // 6. Teardown: screwdriver opens maintenance panel, crowbar tears down to bolted wired frame and drops cell, board, capacitor.
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(chargerTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(chargerTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => chargerTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
 
             Hand crowbarHand = HoldNew(Items.Crowbar);
@@ -192,7 +193,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(tornTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(tornTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => !tornBolts.Anchored, "wrench unbolts frame", 5f);
 
             HoldNew(Items.Welder);
@@ -208,9 +209,10 @@ namespace SS3D.Tests
             Assert.AreEqual(5, steelReturned, "Cutting the frame apart returns 5 steel sheets");
         }
 
-        // Guards: a frame-built SMES runs on the 5 megacells put in it (no free high-capacity cells), and teardown drops those cells, not 5 more
+        // Guards: a frame-built SMES keeps the very parts put in it, any grade (construction.md §9a): its capacity is the sum of its
+        // cells, its rates scale with its capacitor's grade, and teardown drops those parts, not fresh basic ones
         [UnityTest]
-        public IEnumerator SmesBuiltFromFrame_KeepsItsOwnMegacells_AndTeardownDropsNoExtraCells()
+        public IEnumerator SmesBuiltFromUpgradedParts_KeepsThem_AndTeardownDropsThemBack()
         {
             ChangesRoom = true;
             yield return StandAt(StandCell, BuildCell);
@@ -232,23 +234,26 @@ namespace SS3D.Tests
             yield return RunObjectStep(frameTile.gameObject, "AssemblyInstallBoard");
             yield return WaitFor(() => frame.Node == AssemblyNodes.FrameBoarded, "boarded", 4f);
 
-            // Five basic megacells, each a quarter charged, so the SMES's charge can be told from free full cells.
-            float storedPerCell = 0f;
+            // Four basic megacells and one bluespace megacell, each a quarter charged, so the SMES's charge and capacity can be
+            // told from free full cells.
+            float storedKwh = 0f;
+            float capacityKwh = 0f;
             for (int i = 0; i < SmesBattery.CellCount; i++)
             {
-                PowerCellItem megacell = HoldNew(Items.Megacell).ItemInHand.GetComponent<PowerCellItem>();
-                storedPerCell = megacell.MaxCapacityKwh * 0.25f;
-                megacell.ServerSetStoredEnergyKwh(storedPerCell);
+                PowerCellItem megacell = HoldNew(i == 0 ? Items.MegacellBluespace : Items.Megacell).ItemInHand.GetComponent<PowerCellItem>();
+                capacityKwh += megacell.MaxCapacityKwh;
+                storedKwh += megacell.MaxCapacityKwh * 0.25f;
+                megacell.ServerSetStoredEnergyKwh(megacell.MaxCapacityKwh * 0.25f);
                 yield return Hold(0.2f);
                 int expected = i + 1;
                 yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
                 yield return WaitFor(() => frame.GetStoredCount(AssemblyNames.Megacell) == expected, $"megacell {expected} in", 4f);
             }
 
-            HoldNew(Items.Capacitor);
+            HoldNew(Items.SuperCapacitor);
             yield return Hold(0.2f);
             yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
-            yield return WaitFor(() => frame.GetStoredCount(AssemblyNames.Capacitor) == 1, "capacitor in", 4f);
+            yield return WaitFor(() => frame.GetStoredCount(AssemblyNames.Capacitor) == 1, "super capacitor fills the capacitor slot", 4f);
             HoldNew(Items.ElectricalCable);
             yield return Hold(0.2f);
             yield return RunObjectStep(frameTile.gameObject, "AssemblyInsertPart");
@@ -263,14 +268,26 @@ namespace SS3D.Tests
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
             SmesBattery smes = smesTile.GetComponent<SmesBattery>();
-            List<Item> bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
-            Assert.AreEqual(SmesBattery.CellCount, bank.Count, "The SMES holds exactly the five megacells it was built with");
-            Assert.IsTrue(bank.All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
-                "No free high-capacity megacells in a frame-built SMES");
-            Assert.AreEqual(storedPerCell * SmesBattery.CellCount, smes.StoredEnergyKwh, 0.01f, "It keeps the cells' charge, not a full one");
+            List<string> kept = smesTile.GetComponentInChildren<MachineComponentParts>(true).PartNames.ToList();
+            Assert.AreEqual(1, kept.Count(n => n == "MegacellBluespace"), "The SMES keeps its bluespace megacell");
+            Assert.AreEqual(4, kept.Count(n => n == AssemblyNames.Megacell), "and its four basic ones, no free high-capacity cells");
+            Assert.Contains("SuperCapacitor", kept);
+            Assert.Contains(AssemblyNames.SmesBoard, kept);
+            Assert.AreEqual(capacityKwh, smes.MaxCapacityKwh, 0.01f, "Capacity is the sum of its cells, as /tg/");
+            Assert.AreEqual(storedKwh, smes.StoredEnergyKwh, 0.01f, "It keeps the cells' charge, not a full one");
 
-            // A station save keeps which cells it holds, not their charge: reloaded, it has the same five basic megacells,
-            // full as every stored resource starts (persistence-save.md §3), not five free high-capacity ones.
+            // Its panel sets its limits and the capacitor's grade multiplies them (/tg/ RefreshParts): a super capacitor, grade 3,
+            // makes the panel's 50 kW 150. Input switched off on the panel means no charging, whatever its parts.
+            SmesController panel = smesTile.GetComponent<SmesController>();
+            Assert.AreEqual(150f, smes.MaxDischargeRateKw, 0.01f, "the panel's output times the capacitor's grade");
+            Assert.AreEqual(150f, smes.MaxChargeRateKw, 0.01f, "the panel's input times the capacitor's grade");
+            PrivateFields.Set(panel, "_inputEnabled", false);
+            yield return Hold(0.2f);
+            Assert.AreEqual(0f, smes.MaxChargeRateKw, 0.001f, "input off: no charging");
+
+            // A station save keeps the parts it holds (its parts container is saved) and how full it is (its panel's
+            // chargePercent): reloaded, it has the same cells, capacitor and board, a quarter full, not five free
+            // high-capacity cells.
             SavedSetupEntry[] saved = ObjectSetup.Capture(smesTile.gameObject);
             TileObjectSo smesSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.Smes);
             Direction facing = smesTile.Direction;
@@ -281,18 +298,28 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
             Assert.IsTrue(TryGetFurniture(BuildCell, out smesTile));
             smes = smesTile.GetComponent<SmesBattery>();
-            bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
-            Assert.AreEqual(SmesBattery.CellCount, bank.Count, "Reloaded, it holds five cells");
-            Assert.IsTrue(bank.All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
-                "Reloaded, they are the basic megacells it was built with");
-            Assert.AreEqual(bank.Sum(i => i.GetComponent<PowerCellItem>().MaxCapacityKwh), smes.MaxCapacityKwh, 0.01f,
-                "Its capacity is theirs");
+            MachineComponentParts reloadedParts = smesTile.GetComponentInChildren<MachineComponentParts>(true);
+            yield return WaitFor(() => reloadedParts.PartNames.Count == kept.Count, "the reloaded SMES restores its parts", 3f);
+            CollectionAssert.AreEquivalent(kept, reloadedParts.PartNames.ToList(), "Reloaded, it holds the parts it was built with");
+            Assert.AreEqual(capacityKwh, smes.MaxCapacityKwh, 0.01f, "Its capacity is its cells'");
+            Assert.AreEqual(storedKwh, smes.StoredEnergyKwh, 0.01f, "Its saved charge is set once its cells arrive");
 
-            // Teardown: the five cells drop out of the bank; no fresh megacells are spawned on top.
+            // The reload restores its parts, a part change as an RPED swap is: the panel's settings still hold.
+            Assert.IsFalse((bool)PrivateFields.Get(smesTile.GetComponent<SmesController>(), "_inputEnabled"), "its input is still off");
+            Assert.AreEqual(0f, smes.MaxChargeRateKw, 0.001f, "a part change doesn't switch charging back on");
+            Assert.AreEqual(150f, smes.MaxDischargeRateKw, 0.01f, "and the reloaded capacitor still triples the output");
+
+            // Teardown: the kept parts drop; no fresh basic parts are spawned on top.
+            MachineTeardown teardown = smesTile.GetComponent<MachineTeardown>();
+            if (teardown.IsRunning)
+            {
+                smesTile.GetComponent<GenericToggleInteractionTarget>().Toggle();
+                yield return WaitFor(() => !teardown.IsRunning, "SMES switched off", 2f);
+            }
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(smesTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -304,10 +331,57 @@ namespace SS3D.Tests
             List<Item> dropped = LooseItemsNear(BuildCell, 2.5f);
             Assert.AreEqual(SmesBattery.CellCount, dropped.Count(i => i.GetComponent<PowerCellItem>() != null),
                 "Teardown drops the five megacells and no more");
-            Assert.IsTrue(dropped.Where(i => i.GetComponent<PowerCellItem>() != null).All(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Megacell),
-                "The cells it drops are the basic megacells");
+            Assert.AreEqual(1, dropped.Count(i => AssemblyToolCheck.ResolveAssetName(i) == "MegacellBluespace"), "The bluespace cell comes back");
             Assert.IsTrue(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.SmesBoard), "Board dropped");
-            Assert.IsTrue(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Capacitor), "Capacitor dropped");
+            Assert.IsTrue(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == "SuperCapacitor"), "The super capacitor comes back");
+            Assert.IsFalse(dropped.Any(i => AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Capacitor), "No fresh basic capacitor");
+        }
+
+        // Guards: a schema 8 save's SMES cell list (smesCells) still loads: those cells take the megacell slots of its parts
+        // container, beside its board and capacitor (PersistenceEnvelope 9)
+        [UnityTest]
+        public IEnumerator SchemaEightSmesCells_TakeTheMegacellSlots_BesideTheBoardAndCapacitor()
+        {
+            ChangesRoom = true;
+            TileObjectSo smesSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.Smes);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(smesSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.3f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
+            MachineComponentParts parts = smesTile.GetComponentInChildren<MachineComponentParts>(true);
+            yield return WaitFor(() => parts.Count(StockPartFamily.Megacell) == SmesBattery.CellCount, "the mapped SMES gets its cells", 3f);
+
+            string saved = "{\"cells\":[" + string.Join(",", Enumerable.Repeat("\"" + Items.MegacellBluespace + "\"", SmesBattery.CellCount)) + "]}";
+            SmesBattery smes = smesTile.GetComponent<SmesBattery>();
+            ((IPersistentSetup)smes).RestoreSetup(saved);
+            yield return WaitFor(() => parts.PartNames.Count(n => n == "MegacellBluespace") == SmesBattery.CellCount,
+                "the saved cells take the megacell slots", 3f);
+
+            Assert.AreEqual(SmesBattery.CellCount, parts.Count(StockPartFamily.Megacell), "five cells, the mapped ones gone");
+            Assert.AreEqual(1, parts.Count(StockPartFamily.Capacitor), "its capacitor stays");
+            Assert.Contains(AssemblyNames.SmesBoard, parts.PartNames.ToList(), "its board stays");
+            float cellsKwh = parts.Container.Items.Where(i => i != null && i.GetComponent<PowerCellItem>() != null)
+                .Sum(i => i.GetComponent<PowerCellItem>().MaxCapacityKwh);
+            Assert.AreEqual(cellsKwh, smes.MaxCapacityKwh, 0.01f, "its capacity is the saved cells'");
+        }
+
+        // Guards: a mapped SMES keeps the charge its map sets (Firststation's are 14%) once its cells arrive a frame later;
+        // it doesn't start full
+        [UnityTest]
+        public IEnumerator MappedSmes_SetAtFourteenPercent_HoldsItOnceItsCellsArrive()
+        {
+            ChangesRoom = true;
+            TileObjectSo smesSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.Smes);
+            SavedSetupEntry[] setup = { new("smes", "{\"chargePercent\":14}") };
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(smesSo, BuildCell, Direction.North, replaceExisting: false, setup: setup).Success);
+            yield return Hold(0.3f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
+            MachineComponentParts parts = smesTile.GetComponentInChildren<MachineComponentParts>(true);
+            yield return WaitFor(() => parts.Count(StockPartFamily.Megacell) == SmesBattery.CellCount, "the mapped SMES gets its cells", 3f);
+            yield return Hold(0.2f);
+
+            SmesBattery smes = smesTile.GetComponent<SmesBattery>();
+            Assert.IsTrue(smes.HasAllCells);
+            Assert.AreEqual(0.14f, smes.StoredEnergyKwh / smes.MaxCapacityKwh, 0.005f, "14% once its five cells are in, not full");
         }
 
         // Guards: a mapped SMES torn down drops exactly the five high-capacity megacells it holds, not ten
@@ -321,12 +395,14 @@ namespace SS3D.Tests
             Assert.IsTrue(placed.Success, "The SMES places as a map would");
             yield return Hold(0.3f);
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject smesTile));
-            List<Item> bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items).Where(i => i != null).ToList();
+            // Its parts container holds its board and capacitor too; the cells are what this is about.
+            List<Item> bank = smesTile.GetComponentsInChildren<AttachedContainer>(true).SelectMany(c => c.Items)
+                .Where(i => i != null && i.GetComponent<PowerCellItem>() != null).ToList();
             Assert.AreEqual(SmesBattery.CellCount, bank.Count, "A mapped SMES holds five cells");
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(smesTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -394,15 +470,15 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
 
             Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject dispenser));
-            MachineCellStock stock = dispenser.GetComponent<MachineCellStock>();
-            Assert.IsNotNull(stock, "The booze dispenser keeps its board's cell");
-            Item kept = stock.Slot.Items.SingleOrDefault(i => i != null);
+            MachineComponentParts stock = dispenser.GetComponentInChildren<MachineComponentParts>(true);
+            Assert.IsNotNull(stock, "The booze dispenser keeps its board's parts, the cell among them");
+            Item kept = stock.Container.Items.SingleOrDefault(i => i != null && i.GetComponent<PowerCellItem>() != null);
             Assert.IsNotNull(kept, "It holds one cell");
             Assert.AreEqual(charge, kept.GetComponent<PowerCellItem>().StoredEnergyKwh, 0.001f, "It is the frame's cell, at its charge");
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(dispenser.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(dispenser.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => dispenser.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -475,7 +551,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(microwaveTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(microwaveTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => microwaveTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -520,7 +596,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(tornTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(tornTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => tornBolts.Anchored, "wrench bolts the frame down", 5f);
 
             HoldNew(Items.CircuitBoardJukebox);
@@ -530,7 +606,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            Assert.IsNotNull(TryRunObjectStep(tornTile.gameObject, "FloorBolts"), "The jukebox board keeps the frame bolted");
+            Assert.IsNotNull(TryRunObjectStep(tornTile.gameObject, "WrenchInteraction"), "The jukebox board keeps the frame bolted");
             Assert.IsTrue(tornBolts.Anchored);
         }
 
@@ -781,7 +857,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(charger, "MaintenancePanel");
+            yield return RunObjectStep(charger, "ScrewPanelInteraction");
             yield return WaitFor(() => charger.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -816,6 +892,61 @@ namespace SS3D.Tests
 
             yield return Hold(0.4f);
             Physics.SyncTransforms();
+        }
+
+        // Guards: the RPED lists a mapped machine's parts with its panel shut, and with it open swaps in a better part of the same
+        // family, taking the old one back (/tg/'s exchange_parts); the charger then charges at its capacitor's grade (construction.md §9a)
+        [UnityTest]
+        public IEnumerator Rped_SwapsAMappedChargersCapacitorForABetterOne()
+        {
+            ChangesRoom = true;
+            yield return StandAt(StandCell, BuildCell);
+
+            TileObjectSo chargerSo = (TileObjectSo)Tiles.GetAsset(AssemblyNames.PowerCellCharger);
+            Assert.IsTrue(Tiles.Construction.TryPlaceTile(chargerSo, BuildCell, Direction.North, replaceExisting: false).Success);
+            yield return Hold(0.2f);
+            Assert.IsTrue(TryGetFurniture(BuildCell, out PlacedTileObject chargerTile));
+            MachineComponentParts parts = chargerTile.GetComponentInChildren<MachineComponentParts>(true);
+            yield return WaitFor(() => parts.PartNames.Contains(AssemblyNames.Capacitor), "a mapped charger starts with its board and capacitor", 3f);
+            Assert.Contains(AssemblyNames.CellChargerBoard, parts.PartNames.ToList());
+            PowerCellCharger charger = chargerTile.GetComponent<PowerCellCharger>();
+            Assert.AreEqual(1f, charger.InUseScale, 0.001f);
+
+            Hand rpedHand = HoldNew(Items.RapidPartExchangeDevice);
+            PartReplacer rped = rpedHand.ItemInHand.GetComponent<PartReplacer>();
+            // Clicking a loose part with the RPED in hand stores it; a steel sheet isn't offered.
+            Vector3 floorSpot = Body.transform.position + Body.transform.forward * 0.6f;
+            Item better = ItemSystem.SpawnItemAtRest(Items.AdvancedCapacitor, floorSpot);
+            Item stray = ItemSystem.SpawnItemAtRest(Items.SteelSheet, floorSpot + Body.transform.right * 0.3f);
+            yield return Hold(0.3f);
+            Assert.IsNotNull(TryRunObjectStep(stray.gameObject, "StorePartInteraction"), "The RPED takes no steel sheet");
+            yield return RunObjectStep(better.gameObject, "StorePartInteraction");
+            yield return WaitFor(() => rped.Storage.ContainsItem(better), "the RPED scoops up the loose capacitor", 3f);
+            stray.Delete();
+            yield return Hold(0.2f);
+
+            // Like /tg/'s, the RPED opens in hand like a box: its panel shows the parts it carries.
+            ContainerViewer viewer = Body.GetComponent<ContainerViewer>();
+            yield return RunObjectStep(rped.gameObject, "View:" + rped.Storage.ContainerName);
+            yield return WaitFor(() => viewer.HasContainer(rped.Storage), "the RPED's storage panel opens", 3f);
+            yield return RunObjectStep(rped.gameObject, "View:" + rped.Storage.ContainerName);
+            yield return WaitFor(() => !viewer.HasContainer(rped.Storage), "and closes again", 3f);
+
+            // Panel shut: the RPED only lists the parts.
+            yield return RunObjectStep(chargerTile.gameObject, "ExchangePartsInteraction");
+            yield return Hold(0.3f);
+            Assert.Contains(AssemblyNames.Capacitor, parts.PartNames.ToList(), "nothing is swapped with the panel shut");
+
+            // Open the panel directly: swapping to a screwdriver would delete the RPED (HoldNew empties the hands).
+            chargerTile.GetComponent<MaintenancePanel>().ServerSetOpen(true);
+            yield return WaitFor(() => chargerTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
+
+            yield return RunObjectStep(chargerTile.gameObject, "ExchangePartsInteraction");
+            yield return WaitFor(() => parts.PartNames.Contains("AdvancedCapacitor"), "the RPED swaps in the advanced capacitor", 3f);
+            Assert.IsFalse(parts.PartNames.Contains(AssemblyNames.Capacitor), "the old capacitor is out");
+            Assert.IsTrue(rped.Storage.Items.Any(i => i != null && AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Capacitor),
+                "the old capacitor goes into the RPED");
+            Assert.AreEqual(2f, charger.InUseScale, 0.001f, "a grade 2 capacitor doubles the charge rate, as /tg/");
         }
 
         private Hand HoldNew(string itemId)

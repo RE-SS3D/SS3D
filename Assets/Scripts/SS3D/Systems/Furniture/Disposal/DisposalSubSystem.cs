@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using FishNet.Object;
@@ -128,8 +129,7 @@ namespace SS3D.Systems.Furniture.Disposal
             _readinessCts = new CancellationTokenSource();
             CancellationToken ct = _readinessCts.Token;
 
-            WorldReadinessSubSystem readiness = null;
-            await UniTask.WaitUntil(() => SubSystems.TryGet(out readiness), cancellationToken: ct);
+            WorldReadinessSubSystem readiness = await SubSystems.WaitForRegistered<WorldReadinessSubSystem>(ct);
             await readiness.WaitUntilAsync(WorldReadyPhase.TileMapLoaded, ct);
 
             if (!IsServerInitialized || ct.IsCancellationRequested)

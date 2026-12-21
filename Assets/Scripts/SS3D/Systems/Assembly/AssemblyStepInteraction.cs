@@ -56,7 +56,9 @@ namespace SS3D.Systems.Assembly
             return _step.Verb;
         }
 
-        public override string GetGenericName() => _step.GenericName;
+        public override InteractionId Id => InteractionId.Of(GetType(), _step.GenericName);
+
+        public override InteractionClip Clip => _step.Clip;
 
         public IReadOnlyList<RadialCategorySegment> GetRadialCategoryPath(InteractionEvent interactionEvent) =>
             _step.CategoryPath;

@@ -5241,6 +5241,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311655623517511681
     m_Key: items.storage.cocktail_shaker.desc
+    m_Metadata:
+      m_Items: []
   - m_Id: 311671699023953920
     m_Key: items.parts.circuit_boards.emitter.name
     m_Metadata:
@@ -5331,6 +5333,442 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 311700870173392896
     m_Key: action.assembly_bolt_frame_first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038469792931840
+    m_Key: item.pipe_supply.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038469813903360
+    m_Key: item.pipe_supply.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473991430144
+    m_Key: item.pipe_mixed.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038473995624448
+    m_Key: item.pipe_mixed.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422720
+    m_Key: item.pipe_waste.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038477531422721
+    m_Key: item.pipe_waste.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643136
+    m_Key: item.pipe_surface.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038480903643137
+    m_Key: item.pipe_surface.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778112
+    m_Key: item.pipe_surfacered.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038484338778113
+    m_Key: item.pipe_surfacered.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050432
+    m_Key: item.pipe_surfaceorange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038487820050433
+    m_Key: item.pipe_surfaceorange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517056
+    m_Key: item.pipe_surfaceyellow.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038491305517057
+    m_Key: item.pipe_surfaceyellow.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846336
+    m_Key: item.pipe_surfacegreen.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038494744846337
+    m_Key: item.pipe_surfacegreen.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232576
+    m_Key: item.pipe_surfacecyan.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038498142232577
+    m_Key: item.pipe_surfacecyan.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007424
+    m_Key: item.pipe_surfaceblue.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038501548007425
+    m_Key: item.pipe_surfaceblue.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199360
+    m_Key: item.pipe_surfacepurple.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038504941199361
+    m_Key: item.pipe_surfacepurple.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191936
+    m_Key: item.pipe_heatexchange.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312038508481191937
+    m_Key: item.pipe_heatexchange.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130565349376
+    m_Key: action.pipe_unsafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126593
+    m_Key: action.pipe_thrown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126594
+    m_Key: action.pipe_burst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126596
+    m_Key: action.pipe_no_plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126597
+    m_Key: action.pipe_in_wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126598
+    m_Key: action.pipe_floor_in_the_way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312040130582126599
+    m_Key: action.pipe_layer_taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257521848320
+    m_Key: action.pipe_unwrench
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312049257538625536
+    m_Key: action.pipe_wrench_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257541980160
+    m_Key: items.medical.dropper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311982257588117504
+    m_Key: items.medical.dropper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215234473984
+    m_Key: items.medical.syringe.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987215255445504
+    m_Key: items.medical.syringe.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624128
+    m_Key: action.inject_trying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624129
+    m_Key: action.inject_self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624130
+    m_Key: action.inject_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311987218216624131
+    m_Key: action.blood_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499712
+    m_Key: action.fill_at_sink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311999701997944832
+    m_Key: structures.wall_mounts.posters.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494509244416
+    m_Key: structures.wall_mounts.posters.poster_ripped.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312020494601519104
+    m_Key: structures.wall_mounts.posters.poster_ripped.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370742153216
+    m_Key: examine.assembly.machine_parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067776
+    m_Key: items.tools.rped.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067777
+    m_Key: items.tools.rped.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067778
+    m_Key: items.parts.machine_parts.advanced_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067779
+    m_Key: items.parts.machine_parts.advanced_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067780
+    m_Key: items.parts.machine_parts.super_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067781
+    m_Key: items.parts.machine_parts.super_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067782
+    m_Key: items.parts.machine_parts.quadratic_capacitor.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067783
+    m_Key: items.parts.machine_parts.quadratic_capacitor.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067784
+    m_Key: items.parts.machine_parts.scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067785
+    m_Key: items.parts.machine_parts.scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067786
+    m_Key: items.parts.machine_parts.advanced_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067787
+    m_Key: items.parts.machine_parts.advanced_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067788
+    m_Key: items.parts.machine_parts.phasic_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067789
+    m_Key: items.parts.machine_parts.phasic_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067790
+    m_Key: items.parts.machine_parts.triphasic_scanning_module.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067791
+    m_Key: items.parts.machine_parts.triphasic_scanning_module.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067792
+    m_Key: items.parts.machine_parts.nano_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067793
+    m_Key: items.parts.machine_parts.nano_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067794
+    m_Key: items.parts.machine_parts.pico_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067795
+    m_Key: items.parts.machine_parts.pico_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067796
+    m_Key: items.parts.machine_parts.femto_manipulator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067797
+    m_Key: items.parts.machine_parts.femto_manipulator.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067798
+    m_Key: items.parts.machine_parts.high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067799
+    m_Key: items.parts.machine_parts.high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067800
+    m_Key: items.parts.machine_parts.ultra_high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067801
+    m_Key: items.parts.machine_parts.ultra_high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067802
+    m_Key: items.parts.machine_parts.quad_ultra_high_power_micro_laser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067803
+    m_Key: items.parts.machine_parts.quad_ultra_high_power_micro_laser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067804
+    m_Key: items.parts.machine_parts.advanced_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067805
+    m_Key: items.parts.machine_parts.advanced_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067806
+    m_Key: items.parts.machine_parts.super_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067807
+    m_Key: items.parts.machine_parts.super_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067808
+    m_Key: items.parts.machine_parts.bluespace_matter_bin.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 311715370805067809
+    m_Key: items.parts.machine_parts.bluespace_matter_bin.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499713
+    m_Key: action.dispense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499714
+    m_Key: action.dispenser_drained
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195803246592
+    m_Key: items.tools.t_ray_scanner.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312065195903909888
+    m_Key: items.tools.t_ray_scanner.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474847862784
+    m_Key: items.clothing.medical_belt.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312066474931748864
+    m_Key: items.clothing.medical_belt.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626171695104
+    m_Key: items.storage.water_jug.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626242998272
+    m_Key: items.storage.water_jug.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629720076288
+    m_Key: action.water_cooler_place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270592
+    m_Key: action.water_cooler_take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270593
+    m_Key: examine.water_cooler.no_jug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792854876160
+    m_Key: items.clothing.atmos_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790720
+    m_Key: items.clothing.atmos_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790721
+    m_Key: items.clothing.atmos_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790722
+    m_Key: items.clothing.atmos_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790723
+    m_Key: items.clothing.atmos_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790724
+    m_Key: items.clothing.atmos_magboots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790725
+    m_Key: items.clothing.engineer_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790726
+    m_Key: items.clothing.engineer_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790727
+    m_Key: items.clothing.engineer_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790728
+    m_Key: items.clothing.engineer_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790729
+    m_Key: items.clothing.engineer_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790730
+    m_Key: items.clothing.engineer_magboots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790731
+    m_Key: items.clothing.medical_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790732
+    m_Key: items.clothing.medical_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790733
+    m_Key: items.clothing.medical_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790734
+    m_Key: items.clothing.medical_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790735
+    m_Key: items.clothing.medical_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790736
+    m_Key: items.clothing.medical_magboots.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

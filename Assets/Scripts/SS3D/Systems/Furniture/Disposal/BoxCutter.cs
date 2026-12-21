@@ -88,8 +88,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override string GetName(InteractionEvent interactionEvent) => "Cut open";
 
-            public override string GetGenericName() => "CutOpen";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
