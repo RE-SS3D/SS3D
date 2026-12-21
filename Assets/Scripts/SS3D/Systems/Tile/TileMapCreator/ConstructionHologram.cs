@@ -17,6 +17,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         private Vector3 _targetPosition;
         private Direction _direction;
         private Quaternion _worldRestRotation;
+        private readonly float _drawnAngle;
         public Direction Direction => _direction;
         public bool ActiveSelf => Hologram.activeSelf;
         public bool SetActive { set => Hologram.SetActive(value); }
@@ -38,7 +39,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
         public Quaternion TargetWorldRotation =>
             _shapeRotation ?? SS3D.Systems.Inventory.Items.ItemPlacement.WorldRotation(
                 _worldRestRotation,
-                TileHelper.GetRotationAngle(_direction) + YawOffset);
+                TileHelper.GetRotationAngle(_direction) - _drawnAngle + YawOffset);
 
         // Set when an adjacency connector on the root turned the ghost to its joined shape (a wall): it keeps that turn.
         private Quaternion? _shapeRotation;
@@ -77,6 +78,9 @@ namespace SS3D.Systems.Tile.TileMapCreator
             _worldRestRotation = ghostObject.TryGetComponent(out SS3D.Systems.Inventory.Items.Item ghostItem)
                 ? ghostItem.WorldRestRotation
                 : ghostObject.transform.localRotation;
+            _drawnAngle = ghostObject.TryGetComponent(out IDrawnFacing drawn)
+                ? TileHelper.GetRotationAngle(drawn.DrawnFacing)
+                : 0f;
 
             if (ghostObject.TryGetComponent(out ICustomGhostRotation customRotationComponent) 
                 && !customRotationComponent.GetAllowedRotations().Contains(dir))
