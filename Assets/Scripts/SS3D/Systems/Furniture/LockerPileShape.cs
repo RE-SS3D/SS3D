@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace SS3D.Systems.Furniture
         private const float Thinnest = 0.01f;
 
         private static readonly List<Renderer> Renderers = new();
+
+        [RoundScoped]
         private static readonly List<Collider> Solids = new();
 
         /// <summary>Adds the item's shape under <paramref name="body"/> and returns its bounds, both in the item's own axes at its own size.</summary>
@@ -241,6 +244,14 @@ namespace SS3D.Systems.Furniture
             }
 
             copy.sharedMaterial = material;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Solids.Clear();
+            return 0;
         }
     }
 }

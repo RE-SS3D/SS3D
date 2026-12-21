@@ -66,6 +66,7 @@ namespace SS3D.Systems.Furniture.FireSafety
         private readonly AirlockDoorway _doorway = new();
 
         private AirlockPanelMotion _motion;
+        private DoorwayHold _doorwayHold;
         private IInteraction[] _interactions;
 
         /// <summary>What this peer's model shows; unset until the first time it is shown, which snaps without playing the motion.</summary>
@@ -287,7 +288,7 @@ namespace SS3D.Systems.Furniture.FireSafety
             if (_shownShut.HasValue)
                 Show();
 
-            DoorwayHold.Note(this, !next, () => _openedTick.Value, 0f, BuildHoldBox);
+            DoorwayHold.Note(ref _doorwayHold, this, !next, () => _openedTick.Value, 0f, BuildHoldBox);
         }
 
         /// <summary>A copy of the blocker's box beside it: the blocker's own object is off while the shutter is down.</summary>

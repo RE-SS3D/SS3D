@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
@@ -35,6 +37,7 @@ namespace SS3D.Systems.Furniture.Disposal
         /// <summary>/tg/ <c>do_after</c> before a tile's worth goes in.</summary>
         private const float GatherSeconds = 1f;
 
+        [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[128];
 
         [SerializeField] private AttachedContainer _contents;
@@ -255,6 +258,14 @@ namespace SS3D.Systems.Furniture.Disposal
 
                 return false;
             }
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Nearby, 0, Nearby.Length);
+            return 0;
         }
     }
 }

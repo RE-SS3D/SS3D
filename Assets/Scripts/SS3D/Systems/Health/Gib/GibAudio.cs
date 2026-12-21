@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Liquids;
@@ -33,6 +34,7 @@ namespace SS3D.Systems.Health
         // body mostly leaves where it stood, as /tg/'s gibs are; the chunks fly metres off.
         private const float PoolLitres = 0.5f;
 
+        [RoundScoped]
         private static readonly Collider[] Underfoot = new Collider[24];
 
         /// <summary>Client: a body bursting at <paramref name="at"/>.</summary>
@@ -63,6 +65,14 @@ namespace SS3D.Systems.Health
             }
 
             return found;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            System.Array.Clear(Underfoot, 0, Underfoot.Length);
+            return 0;
         }
     }
 }
