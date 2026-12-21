@@ -84,7 +84,7 @@ namespace SS3D.Systems.Health
             if (IsServerInitialized)
                 Publish();
 
-            Click();
+            Click(_clicks, _samples, _reading.Value, ref _nextSample);
         }
 
         private void Publish()
@@ -94,18 +94,22 @@ namespace SS3D.Systems.Health
                 _reading.Value = reading;
         }
 
-        private void Click()
+        /// <summary>
+        /// Plays the reading's clicks through <paramref name="clicks"/>, one random sample of its set once the last has
+        /// finished (<paramref name="nextSample"/>); silent without a reading. A suit's geiger clicks the same way.
+        /// </summary>
+        internal static void Click(AudioSource clicks, AudioClip[] samples, RadiationDanger reading, ref float nextSample)
         {
-            int first = GeigerCounterModel.FirstSample(_reading.Value);
-            if (first < 0 || _clicks == null || first + GeigerCounterModel.SamplesPerLevel > _samples.Length || Time.time < _nextSample)
+            int first = GeigerCounterModel.FirstSample(reading);
+            if (first < 0 || clicks == null || first + GeigerCounterModel.SamplesPerLevel > samples.Length || Time.time < nextSample)
                 return;
 
-            AudioClip sample = _samples[first + Random.Range(0, GeigerCounterModel.SamplesPerLevel)];
+            AudioClip sample = samples[first + Random.Range(0, GeigerCounterModel.SamplesPerLevel)];
             if (sample == null)
                 return;
 
-            _clicks.PlayOneShot(sample);
-            _nextSample = Time.time + sample.length;
+            clicks.PlayOneShot(sample);
+            nextSample = Time.time + sample.length;
         }
 
         private bool CanSwitch(InteractionEvent interactionEvent) =>
