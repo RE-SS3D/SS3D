@@ -510,8 +510,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => "Dispose";
 
-            public string GetGenericName() => "Dispose";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
@@ -549,8 +547,6 @@ namespace SS3D.Systems.Furniture.Disposal
             public string GetName(InteractionEvent interactionEvent) =>
                 _construct.Anchored ? "Detach from floor" : "Attach to floor";
 
-            public string GetGenericName() => "Attach";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
@@ -585,7 +581,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => _flip ? "Flip" : "Rotate";
 
-            public string GetGenericName() => _flip ? "Flip" : "Rotate";
+            public InteractionId Id => InteractionId.Of(GetType(), _flip ? "Flip" : "Rotate");
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);

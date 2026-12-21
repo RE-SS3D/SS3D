@@ -17,7 +17,7 @@ namespace SS3D.Systems.Interactions
     public static class DragClickInput
     {
         /// <summary>Finds the viable interaction named <paramref name="genericName"/> on the selection under the cursor.</summary>
-        public delegate bool EntryFinder(string genericName, out InteractionEntry entry, out InteractionEvent interactionEvent);
+        public delegate bool EntryFinder(Type interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent);
 
         /// <summary>
         /// The drag modifier (Ctrl, either side) is down. Read from the keyboard, as Shift is: a modifier, not a rebindable
@@ -46,7 +46,7 @@ namespace SS3D.Systems.Interactions
             InteractionEntry entry = default;
             InteractionEvent interactionEvent = null;
             bool offered = modifierHeld && !dragging
-                && findEntry(DragInteraction.GenericName, out entry, out interactionEvent);
+                && findEntry(typeof(DragInteraction), out entry, out interactionEvent);
 
             switch (DragRules.ClassifyClick(modifierHeld, dragging, offered))
             {

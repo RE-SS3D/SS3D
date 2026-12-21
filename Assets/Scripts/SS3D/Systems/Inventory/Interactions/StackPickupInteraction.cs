@@ -23,10 +23,11 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public int Priority => StackPriority;
 
+        public InteractionClip Clip => InteractionClip.PickUp;
+
         public string GetName(InteractionEvent interactionEvent) => "Add to stack";
 
         // Same generic name as Pickup, so it plays the same reach or floor pickup.
-        public string GetGenericName() => "Pickup";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);

@@ -94,8 +94,11 @@ namespace SS3D.Systems.Assembly
     /// <summary>One edge of the assembly recipe graph: (node, requirement, seconds, outcome).</summary>
     public sealed class AssemblyStepRule
     {
-        /// <summary>Stable RPC identifier. Never a display string.</summary>
+        /// <summary>Stable RPC identifier (the variant of <see cref="AssemblyStepInteraction"/>'s id). Never a display string.</summary>
         public string GenericName { get; init; }
+
+        /// <summary>The body's gesture for the step: both hands at the work unless the step says otherwise.</summary>
+        public InteractionClip Clip { get; init; } = InteractionClip.WallWork;
 
         /// <summary>Default radial verb / item display name.</summary>
         public string Verb { get; init; }

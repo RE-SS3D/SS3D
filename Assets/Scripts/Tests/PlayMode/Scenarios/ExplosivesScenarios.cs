@@ -205,7 +205,7 @@ namespace SS3D.Tests
             try
             {
                 string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                    wall.gameObject, new Vector3(0f, 1.1f, 1.5f), "AttachCharge", IntentType.Help);
+                    wall.gameObject, new Vector3(0f, 1.1f, 1.5f), "AttachInteraction", IntentType.Help);
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => charge.Armed && charge.GetComponent<Item>().Container == null, "the charge is on the wall and armed");
             }
@@ -241,7 +241,7 @@ namespace SS3D.Tests
             TimedCharge charge = Object.FindObjectsByType<TimedCharge>(FindObjectsSortMode.None).Single();
 
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                door.gameObject, doorPosition + new Vector3(0.4f * towardMainRoom, 1.1f, 0f), "AttachCharge", IntentType.Help); // on the door's face: its slabs are 0.8 m deep
+                door.gameObject, doorPosition + new Vector3(0.4f * towardMainRoom, 1.1f, 0f), "AttachInteraction", IntentType.Help); // on the door's face: its slabs are 0.8 m deep
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => charge.Armed && charge.GetComponent<Item>().Container == null, "the charge is on the door and armed");
             Assert.Greater(charge.transform.position.y, 0.5f, "The charge sits on the door, above the floor");
@@ -290,10 +290,10 @@ namespace SS3D.Tests
             foreach (Item charge in new[] { far, near })
             {
                 List<InteractionEntry> viable = ViableEntries(charge.gameObject);
-                CollectionAssert.Contains(viable.Select(e => e.Interaction.GetGenericName()).ToList(), "ArmC4", "Arm is in the radial menu");
+                CollectionAssert.Contains(viable.Select(e => e.Interaction.Id.Name).ToList(), "ArmInteraction", "Arm is in the radial menu");
                 int click = InteractionPipeline.DefaultIndex(viable);
                 Assert.GreaterOrEqual(click, 0, "A click on a charge in reach does something");
-                Assert.AreEqual("Pickup", viable[click].Interaction.GetGenericName(), "it picks the charge up");
+                Assert.AreEqual("PickupInteraction", viable[click].Interaction.Id.Name, "it picks the charge up");
             }
         }
 

@@ -32,8 +32,6 @@ namespace SS3D.Systems.Cleaning
 
         public override string GetName(InteractionEvent interactionEvent) => "Mop";
 
-        public override string GetGenericName() => "MopFloor";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Clean;
 
         public override bool CanInteract(InteractionEvent interactionEvent)

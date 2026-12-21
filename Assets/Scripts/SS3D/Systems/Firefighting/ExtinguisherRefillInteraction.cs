@@ -22,8 +22,6 @@ namespace SS3D.Systems.Firefighting
 
         public string GetName(InteractionEvent interactionEvent) => "Refill";
 
-        public string GetGenericName() => "RefillExtinguisher";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

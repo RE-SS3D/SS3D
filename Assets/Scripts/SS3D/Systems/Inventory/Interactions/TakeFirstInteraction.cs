@@ -30,7 +30,7 @@ namespace SS3D.Systems.Inventory.Interactions
             return "Take in " + _attachedContainer.ContainerName;
         }
 
-        public string GetGenericName() => "TakeFirst:" + _attachedContainer.ContainerName;
+        public InteractionId Id => InteractionId.Of(GetType(), "TakeFirst:" + _attachedContainer.ContainerName);
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

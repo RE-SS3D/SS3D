@@ -214,7 +214,7 @@ namespace SS3D.Tests
             float towardMainRoom = Mathf.Sign(ScenarioAtmos.MainRoom.center.x - doorPosition.x);
             Teleport(Body, new Vector3(doorPosition.x + towardMainRoom, Body.transform.position.y, doorPosition.z));
             yield return Hold(0.5f);
-            string refusal = Run(door.gameObject, "PaperMountStick");
+            string refusal = Run(door.gameObject, "StickInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => note.IsStuckOn, "the note goes up on the door", 2f);
             PaperMount mount = mounts.Facing(hand.InteractionOrigin);
@@ -226,7 +226,7 @@ namespace SS3D.Tests
             CollectionAssert.DoesNotContain(onNote, "PaperShapePlane");
             yield return Console.Expect("spawn StampAccepted hand", "spawned in hand");
             WritingUtensil stamp = hand.ItemInHand.GetComponent<WritingUtensil>();
-            CollectionAssert.DoesNotContain(Viable(note.gameObject), "PaperQuickStamp", "A stamp in hand doesn't stamp a note on a door");
+            CollectionAssert.DoesNotContain(Viable(note.gameObject), "QuickStampInteraction", "A stamp in hand doesn't stamp a note on a door");
             Assert.IsFalse(note.Canvas.ServerQuickStamp(hand, stamp, out _), "The server refuses a stamp on a stuck-on note");
             Assert.IsNull(SS3D.Systems.Paper.Paper.UtensilFor(new SS3D.Interactions.InteractionEvent(stamp.GetComponent<Item>(), note), note.GetComponent<Item>()),
                 "A utensil only opens it to read");
@@ -245,18 +245,18 @@ namespace SS3D.Tests
             List<SS3D.Interactions.InteractionEntry> onDoor = ViableEntries(door.gameObject);
             int click = SS3D.Interactions.InteractionPipeline.DefaultIndex(onDoor);
             Assert.GreaterOrEqual(click, 0, "A click does something");
-            Assert.AreEqual("OpenAirlock", onDoor[click].Interaction.GetGenericName(), "A click opens the door, note or not");
-            SS3D.Interactions.InteractionEntry takeOff = onDoor.Find(e => e.Interaction.GetGenericName() == "PaperMountTakeOff");
+            Assert.AreEqual("AirLockDoorInteraction", onDoor[click].Interaction.Id.Name, "A click opens the door, note or not");
+            SS3D.Interactions.InteractionEntry takeOff = onDoor.Find(e => InteractionTestRunner.Named(e.Interaction, "TakeOffInteraction"));
             Assert.IsNotNull(takeOff.Interaction, "Taking the note off is offered");
             Assert.IsInstanceOf<SS3D.Interactions.Interfaces.IMenuOnlyInteraction>(takeOff.Interaction, "in the radial menu only");
-            refusal = Run(door.gameObject, "OpenAirlock");
+            refusal = Run(door.gameObject, "AirLockDoorInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => door.IsOpen, "the door opens", 3f);
             Assert.IsTrue(note.IsStuckOn, "and the note stays up");
             if (granted)
                 yield return Console.Expect("accessrevoke me Security", "Revoked");
 
-            refusal = Run(door.gameObject, "PaperMountTakeOff");
+            refusal = Run(door.gameObject, "TakeOffInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => hand.ItemInHand == note.GetComponent<Item>(), "the note comes off into the hand", 2f);
             Assert.IsFalse(note.IsStuckOn);
@@ -274,7 +274,7 @@ namespace SS3D.Tests
                 Body.GetComponent<HumanInventory>().Hands.GetActiveInteractionSource(), target,
                 target.transform.position, SS3D.Interactions.IntentType.Help, out _);
 
-        private List<string> Viable(GameObject target) => ViableEntries(target).Select(e => e.Interaction.GetGenericName()).ToList();
+        private List<string> Viable(GameObject target) => ViableEntries(target).Select(e => e.Interaction.Id.Name).ToList();
 
         private T Nearest<T>(System.Func<T, bool> where) where T : Component =>
             Object.FindObjectsByType<T>(FindObjectsSortMode.None).Where(where)

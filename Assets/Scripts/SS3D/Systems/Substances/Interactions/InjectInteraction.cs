@@ -46,8 +46,6 @@ namespace SS3D.Systems.Substances
         public override string GetName(InteractionEvent interactionEvent) =>
             HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer syringe) ? PourSteps.InjectName(syringe.TransferAmountMl) : "Inject";
 
-        public override string GetGenericName() => "Inject";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Transfer);
 
         /// <summary>The body the event's target belongs to, if it takes injections, and whether it's the one holding the syringe.</summary>

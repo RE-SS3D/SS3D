@@ -377,8 +377,6 @@ namespace SS3D.Systems.Furniture
 
             public string GetName(InteractionEvent interactionEvent) => "Pick up";
 
-            public string GetGenericName() => "LiftMachine";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
 
             public bool CanInteract(InteractionEvent interactionEvent) => _machine != null && interactionEvent.Source is Hand hand

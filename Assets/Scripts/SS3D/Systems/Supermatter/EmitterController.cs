@@ -271,7 +271,7 @@ namespace SS3D.Systems.Supermatter
 
             public string GetName(InteractionEvent e) => _lock ? "Lock controls" : "Unlock controls";
 
-            public string GetGenericName() => _lock ? "EmitterLock" : "EmitterUnlock";
+            public InteractionId Id => InteractionId.Of(GetType(), _lock ? "EmitterLock" : "EmitterUnlock");
 
             public Sprite GetIcon(InteractionEvent e) => InteractionIconLookup.Get(_lock ? InteractionIcons.Lock : InteractionIcons.Unlock);
 

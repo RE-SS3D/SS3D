@@ -1,3 +1,4 @@
+using SS3D.Interactions;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
@@ -128,17 +129,17 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The twin's hand's distance from the target at the last contact, metres (NaN before one).</summary>
         public float ContactMissTwin { get; private set; } = float.NaN;
 
-        /// <summary>
-        /// The clip the game picks for <paramref name="genericName"/> (an interaction's generic name, such as "Pickup" or
-        /// "Drop") at the reach target's height, played on both bodies.
-        /// </summary>
         /// <summary>The Actions mode's reach target, lane space (what a shove pushes), or null for the height presets.</summary>
         internal Vector3? TargetOverride { get; set; }
 
-        public int InteractByName(string genericName)
+        /// <summary>
+        /// The clip the game picks for <paramref name="gesture"/> (an interaction's declared gesture, such as
+        /// <see cref="InteractionClip.PickUp"/>) at the reach target's height, played on both bodies.
+        /// </summary>
+        public int InteractAs(InteractionClip gesture)
         {
             Vector3 target = CurrentReachTargetLane();
-            return Interact(InteractionAnimation.ChooseClip(genericName, target.y - _viewer.Driver.Position.y));
+            return Interact(InteractionAnimation.ChooseClip(gesture, target.y - _viewer.Driver.Position.y));
         }
 
         /// <summary>
@@ -408,12 +409,12 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Pick up (E)"))
             {
-                InteractByName("Pickup");
+                InteractAs(InteractionClip.PickUp);
             }
 
             if (GUILayout.Button("Put down"))
             {
-                InteractByName("Drop");
+                InteractAs(InteractionClip.PutDown);
             }
 
             if (GUILayout.Button("Door"))

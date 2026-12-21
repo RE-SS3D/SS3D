@@ -24,12 +24,12 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public int Priority => PickupPriority;
 
+        public InteractionClip Clip => InteractionClip.PickUp;
+
         public string GetName(InteractionEvent interactionEvent)
         {
             return "Pick up";
         }
-
-        public string GetGenericName() => "Pickup";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

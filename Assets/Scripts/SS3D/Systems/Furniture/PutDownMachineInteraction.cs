@@ -29,8 +29,6 @@ namespace SS3D.Systems.Furniture
 
         public string GetName(InteractionEvent interactionEvent) => "Put down";
 
-        public string GetGenericName() => "PutDownMachine";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Drop);
 
         public bool CanInteract(InteractionEvent interactionEvent) => TryResolve(interactionEvent, out _);

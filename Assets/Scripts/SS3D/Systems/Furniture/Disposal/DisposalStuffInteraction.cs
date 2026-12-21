@@ -37,7 +37,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override string GetName(InteractionEvent interactionEvent) => _dragged ? "Put in" : "Climb in";
 
-        public override string GetGenericName() => _dragged ? "PutInDisposal" : "ClimbIntoDisposal";
+        public override InteractionId Id => InteractionId.Of(GetType(), _dragged ? "PutInDisposal" : "ClimbIntoDisposal");
 
         public override Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Climb);

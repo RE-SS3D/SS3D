@@ -20,8 +20,6 @@ Per-file counters (a file fails when its count rises; a new file starts from 0):
   item-recipes  item prefab paths an editor recipe writes (M: a new item adds no recipe and joins none)
 
 Total counters (fail when the total rises, so moving code between files is free):
-  interaction-names  GetGenericName() implementations (I7: until typed ids land, a new interaction is a
-                     visible exception)
   process-scoped     [ProcessScoped] declarations in SS3D code (E-16: state that is never reset is reviewed)
   clears-resets      ResetExpect.Clears in SS3D code (E-16: a reset that expects to find state is reviewed)
 
@@ -235,15 +233,6 @@ def count_item_recipes(path, code):
     return len(set(_ITEM_PATH.findall(code)))
 
 
-_GENERIC_NAME = re.compile(r"\bstring\s+GetGenericName\s*\(\s*\)\s*(?:=>|\{)")
-
-
-def count_interaction_names(path, code):
-    if not path.startswith(SS3D_ROOT):
-        return 0
-    return len(_GENERIC_NAME.findall(code))
-
-
 # name -> (count function, takes comment-stripped C#, per file?)
 COUNTERS = {
     "qol": (count_qol, True, True),
@@ -255,7 +244,6 @@ COUNTERS = {
     "uss-font-size": (count_uss(_USS_FONT_SIZE), False, True),
     "uss-token": (count_uss(_USS_TOKEN), False, True),
     "item-recipes": (count_item_recipes, True, True),
-    "interaction-names": (count_interaction_names, True, False),
     "process-scoped": (count_process_scoped, True, False),
     "clears-resets": (count_clears_resets, True, False),
 }
@@ -272,7 +260,6 @@ HOW_TO_FIX = {
     "uss-font-size": "use a --ui-type-* size token.",
     "uss-token": "define tokens in Tokens/, not per surface.",
     "item-recipes": "build the item as a prefab (variant) in the Editor; no new or extended per-item editor recipe.",
-    "interaction-names": "a new interaction waits for typed interaction ids (I7), or a maintainer waives it.",
 }
 
 

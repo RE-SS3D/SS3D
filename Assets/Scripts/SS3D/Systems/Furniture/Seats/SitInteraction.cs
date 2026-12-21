@@ -21,8 +21,6 @@ namespace SS3D.Systems.Furniture
             _seat = seat;
         }
 
-        public string GetGenericName() => GenericName;
-
         public string GetName(InteractionEvent interactionEvent) => GenericName;
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Sit;

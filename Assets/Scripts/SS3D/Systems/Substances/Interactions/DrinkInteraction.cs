@@ -20,9 +20,9 @@ namespace SS3D.Systems.Substances
 
         public int Priority => 20;
 
-        public string GetName(InteractionEvent interactionEvent) => "Drink";
+        public InteractionClip Clip => InteractionClip.Drink;
 
-        public string GetGenericName() => "Drink";
+        public string GetName(InteractionEvent interactionEvent) => "Drink";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Eat);
 
@@ -86,8 +86,6 @@ namespace SS3D.Systems.Substances
         public int Priority => 60;
 
         public string GetName(InteractionEvent interactionEvent) => "Open";
-
-        public string GetGenericName() => "OpenSeal";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 

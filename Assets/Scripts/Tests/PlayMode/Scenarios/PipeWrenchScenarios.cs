@@ -64,7 +64,7 @@ namespace SS3D.Tests
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
             Vector3 before = PelvisOf(ragdoll, Body.transform.position);
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                pipes[1].gameObject, pipes[1].transform.position + (Vector3.up * 0.1f), "UnwrenchPipe", IntentType.Help);
+                pipes[1].gameObject, pipes[1].transform.position + (Vector3.up * 0.1f), "TakeOutInteraction", IntentType.Help);
             Assert.IsNull(refusal, $"a wrench takes it out: {refusal}");
             yield return WaitFor(() => pipes[1] == null, "the pipe comes out", PipeWrenchRules.Seconds + 3f);
 
@@ -97,7 +97,7 @@ namespace SS3D.Tests
 
             Assert.That(item.Problem(), Is.EqualTo(PipeFitProblem.None), "bare plating, its line free");
             refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                item.gameObject, item.transform.position, "FitPipe", IntentType.Help);
+                item.gameObject, item.transform.position, "FitInteraction", IntentType.Help);
             Assert.IsNull(refusal, $"a wrench fits it: {refusal}");
             yield return WaitFor(() => item == null, "the item is used up", PipeWrenchRules.Seconds + 3f);
 

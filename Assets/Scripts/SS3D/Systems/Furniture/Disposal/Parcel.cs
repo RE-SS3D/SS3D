@@ -223,8 +223,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override string GetName(InteractionEvent interactionEvent) => "Unwrap";
 
-            public override string GetGenericName() => "Unwrap";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 

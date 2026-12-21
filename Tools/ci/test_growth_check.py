@@ -169,19 +169,11 @@ void Build() { PrefabUtility.SaveAsPrefabAsset(root, Gun); }"""
         self.assertEqual(counts(EDITOR, source.replace("SaveAsPrefabAsset", "LoadPrefabContents"))["item-recipes"], 0)
         self.assertEqual(counts(RUNTIME, source)["item-recipes"], 0)
 
-    def test_interaction_names_are_a_total(self):
-        source = """
-class A : IInteraction { public string GetGenericName() => "Pickup"; }
-abstract class B { public abstract string GetGenericName(); }
-class C : B { public override string GetGenericName() { return "Wrap"; } }"""
-        measured = growth_check.measure({RUNTIME: source, "Assets/Scripts/SS3D/Systems/Other.cs": source})
-        self.assertEqual(measured["interaction-names"], {"*": 4})
-
 
 class GrowthTests(unittest.TestCase):
     def test_only_rises_are_reported(self):
-        base = {"qol": {"a.cs": 3, "b.cs": 2}, "interaction-names": {"*": 10}}
-        head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "interaction-names": {"*": 10}}
+        base = {"qol": {"a.cs": 3, "b.cs": 2}, "statics": {"*": 10}}
+        head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "statics": {"*": 10}}
         self.assertEqual(growth_check.grown(base, head), [("qol", "b.cs", 2, 3), ("qol", "c.cs", 0, 1)])
 
     def test_a_moved_file_is_compared_with_its_old_path(self):

@@ -1,6 +1,6 @@
 # Technical debt tracker
 
-**Last updated:** 2026-12-20 (re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
+**Last updated:** 2026-12-20 (§1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
 
 Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
 issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
@@ -48,7 +48,7 @@ Re-ranked 2026-12-20 by the bugs each item causes and the bloat it multiplies; t
    knockdown, property blocks, focus and HUD (Phase I), and hand actions and pose ([§1.20](#120-hand-actions-and-upper-body-pose-have-no-single-owner), Phase F).
 5. **Merge gates and guardrails** ([§1.10](#110-play-mode--multiplayer-verification-is-optional-in-practice), [§1.35](#135-editor-passes-build-breaks), [§1.36](#136-guardrails-erode-instead-of-holding)): Phases A and B.
 6. **Bloat that multiplies:** content from data and one editor menu ([§1.44](#144-content-recipes-are-both-generator-and-source-of-truth), [§1.5](#15-one-off-editor-rebuild-menu-proliferation-data-codegen), Phase M),
-   typed interaction ids and one tool resolver ([§1.43](#143-interactions-are-identified-by-name-strings), [§1.39](#139-copied-shapes-in-new-features)), central files ([§1.33](#133-features-extend-through-central-files), Phase C),
+   one tool resolver ([§1.39](#139-copied-shapes-in-new-features); typed interaction ids, §1.43, are done), central files ([§1.33](#133-features-extend-through-central-files), Phase C),
    and one UI design system ([§1.45](#145-the-ui-has-no-single-design-system), Phase N).
 
 Deliberately lower: class size and god classes (§1.9), the assembly split (§1.24, Phase G) and the legacy UI catalogs (§1.4)
@@ -436,9 +436,7 @@ server/client eye delta; the margin itself waits on playtest logs (plan Q5).
   toggles the orchestrator and state machine directly (`:476-507`, `:731`, `:790-793`, `:874`). The
   snapshot's `BodyState.Ragdoll` repeats `Presentation`. The facing rule is copied
   (`.Throw.cs:175`, `.Animation.cs:88`).
-- **Effect timing keys on name strings:** `InteractionAnimation.cs:208-231` picks clips by
-  `GetGenericName()`; `"Drop"` is hard-coded (`HumanInventory.cs:348`, `:410`). Renaming an
-  interaction silently changes when its effect lands.
+- ~~**Effect timing keys on name strings**~~: each interaction declares its `InteractionClip` since I7 (§1.43, resolved).
 
 **Worse since 2026-11-09:** the three timers are still there (melee `CombatInteractionNetwork.cs:707-729`, throw
 `.Throw.cs:356-383`, interaction `.Animation.cs:28`), and new "can act" predicates appeared: `Hand.CanActNow`,
@@ -816,20 +814,9 @@ stated once in the networking map and blocking in review; an analyzer error on `
 sites converted to `IsServerInitialized` / `IsClientInitialized` guards folder by folder; a parity check in the PR's PlayMode
 set where a remote client reads the value the server computed.
 
-### 1.43 Interactions are identified by name strings
+### 1.43 Interactions are identified by name strings — resolved 2026-12-20
 
-**Blast radius: medium — trend: getting worse (each interaction adds a string)**
-
-153 `GetGenericName()` implementations. Each string does three jobs: the wire identity (`InteractionIdentifier(genericName,
-componentIndex)`), the server's fallback match (`InteractionDispatch.cs:33-40` takes the first interaction of that name on any
-component), and the animation key (`InteractionAnimation.ChooseClip`, a 49-case switch at `:292`, plus `InteractionFacing.cs:25`
-and `InteractionController.Animation.cs:40-44`, which renames "Toggle" to "LightSwitch"). "Pickup", "Dispose", "Wrap" and
-"Unwrap" are each used twice; `PickupInteraction` and `StackPickupInteraction` share an identifier on the same item and only
-`CanInteract` tells them apart. "SupplyCrateOpen" gets no clip where "OpenLocker" does, and renaming an interaction silently
-drops its animation. §1.20's string bullet is one symptom.
-
-**Fix** (I7): a typed interaction id, unique and checked by a test, and an animation kind declared on the interaction instead
-of the central switch.
+See §6.
 
 ### 1.44 Content recipes are both generator and source of truth
 
@@ -1173,3 +1160,14 @@ contributor reads its own payload type. No schema change.
 - **Still open:** the owner's hand check (locker, medkit, throw, quick equip, host and remote); the
   `[ItemPlacement] diverged` line in `known_unity_bad.patterns` a week after merge (D-23); NetworkTransform sync is still
   toggled on every peer, not server-only as D-21 planned; `HumanHandLeft` isn't severed with its arm (pre-existing).
+
+### 1.43 Interactions identified by name strings — 2026-12-20
+
+- **Was:** 153 hand-written `GetGenericName()` strings, each the wire identity, the server's fallback match and the
+  animation key (a 49-case switch in `InteractionAnimation.ChooseClip`). Eight names were shared by two types, and
+  renaming an interaction silently dropped its clip.
+- **Closed by:** [contributor-scale debt](2026-12_contributor-scale-debt.md) I7. `IInteraction.Id` is an `InteractionId`
+  taken from the type (plus a variant key for a type that stands for several interactions), sent as a 32-bit hash, so a
+  new interaction writes no name; `IInteraction.Clip` declares the gesture, and assembly step rules carry theirs.
+  `InteractionIdUniquenessTests` checks the hashes and that a declared `Id` or `Clip` is the one the interface calls. The
+  Growth check's interaction-names total is gone. `Protocol-Bump: yes`.

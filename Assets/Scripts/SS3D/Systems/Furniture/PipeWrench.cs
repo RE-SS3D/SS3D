@@ -168,8 +168,6 @@ namespace SS3D.Systems.Furniture
 
             public override string GetName(InteractionEvent interactionEvent) => "Unwrench pipe";
 
-            public override string GetGenericName() => "UnwrenchPipe";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             // Someone else finishing first destroys the pipe, which ends this one: one pipe, one item.

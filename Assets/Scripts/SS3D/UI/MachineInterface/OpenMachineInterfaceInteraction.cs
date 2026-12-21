@@ -21,8 +21,6 @@ namespace SS3D.UI.MachineInterface
         /// <summary>Lower it on a machine with a click of its own that should win (a disposal unit's insert).</summary>
         public int Priority { get; }
 
-        public string GetGenericName() => "OpenMachineInterface";
-
         public string GetName(InteractionEvent interactionEvent) => "Open interface";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.MachineInterface;

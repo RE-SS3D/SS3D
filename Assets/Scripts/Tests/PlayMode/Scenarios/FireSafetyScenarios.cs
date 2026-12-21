@@ -19,7 +19,7 @@ namespace SS3D.Tests
     [Category(TestCategories.Reach)]
     public class FireSafetyScenarios : ScenarioFixture
     {
-        private const string Pry = "PryFirelock";
+        private const string Pry = "FirelockPryInteraction";
 
         /// <summary>The main room's north wall.</summary>
         private static readonly Vector3 AlarmWall = new(1f, 0f, 2f);

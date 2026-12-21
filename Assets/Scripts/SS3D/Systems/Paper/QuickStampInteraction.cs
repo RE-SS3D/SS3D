@@ -23,8 +23,6 @@ namespace SS3D.Systems.Paper
         /// <summary>Above Read/Write (5), so a click with a stamp stamps; well below pickup and the stack verbs.</summary>
         public int Priority => 6;
 
-        public string GetGenericName() => "PaperQuickStamp";
-
         public string GetName(InteractionEvent interactionEvent) => "Stamp";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Type);

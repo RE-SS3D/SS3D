@@ -19,7 +19,7 @@ namespace SS3D.Tests
     [Category(TestCategories.Access)]
     public class AirlockPryScenarios : ScenarioFixture
     {
-        private const string Pry = "PryAirlock";
+        private const string Pry = "AirLockPryInteraction";
 
         [UnityTest]
         public IEnumerator Crowbar_PriesTheDeadAirlockOpen_AndForcesItShut()
@@ -49,7 +49,7 @@ namespace SS3D.Tests
             }
 
             yield return WaitFor(() => !door.IsPowered, "the door loses power with its APC");
-            Assert.IsNotNull(Run(door, "OpenAirlock"), "A dead door can't be clicked open");
+            Assert.IsNotNull(Run(door, "AirLockDoorInteraction"), "A dead door can't be clicked open");
 
             string refusal = Run(door, Pry);
             Assert.IsNull(refusal, refusal);

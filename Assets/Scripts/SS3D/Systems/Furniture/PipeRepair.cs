@@ -55,8 +55,6 @@ namespace SS3D.Systems.Furniture
 
             public override string GetName(InteractionEvent interactionEvent) => "Weld pipe shut";
 
-            public override string GetGenericName() => "WeldPipe";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
             public override bool CanInteract(InteractionEvent interactionEvent) =>
