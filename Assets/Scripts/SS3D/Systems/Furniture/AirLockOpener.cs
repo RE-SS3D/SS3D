@@ -838,9 +838,6 @@ namespace SS3D.Systems.Furniture
             _panelMotion.Begin();
         }
 
-        /// <summary>How long a state change animates off-camera (<see cref="AirlockPanelMotion.SecondsFor"/>).</summary>
-        public static float PanelMotionTimeFor(RuntimeAnimatorController controller) => AirlockPanelMotion.SecondsFor(controller);
-
         private void NotifyTileStateChanged()
         {
             TileSubSystem tiles = SubSystems.GetOrNull<TileSubSystem>();
