@@ -128,6 +128,9 @@ namespace SS3D.Systems.Liquids
         {
             public TileCoord Tile;
             public int Slot = -1;
+
+            // Waiting in Unsampled for its first look at the ground, or for another as its floor arrived.
+            public bool IsUnsampled;
             public float FloorY;
             public bool Dirty;
             public bool Drawn;
@@ -267,12 +270,50 @@ namespace SS3D.Systems.Liquids
                     {
                         chunk = new Chunk { Tile = key, FloorY = floorY };
                         Chunks[key] = chunk;
-                        Unsampled.Enqueue(chunk);
+                        AwaitSample(chunk);
                         Pack(chunk);
                     }
 
                     chunk.Dirty = true;
                 }
+            }
+        }
+
+        /// <summary>
+        /// A client's floor tile spawned: a mesh already there looks at its ground again. Its first look found none if the
+        /// liquid came before the floor.
+        /// </summary>
+        internal static void FloorArrived(Vector2Int tile)
+        {
+            if (Chunks.TryGetValue(tile, out Chunk chunk))
+            {
+                AwaitSample(chunk);
+            }
+        }
+
+        /// <summary>Drawn cells of a tile's mesh with ground under them; -1 if it has no mesh, or none sampled yet (tests).</summary>
+        internal static int GroundedCells(Vector2Int tile)
+        {
+            if (!Chunks.TryGetValue(tile, out Chunk chunk) || chunk.Slot < 0)
+            {
+                return -1;
+            }
+
+            int grounded = 0;
+            for (int cell = 0; cell < FloorLiquidCells.CellCount; cell++)
+            {
+                grounded += Ground[chunk.Slot * FloorLiquidCells.CellCount + cell] != FloorLiquidCells.NoGround ? 1 : 0;
+            }
+
+            return grounded;
+        }
+
+        private static void AwaitSample(Chunk chunk)
+        {
+            if (!chunk.IsUnsampled)
+            {
+                chunk.IsUnsampled = true;
+                Unsampled.Enqueue(chunk);
             }
         }
 
@@ -447,7 +488,7 @@ namespace SS3D.Systems.Liquids
         private static bool IsShownFrom(Vector2Int offset, byte spill) =>
             (Mathf.Abs(offset.x) <= 1 && Mathf.Abs(offset.y) <= 1) || FloorLiquidOutflow.IsUnderSheet(offset, spill);
 
-        private static void SampleSome()
+        internal static void SampleSome()
         {
             if (Unsampled.Count == 0)
             {
@@ -464,17 +505,19 @@ namespace SS3D.Systems.Liquids
             for (int sampled = 0; sampled < MostSampledAFrame && Unsampled.Count > 0; sampled++)
             {
                 Chunk chunk = Unsampled.Dequeue();
-                if (!Chunks.TryGetValue(chunk.Tile, out Chunk live) || live != chunk || chunk.Slot >= 0)
+                if (!Chunks.TryGetValue(chunk.Tile, out Chunk live) || live != chunk)
                 {
                     sampled--;
                     continue;
                 }
 
-                if (FreeSlots.Count > 0)
+                // One looking again keeps its slot, so its mesh stays drawn meanwhile.
+                chunk.IsUnsampled = false;
+                if (chunk.Slot < 0 && FreeSlots.Count > 0)
                 {
                     chunk.Slot = FreeSlots.Pop();
                 }
-                else
+                else if (chunk.Slot < 0)
                 {
                     chunk.Slot = SlotCount++;
                     Ground.ResizeUninitialized(SlotCount * FloorLiquidCells.CellCount);
