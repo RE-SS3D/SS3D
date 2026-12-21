@@ -520,8 +520,7 @@ namespace SS3D.Editor
 
             // Floating stands still, arms down, as /tg/'s floating sprite does; FloatBob bobs it (gravity.md §2).
             RemapStateMotion(
-                baseMachine,
-                "Floating",
+                baseMachine, "Floating",
                 $"{AnimationsRoot}/Hand Keyed/{HandKeyedIdle}.anim",
                 HandKeyedIdle);
 
