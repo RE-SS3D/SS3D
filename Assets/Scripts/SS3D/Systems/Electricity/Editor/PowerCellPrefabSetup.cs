@@ -459,8 +459,9 @@ namespace SS3D.Systems.Electricity.Editor
         /// <summary>
         /// One row of slots attached to its machine, with no UI and no default interactions: the cover (or the charger)
         /// is the only way in. The APC hides its cell behind the cover. The cell is the only thing that fits, enforced by the interactions, not a filter.
+        /// The stun baton's cell slot is one too (<c>MeleePrefabSetup</c>).
         /// </summary>
-        private static AttachedContainer EnsureSlot(Transform parent, bool hidden = true, string name = SlotName, int count = 1)
+        public static AttachedContainer EnsureSlot(Transform parent, bool hidden = true, string name = SlotName, int count = 1)
         {
             Transform existing = parent.Find(name);
             GameObject slotObject = existing != null ? existing.gameObject : new GameObject(name);

@@ -133,6 +133,10 @@ namespace SS3D.Systems.ActionMessages
         public const string PosterNotInLine = "action.poster_not_in_line";
         public const string PosterNotAWall = "action.poster_not_a_wall";
         public const string PosterNoRoom = "action.poster_no_room";
+        public const string BatonStun = "action.baton_stun";
+        public const string BatonNoCell = "action.baton_no_cell";
+        public const string BatonNoCharge = "action.baton_no_charge";
+        public const string BatonCharging = "action.baton_charging";
 
         private static readonly Dictionary<string, string> English = new()
         {
@@ -267,6 +271,11 @@ namespace SS3D.Systems.ActionMessages
             { PosterNotInLine, "Stand in line with the wall." },
             { PosterNotAWall, "A poster needs a finished wall." },
             { PosterNoRoom, "There's no room for a poster there." },
+            // The stun baton (combat.md §5, /tg/ baton.dm): the stun as onlookers see it, and why it wouldn't switch on.
+            { BatonStun, "{0} stuns {1} with the {2}!" },
+            { BatonNoCell, "The {2} has no power cell." },
+            { BatonNoCharge, "The {2} is out of charge." },
+            { BatonCharging, "The {2} is still charging." },
         };
 
         /// <summary>A creature petted (npcs.md §8, /tg/ <c>pet_bonus</c>): Ian by name, a corgi with "the".</summary>
@@ -296,7 +305,7 @@ namespace SS3D.Systems.ActionMessages
         public static bool NamesViewerAsYou(string key) => key == PointAtPerson;
 
         /// <summary>Lines aimed at the viewer that should outrank routine ones (action-messages.md §5).</summary>
-        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn;
+        public static bool IsHostile(string key) => key == TakeBlind || key == TakeOpen || key == PutOn || key == BatonStun;
 
         public static string EnglishFor(string key) => key != null && English.TryGetValue(key, out string text) ? text : null;
 

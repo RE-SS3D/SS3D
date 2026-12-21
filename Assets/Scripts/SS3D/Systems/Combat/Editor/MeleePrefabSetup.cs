@@ -1,7 +1,11 @@
 #if UNITY_EDITOR
+using FishNet.Object;
+using SS3D.Editor.PrefabKit;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Construction;
+using SS3D.Systems.Electricity.Editor;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Containers.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -23,6 +27,17 @@ namespace SS3D.Systems.Combat.Editor
         private const string BoxCutter = "Assets/Content/WorldObjects/Items/Functional/Tools/Logistics/BoxCutter.prefab";
         public const string StunBaton = "Assets/Content/WorldObjects/Items/Weapons/StunBaton.prefab";
         private const string StunBatonArt = "Assets/Art/Models/Items/Weapons/Melee/Blunt/";
+
+        /// <summary>/tg/ <c>/obj/item/melee/baton/security/loaded</c> comes with a high-capacity cell: ten stuns.</summary>
+        private const string StunBatonStartingCell = "Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/PowerCellHigh.prefab";
+
+        /// <summary>The same palette with no emission: the baton's head while it is switched off.</summary>
+        private const string PaletteMaterial = "Assets/Content/WorldObjects/World/Materials/Palette.mat";
+
+        private const string StunBatonLightName = "StunBatonLight";
+
+        /// <summary>/tg/ <c>LIGHT_COLOR_ORANGE</c> (#FA9632).</summary>
+        private static readonly Color StunBatonLightColour = new(250f / 255f, 150f / 255f, 50f / 255f);
 
         /// <summary>BatchMode: <c>-executeMethod SS3D.Systems.Combat.Editor.MeleePrefabSetup.SetupBatch</c>
         /// Prefer <see cref="CombatContentPrefabRecipes.RunAllBatch"/> for domain re-runs.</summary>
@@ -75,6 +90,8 @@ namespace SS3D.Systems.Combat.Editor
                 updated++;
             }
 
+            SetupStunBatonPower();
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return updated;
@@ -114,6 +131,102 @@ namespace SS3D.Systems.Combat.Editor
             }
 
             ImportedItemPrefab.Register(reference, StunBaton, "StunBaton", "Assets/Content/Data/TileMap/Resources/Items/Weapons");
+        }
+
+        /// <summary>
+        /// The stun baton's power (combat.md §5): <see cref="StunBaton"/> with a hidden one-cell slot, packed with a
+        /// high-capacity cell when it spawns, and <see cref="StunBatonVisuals"/>' glowing head and small orange light. Safe to
+        /// run again: it overwrites what it owns and keeps the slot and light it already made.
+        /// </summary>
+        public static bool SetupStunBatonPower()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(StunBaton);
+            if (root == null)
+            {
+                Debug.LogError($"[MeleePrefabSetup] Missing {StunBaton}");
+                return false;
+            }
+
+            try
+            {
+                AttachedContainer slot = PowerCellPrefabSetup.EnsureSlot(root.transform);
+                if (!root.TryGetComponent(out StunBaton baton))
+                {
+                    baton = root.AddComponent<StunBaton>();
+                }
+
+                SerializedObject batonSo = new(baton);
+                batonSo.FindProperty("_cellSlot").objectReferenceValue = slot;
+                batonSo.FindProperty("_startingCell").objectReferenceValue = DB.LoadAssetAtPath<GameObject>(StunBatonStartingCell);
+                batonSo.ApplyModifiedPropertiesWithoutUndo();
+
+                MeshRenderer body = root.GetComponent<MeshRenderer>();
+                Material palette = DB.LoadAssetAtPath<Material>(PaletteMaterial);
+                if (!root.TryGetComponent(out StunBatonVisuals visuals))
+                {
+                    visuals = root.AddComponent<StunBatonVisuals>();
+                }
+
+                SerializedObject visualsSo = new(visuals);
+                // The head is the material that isn't the plain palette; on a re-run the stored index still says which.
+                int head = System.Array.FindIndex(body.sharedMaterials, material => material != null && material != palette);
+                if (head < 0)
+                {
+                    head = visualsSo.FindProperty("_headMaterialIndex").intValue;
+                }
+
+                visualsSo.FindProperty("_light").objectReferenceValue = EnsureStunBatonLight(root.transform, body);
+                visualsSo.FindProperty("_body").objectReferenceValue = body;
+                visualsSo.FindProperty("_headMaterialIndex").intValue = head;
+                visualsSo.FindProperty("_headOff").objectReferenceValue = palette;
+                if (body.sharedMaterials[head] != palette)
+                {
+                    visualsSo.FindProperty("_headOn").objectReferenceValue = body.sharedMaterials[head];
+                }
+
+                visualsSo.ApplyModifiedPropertiesWithoutUndo();
+
+                NetworkPrefabBehaviours.Rebuild(root.GetComponent<NetworkObject>());
+                PrefabUtility.SaveAsPrefabAsset(root, StunBaton);
+                Debug.Log($"[MeleePrefabSetup] Stun baton power on {StunBaton}");
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// /tg/'s <c>light_range = 1.5</c>, <c>light_power = 0.5</c>: a small warm glow at the head, the top of the upright
+        /// mesh, off until the baton is switched on.
+        /// </summary>
+        private static Light EnsureStunBatonLight(Transform root, MeshRenderer body)
+        {
+            Transform existing = root.Find(StunBatonLightName);
+            GameObject lightObject = existing != null ? existing.gameObject : new GameObject(StunBatonLightName);
+            if (existing == null)
+            {
+                lightObject.transform.SetParent(root, false);
+            }
+
+            Bounds bounds = body.GetComponent<MeshFilter>().sharedMesh.bounds;
+            Vector3 head = new(bounds.center.x, bounds.max.y - (bounds.size.y * 0.1f), bounds.center.z);
+            lightObject.transform.localPosition = root.InverseTransformPoint(body.transform.TransformPoint(head));
+            lightObject.transform.localRotation = Quaternion.identity;
+
+            if (!lightObject.TryGetComponent(out Light light))
+            {
+                light = lightObject.AddComponent<Light>();
+            }
+
+            light.type = LightType.Point;
+            light.color = StunBatonLightColour;
+            light.range = 1.5f;
+            light.intensity = 1f;
+            light.shadows = LightShadows.None;
+            light.enabled = false;
+            return light;
         }
 
         private static bool EnsureHandMelee(string path)
