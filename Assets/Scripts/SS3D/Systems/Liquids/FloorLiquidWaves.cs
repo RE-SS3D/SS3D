@@ -198,8 +198,9 @@ namespace SS3D.Systems.Liquids
                 {
                     int tileX = Corner.x + x;
                     int tileZ = Corner.y + z;
-                    bool isWet = catalog != null && FloorLiquidView.LevelAt(new Vector3(tileX, 0f, tileZ), catalog) >= WetLevel;
-                    Field.SetTile(x, z, isWet, isWet ? FloorLiquidView.OpenAt(tileX, tileZ) : (byte)0);
+                    Vector3 middle = new(tileX, 0f, tileZ);
+                    bool isWet = catalog != null && FloorLiquidView.LevelAt(middle, catalog) >= WetLevel;
+                    Field.SetTile(x, z, isWet, isWet ? FloorLiquidView.OpenAt(FloorLiquidView.TileUnder(middle)) : (byte)0);
                 }
             }
         }

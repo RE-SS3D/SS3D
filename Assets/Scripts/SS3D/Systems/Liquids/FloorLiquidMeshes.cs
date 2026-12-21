@@ -1,5 +1,7 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Jobs.LowLevel.Unsafe;
@@ -67,16 +69,21 @@ namespace SS3D.Systems.Liquids
             new(VertexAttribute.TexCoord5, VertexAttributeFormat.Float16, 4),
         };
 
-        private static readonly Dictionary<Vector2Int, Chunk> Chunks = new();
+        [RoundScoped]
+        private static readonly CellMap<Chunk> Chunks = new();
 
         // Each wet tile's mound and the tiles round it that it may lie on, worked out once a build for the 25 meshes round it.
-        private static readonly Dictionary<Vector2Int, (FloorLiquidBlob Blob, int Reaches)> Sources = new();
+        [RoundScoped]
+        private static readonly CellMap<(FloorLiquidBlob Blob, int Reaches)> Sources = new();
         private static readonly Queue<Chunk> Unsampled = new();
         private static readonly List<Chunk> Building = new();
         private static readonly List<Chunk> Unwanted = new();
         private static readonly Stack<int> FreeSlots = new();
         private static readonly Stack<Mesh> SpareMeshes = new();
-        private static readonly Dictionary<Vector2Int, Region> Regions = new();
+
+        // By the region's first tile.
+        [RoundScoped]
+        private static readonly CellMap<Region> Regions = new();
 
         // Regions whose chunks were drawn or hidden since their bounds were last worked out.
         private static readonly List<Region> Reshaped = new();
@@ -119,7 +126,7 @@ namespace SS3D.Systems.Liquids
 
         private sealed class Chunk
         {
-            public Vector2Int Tile;
+            public TileCoord Tile;
             public int Slot = -1;
             public float FloorY;
             public bool Dirty;
@@ -133,7 +140,7 @@ namespace SS3D.Systems.Liquids
 
         private sealed class Region
         {
-            public Vector2Int Key;
+            public TileCoord Key;
             public Mesh Mesh;
             public readonly Chunk[] Chunks = new Chunk[FloorLiquidCells.RegionChunks];
             public int Count;
@@ -170,6 +177,7 @@ namespace SS3D.Systems.Liquids
             Regions.Clear();
             Reshaped.Clear();
             Chunks.Clear();
+            Sources.Clear();
             Unsampled.Clear();
             FreeSlots.Clear();
             FloorLiquidGround.Forget();
@@ -178,6 +186,14 @@ namespace SS3D.Systems.Liquids
             {
                 Ground.Clear();
             }
+        }
+
+        /// <summary>The meshes draw FloorLiquidView's tiles: its reset clears them too and reports what it found.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ClearRound()
+        {
+            Clear();
+            return 0;
         }
 
         /// <summary>Frees the spare meshes and the floor samples, after <see cref="Clear"/>.</summary>
@@ -235,13 +251,13 @@ namespace SS3D.Systems.Liquids
 
         // The tile's own mesh and the eight round it show its liquid, and are built again, and those its sheet runs out over
         // past a side it spills into space over (FloorLiquidOutflow.IsUnderSheet).
-        internal static void MarkAround(Vector2Int tile, float floorY, byte spill)
+        internal static void MarkAround(TileCoord tile, float floorY, byte spill)
         {
             for (int dz = -2; dz <= 2; dz++)
             {
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    Vector2Int key = new(tile.x + dx, tile.y + dz);
+                    TileCoord key = tile.Offset(dx, dz);
                     if (!IsShownFrom(new Vector2Int(dx, dz), spill))
                     {
                         continue;
@@ -289,11 +305,11 @@ namespace SS3D.Systems.Liquids
         private static void Pack(Chunk chunk)
         {
             const int side = FloorLiquidCells.RegionSide;
-            Vector2Int key = new(Mathf.FloorToInt(chunk.Tile.x / (float)side), Mathf.FloorToInt(chunk.Tile.y / (float)side));
+            TileCoord key = chunk.Tile.BlockOf(side);
             if (!Regions.TryGetValue(key, out Region region))
             {
                 region = new Region { Key = key, Mesh = TakeMesh() };
-                Vector3 corner = new(key.x * side - 0.5f, 0f, key.y * side - 0.5f);
+                Vector3 corner = new(key.Grid.x - 0.5f, 0f, key.Grid.y - 0.5f);
                 region.Placement = Matrix4x4.Translate(corner);
                 for (int block = 0; block < FloorLiquidCells.RegionChunks; block++)
                 {
@@ -304,7 +320,7 @@ namespace SS3D.Systems.Liquids
             }
 
             chunk.Region = region;
-            chunk.Block = (chunk.Tile.y - key.y * side) * side + chunk.Tile.x - key.x * side;
+            chunk.Block = (chunk.Tile.Grid.y - key.Grid.y) * side + chunk.Tile.Grid.x - key.Grid.x;
             region.Chunks[chunk.Block] = chunk;
             region.Count++;
         }
@@ -411,13 +427,13 @@ namespace SS3D.Systems.Liquids
             Reshaped.Clear();
         }
 
-        private static bool AnyWetAround(Vector2Int tile)
+        private static bool AnyWetAround(TileCoord tile)
         {
             for (int dz = -2; dz <= 2; dz++)
             {
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    if (FloorLiquidView.TryGetWet(new Vector2Int(tile.x + dx, tile.y + dz), out FloorLiquidView.Wet wet) && IsShownFrom(new Vector2Int(-dx, -dz), wet.Spill))
+                    if (FloorLiquidView.TryGetWet(tile.Offset(dx, dz), out FloorLiquidView.Wet wet) && IsShownFrom(new Vector2Int(-dx, -dz), wet.Spill))
                     {
                         return true;
                     }
@@ -464,7 +480,7 @@ namespace SS3D.Systems.Liquids
                     Ground.ResizeUninitialized(SlotCount * FloorLiquidCells.CellCount);
                 }
 
-                FloorLiquidGround.Sample(chunk.Tile, chunk.FloorY, ground);
+                FloorLiquidGround.Sample(chunk.Tile.Grid, chunk.FloorY, ground);
                 NativeArray<float>.Copy(ground, 0, Ground.AsArray(), chunk.Slot * FloorLiquidCells.CellCount,
                     FloorLiquidCells.CellCount);
 
@@ -473,7 +489,7 @@ namespace SS3D.Systems.Liquids
                 {
                     for (int dx = -1; dx <= 1; dx++)
                     {
-                        if (Chunks.TryGetValue(new Vector2Int(chunk.Tile.x + dx, chunk.Tile.y + dz), out Chunk beside))
+                        if (Chunks.TryGetValue(chunk.Tile.Offset(dx, dz), out Chunk beside))
                         {
                             beside.Dirty = true;
                         }
@@ -530,14 +546,14 @@ namespace SS3D.Systems.Liquids
             {
                 Chunk chunk = Building[i];
                 baseY[i] = chunk.FloorY;
-                origin[i] = new float2(chunk.Tile.x - 0.5f, chunk.Tile.y - 0.5f);
+                origin[i] = new float2(chunk.Tile.Grid.x - 0.5f, chunk.Tile.Grid.y - 0.5f);
                 offset[i] = new float2(chunk.Block % FloorLiquidCells.RegionSide, chunk.Block / FloorLiquidCells.RegionSide);
                 for (int dz = -1; dz <= 1; dz++)
                 {
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         around[i * 9 + (dz + 1) * 3 + dx + 1] =
-                            Chunks.TryGetValue(new Vector2Int(chunk.Tile.x + dx, chunk.Tile.y + dz), out Chunk beside)
+                            Chunks.TryGetValue(chunk.Tile.Offset(dx, dz), out Chunk beside)
                                 ? beside.Slot
                                 : -1;
                     }
@@ -633,7 +649,7 @@ namespace SS3D.Systems.Liquids
         // The wet tiles in the 5 × 5 round a chunk as mounds, and which of them may lie on each of the 3 × 3 tiles its
         // cells cover: a mound lies on its own tile, the tiles beside it it is open to, and the corner tiles it reaches
         // round one of those.
-        private static void FillBlobs(int index, Vector2Int tile, FloorLiquidCatalog catalog, float cutAt,
+        private static void FillBlobs(int index, TileCoord tile, FloorLiquidCatalog catalog, float cutAt,
             NativeArray<FloorLiquidBlob> blobs, NativeArray<int> allowed)
         {
             int firstBlob = index * FloorLiquidCells.Sources;
@@ -643,7 +659,7 @@ namespace SS3D.Systems.Liquids
                 for (int sx = -2; sx <= 2; sx++)
                 {
                     int b = (sz + 2) * 5 + sx + 2;
-                    Vector2Int source = new(tile.x + sx, tile.y + sz);
+                    TileCoord source = tile.Offset(sx, sz);
                     if (!FloorLiquidView.TryGetWet(source, out FloorLiquidView.Wet wet) || wet.Built <= 0f)
                     {
                         blobs[firstBlob + b] = default;
@@ -672,14 +688,14 @@ namespace SS3D.Systems.Liquids
         }
 
         // A bit for each of the 3 × 3 tiles round a wet tile, itself in the middle, that its mound may lie on.
-        private static int ReachesRound(Vector2Int tile, byte open)
+        private static int ReachesRound(TileCoord tile, byte open)
         {
             int reaches = 0;
             for (int dz = -1; dz <= 1; dz++)
             {
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    if (FloorLiquidMound.Reaches(open, FloorLiquidView.OpenAt(tile.x + dx, tile.y), FloorLiquidView.OpenAt(tile.x, tile.y + dz), dx, dz))
+                    if (FloorLiquidMound.Reaches(open, FloorLiquidView.OpenAt(tile.Offset(dx, 0)), FloorLiquidView.OpenAt(tile.Offset(0, dz)), dx, dz))
                     {
                         reaches |= 1 << ((dz + 1) * 3 + dx + 1);
                     }
@@ -696,7 +712,7 @@ namespace SS3D.Systems.Liquids
         // 2 cm in a flood 1.89 m deep (owner, 2026-12-13). Its flow, wholeness and reach were still read live off its neighbours, and
         // a neighbour that changed rebuilt only the chunks within two of itself, so those three off kept the old mound and
         // the cracks stayed (owner, 2026-12-13).
-        private static FloorLiquidBlob Blob(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog, float cutAt)
+        private static FloorLiquidBlob Blob(TileCoord tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog, float cutAt)
         {
             float litres = wet.Built;
             FloorLiquidLook look = wet.BuiltLook;
@@ -707,10 +723,10 @@ namespace SS3D.Systems.Liquids
                              + run * (FlowLean * driven / Mathf.Max(run.magnitude, 0.01f));
             float longest = (FurthestReach - centre.magnitude) / Mathf.Max(reach, 0.01f);
 
-            uint hash = Hash(tile);
+            uint hash = Hash(tile.Grid);
             return new FloorLiquidBlob
             {
-                Centre = new float2(tile.x + centre.x, tile.y + centre.y),
+                Centre = new float2(tile.Grid.x + centre.x, tile.Grid.y + centre.y),
                 Radius = reach / Mathf.Max(cutAt, 0.2f),
                 Run = run + FloorLiquidOutflow.Pull(catalog, wet.Spill, litres, look.Thickness),
                 Stretch = Mathf.Max(Mathf.Min(1f + catalog.WindStretch * driven, longest), 1f),
@@ -730,7 +746,7 @@ namespace SS3D.Systems.Liquids
         // past Flow From Litres and FlowFromShare of what it holds. A level pool holds still: a settled flood's tiles are drawn
         // up to a percent apart (ShownRiseShare), and that showed as wind all over still water (owner, 2026-12-13). Drawn as the wind's run is, its bands riding along it and its mound drawn out down it, so
         // liquid running out (a flood let out, a pool sucked into space) is seen going (owner, 2026-12-13).
-        private static Vector2 FlowOf(Vector2Int tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
+        private static Vector2 FlowOf(TileCoord tile, FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
         {
             // Only while what it holds still changes: a settled pool's tiles stay drawn a little apart, and that showed as wind
             // on still water (owner, 2026-12-13). Once it stops easing it is built again without (FloorLiquidView.Tick).
@@ -750,7 +766,7 @@ namespace SS3D.Systems.Liquids
                 }
 
                 Vector2Int step = FlowSides[side];
-                float there = FloorLiquidView.TryGetWet(tile + step, out FloorLiquidView.Wet beside) ? HeadOf(beside, catalog) : 0f;
+                float there = FloorLiquidView.TryGetWet(tile.Offset(step), out FloorLiquidView.Wet beside) ? HeadOf(beside, catalog) : 0f;
                 flow += (Vector2)step * Mathf.Max(head - there - still, 0f);
             }
 
@@ -760,11 +776,11 @@ namespace SS3D.Systems.Liquids
         /// <summary>What a tile's mound reads off its neighbours, taken as it marks its chunks (<see cref="Blob"/>).</summary>
         internal static void Snapshot(FloorLiquidView.Wet wet, FloorLiquidCatalog catalog)
         {
-            Vector2Int tile = wet.Tile;
+            TileCoord tile = wet.Tile;
             wet.BuiltFlow = FlowOf(tile, wet, catalog);
             wet.BuiltReaches = ReachesRound(tile, wet.Open);
-            wet.BuiltWhole = Mathf.Clamp01(1f - (LitresAt(tile + Vector2Int.up) + LitresAt(tile + Vector2Int.down)
-                                                 + LitresAt(tile + Vector2Int.left) + LitresAt(tile + Vector2Int.right))
+            wet.BuiltWhole = Mathf.Clamp01(1f - (LitresAt(tile.Offset(Vector2Int.up)) + LitresAt(tile.Offset(Vector2Int.down))
+                                                 + LitresAt(tile.Offset(Vector2Int.left)) + LitresAt(tile.Offset(Vector2Int.right)))
                                            / Mathf.Max(wet.Built * 2f, 0.05f));
         }
 
@@ -772,7 +788,7 @@ namespace SS3D.Systems.Liquids
         private static float HeadOf(FloorLiquidView.Wet wet, FloorLiquidCatalog catalog) =>
             Mathf.Max(wet.Built - catalog.FilmLitres * wet.BuiltLook.Thickness, 0f);
 
-        private static float LitresAt(Vector2Int tile) => FloorLiquidView.TryGetWet(tile, out FloorLiquidView.Wet wet) ? wet.Built : 0f;
+        private static float LitresAt(TileCoord tile) => FloorLiquidView.TryGetWet(tile, out FloorLiquidView.Wet wet) ? wet.Built : 0f;
 
         private static uint Hash(Vector2Int tile)
         {

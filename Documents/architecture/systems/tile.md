@@ -27,6 +27,7 @@ Steel wall/table debris is separate from tile occupancy: `TileSubSystem.Wreckage
 - `Assets/Scripts/SS3D/Systems/Tile/TileUnderfloorVisibility.cs` — cover helpers + turf-change `RebuildObservers` for underfloor
 - `Assets/Scripts/SS3D/Systems/Tile/Observing/UnderfloorCoverCondition.cs` — FishNet host cover condition (AND with GridCondition on underfloor prefabs)
 - `Assets/Scripts/SS3D/Systems/Tile/TileCoord.cs` — map+grid key; `IEquatable` required for dictionary use without boxing
+- `Assets/Scripts/SS3D/Systems/Tile/CellMap.cs` — `CellMap<T>`: the one shape for a static registry of tiles, keyed by `TileCoord`; what is kept for a chunk or region goes by its first tile (`BlockOf`); SS3D0017 ([analyzer-gate](analyzer-gate.md))
 - `Assets/Scripts/SS3D/Systems/Tile/PlacedObjects/PlacedTileObject.cs` — per-cell tile NetworkBehaviour; stamps `ReceiveWorldDecals` on renderers
 - `Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.cs` — subsystem entry point; owns `SpawnPoints` registry; also hosts blast and material-specific structural impact ObserversRpcs for [structural-destruction](structural-destruction.md) VFX
 - `Assets/Scripts/SS3D/Systems/Tile/TileMap.cs` — tilemap data and mutation

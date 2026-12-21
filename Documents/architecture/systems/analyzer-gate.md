@@ -173,6 +173,17 @@ before its start (E-23, E-27; the `TileSubSystem.Loader` case). Initialize it in
 callbacks are out of scope. 5 sites grandfathered in 3 files (`TileSubSystem.CreateMap`, `AudioSubSystem`,
 `MapEditorSubSystem`).
 
+#### SS3D0017
+
+A static registry of tiles is a `CellMap<T>` (`Systems/Tile/CellMap.cs`, [TECH_DEBT §1.39](../TECH_DEBT.md#139-copied-shapes-in-new-features)).
+In SS3D runtime code, a static field or auto-property that is a dictionary keyed by `Vector2Int`, `Vector3Int` or
+`TileCoord` (or a tuple holding one) is an error, and so is a static set of bare cells: use `CellMap<T>`, or
+`HashSet<TileCoord>` for a set. A bare cell doesn't say which map it is on, so the same cell of two maps would share an
+entry. SS3D0015 still asks the `CellMap` for its scope. A grid that isn't tiles (half-tile paint squares, the 4 m cells of
+the cursor pick) says which grid with `[NotTileKeyed("…")]`, which is the only exception: it landed with every registry
+moved, so it has no suppressions and allows none. It misses a static object that holds such a dictionary, and cells
+packed into a number.
+
 #### SS3D0014
 
 UI colours and font sizes come from the USS tokens ([TECH_DEBT §1.45](../TECH_DEBT.md#145-the-ui-has-no-single-design-system),
@@ -186,7 +197,7 @@ instead. 197 sites grandfathered per file. USS literals are counted by the Growt
 SS3D0012–SS3D0016 had sites when they landed, so each grandfathered file carries one pragma line (rules of one file share it),
 `#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
 on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
-(131, 228, 49, 146, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+(131, 227, 49, 136, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
 in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour

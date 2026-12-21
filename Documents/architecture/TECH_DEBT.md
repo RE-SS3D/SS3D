@@ -620,7 +620,7 @@ end, and on round end ([core-subsystems](systems/core-subsystems.md)); `KeepAcro
 `DontDestroyOnLoad`; SS3D0013/0015/0016 and the Growth counters stop new undeclared state, and `SessionScopeScenarios`
 fails on a leak after Leave or a round restart. Subsystems are awaited with `SubSystems.WaitForRegistered`. Left: the
 grandfathered SS3D0013/0015/0016 sites (pragmas, which may only fall), the `+=`/`-=` imbalance, the `OnChange`
-recompute rule's sweep (Phase L3), and the per-cell registries' `CellMap<T>` (§1.39), which only get a Round reset so far.
+recompute rule's sweep (Phase L3). The per-cell registries became `CellMap<T>` on 2026-12-21 (§1.39).
 
 ### 1.35 Editor passes, build breaks
 
@@ -675,11 +675,9 @@ STP broke on GL and builds (`69dbbb2b`, `f61fdfab`, `32c6e8e7b`). Each got a tes
 **Blast radius: low-medium — trend: new**
 
 Patterns that were copied instead of shared, each the template the next feature will copy:
-- Static per-cell registries keyed by bare `Vector2Int`, with no map identity, beside TileMap's own grid: five when first
-  listed (`WallPanels.cs:68`, `WallMountStandoff.cs:22`, `FloorPaintView.cs:24-26`, `ElectricCableConnectivity.cs:31-32`,
-  `SelectionPickContext.cs:74`), about 14 fields in 10 classes on 2026-12-20 (the floor liquid views, `FloorLiquidFire`,
-  `NpcFootprints`, `WallPanelSides`, `AtmosSentWind`, `ClientSightTiles`). Each needs its own reset (`5b8388fd`, `df0e5a28`).
-  Fix: a `CellMap<T>` keyed by `TileCoord` and map identity, the PR after Phase E (E-34); Phase E gave the registries a Round reset only.
+- ~~Static per-cell registries keyed by bare `Vector2Int`, with no map identity.~~ **Resolved 2026-12-21** (E-34): they are
+  `CellMap<T>`, keyed by `TileCoord`, each `[RoundScoped]` with its reset, and SS3D0017 rejects the old shape. Left for a second
+  map: a lookup from a bare world position is map 0 (`TileCoord.At`), and the floor paint and floor mark syncs carry no map id.
 - **Open, lock and storage gates, about nine times.** `SupplyCrate`, `ExtinguisherCabinet`, `MaintenancePanel`, `ApcCover`,
   `SubstanceContainer` and `LockerDoor` each keep their own open flag (`NetworkedOpenable` is used only by
   `ContainerInteractive`); five ID-lock toggles (Locker, SupplyCrate `:355-400`, Emitter `:250`, BotControls `:124-141`, the MI

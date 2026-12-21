@@ -170,7 +170,7 @@ namespace SS3D.Tests.EditMode
         {
             Vector2Int cell = new(901, 902);
             FakeWall wall = new() { Groups = { [0] = 0b0011, [1] = 0b0011, [2] = 0, [3] = 0b1000 } };
-            WallPanelSides.Register(cell, wall);
+            WallPanelSides.Register(new TileCoord(0, cell), wall);
             try
             {
                 Assert.AreEqual(0b0011, Create(cell, 0b0001, WallPanelKind.Metal), "a corner panelled from one face covers both");
@@ -181,7 +181,7 @@ namespace SS3D.Tests.EditMode
             }
             finally
             {
-                WallPanelSides.Unregister(cell, wall);
+                WallPanelSides.Unregister(new TileCoord(0, cell), wall);
             }
         }
 
