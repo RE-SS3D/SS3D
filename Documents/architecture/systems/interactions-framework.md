@@ -46,6 +46,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 
 - Implement `IInteraction` (or subclass `DelayedInteraction`) on a `NetworkBehaviour` for new interaction types.
 - Add `InteractionTargetBehaviour` (or `InteractionTargetNetworkBehaviour`) to world objects that should receive interactions.
+- **Gesture:** declare `IInteraction.Clip` (an `InteractionClip`); the default, `None`, plays nothing. A new gesture is a new `InteractionClip` value plus its take in `InteractionAnimation.ChooseClip`, the one place clips map to takes; never branch on the interaction's type or name there.
 - Implement `IInteractionTierProvider` to control radial menu tier (instant vs armed targeted).
 - Implement `IRadialCategoryProvider` to group related verbs into nested radial menu categories without adding a dependency on `Systems/Interactions/UI`.
 - Use `Requirement` and `IInteractionRangeLimit` / `RangeLimit` for gating.
@@ -58,6 +59,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 ## Pitfalls
 
 - **A subclass's `Id` or `Clip` is ignored unless the interface calls it:** both have default bodies on `IInteraction`. A plain property on a subclass, under a base class that implements the interface without one, never replaces the default. Declare it `virtual` on the base and `override` it (as `DelayedInteraction` does), or list `IInteraction` on the subclass. `InteractionIdUniquenessTests` fails on the plain one.
+- **Renaming or moving an interaction type changes its wire id:** `InteractionId` hashes the type's full name (namespace included) and any variant key, so a rename, a namespace move or a changed variant string sends a different value. Old and new builds then can't run that interaction together: the commit needs `Protocol-Bump: yes`.
 - **A leftover `GetGenericName()` compiles and does nothing:** a branch from before typed ids that keeps it as a plain public method builds fine, but its name reaches neither the wire nor `ChooseClip`, so the interaction plays no gesture. Delete it and declare `Clip`. `InteractionIdUniquenessTests.NoInteractionDeclaresTheRetiredGenericName` fails on it.
 - **Two interactions of one type on one target can't be told apart** unless the type adds a variant key to its `Id` (`ApcCoverInteractions`, `BotControlInteraction`). A plain click resolves the first match, as the name did before.
 

@@ -5,6 +5,8 @@ using System.Reflection;
 using NUnit.Framework;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
+using SS3D.Systems.Health.Interactions;
 
 namespace SS3D.Tests.EditMode
 {
@@ -28,6 +30,30 @@ namespace SS3D.Tests.EditMode
                 .ToList();
 
             Assert.That(failures, Is.Empty, "Interaction ids (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
+        }
+
+        /// <summary>
+        /// Variant ids share the wire with every type's own: each assembly step and each dressing kind, hashed with its type,
+        /// must not land on another interaction's value. Variants from per-object data (a store per container name) differ
+        /// within their object and aren't enumerable here.
+        /// </summary>
+        [Test]
+        public void VariantIdsDoNotShareAWireValue()
+        {
+            List<(string Label, InteractionId Id)> ids = InteractionTypes().Select(type => (type.FullName, InteractionId.Of(type))).ToList();
+            ids.AddRange(AssemblyRecipes.Steps.Select(step => step.GenericName).Distinct()
+                .Select(name => ($"{nameof(AssemblyStepInteraction)} step {name}", InteractionId.Of(typeof(AssemblyStepInteraction), name))));
+            ids.AddRange(Enum.GetValues(typeof(DressingKind)).Cast<DressingKind>()
+                .Select(kind => ($"{nameof(DressingInteraction)} {kind}", ((IInteraction)new DressingInteraction(kind)).Id)));
+            Assert.That(ids.Count(id => id.Label.Contains(" step ")), Is.GreaterThan(20), "Found too few assembly steps; check AssemblyRecipes.Steps.");
+
+            List<string> failures = ids
+                .GroupBy(id => id.Id.Value)
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{string.Join(" and ", group.Select(id => id.Label))} hash to {group.Key:x8}. Rename one.")
+                .ToList();
+
+            Assert.That(failures, Is.Empty, "Variant ids (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
         }
 
         /// <summary>

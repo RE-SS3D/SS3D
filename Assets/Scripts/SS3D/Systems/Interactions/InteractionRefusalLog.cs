@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Interactions;
