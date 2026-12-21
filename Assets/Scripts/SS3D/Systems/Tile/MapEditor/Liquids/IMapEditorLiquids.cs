@@ -122,8 +122,8 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
     /// <summary>The running station's <see cref="IMapEditorLiquids"/>, and how big a ball is.</summary>
     public static class MapEditorLiquids
     {
-        public const float LeastLitres = MapEditorSubstances.LeastAmount;
-        public const float MostLitres = MapEditorSubstances.MostAmount;
+        public const float LeastLitres = 1f;
+        public const float MostLitres = 1000f;
         public const float DefaultLitres = 10f;
 
         // Metres between a ball and the floor under it.
@@ -141,8 +141,8 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         public static IMapEditorLiquids Current { get; set; }
 
         /// <summary>
-        /// Set by the map editor while it exists (<see cref="MapEditorSubstances.Bind"/>): whether this client has it open on
-        /// the Liquids tab, where balls that already spilled are drawn too. The liquids read it, so they never look up the editor.
+        /// Set by the map editor while it exists: whether this client has it open on the Liquids tab, where balls that
+        /// already spilled are drawn too. The liquids read it, so they never look up the editor itself.
         /// </summary>
         public static Func<bool> IsShowingSpilled { get; set; }
 
@@ -157,16 +157,38 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
             return radius <= SlowingRadius ? radius : SlowingRadius + room * (1f - Mathf.Exp((SlowingRadius - radius) / room));
         }
 
-        /// <summary><paramref name="litres"/> to a step that suits their size (<see cref="MapEditorSubstances.Round"/>).</summary>
-        public static float Round(float litres) => MapEditorSubstances.Round(litres);
+        /// <summary>
+        /// <paramref name="litres"/> to a step that suits their size, for the amount slider: whole litres under 20, then 5 L
+        /// under 100, 10 L under 500, and 50 L.
+        /// </summary>
+        public static float Round(float litres)
+        {
+            float step = StepAt(litres);
+            return Mathf.Clamp(Mathf.Round(litres / step) * step, LeastLitres, MostLitres);
+        }
 
-        /// <summary><paramref name="litres"/> turned <paramref name="notches"/> of the wheel (<see cref="MapEditorSubstances.Scrolled"/>).</summary>
-        public static float Scrolled(float litres, int notches, bool fast) => MapEditorSubstances.Scrolled(litres, notches, fast);
+        /// <summary>
+        /// <paramref name="litres"/> turned <paramref name="notches"/> of the wheel: a notch is a step of <see cref="Round"/>'s
+        /// at that amount, and ten of them with <paramref name="fast"/> (Shift).
+        /// </summary>
+        public static float Scrolled(float litres, int notches, bool fast)
+        {
+            for (int notch = 0; notch < Mathf.Abs(notches); notch++)
+            {
+                // Down from 20 L is to 19 L, not 15 L: the step below the amount.
+                float step = StepAt(notches > 0 ? litres : litres - 0.5f) * (fast ? 10f : 1f);
+                litres = Round(litres + (notches > 0 ? step : -step));
+            }
+
+            return litres;
+        }
+
+        private static float StepAt(float litres) => litres < 20f ? 1f : litres < 100f ? 5f : litres < 500f ? 10f : 50f;
 
         /// <summary>
         /// Litres a client asks to take away, as the server takes them: an amount a ball can be given, or else all of it.
         /// </summary>
-        public static float Removing(float litres) => MapEditorSubstances.Removing(litres);
+        public static float Removing(float litres) => litres is >= LeastLitres and <= MostLitres ? litres : MostLitres;
 
         /// <summary>Metres from the floor to the middle of a floating ball.</summary>
         public static float BallHeight(float litres) => Clearance + BallRadius(litres);

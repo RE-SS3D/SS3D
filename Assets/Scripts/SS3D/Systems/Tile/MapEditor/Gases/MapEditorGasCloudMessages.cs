@@ -35,7 +35,10 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         public bool IsAll;
     }
 
-    /// <summary>Client to server, once its map editor exists: send me every cloud (<see cref="MapEditorGasCloudsMessage.IsAll"/>).</summary>
+    /// <summary>
+    /// Client to server: send me every cloud (<see cref="MapEditorGasCloudsMessage.IsAll"/>). Asked when it joins or reconnects,
+    /// and when it opens its map editor.
+    /// </summary>
     public struct MapEditorGasCloudsRequest : IBroadcast
     {
     }

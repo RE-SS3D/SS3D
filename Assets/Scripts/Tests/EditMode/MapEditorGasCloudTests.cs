@@ -31,14 +31,14 @@ namespace EditorTests
         public void SetUp()
         {
             _gases = new FakeGases();
-            _session = new MapEditorGasSession(_gases, isShowingReleased: null, isAnyoneEditing: null);
-            SubSystems.Register(_session);
+            _session = new MapEditorGasSession(_gases, new MapEditorGasCloudView(isShowingReleased: null));
+            _session.Begin();
             _service = new MapEditorCommandService();
             _service.Bind(null, null, null);
         }
 
         [TearDown]
-        public void TearDown() => SubSystems.Unregister(_session);
+        public void TearDown() => _session.Dispose();
 
         [Test]
         public void PlacingOnACloud_AddsToIt_AndUndoTakesBackWhatItAdded()
@@ -251,6 +251,49 @@ namespace EditorTests
         }
 
         [Test]
+        public void ASessionThatEnds_DisposesTheGases_RatherThanDroppingThem()
+        {
+            Assert.AreSame(_gases, MapEditorGases.Current);
+
+            SessionScope.EndSession();
+
+            Assert.IsNull(MapEditorGases.Current);
+            Assert.AreEqual(1, _gases.Disposals, "they stop listening");
+            Assert.IsTrue(SessionResets().Single().IsLeak, "the editor's hub should have ended them first");
+        }
+
+        [Test]
+        public void GasesTheEditorEnded_AreNoLeakWhenTheSessionEnds()
+        {
+            _session.Dispose();
+
+            SessionScope.EndSession();
+
+            Assert.IsNull(MapEditorGases.Current);
+            Assert.AreEqual(1, _gases.Disposals);
+            Assert.IsEmpty(SessionResets());
+        }
+
+        [Test]
+        public void AWholeList_DropsTheCloudsItLeavesOut_AndKeepsTheOthers()
+        {
+            Vector2Int kept = new(1, 1);
+            Vector2Int gone = new(2, 2);
+            Vector2Int added = new(3, 3);
+            MapEditorGasCloudView view = _session.Clouds;
+            view.Apply(new MapEditorGasCloudsMessage { Clouds = new[] { Cloud(kept, 10f), Cloud(gone, 20f) } });
+
+            view.Apply(new MapEditorGasCloudsMessage { Clouds = new[] { Cloud(added, 5f) } });
+            Assert.AreEqual(3, view.Count, "a change leaves the other clouds alone");
+
+            view.Apply(new MapEditorGasCloudsMessage { Clouds = new[] { Cloud(kept, 15f), Cloud(added, 5f) }, IsAll = true });
+            Assert.AreEqual(2, view.Count);
+            Assert.IsFalse(view.TryGetAt(gone, out _, out _));
+            Assert.IsTrue(view.TryGetAt(kept, out _, out float moles));
+            Assert.AreEqual(15f, moles, 0.001f);
+        }
+
+        [Test]
         public void ABiggerCloud_IsDrawnBigger_AndFitsItsTile()
         {
             Assert.Less(MapEditorGases.CloudRadius(1f), MapEditorGases.CloudRadius(100f));
@@ -311,8 +354,16 @@ namespace EditorTests
         }
 
         /// <summary>The real store, over floor everywhere, with three gases.</summary>
-        private sealed class FakeGases : IMapEditorGases
+        private static IEnumerable<ResetCount> SessionResets() =>
+            SessionScope.LastSessionReset.Where(count => count.Name == typeof(MapEditorGasSession).FullName);
+
+        private static MapEditorGasCloudSnapshot Cloud(Vector2Int tile, float moles) =>
+            new() { Tile = tile, Reagents = new ushort[] { 0 }, Moles = new[] { moles } };
+
+        private sealed class FakeGases : IMapEditorGases, IDisposable
         {
+            public int Disposals { get; private set; }
+
             public MapEditorGasCloudStore Store { get; } = new();
 
             public IReadOnlyList<MapEditorGas> Kinds { get; } = new MapEditorGas[]
@@ -366,6 +417,12 @@ namespace EditorTests
             public void ServerEditorClosed()
             {
             }
+
+            public void ClientEditorOpened()
+            {
+            }
+
+            public void Dispose() => Disposals++;
         }
     }
 }

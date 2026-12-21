@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -12,40 +13,59 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
     /// <summary>
     /// Client: the clouds of gas placed in the map editor, as the server sends them (<see cref="MapEditorGasCloudsMessage"/>),
     /// one object each. Everyone sees those that float; those let go are shown faint, and only to who has the Gases tab open.
+    /// The session owns it (<see cref="MapEditorGasSession.Clouds"/>), so what it knows goes with the session.
     /// </summary>
-    internal static class MapEditorGasCloudView
+    public sealed class MapEditorGasCloudView : IDisposable
     {
-        private static readonly Dictionary<Vector2Int, MapEditorGasCloudSnapshot> Known = new();
-        private static readonly Dictionary<Vector2Int, MapEditorGasCloudObject> Shown = new();
-        private static readonly StringBuilder Words = new();
+        private readonly Dictionary<Vector2Int, MapEditorGasCloudSnapshot> _known = new();
+        private readonly Dictionary<Vector2Int, MapEditorGasCloudObject> _shown = new();
+        private readonly StringBuilder _words = new();
+        private readonly Func<bool> _isShowingReleased;
 
-        public static int Count => Known.Count;
+        /// <param name="isShowingReleased">Whether this client has the editor open on the Gases tab.</param>
+        public MapEditorGasCloudView(Func<bool> isShowingReleased) => _isShowingReleased = isShowingReleased;
 
-        public static void Receive(MapEditorGasCloudsMessage message, Channel channel) => Apply(message);
+        public int Count => _known.Count;
 
-        public static void Apply(MapEditorGasCloudsMessage message)
+        /// <summary>
+        /// Whether this client has the map editor open on the Gases tab, where clouds that were let go are drawn too. Every
+        /// cloud asks each frame, so it reads the editor straight, with no look-up in the subsystem registry.
+        /// </summary>
+        public bool IsShowingReleased => _isShowingReleased?.Invoke() == true;
+
+        /// <summary>The puffs every cloud and the placing ghost are drawn with.</summary>
+        internal MapEditorGasCloudShape Shape { get; } = new();
+
+        public void Receive(MapEditorGasCloudsMessage message, Channel channel) => Apply(message);
+
+        /// <summary>
+        /// Takes in what the server sent. A whole list (<see cref="MapEditorGasCloudsMessage.IsAll"/>) drops the clouds it leaves
+        /// out; those it still has stay as they are drawn, so asking again shows nothing twice.
+        /// </summary>
+        public void Apply(MapEditorGasCloudsMessage message)
         {
+            MapEditorGasCloudSnapshot[] clouds = message.Clouds ?? Array.Empty<MapEditorGasCloudSnapshot>();
             if (message.IsAll)
-                Clear();
+                ForgetAllBut(clouds);
 
-            foreach (MapEditorGasCloudSnapshot cloud in message.Clouds ?? System.Array.Empty<MapEditorGasCloudSnapshot>())
+            foreach (MapEditorGasCloudSnapshot cloud in clouds)
             {
-                bool wasFloating = Known.TryGetValue(cloud.Tile, out MapEditorGasCloudSnapshot was) && !was.IsReleased;
+                bool wasFloating = _known.TryGetValue(cloud.Tile, out MapEditorGasCloudSnapshot was) && !was.IsReleased;
                 if (cloud.IsGone)
-                    Known.Remove(cloud.Tile);
+                    _known.Remove(cloud.Tile);
                 else
-                    Known[cloud.Tile] = cloud;
+                    _known[cloud.Tile] = cloud;
 
                 Show(cloud.Tile, isLetGo: wasFloating && !cloud.IsGone && cloud.IsReleased);
             }
         }
 
         /// <summary>The gas there is most of in the cloud over a tile, by registry index, and its moles. False if there is none.</summary>
-        public static bool TryGetAt(Vector2Int tile, out ushort mainReagent, out float moles)
+        public bool TryGetAt(Vector2Int tile, out ushort mainReagent, out float moles)
         {
             mainReagent = ReagentRegistry.None;
             moles = 0f;
-            if (!Known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud))
+            if (!_known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud))
                 return false;
 
             mainReagent = Main(cloud);
@@ -54,47 +74,63 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         }
 
         /// <summary>"Cloud: 50 mol Plasma, 10 mol Carbon Dioxide", and whether it was let go. Empty where there is none.</summary>
-        public static string Describe(Vector2Int tile)
+        public string Describe(Vector2Int tile)
         {
-            if (!Known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud) || Registry() is not { } registry)
+            if (!_known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud) || Registry() is not { } registry)
                 return string.Empty;
 
-            Words.Clear().Append("Cloud: ");
+            _words.Clear().Append("Cloud: ");
             for (int i = 0; i < cloud.Moles.Length; i++)
             {
                 if (i > 0)
-                    Words.Append(", ");
+                    _words.Append(", ");
 
                 string name = registry.Get(cloud.Reagents[i])?.DisplayName ?? "?";
-                Words.Append(cloud.Moles[i].ToString("0.#", CultureInfo.InvariantCulture)).Append(" mol ").Append(name);
+                _words.Append(cloud.Moles[i].ToString("0.#", CultureInfo.InvariantCulture)).Append(" mol ").Append(name);
             }
 
             if (cloud.IsReleased)
-                Words.Append(" · in the air");
+                _words.Append(" · in the air");
 
-            return Words.ToString();
+            return _words.ToString();
         }
 
-        public static void Clear()
+        /// <summary>The clouds go, and so does the puffs' material.</summary>
+        public void Dispose()
         {
-            foreach (MapEditorGasCloudObject cloud in Shown.Values)
+            foreach (MapEditorGasCloudObject cloud in _shown.Values)
             {
                 if (cloud != null)
                     cloud.gameObject.Dispose(true);
             }
 
-            ResetStatics();
+            _known.Clear();
+            _shown.Clear();
+            Shape.Dispose();
         }
 
-        private static void Show(Vector2Int tile, bool isLetGo)
+        private void ForgetAllBut(MapEditorGasCloudSnapshot[] clouds)
+        {
+            HashSet<Vector2Int> gone = new(_known.Keys);
+            foreach (MapEditorGasCloudSnapshot cloud in clouds)
+                gone.Remove(cloud.Tile);
+
+            foreach (Vector2Int tile in gone)
+            {
+                _known.Remove(tile);
+                Show(tile, isLetGo: false);
+            }
+        }
+
+        private void Show(Vector2Int tile, bool isLetGo)
         {
             if (!UnityEngine.Application.isPlaying)
                 return;
 
-            Shown.TryGetValue(tile, out MapEditorGasCloudObject shown);
-            if (!Known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud))
+            _shown.TryGetValue(tile, out MapEditorGasCloudObject shown);
+            if (!_known.TryGetValue(tile, out MapEditorGasCloudSnapshot cloud))
             {
-                Shown.Remove(tile);
+                _shown.Remove(tile);
                 if (shown != null)
                     shown.Vanish();
 
@@ -103,12 +139,8 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
 
             if (shown == null)
             {
-                // Outside the editor's session there is nothing to draw with: the next message draws it.
-                if (MapEditorGases.Shape is not { } shape)
-                    return;
-
-                shown = MapEditorGasCloudObject.Create(tile, shape);
-                Shown[tile] = shown;
+                shown = MapEditorGasCloudObject.Create(tile, this);
+                _shown[tile] = shown;
             }
 
             Color color = Registry()?.Get(Main(cloud)) is { } gas ? gas.Color : Color.white;
@@ -128,12 +160,5 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         }
 
         private static ReagentRegistry Registry() => SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
-        {
-            Known.Clear();
-            Shown.Clear();
-        }
     }
 }

@@ -25,37 +25,18 @@ namespace SS3D.Systems.Tile.MapEditor
     /// </summary>
     public static class MapEditorSubstances
     {
-        public const float LeastAmount = 1f;
-        public const float MostAmount = 1000f;
+        // Moles go by the liquids' numbers and steps.
+        public const float LeastAmount = MapEditorLiquids.LeastLitres;
+        public const float MostAmount = MapEditorLiquids.MostLitres;
 
-        /// <summary>
-        /// <paramref name="amount"/> to a step that suits its size, for the amount slider: whole units under 20, then 5 under 100,
-        /// 10 under 500, and 50.
-        /// </summary>
-        public static float Round(float amount)
-        {
-            float step = StepAt(amount);
-            return Mathf.Clamp(Mathf.Round(amount / step) * step, LeastAmount, MostAmount);
-        }
+        /// <summary><paramref name="amount"/> to a step that suits its size, for the amount slider (<see cref="MapEditorLiquids.Round"/>).</summary>
+        public static float Round(float amount) => MapEditorLiquids.Round(amount);
 
-        /// <summary>
-        /// <paramref name="amount"/> turned <paramref name="notches"/> of the wheel: a notch is a step of <see cref="Round"/>'s at
-        /// that amount, and ten of them with <paramref name="fast"/> (Shift).
-        /// </summary>
-        public static float Scrolled(float amount, int notches, bool fast)
-        {
-            for (int notch = 0; notch < Mathf.Abs(notches); notch++)
-            {
-                // Down from 20 is to 19, not 15: the step below the amount.
-                float step = StepAt(notches > 0 ? amount : amount - 0.5f) * (fast ? 10f : 1f);
-                amount = Round(amount + (notches > 0 ? step : -step));
-            }
+        /// <summary><paramref name="amount"/> turned <paramref name="notches"/> of the wheel (<see cref="MapEditorLiquids.Scrolled"/>).</summary>
+        public static float Scrolled(float amount, int notches, bool fast) => MapEditorLiquids.Scrolled(amount, notches, fast);
 
-            return amount;
-        }
-
-        /// <summary>An amount a client asks to take away, as the server takes it: one a tile can be given, or else all of it.</summary>
-        public static float Removing(float amount) => amount is >= LeastAmount and <= MostAmount ? amount : MostAmount;
+        /// <summary>An amount a client asks to take away, as the server takes it (<see cref="MapEditorLiquids.Removing"/>).</summary>
+        public static float Removing(float amount) => MapEditorLiquids.Removing(amount);
 
         /// <summary>Whether a catalog key is a liquid or a gas.</summary>
         public static bool IsSubstance(string assetName) =>
@@ -97,8 +78,8 @@ namespace SS3D.Systems.Tile.MapEditor
             MapEditorLiquids.IsShowingSpilled = () => openTab() == MapEditorSubcategory.Liquids;
             MapEditorLiquids.IsAnyoneEditing = isAnyoneEditing;
             EndGasSession();
-            SubSystems.Register(new MapEditorGasSession(
-                new MapEditorGasClouds(), () => openTab() == MapEditorSubcategory.Gases, isAnyoneEditing));
+            MapEditorGasCloudView clouds = new(() => openTab() == MapEditorSubcategory.Gases);
+            new MapEditorGasSession(new MapEditorGasClouds(clouds, isAnyoneEditing), clouds).Begin();
         }
 
         /// <summary>The map editor goes (its hub is destroyed): the clouds go with it.</summary>
@@ -109,15 +90,6 @@ namespace SS3D.Systems.Tile.MapEditor
             EndGasSession();
         }
 
-        private static float StepAt(float amount) => amount < 20f ? 1f : amount < 100f ? 5f : amount < 500f ? 10f : 50f;
-
-        private static void EndGasSession()
-        {
-            if (!SubSystems.TryGet(out MapEditorGasSession session))
-                return;
-
-            SubSystems.Unregister(session);
-            session.Dispose();
-        }
+        private static void EndGasSession() => SubSystems.GetOrNull<MapEditorGasSession>()?.Dispose();
     }
 }

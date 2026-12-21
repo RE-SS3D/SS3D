@@ -93,11 +93,14 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
 
         /// <summary>Server: someone closed the editor. The clouds are let go, unless the round is still paused.</summary>
         void ServerEditorClosed();
+
+        /// <summary>Client: this client opened its editor. It asks the server for every cloud, so the author starts from what is there.</summary>
+        void ClientEditorOpened();
     }
 
     /// <summary>
-    /// The running station's <see cref="IMapEditorGases"/> and what it asks the editor, read from the session's
-    /// <see cref="MapEditorGasSession"/>; and how big a cloud is drawn.
+    /// The running station's <see cref="IMapEditorGases"/>, read from the session's <see cref="MapEditorGasSession"/>; and how
+    /// big a cloud is drawn.
     /// </summary>
     public static class MapEditorGases
     {
@@ -114,14 +117,8 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         /// <summary>The clouds while the map editor exists (both sides); null otherwise.</summary>
         public static IMapEditorGases Current => Session?.Gases;
 
-        /// <summary>Whether this client has the map editor open on the Gases tab, where clouds that were let go are drawn too.</summary>
-        public static bool IsShowingReleased => Session?.IsShowingReleased == true;
-
-        /// <summary>Server: whether anybody has the map editor open, so a loaded map's clouds float.</summary>
-        public static bool IsAnyoneEditing => Session?.IsAnyoneEditing == true;
-
         /// <summary>The puffs clouds are drawn with while the map editor exists; null otherwise.</summary>
-        internal static MapEditorGasCloudShape Shape => Session?.Shape;
+        internal static MapEditorGasCloudShape Shape => Session?.Clouds.Shape;
 
         private static MapEditorGasSession Session => SubSystems.GetOrNull<MapEditorGasSession>();
 

@@ -15,9 +15,10 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
     /// <summary>
     /// The station's <see cref="IMapEditorGases"/>, on every peer while the map editor exists (<see cref="MapEditorSubstances.Bind"/>).
     /// The server keeps the clouds (<see cref="MapEditorGasCloudStore"/>) and lets them into atmos through the matter ledger, as
-    /// an admin tool's gas (Decision 72); every client is told of them by broadcast, and asks for all of them once its editor
-    /// exists. Clouds are let go when the editor's pause lifts, on a step, or when someone closes the editor in a round that
-    /// isn't paused; those of a map that loads with nobody editing go as soon as the station's air runs, unseen.
+    /// an admin tool's gas (Decision 72); every client is told of them by broadcast, and asks for all of them when it joins or
+    /// reconnects and when it opens its editor. Clouds are let go when the editor's pause lifts, on a step, or when someone
+    /// closes the editor in a round that isn't paused; those of a map that loads with nobody editing go as soon as the
+    /// station's air runs, unseen.
     /// </summary>
     public sealed class MapEditorGasClouds : IMapEditorGases, IDisposable
     {
@@ -28,6 +29,8 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         private readonly List<MapEditorGasCloud> _releasing = new();
         private readonly List<Vector2Int> _tiles = new();
         private readonly Dictionary<int, float> _answeredAt = new();
+        private readonly MapEditorGasCloudView _view;
+        private readonly Func<bool> _isAnyoneEditing;
         private readonly ServerManager _server;
         private readonly ClientManager _client;
 
@@ -36,26 +39,44 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         private ReagentRegistry _offeredFrom;
         private MapEditorGas[] _offered = Array.Empty<MapEditorGas>();
 
-        public MapEditorGasClouds()
+        /// <param name="view">What draws the clouds the server sends.</param>
+        /// <param name="isAnyoneEditing">Server: whether anybody has the editor open, so a loaded map's clouds float.</param>
+        public MapEditorGasClouds(MapEditorGasCloudView view, Func<bool> isAnyoneEditing)
         {
+            _view = view;
+            _isAnyoneEditing = isAnyoneEditing;
             _server = InstanceFinder.ServerManager;
             _client = InstanceFinder.ClientManager;
             AtmosSubSystem.Channel.Subscribe(OnAirTick);
-            _server?.RegisterBroadcast<MapEditorGasCloudsRequest>(OnRequest);
+            if (_server != null)
+            {
+                _server.RegisterBroadcast<MapEditorGasCloudsRequest>(OnRequest);
+                _server.OnRemoteConnectionState += OnRemoteConnectionState;
+            }
+
             if (_client == null)
                 return;
 
-            _client.RegisterBroadcast<MapEditorGasCloudsMessage>(MapEditorGasCloudView.Receive);
-            if (_client.Started)
-                _client.Broadcast(new MapEditorGasCloudsRequest());
+            // A client joins before its editor exists; a host's client may join, or join again, after.
+            _client.RegisterBroadcast<MapEditorGasCloudsMessage>(_view.Receive);
+            _client.OnAuthenticated += AskForAll;
+            AskForAll();
         }
 
         public void Dispose()
         {
             AtmosSubSystem.Channel.Unsubscribe(OnAirTick);
-            _server?.UnregisterBroadcast<MapEditorGasCloudsRequest>(OnRequest);
-            _client?.UnregisterBroadcast<MapEditorGasCloudsMessage>(MapEditorGasCloudView.Receive);
-            MapEditorGasCloudView.Clear();
+            if (_server != null)
+            {
+                _server.UnregisterBroadcast<MapEditorGasCloudsRequest>(OnRequest);
+                _server.OnRemoteConnectionState -= OnRemoteConnectionState;
+            }
+
+            if (_client == null)
+                return;
+
+            _client.UnregisterBroadcast<MapEditorGasCloudsMessage>(_view.Receive);
+            _client.OnAuthenticated -= AskForAll;
         }
 
         private static bool IsServer => InstanceFinder.IsServerStarted;
@@ -93,12 +114,12 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
 
         public bool TryGetCloud(Vector3 point, out string gasId, out float moles)
         {
-            bool isThere = MapEditorGasCloudView.TryGetAt(MapEditorGasCloudStore.TileOf(point), out ushort reagent, out moles);
+            bool isThere = _view.TryGetAt(MapEditorGasCloudStore.TileOf(point), out ushort reagent, out moles);
             gasId = isThere ? Registry()?.IdOf(reagent) : null;
             return gasId != null;
         }
 
-        public string DescribeTile(Vector3 point) => MapEditorGasCloudView.Describe(MapEditorGasCloudStore.TileOf(point));
+        public string DescribeTile(Vector3 point) => _view.Describe(MapEditorGasCloudStore.TileOf(point));
 
         [ReagentIdBoundary("the map editor names gases by id, as its map files do")]
         public float ServerAddToCloud(Vector3 point, string gasId, float moles)
@@ -164,7 +185,7 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
                 _store.Put(new MapEditorGasCloud { Position = cloud.Position, Gases = known.ToArray() });
             }
 
-            _hasLoaded = !MapEditorGases.IsAnyoneEditing;
+            _hasLoaded = _isAnyoneEditing?.Invoke() != true;
             Send();
             return unknown;
         }
@@ -183,6 +204,15 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
         {
             if (!_paused)
                 Release();
+        }
+
+        public void ClientEditorOpened() => AskForAll();
+
+        // Not before the server has let this client in: it kicks one that broadcasts sooner.
+        private void AskForAll()
+        {
+            if (_client.Started && _client.Connection?.IsAuthenticated == true)
+                _client.Broadcast(new MapEditorGasCloudsRequest());
         }
 
         private void Release()
@@ -247,6 +277,13 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
             _answeredAt[connection.ClientId] = now;
             _store.Tiles(_tiles);
             _server.Broadcast(connection, new MapEditorGasCloudsMessage { Clouds = Snapshots(_tiles), IsAll = true });
+        }
+
+        // The next client may get the same id, and is answered at once.
+        private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
+        {
+            if (args.ConnectionState == RemoteConnectionState.Stopped)
+                _answeredAt.Remove(connection.ClientId);
         }
 
         [ReagentIdBoundary("the map editor names gases by id, as its map files do")]

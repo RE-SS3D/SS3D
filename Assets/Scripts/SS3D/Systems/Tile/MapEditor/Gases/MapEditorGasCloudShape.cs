@@ -8,7 +8,7 @@ namespace SS3D.Systems.Tile.MapEditor.Gases
     /// <summary>
     /// What a cloud of gas looks like: a cluster of see-through puffs in the gas's colour, about two units wide, so a parent
     /// scaled to <see cref="MapEditorGases.CloudRadius"/> draws a cloud that size. The ghost a click places and the placed
-    /// clouds share it. The session owns it (<see cref="MapEditorGasSession.Shape"/>), and its material goes with the session.
+    /// clouds share it. The view owns it (<see cref="MapEditorGasCloudView.Shape"/>), and its material goes with the session.
     /// </summary>
     internal sealed class MapEditorGasCloudShape : IDisposable
     {

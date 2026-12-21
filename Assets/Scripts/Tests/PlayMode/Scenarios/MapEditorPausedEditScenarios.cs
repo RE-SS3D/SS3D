@@ -7,6 +7,7 @@ using SS3D.Systems.Atmospherics.Pipes;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -78,6 +79,42 @@ namespace SS3D.Tests
             }
             finally
             {
+                if (editor.IsActive)
+                    setActive.Invoke(editor, new object[] { false });
+            }
+        }
+
+        // Guards: a client that opens its map editor asks for the gas clouds and is sent every one, so it catches up on what
+        // it missed (MapEditorGasClouds.AskForAll) · Not cheaper because: the ask and the answer are FishNet broadcasts,
+        // which only an authenticated client and a running server exchange
+        [UnityTest]
+        public IEnumerator OpeningTheEditor_BringsBackTheGasCloudsTheClientMissed()
+        {
+            ChangesRoom = true;
+            MapEditorSubSystem editor = SubSystems.Get<MapEditorSubSystem>();
+            MapEditorGasSession session = SubSystems.Get<MapEditorGasSession>();
+            MethodInfo setActive = typeof(MapEditorSubSystem).GetMethod("SetActive", Private);
+            Vector2Int tile = MapEditorGasCloudStore.TileOf(Cell);
+
+            setActive.Invoke(editor, new object[] { true });
+            try
+            {
+                Assert.AreEqual(5f, session.Gases.ServerAddToCloud(Cell, "nitrogen", 5f), 0.001f, "The cloud is placed");
+                yield return WaitFor(() => session.Clouds.TryGetAt(tile, out _, out _), "the client is told of the new cloud");
+
+                setActive.Invoke(editor, new object[] { false });
+                // Longer than the server waits between two answers to one client.
+                yield return Hold(2.5f);
+                session.Clouds.Apply(new MapEditorGasCloudsMessage { IsAll = true });
+                Assert.AreEqual(0, session.Clouds.Count, "The client has lost track of the clouds");
+
+                setActive.Invoke(editor, new object[] { true });
+                yield return WaitFor(() => session.Clouds.TryGetAt(tile, out _, out float moles) && Mathf.Approximately(moles, 5f),
+                    "opening the editor brings the cloud back");
+            }
+            finally
+            {
+                session.Gases.ServerRemoveCloud(Cell, out _);
                 if (editor.IsActive)
                     setActive.Invoke(editor, new object[] { false });
             }

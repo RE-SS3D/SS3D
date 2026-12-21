@@ -528,6 +528,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 EditorOpened?.Invoke();
                 ReportEditorOpen(true);
                 RpcRequestUndoState(LocalConnection);
+                Gases.MapEditorGases.Current?.ClientEditorOpened();
                 ApplySessionSettingsOnOpen();
                 RequestValidation();
             }
