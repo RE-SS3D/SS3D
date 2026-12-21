@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Phase 3 built 2026-12-19 on top of Phase 2, local until PR 2 merges (see [Phase 3 as built](#phase-3-as-built)). Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Phase 3 built 2026-12-19 on top of Phase 2, local until PR 2 merges (see [Phase 3 as built](#phase-3-as-built)). Phase 4 built 2026-12-21 on top of Phase 3, also local (see [Phase 4 as built](#phase-4-as-built)). Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -287,6 +287,21 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 - **Done-when, checked:** the e3aaf812d replay infers 866b4c274 as the base of the owner's converted upload (`testdata/e3aaf812d-owner-copy.json.xz`) and merges it with the fire-safety commits cleanly into e3aaf812d's content. The feature-branch merges 87cc21297 and 7bcb2bf18, which touched different rooms of both stations, merge cleanly into what was committed. Both are tests that need the full history. Of the other hand merges of an official map, 0cd18df10, 6aa005bf8 and 29267457f also come out the same. 3f989b5af gives one conflict, the crate that branch deleted and develop converted, and f6eb9003d nine (areas both sides re-tagged, an item both turned). af0089768 and 4eb2a5b59 differ only where the merge commit itself moved items.
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
+
+### Phase 4 as built
+
+- **`Tools/maps/submit.py SOURCE`** takes an exported zip, a map `.json` or a Map submission issue number (the newest zip the issue's author attached, in the issue or a comment, and the map the form names). It writes the reply (`reply.md`), a maintainer's merge report (`report.txt`) and either the PR's files and description or the mapper's merged zip into a folder. `--publish` pushes `map-submission/<issue>`, opens or updates the PR and posts the reply. Without it nothing leaves the machine, so a maintainer can read the result first.
+- **Which official map.** The copy's lineage wins; the form's choice and then the file name decide only when there is none. When the lineage overrules the form, the reply says so. A copy of a retired map must come as a new map.
+- **The mapper is "theirs"**, merged onto `develop`'s map (`--onto`), and each spot both changed keeps `develop`'s version. A maintainer picks per spot with `--take c1=yours|current`, not the design's `ours|theirs`: the names say whose side it is.
+- **Spots don't open a PR.** The reply lists each spot (room and cell, what it was before, yours, now, and the layout of both versions). It links a merged zip pushed to the submission branch as `map-submission/<name> merged.zip`: a raw link needs no login, and the API can't attach files to a comment. That map's lineage is `develop`'s file, so the next submission starts from there and merges cleanly. Its `map-conflicts` chunk lists the spots; no contributor reads it, so saves carry it (Phase 0), and Map Check shows each as a **Submission** warning with Locate (`SubmissionSpots`). The design's "problem markers" are these Map Check entries, not systems-view markers.
+- **An official file never carries a lineage or a spot list.** `submit.py` drops both from what it commits, and `test_submit.py` checks every official map.
+- **A new map** gets an id from its name (`Cargo Outpost` → `cargo-outpost.json`) and a `dev` entry after the last shipped map in `maps.json`. A name already taken, or an id that slugs to one, is refused.
+- **Refused, in plain words:** not a zip, no map in it, more than one map, unreadable, empty, no changes, a newer schema than `develop`, an unknown map name. `test_submit.py` fails when a reply uses a Git word (base, ours, theirs, commit, branch, conflict...).
+- **Objects the checkout doesn't know** (tile objects missing from `asset_layers.json`) are listed in the PR description, never refused: a stale table must not block a mapper.
+- **The issue form** (`MapSubmission.yml`) lists the `station` and `dev` maps by name, then "A new map". `test_submit.py` fails when its options differ from `maps.json`, and `submit.py` reads its labels.
+- **Inference now counts merge results** (`git log -m`). A release is cut from a merge commit, so its map is often a blob that only a merge produced. Before this, a week-old release's Firststation inferred the wrong revision and showed two phantom item removals.
+- **Done-when, checked:** Firststation from `6aa005bf8` (2026-12-15) with a new 5×5 room, submitted onto this branch, merges cleanly. Its 300 upstream changes are kept, and the PR's file differs from the current map by exactly the room. Re-submitting a conflicted merged zip unchanged comes back clean.
+- **Not done:** `--publish` hasn't run against GitHub (no branch pushed, no comment posted), and the `map-submission` label doesn't exist yet. Phase 5 runs `submit.py` from a workflow.
 
 ### Branch and PRs
 

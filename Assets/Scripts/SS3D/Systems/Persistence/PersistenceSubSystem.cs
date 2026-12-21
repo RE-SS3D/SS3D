@@ -348,6 +348,13 @@ namespace SS3D.Systems.Persistence
         private void CarryUnreadChunks(PersistenceEnvelope envelope, PersistenceLayer layer) =>
             _carriedChunks[layer] = UnreadChunks(envelope, GetContributors(layer));
 
+        /// <summary>
+        /// The payload of the loaded station template's <paramref name="contributorId"/> chunk when no contributor reads
+        /// it (saves carry it unchanged), or null.
+        /// </summary>
+        public string CarriedTemplatePayload(string contributorId) =>
+            CarriedChunks(PersistenceLayer.StationTemplate)?.FirstOrDefault(chunk => chunk.contributorId == contributorId)?.payloadJson;
+
         private IEnumerable<PersistenceChunk> CarriedChunks(PersistenceLayer layer) =>
             _carriedChunks.TryGetValue(layer, out List<PersistenceChunk> carried) ? carried : null;
 

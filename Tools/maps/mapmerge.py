@@ -245,7 +245,7 @@ def _merged_envelope(base, ours, theirs):
     return envelope
 
 
-def _side_text(conflict, record):
+def side_text(conflict, record):
     if record is None:
         return "nothing"
     text = mapdiff.label(conflict.key, record)
@@ -270,9 +270,9 @@ def report(result, base, ours, theirs, names=("ours", "theirs")):
         room = mapdiff.area_at(result.elements, cell) or mapdiff.area_at(base.elements, cell)
         lines.append("")
         lines.append(f"{conflict.id}: {describe(conflict.key)}" + (f" ({room})" if room else ""))
-        lines.append(f"  base:      {_side_text(conflict, conflict.base)}")
-        lines.append(f"  {names[0] + ':':<10} {_side_text(conflict, conflict.ours)}")
-        lines.append(f"  {names[1] + ':':<10} {_side_text(conflict, conflict.theirs)}")
+        lines.append(f"  base:      {side_text(conflict, conflict.base)}")
+        lines.append(f"  {names[0] + ':':<10} {side_text(conflict, conflict.ours)}")
+        lines.append(f"  {names[1] + ':':<10} {side_text(conflict, conflict.theirs)}")
         if cell is not None and conflict.key[0] in ("tile", "floor", "item", "spawn", "gas"):
             columns = [mapdiff.layout(side.elements, cell, radius=3, highlight={cell}) for side in (base, ours, theirs)]
             lines.extend("  " + row for row in mapdiff.side_by_side(columns, ["base", names[0], names[1]]))

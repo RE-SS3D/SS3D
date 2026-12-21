@@ -36,8 +36,9 @@ def git(*args, stdin=None, cwd=None):
 
 
 def revisions(path, rev="HEAD", limit=50, cwd=None):
-    """[(commit, blob)] of path in rev's history, newest first, one per distinct blob, following renames."""
-    log = git("log", "--follow", "--format=commit %H", "--raw", "--no-abbrev", f"-n{limit * 4}", rev, "--", path,
+    """[(commit, blob)] of path in rev's history, newest first, one per distinct blob, following renames. Merge
+    results count (-m): a release is built from a merge commit, so its map is often one."""
+    log = git("log", "-m", "--follow", "--format=commit %H", "--raw", "--no-abbrev", f"-n{limit * 4}", rev, "--", path,
               cwd=cwd).decode("utf8")
     found, seen, commit = [], set(), None
     for line in log.splitlines():
