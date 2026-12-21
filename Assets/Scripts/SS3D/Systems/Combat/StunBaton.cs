@@ -30,8 +30,8 @@ namespace SS3D.Systems.Combat
     /// stuns them without the blow (<see cref="BatonStunInteraction"/>). The light and the glowing head are
     /// <see cref="StunBatonVisuals"/>.
     /// </summary>
-    public sealed class StunBaton : InteractionTargetNetworkBehaviour, IPowerCellSocket, IMeleeConnectModifier, IExamineContentProvider,
-        IStorageAccessGate, IInteractionSourceExtension
+    public sealed class StunBaton : InteractionTargetNetworkBehaviour, IToggleable, IPowerCellSocket, IMeleeConnectModifier,
+        IExamineContentProvider, IStorageAccessGate, IInteractionSourceExtension
     {
         /// <summary>Below pickup, as the flashlight's switch: a click on a baton lying about picks it up.</summary>
         private const int TogglePriority = 20;
@@ -117,7 +117,18 @@ namespace SS3D.Systems.Combat
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
-            _interactions ??= new IInteraction[] { new ToggleStunBatonInteraction(this), new RemoveBatonCellInteraction(this) };
+            _interactions ??= new IInteraction[]
+            {
+                new ToggleInteraction
+                {
+                    Device = this,
+                    Priority = TogglePriority,
+                    RangeCheck = false,
+                    CanInteractCallback = CanSwitch,
+                    ToggleCallback = switching => ServerToggle(InteractionNarration.ActorOf(switching)),
+                },
+                new RemoveBatonCellInteraction(this),
+            };
 
         /// <summary>Held and switched on, the baton offers Help intent's stun on anyone alive in reach.</summary>
         public void GetSourceInteractions(IInteractionTarget[] targets, List<InteractionEntry> interactions, InteractionEvent context)
@@ -136,6 +147,11 @@ namespace SS3D.Systems.Combat
                 }
             }
         }
+
+        public bool GetState() => IsOn;
+
+        /// <summary>Server: <see cref="ServerToggle"/> with nobody to tell why it won't come on.</summary>
+        public void Toggle() => ServerToggle(null);
 
         public bool ServerInsertCell(Item cell)
         {
@@ -236,7 +252,8 @@ namespace SS3D.Systems.Combat
             }
 
             _isOn.Value = on;
-            if (!IsServerInitialized)
+            // Off the network (EditMode) nobody sees or hears it, and IsServerInitialized would throw without a NetworkObject.
+            if (NetworkObject == null || !IsServerInitialized)
             {
                 return;
             }
@@ -331,11 +348,15 @@ namespace SS3D.Systems.Combat
         private void HandleSlotChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
             _cell = SingleSlotOps.ItemIn<PowerCellItem>(_cellSlot, type == ContainerChangeType.Remove ? oldItem : null);
-            if (_cell == null && IsServerInitialized)
+            if (_cell == null && (NetworkObject == null || IsServerInitialized))
             {
                 ServerSetOn(false);
             }
         }
+
+        /// <summary>Use (E) in hand, or Turn on / Turn off from its menu. Only in the hand: /tg/'s <c>attack_self</c>.</summary>
+        private bool CanSwitch(InteractionEvent interactionEvent) =>
+            interactionEvent?.Source is Hand hand && hand.CanActNow() && HeldBy.BodyOf(hand, Item);
 
         /// <summary>The actor's hand acting on this baton, when the actor holds it or can reach it, and can use the hand.</summary>
         private Hand ActingHandIfReachable(InteractionEvent interactionEvent)
@@ -349,34 +370,6 @@ namespace SS3D.Systems.Combat
             return HeldItems.IsItemInActorHands(interactionEvent.Source, Item) || InteractionExtensions.RangeCheck(interactionEvent)
                 ? hand
                 : null;
-        }
-
-        /// <summary>Use (E) in hand, or Turn on / Turn off from its menu. Only in the hand: /tg/'s <c>attack_self</c>.</summary>
-        private sealed class ToggleStunBatonInteraction : IUseInteraction, IClientInteractionSource
-        {
-            private readonly StunBaton _baton;
-
-            public ToggleStunBatonInteraction(StunBaton baton) => _baton = baton;
-
-            public int Priority => TogglePriority;
-
-            public string GetName(InteractionEvent interactionEvent) => _baton.IsOn ? "Turn off" : "Turn on";
-
-            public string GetGenericName() => "ToggleStunBaton";
-
-            public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
-
-            public bool CanInteract(InteractionEvent interactionEvent)
-            {
-                Hand hand = interactionEvent?.Source as Hand;
-                return _baton != null && hand != null && hand.CanActNow() && HeldBy.BodyOf(hand, _baton.Item);
-            }
-
-            public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
-            {
-                _baton.ServerToggle(InteractionNarration.ActorOf(interactionEvent));
-                return false;
-            }
         }
 
         /// <summary>A screwdriver used on the baton takes its cell out (/tg/ <c>screwdriver_act</c> → <c>tryremovecell</c>).</summary>

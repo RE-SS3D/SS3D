@@ -1,8 +1,13 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using SS3D.Systems;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Tests;
 using UnityEditor;
 using UnityEngine;
@@ -164,6 +169,54 @@ namespace EditorTests
             Assert.That(cell.StoredEnergyKwh, Is.EqualTo(HighCellKwh).Within(Tolerance));
         }
 
+        // The swing reads the weapon in the hand when it lands: the same click stuns or clubs by what the baton is then.
+        [Test]
+        public void ASwing_LandsWhatTheHeldBatonDecidesAtConnect()
+        {
+            StunBaton baton = NewBaton();
+            Item item = baton.gameObject.AddComponent<Item>();
+            item.Init("StunBaton", 1f, new List<Trait>());
+            PrivateFields.Set(baton, "_cell", NewCell(HighCellKwh, HighCellKwh));
+            Hand hand = NewHand();
+            Assert.IsTrue(hand.Container.AddItem(item));
+            Assert.AreSame(item, hand.ItemInHand);
+            MeleeWeaponProfile clicked = MeleeWeaponProfile.StunBaton;
+
+            MeleeWeaponProfile off = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, null);
+            Assert.AreEqual(0f, off.KnockdownSeconds, "switched off, a club");
+            Assert.AreEqual(0f, off.StaminaDamage);
+            Assert.AreEqual(clicked.BruteDamage, off.BruteDamage);
+
+            baton.ServerToggle(null);
+            MeleeWeaponProfile on = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, null);
+            Assert.AreEqual(clicked.KnockdownSeconds, on.KnockdownSeconds, "switched on, a stun");
+            Assert.AreEqual(clicked.StaminaDamage, on.StaminaDamage);
+        }
+
+        [Test]
+        public void ASwing_WithAnEmptyHand_LandsTheProfileFromTheClick()
+        {
+            MeleeWeaponProfile landed = MeleeHitInteraction.ResolveLivingConnect(MeleeWeaponProfile.Fists, NewHand(), null);
+
+            Assert.AreEqual(MeleeWeaponProfile.Fists.BruteDamage, landed.BruteDamage);
+        }
+
+        [Test]
+        public void TakingTheCellOut_SwitchesItOff()
+        {
+            StunBaton baton = NewBaton();
+            PrivateFields.Set(baton, "_cell", NewCell(HighCellKwh, HighCellKwh));
+            baton.ServerToggle(null);
+            Assert.IsTrue(baton.IsOn);
+
+            // Awake, which subscribes to the slot, doesn't run in EditMode: hand the baton the slot's event itself.
+            typeof(StunBaton).GetMethod("HandleSlotChanged", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(baton, new object[] { null, null, null, ContainerChangeType.Remove });
+
+            Assert.IsNull(baton.Cell);
+            Assert.IsFalse(baton.IsOn);
+        }
+
         [Test]
         public void TheLastStunsCharge_SwitchesItOff()
         {
@@ -269,6 +322,18 @@ namespace EditorTests
             GameObject go = new("StunBatonTest");
             _objects.Add(go);
             return go.AddComponent<StunBaton>();
+        }
+
+        private Hand NewHand()
+        {
+            GameObject go = new("StunBatonHandTest");
+            _objects.Add(go);
+            AttachedContainer container = go.AddComponent<AttachedContainer>();
+            container.Init(new Vector2Int(1, 1), null);
+            PrivateFields.Set(container, "_type", ContainerType.Hand);
+            Hand hand = go.AddComponent<Hand>();
+            hand.Container = container;
+            return hand;
         }
 
         private PowerCellItem NewCell(float capacityKwh, float storedKwh)

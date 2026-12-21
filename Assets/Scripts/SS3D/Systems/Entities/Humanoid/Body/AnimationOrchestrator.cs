@@ -855,7 +855,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (trigger == AnimationTriggerId.AttackSwing)
             {
-                // A light swing has no state of its own: it plays the swing it is a lighter take of.
                 _animator.SetInteger(Animations.Humanoid.AttackVariant, MeleeSwingAnimation.ClipVariant(attackVariant & 0x3));
                 BeginSwingTempo(attackVariant & 0x3, attackWindup);
             }

@@ -228,7 +228,7 @@ namespace SS3D.Systems.Combat.Interactions
             bool landed = false;
             if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
-                MeleeWeaponProfile creatureProfile = ResolveLivingConnect(hand, target.Creature.Root.gameObject);
+                MeleeWeaponProfile creatureProfile = ResolveLivingConnect(_profile, hand, target.Creature.Root.gameObject);
                 landed = ServerApplyCreatureHit(creatureProfile, target.Creature, hand.transform.position);
                 if (landed && _profile.Unarmed)
                 {
@@ -239,7 +239,7 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 HumanHealthController health = target.Human;
                 health.ServerNoteHitFrom(hand.transform.position);
-                MeleeWeaponProfile livingProfile = ResolveLivingConnect(hand, health.gameObject);
+                MeleeWeaponProfile livingProfile = ResolveLivingConnect(_profile, hand, health.gameObject);
                 ServerApplyLivingHit(livingProfile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
                 landed = true;
             }
@@ -275,18 +275,18 @@ namespace SS3D.Systems.Combat.Interactions
         /// <summary>
         /// Server: the profile a swing lands with on something alive. The weapon in the swinging hand may decide it now
         /// (<see cref="IMeleeConnectModifier"/>: the stun baton spends a charge or lands as a club); otherwise it is the
-        /// profile taken at the click.
+        /// <paramref name="profile"/> taken at the click.
         /// </summary>
-        private MeleeWeaponProfile ResolveLivingConnect(Hand hand, GameObject target)
+        internal static MeleeWeaponProfile ResolveLivingConnect(MeleeWeaponProfile profile, Hand hand, GameObject target)
         {
             Item held = hand.ItemInHand;
             if (held == null || !held.TryGetComponent(out IMeleeConnectModifier modifier))
             {
-                return _profile;
+                return profile;
             }
 
             Entity attacker = hand.GetComponentInParent<Entity>();
-            return modifier.ServerOnLivingConnect(_profile, attacker != null ? attacker.gameObject : hand.gameObject, target);
+            return modifier.ServerOnLivingConnect(profile, attacker != null ? attacker.gameObject : hand.gameObject, target);
         }
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)
