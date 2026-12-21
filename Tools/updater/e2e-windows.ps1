@@ -79,6 +79,12 @@ Assert ([version]$FromTag.Substring(1) -lt [version]$toTag.Substring(1)) 'Start 
 $modernUpdater = $UseRepoUpdater -or [version]$FromTag.Substring(1) -ge [version]'0.3.1'
 
 $expected = Get-Release $toTag (Join-Path $WorkDir 'expected')
+# This checkout's updater refuses a release without the official maps folder, so there is nothing to update to until the
+# latest stable release has one. Runs of the updater a release shipped never skip.
+if ($UseRepoUpdater -and -not (Test-Path -LiteralPath (Join-Path $expected 'Game\Data\Maps\Official\official.json'))) {
+    Write-Host "::notice::Skipped: $toTag has no Game/Data/Maps/Official/official.json, which this checkout's updater requires. This check starts working once a stable release ships it."
+    exit 0
+}
 $root = Get-Release $FromTag (Join-Path $WorkDir 'install with spaces')
 if ($UseRepoUpdater) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\Builds\Update_SS3D.ps1') -Destination (Join-Path $root 'Update_SS3D.ps1') -Force

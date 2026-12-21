@@ -53,8 +53,9 @@ Real-Windows end to end: `.github/workflows/updater-e2e.yml` runs `e2e-windows.p
 `windows-latest` (Windows PowerShell 5.1). It updates the previous stable release to the latest
 with that install's own `Update_SS3D.bat`, checks data preservation, byte-identical game files,
 n-1 backups, self-update and a no-op repeat, then launches the updated game and the backup
-headless (`e2e-host.txt`). PRs test the branch's updater (`-UseRepoUpdater`); runs after manual
-Develop Release dispatches test the updater players actually have.
+headless (`e2e-host.txt`). PRs test the branch's updater (`-UseRepoUpdater`) and skip with a notice while the
+latest stable release has no `Maps/Official/official.json`, which that updater requires; runs after
+manual Develop Release dispatches test the updater players actually have and never skip for it.
 
 ## Update an extracted Linux client release
 
