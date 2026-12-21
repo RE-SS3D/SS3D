@@ -33,9 +33,9 @@ MonoBehaviour:
     BodyLightIntensity: 1
     NebulaStrength: {x: 0.5, y: 0.5}
     StarBrightness: 1
-    StarlightStrength: 0.05
+    StarlightStrength: 1
     PlanetshineStrength: 0.05
-    AmbientStrength: 1
+    AmbientStrength: 0
     SpillRange: 1
     SpillFalloff: 0.45
     StarlightColor: {r: 0.7058824, g: 0.7294118, b: 0.9882353, a: 1}
