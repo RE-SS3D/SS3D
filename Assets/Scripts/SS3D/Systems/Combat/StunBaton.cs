@@ -384,8 +384,6 @@ namespace SS3D.Systems.Combat
 
             public string GetName(InteractionEvent interactionEvent) => "Remove power cell";
 
-            public string GetGenericName() => "RemoveBatonCell";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
             public bool CanInteract(InteractionEvent interactionEvent) =>

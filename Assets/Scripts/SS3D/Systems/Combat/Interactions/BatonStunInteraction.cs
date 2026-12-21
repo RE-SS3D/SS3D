@@ -34,8 +34,6 @@ namespace SS3D.Systems.Combat.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => "Stun";
 
-        public string GetGenericName() => "BatonStun";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
 
         public bool CanInteract(InteractionEvent interactionEvent)
