@@ -19,7 +19,7 @@ namespace SS3D.Systems.Liquids
         {
             FloorLiquidTileSnapshot snapshot = new()
             {
-                Tile = coord.Grid,
+                Tile = coord,
                 FloorY = tile.FloorY,
                 Dryness = (byte)Mathf.RoundToInt(Mathf.Clamp01(tile.Dryness) * 255f),
                 EntryX = (sbyte)Mathf.RoundToInt(Mathf.Clamp(tile.Entry.x * 2f, -1f, 1f) * 127f),
@@ -68,7 +68,7 @@ namespace SS3D.Systems.Liquids
                     if (wasSent)
                     {
                         _sent.Remove(coord);
-                        changes.Add(new FloorLiquidTileSnapshot { Tile = coord.Grid });
+                        changes.Add(new FloorLiquidTileSnapshot { Tile = coord });
                     }
 
                     continue;

@@ -23,8 +23,14 @@ namespace SS3D.Analyzers.Tests
         public const string ExternalPath = "Assets/Scripts/External/Sample.cs";
 
         private const string Stubs = @"
+namespace SS3D.Systems.Tile
+{
+    public struct TileCoord { }
+}
 namespace UnityEngine
 {
+    public struct Vector2Int { }
+    public struct Vector3Int { }
     public class Object
     {
         public static T FindObjectOfType<T>() where T : Object => null;
@@ -207,6 +213,7 @@ namespace SS3D.Attributes
     public sealed class MatterCopyAttribute : System.Attribute { public MatterCopyAttribute(string why) { } }
     public sealed class SessionScopedAttribute : System.Attribute { }
     public sealed class RoundScopedAttribute : System.Attribute { }
+    public sealed class NotTileKeyedAttribute : System.Attribute { public NotTileKeyedAttribute(string reason) { } }
     public sealed class ProcessScopedAttribute : System.Attribute { public ProcessScopedAttribute(string reason) { } }
     public enum StateScope { Domain, Session, Round }
     public enum ResetExpect { Empty, Clears }

@@ -224,7 +224,7 @@ namespace EditorTests
         {
             Place("water", 5f);
             _liquids.SimulationPaused = false;
-            List<MapEditorLiquidBall> balls = CellMarkers.LiquidsIn(new HashSet<Vector2Int> { FakeLiquids.TileOf(Here) });
+            List<MapEditorLiquidBall> balls = CellMarkers.LiquidsIn(new HashSet<Vector2Int> { FakeLiquids.TileOf(Here).Grid });
             Assert.AreEqual(1, balls.Count);
             CellMarkers.RemoveLiquids(balls);
             Assert.AreEqual(0, _liquids.Balls.Count);
@@ -324,7 +324,7 @@ namespace EditorTests
         {
             FloatingLiquids balls = new();
             List<FloatingLiquidSnapshot> sent = new();
-            balls.Add(Vector2Int.one, 0.1f, FakeLiquids.Water, 5f);
+            balls.Add(new TileCoord(0, Vector2Int.one), 0.1f, FakeLiquids.Water, 5f);
             Assert.IsTrue(balls.TakeChanges(sent));
             Assert.AreEqual(5f, sent.Single().Ball.Litres, 0.001f);
             Assert.AreEqual(0.1f, sent.Single().Ball.FloorY, 0.001f);
@@ -333,7 +333,7 @@ namespace EditorTests
 
             balls.RemoveAll();
             Assert.IsTrue(balls.TakeChanges(sent));
-            Assert.AreEqual(Vector2Int.one, sent.Single().Ball.Tile);
+            Assert.AreEqual(new TileCoord(0, Vector2Int.one), sent.Single().Ball.Tile);
             Assert.AreEqual(0f, sent.Single().Ball.Litres);
         }
 
@@ -341,8 +341,8 @@ namespace EditorTests
         public void AFall_IsSentOnce_AsAFallOrAsAChange()
         {
             FloatingLiquids balls = new();
-            balls.Add(Vector2Int.zero, 0f, FakeLiquids.Water, 5f);
-            balls.Add(Vector2Int.one, 0f, FakeLiquids.Blood, 5f);
+            balls.Add(new TileCoord(0, Vector2Int.zero), 0f, FakeLiquids.Water, 5f);
+            balls.Add(new TileCoord(0, Vector2Int.one), 0f, FakeLiquids.Blood, 5f);
 
             List<FloatingLiquidSnapshot> sent = new();
             balls.TakeChanges(sent);
@@ -353,7 +353,7 @@ namespace EditorTests
             Assert.IsFalse(balls.TakeChanges(sent), "clients are told of the fall itself");
 
             // A map that loads: nobody sees its balls fall, but the editor still shows where they are.
-            balls.Add(Vector2Int.zero, 0f, FakeLiquids.Water, 5f);
+            balls.Add(new TileCoord(0, Vector2Int.zero), 0f, FakeLiquids.Water, 5f);
             Assert.IsTrue(balls.Drop(falling, isSeen: false));
             Assert.IsTrue(balls.TakeChanges(sent));
             Assert.IsTrue(sent.Single().IsSpilled);
@@ -364,10 +364,10 @@ namespace EditorTests
         {
             FloatingLiquids balls = new();
             for (byte kind = 1; kind <= FloorLiquidMix.Slots; kind++)
-                Assert.AreEqual(1f, balls.Add(Vector2Int.zero, 0f, kind, 1f), 0.001f);
+                Assert.AreEqual(1f, balls.Add(new TileCoord(0, Vector2Int.zero), 0f, kind, 1f), 0.001f);
 
-            Assert.AreEqual(0f, balls.Add(Vector2Int.zero, 0f, FloorLiquidMix.Slots + 1, 1f));
-            Assert.AreEqual(1f, balls.Add(Vector2Int.zero, 0f, 1, 1f), 0.001f);
+            Assert.AreEqual(0f, balls.Add(new TileCoord(0, Vector2Int.zero), 0f, FloorLiquidMix.Slots + 1, 1f));
+            Assert.AreEqual(1f, balls.Add(new TileCoord(0, Vector2Int.zero), 0f, 1, 1f), 0.001f);
         }
 
         private bool Clear(float litres) =>
@@ -395,7 +395,7 @@ namespace EditorTests
             public FloatingLiquids Balls { get; } = new();
 
             /// <summary>Litres of water lying on each tile's floor.</summary>
-            public Dictionary<Vector2Int, float> Floor { get; } = new();
+            public Dictionary<TileCoord, float> Floor { get; } = new();
 
             public IReadOnlyList<MapEditorLiquid> Kinds { get; } = new MapEditorLiquid[]
             {
@@ -414,7 +414,7 @@ namespace EditorTests
                 }
             }
 
-            public static Vector2Int TileOf(Vector3 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
+            public static TileCoord TileOf(Vector3 point) => TileCoord.At(point);
 
             public float LitresAt(Vector3 point) => Balls.LitresAt(TileOf(point));
 
@@ -471,7 +471,7 @@ namespace EditorTests
 
             public bool ServerTakeFromFloor(Vector3 point, float litres, out MapEditorLiquidBall taken)
             {
-                Vector2Int tile = TileOf(point);
+                TileCoord tile = TileOf(point);
                 if (!Floor.TryGetValue(tile, out float lying) || litres >= lying)
                     return ServerWipeFloor(point, out taken);
 
@@ -485,7 +485,7 @@ namespace EditorTests
 
             public void ServerRestoreFloor(in MapEditorLiquidBall pool)
             {
-                Vector2Int tile = TileOf(pool.Position);
+                TileCoord tile = TileOf(pool.Position);
                 foreach (MapEditorLiquidPortion portion in pool.Liquids)
                     Floor[tile] = (Floor.TryGetValue(tile, out float lying) ? lying : 0f) + portion.Litres;
             }

@@ -1,10 +1,11 @@
-#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using Coimbra;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
 
@@ -23,8 +24,11 @@ namespace SS3D.Systems.Liquids
         private const float TonguesPerSecond = 70f;
         private const float WeakTongues = 0.15f;
 
-        private static readonly Dictionary<Vector2Int, Fire> Fires = new();
-        private static readonly List<Vector2Int> Out = new();
+        [RoundScoped]
+        private static readonly CellMap<Fire> Fires = new();
+
+        [RoundScoped]
+        private static readonly List<TileCoord> Out = new();
 
         private static FloorLiquidFire Instance;
         private static Material FlameMaterial;
@@ -78,7 +82,7 @@ namespace SS3D.Systems.Liquids
                 float thickness = FloorLiquidLook.Of(kinds, tile.GetMix(), 0f).Thickness;
                 Vector2 entry = new(tile.EntryX / 254f, tile.EntryZ / 254f);
                 Vector2 centre = FloorLiquidMound.Centre(catalog, entry, tile.Litres, thickness, 0f);
-                fire.Centre = new Vector3(tile.Tile.x + centre.x, tile.FloorY, tile.Tile.y + centre.y);
+                fire.Centre = new Vector3(tile.Tile.Grid.x + centre.x, tile.FloorY, tile.Tile.Grid.y + centre.y);
                 fire.Reach = Mathf.Clamp(FloorLiquidMound.Reach(catalog, tile.Litres, thickness), 0.2f, 0.6f);
                 fire.Strength = tile.Burning / 255f;
             }
@@ -157,7 +161,7 @@ namespace SS3D.Systems.Liquids
             Fire nearest = null;
             float best = 225f;
             bool hasListener = AudioSourceOcclusion.TryGetListenerPosition(out Vector3 listener);
-            foreach (KeyValuePair<Vector2Int, Fire> pair in Fires)
+            foreach (KeyValuePair<TileCoord, Fire> pair in Fires)
             {
                 Fire fire = pair.Value;
                 if (fire.IsOut)
@@ -172,7 +176,7 @@ namespace SS3D.Systems.Liquids
                 {
                     Light light = LightAt(lit++);
                     light.transform.position = fire.Centre + Vector3.up * 0.45f;
-                    light.intensity = (0.75f + Mathf.PerlinNoise(now * 9f, pair.Key.x * 0.37f + pair.Key.y * 0.73f) * 0.35f)
+                    light.intensity = (0.75f + Mathf.PerlinNoise(now * 9f, pair.Key.Grid.x * 0.37f + pair.Key.Grid.y * 0.73f) * 0.35f)
                                       * Mathf.Lerp(0.5f, 1f, fire.Strength);
                 }
 
@@ -189,7 +193,7 @@ namespace SS3D.Systems.Liquids
                 _lights[i].enabled = false;
             }
 
-            foreach (Vector2Int tile in Out)
+            foreach (TileCoord tile in Out)
             {
                 Fires.Remove(tile);
             }
@@ -284,6 +288,15 @@ namespace SS3D.Systems.Liquids
             Light chosen = _lights[index];
             chosen.enabled = true;
             return chosen;
+        }
+
+        /// <summary>Flames go with the liquid they burn: FloorLiquidView's reset clears them too and reports what it found.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ClearRound()
+        {
+            Clear();
+            Out.Clear();
+            return 0;
         }
 
         [SessionReset(StateScope.Domain)]

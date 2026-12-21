@@ -16,7 +16,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
     /// </summary>
     internal static class ConstructionGhostAdjacency
     {
-        private static readonly HashSet<Vector2Int> GhostCells = new();
+        private static readonly HashSet<TileCoord> GhostCells = new();
         private static readonly AdjacencyMap Connections = new();
 
         /// <summary>Shapes every ghost in <paramref name="ghosts"/>, all of them showing <paramref name="asset"/>.</summary>
@@ -29,7 +29,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
             GhostCells.Clear();
             foreach (ConstructionHologram ghost in ghosts)
-                GhostCells.Add(CellOf(ghost.TargetPosition));
+                GhostCells.Add(TileCoord.At(ghost.TargetPosition));
 
             foreach (ConstructionHologram ghost in ghosts)
                 Shape(map, asset, ghost, cleared);
@@ -46,6 +46,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return;
 
             Vector2Int cell = CellOf(ghost.TargetPosition);
+            int mapId = TileCoord.At(ghost.TargetPosition).MapId;
             Vector3 cellPosition = new(cell.x, 0f, cell.y);
             PlacedTileObject[] standing = map != null ? map.GetNeighbourPlacedObjects(asset.layer, cellPosition) : null;
 
@@ -57,7 +58,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 System.Tuple<int, int> step = TileHelper.ToCardinalVector(direction);
                 Vector2Int neighbour = cell + new Vector2Int(step.Item1, step.Item2);
                 bool standsThere = cleared == null || !cleared.Contains(neighbour);
-                bool joined = GhostCells.Contains(neighbour)
+                bool joined = GhostCells.Contains(new TileCoord(mapId, neighbour))
                     ? Joins(asset, asset.genericType, asset.specificType)
                     : grille
                         ? standsThere && (IsGrille(standing?[(int)direction])

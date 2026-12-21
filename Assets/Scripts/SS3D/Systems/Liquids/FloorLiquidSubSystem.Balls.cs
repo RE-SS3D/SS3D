@@ -101,13 +101,13 @@ namespace SS3D.Systems.Liquids
             }
 
             Vector3 middle = new(tile.Grid.x, point.y, tile.Grid.y);
-            return _balls.Add(tile.Grid, FloorLiquidGround.TryFloorUnder(middle, out float floor) ? floor : point.y, kind, litres);
+            return _balls.Add(tile, FloorLiquidGround.TryFloorUnder(middle, out float floor) ? floor : point.y, kind, litres);
         }
 
         [ReagentIdBoundary("the map editor names liquids by id, as its map files do")]
         public void ServerTakeFromBall(Vector3 point, string liquidId, float litres)
         {
-            if (TryGetBallTile(point, out Vector2Int tile) && FloorLiquidKinds.Current?.TryGetKind(liquidId, out byte kind) == true)
+            if (TryGetBallTile(point, out TileCoord tile) && FloorLiquidKinds.Current?.TryGetKind(liquidId, out byte kind) == true)
             {
                 _balls.Take(tile, kind, litres);
             }
@@ -116,7 +116,7 @@ namespace SS3D.Systems.Liquids
         public bool ServerRemoveBall(Vector3 point, out MapEditorLiquidBall ball)
         {
             ball = default;
-            if (!TryGetBallTile(point, out Vector2Int tile) || !_balls.Remove(tile, out FloatingLiquids.Ball removed))
+            if (!TryGetBallTile(point, out TileCoord tile) || !_balls.Remove(tile, out FloatingLiquids.Ball removed))
             {
                 return false;
             }
@@ -281,7 +281,7 @@ namespace SS3D.Systems.Liquids
             _falling.Clear();
         }
 
-        private bool TryGetBallTile(Vector3 point, out Vector2Int tile)
+        private bool TryGetBallTile(Vector3 point, out TileCoord tile)
         {
             tile = FloorLiquidView.TileUnder(point);
             return IsServerInitialized && _balls.LitresAt(tile) > 0f;

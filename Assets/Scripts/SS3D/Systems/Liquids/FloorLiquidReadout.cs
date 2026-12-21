@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using SS3D.Systems.Substances;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -19,7 +20,7 @@ namespace SS3D.Systems.Liquids
         public static string Describe(Vector3 point)
         {
             Text.Clear();
-            Vector2Int tile = FloorLiquidView.TileUnder(point);
+            TileCoord tile = FloorLiquidView.TileUnder(point);
             if (FloatingLiquidView.TryGetAt(tile, out FloorLiquidMix ball, out bool isSpilled) && ball.Total > 0f)
             {
                 Line(isSpilled ? "Fallen ball: " : "Ball: ");
