@@ -117,7 +117,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _timeline = GetComponent<BodyTimeline>();
             CacheRagdollParts();
             // While the bones still hold the prefab's pose, which the joints' limits are measured from.
-            _muscles.Build(gameObject, _ragdollParts, GetComponent<Animator>());
+            _muscles.Build(BodyPhysics.Of(gameObject), _ragdollParts, GetComponent<Animator>());
             // Animator drives bones during locomotion.
             ToggleKinematic(true);
         }
@@ -769,19 +769,9 @@ namespace SS3D.Systems.Entities.Humanoid
             ServerSetPresentation(BodyPresentationState.Locomotion);
         }
         
-		/// <summary>Switch isKinematic for each ragdoll part</summary>
-		internal void ToggleKinematic(bool isKinematic)
-		{
-            if (_ragdollParts == null)
-            {
-                return;
-            }
+		/// <summary>Whether something other than physics moves the ragdoll parts; a rest, a stow or a burst can hold them still too.</summary>
+		private void ToggleKinematic(bool isKinematic) => BodyPhysics.Of(gameObject).SetSimulated(!isKinematic);
 
-			foreach (Transform part in _ragdollParts)
-			{
-				part.GetComponent<Rigidbody>().isKinematic = isKinematic || this.IsStowed();
-			}
-		}
         private void ToggleController(bool enable)
         {
             if (_humanoidLivingController != null)

@@ -28,24 +28,6 @@ namespace SS3D.Systems.Combat
             DisableBehavioursInChildren<HumanoidCombatController>();
             DisableBehavioursInChildren<CameraFollow>();
 
-            // Keep upright: stop physics from knocking the empty body over.
-            foreach (Rigidbody body in GetComponentsInChildren<Rigidbody>(true))
-            {
-                if (body == null)
-                {
-                    continue;
-                }
-
-                // Only a body physics still moves takes a velocity; setting one on a kinematic body logs a warning.
-                if (!body.isKinematic)
-                {
-                    body.linearVelocity = Vector3.zero;
-                    body.angularVelocity = Vector3.zero;
-                }
-
-                body.isKinematic = true;
-            }
-
             gameObject.name = "CombatDummy";
         }
 

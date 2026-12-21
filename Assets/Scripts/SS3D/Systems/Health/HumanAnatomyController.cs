@@ -3,6 +3,7 @@ using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
 using UnityEngine;
@@ -77,12 +78,13 @@ namespace SS3D.Systems.Health
 
             _visualSeverApplied.Add(zone);
 
+            BodyPhysics physics = BodyPhysics.Of(_health.gameObject);
             if (_zoneRoots.TryGetValue(zone, out AnatomyNode root))
             {
-                root.ApplySeveredVisuals();
+                root.ApplySeveredVisuals(physics);
             }
 
-            DisableZoneColliders(zone);
+            SeverZoneColliders(zone, physics);
             CollapseZoneBone(zone);
         }
 
@@ -178,7 +180,7 @@ namespace SS3D.Systems.Health
             }
         }
 
-        private void DisableZoneColliders(BodyZone zone)
+        private void SeverZoneColliders(BodyZone zone, BodyPhysics physics)
         {
             ZoneTargetCollider[] colliders = _health.GetComponentsInChildren<ZoneTargetCollider>(true);
             for (int i = 0; i < colliders.Length; i++)
@@ -191,7 +193,7 @@ namespace SS3D.Systems.Health
                 Collider physicsCollider = colliders[i].GetComponent<Collider>();
                 if (physicsCollider != null)
                 {
-                    physicsCollider.enabled = false;
+                    physics.Sever(physicsCollider);
                 }
             }
         }

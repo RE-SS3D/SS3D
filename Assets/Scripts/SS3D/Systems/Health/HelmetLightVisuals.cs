@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -37,6 +38,7 @@ namespace SS3D.Systems.Health
 
         private EvaGearController _gear;
         private Light _light;
+        private BodyLight _lamp;
         private float _level;
 
         /// <summary>The lamp's light, once the head bone is found; null on a body with no human rig.</summary>
@@ -90,7 +92,8 @@ namespace SS3D.Systems.Health
             _light.spotAngle = _spotAngle;
             _light.innerSpotAngle = _innerSpotAngle;
             _light.shadows = LightShadows.None;
-            _light.enabled = false;
+            _lamp = BodyLight.Of(_light);
+            _lamp.Switch(false);
             return true;
         }
 
@@ -110,11 +113,7 @@ namespace SS3D.Systems.Health
             float target = on ? 1f : 0f;
             _level = _fadeSeconds > 0f ? Mathf.MoveTowards(_level, target, Time.deltaTime / _fadeSeconds) : target;
             bool lit = _level > 0.001f;
-            if (_light.enabled != lit)
-            {
-                _light.enabled = lit;
-            }
-
+            _lamp.Switch(lit);
             if (lit)
             {
                 _light.intensity = _intensity * _level;
@@ -123,9 +122,9 @@ namespace SS3D.Systems.Health
 
         private void OnDisable()
         {
-            if (_light != null)
+            if (_lamp != null)
             {
-                _light.enabled = false;
+                _lamp.Switch(false);
             }
 
             _level = 0f;

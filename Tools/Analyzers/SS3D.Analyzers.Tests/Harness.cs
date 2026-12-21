@@ -54,6 +54,7 @@ namespace UnityEngine
     public class Rigidbody : Component { public bool isKinematic { get; set; } }
     public class Collider : Component { public bool enabled { get; set; } }
     public class BoxCollider : Collider { }
+    public class CharacterController : Collider { }
     public struct Color { public Color(float r, float g, float b, float a = 1f) { } }
     public struct Color32 { public Color32(byte r, byte g, byte b, byte a) { } }
     public class MonoBehaviour : Behaviour { }

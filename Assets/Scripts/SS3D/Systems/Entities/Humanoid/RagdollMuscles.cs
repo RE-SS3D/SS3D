@@ -142,12 +142,11 @@ namespace SS3D.Systems.Entities.Humanoid
         private Quaternion[] _neutral = Array.Empty<Quaternion>();
         private Quaternion[][] _brace = Array.Empty<Quaternion[]>();
         private Rigidbody[] _bodies = Array.Empty<Rigidbody>();
+        private BodyPhysics _physics;
         private float _tension;
         private float _braceLeft;
         private float _stillFor;
-        private bool _resting;
         private bool _built;
-        private GameObject _root;
 
         /// <summary>The swapped joints, for code that changes their limits for a while (a shock).</summary>
         public IReadOnlyList<ConfigurableJoint> Joints => _joints;
@@ -159,14 +158,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public bool IsBracing => _braceLeft > 0f;
 
         /// <summary>The body has lain still and its bones are kinematic until <see cref="Wake"/>.</summary>
-        public bool IsResting => _resting;
+        public bool IsResting => _physics != null && _physics.IsResting;
 
         /// <summary>
         /// Swaps the character joints on <paramref name="parts"/> for configurable ones and aims their drives at the neutral
-        /// posture. Call once, while the bones are in the prefab's pose (Awake). <paramref name="root"/> is the body's root,
-        /// whose stow <see cref="Wake"/> respects.
+        /// posture. Call once, while the bones are in the prefab's pose (Awake). <paramref name="physics"/> holds the bones still
+        /// or hands them to physics from here on.
         /// </summary>
-        public void Build(GameObject root, Transform[] parts, Animator animator)
+        public void Build(BodyPhysics physics, Transform[] parts, Animator animator)
         {
             if (_built || parts == null)
             {
@@ -174,7 +173,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
 
             _built = true;
-            _root = root;
+            _physics = physics;
             HashSet<Transform> arms = BoneSet(animator, ArmBones);
             HashSet<Transform> trunk = BoneSet(animator, TrunkBones);
 
@@ -213,6 +212,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _isArm = isArm.ToArray();
             _isTrunk = isTrunk.ToArray();
             _bodies = bodies.ToArray();
+            _physics.SetBones(_bodies);
             _neutral = ToJointSpace(PoseTargets(animator, _joints, rests, NeutralPosture, null), rests);
             _brace = new Quaternion[BracePoses.Length][];
             for (int pose = 0; pose < BracePoses.Length; pose++)
@@ -239,8 +239,7 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         public void Activate(bool brace = false, BraceSide side = BraceSide.Forward, bool plank = false)
         {
-            _stillFor = 0f;
-            _resting = false;
+            Wake();
             _braceLeft = brace ? _braceSeconds : 0f;
             _plank = brace && plank;
             for (int i = 0; i < _joints.Length; i++)
@@ -306,34 +305,21 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// A resting body's bones back under physics, still. False if it was not resting, or if the body is stowed: its bone
-        /// colliders are off there, so simulated bones would fall through the floor. It stays resting until it is woken out of
-        /// the stow. An interim guard; one owner of the bones' physics (contributor-scale debt K1) replaces it.
+        /// The body no longer rests: its bones go back under physics, still, unless something else holds them (a stow;
+        /// <see cref="BodyPhysics"/>).
         /// </summary>
-        public bool Wake()
+        public void Wake()
         {
-            if (!_resting || StowRegistry.IsStowed(_root))
-            {
-                return false;
-            }
-
-            _resting = false;
             _stillFor = 0f;
-            foreach (Rigidbody body in _bodies)
+            if (_physics != null)
             {
-                if (body != null)
-                {
-                    body.isKinematic = false;
-                    body.WakeUp();
-                }
+                _physics.SetResting(false);
             }
-
-            return true;
         }
 
         private void TickRest(float dt)
         {
-            if (_resting || _bodies.Length == 0)
+            if (IsResting || _bodies.Length == 0)
             {
                 return;
             }
@@ -361,16 +347,16 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            _resting = true;
             foreach (Rigidbody body in _bodies)
             {
                 if (body != null)
                 {
                     body.linearVelocity = Vector3.zero;
                     body.angularVelocity = Vector3.zero;
-                    body.isKinematic = true;
                 }
             }
+
+            _physics.SetResting(true);
         }
 
         private void SetTension(float tension)

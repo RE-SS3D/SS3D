@@ -696,30 +696,41 @@ namespace Game
     {
         private const string BodyState = @"
 using UnityEngine;
+namespace SS3D.Systems.Entities.Humanoid.Body
+{
+    class BodyPhysics { void Owner(Rigidbody b, BoxCollider c) { b.isKinematic = true; c.enabled = false; } }
+    class BodyLight { void Owner(Light l) { l.enabled = false; } }
+}
 namespace SS3D.Systems.Entities.Humanoid
 {
     class Ragdoll
     {
-        void Owner(Rigidbody b, BoxCollider c, Animator a, Light l) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); }
+        void Owner(CharacterController c, Animator a) { c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); }
+        void M(Rigidbody b) { b.isKinematic = true; }
+        void M(BoxCollider c) { c.enabled = false; }
     }
+}
+namespace SS3D.Systems.Health
+{
+    class HelmetLightVisuals { void M(Light l) { l.enabled = false; } }
 }
 namespace SS3D.Systems.Inventory.Items.Generic
 {
-    class HandheldLightVisuals { void Owner(Light l) { l.enabled = false; } }
+    class HandheldLightVisuals { void M(Light l) { l.enabled = false; } }
 }
 namespace Game
 {
     class NewFeature
     {
-        void M(Rigidbody b, BoxCollider c, Animator a, Light l, Behaviour other) { b.isKinematic = true; c.enabled = false; a.enabled = false; a.SetLayerWeight(3, 1f); l.enabled = false; other.enabled = false; }
+        void M(Rigidbody b, Animator a) { b.isKinematic = true; a.enabled = false; a.SetLayerWeight(3, 1f); }
+        void Furniture(BoxCollider c, Light l, Behaviour other) { c.enabled = false; l.enabled = false; other.enabled = false; }
     }
 }";
 
-        // Collider.enabled and Light.enabled have no entry until K1 and K3 give them an owner, so only the kinematic,
-        // Animator.enabled and SetLayerWeight writes are flagged.
+        // A body's bones, colliders and lights have one owner each; a lamp or a machine that is no body switches its own.
         [Fact]
-        public void FlagsKinematicAndAnimatorWritesOutsideTheirWriters() =>
-            Assert.Equal(new[] { "SS3D0009:18", "SS3D0009:18", "SS3D0009:18" },
+        public void FlagsBodyStateWritesOutsideTheirWriters() =>
+            Assert.Equal(new[] { "SS3D0009:13", "SS3D0009:14", "SS3D0009:19", "SS3D0009:23", "SS3D0009:29", "SS3D0009:29", "SS3D0009:29" },
                 Harness.Run(new SingleWriterAnalyzer(), BodyState));
     }
 

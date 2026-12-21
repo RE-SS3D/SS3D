@@ -101,7 +101,8 @@ namespace SS3D.Systems.Health
             }
 
             HealthSnapshot snapshot = health.Snapshot;
-            Still(health.gameObject);
+            // It stops colliding and moving, so what is thrown out of it isn't pushed back out of its insides.
+            BodyPhysics.Of(health.gameObject).Gib();
             ThrowCarried(health.gameObject, whole, random);
             int pieces = ThrowPieces(health, zones, whole, snapshot, random);
             GibPools.Add(whole, snapshot.Pools.BloodVolumeRatio, random);
@@ -176,26 +177,6 @@ namespace SS3D.Systems.Health
         {
             bounds.Encapsulate(by);
             return bounds;
-        }
-
-        // The body stops colliding and moving, so what is thrown out of it isn't pushed back out of its insides.
-        private static void Still(GameObject body)
-        {
-            foreach (Collider collider in body.GetComponentsInChildren<Collider>())
-            {
-                if (collider.GetComponentInParent<Item>() == null)
-                {
-                    collider.enabled = false;
-                }
-            }
-
-            foreach (Rigidbody rigidbody in body.GetComponentsInChildren<Rigidbody>())
-            {
-                if (rigidbody.GetComponentInParent<Item>() == null)
-                {
-                    rigidbody.isKinematic = true;
-                }
-            }
         }
 
         // Everything worn and held comes loose and is thrown, gently, out of the burst.
