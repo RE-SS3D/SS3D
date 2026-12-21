@@ -151,6 +151,9 @@ namespace EditorTests
         }
 
         [TestCase("SyndicateHardsuitHelmet")]
+        [TestCase("AtmosHardsuitHelmet")]
+        [TestCase("EngineerHardsuitHelmet")]
+        [TestCase("MedicalHardsuitHelmet")]
         [TestCase("RadiationHood")]
         public void EnclosedHelmet_HidesHairMasksEyewearEarwearAndFacialStyle_AndRestoresOnRemoval(string helmetName)
         {

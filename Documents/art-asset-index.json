@@ -4,7 +4,7 @@
   "sources": {
     "in_game": {
       "root": "Assets/Art",
-      "file_count": 6050
+      "file_count": 6053
     },
     "ss3d_art": {
       "repo": "https://github.com/RE-SS3D/SS3D-Art",
@@ -13,11 +13,11 @@
     }
   },
   "summary": {
-    "in_game_files": 6050,
+    "in_game_files": 6053,
     "ss3d_art_files": 2517,
-    "unique_assets": 8174,
+    "unique_assets": 8177,
     "imported": 393,
-    "in_game_only": 5667,
+    "in_game_only": 5670,
     "ss3d_art_only": 2114,
     "available_for_import": 1899,
     "artwork_only": 215
@@ -73,10 +73,10 @@
     },
     {
       "path": "Models",
-      "in_game": 235,
+      "in_game": 238,
       "ss3d_art": 752,
       "imported": 118,
-      "in_game_only": 117,
+      "in_game_only": 120,
       "ss3d_art_only": 634
     },
     {
@@ -1562,6 +1562,22 @@
       "ss3d_art_only": 1
     },
     {
+      "path": "Models/Items/Clothing/Atmos",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
+    },
+    {
+      "path": "Models/Items/Clothing/Engineer",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
+    },
+    {
       "path": "Models/Items/Clothing/Headwear/Helmets",
       "in_game": 0,
       "ss3d_art": 1,
@@ -1576,6 +1592,14 @@
       "imported": 0,
       "in_game_only": 6,
       "ss3d_art_only": 0
+    },
+    {
+      "path": "Models/Items/Clothing/Medical",
+      "in_game": 1,
+      "ss3d_art": 0,
+      "imported": 0,
+      "ss3d_art_only": 0,
+      "in_game_only": 1
     },
     {
       "path": "Models/Items/Clothing/Syndicate",
@@ -3454,7 +3478,7 @@
     "svg": 4258,
     "png": 2160,
     "blend": 639,
-    "fbx": 425,
+    "fbx": 428,
     "ogg": 401,
     "wav": 196,
     "ttf": 31,
@@ -73077,6 +73101,28 @@
       "status": "ss3d_art_only"
     },
     {
+      "name": "AtmosHardsuit.fbx",
+      "stem": "atmoshardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Atmos",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Atmos/AtmosHardsuit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "EngineerHardsuit.fbx",
+      "stem": "engineerhardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Engineer",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Engineer/EngineerHardsuit.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
       "name": "HardHats.blend",
       "stem": "hardhats",
       "extension": "blend",
@@ -73148,6 +73194,17 @@
       "extension": "fbx",
       "category": "Models/Items/Clothing/Jobs",
       "in_game_path": "Assets/Art/Models/Items/Clothing/Jobs/Syndicate.fbx",
+      "ss3d_art_path": null,
+      "github_url": null,
+      "import_target_path": null,
+      "status": "in_game_only"
+    },
+    {
+      "name": "MedicalHardsuit.fbx",
+      "stem": "medicalhardsuit",
+      "extension": "fbx",
+      "category": "Models/Items/Clothing/Medical",
+      "in_game_path": "Assets/Art/Models/Items/Clothing/Medical/MedicalHardsuit.fbx",
       "ss3d_art_path": null,
       "github_url": null,
       "import_target_path": null,

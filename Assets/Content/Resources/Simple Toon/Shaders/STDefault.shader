@@ -18,7 +18,9 @@
 // Sweep Reveal (_SWEEP_REVEAL) shows only the part of a deploying suit helmet that
 // the sweep from the back of the head has reached, with a glowing jagged edge, in
 // every pass. ClothSweep.cs turns it on (through Resources/HelmetSweep/StationSweep)
-// and sets the sweep per renderer while the helmet deploys or retracts.
+// and sets the sweep per renderer while the helmet deploys or retracts. The hair under
+// the helmet takes the same sweep turned round (a negative _SweepBack.w), so it goes
+// where the helmet comes and returns where it leaves instead of poking through it.
 Shader "SS3D/Station"
 {
     Properties

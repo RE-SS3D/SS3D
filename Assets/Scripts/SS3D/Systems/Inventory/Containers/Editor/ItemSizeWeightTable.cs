@@ -207,6 +207,13 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Clothing/ShoeJackboots", SizeClass.Normal, 1.2f),
             new("Clothing/SyndicateMagboots", SizeClass.Normal, 2.0f),
             new("Clothing/SyndicateHardsuitHelmet", SizeClass.Normal, 1.5f),
+            // The department hardsuits weigh what the Syndicate's does.
+            new("Clothing/AtmosMagboots", SizeClass.Normal, 2.0f),
+            new("Clothing/AtmosHardsuitHelmet", SizeClass.Normal, 1.5f),
+            new("Clothing/EngineerMagboots", SizeClass.Normal, 2.0f),
+            new("Clothing/EngineerHardsuitHelmet", SizeClass.Normal, 1.5f),
+            new("Clothing/MedicalMagboots", SizeClass.Normal, 2.0f),
+            new("Clothing/MedicalHardsuitHelmet", SizeClass.Normal, 1.5f),
             new("Functional/Generic/FloorTile", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileGreyDark", SizeClass.Normal, 0.6f),
             new("Functional/Generic/FloorTileWhite", SizeClass.Normal, 0.6f),
@@ -259,6 +266,9 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             new("Functional/Generic/Boombox", SizeClass.Bulky, 3.0f),
             new("Functional/Materials/WoodLog", SizeClass.Bulky, 4.0f),
             new("Clothing/SyndicateHardsuit", SizeClass.Bulky, 6.0f),
+            new("Clothing/AtmosHardsuit", SizeClass.Bulky, 6.0f),
+            new("Clothing/EngineerHardsuit", SizeClass.Bulky, 6.0f),
+            new("Clothing/MedicalHardsuit", SizeClass.Bulky, 6.0f),
             // Job clothing (ClothingImportSetup).
             new("Clothing/JumpsuitCaptain", SizeClass.Normal, 1.0f),
             new("Clothing/JumpsuitMedical", SizeClass.Normal, 1.0f),
