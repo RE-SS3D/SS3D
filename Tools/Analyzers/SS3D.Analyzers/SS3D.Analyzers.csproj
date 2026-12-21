@@ -32,6 +32,7 @@
     <Compile Include="Scope.cs" />
     <Compile Include="ScopeDeclaration.cs" />
     <Compile Include="SingleWriterAnalyzer.cs" />
+    <Compile Include="StaticCellKeyAnalyzer.cs" />
     <Compile Include="StaticCollectionAnalyzer.cs" />
     <Compile Include="SubSystemNullPropagationAnalyzer.cs" />
     <Compile Include="UiStyleLiteralAnalyzer.cs" />

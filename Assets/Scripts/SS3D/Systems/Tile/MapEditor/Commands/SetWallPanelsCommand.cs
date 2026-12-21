@@ -35,7 +35,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
 
         /// <summary>The panellable wall at <paramref name="position"/>, or null.</summary>
         public static IWallPanelSides WallAt(Vector3 position) =>
-            WallPanelSides.At(new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z)));
+            WallPanelSides.At(TileCoord.At(position));
 
         public void Apply(MapEditorCommandContext ctx)
         {

@@ -166,7 +166,7 @@ namespace SS3D.Tests.EditMode
             Pour(Tile(1, 0), 0.5f);
 
             Assert.That(_tiles.TakeChanges(_changes), Is.True);
-            FloorLiquidTileSnapshot edge = _changes.Find(change => change.Tile == new Vector2Int(1, 0));
+            FloorLiquidTileSnapshot edge = _changes.Find(change => change.Tile == Tile(1, 0));
             Assert.That(edge.Spill, Is.EqualTo(2), "off its +X side, into space");
             Assert.That(edge.Open, Is.EqualTo(8), "and on along the floor at −X");
         }
@@ -354,7 +354,7 @@ namespace SS3D.Tests.EditMode
             FloorLiquidTileSnapshot[] snapshot = _tiles.Snapshot();
 
             Assert.That(snapshot, Has.Length.EqualTo(1));
-            Assert.That(snapshot[0].Tile, Is.EqualTo(new Vector2Int(0, 0)));
+            Assert.That(snapshot[0].Tile, Is.EqualTo(Tile(0, 0)));
             Assert.That(snapshot[0].Litres, Is.EqualTo(1f).Within(1e-5f));
             Assert.That(snapshot[0].FloorY, Is.EqualTo(0.1f).Within(1e-5f));
             Assert.That(snapshot[0].EntryX, Is.GreaterThan(0));
@@ -503,7 +503,7 @@ namespace SS3D.Tests.EditMode
             Pour(Tile(2, 2), 0.5f, Dye);
             Assert.That(_tiles.TakeChanges(_changes), Is.True);
             Assert.That(_changes, Has.Count.EqualTo(1), "the pool that lay still isn't sent again");
-            Assert.That(_changes[0].Tile, Is.EqualTo(new Vector2Int(2, 2)));
+            Assert.That(_changes[0].Tile, Is.EqualTo(Tile(2, 2)));
         }
 
         [Test]
@@ -511,7 +511,7 @@ namespace SS3D.Tests.EditMode
         {
             _terrain.Floor(-3, -3, 3, 3);
             _terrain.WallRing(-4, -4, 4, 4);
-            Dictionary<Vector2Int, FloorLiquidTileSnapshot> client = new();
+            Dictionary<TileCoord, FloorLiquidTileSnapshot> client = new();
             Pour(Tile(0, 0), 2f);
             Pour(Tile(0, 0), 4f, Water);
             for (int step = 1; step <= 1500; step++)

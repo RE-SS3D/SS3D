@@ -22,6 +22,18 @@ namespace SS3D.Systems.Tile
         /// <summary>The tile a world position lies on.</summary>
         public static TileCoord At(Vector3 world, int mapId = 0) => new(mapId, Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
 
+        /// <summary>The tile <paramref name="dx"/> east and <paramref name="dy"/> north of this one, on the same map.</summary>
+        public TileCoord Offset(int dx, int dy) => new(MapId, Grid.x + dx, Grid.y + dy);
+
+        public TileCoord Offset(Vector2Int by) => Offset(by.x, by.y);
+
+        /// <summary>
+        /// The first (lowest) tile of the block of <paramref name="size"/> by <paramref name="size"/> tiles this one is in: the
+        /// key of what is kept for a whole chunk or region of a map.
+        /// </summary>
+        public TileCoord BlockOf(int size) =>
+            new(MapId, Mathf.FloorToInt(Grid.x / (float)size) * size, Mathf.FloorToInt(Grid.y / (float)size) * size);
+
         public bool Equals(TileCoord other) =>
             MapId == other.MapId && Grid.x == other.Grid.x && Grid.y == other.Grid.y;
 

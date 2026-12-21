@@ -43,6 +43,7 @@ namespace SS3D.Systems.Liquids
         private TileFloorLiquidTerrain _terrain;
         private FloorLiquidHazards _hazards;
         private int _steps;
+        private readonly FloorLiquidArrivals _arrivals = new();
 
         private static SimulationChannel Channel => MatterTick.Liquids;
 
@@ -107,11 +108,13 @@ namespace SS3D.Systems.Liquids
         {
             base.OnStartClient();
             FloorLiquidExaminer.Register();
+            _arrivals.Watch();
         }
 
         public override void OnStopClient()
         {
             FloorLiquidExaminer.Unregister();
+            _arrivals.Stop();
             base.OnStopClient();
         }
 
