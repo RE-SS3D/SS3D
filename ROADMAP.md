@@ -260,7 +260,7 @@ What each job can do (click to expand):
 | ✅ | A9 | A valve you open, a locker you lock or fill in the editor stays that way when the map is saved and loaded |
 | ✅ | A10 | Turn on the Atmos or Power view to see what every pipe and cable is connected to, click one to follow it with live numbers, and see what won't work before a round shows you: a red marker sits on each clear mistake, worded as Map Check words it. The Power view tints each room by the circuit that feeds it and shows which machines have power; Room air shows rooms filling, and an admin can pause and step the station to watch it tick by tick |
 | 🟡 | A11 | Building feels like a house builder: floors and walls bring their own subfloor, doors drop into walls, and a Room tool draws a walled, floored room in one drag (built, waiting for its first hand test) |
-| 🟡 | A12 | Paint department colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
+| 🟡 | A12 | Paint /tg/'s floor tile colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
 
 ## Not on the roadmap yet
 

@@ -47,7 +47,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
         private byte _floorPaintColor = 1;
 
-        /// <summary>The palette colour Floor Paint paints with (<see cref="FloorVisuals.FloorPaint"/>).</summary>
+        /// <summary>The palette colour Tile Paints paints with (<see cref="FloorVisuals.FloorPaint"/>).</summary>
         public byte FloorPaintColor
         {
             get => _floorPaintColor;
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             }
         }
 
-        /// <summary>"Paint: Medical", for the cursor badge.</summary>
+        /// <summary>"Paint: Blue", for the cursor badge.</summary>
         public string FloorPaintLabel { get; private set; } = "Paint: " + FloorVisuals.FloorPaint.NameOf(1);
         public MapEditorTool CurrentTool { get; set; } = MapEditorTool.Edit;
         public MapEditorMode CurrentMode { get; set; } = MapEditorMode.Upper;

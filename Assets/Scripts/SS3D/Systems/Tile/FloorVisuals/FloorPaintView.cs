@@ -1,6 +1,5 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
-using SS3D.Systems.IdAccess;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -37,8 +36,8 @@ namespace SS3D.Systems.Tile.FloorVisuals
         // The texture's texels in world half-tiles.
         private static RectInt PaintRect;
 
-        // A department colour edited in Project Settings redraws the floors with it.
-        static FloorPaintView() => DepartmentColors.Changed += () => Rebuild(rebuildBase: true);
+        /// <summary>Redraws the paint in the palette's current colours: <see cref="TilePaintColors"/> calls it when one is edited.</summary>
+        public static void RedrawColors() => Rebuild(rebuildBase: true);
 
         /// <summary>The server's paint, chunk by chunk; replaces everything this client had.</summary>
         public static void ReplaceChunks(IReadOnlyList<(Vector2Int chunkKey, ushort[] floorPaint)> chunks)

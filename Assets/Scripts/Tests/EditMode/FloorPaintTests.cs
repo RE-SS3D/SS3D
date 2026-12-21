@@ -1,7 +1,6 @@
 using Coimbra;
 using EditorTests;
 using NUnit.Framework;
-using SS3D.Systems.IdAccess;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor;
@@ -89,33 +88,45 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Palette_StartsWithTheDepartments_AndFitsFourBits()
+        public void Palette_NamesEachPaintByColour_AndFitsFourBits()
         {
             Assert.LessOrEqual(FloorPaint.Palette.Count - 1, FloorPaint.MaxColors);
+            // Saved maps hold these indices: the first eight are where the department paints were, so maps keep their colours.
             CollectionAssert.AreEqual(
-                new[] { "Command", "Security", "Engineering", "Medical", "Science", "Cargo", "Service", "Civilian" },
+                new[]
+                {
+                    "Dark Blue", "Red", "Yellow", "Blue", "Purple", "Brown", "Green", "Grey",
+                    "Black", "White", "Dark Green", "Dark Red", "Maroon",
+                },
                 FloorPaint.Palette.Skip(1).Select(swatch => swatch.Name));
             Assert.IsFalse(FloorPaint.IsPaint(0));
             Assert.IsFalse(FloorPaint.IsPaint(FloorPaint.ErasePreview));
         }
 
         [Test]
-        public void Palette_TakesItsColoursFromDepartmentColors()
+        public void Palette_SitsEachPaintAtItsOwnIndex()
+        {
+            for (int index = 0; index < FloorPaint.Palette.Count; index++)
+                Assert.AreEqual((TilePaint)index, FloorPaint.Palette[index].Paint, FloorPaint.Palette[index].Name);
+        }
+
+        [Test]
+        public void Palette_TakesItsColoursFromTilePaintColors()
         {
             Assert.AreEqual(new Color32(0, 0, 0, 0), FloorPaint.ColorOf(0), "unpainted shows the floor");
             for (int index = 1; index < FloorPaint.Palette.Count; index++)
             {
-                Department department = FloorPaint.Palette[index].Department;
-                Assert.AreEqual((Color32)DepartmentColors.Get(department), FloorPaint.ColorOf(index), department.ToString());
-                Assert.AreEqual(255, FloorPaint.ColorOf(index).a, $"{department} is opaque");
+                TilePaint paint = FloorPaint.Palette[index].Paint;
+                Assert.AreEqual((Color32)TilePaintColors.Get(paint), FloorPaint.ColorOf(index), paint.ToString());
+                Assert.AreEqual(255, FloorPaint.ColorOf(index).a, $"{paint} is opaque");
             }
         }
 
         [Test]
-        public void DepartmentColors_LoadFromTheProjectSettingsAsset()
+        public void TilePaintColors_LoadFromTheProjectSettingsAsset()
         {
-            Assert.IsNotNull(ScriptableSettings.GetOrFind<DepartmentColors>(),
-                "Assets/Settings/DepartmentColorsSettings.asset, preloaded, is where the colours are edited");
+            Assert.IsNotNull(ScriptableSettings.GetOrFind<TilePaintColors>(),
+                "Assets/Settings/TilePaintColorsSettings.asset, preloaded, is where the colours are edited");
         }
 
         [Test]
@@ -202,7 +213,7 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual(4, index);
             Assert.IsFalse(MapEditorFloorPaintCatalog.TryDecode(MapEditorFloorPaintCatalog.Encode(0), out _), "unpainted is no swatch");
             Assert.IsTrue(MapEditorCatalog.IsVirtualKey(MapEditorFloorPaintCatalog.Encode(1)));
-            Assert.AreEqual("Medical", MapEditorCatalog.DisplayLabel(new MapEditorCatalogEntry
+            Assert.AreEqual("Blue", MapEditorCatalog.DisplayLabel(new MapEditorCatalogEntry
             {
                 AssetName = MapEditorFloorPaintCatalog.Encode(4),
             }));
