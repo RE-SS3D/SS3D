@@ -142,10 +142,13 @@ function Add-SS3DOfficialMaps([string]$Root, [hashtable]$Into) {
     if (-not (Test-Path -LiteralPath $path)) { return }
     try { $official = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json } catch { return }
     foreach ($entry in @($official.maps)) {
-        foreach ($name in @($entry.id, [IO.Path]::GetFileNameWithoutExtension([string]$entry.file))) {
+        # Retired maps have no file or sha256, and strict mode throws on reading a missing property.
+        $value = @{ id = $null; file = $null; sha256 = $null; revisions = @() }
+        foreach ($property in $entry.PSObject.Properties) { $value[$property.Name] = $property.Value }
+        foreach ($name in @($value.id, [IO.Path]::GetFileNameWithoutExtension([string]$value.file))) {
             if ($name -is [string] -and $name) { $Into.Names[$name] = $true }
         }
-        foreach ($hash in @($entry.sha256) + @($entry.revisions)) {
+        foreach ($hash in @($value.sha256) + @($value.revisions)) {
             if ($hash -is [string] -and $hash) { $Into.Hashes[$hash] = $true }
         }
     }
