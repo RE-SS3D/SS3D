@@ -21,7 +21,7 @@ The sidebar lists every page; **Find a page** (or `/`) filters it. Each group ha
 | Port status (`#gameplay`) | Every screen and its status, filtered by the counts at the top |
 | Foundations | Colour, type and sizes, icons |
 | Components | Inventory (slot, strip, equipment, storage, pile picker, search sheet), radial menu, menu controls, all states, machine and HUD parts (`#kit`) |
-| Menus | Main menu, lobby, character, map editor: live, at 1200 × 675 reference px |
+| Menus | Main menu, lobby, character: live, at 1200 × 675 reference px. Map editor: live, on its 1920 × 1080 screen, with its states one click each |
 | Machines by category (power, atmospherics, supply, medical, control), Inventory and HUD, Overlays, Handhelds, AI/admin/ghost | One page per in-round screen (`#gameplay/<id>`) |
 | Reference | Decisions (what is open, and the rules of the redraw), CSS to USS |
 
@@ -46,13 +46,17 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 | `gameplay/new.js`, `new.css` | Screens the game didn't have when they were drawn, from the same parts | New screens |
 | `gameplay/render.js` | Draws a tree, or one element of it | Nothing |
 | `gameplay/ss13.js`, `ss13.css` | How /tg/station does the same job | Nothing |
+| `editor/map-editor.css`, `uss2css.py` | The shipped `MapEditor.uss` as CSS, rule for rule, made by the script (rerun it when the USS changes; it overwrites the CSS) | `MapEditor.uss`, rule for rule |
+| `editor/map-editor.js` | The map editor's trees as `MapEditorView` and its panels build them in C#, the real palette, sample maps, issues and traces, and the page's scenes and state specimens | The C# view each tree names |
+| `editor/uitk-theme.css`, `map-editor-web.css` | What the game gets from outside its sheet: UI Toolkit's built-in theme (approximate), `pickingMode` as pointer-events, the glyph masks, the drawn world | Nothing |
+| `editor/map-editor-redraw.css` | A redraw under review, over the game's look, scoped to `.me-redraw` (the page's **redraw** / **in the game** switch); its tree changes branch on `R()` in `map-editor.js` | `MapEditor.uss` and the C# views, once approved |
 | `references/`, `renders/` | Old-build screenshots, captures of the shipped UI (`old/`), and Editor renders the page can't draw | Nothing |
 | `fonts/` | Disket Mono for the page | `Assets/Art/Font/Fonts/` and a baked SDF asset |
 | `ss13-source/`, `ss13-live/`, `ss13_fetch.py` | /tg/station's own screens, see below. Git ignores the two folders | Nothing |
 
 ## Conventions
 
-- **Sizes** are UI Toolkit reference px. Menus are drawn at 1200 × 675 and the port scales the root to the screen (`UiReferenceScale`, 1.6× at 1080p). In-round UI is one USS px per screen px, so its drawings are crops of a 1920 × 1080 frame: **fit** shows the whole drawing in the window, **1:1** shows it at game size.
+- **Sizes** are UI Toolkit reference px. Menus are drawn at 1200 × 675 and the port scales the root to the screen (`UiReferenceScale`, 1.6× at 1080p). In-round UI is one USS px per screen px, so its drawings are crops of a 1920 × 1080 frame: **fit** shows the whole drawing in the window, **1:1** shows it at game size. The map editor's panel is one px per screen px too (`HudOverlayPanelSettings`, constant physical size at 96 dpi), so it is drawn as a whole 1920 × 1080 screen.
 - **Class names** reuse the shipped USS where one exists.
 - **References** are pinned at their own scale (`CMP` in `bible.js`), never fitted, so a size difference shows. In **side by side** and **overlay**, drag the reference to nudge it; **low res** blurs the drawing to the screenshot's softness.
 - **States** use the real rules: each `:hover`, `:active` and `:focus` rule gets a twin (`.is-hover`, `.is-pressed`, `.is-focus`).
@@ -68,6 +72,7 @@ A drawing's bar picks the view (**new**, **old**, **side by side**, **overlay**,
 - **A change to review** is an entry in `PENDING`. Bump `rev` when it changes, which clears the browser's "reviewed" tick. Delete it once it is approved and in the game.
 - **A rule for every in-round screen** goes in `GP_RULES`, a question for the owner in the Decisions page's list.
 - **Change a token or rule here first**, then copy it across.
+- **The map editor** follows the game, not the other way round: after `MapEditor.uss` changes, rerun `editor/uss2css.py`; after its C# trees change, change `editor/map-editor.js` to match. A prototype to review goes in `map-editor-redraw.css` and the `R()` branches of `map-editor.js`, so the game's look stays one switch away, with an entry in `PENDING`.
 - The speech bubbles' **bubble font** picker is web-only; the port keeps the chosen face.
 
 ## In the game
