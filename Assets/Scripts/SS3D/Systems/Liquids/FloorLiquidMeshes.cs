@@ -283,7 +283,7 @@ namespace SS3D.Systems.Liquids
         /// A client's floor tile spawned: a mesh already there looks at its ground again. Its first look found none if the
         /// liquid came before the floor.
         /// </summary>
-        internal static void FloorArrived(Vector2Int tile)
+        internal static void FloorArrived(TileCoord tile)
         {
             if (Chunks.TryGetValue(tile, out Chunk chunk))
             {
@@ -292,7 +292,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Drawn cells of a tile's mesh with ground under them; -1 if it has no mesh, or none sampled yet (tests).</summary>
-        internal static int GroundedCells(Vector2Int tile)
+        internal static int GroundedCells(TileCoord tile)
         {
             if (!Chunks.TryGetValue(tile, out Chunk chunk) || chunk.Slot < 0)
             {

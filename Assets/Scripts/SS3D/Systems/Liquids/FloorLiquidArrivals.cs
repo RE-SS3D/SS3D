@@ -35,7 +35,7 @@ namespace SS3D.Systems.Liquids
         {
             if (FloorLiquidGround.IsFloor(placed))
             {
-                FloorLiquidMeshes.FloorArrived(placed.WorldOrigin);
+                FloorLiquidMeshes.FloorArrived(new TileCoord(placed.MapId, placed.WorldOrigin));
             }
         }
     }
