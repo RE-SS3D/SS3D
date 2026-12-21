@@ -44,6 +44,9 @@ namespace SS3D.Systems.Liquids
         private FloorLiquidHazards _hazards;
         private int _steps;
 
+        // Client: the tiles whose arriving floors are watched (OnTileObjectArrived).
+        private TileSubSystem _watchedTiles;
+
         private static SimulationChannel Channel => MatterTick.Liquids;
 
         public override void OnStartNetwork()
@@ -107,12 +110,32 @@ namespace SS3D.Systems.Liquids
         {
             base.OnStartClient();
             FloorLiquidExaminer.Register();
+            if (SubSystems.TryGet(out _watchedTiles))
+            {
+                _watchedTiles.ClientPlacedObjectStarted += OnTileObjectArrived;
+            }
         }
 
         public override void OnStopClient()
         {
             FloorLiquidExaminer.Unregister();
+            if (_watchedTiles is not null)
+            {
+                _watchedTiles.ClientPlacedObjectStarted -= OnTileObjectArrived;
+                _watchedTiles = null;
+            }
+
             base.OnStopClient();
+        }
+
+        // The server sends a joiner the liquid at once, and floors only as they come within its area of interest: liquid
+        // whose floor wasn't there yet found nothing to lie on.
+        private static void OnTileObjectArrived(PlacedTileObject placed)
+        {
+            if (FloorLiquidGround.IsFloor(placed))
+            {
+                FloorLiquidMeshes.FloorArrived(placed.WorldOrigin);
+            }
         }
 
         /// <summary>Server: litres on the floor tile under <paramref name="point"/>.</summary>
