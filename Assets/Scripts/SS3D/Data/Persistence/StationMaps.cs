@@ -41,9 +41,13 @@ namespace SS3D.Data.Persistence
         private readonly string _officialFolder;
         private readonly string _userFolder;
         private readonly bool _copyOnWrite;
+        private readonly MapFileCache _files;
 
-        public StationMaps(string dataRoot, string officialFolder, string userFolder, bool copyOnWrite, MapManifest manifest)
+        /// <param name="files">Keeps what was read of each map file; without one, this object keeps it for its own life.</param>
+        public StationMaps(string dataRoot, string officialFolder, string userFolder, bool copyOnWrite, MapManifest manifest,
+            MapFileCache files = null)
         {
+            _files = files ?? new MapFileCache();
             _dataRoot = dataRoot;
             _officialFolder = officialFolder;
             _userFolder = userFolder;
@@ -52,8 +56,9 @@ namespace SS3D.Data.Persistence
         }
 
         /// <summary>This install's maps: the release layout in a player build, the repo's folders in the Unity Editor.</summary>
-        public static StationMaps Current() => new(Paths.GetPath(GamePaths.Data, true), PersistencePaths.OfficialMaps,
-            PersistencePaths.UserMaps, copyOnWrite: !UnityEngine.Application.isEditor, MapManifest.Load());
+        public static StationMaps Current(MapFileCache files = null) => new(Paths.GetPath(GamePaths.Data, true),
+            PersistencePaths.OfficialMaps, PersistencePaths.UserMaps, copyOnWrite: !UnityEngine.Application.isEditor,
+            MapManifest.Load(), files);
 
         public MapManifest Manifest { get; }
 
@@ -183,7 +188,7 @@ namespace SS3D.Data.Persistence
                 && candidate.Class is MapClass.Station or MapClass.Dev);
             if (entry == null)
                 return null;
-            return !string.IsNullOrEmpty(entry.sha256) ? entry.sha256 : MapLineage.Sha256OfFile(FullPath(OfficialStorePath(entry)) + ".json");
+            return !string.IsNullOrEmpty(entry.sha256) ? entry.sha256 : _files.Sha256(FullPath(OfficialStorePath(entry)) + ".json");
         }
 
         /// <summary>Deletes a user map. Official maps are never deleted from the game.</summary>
@@ -207,7 +212,7 @@ namespace SS3D.Data.Persistence
 
         private string UserLabel(StationMapFile file)
         {
-            MapLineage lineage = MapLineage.ReadFile(FullPathOf(file));
+            MapLineage lineage = _files.Lineage(FullPathOf(file));
             MapManifestEntry origin = lineage == null ? null : Manifest.maps.FirstOrDefault(entry => entry.id == lineage.baseId);
             if (origin == null || string.IsNullOrEmpty(origin.name))
                 return file.Name;

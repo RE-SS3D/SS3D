@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -44,44 +43,27 @@ namespace SS3D.Data.Persistence
 
         public PersistenceChunk ToChunk() => new() { contributorId = ContributorId, payloadJson = JsonUtility.ToJson(this) };
 
-        private static readonly Dictionary<string, (DateTime written, long length, MapLineage lineage)> FileLineages = new();
-        private static readonly Dictionary<string, (DateTime written, long length, string sha)> FileHashes = new();
-
-        /// <summary>The lineage of the map file at <paramref name="fullPath"/>, or null. Cached until the file changes.</summary>
+        /// <summary>The lineage of the map file at <paramref name="fullPath"/>, or null. <see cref="MapFileCache"/> keeps it.</summary>
         public static MapLineage ReadFile(string fullPath)
         {
-            var info = new FileInfo(fullPath);
-            if (!info.Exists) return null;
-            if (FileLineages.TryGetValue(fullPath, out var cached) && cached.written == info.LastWriteTimeUtc && cached.length == info.Length)
-                return cached.lineage;
-
-            MapLineage lineage;
+            if (!File.Exists(fullPath)) return null;
             try
             {
-                lineage = From(JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(fullPath)));
+                return From(JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(fullPath)));
             }
             catch (Exception exception) when (exception is ArgumentException or IOException)
             {
-                lineage = null;
+                return null;
             }
-
-            FileLineages[fullPath] = (info.LastWriteTimeUtc, info.Length, lineage);
-            return lineage;
         }
 
-        /// <summary>The sha256 of a file's bytes as lowercase hex, the hash the release manifests record. Cached until it changes.</summary>
+        /// <summary>The sha256 of a file's bytes as lowercase hex, the hash the release manifests record, or null.</summary>
         public static string Sha256OfFile(string fullPath)
         {
-            var info = new FileInfo(fullPath);
-            if (!info.Exists) return null;
-            if (FileHashes.TryGetValue(fullPath, out var cached) && cached.written == info.LastWriteTimeUtc && cached.length == info.Length)
-                return cached.sha;
-
+            if (!File.Exists(fullPath)) return null;
             using SHA256 sha256 = SHA256.Create();
             using FileStream stream = File.OpenRead(fullPath);
-            string hash = string.Concat(sha256.ComputeHash(stream).Select(b => b.ToString("x2")));
-            FileHashes[fullPath] = (info.LastWriteTimeUtc, info.Length, hash);
-            return hash;
+            return string.Concat(sha256.ComputeHash(stream).Select(b => b.ToString("x2")));
         }
     }
 }

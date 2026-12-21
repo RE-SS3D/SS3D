@@ -29,6 +29,9 @@ namespace SS3D.Systems.Persistence
     {
         private readonly IPersistenceStore _store = new EnvelopePersistenceStore();
         private readonly List<IPersistenceContributor> _contributors = new();
+
+        /// <summary>Map files' lineage and hashes, read once until a file changes (picker labels, a load's lineage).</summary>
+        private readonly MapFileCache _mapFiles = new();
         private bool _serverMetaLoaded;
 
         // Chunks the last loaded file held that no contributor here reads (metadata a newer build added, such as a
@@ -250,7 +253,7 @@ namespace SS3D.Systems.Persistence
         public IReadOnlyList<MapListing> ListStationMaps()
         {
             MapFileSharing.ImportDroppedArchives();
-            return StationMaps.Current().Listings();
+            return StationMaps.Current(_mapFiles).Listings();
         }
 
         /// <summary>
@@ -406,11 +409,11 @@ namespace SS3D.Systems.Persistence
         }
 
         /// <summary>An official map's lineage is its own file's bytes; a user map keeps the lineage it was saved with.</summary>
-        private static MapLineage LineageOf(StationMapFile file, PersistenceEnvelope envelope)
+        private MapLineage LineageOf(StationMapFile file, PersistenceEnvelope envelope)
         {
             if (!file.IsOfficial)
                 return MapLineage.From(envelope);
-            string sha = StationMaps.Current().OfficialSha256(file.Official.id);
+            string sha = StationMaps.Current(_mapFiles).OfficialSha256(file.Official.id);
             return MapLineage.Of(file.Official.id, sha, UnityEngine.Application.version);
         }
 
