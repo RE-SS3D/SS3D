@@ -461,7 +461,7 @@ namespace SS3D.Systems.Vision
             using (RoomsMarker.Auto())
             {
                 Array.Clear(_tileKinds, 0, _tileKinds.Length);
-                ClientSightTiles.Stamp(_tileKinds, _tileSize, tileOrigin);
+                ClientSightTiles.Stamp(_tileKinds, _tileSize, new TileCoord(TileCoord.At(body).MapId, tileOrigin));
                 _rooms.Fill(_tileKinds, _seenTiles, _tileSize, new Vector2Int(half, half),
                     new Vector2(body.x - tile.x, body.z - tile.y), _mode == VisionMode.TileSight, SightSpread, DoorRange,
                     tileOrigin);

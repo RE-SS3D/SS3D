@@ -67,7 +67,7 @@ namespace SS3D.Tests.EditMode.Matter
             Assert.That(_tiles.LitresAt(Tile(20, 0)), Is.EqualTo(0f));
             Assert.That(_tiles.Count, Is.EqualTo(2));
             Assert.That(_tiles.TakeChanges(changes), Is.True);
-            Assert.That(changes.Any(sent => sent.Tile == new Vector2Int(20, 0) && sent.Litres == 0f), Is.True,
+            Assert.That(changes.Any(sent => sent.Tile == Tile(20, 0) && sent.Litres == 0f), Is.True,
                 "clients hear the dropped tile dried");
             Assert.That(_tiles.Step(), Is.True, "what moved wakes, and runs on the new cells");
         }

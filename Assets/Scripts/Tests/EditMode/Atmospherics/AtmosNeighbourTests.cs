@@ -143,6 +143,40 @@ namespace EditorTests.Atmospherics
             Assert.That(eastInfo.Neighbours.Get(3), Is.GreaterThanOrEqualTo(0), "East cell links west across the border");
         }
 
+        [TestCase(0, 1, 2, 3)]
+        [TestCase(3, 2, 1, 0)]
+        [TestCase(1, 3, 0, 2)]
+        public void EveryLink_NamesTheAdjacentCell_WhicheverOrderChunksLoad(int first, int second, int third, int fourth)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_instantiated);
+            int size = AtmosConstants.ChunkSize;
+            Vector2Int[] keys = { new(-1, -1), new(0, -1), new(-1, 0), new(0, 0) };
+            foreach (Vector2Int key in keys)
+                TileMapTestUtilities.PlacePlenum(context, new Vector3(key.x * size, 0, key.y * size));
+
+            using var simulation = CreateSimulation(context);
+            foreach (int key in new[] { first, second, third, fourth })
+                simulation.CreateChunk(CreateChunkRef(context.Map, keys[key]));
+
+            // In the order AtmosNeighbours.Get counts them: north, east, south, west.
+            Vector2Int[] steps = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+            for (int x = -size; x < size; x++)
+            {
+                for (int z = -size; z < size; z++)
+                {
+                    var coord = new TileCoord(context.Map.MapId, x, z);
+                    Assert.IsTrue(simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info));
+
+                    for (int direction = 0; direction < steps.Length; direction++)
+                    {
+                        var next = new TileCoord(context.Map.MapId, coord.Grid + steps[direction]);
+                        int expected = simulation.TryGetCellIndex(next, out int index) ? index : AtmosNeighbours.Unlinked;
+                        Assert.AreEqual(expected, info.Neighbours.Get(direction), $"{coord}, direction {direction}");
+                    }
+                }
+            }
+        }
+
         private static TileChunkRef CreateChunkRef(TileMap map, Vector2Int chunkKey)
         {
             return new TileChunkRef

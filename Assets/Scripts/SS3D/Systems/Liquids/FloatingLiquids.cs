@@ -1,5 +1,6 @@
 using SS3D.Attributes;
 using System.Collections.Generic;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,13 +13,13 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     public sealed class FloatingLiquids
     {
-        private readonly Dictionary<Vector2Int, Ball> _balls = new();
-        private readonly HashSet<Vector2Int> _changed = new();
-        private readonly List<Vector2Int> _tiles = new();
+        private readonly Dictionary<TileCoord, Ball> _balls = new();
+        private readonly HashSet<TileCoord> _changed = new();
+        private readonly List<TileCoord> _tiles = new();
 
         public struct Ball
         {
-            public Vector2Int Tile;
+            public TileCoord Tile;
             [MatterCopy("authored: the liquid placed on the map, poured as the map's seed when it lands")]
             public FloorLiquidMix Mix;
 
@@ -29,7 +30,7 @@ namespace SS3D.Systems.Liquids
             public float FloorY;
 
             /// <summary>The point of the floor under its middle.</summary>
-            public readonly Vector3 Under => new(Tile.x, FloorY, Tile.y);
+            public readonly Vector3 Under => new(Tile.Grid.x, FloorY, Tile.Grid.y);
 
             /// <summary>What has not spilled yet.</summary>
             public readonly FloorLiquidMix Floating
@@ -76,10 +77,10 @@ namespace SS3D.Systems.Liquids
 
         public IReadOnlyCollection<Ball> All => _balls.Values;
 
-        public float LitresAt(Vector2Int tile) => _balls.TryGetValue(tile, out Ball ball) ? ball.Mix.Total : 0f;
+        public float LitresAt(TileCoord tile) => _balls.TryGetValue(tile, out Ball ball) ? ball.Mix.Total : 0f;
 
         /// <summary>Adds to a tile's ball, or makes it. Returns the litres that fit in: none of a fifth kind.</summary>
-        public float Add(Vector2Int tile, float floorY, byte kind, float litres)
+        public float Add(TileCoord tile, float floorY, byte kind, float litres)
         {
             if (!_balls.TryGetValue(tile, out Ball ball))
             {
@@ -98,7 +99,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Takes a liquid back out of a tile's ball, as much as there is of it. Nothing if there is no ball.</summary>
-        public void Take(Vector2Int tile, byte kind, float litres)
+        public void Take(TileCoord tile, byte kind, float litres)
         {
             if (!_balls.TryGetValue(tile, out Ball ball))
             {
@@ -114,7 +115,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>Puts a ball over its tile, in place of any other.</summary>
         public void Put(in Ball ball) => Store(ball);
 
-        public bool Remove(Vector2Int tile, out Ball ball)
+        public bool Remove(TileCoord tile, out Ball ball)
         {
             bool isThere = _balls.Remove(tile, out ball);
             if (isThere)
@@ -140,7 +141,7 @@ namespace SS3D.Systems.Liquids
             _tiles.Clear();
             _tiles.AddRange(_balls.Keys);
             bool isAny = false;
-            foreach (Vector2Int tile in _tiles)
+            foreach (TileCoord tile in _tiles)
             {
                 Ball ball = _balls[tile];
                 if (ball.IsSpilled)
@@ -165,7 +166,7 @@ namespace SS3D.Systems.Liquids
         public bool TakeChanges(List<FloatingLiquidSnapshot> into)
         {
             into.Clear();
-            foreach (Vector2Int tile in _changed)
+            foreach (TileCoord tile in _changed)
             {
                 into.Add(Snapshot(_balls.TryGetValue(tile, out Ball ball) ? ball : new Ball { Tile = tile }));
             }

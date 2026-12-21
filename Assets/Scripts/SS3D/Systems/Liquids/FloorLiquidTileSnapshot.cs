@@ -1,3 +1,4 @@
+using SS3D.Systems.Tile;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     public struct FloorLiquidTileSnapshot
     {
-        public Vector2Int Tile;
+        public TileCoord Tile;
         public float Litres;
 
         /// <summary>The kinds in the mix and the share of each (<see cref="FloorLiquidMix.Pack"/>).</summary>
