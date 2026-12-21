@@ -124,7 +124,7 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
-            Vector2Int tile = FloorLiquidView.TileUnder(point);
+            Vector2Int tile = FloorLiquidView.TileUnder(point).Grid;
             foreach (FloorMark mark in Marks)
             {
                 if (mark.Strength == 0 || mark.Tile != tile)

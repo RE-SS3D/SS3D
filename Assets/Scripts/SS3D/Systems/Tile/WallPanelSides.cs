@@ -1,5 +1,3 @@
-#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-using System.Collections.Generic;
 using SS3D.Attributes;
 using UnityEngine;
 
@@ -56,16 +54,17 @@ namespace SS3D.Systems.Tile
     /// <summary>The panellable walls by cell, and the per-side bit layout of their <see cref="IWallPanelSides.Sides"/>.</summary>
     public static class WallPanelSides
     {
-        private static readonly Dictionary<Vector2Int, IWallPanelSides> Registry = new();
+        [RoundScoped]
+        private static readonly CellMap<IWallPanelSides> Registry = new();
 
         /// <summary>The panellable wall at <paramref name="cell"/> (x east, y north), or null.</summary>
-        public static IWallPanelSides At(Vector2Int cell) =>
+        public static IWallPanelSides At(TileCoord cell) =>
             Registry.TryGetValue(cell, out IWallPanelSides wall) && !IsGone(wall) ? wall : null;
 
-        public static void Register(Vector2Int cell, IWallPanelSides wall) => Registry[cell] = wall;
+        public static void Register(TileCoord cell, IWallPanelSides wall) => Registry[cell] = wall;
 
         /// <summary>Forgets <paramref name="wall"/> at <paramref name="cell"/>, unless another wall took the cell since.</summary>
-        public static void Unregister(Vector2Int cell, IWallPanelSides wall)
+        public static void Unregister(TileCoord cell, IWallPanelSides wall)
         {
             if (Registry.TryGetValue(cell, out IWallPanelSides here) && ReferenceEquals(here, wall))
                 Registry.Remove(cell);
@@ -133,11 +132,6 @@ namespace SS3D.Systems.Tile
         }
 
         [SessionReset(StateScope.Round)]
-        private static int ResetStatics()
-        {
-            int found = Registry.Count;
-            Registry.Clear();
-            return found;
-        }
+        private static int ResetStatics() => Registry.Clear();
     }
 }
