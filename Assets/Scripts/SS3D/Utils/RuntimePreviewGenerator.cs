@@ -1,4 +1,4 @@
-﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+﻿#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 //#define DEBUG_BOUNDS
 
 using System;
@@ -590,7 +590,7 @@ public static class RuntimePreviewGenerator
 
 		if( m_useLocalBounds && hasBounds )
 			bounds = new Bounds( cameraRotation * ( ( localBoundsMin + localBoundsMax ) * 0.5f ), localBoundsMax - localBoundsMin );
-
+		renderersList.Clear(); // SS3D: don't hold the last target's renderers past their scene (session leak probe).
 		return hasBounds;
 	}
 

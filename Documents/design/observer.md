@@ -25,10 +25,10 @@ The ghost in this pass is the minimal version of §3:
 
 - a **free-flying camera** that passes through everything;
 - it **sees everything** the living world shows;
-- it **can't interact** with anything;
+- it **can't change** anything: it can look at a machine's screen but not press it (§3);
 - it **can't speak to the living** — out-of-character chat (`comms.md` §7) is the only channel it has.
 
-Follow-lock, the dead-chat channel (§4) and possession (§5) are later passes.
+Possession (§5) is a later pass.
 
 ## 3. The ghost's screen
 
@@ -37,11 +37,15 @@ No body means no diegetic surface to hang feedback on — the same problem the A
 - **Free-flying camera.** No collision — moves through walls, floors, hull, open space. Adjustable speed.
 - **Ghosts look like ghosts to each other.** A faint, glowing, see-through figure whose arms, sleeves and tail drift behind it, swing when it stops, and wobble with its movement, thinning out toward the tail. /tg/station's ghost is the precedent: a translucent sheet that bobs as it floats and passes through walls. The 3D version adds the trailing motion and a glow where it passes through a wall, because a translucent figure alone reads as a dim, frozen model in 3D (2026-12-06). It casts no shadow.
 - **Fully invisible and undetectable to the living**, and to every living-side instrument: no footstep audio, no motion-tracker ping, no camera-feed visibility, nothing. This is the direct consequence of §1's fairness principle, not an oversight to patch later.
-- **Follow-lock.** Camera can snap to track a specific living player or point of interest, releasing on manual input — spectating a specific unfolding scene shouldn't require constant manual flying.
-- **No physical footprint.** Cannot open doors, trigger sensors, be struck, or otherwise causally touch the living simulation, full stop — with exactly one exception, the Possession event in §5.
+- **Follow-lock.** An ability-bar slot opens the jump's player list for a follow; picking someone sets the ghost circling them, one turn every 2 seconds, and the camera watches them rather than the circling ghost. Moving, using the slot again, or the target going ends it. Other ghosts see the ghost circle. Precedent: /tg/ `ManualFollow` → `orbit()` (`code/datums/components/orbiter.dm`, rotation 20 deciseconds) from the orbit menu, which lists the same people as the jump; the camera on the target is the 3D change, since a camera on the circling ghost would wobble (issue RE-SS3D/SS3D#1914, owner 2026-12-20). First pass: players, corpses and ghosts from the list; following any object waits for a double-click on it.
+- **Pointing.** A ghost points with the same middle click as the living: the arm rises on the ghost and the "X is pointing at Y" line goes to ghosts alone. /tg/ `observer.dm` `_pointed` is a visible message from an invisible mob, so only those who see ghosts read it. Nothing about it reaches the living (§1).
+- **Darkness.** An ability-bar slot steps through how much of the dark the ghost sees: the station's own lights, dim, bright, fullbright, then back. A ghost starts at dim, so it sees better than the living unless it chooses not to. Precedent: /tg/ "Toggle Darkness" and the observer's `LIGHTING_CUTOFF_MEDIUM` default (owner, 2026-12-20). Client-side only; the level is kept between rounds.
+- **Machine screens.** A ghost clicks a machine within 15 m to open its screen, view-only: it sees the screen and its updates, marked VIEW ONLY, and nothing it presses does anything. Precedent: /tg/ `/obj/attack_ghost` opens the UI, and `tgui/states.dm` gives an observer `UI_UPDATE` within its view (issue RE-SS3D/SS3D#1918). A handheld's screen (a health scanner, a destination tagger), an operative's uplink and a wire panel are not a machine's own screen, so ghosts don't get them.
+- **Admin Interact.** An admin ghost has one more slot: while it is on, a machine screen it opens works for it, the lock included, as the AI's does. /tg/'s admin "AI Interact" toggle (`isAdminGhostAI`, `HAS_SILICON_ACCESS`). Off by default, as in /tg/, so an admin watching a screen never changes it by accident (owner, 2026-12-20); every use goes to the admin log (`admin-tools.md` §4).
+- **No physical footprint.** Cannot open doors, trigger sensors, be struck, or otherwise causally touch the living simulation, full stop — with exactly one exception, the Possession event in §5. A machine screen a ghost opens is only shown to it (§3); an admin ghost's Admin Interact is admin tooling (`admin-tools.md` §4), not a ghost's.
 - **Jump to a player.** The ghost picks a player from a list and moves there at once, landing on them; the camera is not locked afterwards (that's follow-lock). The list has the living (the Downed and critical among them, listed as Alive with no mark), player corpses and other ghosts, by character name and job; a dead player is one row, their body, and their ghost shows only once the body is gone (owner, 2026-12-07, so many deaths don't double the list); someone who only observed shows by account. It's an ability on the ability bar (`main-hud.md` §8a). Precedent: /tg/ `jumptomob` and the orbit menu's groups (`code/modules/mob/dead/observer/observer.dm`, `orbit.dm`). Owner, 2026-12-07.
 - **Antagonists are marked for ghosts only while respawn is off.** /tg/ shows ghosts who the antagonists are (`orbit.dm` `get_antag_data`). Where the server lets ghosts respawn, a ghost could carry that back into the round, which §1 forbids, so there the list shows them as ordinary crew (owner, 2026-12-07).
-- **Permanent chrome:** a slim dead-chat panel (§4), a nearby-ghosts indicator, once those exist, and the ability bar while the ghost has an ability. That's the entire fixed UI. Everything else is the free camera itself.
+- **Permanent chrome:** a slim dead-chat panel (§4), a nearby-ghosts indicator, once those exist, and the ability bar (jump, follow, darkness, and Admin Interact for admins). That's the entire fixed UI. Everything else is the free camera itself.
 
 ## 4. Dead chat
 
@@ -107,6 +111,7 @@ A ghost exists only once the body has died — brain function at zero (§2, `hea
 - Any future method for the living to detect or perceive ghosts (a medium-type ability, a specific antagonist power) — this pass commits to fully invisible and undetectable; a later addition would need its own justification against §1
 - Admin/staff observer tooling (godmode, stealth observation) — designed in `admin-tools.md` §4, built on this doc's ghost framework. Jump-to-player is no longer admin-only: every ghost has it (§3, 2026-12-07)
 - Ghost cosmetic customization (appearance, trail effects, etc.) — no gameplay weight
-- Follow-lock, dead chat and possession — later passes after the first pass in §2
+- Possession — a later pass after the first pass in §2
+- Following any object, not only a listed player (/tg/ double-click to orbit)
 - The round-end summary screen and transition logic itself — this doc only supplies the camera/state framework round-end will use; the content and transition mechanics are `round-end.md`'s job
 

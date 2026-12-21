@@ -72,11 +72,11 @@ namespace SS3D.Tests
             IdAccessSubSystem access = SubSystems.Get<IdAccessSubSystem>();
             CrewRecord record = access.CreateCrewRecord("Scenario", "Officer", Department.Security, new AccessMask(AccessLevel.Security));
             access.BindIdCard(card, record.Id);
-            Assert.IsNotNull(Run(_locker.gameObject, "UnlockLocker"), "Security access alone cannot unlock the armory");
+            Assert.IsNotNull(Run(_locker.gameObject, "UnlockLockerInteraction"), "Security access alone cannot unlock the armory");
             Assert.IsTrue(_locker.IsLocked.Value);
 
             yield return Console.Expect("accessgrant me Armory", "Granted");
-            Assert.IsNull(Run(_locker.gameObject, "UnlockLocker"), "An Armory credential can unlock it");
+            Assert.IsNull(Run(_locker.gameObject, "UnlockLockerInteraction"), "An Armory credential can unlock it");
             yield return WaitFor(() => !_locker.IsLocked.Value, "the lock releases");
             yield return Open();
         }
@@ -87,7 +87,7 @@ namespace SS3D.Tests
             yield return PlaceLocker(Items.Medkit, Items.BikeHorn);
             Item medkit = _storage.Items.First();
             Assert.IsFalse(Shows(medkit), "Behind a shut door nothing shows");
-            Assert.IsNotNull(Run(medkit.gameObject, "Pickup"), "and nothing can be picked up");
+            Assert.IsNotNull(Run(medkit.gameObject, "PickupInteraction"), "and nothing can be picked up");
             yield return Hold(0.5f);
             Assert.IsTrue(_storage.Items.Contains(medkit), "It is still stored");
 
@@ -103,7 +103,7 @@ namespace SS3D.Tests
 
             EmptyHands(Body);
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
-            Assert.IsNull(Run(medkit.gameObject, "Pickup"), "A click on an item in the heap picks it up");
+            Assert.IsNull(Run(medkit.gameObject, "PickupInteraction"), "A click on an item in the heap picks it up");
             yield return WaitFor(() => hand.ItemInHand == medkit, "the item is in the hand");
             Assert.IsTrue(Shows(medkit), "It shows in the hand");
             Assert.That(medkit.transform.lossyScale.x, Is.EqualTo(1f).Within(0.02f), "at its own size");
@@ -120,7 +120,7 @@ namespace SS3D.Tests
             yield return PlaceLocker(Enumerable.Repeat(new[] { Items.Medkit, Items.BikeHorn, Items.Crowbar, Items.Medkit }, 4)
                 .SelectMany(items => items).ToArray());
             Assert.AreEqual(16, _storage.ItemCount, "The locker is full");
-            Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
+            Assert.IsNull(Run(_locker.gameObject, "LockerDoorInteraction"), "A click opens the locker");
             yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
             int frames = 0;
             while (_contents.ShownCount == 0 && frames < 120)
@@ -181,7 +181,7 @@ namespace SS3D.Tests
 
             StandInFront(1f);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(_locker.gameObject, "Drag"), "An empty hand drags the locker");
+            Assert.IsNull(Run(_locker.gameObject, "DragInteraction"), "An empty hand drags the locker");
             yield return WalkTo(Body.transform.position + (Vector3.left * 1.5f));
             Assert.AreEqual(3, _storage.ItemCount, "Dragged shut, it keeps everything");
             Body.GetComponent<HumanoidLivingController>().CmdReleaseDrag();
@@ -190,7 +190,7 @@ namespace SS3D.Tests
             yield return Open();
             yield return Hold(0.6f);
             Assert.AreEqual(3, _storage.ItemCount, "Standing open, it keeps everything");
-            Assert.IsNull(Run(_locker.gameObject, "Drag"), "The open locker can be dragged");
+            Assert.IsNull(Run(_locker.gameObject, "DragInteraction"), "The open locker can be dragged");
             yield return WalkTo(Body.transform.position + (Front * 2f));
             yield return WaitFor(() => _storage.ItemCount == 0, "dragged open, everything falls out");
             yield return AssertSpilled(items);
@@ -206,7 +206,7 @@ namespace SS3D.Tests
             yield return Open();
             yield return WaitFor(() => !_contents.IsMoving, "the heap comes to rest", 10f);
             Assert.IsTrue(items.All(IsSmall), "Packed this full, it shows everything smaller");
-            Assert.IsNull(Run(_locker.gameObject, "Drag"), "The open locker can be dragged");
+            Assert.IsNull(Run(_locker.gameObject, "DragInteraction"), "The open locker can be dragged");
 
             // One is picked up while it is still small, with the hand that doesn't drag.
             Hands hands = Body.GetComponent<Hands>();
@@ -306,7 +306,7 @@ namespace SS3D.Tests
 
         private IEnumerator Open()
         {
-            Assert.IsNull(Run(_locker.gameObject, "OpenLocker"), "A click opens the locker");
+            Assert.IsNull(Run(_locker.gameObject, "LockerDoorInteraction"), "A click opens the locker");
             yield return WaitFor(() => _locker.IsOpen.Value, "the locker opens");
             yield return WaitFor(() => _contents.ShownCount == _storage.ItemCount, "its heap shows");
         }

@@ -141,8 +141,6 @@ namespace SS3D.Systems.Furniture
             public override string GetName(InteractionEvent interactionEvent) =>
                 _fastener.Fastened ? "Unfasten from port" : "Fasten to port";
 
-            public override string GetGenericName() => "CanisterPortFastener";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             public override bool CanInteract(InteractionEvent interactionEvent)

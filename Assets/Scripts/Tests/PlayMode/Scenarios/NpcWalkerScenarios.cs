@@ -98,7 +98,7 @@ namespace SS3D.Tests
             try
             {
                 string refused = Body.GetComponent<InteractionController>()
-                    .RunInteractionForTesting(ian.gameObject, ian.transform.position, "Pet", IntentType.Help);
+                    .RunInteractionForTesting(ian.gameObject, ian.transform.position, "NpcPetInteraction", IntentType.Help);
                 Assert.IsNull(refused, refused);
                 yield return WaitFor(() => heart, "a heart pops up", 2f);
                 // The actor gets no line of their own.

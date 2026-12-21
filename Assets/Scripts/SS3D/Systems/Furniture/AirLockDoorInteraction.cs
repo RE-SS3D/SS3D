@@ -27,12 +27,12 @@ namespace SS3D.Systems.Furniture
 
         public int Priority => _airLock.IsOpen ? 15 : 30;
 
+        public InteractionClip Clip => InteractionClip.Reach;
+
         public string GetName(InteractionEvent interactionEvent)
         {
             return !string.IsNullOrEmpty(Name) ? Name : (_airLock.IsOpen ? "Close" : "Open");
         }
-
-        public string GetGenericName() => "OpenAirlock";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

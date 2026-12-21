@@ -1,9 +1,15 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Supermatter;
 using SS3D.Systems.Tile;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace EditorTests
 {
@@ -180,6 +186,40 @@ namespace EditorTests
             Assert.AreEqual(-1, GeigerCounterModel.FirstSample(RadiationDanger.None));
             Assert.AreEqual(0, GeigerCounterModel.FirstSample(RadiationDanger.Low));
             Assert.AreEqual(3 * GeigerCounterModel.SamplesPerLevel, GeigerCounterModel.FirstSample(RadiationDanger.Extreme));
+        }
+
+        /// <param name="slot">The type of container the suit is in: none for a bag's inside, null for lying about.</param>
+        [TestCase(ContainerType.ExoSuit, RadiationDanger.High)]
+        [TestCase(ContainerType.Hand, RadiationDanger.High)]
+        [TestCase(ContainerType.None, RadiationDanger.None)]
+        [TestCase(null, RadiationDanger.None)]
+        public void SuitGeiger_ReadsOnlyWhileWornOrHeld(ContainerType? slot, RadiationDanger expected)
+        {
+            Scene scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                GameObject suit = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Content/WorldObjects/Items/Clothing/EngineerHardsuit.prefab"), scene);
+                if (slot.HasValue)
+                {
+                    var holder = new GameObject();
+                    SceneManager.MoveGameObjectToScene(holder, scene);
+                    AttachedContainer container = holder.AddComponent<AttachedContainer>();
+                    container.Init(new Vector2Int(10, 10), null);
+                    typeof(AttachedContainer).GetField("_type", BindingFlags.Instance | BindingFlags.NonPublic)!
+                        .SetValue(container, slot.Value);
+                    Assert.IsTrue(container.AddItem(suit.GetComponent<Item>()));
+                }
+
+                SuitGeiger geiger = suit.GetComponent<SuitGeiger>();
+                geiger.ServerSense(RadiationDanger.High);
+
+                Assert.AreEqual(expected, geiger.Reading);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         private static SystemicPools Tick(SystemicPools pools, ZoneDamageState[] zones, OrganState[] organs,

@@ -1,5 +1,5 @@
 > Code paths: Assets/Scripts/SS3D/Interactions/
-> Entry points: IInteraction, IInteractionSource, IInteractionTarget, InteractionPipeline, InteractionIdentifier
+> Entry points: IInteraction, IInteractionSource, IInteractionTarget, InteractionPipeline, InteractionIdentifier, InteractionId
 > Status: shipped
 > Verified: 77eafc63d — 2026-12-14
 
@@ -9,13 +9,13 @@
 
 Shared interaction contracts used across all gameplay systems. Defines how interaction sources discover targets, build `InteractionEntry` lists, and route client/server execution. Domain systems implement `IInteraction` on behaviours; runtime routing lives in [interactions-runtime](interactions-runtime.md).
 
-RPCs identify interactions with `InteractionIdentifier` (`genericName` + `targetComponentIndex`), never display `GetName()`.
+RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targetComponentIndex`), never display `GetName()`. An `InteractionId` comes from the interaction's type (contributor-scale debt I7), so a new interaction writes no name and can't share one; a type that stands for several interactions (an assembly step per rule, a store per container, a verb enum) adds a variant key. The wire carries the id's 32-bit hash. Each interaction declares the gesture the body plays, `IInteraction.Clip` (`InteractionClip`); `InteractionAnimation.ChooseClip` turns it into a take.
 
 **Discover contract** (TECH_DEBT 1.3 / [2026-07_interaction-discover-contract](../../archive/architecture/2026-07_interaction-discover-contract.md)): Discover produces **candidates**; `FilterAndSort` is the sole full viability gate for menus/RPC. Target-bound entries have `Target != null`; source-only (e.g. Drop) use `InteractionEntry.SourceOnly` (`IsSourceOnly`, wire index `-1`). `InteractionEvent.HasPoint` is explicit — never treat `Point == zero` as unset.
 
 ## Start here
 
-- `Assets/Scripts/SS3D/Interactions/Interfaces/IInteraction.cs` — core contract (`GetGenericName`, `Priority`, server-only `Start`)
+- `Assets/Scripts/SS3D/Interactions/Interfaces/IInteraction.cs` — core contract (`Id` and `Clip` with default bodies, `Priority`, server-only `Start`)
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionSource.cs` — objects that offer interactions (hands, items); `CreateSourceInteractions(..., context)`
 - `Assets/Scripts/SS3D/Interactions/InteractionSource.cs` — base class of every source; `UpdateInteractions` runs the interactions in progress
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IInteractionTarget.cs` — objects that receive interactions
@@ -23,6 +23,8 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - `Assets/Scripts/SS3D/Interactions/Interfaces/IMenuOnlyInteraction.cs` — never a plain click; `IMetabolismInteraction` narrows it to the menu M opens alone ([interactions-runtime](interactions-runtime.md))
 - `Assets/Scripts/SS3D/Interactions/InteractionEntry.cs` — target + interaction + wire identifier; `IsSourceOnly` / `SourceOnly()`
 - `Assets/Scripts/SS3D/Interactions/InteractionIdentifier.cs` — stable RPC wire ID
+- `Assets/Scripts/SS3D/Interactions/InteractionId.cs` — an interaction's id from its type and variant; `Of<T>()`, `FromWire`; `Name` for logs and tests
+- `Assets/Scripts/SS3D/Interactions/InteractionClip.cs` — the gestures an interaction can declare
 - `Assets/Scripts/SS3D/Interactions/InteractionPipeline.cs` — discover → filter → sort; `MatchesIntent`; `TryEvaluateOutlineInteractability`; `FilterForOutline`
 - `Assets/Scripts/SS3D/Interactions/InteractionEvent.cs` — source/target/`HasPoint`/point/normal; `WithTarget` / `WithSource`; hot-path `SetResolvedHit` / `ClearResolvedHit` (outline reuse)
 - `Assets/Scripts/SS3D/Interactions/InteractionTier.cs` — instant / targeted / folder tiers for radial menu
@@ -44,6 +46,7 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 
 - Implement `IInteraction` (or subclass `DelayedInteraction`) on a `NetworkBehaviour` for new interaction types.
 - Add `InteractionTargetBehaviour` (or `InteractionTargetNetworkBehaviour`) to world objects that should receive interactions.
+- **Gesture:** declare `IInteraction.Clip` (an `InteractionClip`); the default, `None`, plays nothing. A new gesture is a new `InteractionClip` value plus its take in `InteractionAnimation.ChooseClip`, the one place clips map to takes; never branch on the interaction's type or name there.
 - Implement `IInteractionTierProvider` to control radial menu tier (instant vs armed targeted).
 - Implement `IRadialCategoryProvider` to group related verbs into nested radial menu categories without adding a dependency on `Systems/Interactions/UI`.
 - Use `Requirement` and `IInteractionRangeLimit` / `RangeLimit` for gating.
@@ -54,6 +57,11 @@ RPCs identify interactions with `InteractionIdentifier` (`genericName` + `target
 - Source extensions: gate target-bound Adds (structural and/or `CanInteract`); never unconditional Add for every hover. Source-only verbs: `InteractionEntry.SourceOnly` once per Discover. Prefer `context.WithTarget(target)` so `HasPoint` is preserved.
 
 ## Pitfalls
+
+- **A subclass's `Id` or `Clip` is ignored unless the interface calls it:** both have default bodies on `IInteraction`. A plain property on a subclass, under a base class that implements the interface without one, never replaces the default. Declare it `virtual` on the base and `override` it (as `DelayedInteraction` does), or list `IInteraction` on the subclass. `InteractionIdUniquenessTests` fails on the plain one.
+- **Renaming or moving an interaction type changes its wire id:** `InteractionId` hashes the type's full name (namespace included) and any variant key, so a rename, a namespace move or a changed variant string sends a different value. Old and new builds then can't run that interaction together: the commit needs `Protocol-Bump: yes`.
+- **A leftover `GetGenericName()` compiles and does nothing:** a branch from before typed ids that keeps it as a plain public method builds fine, but its name reaches neither the wire nor `ChooseClip`, so the interaction plays no gesture. Delete it and declare `Clip`. `InteractionIdUniquenessTests.NoInteractionDeclaresTheRetiredGenericName` fails on it.
+- **Two interactions of one type on one target can't be told apart** unless the type adds a variant key to its `Id` (`ApcCoverInteractions`, `BotControlInteraction`). A plain click resolves the first match, as the name did before.
 
 - **A new source's interactions never start:** `InteractionSource.Interact` only queues, and the base class has no `Update`, so a new subclass must call `UpdateInteractions()` from its own, as `Hand` and `Nuke` do. Items get it from `ItemSubSystem`'s loop ([inventory](inventory.md)). Nothing warns when it's missing.
 - **The range check can refuse a held item:** a held item's colliders are off, so when the event point is out of reach `RangeCheck` has no target to fall back on. The client may offer the verb and the server then logs `Server refused inventory interaction … CannotInteract`. An in-hand verb that targets its own item (a `ToggleInteraction`, which range-checks by default) must allow the actor's hands itself, as `HandheldLight.CanSwitch` does.

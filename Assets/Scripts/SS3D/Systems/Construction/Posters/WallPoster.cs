@@ -57,8 +57,6 @@ namespace SS3D.Systems.Construction.Posters
 
             public string GetName(InteractionEvent interactionEvent) => "Take down poster";
 
-            public string GetGenericName() => "PosterTakeDown";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
             public bool CanInteract(InteractionEvent interactionEvent)
@@ -114,8 +112,6 @@ namespace SS3D.Systems.Construction.Posters
             public int Priority => 40;
 
             public string GetName(InteractionEvent interactionEvent) => "Rip down poster";
-
-            public string GetGenericName() => "PosterRip";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
 

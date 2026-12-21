@@ -44,7 +44,8 @@ namespace SS3D.Systems.Health.Editor
 
         /// <summary>The files the outfit importers read, which export_human.py writes (its OUTFIT_FILES).</summary>
         public static IEnumerable<string> OutfitModels =>
-            ClothingImportSetup.Garments.Select(g => ClothingImportSetup.Art + g.Set + ".fbx").Distinct().Append(SyndicateHardsuitSetup.Model);
+            ClothingImportSetup.Garments.Select(g => ClothingImportSetup.Art + g.Set + ".fbx").Distinct().Append(SyndicateHardsuitSetup.Model)
+                .Concat(SyndicateHardsuitSetup.DepartmentModels);
 
         [MenuItem("SS3D/Entities/Import Human Model")]
         public static void RunMenu() => EditorUtility.DisplayDialog("Import Human Model", Run(), "OK");

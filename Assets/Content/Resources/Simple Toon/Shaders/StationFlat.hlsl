@@ -94,6 +94,9 @@ void Station_DoorwayClip(float3 positionWS)
 // the swept angle _SweepAxis.w. The edge is jagged by noise of up to _SweepGlow.a
 // radians each way, and glows _SweepGlow.rgb over its last _SweepBack.w radians.
 // Every pass clips the same way, so the shadow and depth follow the edge.
+// A negative _SweepBack.w turns it round for what the helmet covers, the hair under
+// it: that keeps only the part the sweep hasn't reached, so the hair is gone just
+// where the helmet is, and does not glow.
 // Returns the edge glow (0..1); 0 without the keyword.
 #if defined(_SWEEP_REVEAL)
 float Station_SweepHash(float3 cell)
@@ -125,6 +128,12 @@ half Station_SweepReveal(float3 positionWS)
     float3 local = float3(dot(v, _SweepAxis.xyz), dot(v, up), dot(v, _SweepBack.xyz));
     float jag = (Station_SweepNoise(local * 22.0) - 0.5) * 2.0 + (Station_SweepNoise(local * 70.0) - 0.5) * 0.9;
     float inside = _SweepAxis.w + jag * _SweepGlow.a - angle;
+    if (_SweepBack.w < 0.0)
+    {
+        clip(-inside);
+        return 0;
+    }
+
     clip(inside);
     return (half)saturate(1.0 - inside / max(_SweepBack.w, 1e-4));
 #else

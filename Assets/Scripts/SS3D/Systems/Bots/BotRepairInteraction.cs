@@ -27,8 +27,6 @@ namespace SS3D.Systems.Bots
 
         public override string GetName(InteractionEvent interactionEvent) => "Repair";
 
-        public override string GetGenericName() => "RepairBot";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>

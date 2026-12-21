@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Core;
 using SS3D.Systems.Audio;
@@ -22,6 +23,7 @@ namespace SS3D.Systems.Settings
     /// the intro and lobby, and saves shortly after the last change. Views raise "set X" intents here and rebuild
     /// from <see cref="Settings"/> on <see cref="Changed"/>. Inert on a headless or dedicated server.
     /// </summary>
+    [ProcessScoped("the player's saved settings")]
     public sealed class PlayerSettingsSubSystem : SubSystem
     {
         /// <summary>A slider drag fires many changes; write the file once it settles.</summary>

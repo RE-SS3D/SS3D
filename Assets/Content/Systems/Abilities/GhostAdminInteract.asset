@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0419212e534a288a5b028a97180654, type: 3}
+  m_Name: GhostAdminInteract
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Abilities.AbilityDefinition
+  _id: ghost-admin-interact
+  _displayName: Admin Interact
+  _description: Admins only. While on, a machine screen you click works for you,
+    its lock included. Logged.
+  _icon: {fileID: 7388822144124034973, guid: b48ad6bb3b226dc23b70a4f889724c7c, type: 3}
+  _sprite: {fileID: 0}

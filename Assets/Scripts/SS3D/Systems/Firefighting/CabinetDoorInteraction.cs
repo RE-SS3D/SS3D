@@ -19,8 +19,6 @@ namespace SS3D.Systems.Firefighting
 
         public string GetName(InteractionEvent interactionEvent) => _cabinet.IsOpen ? "Close cabinet" : "Open cabinet";
 
-        public string GetGenericName() => "ExtinguisherCabinetDoor";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

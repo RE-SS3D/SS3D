@@ -25,8 +25,6 @@ namespace SS3D.Systems.Combat.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => "Reload";
 
-        public string GetGenericName() => "Reload";
-
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             return Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);

@@ -121,7 +121,6 @@ namespace SS3D.Systems.Construction.Posters
                 : null;
         }
 
-
         [Serializable]
         private struct KindSetup
         {
@@ -146,9 +145,9 @@ namespace SS3D.Systems.Construction.Posters
             /// <summary>Above the construction steps (35): a poster used on a wall means hanging it.</summary>
             public int Priority => 36;
 
-            public override string GetName(InteractionEvent interactionEvent) => "Hang poster";
+            public override InteractionClip Clip => InteractionClip.WallWork;
 
-            public override string GetGenericName() => "PosterHang";
+            public override string GetName(InteractionEvent interactionEvent) => "Hang poster";
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Construct;
 

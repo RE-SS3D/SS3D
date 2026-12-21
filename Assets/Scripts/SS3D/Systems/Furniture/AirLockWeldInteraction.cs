@@ -34,8 +34,6 @@ namespace SS3D.Systems.Furniture
 
         public override string GetName(InteractionEvent interactionEvent) => _airLock.IsWelded ? "Unweld" : "Weld shut";
 
-        public override string GetGenericName() => "WeldAirlock";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>

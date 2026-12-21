@@ -1,5 +1,6 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
@@ -55,11 +56,12 @@ namespace SS3D.Systems.Furniture
 #endif
 
         // Entering Play Mode without a domain reload must not hand out the last session's scenes.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Free.Clear();
             Made = 0;
+            return 0;
         }
     }
 }

@@ -35,6 +35,9 @@ namespace SS3D.Tests
         /// <summary>Death, ghost and respawn.</summary>
         public const string Respawn = "Respawn";
 
+        /// <summary>A stopped round and a left session leave no state behind (contributor-scale debt E4).</summary>
+        public const string Session = "Session";
+
         public const string Speech = "Speech";
 
         /// <summary>A Nuclear Emergency round in the test room: operative spawn, detonation and squad-out outcomes.</summary>

@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using System.Diagnostics;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Inventory.Containers;
@@ -155,13 +156,15 @@ namespace SS3D.Systems.Inventory.Items
                 : null;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Items.Count + Tracked.Count + Reported.Count;
             Items.Clear();
             Tracked.Clear();
             Reported.Clear();
             Next = 0;
+            return found;
         }
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -169,7 +172,7 @@ namespace SS3D.Systems.Inventory.Items
         private static void Begin()
         {
             var host = new GameObject(nameof(ItemPlacementCheck)) { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(ItemPlacementCheck));
             host.AddComponent<ItemPlacementCheck>();
         }
 #endif

@@ -1,4 +1,6 @@
 using FishNet;
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using UnityEngine;
 
@@ -8,6 +10,7 @@ namespace SS3D.Systems.Bots.SystemsView
     /// Offers the Patrol view's source to the map editor while a server runs. Atmos and Power do this from their
     /// subsystems' ticks; bots have no subsystem, so this stands in for one.
     /// </summary>
+    [ProcessScoped("systems view host built once per process")]
     public sealed class PatrolSystemsViewHost : MonoBehaviour
     {
         private readonly SystemsViewRegistration _registration = new();
@@ -17,7 +20,7 @@ namespace SS3D.Systems.Bots.SystemsView
         private static void Spawn()
         {
             GameObject host = new(nameof(PatrolSystemsViewHost));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(PatrolSystemsViewHost));
             host.AddComponent<PatrolSystemsViewHost>();
         }
 

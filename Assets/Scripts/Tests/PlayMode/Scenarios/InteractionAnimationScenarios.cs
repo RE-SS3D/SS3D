@@ -45,7 +45,7 @@ namespace SS3D.Tests
             Animator animator = Body.GetComponent<Animator>();
             Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             float hipHeight = hips.position.y;
-            string refusal = Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "Pickup", IntentType.Help);
+            string refusal = Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "PickupInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             float clickedAt = Time.time;
             InteractionAnimation.Clip bend = InteractionAnimation.All[InteractionAnimation.FloorPickup];
@@ -253,9 +253,9 @@ namespace SS3D.Tests
                 Wrench, Body.transform.position + new Vector3(0f, 0.05f, 0.6f), Quaternion.identity);
             yield return Hold(0.5f);
 
-            string refusal = Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "Pickup", IntentType.Help);
+            string refusal = Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "PickupInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
-            Assert.IsNotNull(Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "Pickup", IntentType.Help),
+            Assert.IsNotNull(Interactions.RunInteractionForTesting(wrench.gameObject, wrench.transform.position, "PickupInteraction", IntentType.Help),
                 "A second click while the first reaches is dropped (one pending hand action)");
             yield return Hold(0.1f);
             Ragdoll ragdoll = Body.GetComponent<Ragdoll>();
@@ -300,7 +300,7 @@ namespace SS3D.Tests
             HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
             Animator animator = Body.GetComponent<Animator>();
             InteractionAnimation.Clip kneel = InteractionAnimation.All[InteractionAnimation.Kneel];
-            string refusal = Interactions.RunInteractionForTesting(charge.gameObject, charge.transform.position, "DefuseC4", IntentType.Help);
+            string refusal = Interactions.RunInteractionForTesting(charge.gameObject, charge.transform.position, "DefuseInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
 
             yield return WaitFor(() => body.Snapshot.InteractKneel, "the defuse sets the kneel bit", 0.5f);
@@ -323,7 +323,7 @@ namespace SS3D.Tests
             HumanoidBodyStateMachine body = Body.GetComponent<HumanoidBodyStateMachine>();
             Animator animator = Body.GetComponent<Animator>();
             InteractionAnimation.Clip kneel = InteractionAnimation.All[InteractionAnimation.Kneel];
-            string refusal = Interactions.RunInteractionForTesting(charge.gameObject, charge.transform.position, "DefuseC4", IntentType.Help);
+            string refusal = Interactions.RunInteractionForTesting(charge.gameObject, charge.transform.position, "DefuseInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => InState(animator, 0, kneel.StateName), "the body kneels", 1f);
 

@@ -36,7 +36,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+#pragma warning disable SS3D0012, SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E-23)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
@@ -137,7 +137,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Settings › Auto Subfloor: place commands ask the server to lay a subfloor where one is missing.</summary>
         public bool AutoSubfloor => _viewModel.AutoSubfloor;
 
-        /// <summary>A tab that takes the input itself is open (Rooms, Floor Paint, Wall Panels): no ghosts, no tool.</summary>
+        /// <summary>A tab that takes the input itself is open (Rooms, Tile Paints, Wall Panels): no ghosts, no tool.</summary>
         public bool TakesOwnInput => IsRoomCategory || PaintTabs.IsOpen;
 
         private MapEditorPaintTabs _paintTabsInstance;
@@ -1124,7 +1124,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private void HandleToolHotkeys()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed)
+            if (keyboard == null || IsChordModifierPressed(keyboard) || keyboard.altKey.isPressed || _selectTool?.TakesNumberKeys == true)
                 return;
 
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)

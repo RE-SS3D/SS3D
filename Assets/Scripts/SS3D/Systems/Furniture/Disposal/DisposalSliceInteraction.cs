@@ -45,8 +45,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public override string GetName(InteractionEvent interactionEvent) => _name;
 
-        public override string GetGenericName() => "WeldDisposal";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>

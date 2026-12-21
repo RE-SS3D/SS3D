@@ -52,12 +52,12 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public int Priority => 5;
 
+        public InteractionClip Clip => InteractionClip.PutDown;
+
         public string GetName(InteractionEvent interactionEvent)
         {
             return "Drop";
         }
-
-        public string GetGenericName() => "Drop";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

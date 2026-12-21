@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Combat;
@@ -19,6 +20,8 @@ namespace SS3D.Systems.Inventory.Containers.Editor
     /// Import adaptation and content recipe for the Drive hardsuit. After a re-export, <see cref="BakeMeshes"/> (which
     /// the human model export runs) takes the new art into the meshes and leaves the prefabs alone; <see cref="SetupAll"/>
     /// also rebuilds the prefabs from their templates, keeping the poses set in the Item Pose Editor (<see cref="TunedItemPoses"/>).
+    /// The Atmospherics, Engineering and Medical hardsuits are authored prefabs that no recipe writes; after a re-export
+    /// <see cref="BakeMeshes"/> rebakes their meshes too.
     /// </summary>
     public static class SyndicateHardsuitSetup
     {
@@ -27,25 +30,38 @@ namespace SS3D.Systems.Inventory.Containers.Editor
 
         /// <summary>The hardsuit, helmet and magboots, written by Tools/human/export_human.py from the human blend.</summary>
         public const string Model = Art + "SyndicateHardsuit.fbx";
+
+        private const string ClothingArt = "Assets/Art/Models/Items/Clothing/";
+
+        private static readonly string[] DepartmentSets = { "Atmos", "Engineer", "Medical" };
+
+        /// <summary>The department hardsuits' files, which export_human.py writes beside <see cref="Model"/>.</summary>
+        public static IEnumerable<string> DepartmentModels => DepartmentSets.Select(ModelOf);
+
+        private static string ModelOf(string set) => ClothingArt + set + "/" + set + "Hardsuit.fbx";
         private const string Clothing = "Assets/Content/WorldObjects/Items/Clothing/";
         private const string Suit = "SyndicateHardsuit";
         private const string Helmet = "SyndicateHardsuitHelmet";
         private const string Magboots = "SyndicateMagboots";
 
         /// <summary>
-        /// Bakes the suit's, helmet's and magboots' worn and preview meshes from the FBX into the assets the prefabs
-        /// already use, and leaves the prefabs as they are, with the hold points tuned on them.
+        /// Bakes every hardsuit set's worn and preview meshes from its FBX into the assets the prefabs already use, and
+        /// leaves the prefabs as they are, with the hold points tuned on them.
         /// </summary>
-        public static int BakeMeshes()
+        public static int BakeMeshes() => BakeMeshes("Syndicate") + DepartmentSets.Sum(BakeMeshes);
+
+        private static int BakeMeshes(string set)
         {
-            GameObject model = LoadModel();
+            string art = ClothingArt + set + "/";
+            string suit = set + "Hardsuit", helmet = suit + "Helmet", magboots = set + "Magboots";
+            GameObject model = LoadModel(ModelOf(set));
             SkinnedMeshRenderer target = BodyRenderer();
-            ShapedMeshes(model, target, Suit);
-            ShapedMeshes(model, target, Helmet);
-            MagbootMeshes(model, target);
+            ShapedMeshes(model, target, art, suit);
+            ShapedMeshes(model, target, art, helmet);
+            MagbootMeshes(model, target, art, magboots);
             DB.SaveAssets();
             // As in ClothingImportSetup: the editor's loaded prefabs can keep pointing at the replaced meshes until reimported.
-            foreach (string name in new[] { Suit, Helmet, Magboots })
+            foreach (string name in new[] { suit, helmet, magboots })
                 DB.ImportAsset(Clothing + name + ".prefab", ImportAssetOptions.ForceUpdate);
             return 3;
         }
@@ -54,29 +70,29 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         internal static SkinnedMeshRenderer BodyRenderer() =>
             DB.LoadAssetAtPath<GameObject>(HumanPath).GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "HumanTorso");
 
-        private static GameObject LoadModel()
+        private static GameObject LoadModel(string path)
         {
-            var model = DB.LoadAssetAtPath<GameObject>(Model);
-            if (model == null) throw new InvalidOperationException("Missing Syndicate hardsuit FBX; run Tools/human/export_human_to_unity.py");
+            var model = DB.LoadAssetAtPath<GameObject>(path);
+            if (model == null) throw new InvalidOperationException($"Missing hardsuit FBX ({path}); run Tools/human/export_human_to_unity.py");
             return model;
         }
 
         /// <summary>The worn mesh on Human's bones and the worn shape baked for the hand, floor and icon.</summary>
-        private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer target, string name)
+        private static (Mesh Worn, Mesh Preview) ShapedMeshes(GameObject model, SkinnedMeshRenderer target, string art, string name)
         {
             var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
-            return (SaveMesh(AdaptMesh(source, target), Art + name + "Worn.asset"),
-                SaveMesh(BakePreview(model, source, name + "Preview"), Art + name + "Preview.asset"));
+            return (SaveMesh(AdaptMesh(source, target), art + name + "Worn.asset"),
+                SaveMesh(BakePreview(model, source, name + "Preview"), art + name + "Preview.asset"));
         }
 
         /// <summary>The pair in the FBX as a worn mesh per side.</summary>
-        private static (Mesh Left, Mesh Right) MagbootMeshes(GameObject model, SkinnedMeshRenderer target)
+        private static (Mesh Left, Mesh Right) MagbootMeshes(GameObject model, SkinnedMeshRenderer target, string art, string magboots)
         {
-            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == Magboots);
+            var source = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == magboots);
             bool[] left = source.sharedMesh.boneWeights.Select(w => source.bones[w.boneIndex0].name.EndsWith("_l")).ToArray();
             var adapted = AdaptMesh(source, target);
-            var leftMesh = SaveMesh(KeepVertices(adapted, i => left[i], Magboots + "WornLeft"), Art + Magboots + "WornLeft.asset");
-            var rightMesh = SaveMesh(KeepVertices(adapted, i => !left[i], Magboots + "WornRight"), Art + Magboots + "WornRight.asset");
+            var leftMesh = SaveMesh(KeepVertices(adapted, i => left[i], magboots + "WornLeft"), art + magboots + "WornLeft.asset");
+            var rightMesh = SaveMesh(KeepVertices(adapted, i => !left[i], magboots + "WornRight"), art + magboots + "WornRight.asset");
             UnityEngine.Object.DestroyImmediate(adapted);
             return (leftMesh, rightMesh);
         }
@@ -106,7 +122,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         /// <summary>Builds the meshes and prefabs from their templates; a rebuild keeps each prefab's tuned poses.</summary>
         public static int SetupAll()
         {
-            GameObject model = LoadModel();
+            GameObject model = LoadModel(Model);
             SkinnedMeshRenderer target = BodyRenderer();
             var palette = DB.LoadAssetAtPath<Material>("Assets/Content/WorldObjects/World/Materials/Palette.mat");
             const string emissionPath = Art + "SyndicateEmission.mat";
@@ -197,7 +213,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             string foldedName, string template, ClothType type, Trait trait, Material[] materials,
             ObjectAssetReference integratedHelmet = null)
         {
-            (Mesh mesh, Mesh preview) = ShapedMeshes(model, target, name);
+            (Mesh mesh, Mesh preview) = ShapedMeshes(model, target, Art, name);
             TunedItemPoses poses = TunedItemPoses.Read(Clothing + name + ".prefab");
             var reference = EnsurePrefab(name, template, out string path);
             var root = PrefabUtility.LoadPrefabContents(path);
@@ -260,7 +276,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
         private static ObjectAssetReference BuildMagboot(GameObject model, SkinnedMeshRenderer target, Material[] materials)
         {
             const string name = Magboots;
-            (Mesh leftMesh, Mesh rightMesh) = MagbootMeshes(model, target);
+            (Mesh leftMesh, Mesh rightMesh) = MagbootMeshes(model, target, Art, Magboots);
             TunedItemPoses poses = TunedItemPoses.Read(Clothing + name + ".prefab");
             var reference = EnsurePrefab(name, "ShoeJackboots", out string path);
             var root = PrefabUtility.LoadPrefabContents(path);

@@ -102,8 +102,8 @@ namespace SS3D.Tests
                 EmptyHands(Body);
                 Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
                 yield return Hold(0.5f);
-                Assert.IsNotNull(Run(crate, "SupplyCratePry"), "An ordinary crate has nothing to pry");
-                string refusal = Run(crate, "SupplyCrateOpen");
+                Assert.IsNotNull(Run(crate, "PryInteraction"), "An ordinary crate has nothing to pry");
+                string refusal = Run(crate, "OpenInteraction");
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => crate.IsOpen, "the lid comes off by hand", 2f);
                 Assert.IsTrue(crate.AllowsStorageAccess, "Open, its storage is usable");
@@ -117,7 +117,7 @@ namespace SS3D.Tests
                     Assert.LessOrEqual(crate.PreviewCount, 3, "Only a few of them");
                 }
 
-                refusal = Run(crate, "SupplyCrateClose");
+                refusal = Run(crate, "CloseInteraction");
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => !crate.IsOpen, "the lid goes back on", 2f);
                 Assert.IsFalse(crate.AllowsStorageAccess, "Closed, the contents are shut away again");
@@ -182,7 +182,7 @@ namespace SS3D.Tests
                 Teleport(Body, new Vector3(padCell.x, Body.transform.position.y, padCell.z) + Vector3.back);
                 yield return Hold(0.5f);
                 // Tear it off the closed crate with an empty hand: the click takes it before opening the crate.
-                Assert.IsNull(Run(crate, "PaperMountTakeOff"), "The slip tears off a closed crate");
+                Assert.IsNull(Run(crate, "TakeOffInteraction"), "The slip tears off a closed crate");
                 Hands hands = Body.GetComponent<HumanInventory>().Hands;
                 Hand slipHand = hands.SelectedHand;
                 yield return WaitFor(() => slipHand.ItemInHand == slip.GetComponent<Item>(), "the slip comes off into the hand", 2f);
@@ -235,7 +235,7 @@ namespace SS3D.Tests
 
             EmptyHands(Body);
             yield return Hold(0.3f);
-            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "Its lid doesn't come off by hand");
+            Assert.IsNotNull(Run(crate, "OpenInteraction"), "Its lid doesn't come off by hand");
 
             // A hovered item carries outline shells (child renderers kept out of the selection pick). Plant one on the
             // packed wrench: the preview must copy the wrench's look, not its outline.
@@ -248,7 +248,7 @@ namespace SS3D.Tests
 
             yield return Console.Expect("spawn Crowbar hand", "spawned in hand");
             yield return null;
-            string refusal = Run(crate, "SupplyCratePry");
+            string refusal = Run(crate, "PryInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "the crowbar pries it open", SupplyCrate.PrySeconds + 3f);
             Assert.IsTrue(crate.AllowsStorageAccess, "Pried open, its storage is usable");
@@ -291,7 +291,7 @@ namespace SS3D.Tests
                 jobCard.Delete();
             EmptyHands(Body);
             yield return Hold(0.3f);
-            Assert.IsNotNull(Run(crate, "SupplyCrateOpen"), "A locked lid doesn't come off");
+            Assert.IsNotNull(Run(crate, "OpenInteraction"), "A locked lid doesn't come off");
             Assert.IsFalse(crate.ServerTryUnlock(inventory), "No ID, no unlock");
 
             yield return Console.Expect("spawn IDCard hand", "spawned in hand");
@@ -302,7 +302,7 @@ namespace SS3D.Tests
 
             idAccess.BindIdCard(card, orderer.Id);
             yield return null;
-            string refusal = Run(crate, "SupplyCrateUnlock");
+            string refusal = Run(crate, "UnlockInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => !crate.IsLocked, "the orderer's ID unlocks it", 1f);
             if (Drawn)
@@ -316,7 +316,7 @@ namespace SS3D.Tests
             idAccess.BindIdCard(card, officer.Id);
             yield return null;
             Assert.IsTrue(crate.ServerTryUnlock(inventory), "An ID with the department's access unlocks it");
-            refusal = Run(crate, "SupplyCrateOpen");
+            refusal = Run(crate, "OpenInteraction");
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => crate.IsOpen, "unlocked, the lid comes off by hand", 2f);
         }

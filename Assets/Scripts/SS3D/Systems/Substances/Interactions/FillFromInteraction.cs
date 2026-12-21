@@ -25,8 +25,6 @@ namespace SS3D.Systems.Substances
             : held.TryGetComponent(out Syringe _) ? PourSteps.DrawName(held.TransferAmountMl)
             : PourSteps.FillFromName(held.TransferAmountMl);
 
-        public string GetGenericName() => "FillFrom";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
         // A dropper draws up by a plain click instead (DrawUpInteraction).

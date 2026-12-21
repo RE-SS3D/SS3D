@@ -2,126 +2,105 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.Serialization;
 using NUnit.Framework;
+using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
+using SS3D.Systems.Assembly;
+using SS3D.Systems.Health.Interactions;
 
 namespace SS3D.Tests.EditMode
 {
     /// <summary>
-    /// Each interaction type has its own <c>GetGenericName()</c> (contributor-scale debt I7, TECH_DEBT §1.43). That string is
-    /// the wire identity (<c>InteractionIdentifier</c>), the server's fallback match and the animation key, so two types
-    /// sharing one are told apart only by <c>CanInteract</c>. Names read by calling <c>GetGenericName()</c> on an
-    /// uninitialized instance; a type whose name comes from data it doesn't have yet (an assembly step, a wrapping
-    /// requirement) throws there and can't be checked. Both lists below (shared names, unreadable types) may only shrink.
+    /// An interaction's id comes from its type (contributor-scale debt I7, TECH_DEBT §1.43), so two types can't share one by
+    /// accident. What can still go wrong is checked here: two type names hashing to one wire value, and an <c>Id</c> or
+    /// <c>Clip</c> a class declares that the interface never calls.
     /// </summary>
     public sealed class InteractionIdUniquenessTests
     {
-        private const string Disposal = "SS3D.Systems.Furniture.Disposal.";
-        private const string Inventory = "SS3D.Systems.Inventory.Interactions.";
-
-        /// <summary>
-        /// Generic names more than one type uses today (2026-12-20), with exactly those types. The menu-only variants (Drag,
-        /// the paper mounts, WallPanelFit) share the name of the interaction they offer from the menu; I7 gives each its own id.
-        /// </summary>
-        private static readonly Dictionary<string, string[]> SharedToday = new()
-        {
-            { "Drag", new[] { "SS3D.Systems.Entities.Dragging.DragInteraction", "SS3D.Systems.Entities.Dragging.MenuOnlyDragInteraction" } },
-            { "Dispose", new[] { Disposal + "DisposalConstruct+NotWeldedInteraction", Disposal + "DisposalDropInInteraction" } },
-            { "Pickup", new[] { Inventory + "PickupInteraction", Inventory + "StackPickupInteraction" } },
-            { "PaperMountStick", new[] { "SS3D.Systems.Paper.PaperMounts+MenuStickInteraction", "SS3D.Systems.Paper.PaperMounts+StickInteraction" } },
-            { "PaperMountTakeOff", new[] { "SS3D.Systems.Paper.PaperMounts+MenuTakeOffInteraction", "SS3D.Systems.Paper.PaperMounts+TakeOffInteraction" } },
-            { "Unwrap", new[] { Disposal + "FurnitureParcel+UnwrapInteraction", Disposal + "Parcel+UnwrapInteraction" } },
-            { "WallPanelFit", new[] { "SS3D.Systems.Construction.WallPanels+FitInteraction", "SS3D.Systems.Construction.WallPanels+FitSplitInteraction" } },
-            { "Wrap", new[] { Disposal + "PackageWrapper+WrapFurnitureInteraction", Disposal + "PackageWrapper+WrapInteraction" } },
-        };
-
-        /// <summary>
-        /// Interaction types whose generic name can't be read without their data (2026-12-20), so the name check skips them.
-        /// A new type must return a name from an uninitialized instance; I7's typed ids retire this list.
-        /// </summary>
-        private static readonly string[] UnreadableToday =
-        {
-            "SS3D.Systems.Assembly.AssemblyStepInteraction",
-            "SS3D.Systems.Assembly.AssemblyStepInteraction+MenuOnlyAssemblyStepInteraction",
-            Inventory + "StoreInteraction",
-            Inventory + "TakeFirstInteraction",
-            Inventory + "ViewContainerInteraction",
-            "SS3D.Systems.Substances.KeyStepPourAmountInteraction",
-        };
-
         [Test]
-        public void EveryInteractionTypeHasItsOwnGenericName()
+        public void EveryInteractionTypeHasItsOwnWireValue()
         {
-            Dictionary<string, SortedSet<string>> byName = TypesByGenericName(out SortedSet<string> unreadable);
-            Assert.That(byName.Count, Is.GreaterThan(100), "Found too few interaction types; check the assembly scan.");
+            List<Type> types = InteractionTypes().ToList();
+            Assert.That(types.Count, Is.GreaterThan(100), "Found too few interaction types; check the assembly scan.");
 
-            List<string> failures = new();
-            foreach ((string name, SortedSet<string> types) in byName.OrderBy(p => p.Key, StringComparer.Ordinal))
-            {
-                SharedToday.TryGetValue(name, out string[] shared);
-                if (types.Count > 1 && (shared == null || !types.SetEquals(shared)))
-                {
-                    failures.Add($"\"{name}\" is the generic name of {string.Join(", ", types)}. Give the new interaction its own name.");
-                }
-            }
+            List<string> failures = types
+                .GroupBy(type => InteractionId.Of(type).Value)
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{string.Join(" and ", group.Select(t => t.FullName))} hash to {group.Key:x8}. Rename one.")
+                .ToList();
 
-            foreach ((string name, string[] shared) in SharedToday)
-            {
-                if (!byName.TryGetValue(name, out SortedSet<string> types) || types.Count < 2)
-                {
-                    failures.Add($"\"{name}\" is no longer shared. Good: remove it from SharedToday in this PR.");
-                }
-                else if (!types.SetEquals(shared) && types.IsSubsetOf(shared))
-                {
-                    failures.Add($"\"{name}\" is shared by fewer types now ({string.Join(", ", types)}). Lower its SharedToday entry in this PR.");
-                }
-            }
-
-            foreach (string type in unreadable.Where(t => !UnreadableToday.Contains(t)))
-            {
-                failures.Add($"{type}'s generic name can't be read from an uninitialized instance, so it escapes this check. Return a constant name.");
-            }
-
-            foreach (string type in UnreadableToday.Where(t => !unreadable.Contains(t)))
-            {
-                failures.Add($"{type}'s generic name is readable now (or the type is gone). Good: remove it from UnreadableToday in this PR.");
-            }
-
-            Assert.That(failures, Is.Empty, "Interaction generic names (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
+            Assert.That(failures, Is.Empty, "Interaction ids (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
         }
 
-        private static Dictionary<string, SortedSet<string>> TypesByGenericName(out SortedSet<string> unreadable)
+        /// <summary>
+        /// Variant ids share the wire with every type's own: each assembly step and each dressing kind, hashed with its type,
+        /// must not land on another interaction's value. Variants from per-object data (a store per container name) differ
+        /// within their object and aren't enumerable here.
+        /// </summary>
+        [Test]
+        public void VariantIdsDoNotShareAWireValue()
         {
-            Dictionary<string, SortedSet<string>> byName = new();
-            unreadable = new SortedSet<string>(StringComparer.Ordinal);
+            List<(string Label, InteractionId Id)> ids = InteractionTypes().Select(type => (type.FullName, InteractionId.Of(type))).ToList();
+            ids.AddRange(AssemblyRecipes.Steps.Select(step => step.GenericName).Distinct()
+                .Select(name => ($"{nameof(AssemblyStepInteraction)} step {name}", InteractionId.Of(typeof(AssemblyStepInteraction), name))));
+            ids.AddRange(Enum.GetValues(typeof(DressingKind)).Cast<DressingKind>()
+                .Select(kind => ($"{nameof(DressingInteraction)} {kind}", ((IInteraction)new DressingInteraction(kind)).Id)));
+            Assert.That(ids.Count(id => id.Label.Contains(" step ")), Is.GreaterThan(20), "Found too few assembly steps; check AssemblyRecipes.Steps.");
+
+            List<string> failures = ids
+                .GroupBy(id => id.Id.Value)
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{string.Join(" and ", group.Select(id => id.Label))} hash to {group.Key:x8}. Rename one.")
+                .ToList();
+
+            Assert.That(failures, Is.Empty, "Variant ids (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
+        }
+
+        /// <summary>
+        /// A branch from before I7 can still declare <c>GetGenericName()</c>: a plain public method compiles, but nothing calls it,
+        /// so its name no longer reaches the wire or picks an animation.
+        /// </summary>
+        [Test]
+        public void NoInteractionDeclaresTheRetiredGenericName()
+        {
+            List<string> failures = InteractionTypes()
+                .Where(type => type.GetMethod("GetGenericName", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null)
+                .Select(type => $"{type.FullName} declares GetGenericName(), which nothing calls since typed ids. Delete it; declare Clip for its gesture and, if one type stands for several interactions, Id with a variant.")
+                .ToList();
+
+            Assert.That(failures, Is.Empty, "Retired generic names (InteractionIdUniquenessTests):\n  " + string.Join("\n  ", failures));
+        }
+
+        /// <summary>
+        /// <c>Id</c> and <c>Clip</c> have default bodies on <see cref="IInteraction"/>. A class's own only replaces the default
+        /// when the class implements the interface itself or overrides a base class's; a plain property on a subclass, under a
+        /// base that implements <see cref="IInteraction"/>, is never called, and its interaction plays no clip or sends the
+        /// base's id.
+        /// </summary>
+        [TestCase(nameof(IInteraction.Id))]
+        [TestCase(nameof(IInteraction.Clip))]
+        public void ADeclaredMemberIsTheOneTheInterfaceCalls(string member)
+        {
+            MethodInfo interfaceGetter = typeof(IInteraction).GetProperty(member).GetMethod;
+            List<string> failures = new();
             foreach (Type type in InteractionTypes())
             {
-                string name;
-                try
+                PropertyInfo declared = type.GetProperty(member, BindingFlags.Public | BindingFlags.Instance);
+                if (declared == null)
                 {
-                    name = ((IInteraction)FormatterServices.GetUninitializedObject(type)).GetGenericName();
-                }
-                catch (Exception)
-                {
-                    name = null;
-                }
-
-                if (string.IsNullOrEmpty(name))
-                {
-                    unreadable.Add(type.FullName);
                     continue;
                 }
 
-                if (!byName.TryGetValue(name, out SortedSet<string> types))
+                InterfaceMapping map = type.GetInterfaceMap(typeof(IInteraction));
+                MethodInfo target = map.TargetMethods[Array.IndexOf(map.InterfaceMethods, interfaceGetter)];
+                if (target.DeclaringType.IsInterface)
                 {
-                    byName[name] = types = new SortedSet<string>(StringComparer.Ordinal);
+                    failures.Add($"{type.FullName}.{member} is never called: declare it virtual on the base that implements "
+                        + "IInteraction and override it, or list IInteraction on the class.");
                 }
-
-                types.Add(type.FullName);
             }
 
-            return byName;
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
         }
 
         private static IEnumerable<Type> InteractionTypes()

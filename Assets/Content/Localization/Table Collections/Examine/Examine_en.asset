@@ -5626,6 +5626,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312040130582126599
     m_Localized: There's already something on that line here.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311982257541980160
     m_Localized: Dropper
     m_Metadata:
@@ -5660,6 +5662,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499712
     m_Localized: You fill the {2} with {3} of water.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311999701997944832
     m_Localized: Wirecutters take it down; a bare hand rips it.
     m_Metadata:
@@ -5671,6 +5675,8 @@ MonoBehaviour:
   - m_Id: 312020494601519104
     m_Localized: You can't make out anything from the poster's original print. It's
       ruined. Wirecutters clear what's left.
+    m_Metadata:
+      m_Items: []
   - m_Id: 311715370742153216
     m_Localized: It contains {0}.
     m_Metadata:
@@ -5815,6 +5821,14 @@ MonoBehaviour:
     m_Localized: A container designed to hold compressed matter awaiting reconstruction.
     m_Metadata:
       m_Items: []
+  - m_Id: 312002048000499713
+    m_Localized: You dispense {3} into the {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312002048000499714
+    m_Localized: The dispenser needs a moment to recharge.
+    m_Metadata:
+      m_Items: []
   - m_Id: 312065195803246592
     m_Localized: T-ray Scanner
     m_Metadata:
@@ -5830,6 +5844,108 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312066474931748864
     m_Localized: A belt for a health scanner and medical patches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626171695104
+    m_Localized: Water jug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352626242998272
+    m_Localized: A big glass jug of water, the kind a water cooler takes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629720076288
+    m_Localized: You set the {2} on the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270592
+    m_Localized: You lift the {2} off the water cooler.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312352629724270593
+    m_Localized: It has no water jug on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792854876160
+    m_Localized: Atmospherics Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790720
+    m_Localized: Armored pressure suit with heat shielding where the radiation plates
+      were. Sealed with its helmet it keeps out vacuum, cold and fire, but it does
+      not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790721
+    m_Localized: Atmospherics Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790722
+    m_Localized: Armored sealed helmet with heat shielding. It completes the hardsuit's
+      seal and doubles as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790723
+    m_Localized: Atmospherics Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790724
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790725
+    m_Localized: Engineering Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790726
+    m_Localized: Armored pressure suit with radiation shielding. Sealed with its
+      helmet it keeps out vacuum, cold and radiation, but it does not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790727
+    m_Localized: Engineering Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790728
+    m_Localized: Armored sealed helmet with radiation shielding. It completes the
+      hardsuit's seal and doubles as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790729
+    m_Localized: Engineering Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790730
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790731
+    m_Localized: Medical Hardsuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790732
+    m_Localized: Armored pressure suit. Sealed with its helmet it keeps out vacuum
+      and cold, but it does not supply air.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790733
+    m_Localized: Medical Hardsuit Helmet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790734
+    m_Localized: Armored sealed helmet. It completes the hardsuit's seal and doubles
+      as a mask for internals.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790735
+    m_Localized: Medical Magboots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790736
+    m_Localized: Magnetic boots. Switched on, they hold you to the deck against moving
+      air.
     m_Metadata:
       m_Items: []
   references:

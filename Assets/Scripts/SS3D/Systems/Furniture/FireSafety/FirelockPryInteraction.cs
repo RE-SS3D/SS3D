@@ -26,8 +26,6 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         public string GetName(InteractionEvent interactionEvent) => "Pry open";
 
-        public string GetGenericName() => "PryFirelock";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

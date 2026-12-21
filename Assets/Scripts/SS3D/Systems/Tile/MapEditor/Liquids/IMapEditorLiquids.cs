@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
 using UnityEngine;
 
@@ -192,7 +193,12 @@ namespace SS3D.Systems.Tile.MapEditor.Liquids
         /// <summary>Metres from the floor to the middle of a floating ball.</summary>
         public static float BallHeight(float litres) => Clearance + BallRadius(litres);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Current = null;
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the map editor's liquids view of the session")]
+        private static int ResetStatics()
+        {
+            int found = Current != null ? 1 : 0;
+            Current = null;
+            return found;
+        }
     }
 }

@@ -11,7 +11,7 @@ namespace SS3D.Systems.Entities.Shoving
 {
     /// <summary>
     /// The shove (<see cref="ShoveRules"/>): F, in Help or Harm (owner, 2026-12-12), runs this entry on what is under the cursor
-    /// (<c>HumanoidCombatController</c>, through <c>InteractionController.TryRunViableEntryByName</c>), so it takes the
+    /// (<c>HumanoidCombatController</c>, through <c>InteractionController.TryRunViableEntryOf</c>), so it takes the
     /// click's Discover/RPC path and the server checks it again. Bodies, loose items and unbolted furniture offer it, each
     /// with its own <see cref="IShoveTarget"/>. Whatever the hand holds, the shove is the body's: the reach clip plays and
     /// the push lands when the hand gets there (<c>InteractionAnimation.ChooseClip</c>). It never runs on a plain click
@@ -19,8 +19,8 @@ namespace SS3D.Systems.Entities.Shoving
     /// </summary>
     public sealed class ShoveInteraction : IInteraction, IAnyIntentInteraction, IMenuOnlyInteraction
     {
-        /// <summary>The wire name: F finds the shove entry by it, and the interaction clip table picks the reach by it.</summary>
-        public const string GenericName = "Shove";
+        /// <summary>The menu's name for it.</summary>
+        public const string DisplayName = "Shove";
 
         private readonly IShoveTarget _target;
 
@@ -29,9 +29,9 @@ namespace SS3D.Systems.Entities.Shoving
             _target = target;
         }
 
-        public string GetName(InteractionEvent interactionEvent) => GenericName;
+        public InteractionClip Clip => InteractionClip.Shove;
 
-        public string GetGenericName() => GenericName;
+        public string GetName(InteractionEvent interactionEvent) => DisplayName;
 
         public Sprite GetIcon(InteractionEvent interactionEvent) =>
             Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Throw);

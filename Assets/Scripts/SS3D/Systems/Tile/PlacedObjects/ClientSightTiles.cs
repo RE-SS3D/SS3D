@@ -1,5 +1,6 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using UnityEngine;
 
@@ -142,12 +143,14 @@ namespace SS3D.Systems.Tile
             OutOfDate = false;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = Members.Count; // Tiles is rebuilt from Members on the next read: a cache, not a leak.
             Members.Clear();
             Tiles.Clear();
             OutOfDate = false;
+            return found;
         }
     }
 }

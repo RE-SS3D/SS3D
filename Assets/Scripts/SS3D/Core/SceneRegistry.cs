@@ -1,5 +1,7 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Core
@@ -53,13 +55,14 @@ namespace SS3D.Core
         }
 
         /// <summary>Enter Play Mode without a domain reload must not keep the last session's destroyed members.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetForNewSession()
         {
             foreach (Action clear in Clears)
             {
                 clear();
             }
+            return 0;
         }
     }
 }

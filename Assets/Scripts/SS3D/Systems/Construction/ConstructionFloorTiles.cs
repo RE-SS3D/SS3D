@@ -11,7 +11,7 @@ namespace SS3D.Systems.Construction
     /// </summary>
     public static class ConstructionFloorTiles
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void RegisterFloorTileMatcher()
         {
             AssemblyToolCheck.FloorTileAssetMatcher = IsTileItem;

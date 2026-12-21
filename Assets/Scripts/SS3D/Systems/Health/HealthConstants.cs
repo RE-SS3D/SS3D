@@ -63,6 +63,16 @@
 
         /// <summary>World speed scale while magboots hold (armor.md §3).</summary>
         public const float MagbootSpeedFactor = 0.6f;
+
+        /// <summary>
+        /// World speed scale in a hardsuit (armor.md §3): /tg/'s <c>slowdown</c> 1, on the scale that makes its magboots' 2
+        /// <see cref="MagbootSpeedFactor"/>.
+        /// </summary>
+        public const float HardsuitSpeedFactor = 0.8f;
+
+        /// <summary>World speed scale in the medical hardsuit, /tg/'s <c>slowdown</c> 0.5.</summary>
+        public const float LightHardsuitSpeedFactor = 0.9f;
+
         /// <summary>Moles of air one breath draws a tick (Decision 78); station air's fifth of it is the O₂ breath.</summary>
         public const float BreathAirMolesPerTick = 0.25f;
         public const float ColdWarningTemperatureKelvin = 273.15f;

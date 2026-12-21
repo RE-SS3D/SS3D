@@ -745,9 +745,11 @@ namespace SS3D.Systems.Construction
             /// <summary>Above the construction steps (35): a tile on a wall means panelling.</summary>
             public int Priority => _split ? 34 : 36;
 
+            public override InteractionClip Clip => InteractionClip.WallWork;
+
             public override string GetName(InteractionEvent interactionEvent) => _split ? "Fit split panelling" : "Fit panelling";
 
-            public override string GetGenericName() => _split ? "WallPanelFitSplit" : "WallPanelFit";
+            public override InteractionId Id => InteractionId.Of(GetType(), _split ? "WallPanelFitSplit" : "WallPanelFit");
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
@@ -824,9 +826,9 @@ namespace SS3D.Systems.Construction
             /// <summary>Above the construction steps (35): the panelling comes off before the wall does.</summary>
             public int Priority => 36;
 
-            public override string GetName(InteractionEvent interactionEvent) => "Pry off panelling";
+            public override InteractionClip Clip => InteractionClip.WallWork;
 
-            public override string GetGenericName() => "WallPanelPry";
+            public override string GetName(InteractionEvent interactionEvent) => "Pry off panelling";
 
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

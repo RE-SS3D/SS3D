@@ -30,9 +30,9 @@ namespace SS3D.Systems.Health.Interactions
 
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
-        public override string GetName(InteractionEvent interactionEvent) => "Perform CPR";
+        public override InteractionClip Clip => InteractionClip.Kneel;
 
-        public override string GetGenericName() => "Perform CPR";
+        public override string GetName(InteractionEvent interactionEvent) => "Perform CPR";
 
         public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent)
         {

@@ -109,6 +109,9 @@ namespace SS3D.Systems.Audio.Editor
             { "OxygenTank", ItemCollisionMaterial.HeavyMetal },
             { "PlasmaTank", ItemCollisionMaterial.HeavyMetal },
             { "SyndicateMagboots", ItemCollisionMaterial.Metal },
+            { "AtmosMagboots", ItemCollisionMaterial.Metal },
+            { "EngineerMagboots", ItemCollisionMaterial.Metal },
+            { "MedicalMagboots", ItemCollisionMaterial.Metal },
             { "ToolboxBlue", ItemCollisionMaterial.HeavyMetal },
             { "FireExtinguisher", ItemCollisionMaterial.HeavyMetal },
             { "SodaCanGeneric", ItemCollisionMaterial.Can },
@@ -170,6 +173,7 @@ namespace SS3D.Systems.Audio.Editor
             { "CocktailShaker", ItemCollisionMaterial.Metal },
             { "Mop", ItemCollisionMaterial.Plastic },
             { "Bucket", ItemCollisionMaterial.Metal },
+            { "WaterJug", ItemCollisionMaterial.Glass },
             // Cleanbot parts (CleanbotRecipe): the arm is metal, the sensor a small plastic part.
             { "RobotArm", ItemCollisionMaterial.Metal },
             { "ProximitySensor", ItemCollisionMaterial.Plastic },
@@ -202,6 +206,7 @@ namespace SS3D.Systems.Audio.Editor
         {
             "Backpack", "BrutePatch", "BurnPatch", "DonkPocket", "Doodad", "GloveInsulated", "JumpsuitGrey",
             "MedicalPatch", "Gauze", "Poster", "ShoeHiTops", "ShoeJackboots", "SyndicateHardsuit", "SyndicateHardsuitHelmet",
+            "AtmosHardsuit", "AtmosHardsuitHelmet", "EngineerHardsuit", "EngineerHardsuitHelmet", "MedicalHardsuit", "MedicalHardsuitHelmet",
             "Toolbelt", "MedicalBelt", "TruckerCap",
             // Job clothing (ClothingImportSetup); its hard hats, helmets and glasses are Plastic above.
             "ArmorVestSecurity", "ArmorVestSyndicate", "BackpackCommand", "BackpackMedical", "BackpackSecurity", "CapCaptain",

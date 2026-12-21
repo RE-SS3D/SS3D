@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using System.Collections;
 using Coimbra;
 using FishNet;
 using FishNet.Component.Scenes;
@@ -24,6 +25,10 @@ namespace SS3D.Networking
     public sealed class ClientConnectionRecovery : MonoBehaviour
     {
         private bool _reachedOnline;
+        private LocalConnectionState _serverTransport = LocalConnectionState.Stopped;
+        private LocalConnectionState _clientTransport = LocalConnectionState.Stopped;
+        private bool _sessionOpen;
+        private Coroutine _endingSession;
 
         public SessionState State { get; private set; } = SessionState.Cold;
 
@@ -140,8 +145,64 @@ namespace SS3D.Networking
             }
         }
 
+        /// <summary>
+        /// A session begins when either side of the transport starts while the other is stopped, and ends when both are
+        /// stopped again (contributor-scale debt E-6). That covers every way in and out: hosting, joining, a dedicated server,
+        /// automation and test boots, Leave, a lost connection. A host's client retrying while its server runs neither ends
+        /// nor begins one, so it keeps the station the server just loaded.
+        /// </summary>
+        private void TrackSession(bool asServer, LocalConnectionState state)
+        {
+            if (asServer)
+            {
+                _serverTransport = state;
+            }
+            else
+            {
+                _clientTransport = state;
+            }
+
+            if (!_sessionOpen && state == LocalConnectionState.Starting)
+            {
+                // A session that starts before the last one's end ran resets it here, without the leak report.
+                if (_endingSession != null)
+                {
+                    StopCoroutine(_endingSession);
+                    _endingSession = null;
+                }
+
+                _sessionOpen = true;
+                SessionScope.BeginSession();
+            }
+            else if (_sessionOpen && _serverTransport == LocalConnectionState.Stopped && _clientTransport == LocalConnectionState.Stopped)
+            {
+                _sessionOpen = false;
+                _endingSession = StartCoroutine(EndSessionAfterTeardown());
+            }
+        }
+
+        /// <summary>
+        /// The transport stops before the session's scene goes: FishNet loads the offline scene after it, the old scene
+        /// unloads after the new one is active, and Destroy finishes at the end of a frame. Resetting any earlier would
+        /// count the session's last objects as leaks, and services would bind again to subsystems about to go.
+        /// </summary>
+        private IEnumerator EndSessionAfterTeardown()
+        {
+            UnityEngine.SceneManagement.Scene session = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (session.IsValid() && session.isLoaded && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            _endingSession = null;
+            SessionScope.EndSession();
+        }
+
         private void HandleServerConnectionState(ServerConnectionStateArgs args)
         {
+            TrackSession(asServer: true, args.ConnectionState);
             switch (args.ConnectionState)
             {
                 case LocalConnectionState.Started:
@@ -169,6 +230,7 @@ namespace SS3D.Networking
 
         private void HandleClientConnectionState(ClientConnectionStateArgs args)
         {
+            TrackSession(asServer: false, args.ConnectionState);
             switch (args.ConnectionState)
             {
                 case LocalConnectionState.Started:

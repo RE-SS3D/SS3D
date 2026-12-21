@@ -43,8 +43,6 @@ namespace SS3D.Systems.Inventory.Interactions
             return isOpen ? "Close " + name : "Open " + name;
         }
 
-        public string GetGenericName() => "Open";
-
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             return Icon ? Icon : Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Open);

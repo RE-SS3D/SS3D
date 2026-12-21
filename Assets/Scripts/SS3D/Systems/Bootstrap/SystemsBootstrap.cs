@@ -1,6 +1,7 @@
 using Coimbra.Services;
 using Coimbra.Services.PlayerLoopEvents;
 using SS3D.Application;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Networking;
@@ -48,11 +49,12 @@ namespace SS3D.Systems.Bootstrap
         /// <summary>Scene the Unity Test Runner enters Play Mode in (InitTestScene&lt;guid&gt;).</summary>
         private const string TestRunnerScenePrefix = "InitTestScene";
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             // Enter Play Mode runs without a domain reload, so a handler from an aborted run survives.
             SceneManager.sceneLoaded -= StartAfterTestRunnerScene;
+            return 0;
         }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0003:Don't search the scene for objects", Justification = "Bootstrap lookup, before any registry is filled (TECH_DEBT 1.12).")]
@@ -163,7 +165,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             GameObject host = new(typeof(T).Name);
-            UnityEngine.Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(T));
             return host.AddComponent<T>();
         }
 
@@ -184,7 +186,7 @@ namespace SS3D.Systems.Bootstrap
             }
 
             GameObject host = new(type.Name);
-            UnityEngine.Object.DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, type);
             host.AddComponent(type);
         }
     }

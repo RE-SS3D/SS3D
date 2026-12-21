@@ -20,8 +20,6 @@ namespace SS3D.Systems.Substances
         public string GetName(InteractionEvent interactionEvent) =>
             HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) ? PourSteps.DrawUpName(held.TransferAmountMl) : "Draw up";
 
-        public string GetGenericName() => "DrawUp";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => _fill.GetIcon(interactionEvent);
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

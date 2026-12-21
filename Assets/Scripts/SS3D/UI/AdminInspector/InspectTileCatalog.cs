@@ -1,5 +1,7 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Tile;
@@ -17,8 +19,12 @@ namespace SS3D.UI.AdminInspector
     {
         private static readonly Dictionary<string, List<InspectItemCatalog.Entry>> ByCatalog = new();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => ByCatalog.Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            ByCatalog.Clear();
+            return 0;
+        }
 
         /// <summary>The tiles a tile catalog names (<see cref="InspectCatalogs.TilePrefix"/>): one layer's, or all.</summary>
         public static IReadOnlyList<InspectItemCatalog.Entry> For(string catalog)

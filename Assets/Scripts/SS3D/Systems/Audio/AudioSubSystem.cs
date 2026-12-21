@@ -1,4 +1,5 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+﻿#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
+#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -154,10 +155,11 @@ namespace SS3D.Systems.Audio
             // the attack of the clip into a compression-like pitch scoop.
             audioSource.dopplerLevel = 0f;
 
-            //If we want to attach the audio source to something specific, do that. Otherwise, detach it from any parents.
-            //This is useful for things that are obviously creating the sound, like a mouse's squeak
-            //-- we don't want the mouse to leave the squeak behind as it travels, but a flying soda can making a sound at the site of impact is probably fine.
-            audioSource.transform.parent = parent == null ? null : parent.transform;
+            // Attach the source to what makes the sound (a mouse's squeak travels with the mouse); a sound with no parent stays
+            // where it was played (a soda can's impact). That one stays under the pool root, which doesn't move: unparented,
+            // it would be a root of the hub's DontDestroyOnLoad scene and outlive the session.
+            audioSource.transform.SetParent(parent == null ? GameObject.transform : parent.transform, true);
+            audioSource.transform.position = position;
             audioSource.loop = isLooping;
 
             // Reset any muffle state left over from this pooled source's previous clip before it

@@ -55,7 +55,7 @@ namespace SS3D.Systems.Health.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => NameOf(_kind);
 
-        public string GetGenericName() => NameOf(_kind);
+        public InteractionId Id => InteractionId.Of(GetType(), NameOf(_kind));
 
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 

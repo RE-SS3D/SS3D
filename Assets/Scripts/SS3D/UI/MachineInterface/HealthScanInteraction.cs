@@ -17,8 +17,6 @@ namespace SS3D.UI.MachineInterface
 
         public string GetName(InteractionEvent interactionEvent) => "Scan vitals";
 
-        public string GetGenericName() => "Scan vitals";
-
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Examine;

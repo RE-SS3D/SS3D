@@ -349,8 +349,6 @@ namespace SS3D.Systems.Paper
             /// <summary>A bin hands out a sheet before it's picked up; a bundle on the floor is picked up whole first.</summary>
             public int Priority => _stack._isBundle ? 24 : 31;
 
-            public string GetGenericName() => "PaperTakeSheet";
-
             public string GetName(InteractionEvent interactionEvent) => _stack._isBundle ? "Take top sheet" : "Take paper";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
@@ -380,8 +378,6 @@ namespace SS3D.Systems.Paper
             public AddSheetInteraction(PaperStack stack) => _stack = stack;
 
             public int Priority => 32;
-
-            public string GetGenericName() => "PaperAddSheet";
 
             public string GetName(InteractionEvent interactionEvent) => _stack._isBundle ? "Add to bundle" : "Put in paper bin";
 
@@ -413,8 +409,6 @@ namespace SS3D.Systems.Paper
             public OpenTopSheetInteraction(PaperStack stack) => _stack = stack;
 
             public int Priority => 5;
-
-            public string GetGenericName() => "PaperOpenTop";
 
             public string GetName(InteractionEvent interactionEvent) =>
                 Paper.NameFor(Paper.UtensilFor(interactionEvent, _stack.GetComponent<Item>()), "on top sheet").Replace("Read on", "Read");

@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Systems.Entities.Observing;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid
@@ -25,6 +26,16 @@ namespace SS3D.Systems.Entities.Humanoid
         protected override void ProcessCharacterMovement()
         {
             ProcessPlayerInput();
+
+            // Following someone (observer.md §3): the orbit moves the ghost, and any movement input ends it.
+            if (TryGetComponent(out GhostOrbit orbit) && orbit.IsOrbiting)
+            {
+                orbit.Tick(Input.magnitude != 0, Time.deltaTime);
+                if (orbit.IsOrbiting)
+                {
+                    return;
+                }
+            }
 
             if (Input.magnitude != 0)
             {

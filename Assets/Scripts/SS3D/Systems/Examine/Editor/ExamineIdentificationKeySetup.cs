@@ -92,6 +92,26 @@ namespace SS3D.Systems.Examine.Editor
             UpsertEntry(englishTable, "items.clothing.syndicate_hardsuit_helmet.desc", "Armored sealed helmet. It completes the hardsuit's seal and doubles as a mask for internals.");
             UpsertEntry(englishTable, "items.clothing.syndicate_magboots.name", "Syndicate Magboots");
             UpsertEntry(englishTable, "items.clothing.syndicate_magboots.desc", "Magnetic boots. Switched on, they hold you to the deck against moving air.");
+            const string PlainSuit = "Armored pressure suit. Sealed with its helmet it keeps out vacuum and cold, but it does not supply air.";
+            const string PlainHelmet = "Armored sealed helmet. It completes the hardsuit's seal and doubles as a mask for internals.";
+            foreach ((string key, string department, string suit, string helmet) in new[]
+            {
+                ("atmos", "Atmospherics",
+                    "Armored pressure suit with heat shielding where the radiation plates were. Sealed with its helmet it keeps out vacuum, cold and fire, but it does not supply air.",
+                    "Armored sealed helmet with heat shielding. It completes the hardsuit's seal and doubles as a mask for internals."),
+                ("engineer", "Engineering",
+                    "Armored pressure suit with radiation shielding. Sealed with its helmet it keeps out vacuum, cold and radiation, but it does not supply air.",
+                    "Armored sealed helmet with radiation shielding. It completes the hardsuit's seal and doubles as a mask for internals."),
+                ("medical", "Medical", PlainSuit, PlainHelmet),
+            })
+            {
+                UpsertEntry(englishTable, $"items.clothing.{key}_hardsuit.name", $"{department} Hardsuit");
+                UpsertEntry(englishTable, $"items.clothing.{key}_hardsuit.desc", suit);
+                UpsertEntry(englishTable, $"items.clothing.{key}_hardsuit_helmet.name", $"{department} Hardsuit Helmet");
+                UpsertEntry(englishTable, $"items.clothing.{key}_hardsuit_helmet.desc", helmet);
+                UpsertEntry(englishTable, $"items.clothing.{key}_magboots.name", $"{department} Magboots");
+                UpsertEntry(englishTable, $"items.clothing.{key}_magboots.desc", "Magnetic boots. Switched on, they hold you to the deck against moving air.");
+            }
 
             EditorUtility.SetDirty(englishTable);
             EditorUtility.SetDirty(englishTable.SharedData);

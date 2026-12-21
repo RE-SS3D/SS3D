@@ -173,7 +173,7 @@ namespace SS3D.Tests
         }
 
         private static string Run(InteractionController helper, Entity target) =>
-            helper.RunInteractionForTesting(target.gameObject, target.transform.position + (Vector3.up * 0.3f), "Help up", IntentType.Help);
+            helper.RunInteractionForTesting(target.gameObject, target.transform.position + (Vector3.up * 0.3f), "HelpUpInteraction", IntentType.Help);
 
         /// <summary>M4 rounds landing one after another, alternating chest and groin.</summary>
         private static void Burst(HumanHealthController health, int rounds, int offset = 0)

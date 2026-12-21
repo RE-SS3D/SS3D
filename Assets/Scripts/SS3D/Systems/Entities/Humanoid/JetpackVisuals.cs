@@ -30,8 +30,8 @@ namespace SS3D.Systems.Entities.Humanoid
         private const int FlameSides = 14;
         private const int FlameRings = 10;
 
-        private static Material FlameMaterial;
-        private static Mesh FlameMesh;
+        /// <summary>One flame mesh and material for every jetpack, made on first use (an asset cache, not session state).</summary>
+        private static readonly FlameAssets Flame = new();
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         private static readonly int CoreId = Shader.PropertyToID("_Core");
 
@@ -329,16 +329,16 @@ namespace SS3D.Systems.Entities.Humanoid
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            if (FlameMaterial == null)
+            if (Flame.Material == null)
             {
                 Shader shader = Resources.Load<Shader>("Jetpack/JetpackFlame");
                 if (shader != null)
                 {
-                    FlameMaterial = new Material(shader) { name = "JetpackFlame" };
+                    Flame.Material = new Material(shader) { name = "JetpackFlame" };
                 }
             }
 
-            renderer.sharedMaterial = FlameMaterial;
+            renderer.sharedMaterial = Flame.Material;
             return renderer;
         }
 
@@ -348,9 +348,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private static Mesh SharedFlameMesh()
         {
-            if (FlameMesh != null)
+            if (Flame.Mesh != null)
             {
-                return FlameMesh;
+                return Flame.Mesh;
             }
 
             int ring = FlameSides + 1;
@@ -390,9 +390,15 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            FlameMesh = new Mesh { name = "JetpackFlame", vertices = vertices, normals = normals, uv = uv, triangles = triangles };
-            FlameMesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(3f, 3f, 1.2f));
-            return FlameMesh;
+            Flame.Mesh = new Mesh { name = "JetpackFlame", vertices = vertices, normals = normals, uv = uv, triangles = triangles };
+            Flame.Mesh.bounds = new Bounds(new Vector3(0f, 0f, 0.5f), new Vector3(3f, 3f, 1.2f));
+            return Flame.Mesh;
+        }
+
+        private sealed class FlameAssets
+        {
+            public Material Material;
+            public Mesh Mesh;
         }
 
     }

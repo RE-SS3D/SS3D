@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.UI.Shell;
 using UnityEngine;
@@ -15,6 +16,7 @@ namespace SS3D.Systems.Paper
     /// <see cref="CanvasLimits.MaxBakesPerFrame"/> sides a frame, a side queued twice is drawn once, and only
     /// <see cref="CanvasLimits.MaxBakedTextures"/> side textures live at once (<see cref="CanvasTexturePool"/>).
     /// </summary>
+    [ProcessScoped("render-texture baker reused across sessions")]
     public sealed class CanvasBaker : MonoBehaviour
     {
         public const int TextureWidth = 400;
@@ -67,7 +69,7 @@ namespace SS3D.Systems.Paper
             }
 
             GameObject host = new(nameof(CanvasBaker));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(CanvasBaker));
             host.hideFlags = HideFlags.DontSave;
             Instance = host.AddComponent<CanvasBaker>();
             return Instance;

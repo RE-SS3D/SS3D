@@ -6,6 +6,7 @@ using System.Linq;
 using FishNet;
 using FishNet.Managing;
 using FishNet.Managing.Client;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
@@ -34,6 +35,7 @@ namespace SS3D.Systems.BugReports
     /// moment. A client sends the report to the server (<see cref="BugReportSubmitMessage"/>); a player
     /// who is their own host saves a bundle in <c>Data/Exports/</c> instead.
     /// </summary>
+    [ProcessScoped("bug report sink; its log tail spans sessions")]
     public sealed class BugReportSubSystem : SubSystem
     {
         private const float ResultTimeoutSeconds = 15f;

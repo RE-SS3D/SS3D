@@ -2,6 +2,7 @@
     "name": "SS3D.Application",
     "rootNamespace": "",
     "references": [
+        "SS3D.Attributes",
         "Coimbra",
         "Coimbra.Services",
         "Coimbra.Services.Events",

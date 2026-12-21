@@ -389,7 +389,7 @@ namespace EditorTests
                 if (step.FromNode is AssemblyNodes.FrameEmpty or AssemblyNodes.FrameWired
                     or AssemblyNodes.FrameBoarded or AssemblyNodes.MachineFinished)
                 {
-                    Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(step.GenericName),
+                    Assert.AreEqual(InteractionAnimation.WallWork, InteractionAnimation.ChooseClip(step.Clip),
                         $"{step.GenericName} should use WallWork");
                 }
             }

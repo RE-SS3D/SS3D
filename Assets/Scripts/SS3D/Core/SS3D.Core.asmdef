@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "SS3D.Logging",
+        "SS3D.Attributes",
         "SS3D.Utils",
         "FishNet.Runtime",
         "GameKit.Dependencies",
@@ -12,7 +13,8 @@
         "SerilogExternal",
         "Coimbra",
         "Coimbra.Services.Events",
-        "Coimbra.Services"
+        "Coimbra.Services",
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

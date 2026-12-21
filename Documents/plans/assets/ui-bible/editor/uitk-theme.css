@@ -1,0 +1,179 @@
+/*
+ * UI Toolkit's built-in runtime theme (unity-theme://default), for the controls the map editor uses: Button, Label,
+ * TextField, Slider, Toggle, DropdownField, ScrollView. Unity ships the theme compiled, so these values are approximate.
+ *
+ * Load it after components.css and before map-editor.css: it overrides the .ui defaults (equal weight, later), and
+ * every MapEditor.uss rule overrides it, as the editor's sheet overrides the theme in the game. Selectors are scoped
+ * with :where(.map-editor-root) so they weigh one class.
+ */
+
+/* Every UITK element is position: relative unless a rule says absolute, so an absolute child sits in its parent. */
+:where(.map-editor-root),
+:where(.map-editor-root) :where(*) {
+    position: relative;
+}
+
+:where(.map-editor-root) .unity-text-element {
+    white-space: normal;
+}
+
+:where(.map-editor-root) .unity-label {
+    padding: 2px;
+}
+
+:where(.map-editor-root) .unity-button {
+    margin: 1px 3px;
+    padding: 1px 6px;
+    min-height: 20px;
+    border-width: 1px;
+    border-color: #303030;
+    border-radius: 3px;
+    background-color: #585858;
+    color: #eeeeee;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    white-space: nowrap;
+    cursor: default;
+}
+
+:where(.map-editor-root) .unity-disabled {
+    opacity: 0.5;
+}
+
+:where(.map-editor-root) .unity-base-field {
+    flex-direction: row;
+    margin: 1px 3px;
+    min-height: 19px;
+}
+
+:where(.map-editor-root) .unity-base-text-field__input {
+    flex-grow: 1;
+    padding: 1px 3px;
+    border-width: 1px;
+    border-color: #212121;
+    border-radius: 3px;
+    background-color: #2a2a2a;
+    color: #d2d2d2;
+    font: inherit;
+    outline: none; /* web-only: the browser's focus ring */
+    min-width: 0;
+    flex-basis: 0; /* web-only: an <input> has a width of its own (about 20 characters); a UITK field has none */
+    flex-shrink: 1;
+    width: 0;
+}
+
+:where(.map-editor-root) input.unity-base-text-field__input::placeholder {
+    color: rgba(255, 255, 255, 0.42);
+}
+
+/* Slider: the tracker and dragger sit across the middle of the drag container. */
+:where(.map-editor-root) .unity-base-slider__input {
+    flex-grow: 1;
+}
+
+:where(.map-editor-root) .unity-base-slider__drag-container {
+    position: relative;
+    flex-grow: 1;
+    min-height: 20px;
+    cursor: pointer;
+}
+
+:where(.map-editor-root) .unity-base-slider__tracker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background-color: #5e5e5e;
+}
+
+:where(.map-editor-root) .unity-base-slider__dragger,
+:where(.map-editor-root) .unity-base-slider__dragger-border {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 16px;
+    margin-top: -8px;
+    background-color: #999999;
+    border-radius: 2px;
+    translate: -50% 0; /* web-only: the dragger is placed by its centre here, by its left edge in UITK's own maths */
+}
+
+/* Toggle: a box and its text. */
+:where(.map-editor-root) .unity-toggle {
+    flex-direction: row;
+    align-items: center;
+    margin: 1px 3px;
+    cursor: pointer;
+}
+
+:where(.map-editor-root) .unity-toggle__input {
+    flex-direction: row;
+    align-items: center;
+}
+
+:where(.map-editor-root) .unity-toggle__checkmark {
+    width: 14px;
+    height: 14px;
+    border-width: 1px;
+    border-color: #212121;
+    border-radius: 3px;
+    background-color: #2a2a2a;
+}
+
+:where(.map-editor-root) .unity-toggle--checked .unity-toggle__checkmark {
+    background-color: #4a7fd1;
+    border-color: #2f5ea8;
+}
+
+:where(.map-editor-root) .unity-toggle__text {
+    margin-left: 4px;
+}
+
+/* Dropdown: the value and the arrow in a field. */
+:where(.map-editor-root) .unity-base-popup-field__input {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: #303030;
+    border-radius: 3px;
+    background-color: #515151;
+    cursor: pointer;
+}
+
+:where(.map-editor-root) .unity-base-popup-field__arrow {
+    width: 8px;
+    height: 8px;
+    margin-left: 6px;
+    border-right: 2px solid rgba(255, 255, 255, 0.7);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.7);
+    rotate: 45deg;
+    translate: 0 -2px;
+}
+
+/* ScrollView: the viewport scrolls here (UITK's vertical scroller is styled in map-editor.css, not drawn). */
+:where(.map-editor-root) .unity-scroll-view {
+    overflow: hidden;
+    min-height: 0;
+}
+
+:where(.map-editor-root) .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-grow: 1;
+    flex-direction: row;
+    min-height: 0;
+}
+
+:where(.map-editor-root) .unity-scroll-view__content-viewport {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}

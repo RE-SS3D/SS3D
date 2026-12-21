@@ -15,9 +15,7 @@ using System.Linq;
 #pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
-    /// <summary>
-    /// Round system base implementation for basic round functionality
-    /// </summary>
+    /// <summary>Round system base implementation for basic round functionality</summary>
     public sealed partial class RoundSubSystem : RoundSubSystemBase
     {
         /// <summary>Synced so a client's bug report names the round its player saw.</summary>
@@ -49,9 +47,7 @@ namespace SS3D.Systems.Rounds
             Log.Information(this, "Round {roundId} preparing on {map}", Logs.ServerOnly, _roundId.Value, Settings.Map);
         }
 
-        /// <summary>
-        /// Round loop runner
-        /// </summary>
+        /// <summary>Round loop runner</summary>
         [Server]
         protected override async UniTask ProcessChangeRoundState(ChangeRoundStateMessage m, CancellationToken cancellationToken)
         {
@@ -85,6 +81,9 @@ namespace SS3D.Systems.Rounds
                 return;
             }
 
+            // A stop cancelled after its unload skipped the round reset (E-8). Only with no station loaded: one still up is
+            // despawned by the load below, and a reset now would wipe its objects' live registrations.
+            if (_stationLoadState.Value == StationLoadState.NotLoaded) SessionScope.EndRound();
             RoundState = RoundState.Preparing;
             RoundSeconds = 0;
             BeginRoundId();
@@ -98,9 +97,9 @@ namespace SS3D.Systems.Rounds
             {
                 // Let the loading state reach the UI before disk parsing / object restoration.
                 await UniTask.NextFrame(cancellationToken: cancellationToken);
-                Tile.TileSubSystem tiles = null;
-                await UniTask.WaitUntil(() => SubSystems.TryGet(out tiles) && tiles.CurrentMap != null
-                    && tiles.Loader != null && tiles.Loader.IsInitialized, cancellationToken: cancellationToken);
+                Tile.TileSubSystem tiles = await SubSystems.WaitForRegistered<Tile.TileSubSystem>(cancellationToken);
+                await UniTask.WaitUntil(() => tiles.CurrentMap != null && tiles.Loader != null && tiles.Loader.IsInitialized,
+                    cancellationToken: cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 // Every start restores the selected template, including after a cancelled countdown.
                 // A previous round's in-memory station is never an implicit selection.
@@ -186,11 +185,7 @@ namespace SS3D.Systems.Rounds
 
             RoundState = RoundState.Preparing;
 
-            WorldReadinessSubSystem readiness = null;
-            await UniTask.WaitUntil(
-                () => SubSystems.TryGet(out readiness),
-                cancellationToken: cancellationToken);
-
+            WorldReadinessSubSystem readiness = await SubSystems.WaitForRegistered<WorldReadinessSubSystem>(cancellationToken);
             await readiness.WaitUntilAsync(WorldReadyPhase.WorldReady, cancellationToken);
         }
 
@@ -315,7 +310,7 @@ namespace SS3D.Systems.Rounds
             await UnloadStation(cancellationToken);
 
             await UniTask.Delay(System.TimeSpan.FromMilliseconds(500), cancellationToken: cancellationToken);
-            RoundObservability.AppendResetHealth(this, _roundId.Value, ServerManager);
+            RoundObservability.EndRound(this, _roundId.Value, ServerManager);
             ExitIfRoundLimitReached();
         }
 

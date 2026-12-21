@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using SS3D.Core;
 using SS3D.Rendering.URP;

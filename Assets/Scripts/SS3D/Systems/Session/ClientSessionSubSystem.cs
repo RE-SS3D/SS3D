@@ -2,6 +2,7 @@
 using System;
 using FishNet;
 using FishNet.Connection;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Permissions;
@@ -21,7 +22,7 @@ namespace SS3D.Systems.Session
     /// that the server pushes every change (<see cref="ServerSettingsService"/>), and <see cref="AdminSettingsChanged"/>
     /// tells the lobby.
     /// </summary>
-    public sealed class ClientSessionSubSystem : SubSystem
+    public sealed class ClientSessionSubSystem : SubSystem, ISessionScoped
     {
         private NetworkConnection _loggedInAs;
         private bool _preferencesSent;
@@ -77,8 +78,31 @@ namespace SS3D.Systems.Session
             SendPending();
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>What was sent and asked for went to the last connection; the next one is told again.</summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = _loggedInAs != null ? 1 : 0;
+            _loggedInAs = null;
+            _preferencesSent = false;
+            _appearanceSent = false;
+            BindSettingsService(null);
+            _adminSettingsRequested = false;
+            return found;
+        }
+
+        protected override void OnAwake()
+        {
+            base.OnAwake();
+            SessionScope.Register(this);
+        }
+
         protected override void OnDestroyed()
         {
+            SessionScope.Unregister(this);
             BindSettingsService(null);
             base.OnDestroyed();
         }
@@ -144,10 +168,11 @@ namespace SS3D.Systems.Session
 
         private void BindSettingsService(ServerSettingsService service)
         {
-            if (service == _settingsService)
+            // Reference checks: a destroyed service reads as null and must still be dropped.
+            if (ReferenceEquals(service, _settingsService))
                 return;
 
-            if (_settingsService != null)
+            if (!ReferenceEquals(_settingsService, null))
                 _settingsService.AdminSettingsReceived -= HandleAdminSettingsReceived;
             _settingsService = service;
             _adminSettingsRequested = false;

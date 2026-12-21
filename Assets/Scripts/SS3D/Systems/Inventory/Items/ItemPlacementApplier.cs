@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet.Component.Transforming;
 using FishNet.Object;
@@ -460,6 +461,17 @@ namespace SS3D.Systems.Inventory.Items
             if (Started.TryGetValue(key, out AttachedContainer known) && ReferenceEquals(known, container))
             {
                 Started.Remove(key);
+                return;
+            }
+
+            // A host's container stops after the server despawned it, when its id already reads unset: find it by reference.
+            foreach (KeyValuePair<(int, byte), AttachedContainer> entry in Started)
+            {
+                if (ReferenceEquals(entry.Value, container))
+                {
+                    Started.Remove(entry.Key);
+                    return;
+                }
             }
         }
 
@@ -496,11 +508,13 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         // Play sessions without a domain reload must not inherit the last session's pending items.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Round)]
+        private static int ResetStatics()
         {
+            int found = PendingOn.Count + Started.Count;
             PendingOn.Clear();
             Started.Clear();
+            return found;
         }
     }
 }

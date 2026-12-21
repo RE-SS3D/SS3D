@@ -52,8 +52,14 @@ jobs:
           sparse-checkout: |
             Tools/ci
             Tools/merge
+            .github/workflows
       - run: python3 -I -B Tools/ci/test_playmode_plan.py
       - run: python3 -I -B Tools/ci/test_nightly_failures.py
+      - run: python3 -I -B Tools/ci/test_guardrails.py
+      - name: Workflow outputs read are written
+        run: |
+          python3 -I -c 'import yaml' 2>/dev/null || sudo apt-get install -y -qq python3-yaml
+          python3 -I -B Tools/ci/test_workflow_outputs.py
       - run: python3 -I -B Tools/merge/test_registry_merge.py
   map-tool-tests:
     name: Map tool tests

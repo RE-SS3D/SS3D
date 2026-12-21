@@ -20,8 +20,6 @@ namespace SS3D.Systems.Firefighting
 
         public string GetName(InteractionEvent interactionEvent) => "Put extinguisher back";
 
-        public string GetGenericName() => "StoreExtinguisher";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

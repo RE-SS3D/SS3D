@@ -240,6 +240,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 132130024a8132d42b5c410e79c59b15
+    m_Address: EngineerMagboots
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13b6cb69f622a0846b97591259da85a2
     m_Address: ShotgunShellSpent
     m_ReadOnly: 0
@@ -372,6 +377,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2058ac57f7a84aa40a0ee385912da59c
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/AdvancedMatterBin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 206be6c492b962c41a4e9c60e115d1c4
+    m_Address: AtmosMagboots
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -707,6 +717,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3ca542141fdb04900bda1cfc6e25d6ff
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/LockerBiohazardScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3d1f0336b8fd2d045b7ee531a2fb68a0
+    m_Address: WaterJug
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1535,6 +1550,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8328ba8c24e102b4c8ffcb4de66ee796
+    m_Address: EngineerHardsuitHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 83a34bc74bb9b0921bb46de8f7334a66
     m_Address: Assets/Content/WorldObjects/Structures/Doors/ScienceAirlockDoubleGlass.prefab
     m_ReadOnly: 0
@@ -1657,6 +1677,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8fb0e460fde272f47a8d29e30b656f69
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/PowerCells/MegacellBluespace.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ffba0d8394f5e04a904f293d5be1c76
+    m_Address: AtmosHardsuit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1845,6 +1870,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e9ceea8a8cbaee44a3c5d182c1680ca
+    m_Address: MedicalMagboots
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f028e95d4196b141acf363c01d24806
     m_Address: Assets/Content/WorldObjects/Furniture/Machines/Generic/SlotMachine.prefab
     m_ReadOnly: 0
@@ -1962,6 +1992,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a861a9b7f77525f48b3553181189e94b
     m_Address: Paper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a86f5855e3d277d47a7d0bcfac86596d
+    m_Address: AtmosHardsuitHelmet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2395,6 +2430,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4369521799f6b54caebb5e4f32ab7a2
+    m_Address: MedicalHardsuitHelmet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d47ecda18d475bed8fb884cc8b3856e7
     m_Address: Assets/Content/WorldObjects/Structures/WallMounts/Posters/Vertical/PosterChemicals.prefab
     m_ReadOnly: 0
@@ -2507,6 +2547,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ddaa28fac1956b2428aff1dac1d89707
     m_Address: Assets/Content/WorldObjects/Items/Clothing/Backpack.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ddc0de131dc8d544e842d14e2416e295
+    m_Address: MedicalHardsuit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -2837,6 +2882,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fa1909e0d40b4cf408ff599df7a2043f
     m_Address: Assets/Content/WorldObjects/Furniture/Storage/Lockers/Locker.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa4ddcd8f33006e4fbda5d3d7ee4436d
+    m_Address: EngineerHardsuit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

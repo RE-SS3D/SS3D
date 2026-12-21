@@ -93,7 +93,7 @@ namespace EditorTests
         {
             foreach (AssemblyStepRule rule in ConstructionRecipes.Rules)
             {
-                int clip = InteractionAnimation.ChooseClip(rule.GenericName);
+                int clip = InteractionAnimation.ChooseClip(rule.Clip);
                 int expected = rule.Layer == TileLayer.Plenum || rule.FromNode is AssemblyNodes.FloorTurf
                     or AssemblyNodes.BarePlating or AssemblyNodes.Wreckage
                     ? InteractionAnimation.Kneel

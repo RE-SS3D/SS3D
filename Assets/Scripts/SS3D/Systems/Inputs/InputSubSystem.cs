@@ -1,5 +1,7 @@
 ﻿using SS3D.Core.Behaviours;
 using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,6 +17,7 @@ namespace SS3D.Systems.Inputs
     /// InputAction.enabled from the live request set, so dead keys, leaked input, and enabled/refcount
     /// desync are structurally impossible.
     /// </remarks>
+    [ProcessScoped("the input asset and its action maps, process-wide")]
     public sealed partial class InputSubSystem : SubSystem
     {
         public Controls Inputs { get; private set; }
@@ -159,7 +162,7 @@ namespace SS3D.Systems.Inputs
 
         protected override void OnAwake()
         {
-            DontDestroyOnLoad(transform.gameObject);
+            SessionScope.KeepAcrossScenes(transform.gameObject, typeof(InputSubSystem));
 
             base.OnAwake();
 
