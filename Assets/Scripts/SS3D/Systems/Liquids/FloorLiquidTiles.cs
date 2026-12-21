@@ -90,6 +90,8 @@ namespace SS3D.Systems.Liquids
 
         public bool IsSettled => _store.Awake.Length == 0;
 
+        public bool Weightless { get; set; } // No gravity: nothing spreads (FloorLiquidStepJob.Weightless).
+
         /// <summary>Litres the deepest wet tile held over its film after the last step (<see cref="FloorLiquidSurge"/>).</summary>
         public float DeepestHead => _result[1];
 
@@ -485,7 +487,7 @@ namespace SS3D.Systems.Liquids
                 ChangeStamps = _store.ChangeStamps, BlownStamps = _store.BlownStamps, Order = _store.Order,
                 Changed = _store.Changed, Gone = _store.Gone, Touched = _store.Touched, NewWet = _store.NewWet,
                 Result = _result, Stamp = NextStamp(), Extra = extra, FilmLitres = _filmLitres, Flow = _flow,
-                WindFrom = _windFrom, WindPull = _windPull, Book = Losses != null, Lost = _lost,
+                WindFrom = _windFrom, WindPull = _windPull, Book = Losses != null, Lost = _lost, Weightless = Weightless,
             }.Run();
             if (Losses == null)
             {

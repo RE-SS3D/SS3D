@@ -50,6 +50,9 @@ D["Machines & engineering"] = [
     ("Wire mend", "add", [], ["items/wirecutter.ogg"], "_wires.dm: tool.play_tool_sound", "Silent in SS3D."),
     ("Electrocution", "same", rng("World/Electricity/Sparks{}.ogg", 1, 4), rng("effects/sparks{}.ogg", 1, 4), "/datum/sound_effect/sparks", ""),
     ("Defibrillator", "add", [], ["machines/defib_charge.ogg", "machines/defib_ready.ogg", "machines/defib_zap.ogg", "machines/defib_success.ogg", "machines/defib_failed.ogg"], "defib.dm", "Silent in SS3D."),
+    ("Gravity turns on / off (gravity generator)", "same", ["Furniture/Machines/Engineering/TG/GravityAlert.ogg"], ["effects/alert.ogg"], "gravitygenerator.dm shake_everyone(): alert.ogg to every mob on the level, with a screen shake", "Heard by everyone on the station, not placed at the generator."),
+    ("Gravity generator charging pulse", "same", ["Furniture/Machines/Engineering/TG/GravityPulse.ogg"], ["effects/empulse.ogg"], "gravitygenerator.dm process(): empulse.ogg at the generator, 75% of the time every 4% of charge", "Plays while it charges or discharges."),
+    ("Gravity generator running hum", "same", ["Furniture/Machines/Engineering/TG/GravityGeneratorStart.ogg", "Furniture/Machines/Engineering/TG/GravityGeneratorMid.ogg", "Furniture/Machines/Engineering/TG/GravityGeneratorEnd.ogg"], ["machines/gravgen/grav_gen_start.ogg", "machines/gravgen/grav_gen_mid1.ogg", "machines/gravgen/grav_gen_end.ogg"], "/datum/looping_sound/gravgen: start, mid1 every 2.4 s, end; volume 70, range +8", "Plays while it holds gravity. Taken from current /tg/ (not in the old pack)."),
 ]
 D["Melee & bodies"] = [
     ("Fist hits a body", "swap", ["Entities/Humanoid/Combat/Punch1.ogg", "Entities/Humanoid/Combat/Punch2.ogg", "Entities/Humanoid/Combat/GenHit1.ogg", "Entities/Humanoid/Combat/WeakHit1.ogg"], rng("weapons/punch{}.ogg", 1, 4), "/datum/sound_effect/punch", "SS3D plays this one set for every brute hit."),

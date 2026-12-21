@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Dragging;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using UnityEngine;
@@ -46,8 +47,8 @@ namespace SS3D.Systems.Entities.Humanoid
             DragTarget?.ServerSetDrag(false, transform);
         }
 
-        /// <summary>Exhausted and wading bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
-        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * (_staminaController != null
+        /// <summary>Exhausted, wading and crushed bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
+        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * HeavyGravitySpeedFactor * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
@@ -66,6 +67,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
         public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
+
+        /// <summary>World speed scale in a running gravity generator's heavy field (gravity.md §4), from its synced state.</summary>
+        public float HeavyGravitySpeedFactor => StationGravity.SpeedFactorAt(transform.position);
 
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.
@@ -121,6 +125,12 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnAwake();
             _healthController = GetComponent<HumanHealthController>(); // Not OnStartClient: a dedicated server steps too.
             _evaGear = GetComponent<EvaGearController>();
+            // The cartoon bob while floating (gravity.md §2); a presentation, so no prefab needs to carry it.
+            if (!TryGetComponent(out FloatBob _))
+            {
+                gameObject.AddComponent<FloatBob>();
+            }
+
             PlayerLoopHelper.AddAction(PlayerLoopTiming.PreLateUpdate, new OwnerRootDraw(this));
         }
 
@@ -171,7 +181,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot);
+            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot, _evaGear != null && _evaGear.MagbootsAnchored);
             if (support == HumanoidSupportState.Unknown)
             {
                 // Map/AOI not authoritative yet — never leave a stale Floating SyncVar packed.
@@ -238,7 +248,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor * SeatedStep.SpeedFactor(gameObject);
+                   * WadeSpeedFactor * HeavyGravitySpeedFactor * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>

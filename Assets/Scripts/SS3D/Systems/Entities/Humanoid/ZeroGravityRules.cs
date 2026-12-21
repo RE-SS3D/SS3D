@@ -24,11 +24,27 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>How far a floating body can reach a structure to push against it.</summary>
         public const float ReachRadius = 1.5f;
 
-        /// <summary>Traction within reach is this share of walking acceleration ...</summary>
+        /// <summary>Traction within reach is this share of walking acceleration.</summary>
         public const float TractionShare = 0.25f;
 
-        /// <summary>... and letting go of the keys stops a walking-speed coast in this long.</summary>
-        public const float BrakeSeconds = 0.5f;
+        /// <summary>
+        /// A floating body drifting faster than this, m/s, turns to face where it drifts, as a walking one faces where it
+        /// goes (owner, 2026-12-20); slower, a crawl with no clear way, it keeps the way it faces.
+        /// </summary>
+        public const float FaceDriftSpeed = 0.05f;
+
+        /// <summary>Whether a floating body drifts fast enough to turn to face its drift (<see cref="FaceDriftSpeed"/>).</summary>
+        public static bool FacesDrift(Vector3 coast) =>
+            new Vector2(coast.x, coast.z).sqrMagnitude >= FaceDriftSpeed * FaceDriftSpeed;
+
+        /// <summary>
+        /// The push one shot gives a floating shooter, m/s: /tg/ <c>fire_casing()</c> calls <c>newtonian_move</c> on the
+        /// shooter with the casing's <c>newtonian_force</c>, 1 for a bullet, the same push as an extinguisher's spray here.
+        /// </summary>
+        public const float ShotDeltaV = 1f;
+
+        /// <summary>/tg/'s shotgun shell <c>newtonian_force</c>: a shotgun shot pushes this many times harder.</summary>
+        public const float ShotgunShotForce = 1.25f;
 
         /// <summary>
         /// A jetpack's thrust, m/s²: held keys reach walking pace in about half a second and running pace in a little over
@@ -69,6 +85,48 @@ namespace SS3D.Systems.Entities.Humanoid
             return -throwDirection.normalized * ThrowDeltaV(kilograms);
         }
 
+        /// <summary>
+        /// The coast after a float's move: a body that went where it was sent keeps it; one that something stopped keeps
+        /// only the part along the way it did go, so it slides along a wall it grazes and comes to rest against one it hits
+        /// head on, as /tg/'s drift stops at a wall. <paramref name="intended"/> and <paramref name="moved"/> are this
+        /// step's, in metres.
+        /// </summary>
+        public static Vector3 CoastAfterBlock(Vector3 coast, Vector3 intended, Vector3 moved)
+        {
+            intended.y = 0f;
+            moved.y = 0f;
+            coast.y = 0f;
+            if (!IsFinite(coast) || !IsFinite(intended) || !IsFinite(moved) || intended.sqrMagnitude < 1e-10f)
+            {
+                return IsFinite(coast) ? coast : Vector3.zero;
+            }
+
+            if (moved.magnitude >= intended.magnitude * 0.9f)
+            {
+                return coast;
+            }
+
+            if (moved.sqrMagnitude < 1e-10f)
+            {
+                return Vector3.zero;
+            }
+
+            Vector3 way = moved.normalized;
+            return way * Mathf.Max(0f, Vector3.Dot(coast, way));
+        }
+
+        /// <summary>The push on a floating shooter: straight back from the shot along the plane (<see cref="ShotDeltaV"/>).</summary>
+        public static Vector3 ShotRecoil(Vector3 shotDirection, bool shotgun)
+        {
+            shotDirection.y = 0f;
+            if (!IsFinite(shotDirection) || shotDirection.sqrMagnitude < 0.0001f)
+            {
+                return Vector3.zero;
+            }
+
+            return -shotDirection.normalized * (ShotDeltaV * (shotgun ? ShotgunShotForce : 1f));
+        }
+
         /// <summary>The coast after an impulse: added on the plane, then capped at <paramref name="maxSpeed"/> (run speed).</summary>
         public static Vector3 AddImpulse(Vector3 coast, Vector3 impulse, float maxSpeed)
         {
@@ -83,10 +141,11 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// One frame of grabbing on (R4). Within reach, held keys (<paramref name="inputDirection"/>, world space) push at
+        /// One frame of pushing off (R4). Within reach, held keys (<paramref name="inputDirection"/>, world space) push at
         /// <see cref="TractionShare"/> of <paramref name="walkAcceleration"/> up to <paramref name="walkSpeed"/>, without
-        /// slowing a faster coast; no keys brake at <paramref name="walkSpeed"/> / <see cref="BrakeSeconds"/>. Out of
-        /// reach the coast carries on unchanged.
+        /// slowing a faster coast; keys held against the coast slow it. With no keys, or out of reach, the coast carries on
+        /// unchanged: nothing rubs a body to a stop in zero gravity (owner, 2026-12-20), only a wall it drifts into
+        /// (<see cref="CoastAfterBlock"/>).
         /// </summary>
         public static Vector3 TractionStep(Vector3 coast, Vector3 inputDirection, bool inReach, float walkSpeed,
             float walkAcceleration, float seconds)
@@ -99,9 +158,7 @@ namespace SS3D.Systems.Entities.Humanoid
             inputDirection.y = 0f;
             if (inputDirection.sqrMagnitude < 0.0001f)
             {
-                float speed = coast.magnitude;
-                float slowed = Mathf.Max(0f, speed - walkSpeed / BrakeSeconds * seconds);
-                return slowed <= 0f ? Vector3.zero : coast * (slowed / speed);
+                return coast;
             }
 
             float cap = Mathf.Max(coast.magnitude, walkSpeed);

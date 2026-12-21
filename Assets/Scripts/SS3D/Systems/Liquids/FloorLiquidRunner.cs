@@ -26,6 +26,8 @@ namespace SS3D.Systems.Liquids
 
         private static FloorLiquidRunner Running;
 
+        private readonly FloorLiquidFloat _float = new();
+
         internal static void Ensure()
         {
             if (Running != null || !UnityEngine.Application.isPlaying)
@@ -53,7 +55,9 @@ namespace SS3D.Systems.Liquids
                 FloorLiquidAudio.Tick();
             }
 
-            FloorLiquidView.Draw();
+            _float.Tick(Time.deltaTime);
+            _float.Draw();
+            FloorLiquidView.Draw(_float.Lift > 0f ? FloorLiquidFloat.Headroom : 0f);
             using (MarksMarker.Auto())
             {
                 FloorMarkView.Draw();
@@ -67,6 +71,7 @@ namespace SS3D.Systems.Liquids
                 Running = null;
             }
 
+            _float.Dispose();
             FloorLiquidView.Dispose();
             FloorMarkView.Dispose();
             FloorLiquidAudio.Clear();

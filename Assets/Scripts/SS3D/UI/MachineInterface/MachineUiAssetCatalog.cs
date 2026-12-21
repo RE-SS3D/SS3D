@@ -137,6 +137,15 @@ namespace SS3D.UI.MachineInterface
         private StyleSheet[] _disposalUnitComponentStyles;
 
         [SerializeField]
+        private VisualTreeAsset _gravityGeneratorTemplate;
+
+        [SerializeField]
+        private StyleSheet _gravityGeneratorTemplateStyle;
+
+        [SerializeField]
+        private StyleSheet[] _gravityGeneratorComponentStyles;
+
+        [SerializeField]
         private VisualTreeAsset _reagentDispenserTemplate;
 
         [SerializeField]
@@ -248,6 +257,9 @@ namespace SS3D.UI.MachineInterface
                 DisposalUnitTemplate = _disposalUnitTemplate,
                 DisposalUnitTemplateStyle = _disposalUnitTemplateStyle,
                 DisposalUnitComponentStyles = _disposalUnitComponentStyles,
+                GravityGeneratorTemplate = _gravityGeneratorTemplate,
+                GravityGeneratorTemplateStyle = _gravityGeneratorTemplateStyle,
+                GravityGeneratorComponentStyles = _gravityGeneratorComponentStyles,
                 ReagentDispenserTemplate = _reagentDispenserTemplate,
                 ReagentDispenserTemplateStyle = _reagentDispenserTemplateStyle,
                 ReagentDispenserComponentStyles = _reagentDispenserComponentStyles,
@@ -372,7 +384,10 @@ namespace SS3D.UI.MachineInterface
             StyleSheet supermatterMonitorTemplateStyle,
             VisualTreeAsset reagentDispenserTemplate,
             StyleSheet reagentDispenserTemplateStyle,
-            StyleSheet[] reagentDispenserComponentStyles)
+            StyleSheet[] reagentDispenserComponentStyles,
+            VisualTreeAsset gravityGeneratorTemplate,
+            StyleSheet gravityGeneratorTemplateStyle,
+            StyleSheet[] gravityGeneratorComponentStyles)
         {
             _panelSettings = panelSettings;
             _machineWindowStyle = machineWindowStyle;
@@ -437,6 +452,9 @@ namespace SS3D.UI.MachineInterface
             _reagentDispenserTemplate = reagentDispenserTemplate;
             _reagentDispenserTemplateStyle = reagentDispenserTemplateStyle;
             _reagentDispenserComponentStyles = reagentDispenserComponentStyles;
+            _gravityGeneratorTemplate = gravityGeneratorTemplate;
+            _gravityGeneratorTemplateStyle = gravityGeneratorTemplateStyle;
+            _gravityGeneratorComponentStyles = gravityGeneratorComponentStyles;
         }
 #endif
     }

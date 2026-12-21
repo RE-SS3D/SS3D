@@ -3,6 +3,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
@@ -225,9 +226,12 @@ namespace SS3D.Systems.Liquids
                 }
             }
 
+            // Spreading comes from gravity: without it puddles hold still, though the wind still drives them (zero-g-liquid.plan.md).
+            _tiles.Weightless = !StationGravity.IsOn;
             _tiles.Step();
-            using (FloorLiquidMarkers.Surge.Auto())
+            if (!_tiles.Weightless)
             {
+                using ProfilerMarker.AutoScope surge = FloorLiquidMarkers.Surge.Auto();
                 FloorLiquidSurge.Spread(_tiles);
             }
 

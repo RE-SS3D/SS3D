@@ -54,6 +54,7 @@ namespace SS3D.UI.MachineInterface
             Register(new PumpOptimisticControlHandler());
             Register(new CanisterOptimisticControlHandler());
             Register(new DisposalUnitOptimisticControlHandler());
+            Register(new GravityGeneratorOptimisticControlHandler());
             Register(new FilterOptimisticControlHandler());
             Register(new MixerOptimisticControlHandler());
             Register(new AirAlarmOptimisticControlHandler());

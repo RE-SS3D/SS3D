@@ -23,6 +23,11 @@ namespace SS3D.Systems.Liquids
         // How much of a stain's dried shade one that dries darkest (FloorLiquidTraits.DriesDarker) takes off.
         private const float DarkestDried = 0.65f;
 
+        // How far a stain has dried when the floor starts to hold it, and when it holds it fast: high, as a tile has one dryness and
+        // fresh liquid on an old stain should float.
+        private const float HeldFrom = 0.65f;
+        private const float HeldAt = 0.85f;
+
         // The most a liquid can hide, short of all: one that hides everything would colour a mix alone.
         private const float MostHidden = 0.98f;
 
@@ -54,12 +59,15 @@ namespace SS3D.Systems.Liquids
         /// <summary>How streaked it is, and how much it holds together as one sheet.</summary>
         public float2 Sheet;
 
-        /// <summary>How much of it is frozen, and how strongly it burns, 0 to 1 (<see cref="FloorLiquidHeat"/>).</summary>
-        public float2 Heat;
+        /// <summary>
+        /// How much of it is frozen, how strongly it burns (<see cref="FloorLiquidHeat"/>), and how much of it has dried to a
+        /// stain, 0 to 1.
+        /// </summary>
+        public float3 Heat;
 
         public static FloorLiquidLook Of(FloorLiquidKinds kinds, in FloorLiquidMix mix, float dryness, float frozen = 0f, float burning = 0f)
         {
-            FloorLiquidLook look = new() { Heat = new float2(frozen, burning) };
+            FloorLiquidLook look = new() { Heat = new float3(frozen, burning, 0f) };
             float total = math.max(mix.Total, 1e-6f);
             for (int slot = 0; slot < FloorLiquidMix.Slots; slot++)
             {
@@ -84,6 +92,7 @@ namespace SS3D.Systems.Liquids
                 float wet = 1f - math.smoothstep(FizzFlatFrom, 1f, dryness);
                 look.Marks += new float4(traits.Sheen, traits.Fizz * wet, traits.Spatter, traits.Ring * rim) * share;
                 look.Sheet += new float2(traits.Streaks, traits.Cohesion) * share;
+                look.Heat.z += dried * share;
             }
 
             look.Deep = Colour(look.Deep);
@@ -92,6 +101,9 @@ namespace SS3D.Systems.Liquids
             look.Thickness = math.max(look.Thickness, 0.1f);
             return look;
         }
+
+        /// <summary>How firmly the floor holds liquid of this <see cref="Heat"/>, frozen on or dried on, 0 to 1: held, it doesn't float.</summary>
+        public static float Held(float3 heat) => math.max(heat.x, math.smoothstep(HeldFrom, HeldAt, heat.z));
 
         public static FloorLiquidLook Lerp(in FloorLiquidLook from, in FloorLiquidLook to, float share)
         {

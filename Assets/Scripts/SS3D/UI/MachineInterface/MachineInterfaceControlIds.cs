@@ -35,6 +35,12 @@ namespace SS3D.UI.MachineInterface
             public const byte ReadId = 2;
         }
 
+        public static class Gravity
+        {
+            /// <summary>/tg/ <c>gentoggle</c>: the generator's breaker, the wanted state.</summary>
+            public const byte Breaker = 0;
+        }
+
         public static class Disposal
         {
             public const byte Handle = 0;

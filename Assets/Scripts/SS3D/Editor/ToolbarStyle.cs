@@ -17,6 +17,7 @@ namespace SS3D.Editor
         Sun,
         Camera,
         Figure,
+        Shield,
     }
 
     /// <summary>
@@ -128,6 +129,10 @@ namespace SS3D.Editor
 
                 case ToolbarGlyph.Figure:
                     return FigureDistance(p);
+
+                case ToolbarGlyph.Shield:
+                    // A heater shield: two big circles meet in its point, and a straight top cuts them.
+                    return Mathf.Max(Mathf.Max(Circle(p, new Vector2(-0.55f, 0.35f), 1.2f), Circle(p, new Vector2(0.55f, 0.35f), 1.2f)), p.y - 0.72f);
 
                 default:
                     return 1f;

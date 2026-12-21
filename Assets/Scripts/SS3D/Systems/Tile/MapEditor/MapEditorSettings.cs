@@ -12,7 +12,9 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Builder-facing map editor settings that outlive the editor overlay, so a map can be play-tested
-    /// right after closing it: always-powered light fixtures (server-wide) and per-builder invincibility.
+    /// right after closing it: always-powered light fixtures (server-wide) and per-builder invincibility. Invincibility
+    /// is also switched from outside the editor, by the editor toolbar's Invulnerable toggle (<see cref="RequestInvincible"/>)
+    /// and the <c>invulnerable</c> console command (<see cref="ServerSetInvincible"/>); the editor's switch follows.
     /// </summary>
     public sealed partial class MapEditorSubSystem
     {
@@ -54,7 +56,10 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        /// <summary>Invincible defaults on; push it the first time the editor opens this session.</summary>
+        /// <summary>
+        /// Invincible defaults on; push it the first time the editor opens this session, unless the toolbar or the
+        /// console has already set it.
+        /// </summary>
         private void ApplySessionSettingsOnOpen()
         {
             if (EntityInvincibility.EditorSettingSent)
@@ -62,6 +67,27 @@ namespace SS3D.Systems.Tile.MapEditor
 
             EntityInvincibility.EditorSettingSent = true;
             RpcSetInvincible(_viewModel.Invincible, LocalConnection);
+        }
+
+        /// <summary>
+        /// Client: ask the server to make this player invincible or not, as the Player Invincible setting does. It
+        /// counts as this session's setting, so opening the editor later doesn't push its default over it.
+        /// </summary>
+        public void RequestInvincible(bool enabled)
+        {
+            EntityInvincibility.EditorSettingSent = true;
+            _viewModel.Invincible = enabled;
+            RpcSetInvincible(enabled, LocalConnection);
+        }
+
+        /// <summary>Server: make <paramref name="conn"/>'s player invincible or not, and tell its client.</summary>
+        public void ServerSetInvincible(NetworkConnection conn, bool enabled)
+        {
+            if (conn == null)
+                return;
+
+            EntityInvincibility.SetServer(conn.ClientId, enabled);
+            TargetSetInvincible(conn, enabled);
         }
 
         private void OnAlwaysPowerLightsChanged(bool value)
@@ -102,12 +128,16 @@ namespace SS3D.Systems.Tile.MapEditor
                 return;
             }
 
-            EntityInvincibility.SetServer(conn.ClientId, enabled);
-            TargetSetInvincible(conn, enabled);
+            ServerSetInvincible(conn, enabled);
         }
 
+        /// <summary>The client's mirror, and the editor's switch with it, whichever way it was set.</summary>
         [TargetRpc]
-        private void TargetSetInvincible(NetworkConnection conn, bool enabled) =>
+        private void TargetSetInvincible(NetworkConnection conn, bool enabled)
+        {
             EntityInvincibility.LocalPlayerInvincible = enabled;
+            EntityInvincibility.EditorSettingSent = true;
+            _viewModel.Invincible = enabled;
+        }
     }
 }

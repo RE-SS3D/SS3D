@@ -60,6 +60,7 @@ window.GpDress = (() => {
         coins: game('delapouite/coins'), truck: game('delapouite/hand-truck'), crate: game('delapouite/cargo-crate'),
         mortar: game('delapouite/mortar'), dna: game('lorc/dna1'), reactor: game('sbed/reactor'), wheel: game('delapouite/ship-wheel'),
         robot: game('lorc/vintage-robot'), cctv: game('delapouite/cctv-camera'),
+        orbit: game('delapouite/moon-orbit'),
         // airlock
         hazard: game('lorc/hazard-sign'), stopwatch: game('lorc/stopwatch'),
         // abilities
@@ -263,7 +264,7 @@ window.GpDress = (() => {
         'health-scanner': ['heartOrgan', 'medical'], vending: ['cart', 'trade'], uplink: ['skull', 'danger'], idc: ['card', 'access'],
         parts: ['chip', 'access'], cargo: ['crate', 'cargo'],
         chem: ['beaker', 'medical'], bar: ['soda', 'trade'], grinder: ['mortar', 'medical'], press: ['pills', 'medical'], fab: ['gears', 'access'],
-        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
+        clone: ['dna', 'medical'], reactor: ['crystal', 'power'], gravity: ['orbit', 'power'], helm: ['wheel', 'access'], laws: ['robot', 'access'], airlock: ['door', 'access'],
     };
     const TITLES = {
         Room: ['gauge', 'atmos'], 'Room gas': ['gas', 'atmos'], Controls: ['sliders', 'atmos'], ID: ['card', 'access'], Mode: ['sliders', 'atmos'],

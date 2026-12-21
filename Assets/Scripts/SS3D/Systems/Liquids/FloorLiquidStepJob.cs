@@ -119,6 +119,9 @@ namespace SS3D.Systems.Liquids
         /// <summary>A further spread in the same step, for a lot of liquid running: no wind, and no tile falls asleep for it.</summary>
         public bool Extra;
 
+        /// <summary>The station has no gravity: nothing spreads, and a tile with more than its film stays awake to run on when it comes back.</summary>
+        public bool Weightless;
+
         public float FilmLitres;
         public float Flow;
         public float WindFrom;
@@ -259,7 +262,7 @@ namespace SS3D.Systems.Liquids
         {
             float rest = tile.Litres;
             float head = tile.Litres - tile.Film;
-            if (head <= 0f)
+            if (head <= 0f || Weightless)
             {
                 return rest;
             }
@@ -558,6 +561,11 @@ namespace SS3D.Systems.Liquids
                 if (BlownStamps[cell] == Stamp)
                 {
                     changed = true;
+                    continue;
+                }
+
+                if (Weightless && tile.Litres - tile.Film > StillLitres)
+                {
                     continue;
                 }
 
