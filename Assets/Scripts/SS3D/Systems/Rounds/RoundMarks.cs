@@ -1,3 +1,5 @@
+using SS3D.Attributes;
+
 namespace SS3D.Systems.Rounds
 {
     /// <summary>
@@ -8,14 +10,22 @@ namespace SS3D.Systems.Rounds
     /// </summary>
     public static class RoundMarks
     {
-        public static void ClearLocal()
+        /// <summary>Removes every mark and returns how many there were.</summary>
+        public static int ClearLocal()
         {
-            Combat.BulletHoleDecalSpawner.Clear();
-            Combat.GunLitter.Clear();
-            Health.GibRemains.ClearAll();
-            Health.BloodSplats.Clear();
-            StructuralDamage.BlastScorchSpawner.Clear();
-            Liquids.LiquidDrops.Clear();
+            return Combat.BulletHoleDecalSpawner.Clear()
+                + Combat.GunLitter.Clear()
+                + Health.GibRemains.ClearAll()
+                + Health.BloodSplats.Clear()
+                + StructuralDamage.BlastScorchSpawner.Clear()
+                + Liquids.LiquidDrops.Clear();
         }
+
+        /// <summary>
+        /// The Stopped clear takes the marks the moment a round stops; this catches a session that ended mid-round
+        /// (a lost connection), which never sees Stopped.
+        /// </summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local marks; a session lost mid-round never sees Stopped")]
+        private static int ClearRound() => ClearLocal();
     }
 }

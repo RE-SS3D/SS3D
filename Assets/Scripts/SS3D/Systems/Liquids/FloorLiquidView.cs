@@ -1,3 +1,4 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
 using System.Collections.Generic;
 using Unity.Mathematics;
@@ -271,6 +272,15 @@ namespace SS3D.Systems.Liquids
             Tiles.Clear();
             Easing.Clear();
             FloorLiquidMeshes.Clear();
+        }
+
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local view of the station's floor liquid")]
+        private static int ClearRound()
+        {
+            int found = Tiles.Count;
+            Clear();
+            return found;
         }
 
         internal static void Tick(float deltaTime)

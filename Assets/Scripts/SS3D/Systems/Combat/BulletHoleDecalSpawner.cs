@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Combat.Interactions;
@@ -214,14 +214,17 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Releases this client's surface marks at the round boundary.</summary>
-        public static void Clear()
+        /// <summary>Removes every hole and returns how many there were.</summary>
+        public static int Clear()
         {
+            int count = ActiveDecals.Count;
             foreach ((GameObject decal, Material material) in ActiveDecals)
             {
                 DestroyDecal(decal, material);
             }
 
             ActiveDecals.Clear();
+            return count;
         }
 
         private static void TrimOldDecals()

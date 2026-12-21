@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -89,6 +89,7 @@ namespace SS3D.Rendering.URP
         public static void Publish(StationShading shading)
         {
             Ambient = shading != null ? shading.ToAmbientParams() : StationShading.DefaultAmbientParams;
+            Ambient.x = Mathf.Max(Ambient.x, StationLightingRequests.AmbientFloor);
             Lights = shading != null ? shading.ToLightParams() : StationShading.DefaultLightParams;
             Falloff = shading != null ? shading.ToFalloffParams() : StationShading.DefaultFalloffParams;
             SetGlobals(Ambient, Lights, Falloff);

@@ -1,5 +1,5 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
+using SS3D.Attributes;
 using SS3D.Systems.Atmospherics.Jobs;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -26,6 +26,8 @@ namespace SS3D.Systems.Atmospherics
         /// Every exposure, whether or not it caught: a spark, a flame or a blast touching a tile, with its heat. What else
         /// burns on a tile listens (floor liquid: FloorLiquidHazards), and checks it is the simulation it tracks.
         /// </summary>
+        // Subscribers: map objects that burn or burst, and the floor-liquid hazards; all live within a session.
+        [SessionScoped]
         public static event Action<AtmosSimulation, TileCoord, float> Exposed;
 
         public static bool CanIgnite(float oxygenMoles, float plasmaMoles, float sourceTemperature)
@@ -60,7 +62,20 @@ namespace SS3D.Systems.Atmospherics
             return cells.SetKelvinNow(coord, sourceTemperature, MatterAccount.Fire);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Exposed = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Exposed = null;
+            return 0;
+        }
+
+        /// <summary>Its subscribers are the session's and take their handlers off when they go; one left is a leak.</summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSessionHandlers()
+        {
+            int found = Exposed?.GetInvocationList().Length ?? 0;
+            Exposed = null;
+            return found;
+        }
     }
 }

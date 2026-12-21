@@ -798,6 +798,134 @@ namespace Game
         [Fact]
         public void HonoursAFileWidePragma() =>
             Assert.Empty(Harness.Run(new MutableStaticAnalyzer(), "#pragma warning disable SS3D0013 // grandfathered\n" + Statics));
+
+        [Fact]
+        public void AcceptsStaticsThatDeclareAScope() =>
+            Assert.Equal(new[] { "SS3D0013:11" }, Harness.Run(new MutableStaticAnalyzer(), @"
+using System;
+using SS3D.Attributes;
+namespace Game
+{
+    class Cache
+    {
+        [SessionScoped] private static int _count;
+        [ProcessScoped(""settings"")] public static Cache Instance { get; private set; }
+        [RoundScoped] public static event Action Changed;
+        private static int _undeclared;
+    }
+}"));
+    }
+
+    public sealed class StaticCollectionTests
+    {
+        private const string Collections = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+namespace Game
+{
+    class Registry
+    {
+        private static readonly List<int> Table = new List<int> { 1 };
+        private static readonly Dictionary<int, string> Names = new Dictionary<int, string>();
+        private static readonly int[] Slots = new int[4];
+        [RoundScoped] private static readonly List<int> Declared = new List<int>();
+        private readonly List<int> _instance = new List<int>();
+        static Registry() { Table.Add(2); Names[1] = ""one""; }
+        public static void Register(int id)
+        {
+            Table.Add(id);
+            Names[id] = ""x"";
+            Slots[0] = id;
+            Declared.Add(id);
+            int count = Table.Count;
+            Names.TryGetValue(id, out _);
+        }
+        [SessionReset(StateScope.Round, ResetExpect.Clears)]
+        private static int Reset() { Table.Clear(); return 0; }
+    }
+}";
+
+        [Fact]
+        public void FlagsMutationsOutsideTheInitializer() =>
+            Assert.Equal(new[] { "SS3D0015:16", "SS3D0015:17" },
+                Harness.Run(new StaticCollectionAnalyzer(), Collections));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new StaticCollectionAnalyzer(), Collections, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new StaticCollectionAnalyzer(), Collections, Harness.TestPath));
+        }
+
+        [Fact]
+        public void FlagsAMutationFromAnotherType() =>
+            Assert.Equal(new[] { "SS3D0015:6" }, Harness.Run(new StaticCollectionAnalyzer(), @"
+using System.Collections.Generic;
+namespace Game
+{
+    static class Table { public static readonly HashSet<int> Ids = new HashSet<int>(); }
+    static class Other { public static void Note(int id) => Table.Ids.Add(id); }
+}"));
+    }
+
+    public sealed class ReadBeforeStartTests
+    {
+        private const string Subsystem = @"
+using SS3D.Core.Behaviours;
+namespace Game
+{
+    class Loader { public int Count; }
+    class TileSystem : SubSystem
+    {
+        private Loader _loader;
+        private int _early;
+        private int _private;
+        public int Ready { get; private set; }
+        protected override void OnAwake() { _early = 1; }
+        protected override void OnStart()
+        {
+            _loader = new Loader();
+            Ready = 1;
+            _private = 2;
+        }
+        public int Count => _loader.Count;
+        public bool IsReady() => Ready > 0 && _early > 0;
+        private int Hidden() => _private;
+    }
+}";
+
+        [Fact]
+        public void FlagsStartWritesThatPublicMembersRead() =>
+            Assert.Equal(new[] { "SS3D0016:15", "SS3D0016:16" }, Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem));
+
+        [Fact]
+        public void IgnoresTypesThatAreNotSubsystems() =>
+            Assert.Empty(Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem.Replace("class TileSystem : SubSystem",
+                "class TileSystem : UnityEngine.MonoBehaviour").Replace("protected override", "protected")));
+
+        [Fact]
+        public void IgnoresEditorCode() =>
+            Assert.Empty(Harness.Run(new ReadBeforeStartAnalyzer(), Subsystem, Harness.EditorPath));
+
+        [Fact]
+        public void FollowsPrivateHelpersTheStartCalls() =>
+            Assert.Equal(new[] { "SS3D0016:13" }, Harness.Run(new ReadBeforeStartAnalyzer(), @"
+using SS3D.Core.Behaviours;
+namespace Game
+{
+    class Map { }
+    class TileSystem : NetworkSubSystem
+    {
+        private Map _map;
+        protected override void OnStart() => Setup();
+        private void Setup() => CreateMap();
+        private void CreateMap()
+        {
+            _map = new Map();
+        }
+        public Map CurrentMap => _map;
+    }
+}"));
     }
 
     public sealed class UiStyleLiteralTests

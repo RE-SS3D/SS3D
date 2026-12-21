@@ -1,5 +1,6 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.Connections.DualGrid;
@@ -159,6 +160,24 @@ namespace SS3D.Systems.Construction
         /// <summary>The wall side (clockwise from north, as <see cref="WallPanels"/> counts them) the mount faces.</summary>
         private static int Side(Vector2Int facing) =>
             facing.y > 0 ? 0 : facing.x > 0 ? 1 : facing.y < 0 ? 2 : 3;
+
+        /// <summary>Mounts leave their cell when disabled, so a stopped round should find none.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetMounts()
+        {
+            int found = ByCell.Count;
+            ByCell.Clear();
+            return found;
+        }
+
+        /// <summary>The observer lives on the map, which goes with the session; the next map is observed afresh.</summary>
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "the observed map is destroyed with the session")]
+        private static int ForgetMap()
+        {
+            int found = ReferenceEquals(ObservedMap, null) ? 0 : 1;
+            ObservedMap = null;
+            return found;
+        }
 
         /// <summary>Re-checks the mounts on a cell when a wall is placed there or taken away, on the server or a client's map.</summary>
         private sealed class TurfObserver : ITileMutationObserver

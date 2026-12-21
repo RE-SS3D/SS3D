@@ -7,6 +7,8 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -35,17 +37,31 @@ namespace SS3D.Systems.ActionMessages
         private readonly List<(NetworkConnection Listener, Vector3 Position)> _listeners = new();
         private readonly List<NetworkConnection> _recipients = new();
 
+        // The entity subsystem whose ghost-point events this listens to, kept to unsubscribe from the same one.
+        private EntitySubSystem _serverGhostEvents;
+        private EntitySubSystem _clientGhostEvents;
+
         public override void OnStartServer()
         {
             base.OnStartServer();
             SS3D.Interactions.Interfaces.InteractionNarration.ServerNarrated += HandleInteractionNarrated;
             Hands.ServerPointed += HandleServerPointed;
+            if (SubSystems.TryGet(out _serverGhostEvents))
+            {
+                _serverGhostEvents.ServerGhostPointed += HandleServerGhostPointed;
+            }
         }
 
         public override void OnStopServer()
         {
             SS3D.Interactions.Interfaces.InteractionNarration.ServerNarrated -= HandleInteractionNarrated;
             Hands.ServerPointed -= HandleServerPointed;
+            if (_serverGhostEvents != null)
+            {
+                _serverGhostEvents.ServerGhostPointed -= HandleServerGhostPointed;
+                _serverGhostEvents = null;
+            }
+
             base.OnStopServer();
         }
 
@@ -53,12 +69,23 @@ namespace SS3D.Systems.ActionMessages
         {
             base.OnStartClient();
             PointAim.OwnerPointed += HandleOwnerPointed;
+            if (SubSystems.TryGet(out _clientGhostEvents))
+            {
+                _clientGhostEvents.OwnerGhostPointed += HandleOwnerPointed;
+            }
+
             PointAim.IsInSight = IsInSight;
         }
 
         public override void OnStopClient()
         {
             PointAim.OwnerPointed -= HandleOwnerPointed;
+            if (_clientGhostEvents != null)
+            {
+                _clientGhostEvents.OwnerGhostPointed -= HandleOwnerPointed;
+                _clientGhostEvents = null;
+            }
+
             PointAim.IsInSight = null;
             base.OnStopClient();
         }
@@ -70,7 +97,24 @@ namespace SS3D.Systems.ActionMessages
         private void HandleServerPointed(NetworkObject actor, NetworkObject target) =>
             Narrate(PointKeyFor(actor, target), actor, target, null, ActionVisibility.Public);
 
-        /// <summary>Client: the local player's own point (<see cref="PointAim.OwnerPointed"/>).</summary>
+        /// <summary>
+        /// Server: a ghost pointed (<see cref="EntitySubSystem.ServerGhostPointed"/>). /tg/: the line comes from an invisible
+        /// mob, so only those who see ghosts get it; here only ghosts are sent it (observer.md §3, §1: nothing a ghost does
+        /// reaches the living).
+        /// </summary>
+        private void HandleServerGhostPointed(NetworkObject ghost, NetworkObject target)
+        {
+            if (ghost == null)
+            {
+                return;
+            }
+
+            CollectListeners();
+            _listeners.RemoveAll(listener => !GhostObserverCondition.ConnectionIsGhost(listener.Listener));
+            NarrateToCollected(PointKeyFor(ghost, target), ghost, target, null, ActionVisibility.Public, float.NaN);
+        }
+
+        /// <summary>Client: the local player's own point (<see cref="PointAim.OwnerPointed"/>), or its ghost's (<see cref="EntitySubSystem.OwnerGhostPointed"/>).</summary>
         private void HandleOwnerPointed(NetworkObject actor, NetworkObject target) => ShowOwnLine(PointKeyFor(actor, target), actor, target);
 
         /// <summary>
@@ -94,8 +138,15 @@ namespace SS3D.Systems.ActionMessages
                 return;
             }
 
-            Vector3 origin = actor != null ? actor.transform.position : target != null ? target.transform.position : Vector3.zero;
             CollectListeners();
+            NarrateToCollected(key, actor, target, item, level, amountMl);
+        }
+
+        /// <summary>Server: <see cref="Narrate"/> to the listeners already collected (all players, or a ghosts-only subset).</summary>
+        private void NarrateToCollected(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility level,
+            float amountMl)
+        {
+            Vector3 origin = actor != null ? actor.transform.position : target != null ? target.transform.position : Vector3.zero;
             ActionMessageRecipients.Select(level, origin, actor != null ? actor.Owner : null,
                 target != null ? target.Owner : null, _listeners, _recipients);
 
@@ -278,6 +329,14 @@ namespace SS3D.Systems.ActionMessages
             if (inventory != null)
             {
                 return PresentedIdentity.DisplayName(inventory);
+            }
+
+            // A ghost goes by the character it joined as, or its account if it only observed (observer.md §4).
+            if (subject.TryGetComponent(out HumanoidGhostController _))
+            {
+                Entity ghost = subject.GetComponent<Entity>();
+                string ghostName = ghost != null && ghost.Mind != null ? ghost.Mind.DisplayName : null;
+                return string.IsNullOrEmpty(ghostName) ? "a ghost" : ghostName;
             }
 
             // Lower-cased to sit mid-sentence, like the structures below ("the toolbox").

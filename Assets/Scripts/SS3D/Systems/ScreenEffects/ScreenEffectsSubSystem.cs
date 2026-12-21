@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Rendering.URP;
@@ -26,6 +27,7 @@ namespace SS3D.Systems.ScreenEffects
     /// <see cref="UiBackdropBlurContext"/> as machine UI (max of channels). Temperature and
     /// fire/frost remain debug/console-only until atmospherics wires them.
     /// </summary>
+    [ProcessScoped("screen effect passes built once per process")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class ScreenEffectsSubSystem : SubSystem
     {

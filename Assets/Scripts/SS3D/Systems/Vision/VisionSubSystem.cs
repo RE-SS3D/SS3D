@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using FishNet;
+using SS3D.Attributes;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Profiling;
@@ -55,6 +56,7 @@ namespace SS3D.Systems.Vision
     /// <c>_VisionTiles</c>. <c>VisionRendererFeature</c> draws the mask from those; <see cref="IsVisible"/>
     /// answers the same question for gameplay. The only owner of the vision state.
     /// </summary>
+    [ProcessScoped("vision passes built once per process")]
     public class VisionSubSystem : Core.Behaviours.SubSystem
     {
         // Bootstrapped by SystemsBootstrap (process-wide DDOL). Scene VisionSystem GO must not

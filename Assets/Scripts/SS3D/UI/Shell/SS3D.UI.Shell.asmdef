@@ -2,6 +2,7 @@
     "name": "SS3D.UI.Shell",
     "rootNamespace": "SS3D.UI.Shell",
     "references": [
+        "SS3D.Attributes",
         "Coimbra",
         "GUID:eb242eaf9f292954eb8c6fbd63c46deb",
         "GUID:fa8dbf94b90efa1478e7c833397cb0b2"

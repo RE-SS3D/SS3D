@@ -27,7 +27,7 @@ namespace SS3D.Systems.Atmospherics.SystemsView
             AtmosRoomAirPalette.Legend,
         }.Concat(SystemsViewProblems.Legend(AtmosProblemAnalyzer.Kinds)).ToArray();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif

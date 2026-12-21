@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet.Connection;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.PlayerControl;
@@ -77,11 +78,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private static float WindowStart = -1f;
 
         /// <summary>Statics outlive a play session when domain reload is off.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "per-connection telemetry, pruned only at the next window's flush")]
+        private static int ResetStatics()
         {
+            int found = Owners.Count;
             Owners.Clear();
             WindowStart = -1f;
+            return found;
         }
 
         /// <summary>Server: one step of <paramref name="owner"/>'s body; logs the window when it is up.</summary>

@@ -43,6 +43,7 @@ namespace SS3D.Systems.Entities.Editor
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
+            bool ghostAbilitiesWired = GhostAbilitiesPrefabSetup.Wire();
             bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             bool carriedAbilitiesAdded = CarriedAbilitiesPrefabSetup.Wire();
             bool helmetLightWired = HelmetLightPrefabSetup.Wire();
@@ -71,6 +72,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"Body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}.\n" +
                 $"Predicted walking: {(predictionSet ? "turned on" : "already on")}.\n" +
                 $"Ghost jump ability: {(ghostJumpWired ? "wired" : "already wired")}.\n" +
+                $"Ghost follow, darkness, Admin Interact, machine viewing, pointing: {(ghostAbilitiesWired ? "wired" : "already wired")}.\n" +
                 $"Gear switch abilities: {(gearAbilitiesWired ? "wired" : "already wired")}.\n" +
                 $"Carried-item switches (CarriedAbilities): {(carriedAbilitiesAdded ? "added" : "already present")}.\n" +
                 $"Helmet lamp: {(helmetLightWired ? "wired" : "already wired")}.\n" +
@@ -103,6 +105,7 @@ namespace SS3D.Systems.Entities.Editor
             (int channelsRemoved, bool poseSyncAdded) = BodyTimelinePrefabSetup.Wire();
             bool predictionSet = BodyPredictionPrefabSetup.Wire();
             bool ghostJumpWired = GhostJumpPrefabSetup.Wire();
+            bool ghostAbilitiesWired = GhostAbilitiesPrefabSetup.Wire();
             bool gearAbilitiesWired = EvaGearAbilitiesPrefabSetup.Wire();
             bool carriedAbilitiesAdded = CarriedAbilitiesPrefabSetup.Wire();
             bool helmetLightWired = HelmetLightPrefabSetup.Wire();
@@ -130,6 +133,7 @@ namespace SS3D.Systems.Entities.Editor
                 $"body timeline: removed {channelsRemoved} network transform/animator component(s), BodyTimeline {(poseSyncAdded ? "added" : "already present")}; " +
                 $"predicted walking {(predictionSet ? "turned on" : "already on")}; " +
                 $"ghost jump ability {(ghostJumpWired ? "wired" : "already wired")}; " +
+                $"ghost follow, darkness, Admin Interact, viewing, pointing {(ghostAbilitiesWired ? "wired" : "already wired")}; " +
                 $"gear switch abilities {(gearAbilitiesWired ? "wired" : "already wired")}; " +
                 $"carried-item switches {(carriedAbilitiesAdded ? "added" : "already present")}; " +
                 $"helmet lamp {(helmetLightWired ? "wired" : "already wired")}; " +

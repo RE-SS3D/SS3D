@@ -32,6 +32,9 @@ namespace SS3D.Systems.Rounds
         [Header("Round Information")]
         [AllowMutableSyncType] [SerializeField] private SyncVar<RoundState> _roundState = new();
 
+        // Client: whether this session has delivered a round state yet (the first is the join's, not a transition).
+        private bool _clientSawRoundState;
+
         /// <summary>
         /// How much time has passed.
         /// </summary>
@@ -284,6 +287,20 @@ namespace SS3D.Systems.Rounds
                     Health.GibPools.Clear();
                     liquids.ServerClear();
                 }
+            }
+
+            // A pure client's round reset (E-8): on Preparing, before the next round spawns anything. Not on Stopped: the
+            // server's despawns arrive after it, so the round's objects still exist. Not on the first state this client sees:
+            // joining during Preparing brings the new round's spawns in the same batch, and the session's begin already reset
+            // everything a round could have left. The server resets itself in the round loop; a host's client half is skipped above.
+            if (!asServer)
+            {
+                if (_clientSawRoundState && newValue == RoundState.Preparing)
+                {
+                    SessionScope.EndRound();
+                }
+
+                _clientSawRoundState = true;
             }
 
             Log.Information(this, _roundState.Value.ToString(), Logs.ServerOnly);

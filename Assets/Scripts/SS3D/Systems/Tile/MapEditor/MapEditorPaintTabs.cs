@@ -5,7 +5,7 @@ using SS3D.Systems.Tile.MapEditor.UI;
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
-    /// Upper › Floor Paint and Upper › Wall Panels: the tabs that paint what is there rather than place objects. While one
+    /// Upper › Tile Paints and Upper › Wall Panels: the tabs that paint what is there rather than place objects. While one
     /// is open its painter (<see cref="MapEditorFloorPainter"/>, <see cref="MapEditorWallPanelPainter"/>) takes the
     /// editor's input, not the ghosts. Holds both painters and answers <see cref="MapEditorSubSystem"/>'s questions about them.
     /// </summary>
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Tile.MapEditor
             return false;
         }
 
-        /// <summary>Dropper on Floor Paint: the library entry for the picked square's colour; null when it isn't painted.</summary>
+        /// <summary>Dropper on Tile Paints: the library entry for the picked square's colour; null when it isn't painted.</summary>
         public static string FloorPaintEntry(int paletteIndex) =>
             FloorVisuals.FloorPaint.IsPaint(paletteIndex) ? MapEditorFloorPaintCatalog.Encode(paletteIndex) : null;
 

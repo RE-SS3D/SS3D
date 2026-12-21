@@ -1,3 +1,5 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +11,8 @@ namespace SS3D.Systems.Inventory.Containers
     /// only the part a sweep from the back of the head has reached: up the back, over the crown, down the face to the
     /// chin, behind a jagged, blue-white edge. Retracting runs it backwards. The sweep turns about the head's left-right
     /// axis through the helmet's centre, both kept in the head bone's space, so it follows the head as it moves and aims.
+    /// What the helmet covers (the hair under it, and the masks, glasses and headsets) takes the same sweep the other way
+    /// round, so it goes where the helmet comes and comes back where it leaves, and never pokes through the shell meanwhile.
     /// <see cref="ClothesDisplayer"/> drives it; the server's item is on or off the head at once, this is only its look.
     /// </summary>
     internal sealed class ClothSweep
@@ -17,6 +21,9 @@ namespace SS3D.Systems.Inventory.Containers
         public const float Seconds = 0.56f;
 
         private const string Keyword = "_SWEEP_REVEAL";
+
+        /// <summary>The slot that stands for a renderer's whole property block, not one material's.</summary>
+        private const int WholeRenderer = -1;
 
         private const float FullTurn = Mathf.PI * 2f;
 
@@ -63,7 +70,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// Sweeps <paramref name="renderer"/>'s cloth on (<paramref name="deploying"/>) or off. A sweep already running on it
         /// turns round where it is. False, and nothing changes, when there is no head to sweep about.
         /// </summary>
-        public bool Begin(ClothType type, SkinnedMeshRenderer renderer, bool deploying)
+        /// <param name="covered">
+        /// What the cloth covers and hides once it is on (hair, glasses, masks): shown only where the sweep hasn't reached.
+        /// Renderers whose materials have no sweep are left to the caller to hide and show. Null keeps what a sweep already
+        /// running covers.
+        /// </param>
+        public bool Begin(ClothType type, SkinnedMeshRenderer renderer, bool deploying, IEnumerable<Renderer> covered = null)
         {
             Transform head = _animator != null ? _animator.GetBoneTransform(HumanBodyBones.Head) : null;
             if (renderer == null || head == null)
@@ -91,6 +103,11 @@ namespace SS3D.Systems.Inventory.Containers
             run.Deploying = deploying;
             run.Originals = SourcesOf(renderer.sharedMaterials);
             renderer.sharedMaterials = SweepingCopies(run.Originals);
+            if (covered != null)
+            {
+                Cover(run, covered);
+            }
+
             Apply(run);
             return true;
         }
@@ -159,16 +176,85 @@ namespace SS3D.Systems.Inventory.Containers
             Vector3 pivot = run.Head.TransformPoint(run.LocalPivot);
             Vector3 axis = run.Head.TransformDirection(run.LocalAxis).normalized;
             Vector3 back = Vector3.ProjectOnPlane(run.Head.TransformDirection(run.LocalBack), axis).normalized;
-            Color glow = GlowColor;
-            for (int slot = 0; slot < run.Renderer.sharedMaterials.Length; slot++)
+            float swept = SweptAngle(run.Progress);
+            int slots = run.Renderer.sharedMaterials.Length;
+            for (int slot = 0; slot < slots; slot++)
             {
-                // Read first: soot and blood write their own properties into the same blocks.
-                run.Renderer.GetPropertyBlock(_block, slot);
-                _block.SetVector(PivotId, pivot);
-                _block.SetVector(AxisId, new Vector4(axis.x, axis.y, axis.z, SweptAngle(run.Progress)));
-                _block.SetVector(BackId, new Vector4(back.x, back.y, back.z, EdgeWidth));
-                _block.SetVector(GlowId, new Vector4(glow.r, glow.g, glow.b, Jag));
-                run.Renderer.SetPropertyBlock(_block, slot);
+                Write(run.Renderer, slot, pivot, axis, back, swept, EdgeWidth);
+            }
+
+            foreach (Hidden hidden in run.Covered)
+            {
+                if (hidden.Renderer == null)
+                {
+                    continue;
+                }
+
+                // A negative edge width is the shader's way of keeping what the sweep has not reached.
+                if (!hidden.PerSlot)
+                {
+                    Write(hidden.Renderer, WholeRenderer, pivot, axis, back, swept, -EdgeWidth);
+                    continue;
+                }
+
+                for (int slot = 0; slot < hidden.Copies.Length; slot++)
+                {
+                    Write(hidden.Renderer, slot, pivot, axis, back, swept, -EdgeWidth);
+                }
+            }
+        }
+
+        // Read first: soot and blood write their own properties into a slot's block, the hair its tint into the whole renderer's.
+        private void Write(Renderer renderer, int slot, Vector3 pivot, Vector3 axis, Vector3 back, float swept, float edgeWidth)
+        {
+            if (slot == WholeRenderer)
+            {
+                renderer.GetPropertyBlock(_block);
+            }
+            else
+            {
+                renderer.GetPropertyBlock(_block, slot);
+            }
+
+            _block.SetVector(PivotId, pivot);
+            _block.SetVector(AxisId, new Vector4(axis.x, axis.y, axis.z, swept));
+            _block.SetVector(BackId, new Vector4(back.x, back.y, back.z, edgeWidth));
+            _block.SetVector(GlowId, new Vector4(GlowColor.r, GlowColor.g, GlowColor.b, Jag));
+            if (slot == WholeRenderer)
+            {
+                renderer.SetPropertyBlock(_block);
+            }
+            else
+            {
+                renderer.SetPropertyBlock(_block, slot);
+            }
+        }
+
+        // Swaps what the cloth covers for sweeping copies of its materials; what has no sweep is left as it is.
+        private void Cover(Run run, IEnumerable<Renderer> renderers)
+        {
+            RestoreCovered(run);
+            run.Covered.Clear();
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                Material[] originals = SourcesOf(renderer.sharedMaterials);
+                Material[] copies = SweepingCopies(originals);
+                if (!Array.Exists(copies, copy => copy != null && Sources.ContainsKey(copy)))
+                {
+                    continue;
+                }
+
+                // The sweep goes where the renderer already keeps its own properties: the hair its tint in the whole
+                // renderer's block, worn clothing its blood and soot in its slots'. The two are never mixed on one renderer.
+                renderer.GetPropertyBlock(_block);
+                bool perSlot = _block.isEmpty;
+                renderer.sharedMaterials = copies;
+                run.Covered.Add(new Hidden { Renderer = renderer, Originals = originals, Copies = copies, PerSlot = perSlot });
             }
         }
 
@@ -178,6 +264,39 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 run.Renderer.sharedMaterials = run.Originals;
             }
+
+            RestoreCovered(run);
+        }
+
+        private static void RestoreCovered(Run run)
+        {
+            foreach (Hidden hidden in run.Covered)
+            {
+                // Glasses put on mid-sweep already have their own materials: those stay.
+                if (hidden.Renderer != null && IsWearing(hidden.Renderer, hidden.Copies))
+                {
+                    hidden.Renderer.sharedMaterials = hidden.Originals;
+                }
+            }
+        }
+
+        private static bool IsWearing(Renderer renderer, Material[] materials)
+        {
+            Material[] current = renderer.sharedMaterials;
+            if (current.Length != materials.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < current.Length; i++)
+            {
+                if (current[i] != materials[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static Material[] SourcesOf(Material[] materials)
@@ -233,6 +352,18 @@ namespace SS3D.Systems.Inventory.Containers
             public Vector3 LocalPivot;
             public Vector3 LocalAxis;
             public Vector3 LocalBack;
+            public readonly List<Hidden> Covered = new();
+        }
+
+        /// <summary>A renderer the sweeping cloth covers, with the materials it gets back and the sweeping ones it wears meanwhile.</summary>
+        private sealed class Hidden
+        {
+            public Renderer Renderer;
+            public Material[] Originals;
+            public Material[] Copies;
+
+            /// <summary>The sweep is set in each slot's block (worn clothing), not the whole renderer's (hair).</summary>
+            public bool PerSlot;
         }
     }
 }

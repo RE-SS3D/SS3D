@@ -1,4 +1,5 @@
-﻿using Coimbra;
+﻿#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using Coimbra;
 using Cysharp.Threading.Tasks;
 using JetBrains.Annotations;
 using SS3D.Data.AssetDatabases;

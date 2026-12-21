@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Liquids;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,6 +12,7 @@ namespace SS3D.Systems.Health
     /// it is thrown, so it dies where it lands and leaves a splat there (<see cref="BloodSplats"/>) at that moment. No
     /// particle collision runs. Purely a look, kept on each machine.
     /// </summary>
+    [ProcessScoped("particle emitter reused across rounds; RoundMarks clears its drops")]
     public static class BloodDrops
     {
         // The trace's step and how long a drop may fall before it is given up on (thrown into space, say).
@@ -104,7 +107,7 @@ namespace SS3D.Systems.Health
             }
 
             GameObject holder = new("Blood Drops");
-            Object.DontDestroyOnLoad(holder);
+            SessionScope.KeepAcrossScenes(holder, typeof(BloodDrops));
             ParticleSystem emitter = holder.AddComponent<ParticleSystem>();
             emitter.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 

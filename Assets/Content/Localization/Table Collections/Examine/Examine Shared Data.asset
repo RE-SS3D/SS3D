@@ -5465,6 +5465,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312049257538625536
     m_Key: action.pipe_wrench_down
+    m_Metadata:
+      m_Items: []
   - m_Id: 311982257541980160
     m_Key: items.medical.dropper.name
     m_Metadata:
@@ -5659,6 +5661,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312002048000499714
     m_Key: action.dispenser_drained
+    m_Metadata:
+      m_Items: []
   - m_Id: 312065195803246592
     m_Key: items.tools.t_ray_scanner.name
     m_Metadata:
@@ -5693,6 +5697,78 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312352629724270593
     m_Key: examine.water_cooler.no_jug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792854876160
+    m_Key: items.clothing.atmos_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790720
+    m_Key: items.clothing.atmos_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790721
+    m_Key: items.clothing.atmos_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790722
+    m_Key: items.clothing.atmos_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790723
+    m_Key: items.clothing.atmos_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790724
+    m_Key: items.clothing.atmos_magboots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790725
+    m_Key: items.clothing.engineer_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790726
+    m_Key: items.clothing.engineer_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790727
+    m_Key: items.clothing.engineer_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790728
+    m_Key: items.clothing.engineer_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790729
+    m_Key: items.clothing.engineer_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790730
+    m_Key: items.clothing.engineer_magboots.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790731
+    m_Key: items.clothing.medical_hardsuit.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790732
+    m_Key: items.clothing.medical_hardsuit.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790733
+    m_Key: items.clothing.medical_hardsuit_helmet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790734
+    m_Key: items.clothing.medical_hardsuit_helmet.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790735
+    m_Key: items.clothing.medical_magboots.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790736
+    m_Key: items.clothing.medical_magboots.desc
     m_Metadata:
       m_Items: []
   m_Metadata:

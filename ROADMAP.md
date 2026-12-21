@@ -60,7 +60,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 |---|---|---|
 | **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
 | **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡🟡⬜⬜⬜⬜⬜ |
+| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡🟡🟡⬜⬜⬜⬜ |
 | **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
@@ -117,7 +117,7 @@ What each job can do (click to expand):
 | ⬜ | Repair or replace a broken APC | Full shift |
 | ✅ | Replace broken light bulbs | Full shift |
 | 🟡 | Re-lay a cut gas pipe | Full shift |
-| ⬜ | Magboots and an EVA suit for outside hull work | Full shift |
+| 🟡 | Magboots and an EVA suit for outside hull work | Full shift |
 | ⬜ | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) | Full shift |
 | 🟡 | See underfloor cable and pipe with a T-ray scanner | Full shift |
 | ⬜ | Live cable and powered machines shock; insulated gloves protect | Full shift |
@@ -260,7 +260,7 @@ What each job can do (click to expand):
 | ✅ | A9 | A valve you open, a locker you lock or fill in the editor stays that way when the map is saved and loaded |
 | ✅ | A10 | Turn on the Atmos or Power view to see what every pipe and cable is connected to, click one to follow it with live numbers, and see what won't work before a round shows you: a red marker sits on each clear mistake, worded as Map Check words it. The Power view tints each room by the circuit that feeds it and shows which machines have power; Room air shows rooms filling, and an admin can pause and step the station to watch it tick by tick |
 | 🟡 | A11 | Building feels like a house builder: floors and walls bring their own subfloor, doors drop into walls, and a Room tool draws a walled, floored room in one drag (built, waiting for its first hand test) |
-| 🟡 | A12 | Paint department colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
+| 🟡 | A12 | Paint /tg/'s floor tile colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
 
 ## Not on the roadmap yet
 

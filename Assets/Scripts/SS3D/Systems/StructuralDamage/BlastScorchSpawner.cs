@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using SS3D.Core;
 using SS3D.Rendering.URP;
@@ -95,8 +95,10 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Releases this client's scorch marks at the round boundary, with the blood and bullet-hole decals.</summary>
-        public static void Clear()
+        /// <summary>Removes every scorch mark and returns how many there were.</summary>
+        public static int Clear()
         {
+            int count = ActiveDecals.Count;
             BlastVfxCatalog catalog = BlastVfxCatalog.Instance;
             foreach (GameObject decal in ActiveDecals)
             {
@@ -104,6 +106,7 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             ActiveDecals.Clear();
+            return count;
         }
 
         private static void TrimOldDecals(BlastVfxCatalog catalog)

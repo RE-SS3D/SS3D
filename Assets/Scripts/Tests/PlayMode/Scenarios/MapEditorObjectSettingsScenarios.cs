@@ -12,6 +12,8 @@ using SS3D.Interactions;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.ObjectSettings;
 using SS3D.Systems.Tile.MapEditor.UI;
@@ -25,7 +27,8 @@ namespace SS3D.Tests
 {
     // Guards: a Select-tool click on a placed vent opens its Settings panel, its focused number box holds the editor's hotkeys off, a change made there reaches the vent through
     // the server and undo takes it back; an airlock can be set to open only when used, or bolted open; a filter's gases,
-    // an SMES's switches and charge and a generator's switch can be set · Not cheaper because: the panel
+    // an SMES's switches and charge and a generator's switch can be set; a locker's panel lists what it holds, and items
+    // go in (into a bag in it too), come out and change stack through the server as undo steps · Not cheaper because: the panel
     // talks to the server by broadcast and records through the editor's setup tracker, which only a running host has
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.MapEditor)]
@@ -36,6 +39,9 @@ namespace SS3D.Tests
         // Where testroom.json puts its vent and its airlock.
         private static readonly Vector2Int VentTile = new(1, 0);
         private static readonly Vector2Int AirlockTile = new(3, -1);
+
+        // An empty floor tile in testroom.json, as MapEditorLockerScenarios uses.
+        private static readonly Vector2Int LockerTile = new(1, -2);
 
         private readonly List<InputDevice> _silenced = new();
         private InputSettings.EditorInputBehaviorInPlayMode _behaviourBefore;
@@ -171,6 +177,72 @@ namespace SS3D.Tests
                 TearDownEditor();
             }
         }
+
+        [UnityTest]
+        public IEnumerator ALockersContents_AreListed_FilledEmptiedAndUndone()
+        {
+            ChangesRoom = true;
+            GameObject locker = Place("Locker", new Vector3(LockerTile.x, 0f, LockerTile.y));
+            AttachedContainer storage = ObjectContents.StoragesOf(locker).Single();
+            string path = storage.SetupKey;
+
+            yield return SetUpEditor(LockerTile);
+            try
+            {
+                yield return MouseAt(LockerTile, pressed: true);
+                yield return MouseAt(LockerTile, pressed: false);
+
+                MapEditorObjectSettingsPanel panel = null;
+                yield return WaitFor(() => (panel = Panel()) != null && panel.IsShown && panel.Contents.HasRows,
+                    "the click opened the locker's panel with its contents");
+                Assert.AreEqual(path, panel.Contents.AddPath, "Add starts aimed at the locker");
+
+                int clientId = InstanceFinder.ClientManager.Connection.ClientId;
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Add, 2, "Wrench"));
+                Assert.AreEqual(2, storage.ItemCount, "two wrenches went in");
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Add, 1, "Backpack"));
+
+                ObjectContentsRow backpack = ObjectContents.Describe(locker).Single(row => row.Label.Contains("Backpack"));
+                Assert.IsNotEmpty(backpack.AddPath, "a bag in the locker takes items too");
+                Assert.IsNull(Edit(locker, clientId, backpack.AddPath, ObjectContentsAction.Add, 1, "Wrench"));
+                Assert.IsTrue(ObjectContents.TryResolve(locker, backpack.AddPath, out AttachedContainer bag, out _));
+                Assert.AreEqual(1, bag.ItemCount, "the wrench went into the bag");
+
+                panel.Show(panel.ObjectId);
+                VisualElement root = PanelRoot();
+                yield return WaitFor(() => root.Query(className: "map-editor-object-contents__item").ToList().Count == 4,
+                    "the panel lists both wrenches, the bag and what's in it");
+
+                Item first = storage.Items.First(item => item != null && !ObjectContents.StoragesOf(item.gameObject).Any());
+                Assert.IsNull(Edit(locker, clientId, ObjectContents.ItemPath(path, storage.PositionOf(first)), ObjectContentsAction.Remove, 0, null));
+                yield return WaitFor(() => storage.ItemCount == 2, "taking one out leaves a wrench and the bag");
+
+                Assert.AreEqual(MapEditorSandboxRules.DeniedMessage,
+                    MapEditorObjectSettingsServer.ApplyContents(locker, clientId, new ObjectContentsEdit
+                    {
+                        Path = path, Action = (byte)ObjectContentsAction.Add, Amount = 1, AssetName = "NuclearAuthenticationDisk",
+                    }, isSandboxPlayer: true));
+                Assert.AreEqual(2, storage.ItemCount, "a sandbox builder can't put the disk in");
+
+                Assert.IsNull(Edit(locker, clientId, path, ObjectContentsAction.Empty, 0, null));
+                yield return WaitFor(() => storage.ItemCount == 0, "Empty takes everything out");
+
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => storage.ItemCount == 2, "undo puts it all back");
+                Invoke("OnUndoRequested");
+                yield return WaitFor(() => storage.ItemCount == 3, "and the wrench taken out");
+                Assert.IsTrue(ObjectContents.TryResolve(locker, backpack.AddPath, out bag, out _) && bag.ItemCount == 1,
+                    "with the bag's own wrench");
+            }
+            finally
+            {
+                TearDownEditor();
+            }
+        }
+
+        private static string Edit(GameObject root, int clientId, string path, ObjectContentsAction action, int amount, string asset) =>
+            MapEditorObjectSettingsServer.ApplyContents(root, clientId,
+                new ObjectContentsEdit { Path = path, Action = (byte)action, Amount = amount, AssetName = asset }, isSandboxPlayer: false);
 
         private static GameObject Place(string tile, Vector3 at)
         {

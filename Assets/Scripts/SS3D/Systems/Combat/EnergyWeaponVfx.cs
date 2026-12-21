@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -51,13 +52,14 @@ namespace SS3D.Systems.Combat
         private readonly Vector3[] _points = new Vector3[Segments + 1];
         private readonly Vector3[] _ringPoints = new Vector3[33];
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetState()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetState()
         {
             Active.Clear();
             PreviewStyle = null;
             if (SharedMaterial != null) Destroy(SharedMaterial);
             SharedMaterial = null;
+            return 0;
         }
 
         public static void Play(RangedVisualStyle style, Transform muzzle, Vector3 origin,

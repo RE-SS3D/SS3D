@@ -1,9 +1,10 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using FishNet;
 using FishNet.Managing.Timing;
+using SS3D.Attributes;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -89,9 +90,25 @@ namespace SS3D.Core
 
         private static void HandleTick() => Advance(CachedTimeManager.TickDelta);
 
+        /// <summary>
+        /// Every subscriber is a session's: a subsystem on the hub, a device or a body. Each unsubscribes when it stops, so a
+        /// session's end should find none; any left would tick into destroyed objects in the next session.
+        /// </summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSubscribers()
+        {
+            int found = 0;
+            foreach (SimulationChannel channel in Order)
+            {
+                found += channel.ClearSubscribers();
+            }
+
+            return found;
+        }
+
         /// <summary>Enter Play Mode without a domain reload must not keep the last session's channels or subscribers.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetForNewSession()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetForNewSession()
         {
             if (CachedTimeManager != null)
             {
@@ -101,6 +118,7 @@ namespace SS3D.Core
             CachedTimeManager = null;
             Channels.Clear();
             Order.Clear();
+            return 0;
         }
     }
 
@@ -175,6 +193,15 @@ namespace SS3D.Core
                 _subscribers.RemoveAt(index);
                 _subscriberMarkers.RemoveAt(index);
             }
+        }
+
+        /// <summary>Removes every subscriber and returns how many there were (<see cref="SessionScope"/>'s session reset).</summary>
+        internal int ClearSubscribers()
+        {
+            int count = _subscribers.Count;
+            _subscribers.Clear();
+            _subscriberMarkers.Clear();
+            return count;
         }
 
         /// <summary>Drops the remainder, so the next tick is a full interval away (a system restarting its simulation).</summary>

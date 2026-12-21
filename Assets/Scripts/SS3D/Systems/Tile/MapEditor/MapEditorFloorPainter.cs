@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
-    /// Upper › Floor Paint: paints the squares of floor tiles (<see cref="FloorPaint"/>). Click a square, drag for a line,
+    /// Upper › Tile Paints: paints the squares of floor tiles (<see cref="FloorPaint"/>). Click a square, drag for a line,
     /// Shift-drag for a rectangle; the Delete tool, or Ctrl held when the stroke starts, erases; Dropper (or Select) takes
     /// a square's colour. The floor shader draws the preview (<see cref="FloorPaintView"/>), so what shows is what a click
     /// does, and a stroke is one undo step. Only floors and airlocks take paint; squares elsewhere are left out of the stroke.

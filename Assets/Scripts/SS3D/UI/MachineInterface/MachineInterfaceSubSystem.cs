@@ -29,8 +29,15 @@ namespace SS3D.UI.MachineInterface
         private InputSubSystem _inputSystem;
         private IInputHandle _machineHandle;
         private bool _isClosing;
+        private bool _readOnly;
 
         public bool IsOpen => !string.IsNullOrEmpty(_openInterfaceId);
+
+        /// <summary>
+        /// The open screen is a ghost's to look at only (observer.md §3): it shows VIEW ONLY and sends no controls. The
+        /// server refuses them anyway; this keeps the panel from showing a change that will never happen.
+        /// </summary>
+        public bool IsReadOnly => _readOnly;
 
         public void Open(string interfaceId, IMachineInterfaceViewModel viewModel)
         {
@@ -49,6 +56,7 @@ namespace SS3D.UI.MachineInterface
 
             _openInterfaceId = interfaceId;
             _openModel = viewModel;
+            SetReadOnly(host, false);
             SetGameplayInputBlocked(true);
             InterfaceOpened?.Invoke();
         }
@@ -122,6 +130,17 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
+        /// <summary>The server's word that the open machine's screen is view-only for this client; ignored for a panel that isn't open.</summary>
+        public void SetReadOnlyFromNetwork(IMachineInterfaceClientBridge bridge, bool readOnly)
+        {
+            if (!IsOpen || _clientBridge != bridge)
+            {
+                return;
+            }
+
+            SetReadOnly(GetHost(), readOnly);
+        }
+
         public void CloseFromNetwork(IMachineInterfaceClientBridge bridge)
         {
             if (_clientBridge != bridge)
@@ -156,7 +175,7 @@ namespace SS3D.UI.MachineInterface
 
         public void NotifyBoolControl(byte controlId, bool isOn)
         {
-            if (_openModel == null)
+            if (_openModel == null || _readOnly)
             {
                 return;
             }
@@ -173,7 +192,7 @@ namespace SS3D.UI.MachineInterface
 
         public void NotifyNumericControl(byte controlId, float delta)
         {
-            if (_openModel == null)
+            if (_openModel == null || _readOnly)
             {
                 return;
             }
@@ -191,7 +210,7 @@ namespace SS3D.UI.MachineInterface
 
         public void NotifyActionControl(byte controlId, int value)
         {
-            if (_openModel == null)
+            if (_openModel == null || _readOnly)
             {
                 return;
             }
@@ -303,9 +322,19 @@ namespace SS3D.UI.MachineInterface
             base.OnDisabled();
         }
 
+        private void SetReadOnly(MachineInterfaceHost host, bool readOnly)
+        {
+            _readOnly = readOnly;
+            if (host != null)
+            {
+                host.SetReadOnly(readOnly);
+            }
+        }
+
         private void FinishClose()
         {
             _isClosing = false;
+            _readOnly = false;
             _openInterfaceId = null;
             _openModel = null;
             _clientBridge = null;

@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -34,12 +35,13 @@ namespace SS3D.Systems.Firefighting
         /// <summary>How many sprays this peer has shown, for tests.</summary>
         public static int Shown { get; private set; }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetState()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetState()
         {
             MistMaterial = null;
             DropMaterial = null;
             Shown = 0;
+            return 0;
         }
 
         /// <summary>Plays one spray. Returns it, so the caller can keep it at the nozzle; null when nothing is drawn.</summary>

@@ -108,7 +108,7 @@ namespace SS3D.Analyzers
         public static readonly DiagnosticDescriptor MutableStatic = new(
             "SS3D0013",
             "No new mutable static state",
-            "Static {0} '{1}' is mutable and outlives the session; keep the state on an instance a session owns (a SubSystem or component), or make it readonly or const",
+            "Static {0} '{1}' is mutable and outlives the session; keep the state on an instance a session owns (a SubSystem or component), make it readonly or const, or declare its lifetime ([SessionScoped], [RoundScoped] or [ProcessScoped(reason)]) and reset it with [SessionReset]",
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "Static state survives Leave and the next round, so each one needs its own reset; missed resets are a recurring bug class (TECH_DEBT §1.34, contributor-scale debt E2).",
             helpLinkUri: HelpBase + "ss3d0013");
@@ -120,5 +120,21 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "Colours and type sizes set in C# bypass the token sheet, so the UI drifts and can't be restyled in one place (TECH_DEBT §1.45, contributor-scale debt N1).",
             helpLinkUri: HelpBase + "ss3d0014");
+
+        public static readonly DiagnosticDescriptor StaticCollectionMutated = new(
+            "SS3D0015",
+            "A static collection is filled only in its initializer",
+            "'{0}' is a static readonly collection changed outside its initializer ('{1}'); declare its lifetime ([SessionScoped], [RoundScoped] or [ProcessScoped(reason)]) and reset it with [SessionReset], or keep it on an instance a session owns",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "readonly stops reassignment, not mutation: a static list or dictionary filled at run time outlives the session like any mutable static (contributor-scale debt E2, E-20). Immutable lookup tables built in a static constructor or initializer are fine.",
+            helpLinkUri: HelpBase + "ss3d0015");
+
+        public static readonly DiagnosticDescriptor ReadBeforeStart = new(
+            "SS3D0016",
+            "A subsystem's public API reads only what OnAwake set",
+            "'{0}' is assigned in {1} and read by public '{2}'; assign it in OnAwake, before the subsystem registers, so a caller that finds the subsystem never sees it unset",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "SubSystems.Register runs in OnAwake, so another component can call a subsystem before its Start: whatever the public API reads must be set in OnAwake (contributor-scale debt E-23, E-27; the TileSubSystem.Loader case, 1cae3c1aa).",
+            helpLinkUri: HelpBase + "ss3d0016");
     }
 }

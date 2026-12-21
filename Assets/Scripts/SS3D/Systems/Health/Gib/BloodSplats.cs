@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using SS3D.Attributes;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
 using Unity.Mathematics;
@@ -265,20 +266,23 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Takes every splat away (a round's end).</summary>
-        public static void Clear()
+        /// <summary>Removes every splat and returns how many were showing.</summary>
+        public static int Clear()
         {
             Pending.Clear();
             Removed.Clear();
             if (Vertices == null)
             {
-                return;
+                return 0;
             }
 
+            int count = Live;
             Live = 0;
             System.Array.Clear(Vertices, 0, Vertices.Length);
             DirtyFrom = 0;
             DirtyTo = MostSplats - 1;
             Next = 0;
+            return count;
         }
 
         private static void WriteQuad(int splat, Vector3 at, Vector3 normal, Vector3 along, float size, float stretch,
@@ -349,8 +353,8 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Play keeps no splats from the last session (a mesh made in play is gone).</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Pending.Clear();
             Vertices = null;
@@ -360,6 +364,16 @@ namespace SS3D.Systems.Health
             DirtyTo = -1;
             Live = 0;
             Removed.Clear();
+            return 0;
+        }
+
+        /// <summary>
+        /// Splats go with a removed wall and a mopped tile, in every build. Setup, not a reset: Domain resets run only on
+        /// the editor's Play Mode entry.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        private static void Install()
+        {
             TileSubSystem.TileObjectRemoved -= OnTileObjectRemoved;
             TileSubSystem.TileObjectRemoved += OnTileObjectRemoved;
             FloorLiquidSubSystem.Mopped -= Wipe;

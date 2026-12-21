@@ -27,9 +27,12 @@
     <Compile Include="MutableStaticAnalyzer.cs" />
     <Compile Include="NamingAnalyzer.cs" />
     <Compile Include="QolAttributeAnalyzer.cs" />
+    <Compile Include="ReadBeforeStartAnalyzer.cs" />
     <Compile Include="ReagentIdAnalyzer.cs" />
     <Compile Include="Scope.cs" />
+    <Compile Include="ScopeDeclaration.cs" />
     <Compile Include="SingleWriterAnalyzer.cs" />
+    <Compile Include="StaticCollectionAnalyzer.cs" />
     <Compile Include="SubSystemNullPropagationAnalyzer.cs" />
     <Compile Include="UiStyleLiteralAnalyzer.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />

@@ -2,7 +2,7 @@
 > Touches systems: analyzer-gate, core-subsystems, networking-session, inventory, entities, interactions-runtime, combat, machine-interface, data-codegen, audio, examine, persistence, ui-shell, rendering, health, furniture, cargo, roles, id-access, map-editor-creative-hooks; CI (`.github/workflows/`), review skill (`.claude/skills/independent-review/`)
 > Status: in-progress
 
-**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as one PR in five steps (owner) after two live bugs of its class. Its five steps were built on 2026-12-15 (`feature/item-holder-owner`), with a follow-up that moved the last `Renderer.enabled` writers under NetworkObjects (pet heart, liquid stream, icon clone, test automation, `PlacedTileObject`) to `RendererHiding` or FishNet's cache and the scenario tests' releases to `ItemLifecycle`. Left: the owner's hand check and D-23's bad-patterns line a week after merge. **Re-audited 2026-12-20** for the bugs each item causes and the bloat it multiplies ([TECH_DEBT](TECH_DEBT.md) §1.42–§1.46 and the refreshed §1.34, §1.39, §1.40, §4): Decision 8 and Phases J–N were added, I5–I7, G3 and K's half of F4 joined existing phases, and the order below replaces the growth ranking. Phase E is the most frequent bug class and has not started. Phases J–N are planned; their open questions are listed below. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
+**Progress:** Planned 2026-12-04 from a re-audit of the 734 commits since the November register (`06316a98` → `f4f13891`). A same-day ownership and analyzer audit added A4–A6, D4 and Phase I. A1 is done (its regression re-run is open) and A2 is done. Everything else is planned. Phase D was self-grilled on 2026-12-14 and re-planned as one PR in five steps (owner) after two live bugs of its class. Its five steps were built on 2026-12-15 (`feature/item-holder-owner`), with a follow-up that moved the last `Renderer.enabled` writers under NetworkObjects (pet heart, liquid stream, icon clone, test automation, `PlacedTileObject`) to `RendererHiding` or FishNet's cache and the scenario tests' releases to `ItemLifecycle`. Left: the owner's hand check and D-23's bad-patterns line a week after merge. **Re-audited 2026-12-20** for the bugs each item causes and the bloat it multiplies ([TECH_DEBT](TECH_DEBT.md) §1.42–§1.46 and the refreshed §1.34, §1.39, §1.40, §4): Decision 8 and Phases J–N were added, I5–I7, G3 and K's half of F4 joined existing phases, and the order below replaces the growth ranking. Phase E is the most frequent bug class; it was self-grilled on 2026-12-20 and planned as one PR in seven commits (E-1–E-35), with the owner's answers recorded the same day, and built the same day on `feature/session-scope` (one PR, steps 1–7; see **Implementation notes** under Phase E); left: `mppm:reconnect` at PR prep and the owner's hand check of HUD and storage panels under the machine UI and map editor. Phases J–N are planned; their open questions are listed below. The [November paydown](2026-11_tech-debt-paydown.md) hands its open Phase 4 and P8.1/P8.5 to this effort and defers Phases 5 and 7.
 
 # Contributor-scale debt (Dec 2026)
 
@@ -64,7 +64,7 @@ Proposed by the agent; the owner confirms or overrides them in [Open questions](
 | [B](#phase-b--merge-gates-for-every-pr) | Bugs caught on the PR, not on develop | §1.10, §1.35, §1.38 | M | — |
 | [C](#phase-c--extend-by-adding-files) | No central file per feature | §1.5, §1.33 | M | A |
 | [D](#phase-d--one-item-holder-and-one-visibility-owner) | One owner each for item holder, physics, release and visibility | §1.21, §1.40 | L | B1 |
-| [E](#phase-e--session-scope-and-start-order) | Nothing survives a session; nothing starts before its dependencies | §1.34 | M | B1 |
+| [E](#phase-e--session-scope-and-start-order) | Nothing survives a session; nothing starts before its dependencies | §1.34, §1.39 | L | B1 |
 | [F](#phase-f--hand-actions-and-upper-body-pose) | One owner for hand actions and pose | §1.20, §1.9 | L | D |
 | [G](#phase-g--outer-layers-out-of-ss3dsystems) | Automation and UI views leave `SS3D.Systems` | §1.24 | M | C3 |
 | [H](#phase-h--replicate-only-what-a-client-may-see) | Hidden state stays on the server | §1.31 | M | D |
@@ -239,11 +239,189 @@ The rule both break: a client may present an item only from the item's own repli
 
 ### Phase E — Session scope and start order
 
-- **E1 — `ISessionScoped`.** Static state and process-wide singletons register with one registry, which the session state machine resets on Leave and before a new round. The ad-hoc resets go: `sceneUnloaded` handlers, `OnStopNetwork` unsubscribes gated on `IsOwner`, Unity-null checks on subscribed hosts (`ac6f264b`, `1d51ca7dc`, `51dca3f2d`, `6006293f3`).
-- **E2 — Guard against mutable statics.** An analyzer rule or audit test fails on a new mutable `static` field in `SS3D.Systems` that isn't `readonly`, isn't `[SessionScoped]`, and isn't on a grandfather list that only shrinks. There are 45 static `Instance` / event / collection sites today, against 23 in November. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): SS3D0013 flags non-`readonly` static fields, settable static auto-properties and field-like events in runtime code; the 442 sites (in 233 files) are grandfathered per file and the Growth check keeps each file from gaining one. `static readonly` collections aren't caught; E1 covers them. `[SessionScoped]` waits for E1.
-- **E3 — A start-order gate.** Spawned objects that need a SubSystem wait for it through one `WhenReady<T>` hook instead of assuming `Start` order (`1cae3c1aa`, `925b6a798`). On every peer, presentation `OnChange` handlers recompute from the replicated state they read instead of applying deltas.
-- **E4 — A leak test for every subsystem.** `LeavingToMainMenu_LeavesNoInputCallbacksBehind` generalizes to: after Leave, no registered `ISessionScoped` holds state, no DDOL object is left beyond the bootstrap set, and no SimulationClock channel fires.
-- **Tests:** E4 is the characterization test, written first and expected red on today's leaks; `lifecycle`; `mppm:reconnect`.
+The most frequent bug class ([TECH_DEBT §1.34](TECH_DEBT.md#134-no-session-scope-or-start-order-contract)): about 20 lifecycle leaks and 14 start-order fixes since October. Each static, DDOL host and subscription invents its own reset. Today:
+- `LeaveToMainMenu` (`NetworkSessionSubSystem.cs:341`) resets nothing.
+- 85 `SubsystemRegistration` hooks run only at a domain reload, not on Leave or between rounds.
+- About 450 mutable statics and 270 `static readonly` collections, plus 43 `DontDestroyOnLoad` call sites, have no declared lifetime.
+- Ad-hoc `sceneUnloaded`, `OnStopNetwork` and `RoundState.Stopped` clears fill the gaps.
+- Start order has `IWorldReady` and `WorldReadyPhase` and nothing generic, so consumers poll `TryGet` or patch defensively (`1cae3c1aa`, `925b6a798`).
+
+State on the `NetworkSystemsHub` already lives exactly one session, because the hub is despawned: `RoundId`, respawn cooldowns, bot claims, ready and observer lists, OOC history, Last Round. Phase E is about statics, process-wide services and lazy DDOL runners.
+
+**Self-grilled 2026-12-20** (autoplan, four rounds, frontier empty). Tags are as in Phase D: *code* was checked in code, *SS3D* is a doc section, *owner* is said by the owner, and *tg* cites /tg/station. *adaptation* changes a /tg/ answer for SS3D, and *taste* and *low-confidence* are the agent's recommendation until the owner says otherwise.
+
+| # | Decision | Tag | Source |
+|---|---|---|---|
+| E-1 | Every mutable static and static collection declares a scope: Session, Round or Process. The default for state is to reset. /tg/ gets this by rebooting the world every round; SS3D can't, because a listen host, the editor and the tests run many sessions in one process. A dedicated server can still approximate it with `-exit-after-rounds`. | adaptation | /tg/ `SSticker.Reboot` (`code/controllers/subsystem/ticker.dm:770`) → `/world/Reboot` (`code/game/world.dm:354`) |
+| E-2 | Four reset points. **Domain** runs at PlayMode entry with domain reload off, and runs Domain, Session and Round resets. **Session** runs Session and Round resets. **Round** runs Round resets only. Process state resets only at Domain. | taste | — |
+| E-3 | Classification. State about world objects is Round. State about connections, players or the running session is Session. Input to a session's start, settings, caches and services are Process. So `ClientConnectionRecovery.FailureUiOwnedElsewhere`, `ConnectionNotices`, `SandboxProfile`, `-map` and the main menu's form values are Process, and `BeginSession` never wipes them. | code | `NetworkSessionSubSystem.cs:349`, `ClientConnectionRecovery.cs` |
+| E-4 | Examples. Map editor invincibility (`EntityInvincibility.ResetAll`) is Session, so it survives Stop → Start, as `ac6f264b` intended. `SubSystems.ResetForNewSession` and `SimulationClock`'s full clear are Domain. `SimulationClock`'s subscriber clear is Session, `Expect.Empty`. `GibPools`, `HumanHealthController.ServerBodies`, `ClientWallMounts.Members` and the `SceneRegistry` lists are Round. | code | `Subsystems.cs:42`, `SimulationClock.cs:93`, `EntityInvincibility.cs:59` |
+| E-5 | The build's first commit classifies all 85 `SubsystemRegistration` hooks in a table, the [appendix](#phase-e-appendix--hook-classification) below. Reviewing that table is the check. | code | — |
+| E-6 | `ClientConnectionRecovery` decides when a session begins and ends, from the transport. `BeginSession` fires when either side reports Starting while the other is Stopped; `EndSession` runs once both are Stopped and the session's scene has unloaded (10 s at most), one frame later, because `Destroy` finishes at the end of a frame and services would otherwise still hold the session's last objects; a `BeginSession` in between cancels it. That covers Leave, a lost connection, a dedicated server going straight to Cold, `-testscript` clients, PlayMode fixture boots and the lifecycle pilot. A host's client retries (the server is already Started) don't fire Begin again, so they don't wipe the station the server just loaded. | code | `ClientConnectionRecovery.cs:146-182`, `AutomationSubSystem.cs:864`, `PlayModeTest.cs:243` |
+| E-7 | A client that reconnects to the same round resets its Session state. Its client world was torn down with the transport, and replication rebuilds it. Client Session state may be lost on reconnect only if the server resends it or it is UI convenience. | taste / low-confidence | checked by `mppm:reconnect` at PR prep |
+| E-8 | `EndRound()` is one idempotent clear-and-count; there is no `BeginRound`. The server calls it 500 ms after `StationUnload` (the settle, so despawns have finished), just before the reset-health line, and again at the top of `StartRoundSequence` when the station is still `NotLoaded`, which covers a stop that a later round operation cancelled. A pure client calls it in `SyncRoundState` on Preparing, after the last round's objects are gone; the host skips the client half. The Stopped clears of marks stay for presentation timing. The calls replace today's `RoundMarks.ClearLocal`, `GibPools.Clear` and `liquids.ServerClear` there. | SS3D + code | [rounds-lobby](systems/rounds-lobby.md) (a superseding operation cancels the stop), `RoundSubSystemBase.cs:271` |
+| E-9 | A client runs its round reset before the new round's spawns. That relies on FishNet's reliable channel being ordered, with Preparing set before the template restore spawns anything. The E4 round test settles it. | low-confidence | — |
+| E-10 | Resets run after both transports have stopped, and are independent of each other: a reset may not read another registrant's state. EditMode runs them in shuffled order. An `Unregister` on a cleared registry is a no-op. | SS3D | [core-subsystems](systems/core-subsystems.md) Pitfalls ("`Unregister` only removes the instance that is registered") |
+| E-11 | `SystemsBootstrap`'s DDOL services that hold session data implement `ISessionScoped` and keep their `SubSystems` entries: `ClientSessionSubSystem`, `StructuralDamageSubSystem`, `FloorDecalView`, `AreaFloorStripeView`, `AirLockProximityService`. The lazy runners are Round-scoped and cleared, not destroyed, so pooled objects stay valid and first use isn't paid again every round: Gib, BloodDrops, GutRope, the liquid runners, `ItemPlacementCheck`. | owner | 2026-12-20 (question 10) |
+| E-12 | How state registers. A static registers with a private static method `[SessionReset(Scope, Expect)]` that returns the number of entries it found. An instance implements `ISessionScoped` and registers on enable. `[SessionScoped]`, `[RoundScoped]` and `[ProcessScoped(reason)]` on fields only declare; nothing resets fields by reflection. The editor discovers resets through `TypeCache`; a player scans the `SS3D*` assemblies once, on `CodeWarmup`'s background thread. If the main thread waits more than 20 ms for that scan on the N100 runner, it is replaced by a generated list with a CI staleness check. | SS3D + taste (the 20 ms) | Decision 4 ("generated or found by reflection") |
+| E-13 | Load order. The Domain reset is SessionScope's only `SubsystemRegistration` hook. The hooks that register rather than reset (`BotSpawns` and the like) move to `AfterAssembliesLoaded`, which Unity runs after every `SubsystemRegistration` hook. An EditMode audit fails on any other `SubsystemRegistration` hook in an `SS3D*` assembly, runtime or editor. Test assemblies and vendored packages are excluded. | code | — |
+| E-14 | Each registrant declares `Expect.Empty` or `Expect.Clears`. **Empty** is state that despawn and unregister should already have emptied, so a non-zero count is a leak. **Clears** is client-local or never-despawned state that the reset exists to drop: decals, `RoundMarks`, `GibPools`, floor liquids. A `Clears` must name that state, or the unregister that is missing. The resets added by `5b8388fd` and `df0e5a28` are `Clears` and are listed as debt. | taste | — |
+| E-15 | The same reset behaves differently in each build. **Release:** the reset is the fix, and the counts go to `reset-health.jsonl` as a new `registrants` field; the existing fields keep their meaning. **Dev and editor:** a non-zero Empty count logs a Warning naming the registrant. **CI:** E4 fails on any non-zero Empty count. | owner | 2026-12-20 (question 10) | [rounds-lobby](systems/rounds-lobby.md) (reset-health) |
+| E-16 | The independent-review checklist polices `[ProcessScoped]` and `Expect.Clears` reasons: a Process reason that isn't settings, an immutable asset cache, a log sink or a process service blocks. There is no stored approved list (Decision 3's amendment): the Growth check (landed with RE-SS3D/SS3D#1928) gains two total counters, new `[ProcessScoped]` and new `Expect.Clears`, which a maintainer lets through with `growth-waived`. | taste + owner | Decision 3, analyzer-gate (Growth check) |
+| E-17 | Static events declare a scope only where one scope clearly applies, for example `AtmosIgnition.Exposed`, `PipeFaultSync.PipeRuptured`, `DragRegistry.Changed` and `TwoHandedWeaponRules.ReservationChanged`, checked event by event. An event with both process-wide and session subscribers stays undeclared and is not split in this PR. E4's scan for destroyed delegate targets covers every static event either way. | taste | — |
+| E-18 | Old resets. All 6 `sceneUnloaded` handlers go. `IsOwner`-gated unsubscribes in teardown lose the gate (A4). Unity-null checks stay, because they also guard despawn races, except at `1d51ca7dc` and `6006293f3`, and only once E4 shows those subscribers are gone. | SS3D + code | A4 |
+| E-19 | The migration covers the 85 hooks, the 6 `sceneUnloaded` handlers, the §1.34 sites, the §1.39 per-cell registries (Round), the DDOL services and runners, and the existing `RoundState.Stopped` clears. Everything else is grandfathered. Leaks left in unregistered code are caught by E4's checks that don't depend on registration: DDOL roots, destroyed delegate targets, `SimulationClock` subscribers, `SceneRegistry` lists and reset-health's leftover groups. | taste | — |
+| E-20 | **E2 is a new rule, SS3D0015:** a `static readonly` collection mutated outside its type initializer (`Add`, `Remove`, `Clear`, an indexer set, `TryAdd`), unless the field declares a scope. Immutable lookup tables built in a static constructor are never flagged. SS3D0013 (landed 2026-12-20 with RE-SS3D/SS3D#1928) already catches the non-readonly half; this PR makes it accept a scope attribute instead of the file pragma, so a declared static needs no suppression, and rebuilds the analyzer DLL. | code | [analyzer-gate](systems/analyzer-gate.md) SS3D0013 |
+| E-21 | SS3D0015 (and SS3D0016) grandfather existing sites as SS3D0012–0014 do: one `Grandfathered` pragma per file (in a type over the class-size cap, on the blank line before `namespace`), a file count in `AnalyzerSuppressionRatchetTests` that only falls, and a per-file Growth counter so a grandfathered file gains no site. A file that already carries the SS3D0013 pragma gets the new id on the same line. A file whose statics all declare a scope loses its SS3D0013 pragma, and the ratchet entry falls. | SS3D | analyzer-gate.md (Grandfathered files and the Growth check) |
+| E-22 | SS3D0015 misses a local alias, a helper call and a holder object whose fields are collections. These are documented false negatives, backed up at runtime by E4. Closing them needs dataflow analysis, which A4's one-method bar rules out. | SS3D | A4 |
+| E-23 | **SS3D0016:** in a `SubSystem` or `NetworkSubSystem` subclass, a member assigned in Unity `Start` and read by a public member is an error. FishNet `OnStart*` stays out of scope. Existing sites are grandfathered as in E-21. It enforces E-27. | owner | 2026-12-20 (question 7: yes) |
+| E-24 | **E3 is `SubSystems.WhenRegistered<T>(Component owner, Action<T>)` and `WaitForRegistered<T>(CancellationToken)`, which wait for registration only.** World phases stay on `WorldReadinessSubSystem.WaitUntilAsync` and `IWorldReady`. A wait is cancelled when its owner is destroyed (`destroyCancellationToken`) or the session ends, and cancelling removes it from the pending list. On a host, each call gets one callback. | code + taste | `IWorldReady.cs:13`, `WorldReadyExtensions.cs:13` |
+| E-25 | A wait still pending after 30 s logs one Warning per type per process, in the editor and dev builds only. There is no table of which subsystems exist on which peer; waiting on a type this peer never builds is a caller bug the warning names. The text must not match `known_unity_bad.patterns`. | taste | — |
+| E-26 | The `UniTask.WaitUntil(() => SubSystems.TryGet(…))` polls convert to `WaitForRegistered`, found by grep: `RoundSubSystem.cs:100` and `:192`, and `Mind.SyncPlayer`'s wait for `PlayerSubSystem`. | code | — |
+| E-27 | A subsystem initializes everything its public API reads in `OnAwake`, before `SubSystems.Register`. That is the `1cae3c1aa` `TileSubSystem.Loader` case, which was about initialization in `Start`, not registration. The rule goes in core-subsystems' extension points. | code | `SubSystem.cs:16`, `NetworkSubSystem.cs:17` |
+| E-28 | **The OnChange half of E3 moves to Phase L3 (owner, question 9; revises this section's earlier E3 text).** That half is converting presentation handlers to recompute from replicated state. The rule goes in the networking-session map now: state recomputes from the current value, and one-shot effects fire only on a live transition, never on the first sync or a late join (RE-SS3D/SS3D#1594). L3's parity sweep converts handlers. The four known start-order fixes (`1cae3c1aa`, `925b6a798`, `72a58cb9f`, `a277a2494`) stay as they are. | owner | 2026-12-20 |
+| E-29 | E4 asserts after Leave: no Empty registrant reports a non-zero count, DDOL roots are within the allowed set, no static event's delegate targets a destroyed `UnityEngine.Object`, `SimulationClock` has 0 subscribers, the `SceneRegistry` lists are empty, and the existing InputAction check passes. After a host round Stop → Start: Round Empty registrants report 0, and reset-health carries `registrants`. | code | `RespawnScenarios.cs:134` |
+| E-30 | DDOL roots are enumerated with a probe object marked `DontDestroyOnLoad`, from its `scene.GetRootGameObjects()`. All 43 call sites are classified in this PR. A root that may survive carries `[ProcessScoped(reason)]` on its component class; a runner implements `ISessionScoped` and must report empty. FishNet's `NetworkManager` and vendored roots (DOTween, Coimbra) go on a list on the test side. | low-confidence (count) | — |
+| E-31 | Who tests what. **EditMode:** discovery, idempotence and shuffled order, the wait cases, the audit that `[SessionReset]` methods are private, the hook audit, and SS3D0015's rule tests. **PlayMode:** a new `SessionScopeScenarios` fixture (planned as `SessionLeaveScenarios`) with its own boot takes the Leave test, folding in the existing InputAction test moved out of `RespawnScenarios`. The round-restart test joins an existing host round fixture (`TestEndBeatSeconds` = 3). That adds about a minute, within D15's ~6 min; if it runs over, the round test moves to the nightly. `mppm:reconnect` runs at PR prep. | SS3D + low-confidence (timings) | [testing philosophy](2026-11_testing-philosophy.md) |
+| E-32 | Decision 8's lock-in: `[SingleWriter("SS3D.Networking.ClientConnectionRecovery", "SS3D.Systems.Rounds.RoundSubSystemBase", "SS3D.Systems.Rounds.RoundSubSystem")]` on `BeginSession`, `EndSession` and `EndRound`. `[SessionReset]` methods are private; tests reach them through SessionScope's internal test entry point. | code | analyzer-gate.md (SS3D0009) |
+| E-33 | One unstacked PR, with no `Protocol-Bump` because no wire format changes (owner, 2026-12-20: as few PRs as possible, never stacked; overrides Decision 6 as Phase D did). Every commit compiles and passes EditMode on its own. Develop is merged in just before the PR opens. | owner | 2026-12-20 session |
+| E-34 | `CellMap<T>` is out of this PR (owner, question 8; revises TECH_DEBT §1.39's "reset at session scope (E1)"). The per-cell registries only get a Round reset here, which runs after unload and before the next station loads. The `TileCoord` and map-identity change is the next PR, opened after Phase E merges (not stacked). | owner | 2026-12-20 |
+| E-35 | A reconnecting builder's client invincibility mirror is cleared to match the server, which already dropped the flag with the old connection id. What damages the player doesn't change. Re-sending the flag on reconnect is out of scope. | code | `EntityInvincibility.cs:23-30` |
+
+**One PR, seven commits.** All of it runs on a machine with the Unity editor (MCP), so there is no separate rig visit.
+1. **E4, red first.** Add `SessionScopeScenarios` and the round-restart test, both PlayMode, with the expected failures listed in the commit message. EditMode stays green.
+2. **SessionScope core.** Add `SessionScope`, `[SessionReset]`, `ISessionScoped`, the scope attributes and discovery. Wire Begin and End into `ClientConnectionRecovery`, and `EndRound` into `RoundSubSystem` and `RoundSubSystemBase`. Add EditMode tests for discovery, idempotence and shuffled order, the private-method audit, and the `[SingleWriter]` lock-in.
+3. **Hook conversion.** Write the classification table (appendix), convert the 85 hooks mechanically, move registration hooks to `AfterAssembliesLoaded`, and add the hook audit.
+4. **Hand migrations.** The `sceneUnloaded` handlers, the §1.34 sites, the §1.39 registries, the DDOL services and runners (all 43 classified), the Stopped clears, single-scope static events, and the reset-health `registrants` field.
+5. **Analyzer rules.** SS3D0015 and SS3D0016 with their tests, pragmas, ratchet entries and Growth counters; SS3D0013 accepts a scope attribute; the Growth counters of E-16. Rebuild the DLL.
+6. **E3.** `WhenRegistered` and `WaitForRegistered`, their EditMode tests, and the poll conversions.
+7. **Docs.**
+   - Maps: core-subsystems (scopes, the OnAwake rule, `WhenRegistered`), networking-session (Begin and End, the OnChange rule), rounds-lobby (round reset points, reset-health), analyzer-gate (SS3D0015) and networking-session-testing (the fixtures).
+   - This section's status, Phase L3's new scope, and TECH_DEBT §1.34 (partially resolved) and §1.39 (`CellMap<T>` still open).
+   - One rule for the PR template, CONTRIBUTING and AGENTS.md: "new static state declares a scope".
+
+**Done when:**
+- E-29 passes in PlayMode.
+- `SubsystemRegistration` hooks outside SessionScope, `sceneUnloaded` handlers, unclassified DDOL call sites and `TryGet` polls are all at 0, checked by EditMode audits and grep.
+- SS3D0015 and SS3D0016 are on, and SS3D0013 accepts scope attributes.
+- E-32's lock-in is in place.
+- `mppm:reconnect` is green.
+- TECH_DEBT §1.34 is updated.
+- **Validation:** `validate.sh --steps compile,editmode` plus the PR's **PlayMode:** line for the two fixtures. `lifecycle` and `mppm:reconnect` run at PR prep.
+
+**Risks**, with how each would show early:
+- **A reset wipes state a live session needs.** A Process input classified as Session would show as a broken join or host in commit 2's first PlayMode run. E-3's rule and the table are the guard.
+- **Client round-reset order (E-9).** It would show as the E4 round test going red only with a remote client. If FishNet reorders, move the client's reset to the top of the round-start messages.
+- **The reflection scan costs too much in players.** Measure it in commit 2 on a player build; E-12's 20 ms cap switches to a generated list.
+- **The PR conflicts with develop at ~85 hook sites.** Each conversion is one attribute line; convert last, merge develop right before opening.
+- **SS3D0015's grandfathered file count is larger than estimated (60–100 files).** Count it before writing pragmas. If it's over ~150, ask the owner before grandfathering.
+
+**Implementation notes** (built 2026-12-20, where the build differs from the plan):
+- Both PlayMode tests live in one fixture, `SessionScopeScenarios` (Leave, and a host Stop → Start), with its own boot; the Leave test also took the InputAction check from `RespawnScenarios`, as planned. Found in review: a Domain reset only clears (BloodSplats had subscribed in one, so builds lost the handler), and a parentless sound left its pooled source as a `DontDestroyOnLoad` root (`AudioSubSystem`); both have a test now.
+- `EndSession` waits for the session's scene to unload (10 s cap) plus a frame, not only for both transport sides to stop: until then destroyed objects still count, so the Empty resets reported live state as leaks.
+- The Leave test found process-wide hosts holding session objects through Unity's `== null` (true for a destroyed object, so the unsubscribe returned early). `MainHudSubSystem`, `StoragePanelHost` and `ClientSessionSubSystem` now drop with `ReferenceEquals`; the HUD and storage panel's shared follow logic moved into `SessionModalWatch` to keep both under the class-size cap.
+- The leak probe skips public and `[SerializeField]` fields: an unassigned serialized reference is Unity's fake null, not a leak.
+- SS3D0015 skips array element writes (fixed-size buffers), which brought its grandfathered files from 154 to 146. SS3D0016 follows private methods called from the start, where 4 of its 5 sites are.
+- The round reset and the reset-health line run together in `RoundObservability.EndRound`, the third `[SingleWriter]` caller of `SessionScope.EndRound`.
+- E-26: `Mind.SyncPlayer` no longer polled by the time of the build. Converted: `RoundSubSystem` (two), `AtmosSubSystem`, `DisposalSubSystem`. `QuickplaySubSystem` keeps a poll on purpose: it waits from before the session begins, and `BeginSession`'s reset cancels earlier waits. The audit allows only that file.
+
+#### Phase E appendix — hook classification
+
+Commit 3 converted the 85 hooks. Ten of them registered rather than reset, and moved to `AfterAssembliesLoaded`:
+`InvariantCultureBootstrap.ApplyInPlayer`, `Paths.CacheExecutableFolder`, the Power, Atmos and Patrol
+`SystemsViewDomain.Register`s, `AutomationCharacter.Register`, `BugReportLogTail.Hook`, `ConstructionFloorTiles`,
+`PourSlosh.Install`, `NpcSpawnPalette.Register` and `BotSpawns.Register`. `SessionScope.ResetDomain` is the one
+`SubsystemRegistration` hook left, and `SessionScope_IsTheOnlySubsystemRegistrationHook_InGameCode` keeps it that way.
+
+The rest became the resets below. Rule: world objects are Round, connections, players and the running session are
+Session, and settings, caches, shared materials and bootstrap flags are Domain (reset only when the editor enters Play
+Mode). Four resets were added beside a hook, because the leak tests found what the hook only cleared on the next Play:
+`AreaCrisis.ClearWarnings`, `RendererHiding.PruneRound`, `BodyNetworkCounters.DropDespawnedBodies` and
+`SimulationClock.DropSubscribers`, plus both `WallMountStandoff` resets. An empty "Why it clears" means Expect.Empty:
+the owner should already have removed it, so a count is a leak.
+
+| Scope | Type.method | Expect | Why it clears |
+|---|---|---|---|
+| Round | `AreaCrisis.ClearWarnings` | Empty |  |
+| Round | `BloodFall.ResetStatics` | Empty |  |
+| Round | `BodyNetworkCounters.DropDespawnedBodies` | Clears | despawned bodies wait for the next telemetry window |
+| Round | `BreakableDevice.ResetLooseDevices` | Empty |  |
+| Round | `ClientSightTiles.ResetStatics` | Empty |  |
+| Round | `ClientWallMounts.ResetStatics` | Empty |  |
+| Round | `FloorDrain.ResetStatics` | Empty |  |
+| Round | `FloorLiquidStir.ResetStatics` | Empty |  |
+| Round | `FloorLitter.ResetStatics` | Empty |  |
+| Round | `GibOrgans.ResetStatics` | Empty |  |
+| Round | `GibRemains.ResetStatics` | Empty |  |
+| Round | `GibSettle.ResetStatics` | Empty |  |
+| Round | `HumanGibbing.ResetStatics` | Empty |  |
+| Round | `HumanHealthController.ResetServerBodies` | Empty |  |
+| Round | `ItemPlacementApplier.ResetStatics` | Empty |  |
+| Round | `ItemPlacementCheck.ResetStatics` | Empty |  |
+| Round | `PackingSlipReceipts.ResetStatics` | Clears | a round's packing slips end with the round |
+| Round | `RendererHiding.PruneRound` | Clears | renderers destroyed with their objects; the map only prunes itself past 4096 entries |
+| Round | `StowRegistry.Forget` | Empty |  |
+| Round | `TileRemovalSchedule.ResetForNewSession` | Empty |  |
+| Round | `WallMountStandoff.ForgetMounts` | Empty |  |
+| Round | `WallPanelSides.ResetStatics` | Empty |  |
+| Round | `WindPassable.ResetStatics` | Empty |  |
+| Session | `AudioSourceOcclusion.ResetListenerCache` | Clears | the cached listener is on the session's camera; it is found again on next use |
+| Session | `BodyInputCounters.ResetStatics` | Clears | per-connection telemetry, pruned only at the next window's flush |
+| Session | `GhostRosterClient.ResetStatics` | Clears | a count of ghost rosters received this session |
+| Session | `IMapEditorLiquids.ResetStatics` | Clears | the map editor's liquids view of the session |
+| Session | `InspectClickInput.ResetStatics` | Clears | an inspect click armed in the last session |
+| Session | `InteractionOutlineView.ResetInspected` | Clears | the view under inspection belongs to the session |
+| Session | `SimulationClock.DropSubscribers` | Empty |  |
+| Session | `StationDetonationPresentation.ResetOnPlay` | Clears | when the last detonation played, on this session's clock |
+| Session | `TileMutationBatch.ResetForNewSession` | Empty |  |
+| Session | `WallMountStandoff.ForgetMap` | Clears | the observed map is destroyed with the session |
+| Session | `WorldSimSuspension.ResetForNewSession` | Empty |  |
+| Domain | `AdminInspectorSubSystem.ResetStatics` | Empty |  |
+| Domain | `AreaCrisis.ClearStatics` | Empty |  |
+| Domain | `AssemblyItemIconCache.ResetStatics` | Empty |  |
+| Domain | `AtmosIgnition.ResetStatics` | Empty |  |
+| Domain | `BloodSplats.ResetStatics` | Empty |  |
+| Domain | `BodyNetworkCounters.ResetStatics` | Empty |  |
+| Domain | `ConstructionWorkVfx.ResetStatics` | Empty |  |
+| Domain | `CornerReadoutView.ResetStatics` | Empty |  |
+| Domain | `DebugMenuView.ResetStatics` | Empty |  |
+| Domain | `DebugTools.ResetForPlayMode` | Empty |  |
+| Domain | `DragContacts.Reset` | Empty |  |
+| Domain | `DualGridWallConnector.ResetShells` | Empty |  |
+| Domain | `EnergyWeaponVfx.ResetState` | Empty |  |
+| Domain | `ExtinguisherSprayVfx.ResetState` | Empty |  |
+| Domain | `FlamethrowerVfx.ResetState` | Empty |  |
+| Domain | `FloatingLiquidView.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidFire.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidFlames.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidKinds.ResetStatics` | Empty |  |
+| Domain | `FloorLiquidWaves.ResetStatics` | Empty |  |
+| Domain | `FloorMarkView.ResetStatics` | Empty |  |
+| Domain | `GhostJumpAbility.ResetStatics` | Empty |  |
+| Domain | `GibChunks.ResetStatics` | Empty |  |
+| Domain | `GibPools.ResetStatics` | Empty |  |
+| Domain | `GibRunner.ResetStatics` | Empty |  |
+| Domain | `GibSpatter.ResetStatics` | Empty |  |
+| Domain | `GutRope.ResetStatics` | Empty |  |
+| Domain | `InspectItemCatalog.ResetStatics` | Empty |  |
+| Domain | `InspectTileCatalog.ResetStatics` | Empty |  |
+| Domain | `InspectorFieldReader.ResetStatics` | Empty |  |
+| Domain | `LiquidDrops.ResetStatics` | Empty |  |
+| Domain | `LiquidLeakRunner.ResetStatics` | Empty |  |
+| Domain | `LiquidStream.ResetStatics` | Empty |  |
+| Domain | `LocalSpeechDebugTrigger.ResetStatics` | Empty |  |
+| Domain | `LockerPileSpace.ResetStatics` | Empty |  |
+| Domain | `LogIndicatorView.ResetStatics` | Empty |  |
+| Domain | `MachineScreenVideo.ResetStatics` | Empty |  |
+| Domain | `MapEditorObjectSettingsServer.ResetStatics` | Empty |  |
+| Domain | `NapalmSurfaceVfx.ResetState` | Empty |  |
+| Domain | `RendererHiding.ResetStatics` | Empty |  |
+| Domain | `SceneRegistry.ResetForNewSession` | Empty |  |
+| Domain | `ScreenEffectsDebugMenuView.ResetStatics` | Empty |  |
+| Domain | `SimulationClock.ResetForNewSession` | Empty |  |
+| Domain | `StructuralHitResolver.ResetStatics` | Empty |  |
+| Domain | `Subsystems.ResetForNewSession` | Empty |  |
+| Domain | `SystemsBootstrap.ResetStatics` | Empty |  |
 
 ### Phase F — Hand actions and upper-body pose
 
@@ -327,7 +505,7 @@ What body network state left to each peer (Decision 8, TECH_DEBT §1.40). Each o
 
 - **L1 — The rule, written down.** In the [networking-session](systems/networking-session.md) map and the review skill: a value that decides an outcome is computed on the server from the server's state and replicated; a peer may predict it but never decides it from its own inputs (TECH_DEBT §1.42). A PR that adds such a computation on a client blocks.
 - **L2 — `[Server]` and `[Client]` banned.** An analyzer error (A4) on the attributes in SS3D code, with the ~570 sites converted to `IsServerInitialized` / `IsClientInitialized` guards folder by folder under a ratchet that only falls. *Guard landed 2026-12-20* ([analyzer gate](systems/analyzer-gate.md)): SS3D0012; the 631 sites in 131 files are grandfathered per file, and the Growth check keeps each file's count from rising. The conversion sweep is still open.
-- **L3 — Parity checks.** The rule-planned PlayMode set (B) includes a remote-client parity check for each system of the 22 fixes (wading, wind, fire rate, stance, inventory): a remote client reads the value the server computed, never its own.
+- **L3 — Parity checks.** The rule-planned PlayMode set (B) includes a remote-client parity check for each system of the 22 fixes (wading, wind, fire rate, stance, inventory): a remote client reads the value the server computed, never its own. Since 2026-12-20 (E-28) L3 also takes E3's second half: presentation `OnChange` handlers found by the sweep recompute from the replicated state they read, with one-shot effects only on a live transition.
 - **Tests:** analyzer unit tests for L2; the L3 checks fail on the pre-fix commits they cite.
 
 ### Phase M — Content from data and one editor menu
@@ -375,6 +553,8 @@ From the 2026-12-20 re-audit (Decisions 8 and 9, Phases J–N). Each has a recom
 4. **Reverse A4's "no broad Unity setters" for body and item roots (K4).** Recommendation: yes, scoped as K4 says; the allowlists are short because K1–K3 give each property one owner.
 5. **`--ui-*` as the one token family (N2).** Recommendation: yes; Machine Interface keeps its diegetic look as a skin over it.
 6. **Editor ID-access bypass off by default (J5).** Recommendation: yes; testers turn it on from F1.
+
+Settled on 2026-12-20 from the Phase E self-grill (owner): SS3D0016 lands with Phase E (E-23); `CellMap<T>` is the next PR after Phase E, not part of it (E-34); E3's OnChange recompute moves to L3 (E-28); runners are cleared, not destroyed, and release builds clear leftovers while CI fails on them (E-11, E-15).
 
 Phase D, from the 2026-12-14 self-grill. The build follows each recommendation until the owner says otherwise:
 

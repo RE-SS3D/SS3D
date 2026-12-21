@@ -28,13 +28,13 @@ using UnityEngine.UIElements;
 namespace SS3D.Launcher
 {
     /// <summary>
-    /// Client main menu. Shows <see cref="MainMenuView"/> on the shell's Modal layer whenever the
-    /// Launcher scene loads (no command-line args, or <c>-forceLauncher</c> / the editor Launcher
-    /// toggle), and drives join, local host, server status and the update button from it. The view
-    /// is DDOL with the shell, so a rejected join that swaps the scenes for Empty keeps its dialog.
-    /// A join stays on that dialog, over the loaded Game scene, until the server accepts the login;
-    /// a lost session comes back to it from the Game scene with the reason.
+    /// Client main menu. Shows <see cref="MainMenuView"/> on the shell's Modal layer whenever the Launcher scene loads
+    /// (no command-line args, or <c>-forceLauncher</c> / the editor Launcher toggle), and drives join, local host,
+    /// server status and the update button from it. The view is DDOL with the shell, so a rejected join that swaps the
+    /// scenes for Empty keeps its dialog. A join stays on that dialog, over the loaded Game scene, until the server
+    /// accepts the login; a lost session comes back to it from the Game scene with the reason.
     /// </summary>
+    [SS3D.Attributes.ProcessScoped("the main menu, shown between sessions")]
     public sealed class MainMenuSubSystem : SubSystem
     {
         public const ushort DefaultPort = 1151;

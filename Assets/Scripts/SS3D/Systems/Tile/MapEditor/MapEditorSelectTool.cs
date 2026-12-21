@@ -18,7 +18,8 @@ namespace SS3D.Systems.Tile.MapEditor
     /// adds to what is selected), drag the selection itself to move it, right-click to let go. A move takes everything
     /// standing on the cells (every layer, items, decals and paint) and deletes what was already on the destination
     /// (<see cref="MoveCellsCommand"/>). A plain click still inspects what is under the cursor, as the tool always did,
-    /// and opens its Settings panel when it has setup to change (<see cref="MapEditorObjectSettingsPanel"/>).
+    /// and opens its Settings panel when it has setup to change (<see cref="MapEditorObjectSettingsPanel"/>). The object
+    /// a click picked is marked with corner brackets (<see cref="MapEditorSelectionBrackets"/>) instead of the cell's fill.
     /// </summary>
     public sealed class MapEditorSelectTool : IDisposable
     {
@@ -36,6 +37,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private readonly HashSet<Vector2Int> _preview = new();
         private MapEditorSelectionOverlay _overlay;
         private MapEditorObjectSettingsPanel _settings;
+        private MapEditorSelectionBrackets _brackets;
         private Gesture _gesture;
         private Vector2Int _anchor;
         private Vector2Int _hover;
@@ -53,6 +55,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>How many cells are selected.</summary>
         public int SelectedCellCount => _cells.Count;
 
+        /// <summary>The pointer is on the Settings panel's contents, where 1–9 add items instead of switching tools.</summary>
+        public bool TakesNumberKeys => _settings != null && _settings.IsShown && _settings.Contents.TakesNumberKeys;
+
         /// <summary>The Settings panel, made on the first click; null until then.</summary>
         public MapEditorObjectSettingsPanel Settings => _settings;
 
@@ -60,6 +65,7 @@ namespace SS3D.Systems.Tile.MapEditor
         public void Update()
         {
             _settings?.Update(Time.unscaledDeltaTime);
+            _brackets?.Update(_editor.PickCamera);
             Mouse mouse = Mouse.current;
             if (mouse == null)
                 return;
@@ -130,6 +136,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _overlay?.ClearPreview();
             _overlay?.ClearSelection();
             _settings?.Hide();
+            _brackets?.Hide();
             RefreshHint();
         }
 
@@ -139,6 +146,8 @@ namespace SS3D.Systems.Tile.MapEditor
             _overlay = null;
             _settings?.Dispose();
             _settings = null;
+            _brackets?.Dispose();
+            _brackets = null;
         }
 
         /// <summary>Opens the Settings panel on the object a click picked, the way the inspect picks it; closes it on empty ground.</summary>
@@ -155,6 +164,7 @@ namespace SS3D.Systems.Tile.MapEditor
             if (picked == null || !picked.IsSpawned)
             {
                 _settings?.Hide();
+                _brackets?.Hide();
                 return;
             }
 
@@ -165,7 +175,13 @@ namespace SS3D.Systems.Tile.MapEditor
                 _settings = null;
             }
 
-            if (_settings == null)
+            if (_brackets != null && !_brackets.IsAttached)
+            {
+                _brackets.Dispose();
+                _brackets = null;
+            }
+
+            if (_settings == null || _brackets == null)
             {
                 // Under the view's own root, which carries the editor's stylesheet and hides with its UI.
                 VisualElement root = _editor.TryGetComponent(out UIDocument document) ? document.rootVisualElement : null;
@@ -173,9 +189,11 @@ namespace SS3D.Systems.Tile.MapEditor
                 if (layer == null)
                     return;
 
-                _settings = new MapEditorObjectSettingsPanel(layer);
+                _brackets ??= new MapEditorSelectionBrackets(layer);
+                _settings ??= new MapEditorObjectSettingsPanel(layer, _viewModel.Catalog, _editor.ShowLocalToast);
             }
 
+            _brackets.Show(picked.gameObject);
             _settings.Show(picked.ObjectId);
         }
 
@@ -367,7 +385,11 @@ namespace SS3D.Systems.Tile.MapEditor
         private void ShowSelection()
         {
             _overlay ??= new MapEditorSelectionOverlay();
-            if (_cells.Count == 0)
+            // A box or several cells lose the object's mark; one picked object is marked by its brackets, not the cell.
+            if (_cells.Count != 1)
+                _brackets?.Hide();
+
+            if (_cells.Count == 0 || (_brackets?.Target != null && _cells.Count == 1))
                 _overlay.ClearSelection();
             else
                 _overlay.ShowSelection(_cells);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -17,6 +18,7 @@ namespace SS3D.UI.StoragePanel
     /// frame they take Escape.
     /// </para>
     /// </summary>
+    [ProcessScoped("input hook for the storage panels, process-wide")]
     public sealed class StoragePanelEscapeCloser : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -24,7 +26,7 @@ namespace SS3D.UI.StoragePanel
         {
             EscapeOrder.StoragePanelOpen = false;
             GameObject closer = new(nameof(StoragePanelEscapeCloser));
-            DontDestroyOnLoad(closer);
+            SessionScope.KeepAcrossScenes(closer, typeof(StoragePanelEscapeCloser));
             closer.AddComponent<StoragePanelEscapeCloser>();
         }
 

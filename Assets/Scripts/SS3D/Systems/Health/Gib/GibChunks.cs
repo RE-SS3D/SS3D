@@ -1,5 +1,6 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Tile;
@@ -408,8 +409,8 @@ namespace SS3D.Systems.Health
         private static float Longest(Vector3 size) => Mathf.Max(size.x, Mathf.Max(size.y, size.z));
 
         /// <summary>Play keeps no chunks from the last session.</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             Clear();
             Shapes.Clear();
@@ -417,6 +418,7 @@ namespace SS3D.Systems.Health
             Counts.Clear();
             Meats = 0;
             Block = null;
+            return 0;
         }
     }
 }

@@ -66,6 +66,71 @@ class Cache
         self.assertEqual(counts(EDITOR, self.SOURCE)["statics"], 0)
 
 
+class ScopeTests(unittest.TestCase):
+    def test_statics_that_declare_a_scope_are_not_counted(self):
+        source = """
+class Cache
+{
+    [SessionScoped] private static int _count;
+    [ProcessScoped("settings")]
+    public static Cache Instance { get; private set; }
+    [RoundScoped, System.NonSerialized]
+    public static event Action Changed;
+    private static int _undeclared;
+}"""
+        self.assertEqual(counts(RUNTIME, source)["statics"], 1)
+
+    def test_static_collections_count_changes_but_not_clear_or_declared_ones(self):
+        source = """
+static class Registry
+{
+    private static readonly List<int> Table = new();
+    private static readonly Dictionary<int, string> Names = new();
+    [RoundScoped] private static readonly HashSet<int> Declared = new();
+    private static readonly int[] Slots = new int[4];
+    public static void Register(int id)
+    {
+        Table.Add(id);
+        Registry.Table.Remove(id);
+        Names[id] = "x";
+        Declared.Add(id);
+        Slots[0] = id;
+        int n = Table.Count;
+        if (Names[id] == "x") { }
+    }
+    private static int Reset() { Table.Clear(); return 0; }
+}"""
+        self.assertEqual(counts(RUNTIME, source)["static-collections"], 3)
+        self.assertEqual(counts(EDITOR, source)["static-collections"], 0)
+
+    def test_start_writes_count_assignments_in_a_subsystem_start(self):
+        source = """
+public sealed class TileSubSystem : NetworkSubSystem
+{
+    protected override void OnStart()
+    {
+        base.OnStart();
+        _loader = GetComponent<Loader>();
+        Ready = true;
+        if (_loader == null) { _count += 1; }
+        Setup();
+    }
+    private void Other() { _x = 1; }
+}"""
+        self.assertEqual(counts(RUNTIME, source)["start-writes"], 3)
+        self.assertEqual(counts(RUNTIME, source.replace(": NetworkSubSystem", ": MonoBehaviour"))["start-writes"], 0)
+
+    def test_process_scoped_and_clears_are_totals(self):
+        source = """
+[ProcessScoped("settings")] class A { }
+class B { [SS3D.Attributes.ProcessScoped("cache")] static int _x;
+  [SessionReset(StateScope.Round, ResetExpect.Clears)] static int R() => 0;
+  ResetExpect ISessionScoped.Expect => ResetExpect.Clears; }"""
+        measured = growth_check.measure({RUNTIME: source})
+        self.assertEqual(measured["process-scoped"], {"*": 2})
+        self.assertEqual(measured["clears-resets"], {"*": 2})
+
+
 class UiTests(unittest.TestCase):
     SOURCE = """
 void Paint(VisualElement e)

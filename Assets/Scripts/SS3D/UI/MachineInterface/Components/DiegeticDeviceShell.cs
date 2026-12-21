@@ -20,8 +20,11 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly ScrollView _scrollView;
         private readonly VisualElement _screenContent;
         private readonly Button _closeButton;
+        private readonly Label _viewOnlyLabel;
+        private readonly VisualElement _viewOnlyBlocker;
         private bool _powerOk = true;
         private bool _screenOff;
+        private bool _readOnly;
         private string _unpoweredText = "NO PWR";
 
         public DiegeticDeviceShell()
@@ -54,7 +57,15 @@ namespace SS3D.UI.MachineInterface.Components
             _closeButton = new Button(OnCloseClicked) { text = "×" };
             _closeButton.AddToClassList("diegetic-device-shell__close");
 
+            _viewOnlyLabel = new Label("VIEW ONLY");
+            _viewOnlyLabel.AddToClassList("diegetic-device-shell__power-label");
+            _viewOnlyLabel.AddToClassList("diegetic-device-shell__view-only-label");
+            _viewOnlyLabel.AddToClassList("font-arcade");
+            _viewOnlyLabel.style.display = DisplayStyle.None;
+            _viewOnlyLabel.style.marginRight = 8;
+
             chassisHeader.Add(modelGroup);
+            chassisHeader.Add(_viewOnlyLabel);
             chassisHeader.Add(powerGroup);
             chassisHeader.Add(_closeButton);
 
@@ -101,6 +112,19 @@ namespace SS3D.UI.MachineInterface.Components
             off.Add(bolt);
             off.Add(offLabel);
             _screen.Add(off);
+
+            // A ghost's screen (observer.md §3): over the content, it takes every click so nothing on the screen can be
+            // pressed, and hands the wheel to the scroll view so the ghost can still read all of it.
+            _viewOnlyBlocker = new VisualElement { name = "screen-view-only" };
+            _viewOnlyBlocker.AddToClassList("diegetic-device-shell__view-only");
+            _viewOnlyBlocker.style.position = Position.Absolute;
+            _viewOnlyBlocker.style.left = 0;
+            _viewOnlyBlocker.style.top = 0;
+            _viewOnlyBlocker.style.right = 0;
+            _viewOnlyBlocker.style.bottom = 0;
+            _viewOnlyBlocker.style.display = DisplayStyle.None;
+            _viewOnlyBlocker.RegisterCallback<WheelEvent>(OnViewOnlyWheel);
+            _screen.Add(_viewOnlyBlocker);
 
             bezel.Add(_screen);
 
@@ -162,6 +186,25 @@ namespace SS3D.UI.MachineInterface.Components
                 _scrollView.SetEnabled(!value);
                 ShowPowerReadout();
             }
+        }
+
+        /// <summary>The screen is a ghost's to look at only: VIEW ONLY in the header, no control on it can be pressed. Close still works.</summary>
+        public bool ReadOnly
+        {
+            get => _readOnly;
+            set
+            {
+                _readOnly = value;
+                EnableInClassList("diegetic-device-shell--read-only", value);
+                _viewOnlyLabel.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+                _viewOnlyBlocker.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private void OnViewOnlyWheel(WheelEvent evt)
+        {
+            _scrollView.scrollOffset += new Vector2(0f, evt.delta.y * _scrollView.mouseWheelScrollSize);
+            evt.StopPropagation();
         }
 
         private void ShowPowerReadout()

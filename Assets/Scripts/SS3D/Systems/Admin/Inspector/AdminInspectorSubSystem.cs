@@ -11,6 +11,8 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Permissions;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
@@ -39,6 +41,9 @@ namespace SS3D.Systems.Admin.Inspector
         private readonly List<InspectorSession> _tickScratch = new();
         private InspectorEngine _engine = new(new AdminActionLog());
 
+        // The entity subsystem whose admin-ghost events this logs, kept to unsubscribe from the same one.
+        private EntitySubSystem _ghostEvents;
+
         /// <summary>Client: the latest snapshot arrived; read <see cref="Current"/>.</summary>
         public event Action SnapshotReceived;
 
@@ -61,8 +66,8 @@ namespace SS3D.Systems.Admin.Inspector
 
         private static SimulationChannel Channel => SimulationClock.GetOrCreate("admin-inspector", TickSeconds, false);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             if (SubscribedServer != null)
             {
@@ -71,6 +76,7 @@ namespace SS3D.Systems.Admin.Inspector
 
             SubscribedServer = null;
             Limiter = new RequestLimiter(MaxRequestsPerSecond);
+            return 0;
         }
 
         public override void OnStartServer()
@@ -78,6 +84,11 @@ namespace SS3D.Systems.Admin.Inspector
             base.OnStartServer();
             _engine = new InspectorEngine(new AdminActionLog());
             Channel.Subscribe(TickServer);
+            if (SubSystems.TryGet(out _ghostEvents))
+            {
+                _ghostEvents.ServerAdminGhostActed += HandleAdminGhostActed;
+            }
+
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
             if (SubscribedServer != ServerManager)
             {
@@ -94,6 +105,12 @@ namespace SS3D.Systems.Admin.Inspector
         public override void OnStopServer()
         {
             Channel.Unsubscribe(TickServer);
+            if (_ghostEvents != null)
+            {
+                _ghostEvents.ServerAdminGhostActed -= HandleAdminGhostActed;
+                _ghostEvents = null;
+            }
+
             _sessions.Clear();
             base.OnStopServer();
         }
@@ -365,6 +382,13 @@ namespace SS3D.Systems.Admin.Inspector
 
             TargetRefused(conn, InspectRefusal.NoSuchTarget, "Nothing is open");
             return false;
+        }
+
+        /// <summary>Server: an admin ghost switched Admin Interact or worked a machine (<see cref="GhostAdminInteract"/>).</summary>
+        private void HandleAdminGhostActed(NetworkConnection conn, string targetKey, string targetName, string key, string text)
+        {
+            string admin = conn != null && SubSystems.TryGet(out PlayerSubSystem players) ? players.GetCkey(conn) : null;
+            ActionLog.RecordAction(string.IsNullOrEmpty(admin) ? "unknown" : admin, targetKey, targetName, key, text);
         }
 
         private static bool IsAdministrator(NetworkConnection conn, out string ckey)

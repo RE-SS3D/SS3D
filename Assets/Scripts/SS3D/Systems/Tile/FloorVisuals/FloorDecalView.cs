@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
     /// <summary>
     /// Client/host mesh view for sparse floor decals stored on <see cref="TileChunk"/>.
     /// </summary>
-    public sealed class FloorDecalView : MonoBehaviour
+    public sealed class FloorDecalView : MonoBehaviour, ISessionScoped
     {
         /// <summary>The one live view, or null before cold start.</summary>
         public static FloorDecalView Instance { get; private set; }
@@ -48,10 +49,37 @@ namespace SS3D.Systems.Tile.FloorVisuals
             Rebuild();
         }
 
-        private void Awake() => Instance = this;
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>
+        /// The view binds to the session's map and keeps the decals it was sent; once bound it never looked again, so the
+        /// next session drew on a destroyed map. Unbinding here lets <see cref="Update"/> bind the next one.
+        /// </summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = _spawned.Count + _clientChunkCache.Count;
+            if (_map != null)
+                _map.OnFloorDecalsChanged -= HandleChunkDirty;
+
+            _map = null;
+            _bound = false;
+            _lastAoiCell = null;
+            _clientChunkCache.Clear();
+            ClearSpawned();
+            return found;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            SessionScope.Register(this);
+        }
 
         private void OnDestroy()
         {
+            SessionScope.Unregister(this);
             if (Instance == this)
                 Instance = null;
         }
@@ -205,7 +233,7 @@ namespace SS3D.Systems.Tile.FloorVisuals
                 return;
 
             var go = new GameObject(nameof(FloorDecalView));
-            DontDestroyOnLoad(go);
+            SessionScope.KeepAcrossScenes(go, typeof(FloorDecalView));
             go.AddComponent<FloorDecalView>();
         }
     }

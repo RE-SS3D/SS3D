@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.SpawnPoints;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.Tile.MapEditor
     /// Editor-only pin visuals for authored spawn and gas markers while the map editor is open.
     /// Gated by map-editor session and the Scripts layer-visibility toggle.
     /// </summary>
+    [ProcessScoped("map editor marker view host built once per process")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("SS3D", "SS3D0004:Don't use uGUI or TextMeshPro", Justification = "Existing uGUI/TMP surface, grandfathered: replace it with UI Toolkit, don't extend it (AGENTS.md).")]
     public sealed class MapMarkerEditorView : MonoBehaviour
     {
@@ -31,7 +33,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 return Instance;
 
             var go = new GameObject(nameof(MapMarkerEditorView));
-            DontDestroyOnLoad(go);
+            SessionScope.KeepAcrossScenes(go, typeof(MapMarkerEditorView));
             Instance = go.AddComponent<MapMarkerEditorView>();
             return Instance;
         }

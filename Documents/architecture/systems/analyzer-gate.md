@@ -1,7 +1,7 @@
 > Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Tools/ci/growth_check.py, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
 > Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1), Tools/ci/growth_check.py
 > Status: shipped
-> Verified: b762ba4d3 — 2026-12-20
+> Verified: 3c30d8475 — 2026-12-20
 
 # Analyzer gate
 
@@ -152,8 +152,26 @@ file (see [Grandfathered files](#grandfathered-files-and-the-growth-check)); L2 
 No new mutable static state in SS3D runtime code: a static field that is neither `const` nor `readonly`, a static
 auto-property with a setter (`Instance { get; private set; }`), or a static field-like event. Static state outlives the
 session, so each one needs its own reset (TECH_DEBT §1.34, contributor-scale debt E2). Keep the state on an instance a
-session owns (a SubSystem or a component). `static readonly` collections still hold state and aren't caught; E1's
-`ISessionScoped` is the fix for those. Editor code and tests are out of scope. 442 sites grandfathered per file.
+session owns (a SubSystem or a component), or declare its lifetime: a member with `[SessionScoped]`, `[RoundScoped]` or
+`[ProcessScoped("reason")]` passes, and `SessionScope` resets it through a `[SessionReset]` method
+([core-subsystems](core-subsystems.md)). Editor code and tests are out of scope. 438 sites grandfathered in 228 files.
+
+#### SS3D0015
+
+A `static readonly` collection changed outside its initializer: a mutating call on it (`Add`, `Remove`, `Clear`,
+`TryAdd`, `Enqueue`, …) or a write through its indexer. `readonly` stops reassignment, not mutation, so it outlives the
+session like any mutable static (contributor-scale debt E-20). Accepted: the declaring type's static constructor and
+field initializers, a `[SessionReset]` method, and a field that declares a scope. Array element writes are out of scope
+(fixed-size buffers). It misses a local alias, a helper that takes the collection, and a holder object whose fields are
+collections (E-22); the leak scenarios catch those at run time. 495 sites grandfathered in 146 files.
+
+#### SS3D0016
+
+In a `SubSystem` or `NetworkSubSystem`, a field or property assigned in `OnStart` or `Start` (or a private method of the
+type they call) and read directly by a public member. A subsystem registers in `OnAwake`, so a caller can reach its API
+before its start (E-23, E-27; the `TileSubSystem.Loader` case). Initialize it in `OnAwake`. FishNet's `OnStart*`
+callbacks are out of scope. 5 sites grandfathered in 3 files (`TileSubSystem.CreateMap`, `AudioSubSystem`,
+`MapEditorSubSystem`).
 
 #### SS3D0014
 
@@ -165,16 +183,19 @@ instead. 197 sites grandfathered per file. USS literals are counted by the Growt
 
 ### Grandfathered files and the Growth check
 
-SS3D0012–SS3D0014 had hundreds of sites when they landed, so each grandfathered file carries one pragma,
+SS3D0012–SS3D0016 had sites when they landed, so each grandfathered file carries one pragma line (rules of one file share it),
 `#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
 on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
-(131, 233, 49), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+(131, 228, 49, 146, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
 in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
 literals, literal font sizes and custom-property definitions outside `Tokens/` (N1), and the item prefabs an editor
-recipe writes, so a new item adds no recipe and joins none (M). Its total of `GetGenericName()` implementations went when
-typed interaction ids landed (I7). A moved file (a git rename) is compared with its old path; a file split in
+recipe writes, so a new item adds no recipe and joins none (M); the changes to undeclared static readonly collections
+(`static-collections`, SS3D0015, `Clear` left out so a reset never counts) and the assignments in a SubSystem's start
+(`start-writes`, SS3D0016); and in total the `[ProcessScoped]` declarations and `ResetExpect.Clears` resets
+(`process-scoped`, `clears-resets`), so a maintainer reads each new reason (E-16). Its total of `GetGenericName()`
+implementations went when typed interaction ids landed (I7). The `statics` count skips members that declare a scope. A moved file (a git rename) is compared with its old path; a file split in
 two is not a rename, so a split that carries grandfathered sites needs the waiver, or move the sites out first and split
 after. A maintainer lets one PR's growth through with the `growth-waived` label. Its
 regexes approximate the rules; both sides of the comparison use the same ones. When a file's last site goes, delete its
@@ -206,6 +227,9 @@ pragma and lower the ratchet entry.
 - **New rule:** add a descriptor (`SS3D000N`, Error) and an analyzer class, tests in `RuleTests.cs`, a `#### SS3D000N`
   section here (the descriptor's help link points at it), a `AllowedSuppressions` entry, then `build.sh`, commit the DLL.
   Measure first with the runner; fix or suppress every site in the same PR.
+- **New compiler guardrail file** (a config the compile reads that isn't the DLL, a ruleset, `csc.rsp`,
+  `.editorconfig`, `.globalconfig`, `Directory.Build.*` or an asmdef): add a row to `GUARDRAILS` in
+  [guardrails.py](../../../Tools/ci/guardrails.py), so a change to it re-runs open PRs.
 - **Unity's analyzers:** `SS3DRules.ruleset` in each SS3D asmdef folder sets severities; UNT0007 and UNT0023 are Error.
   Keep the copies identical (template: `Assets/Scripts/EditorTools/RuleSetTemplates/`, applied by `Tools/SS3D/RuleSetManager`).
 
@@ -229,12 +253,17 @@ pragma and lower the ratchet entry.
 - **Player-only code is analyzed only in player builds.** A site inside `#if !UNITY_EDITOR` (or `UNITY_SERVER`) never
   reaches the editor compile, so the runner and the Editor miss it and the build fails. When grandfathering a new rule,
   also grep for its sites (the Growth regexes do) and compile the player scripts (`PlayerBuildInterface.CompilePlayerScripts`,
-  Player and Server subtargets); `Data/Paths.cs` was the one case for SS3D0013.
+  Player and Server subtargets); `Data/Paths.cs` was the one case for SS3D0013 (its static now declares `[ProcessScoped]`).
+- **A new rule turns open PRs red that passed on the old DLL.** Their EditMode pass is per commit, so before
+  `guardrail-revalidate.yml` they merged green and broke develop's compile (#1928 -> #1930, #1932). It sets each stale
+  pass back to pending and re-dispatches it. A PR merged in the same minute as the rule is still not caught: check the
+  open PRs' EditMode before merging a second PR right after a rule change.
 - **Renaming a private field breaks reflection by name** (`GetField("…")`, test `SetPrivateField`) without a compile error.
 
 ## Tests
 
 `dotnet test Tools/Analyzers/SS3D.Analyzers.Tests`; `python3 -I -B Tools/ci/test_growth_check.py`;
+`python3 -I -B Tools/ci/test_guardrails.py` (which develop changes re-run open PRs' EditMode);
 `Testing/ui/validate.sh --steps compile,editmode` (G1, ratchet, interaction ids).
 A planted violation of each rule must fail `--steps compile` with `SS3D000N`, file and line.
 

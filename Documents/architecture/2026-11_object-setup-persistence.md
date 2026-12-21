@@ -147,7 +147,7 @@ Where the build diverged from the decisions above:
 
 ## Follow-ups
 
-- **In-editor Use tool:** interact with objects from the editor camera, so Q7 and Q14 fire during authoring. Partly met 2026-12-13 by the Select tool's Settings panel ([map-editor-creative-hooks](systems/map-editor-creative-hooks.md)), which edits `IEditableSetup` fields without the object's own interface; container contents still need the hold-on-locker path.
+- **In-editor Use tool:** interact with objects from the editor camera, so Q7 and Q14 fire during authoring. Partly met 2026-12-13 by the Select tool's Settings panel ([map-editor-creative-hooks](systems/map-editor-creative-hooks.md)), which edits `IEditableSetup` fields without the object's own interface; since 2026-12-20 the same panel lists and edits a storage's contents too, nested bags included (`ObjectContents`).
 
 - **SS13 DMM var-edits (Q21):** map `open` (valves) and `locked` (lockers) through `Tools/map_import/ss13_type_map.yaml` into setup entries.
 - **Randomised contents (Q8):** needs its own design first.

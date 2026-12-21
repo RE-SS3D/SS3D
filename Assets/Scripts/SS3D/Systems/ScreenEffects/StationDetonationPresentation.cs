@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Screens;
 using UnityEngine;
@@ -25,8 +26,13 @@ namespace SS3D.Systems.ScreenEffects
         public static bool IsPlaying => Time.unscaledTime - PlayedAt < Seconds;
 
         // Play mode without a domain reload restarts the clock; an old timestamp would hold the summary back.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay() => PlayedAt = float.NegativeInfinity;
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "when the last detonation played, on this session's clock")]
+        private static int ResetOnPlay()
+        {
+            int found = float.IsNegativeInfinity(PlayedAt) ? 0 : 1;
+            PlayedAt = float.NegativeInfinity;
+            return found;
+        }
 
         public static void Play()
         {
