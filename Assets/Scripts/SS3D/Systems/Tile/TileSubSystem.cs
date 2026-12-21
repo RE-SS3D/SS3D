@@ -58,6 +58,12 @@ namespace SS3D.Systems.Tile
 
         public event Action OnMapCreated;
 
+        /// <summary>
+        /// On a remote client, as a tile object's spawn reaches it: at joining, or as its tile comes within the client's
+        /// area of interest. It stands where it belongs and knows what it is by then.
+        /// </summary>
+        public event Action<PlacedTileObject> ClientPlacedObjectStarted;
+
         public string SavePath => savePath;
 
         // Placed objects spawned on a remote client before the client-local map was created.
@@ -132,6 +138,8 @@ namespace SS3D.Systems.Tile
                 _currentMap.AddClientPlacedObject(placed);
             else if (!_pendingClientPlaced.Contains(placed))
                 _pendingClientPlaced.Add(placed);
+
+            ClientPlacedObjectStarted?.Invoke(placed);
         }
 
         /// <summary>

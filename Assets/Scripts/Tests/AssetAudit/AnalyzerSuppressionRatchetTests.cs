@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SS3D.Tests.AssetAudit
 {
     /// <summary>
-    /// Ratchet for the SS3D analyzer (Tools/Analyzers, rules SS3D0001-SS3D0016; Documents/architecture/systems/analyzer-gate.md).
+    /// Ratchet for the SS3D analyzer (Tools/Analyzers, rules SS3D0001-SS3D0017; Documents/architecture/systems/analyzer-gate.md).
     /// Its rules are compile errors, so a grandfathered site carries a suppression at the site with its reason. This test
     /// reads source and counts the suppressions per rule: a count may only fall (tech-debt paydown Decision 8). When it
     /// falls, lower the stored number in the same PR so it can't creep back up.
@@ -26,6 +26,8 @@ namespace SS3D.Tests.AssetAudit
         /// SS3D0012 has none left (contributor-scale debt L2). SS3D0013-SS3D0014 (2026-12-20): one file-wide pragma per grandfathered file, so these count files, not sites. The
         /// Growth check (Tools/ci/growth_check.py) keeps a grandfathered file's sites from rising; this keeps new files out.
         /// SS3D0015 and SS3D0016 (Phase E) count files the same way. SS3D0013 fell from 233 as statics declared a scope.
+        /// SS3D0015 fell from 146 as the registries of tiles became CellMaps. SS3D0017 has no entry, so it allows none: a grid that
+        /// isn't tiles says so with [NotTileKeyed("which grid")], not a suppression.
         /// </summary>
         private static readonly Dictionary<string, int> AllowedSuppressions = new()
         {
@@ -37,7 +39,7 @@ namespace SS3D.Tests.AssetAudit
             { "SS3D0012", 0 },
             { "SS3D0013", 227 },
             { "SS3D0014", 49 },
-            { "SS3D0015", 146 },
+            { "SS3D0015", 136 },
             { "SS3D0016", 3 },
         };
 

@@ -86,6 +86,7 @@ static class Registry
 {
     private static readonly List<int> Table = new();
     private static readonly Dictionary<int, string> Names = new();
+    private static readonly CellMap<int> Cells = new();
     [RoundScoped] private static readonly HashSet<int> Declared = new();
     private static readonly int[] Slots = new int[4];
     public static void Register(int id)
@@ -93,6 +94,7 @@ static class Registry
         Table.Add(id);
         Registry.Table.Remove(id);
         Names[id] = "x";
+        Cells.Remove(default);
         Declared.Add(id);
         Slots[0] = id;
         int n = Table.Count;
@@ -100,7 +102,7 @@ static class Registry
     }
     private static int Reset() { Table.Clear(); return 0; }
 }"""
-        self.assertEqual(counts(RUNTIME, source)["static-collections"], 3)
+        self.assertEqual(counts(RUNTIME, source)["static-collections"], 4)
         self.assertEqual(counts(EDITOR, source)["static-collections"], 0)
 
     def test_start_writes_count_assignments_in_a_subsystem_start(self):

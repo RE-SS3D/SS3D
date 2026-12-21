@@ -87,7 +87,10 @@ namespace SS3D.Systems.Npc
             if (!_grids.TryGetValue((mode, breaksThrough, opensDoor), out TileNavGrid grid))
             {
                 // A walker also goes round movable furniture where it stands now, which the tile map can't say.
-                System.Func<Vector2Int, bool> extraBlocked = mode == NavMode.Walker ? NpcFootprints.IsBlocked : null;
+                int mapId = _boundMap.MapId;
+                System.Func<Vector2Int, bool> extraBlocked = mode == NavMode.Walker
+                    ? tile => NpcFootprints.IsBlocked(new TileCoord(mapId, tile))
+                    : null;
                 grid = new TileNavGrid(_boundMap, _query, mode, breaksThrough, extraBlocked, opensDoor);
                 _grids.Add((mode, breaksThrough, opensDoor), grid);
             }

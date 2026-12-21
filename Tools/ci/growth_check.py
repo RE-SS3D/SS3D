@@ -134,7 +134,7 @@ def count_statics(path, code):
     return count
 
 
-_COLLECTION_TYPE = r"(?:[\w.]*\.)?(?:List|Dictionary|HashSet|SortedSet|SortedDictionary|SortedList|Queue|Stack|LinkedList|ConcurrentDictionary|ConcurrentQueue|ConcurrentBag)<"
+_COLLECTION_TYPE = r"(?:[\w.]*\.)?(?:List|Dictionary|HashSet|SortedSet|SortedDictionary|SortedList|Queue|Stack|LinkedList|ConcurrentDictionary|ConcurrentQueue|ConcurrentBag|CellMap)<"
 _STATIC_COLLECTION = re.compile(
     rf"^[ \t]*(?:\[[^\]\n]*\][ \t]*)*(?=[^\n]*\bstatic\b)(?=[^\n]*\breadonly\b)(?:{_MODIFIERS}[ \t]+)+"
     rf"{_COLLECTION_TYPE}[^\n=;]*?[ \t](?P<name>\w+)\s*[=;]", re.M)

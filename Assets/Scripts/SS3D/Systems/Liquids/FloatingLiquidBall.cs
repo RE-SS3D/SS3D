@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
+using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -40,7 +41,7 @@ namespace SS3D.Systems.Liquids
         private static MaterialPropertyBlock Properties;
 
         private MeshRenderer _renderer;
-        private Vector2Int _tile;
+        private TileCoord _tile;
         private State _state;
         private float _seed;
         private float _floorY;
@@ -59,7 +60,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>An empty ball over a tile. Null without the catalog's material.</summary>
-        public static FloatingLiquidBall Create(Vector2Int tile)
+        public static FloatingLiquidBall Create(TileCoord tile)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
             if (catalog == null || catalog.BallMaterial == null)
@@ -76,7 +77,7 @@ namespace SS3D.Systems.Liquids
             ball._renderer.lightProbeUsage = LightProbeUsage.Off;
             ball._renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             ball._tile = tile;
-            ball._seed = Mathf.Repeat(tile.x * 1.7f + tile.y * 3.1f, 2f * Mathf.PI);
+            ball._seed = Mathf.Repeat(tile.Grid.x * 1.7f + tile.Grid.y * 3.1f, 2f * Mathf.PI);
             return ball;
         }
 
@@ -166,7 +167,7 @@ namespace SS3D.Systems.Liquids
                 _ => _height + Bob * Mathf.Sin(Time.time * BobSpeed + _seed),
             };
 
-            transform.position = new Vector3(_tile.x, _floorY + y, _tile.y);
+            transform.position = new Vector3(_tile.Grid.x, _floorY + y, _tile.Grid.y);
             transform.localScale = new Vector3(wide, tall, wide) * 2f;
         }
 

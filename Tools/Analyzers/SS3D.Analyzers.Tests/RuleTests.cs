@@ -868,6 +868,44 @@ namespace Game
 }"));
     }
 
+    public sealed class StaticCellKeyTests
+    {
+        private const string Registries = @"
+using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Systems.Tile;
+using UnityEngine;
+namespace Game
+{
+    class Registry
+    {
+        [RoundScoped] private static readonly Dictionary<Vector2Int, int> Bare = new Dictionary<Vector2Int, int>();
+        private static readonly Dictionary<Vector3Int, int> Bare3 = new Dictionary<Vector3Int, int>();
+        private static readonly Dictionary<TileCoord, int> Tiles = new Dictionary<TileCoord, int>();
+        private static readonly Dictionary<(TileCoord, int), int> Layers = new Dictionary<(TileCoord, int), int>();
+        private static readonly HashSet<Vector2Int> BareSet = new HashSet<Vector2Int>();
+        public static Dictionary<Vector2Int, int> Shared { get; } = new Dictionary<Vector2Int, int>();
+        [NotTileKeyed(""half-tile squares"")] private static readonly Dictionary<Vector2Int, int> Squares = new Dictionary<Vector2Int, int>();
+        private static readonly HashSet<TileCoord> TileSet = new HashSet<TileCoord>();
+        private static readonly Dictionary<int, Vector2Int> CellOf = new Dictionary<int, Vector2Int>();
+        private static readonly List<Vector2Int> Scratch = new List<Vector2Int>();
+        private readonly Dictionary<Vector2Int, int> _owned = new Dictionary<Vector2Int, int>();
+    }
+}";
+
+        [Fact]
+        public void FlagsStaticRegistriesKeyedByACell() =>
+            Assert.Equal(new[] { "SS3D0017:10", "SS3D0017:11", "SS3D0017:12", "SS3D0017:13", "SS3D0017:14", "SS3D0017:15" },
+                Harness.Run(new StaticCellKeyAnalyzer(), Registries));
+
+        [Fact]
+        public void IgnoresEditorCodeAndTests()
+        {
+            Assert.Empty(Harness.Run(new StaticCellKeyAnalyzer(), Registries, Harness.EditorPath));
+            Assert.Empty(Harness.Run(new StaticCellKeyAnalyzer(), Registries, Harness.TestPath));
+        }
+    }
+
     public sealed class ReadBeforeStartTests
     {
         private const string Subsystem = @"

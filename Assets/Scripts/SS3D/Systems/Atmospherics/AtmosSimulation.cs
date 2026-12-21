@@ -334,7 +334,7 @@ namespace SS3D.Systems.Atmospherics
                 }
             }
 
-            RebuildChunkNeighbours(baseIndex);
+            RebuildChunkNeighbours(chunkRef);
             RebuildBordersAround(chunkRef);
         }
 
@@ -649,13 +649,17 @@ namespace SS3D.Systems.Atmospherics
             }
         }
 
-        private void RebuildChunkNeighbours(int baseIndex)
+        // Walks the chunk by coordinate: there is no reverse map from cell index, and searching for one made
+        // chunk creation grow with the square of the map.
+        private void RebuildChunkNeighbours(TileChunkRef chunkRef)
         {
-            for (int localIndex = 0; localIndex < AtmosConstants.CellsPerChunk; localIndex++)
+            int minX = chunkRef.ChunkKey.x * AtmosConstants.ChunkSize;
+            int minY = chunkRef.ChunkKey.y * AtmosConstants.ChunkSize;
+
+            for (int localY = 0; localY < AtmosConstants.ChunkSize; localY++)
             {
-                int cellIndex = baseIndex + localIndex;
-                TileCoord coord = IndexToCoord(cellIndex);
-                AtmosNeighbourBuilder.RebuildNeighbours(cellIndex, coord, _coordToIndex, _query, _neighbours);
+                for (int localX = 0; localX < AtmosConstants.ChunkSize; localX++)
+                    RebuildNeighboursForCoord(new TileCoord(chunkRef.MapId, minX + localX, minY + localY));
             }
         }
 
@@ -910,17 +914,6 @@ namespace SS3D.Systems.Atmospherics
         private float GetPressure(int cellIndex, AtmosCellMeta meta)
         {
             return AtmosFluxConstants.PressureKpa(GetCellMoles(cellIndex), meta.Temperature, meta.Volume);
-        }
-
-        private TileCoord IndexToCoord(int cellIndex)
-        {
-            foreach (KeyValuePair<TileCoord, int> pair in _coordToIndex)
-            {
-                if (pair.Value == cellIndex)
-                    return pair.Key;
-            }
-
-            return new TileCoord(_mapId, 0, 0);
         }
     }
 }
