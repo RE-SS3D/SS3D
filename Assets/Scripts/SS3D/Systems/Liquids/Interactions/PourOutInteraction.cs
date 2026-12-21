@@ -19,8 +19,6 @@ namespace SS3D.Systems.Liquids
         public string GetName(InteractionEvent interactionEvent) =>
             TryGetContainer(interactionEvent, out SubstanceContainer container) ? PourSteps.PourOutName(container.TransferAmountMl) : "Pour out";
 
-        public string GetGenericName() => "PourOut";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent)

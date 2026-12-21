@@ -13,8 +13,6 @@ namespace SS3D.Systems.Cleaning
 
         public string GetName(InteractionEvent interactionEvent) => "Empty";
 
-        public string GetGenericName() => "EmptyIntoSink";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent)

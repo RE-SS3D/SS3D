@@ -16,8 +16,6 @@ namespace SS3D.Systems.Inventory.Interactions
     /// </summary>
     public sealed class SearchInteraction : IInteraction, IClientInteractionSource, IInteractionTierProvider
     {
-        public const string GenericName = "Search";
-
         public static readonly SearchInteraction Instance = new();
 
         public int Priority => 20;
@@ -25,8 +23,6 @@ namespace SS3D.Systems.Inventory.Interactions
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Instant;
 
         public string GetName(InteractionEvent interactionEvent) => "Search";
-
-        public string GetGenericName() => GenericName;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

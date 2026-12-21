@@ -88,7 +88,7 @@ namespace EditorTests
             Assert.IsTrue(InteractionPipeline.MatchesIntent(shove, IntentType.Help), "F shoves in Help (owner, 2026-12-12)");
             Assert.IsTrue(InteractionPipeline.MatchesIntent(shove, IntentType.Harm));
             Assert.IsInstanceOf<IMenuOnlyInteraction>(shove);
-            Assert.AreEqual("Shove", shove.GetGenericName());
+            Assert.AreEqual(InteractionClip.Shove, shove.Clip, "the body plays the shove");
             Assert.IsFalse(shove.CanInteract(null), "no target, no shove");
         }
     }

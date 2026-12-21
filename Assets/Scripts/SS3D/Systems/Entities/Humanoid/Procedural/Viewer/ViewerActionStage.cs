@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
@@ -795,7 +796,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                     break;
                 default:
                     _viewer.Interactions.TargetOverride = aimed ? point - ViewerScene.LaneOffset(ViewerScene.ProceduralLaneX) : null;
-                    _viewer.Interactions.InteractByName(Selected.GenericName);
+                    _viewer.Interactions.InteractAs(Selected.Gesture);
                     break;
             }
         }

@@ -54,13 +54,7 @@ namespace SS3D.Systems.Combat.Interactions
             _ => "Load shell",
         };
 
-        public string GetGenericName() => _verb switch
-        {
-            BreakActionVerb.Open => "BreakOpenShotgun",
-            BreakActionVerb.Close => "CloseShotgun",
-            BreakActionVerb.LoadFromOtherHand => "LoadShotgunFromOtherHand",
-            _ => "LoadShotgunShell",
-        };
+        public InteractionId Id => InteractionId.Of(GetType(), _verb.ToString());
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => Assets.Get<Sprite>(AssetDatabases.InteractionIcons, _verb switch
         {

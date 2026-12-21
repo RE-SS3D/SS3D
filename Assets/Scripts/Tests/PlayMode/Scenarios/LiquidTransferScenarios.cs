@@ -39,14 +39,14 @@ namespace SS3D.Tests
             GameObject sink = Place("Sink", SinkCell, Direction.East);
             Teleport(Body, new Vector3(-1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
-            yield return Run(sink, sink.transform.position + (Vector3.up * 0.9f), "FillAtSink");
+            yield return Run(sink, sink.transform.position + (Vector3.up * 0.9f), "FillAtSinkInteraction");
             yield return WaitFor(() => mug.CurrentVolumeMl > 299f, "the sink fills it to its amount");
 
             Item bucketItem = SubSystems.Get<ItemSubSystem>().SpawnItem(Items.Bucket, new Vector3(-1f, 0.1f, -1f), Quaternion.identity);
             SubstanceContainer bucket = bucketItem.GetComponent<SubstanceContainer>();
             yield return Hold(0.5f);
             float inBucket = bucket.CurrentVolumeMl;
-            yield return Run(bucketItem.gameObject, bucketItem.transform.position, "PourInto");
+            yield return Run(bucketItem.gameObject, bucketItem.transform.position, "PourIntoInteraction");
             yield return WaitFor(() => mug.IsEmpty && bucket.CurrentVolumeMl > inBucket + 299f, "it pours its 300 mL into the bucket");
 
             Assert.IsTrue(Controller.TryStepHeldAmount(-1), "the pour amount down key steps the held mug");
@@ -61,10 +61,10 @@ namespace SS3D.Tests
             GameObject tank = tankVessel.gameObject;
             Teleport(Body, new Vector3(1f, Body.transform.position.y, 0f));
             yield return Hold(0.5f);
-            Assert.IsNotNull(Controller.RunInteractionForTesting(tank, tank.transform.position + (Vector3.up * 0.5f), "PourInto",
+            Assert.IsNotNull(Controller.RunInteractionForTesting(tank, tank.transform.position + (Vector3.up * 0.5f), "PourIntoInteraction",
                 IntentType.Help), "A tank takes nothing in");
             float inTank = tankVessel.CurrentVolumeMl;
-            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFrom");
+            yield return Run(tank, tank.transform.position + (Vector3.up * 0.5f), "FillFromInteraction");
             yield return WaitFor(() => mug.CurrentVolumeMl > 1f, "it fills from the tank");
             yield return Hold(0.5f);
             Assert.AreEqual(100f, mug.GetVolume(CoreReagents.Water), 0.5f,
@@ -75,7 +75,7 @@ namespace SS3D.Tests
             Assert.AreEqual(100f, mug.CurrentVolumeMl, 0.5f, "and drinks nothing");
 
             float stomach = StomachMl();
-            yield return Run(mug.gameObject, mug.transform.position, "Drink");
+            yield return Run(mug.gameObject, mug.transform.position, "DrinkInteraction");
             yield return WaitFor(() => StomachMl() > stomach + 24f, "Drink from its menu takes a gulp");
             Assert.AreEqual(75f, mug.CurrentVolumeMl, 0.5f, "a gulp is 25 mL");
         }
@@ -113,11 +113,11 @@ namespace SS3D.Tests
             SubstanceContainer beaker = beakerItem.GetComponent<SubstanceContainer>();
             beaker.Add(MatterAccount.Supply, CoreReagents.Water, 50f);
             yield return Hold(0.5f);
-            yield return Run(beakerItem.gameObject, beakerItem.transform.position, "DrawUp");
+            yield return Run(beakerItem.gameObject, beakerItem.transform.position, "DrawUpInteraction");
             yield return WaitFor(() => syringe.CurrentVolumeMl > 4.9f, "a plain click on the beaker draws up its 5 mL");
 
             float blood = BloodMl();
-            yield return Run(Body.gameObject, Body.transform.position + (Vector3.up * 1.2f), "Inject");
+            yield return Run(Body.gameObject, Body.transform.position + (Vector3.up * 1.2f), "InjectInteraction");
             yield return WaitFor(() => syringe.IsEmpty, "it injects its 5 mL into you at once");
             Assert.AreEqual(5f, BloodMl() - blood, 0.5f, "into the blood");
         }

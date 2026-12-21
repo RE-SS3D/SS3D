@@ -194,8 +194,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => "Wrap";
 
-            public string GetGenericName() => "Wrap";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);
 
@@ -223,8 +221,6 @@ namespace SS3D.Systems.Furniture.Disposal
             public int Priority => 35;
 
             public string GetName(InteractionEvent interactionEvent) => "Wrap";
-
-            public string GetGenericName() => "Wrap";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Dispose);

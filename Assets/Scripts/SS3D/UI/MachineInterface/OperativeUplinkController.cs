@@ -362,8 +362,6 @@ namespace SS3D.UI.MachineInterface
 
             public int Priority => 60;
 
-            public string GetGenericName() => "OpenUplink";
-
             public string GetName(InteractionEvent interactionEvent) => "Open uplink";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.MachineInterface;

@@ -29,8 +29,6 @@ namespace SS3D.Systems.Cleaning
 
         public string GetName(InteractionEvent interactionEvent) => "Wet mop";
 
-        public string GetGenericName() => "WetMop";
-
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Instant;
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;

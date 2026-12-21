@@ -76,7 +76,7 @@ namespace EditorTests
                 TimedCharge charge = chargeObject.GetComponent<TimedCharge>();
                 InteractionEvent good = new(cutters.GetComponent<Item>(), charge);
                 InteractionEvent wrong = new(crowbar.GetComponent<Item>(), charge);
-                IInteraction defuse = charge.CreateTargetInteractions(good).Single(i => i.GetGenericName() == "DefuseC4");
+                IInteraction defuse = charge.CreateTargetInteractions(good).Single(i => i.Id.Name == "DefuseInteraction");
                 Assert.That(defuse.Priority, Is.EqualTo(40), "Defuse must outrank pickup through IInteraction dispatch");
                 Assert.False(defuse.CanInteract(good), "An unarmed charge cannot be defused");
                 SS3D.Tests.PrivateFields.Set(charge, "_armed", true);
@@ -99,7 +99,7 @@ namespace EditorTests
             {
                 TimedCharge charge = bomb.GetComponent<TimedCharge>();
                 InteractionEvent click = new(cutters.GetComponent<Item>(), charge);
-                IInteraction arm = charge.CreateTargetInteractions(click).Single(i => i.GetGenericName() == "ArmC4");
+                IInteraction arm = charge.CreateTargetInteractions(click).Single(i => i.Id.Name == "ArmInteraction");
                 Assert.False(arm.CanInteract(click), "A minibomb on the floor arms only in hand or on a throw");
             }
             finally { Object.DestroyImmediate(bomb); Object.DestroyImmediate(cutters); }

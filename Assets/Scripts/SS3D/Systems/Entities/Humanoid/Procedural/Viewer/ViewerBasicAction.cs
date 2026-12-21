@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
@@ -70,8 +71,8 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         /// <summary>The name of its action clip in the library: the take's, or the interaction's own (the shove's).</summary>
         internal string ClipName { get; private set; }
 
-        /// <summary>The interaction's generic name the game plays it for, when it is one.</summary>
-        internal string GenericName { get; private set; }
+        /// <summary>The gesture an interaction declares for it, when it is one.</summary>
+        internal InteractionClip Gesture { get; private set; }
 
         /// <summary>The interaction clip the game picks for it (<see cref="InteractionAnimation"/>), or none.</summary>
         internal int Interaction { get; private set; } = InteractionAnimation.None;
@@ -108,26 +109,26 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
                 Prop = ViewerActionProp.Person, ActionName = MeleeSwingAnimation.Punch.StateName,
                 ClipName = MeleeSwingAnimation.Punch.StateName, Distance = 0.6f,
             },
-            Of("HANDS", "SHOVE", "OPEN HAND", "ih-hue-shove", ViewerBasicActionKind.Shove, ViewerActionProp.Person, "Shove", 1.2f, 0.6f),
+            Of("HANDS", "SHOVE", "OPEN HAND", "ih-hue-shove", ViewerBasicActionKind.Shove, ViewerActionProp.Person, InteractionClip.Shove, 1.2f, 0.6f),
             new()
             {
                 Group = "HANDS", Label = "POINT", Detail = "AT A PERSON", Hue = "ih-hue-point", Kind = ViewerBasicActionKind.Point,
                 Prop = ViewerActionProp.Person, ActionName = "Point", ClipName = "Point", Distance = 2f,
             },
-            Of("REACH", "PICKUP", "OFF A TABLE", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.TableItem, "Pickup",
+            Of("REACH", "PICKUP", "OFF A TABLE", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.TableItem, InteractionClip.PickUp,
                 0.85f, 0.6f),
             Of("REACH", "FLOOR PICKUP", "BEND FOR IT", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.FloorItem,
-                "Pickup", 0.05f, 0.45f),
-            Of("REACH", "PUT DOWN", "ON THE FLOOR", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.SetDown, "Drop",
+                InteractionClip.PickUp, 0.05f, 0.45f),
+            Of("REACH", "PUT DOWN", "ON THE FLOOR", "ih-hue-pickup", ViewerBasicActionKind.Interact, ViewerActionProp.SetDown, InteractionClip.PutDown,
                 0.05f, 0.45f),
             Of("REACH", "PRESS", "BUTTON, SWITCH", "ih-hue-keys", ViewerBasicActionKind.Interact, ViewerActionProp.Switch,
-                InteractionAnimation.LightSwitchName, 1.2f, 0.55f),
-            Of("REACH", "DOOR", "AIRLOCK", "ih-hue-stance", ViewerBasicActionKind.Interact, ViewerActionProp.Door, "OpenAirlock", 1.1f,
+                InteractionClip.LightSwitch, 1.2f, 0.55f),
+            Of("REACH", "DOOR", "AIRLOCK", "ih-hue-stance", ViewerBasicActionKind.Interact, ViewerActionProp.Door, InteractionClip.Reach, 1.1f,
                 0.6f),
             Of("WORK", "KNEEL", "HELD, AT THE FLOOR", "ih-hue-timing", ViewerBasicActionKind.Hold, ViewerActionProp.Tile,
-                "ConstructionPlaceFloorTile", 0.05f, 0.5f),
+                InteractionClip.Kneel, 0.05f, 0.5f),
             Of("WORK", "WALL WORK", "HELD, AT A WALL", "ih-hue-curve", ViewerBasicActionKind.Hold, ViewerActionProp.Wall,
-                "ConstructionWeldSeams", 1.2f, 0.55f),
+                InteractionClip.WallWork, 1.2f, 0.55f),
         };
 
         /// <summary>
@@ -138,7 +139,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
         {
             bool open = kind == ViewerBasicActionKind.Open;
             ViewerBasicAction action = Of("ITEM", open ? "OPEN" : "DRINK", detail, open ? "ih-hue-keys" : "ih-hue-stance", kind,
-                ViewerActionProp.HeldItem, open ? "OpenCan" : "Drink", 1.1f, 0.6f);
+                ViewerActionProp.HeldItem, open ? InteractionClip.OpenCan : InteractionClip.Drink, 1.1f, 0.6f);
             action.ClipName = clipName;
             action.Items = new List<GameObject>();
             action.OwnClip = own;
@@ -146,15 +147,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
             return action;
         }
 
-        /// <summary>An interaction's action: the take and clip the game plays for <paramref name="generic"/> at that height.</summary>
+        /// <summary>An interaction's action: the take and clip the game plays for <paramref name="gesture"/> at that height.</summary>
         private static ViewerBasicAction Of(string group, string label, string detail, string hue, ViewerBasicActionKind kind,
-            ViewerActionProp prop, string generic, float height, float distance)
+            ViewerActionProp prop, InteractionClip gesture, float height, float distance)
         {
-            int clip = InteractionAnimation.ChooseClip(generic, height);
+            int clip = InteractionAnimation.ChooseClip(gesture, height);
             string take = InteractionAnimation.TryGetClip(clip, out InteractionAnimation.Clip entry) ? entry.StateName : string.Empty;
             return new ViewerBasicAction
             {
-                Group = group, Label = label, Detail = detail, Hue = hue, Kind = kind, Prop = prop, GenericName = generic,
+                Group = group, Label = label, Detail = detail, Hue = hue, Kind = kind, Prop = prop, Gesture = gesture,
                 Interaction = clip, ActionName = take, ClipName = InteractionAnimation.ActionName(clip), Height = height,
                 Distance = distance,
             };

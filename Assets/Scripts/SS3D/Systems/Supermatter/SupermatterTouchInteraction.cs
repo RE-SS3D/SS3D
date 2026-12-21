@@ -22,8 +22,6 @@ namespace SS3D.Systems.Supermatter
         public string GetName(InteractionEvent interactionEvent) =>
             HeldItem(interactionEvent) is Item item ? "Touch with " + item.Name : "Touch";
 
-        public string GetGenericName() => "TouchSupermatter";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

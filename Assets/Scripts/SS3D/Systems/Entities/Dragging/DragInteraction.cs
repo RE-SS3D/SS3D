@@ -46,11 +46,6 @@ namespace SS3D.Systems.Entities.Dragging
             return target == null ? null : target.Dragged ? "Drop" : "Drag";
         }
 
-        /// <summary>The wire name: the Ctrl+click shortcut finds the drag entry by it.</summary>
-        public const string GenericName = "Drag";
-
-        public string GetGenericName() => GenericName;
-
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             return Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Discard);

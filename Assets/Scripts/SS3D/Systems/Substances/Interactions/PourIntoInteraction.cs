@@ -26,8 +26,6 @@ namespace SS3D.Systems.Substances
             : source.TryGetComponent(out Syringe _) ? PourSteps.InjectName(source.TransferAmountMl)
             : PourSteps.PourIntoName(source.TransferAmountMl);
 
-        public string GetGenericName() => "PourInto";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Transfer);
 
         public bool CanInteract(InteractionEvent interactionEvent)

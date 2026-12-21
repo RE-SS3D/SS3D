@@ -55,47 +55,47 @@ namespace SS3D.Tests
             Vector3 offset = bomb.transform.position - Body.transform.position;
             Assert.Less(new Vector2(offset.x, offset.z).magnitude, 1.5f, "It lands at the user's feet");
             Assert.IsFalse(hand.Container.CanContainItem(bombItem), "Too heavy to lift");
-            Assert.IsNotNull(Run(bomb.gameObject, "Pickup"), "No pick up offered");
+            Assert.IsNotNull(Run(bomb.gameObject, "PickupInteraction"), "No pick up offered");
 
             Assert.IsNotNull(Run(bomb.gameObject, "SyndicateBombTimerDown"), "Already at the 90 s floor");
             Assert.IsNull(Run(bomb.gameObject, "SyndicateBombTimerUp"));
             yield return WaitFor(() => Mathf.Approximately(bomb.State.TimerSeconds, 120f), "the timer goes up to 2:00", 2f);
 
             Draggable draggable = bomb.GetComponent<Draggable>();
-            Assert.IsNull(Run(bomb.gameObject, "Drag"), "A loose bomb drags");
+            Assert.IsNull(Run(bomb.gameObject, "DragInteraction"), "A loose bomb drags");
             yield return WaitFor(() => draggable.Dragged, "the drag starts", 2f);
-            Assert.IsNull(Run(bomb.gameObject, "Drag"), "and lets go");
+            Assert.IsNull(Run(bomb.gameObject, "DragInteraction"), "and lets go");
             yield return WaitFor(() => !draggable.Dragged, "the drag ends", 2f);
 
-            Assert.IsNull(Run(bomb.gameObject, "SyndicateBombArm"), "An empty hand arms it");
+            Assert.IsNull(Run(bomb.gameObject, "ArmInteraction"), "An empty hand arms it");
             yield return WaitFor(() => bomb.State.Armed, "the bomb arms", SyndicateBomb.ArmSeconds + 2f);
             Assert.Greater(bomb.Remaining, 110f, "The set timer runs");
 
             Item wrench = Give(hand, Data.Generated.Items.Wrench);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(bomb.gameObject, "SyndicateBombWrench"), "The wrench bolts it down while armed");
+            Assert.IsNull(Run(bomb.gameObject, "WrenchInteraction"), "The wrench bolts it down while armed");
             yield return WaitFor(() => bomb.State.Anchored, "the bomb is bolted", SyndicateBomb.WrenchSeconds + 2f);
             Assert.IsTrue(bombItem.GetComponent<Rigidbody>().isKinematic, "Bolted down, the body is fixed");
-            Assert.IsNotNull(Run(bomb.gameObject, "SyndicateBombWrench"), "Armed bolts are locked");
+            Assert.IsNotNull(Run(bomb.gameObject, "WrenchInteraction"), "Armed bolts are locked");
             wrench.Delete();
             yield return Hold(0.3f);
-            Assert.IsNotNull(Run(bomb.gameObject, "Drag"), "A bolted bomb can't be dragged");
+            Assert.IsNotNull(Run(bomb.gameObject, "DragInteraction"), "A bolted bomb can't be dragged");
 
             Item screwdriver = Give(hand, Data.Generated.Items.ScrewdriverBlue);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(bomb.gameObject, "SyndicateBombOpenPanel"));
+            Assert.IsNull(Run(bomb.gameObject, "OpenPanelInteraction"));
             yield return WaitFor(() => bomb.State.PanelOpen, "the panel opens", SyndicateBomb.OpenPanelSeconds + 2f);
             screwdriver.Delete();
 
             Item cutters = Give(hand, Data.Generated.Items.Wirecutters);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(bomb.gameObject, "SyndicateBombCutWires"));
+            Assert.IsNull(Run(bomb.gameObject, "CutWiresInteraction"));
             yield return WaitFor(() => !bomb.State.Armed, "the bomb is defused", SyndicateBomb.CutWiresSeconds + 2f);
             cutters.Delete();
 
             wrench = Give(hand, Data.Generated.Items.Wrench);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(bomb.gameObject, "SyndicateBombWrench"), "Defused, the bolts come off again");
+            Assert.IsNull(Run(bomb.gameObject, "WrenchInteraction"), "Defused, the bolts come off again");
             yield return WaitFor(() => !bomb.State.Anchored, "the bomb is unbolted", SyndicateBomb.WrenchSeconds + 2f);
             wrench.Delete();
             bombItem.Delete();
@@ -143,7 +143,7 @@ namespace SS3D.Tests
 
                 HumanoidLivingController controller = Body.GetComponent<HumanoidLivingController>();
                 Draggable draggable = bomb.GetComponent<Draggable>();
-                Assert.IsNull(Run(bomb.gameObject, "Drag"), "The bomb drags");
+                Assert.IsNull(Run(bomb.gameObject, "DragInteraction"), "The bomb drags");
                 yield return WaitFor(() => draggable.Dragged, "the drag starts", 2f);
                 Assert.IsTrue(controller.IsDragging, "The dragger is dragging");
 

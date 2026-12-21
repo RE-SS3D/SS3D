@@ -149,8 +149,6 @@ namespace SS3D.Systems.Engineering
 
             public string GetName(InteractionEvent interactionEvent) => _panel.IsOpen ? "Screw the panel shut" : "Open the maintenance panel";
 
-            public string GetGenericName() => "MaintenancePanel";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
             public bool CanInteract(InteractionEvent interactionEvent)

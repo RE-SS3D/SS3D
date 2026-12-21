@@ -153,14 +153,14 @@ namespace SS3D.Tests
             Vector3 head = Body.GetComponentsInChildren<ZoneTargetCollider>(true)
                 .First(target => target.Zone == BodyZone.Head)
                 .GetComponent<Collider>().bounds.center;
-            string refusal = interactions.RunInteractionForTesting(Body.gameObject, head, "Apply oxygen", IntentType.Help);
+            string refusal = interactions.RunInteractionForTesting(Body.gameObject, head, "OxygenTreatmentInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => tank.Fill < 1f, "the treatment draws on the tank");
 
             tank.ServerDraw(tank.Contents.TotalMoles, MatterAccount.Admin);
             yield return null;
             Assert.IsNotNull(
-                interactions.RunInteractionForTesting(Body.gameObject, head, "Apply oxygen", IntentType.Help),
+                interactions.RunInteractionForTesting(Body.gameObject, head, "OxygenTreatmentInteraction", IntentType.Help),
                 "An empty tank treats nobody");
         }
 

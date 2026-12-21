@@ -17,8 +17,6 @@ namespace SS3D.Systems.Health.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => "Apply splint";
 
-        public string GetGenericName() => "Apply splint";
-
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)

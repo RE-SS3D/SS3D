@@ -647,7 +647,7 @@ namespace SS3D.Systems.Testing
                 _distance = distance;
                 _speed = body.GetComponent<HumanoidLivingController>().StepVelocity.magnitude;
 #if UNITY_EDITOR
-                _refusal = body.GetComponent<InteractionController>().RunInteractionForTesting(_item.gameObject, _item.transform.position, "Pickup", IntentType.Help);
+                _refusal = body.GetComponent<InteractionController>().RunInteractionForTesting(_item.gameObject, _item.transform.position, "PickupInteraction", IntentType.Help);
 #else
                 _refusal = "RunInteractionForTesting is editor-only";
 #endif

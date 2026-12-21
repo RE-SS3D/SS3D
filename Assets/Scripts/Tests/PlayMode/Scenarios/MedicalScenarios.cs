@@ -27,7 +27,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => health.Snapshot.IsZoneBleeding(zone), $"the {zone} wound bleeds");
 
             InteractionController interactions = Body.GetComponent<InteractionController>();
-            string refusal = interactions.RunInteractionForTesting(Body.gameObject, ZoneCentre(zone), "Bandage", IntentType.Help);
+            string refusal = interactions.RunInteractionForTesting(Body.gameObject, ZoneCentre(zone), "BandageInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
 
             yield return WaitFor(() => !health.Snapshot.IsZoneBleeding(zone), $"the bandage stops the {zone} bleeding");

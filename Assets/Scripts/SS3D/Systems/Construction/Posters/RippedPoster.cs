@@ -146,8 +146,6 @@ namespace SS3D.Systems.Construction.Posters
 
             public string GetName(InteractionEvent interactionEvent) => "Clear poster remnants";
 
-            public string GetGenericName() => "PosterClearRemnants";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Discard;
 
             public bool CanInteract(InteractionEvent interactionEvent)

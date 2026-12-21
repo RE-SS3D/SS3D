@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SS3D.Interactions;
 
 namespace SS3D.Systems.Assembly
 {
@@ -143,6 +144,7 @@ namespace SS3D.Systems.Assembly
             new AssemblyStepRule
             {
                 GenericName = "AssemblyAttachSpearHead",
+                Clip = InteractionClip.Reach,
                 Verb = "Attach glass shard",
                 FromNode = AssemblyNodes.WiredRod,
                 Requirement = AssemblyRequirementKind.Item,

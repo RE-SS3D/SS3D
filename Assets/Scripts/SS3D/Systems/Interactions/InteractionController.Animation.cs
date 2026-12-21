@@ -2,7 +2,6 @@ using System;
 using FishNet.Object;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Area;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
@@ -37,13 +36,7 @@ namespace SS3D.Systems.Interactions
         {
             targetPoint = InteractionFacing.TargetPoint(interaction, interactionEvent);
             bool closesLocker = interaction is LockerDoorInteraction locker && !locker.OpensDoor;
-            string name = interaction.GetGenericName();
-            if (name == "Toggle" && interactionEvent.Target is LightSwitchController)
-            {
-                name = InteractionAnimation.LightSwitchName;
-            }
-
-            return InteractionAnimation.ChooseClip(name, targetPoint.y - transform.position.y, closesLocker);
+            return InteractionAnimation.ChooseClip(interaction.Clip, targetPoint.y - transform.position.y, closesLocker);
         }
 
         /// <summary>
@@ -197,7 +190,7 @@ namespace SS3D.Systems.Interactions
             // Only a delayed interaction replaces the tracked one, so only it changes the hold.
             if (interaction is IDelayedInteraction)
             {
-                int clip = InteractionAnimation.ChooseClip(interaction.GetGenericName());
+                int clip = InteractionAnimation.ChooseClip(interaction.Clip);
                 SetServerHold(InteractionAnimation.IsHold(clip) ? clip : InteractionAnimation.None);
             }
         }
@@ -208,9 +201,9 @@ namespace SS3D.Systems.Interactions
         /// plays a oneshot itself through <see cref="BeginOwnerHandAction"/>.
         /// </summary>
         [Server]
-        public void ServerBeginStepAnimation(string genericName, Vector3 targetPoint)
+        public void ServerBeginStepAnimation(InteractionClip stepClip, Vector3 targetPoint)
         {
-            int clip = InteractionAnimation.ChooseClip(genericName);
+            int clip = InteractionAnimation.ChooseClip(stepClip);
             if (InteractionAnimation.IsHold(clip))
             {
                 SetServerHold(clip);

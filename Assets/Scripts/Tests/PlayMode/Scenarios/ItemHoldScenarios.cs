@@ -114,7 +114,7 @@ namespace SS3D.Tests
             TimedCharge charge = Object.FindObjectsByType<TimedCharge>(FindObjectsSortMode.None).Single();
 
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                wall.gameObject, new Vector3(0f, 1.1f, 1.5f), "AttachCharge", IntentType.Help);
+                wall.gameObject, new Vector3(0f, 1.1f, 1.5f), "AttachInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => charge.GetComponent<Item>().Container == null, "the charge leaves the hand for the wall");
             attached(charge);

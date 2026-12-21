@@ -164,10 +164,10 @@ namespace SS3D.Tests
             StringAssert.Contains("loaded", Examine(nuke));
 
             Hand hand = Body.GetComponent<Hands>().SelectedHand;
-            Assert.IsNotNull(Run(nuke, "NukeCutWires"), "Nothing to cut without a tool");
+            Assert.IsNotNull(Run(nuke, "CutWiresInteraction"), "Nothing to cut without a tool");
 
             // Pulling the disk does not stop the clock.
-            Assert.IsNull(Run(nuke, "NukeEjectDisk"), "An empty hand ejects the disk");
+            Assert.IsNull(Run(nuke, "EjectDiskInteraction"), "An empty hand ejects the disk");
             yield return WaitFor(() => hand.ItemInHand is NukeCard, "the disk lands in the hand", 3f);
             Assert.IsFalse(nuke.State.DiskLoaded);
             Assert.IsTrue(nuke.State.Armed, "The clock keeps running without the disk");
@@ -176,7 +176,7 @@ namespace SS3D.Tests
             Item screwdriver = SubSystems.Get<ItemSubSystem>().SpawnItem(Data.Generated.Items.ScrewdriverBlue, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(screwdriver), "The screwdriver goes in the active hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeOpenPanel"), "The screwdriver opens the panel");
+            Assert.IsNull(Run(nuke, "OpenPanelInteraction"), "The screwdriver opens the panel");
             yield return WaitFor(() => nuke.State.PanelOpen, "the wiring panel opens", Nuke.OpenPanelSeconds + 2f);
             StringAssert.Contains("panel is", Examine(nuke));
             screwdriver.Delete();
@@ -184,7 +184,7 @@ namespace SS3D.Tests
             Item cutters = SubSystems.Get<ItemSubSystem>().SpawnItem(Data.Generated.Items.Wirecutters, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(cutters), "The wirecutters go in the active hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeCutWires"), "The wirecutters cut the wires");
+            Assert.IsNull(Run(nuke, "CutWiresInteraction"), "The wirecutters cut the wires");
             yield return WaitFor(() => !nuke.State.Armed, "the device is defused", Nuke.CutWiresSeconds + 2f);
             Assert.IsNull(CurrentOutcome(), "A defuse does not end the round");
             StringAssert.Contains("not armed", Examine(nuke));
@@ -209,7 +209,7 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
 
             SS3D.UI.MachineInterface.MachineInterfaceSubSystem panels = SubSystems.Get<SS3D.UI.MachineInterface.MachineInterfaceSubSystem>();
-            Assert.IsNull(Run(uplink.gameObject, "OpenUplink"), "Use in hand opens the uplink");
+            Assert.IsNull(Run(uplink.gameObject, "OpenUplinkInteraction"), "Use in hand opens the uplink");
             yield return WaitFor(() => panels.IsOpen, "the uplink panel opens", 3f);
 
             int start = uplink.Account.Balance;
@@ -289,7 +289,7 @@ namespace SS3D.Tests
             hands.ServerSelectHand(diskHand);
             Assert.IsTrue(diskHand.Container.AddItem(disk), "The disk comes out of the backpack into the other hand");
             yield return Hold(0.3f);
-            Assert.IsNull(Run(nuke, "NukeLoadDisk"), "The held disk loads into the device");
+            Assert.IsNull(Run(nuke, "LoadDiskInteraction"), "The held disk loads into the device");
             yield return WaitFor(() => nuke.State.DiskLoaded, "the disk is seated", Nuke.LoadDiskSeconds + 2f);
             Assert.AreSame(pinpointer.GetComponent<Item>(), pinpointerHand.ItemInHand, "The pinpointer stayed in its hand");
 
@@ -414,12 +414,12 @@ namespace SS3D.Tests
             Assert.IsTrue(hand.Container.AddItem(disk), "The disk goes in the active hand");
             yield return Hold(0.3f);
 
-            Assert.IsNotNull(Run(nuke, "NukeArm"), "No arming before the disk is loaded");
-            Assert.IsNull(Run(nuke, "NukeLoadDisk"), "The held disk loads into the device");
+            Assert.IsNotNull(Run(nuke, "ArmInteraction"), "No arming before the disk is loaded");
+            Assert.IsNull(Run(nuke, "LoadDiskInteraction"), "The held disk loads into the device");
             yield return WaitFor(() => nuke.State.DiskLoaded, "the disk is seated", Nuke.LoadDiskSeconds + 2f);
             Assert.IsNull(hand.ItemInHand, "The disk left the hand");
 
-            Assert.IsNull(Run(nuke, "NukeArm"), "An empty hand arms the loaded device");
+            Assert.IsNull(Run(nuke, "ArmInteraction"), "An empty hand arms the loaded device");
             yield return WaitFor(() => nuke.State.Armed, "the device arms", Nuke.ArmSeconds + 2f);
         }
 

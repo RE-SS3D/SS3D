@@ -99,7 +99,7 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => Menu[_entry].Name;
 
-            public string GetGenericName() => "Dispense" + Menu[_entry].Piece;
+            public InteractionId Id => InteractionId.Of(GetType(), "Dispense" + Menu[_entry].Piece);
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => DisposalPieceIcons.Get(Menu[_entry].Piece);
 
@@ -140,8 +140,6 @@ namespace SS3D.Systems.Furniture.Disposal
             public int Priority => 40;
 
             public string GetName(InteractionEvent interactionEvent) => "Put piece back";
-
-            public string GetGenericName() => "PutPieceBack";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

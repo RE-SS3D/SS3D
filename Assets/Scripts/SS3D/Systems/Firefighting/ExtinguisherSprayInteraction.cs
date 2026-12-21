@@ -25,8 +25,6 @@ namespace SS3D.Systems.Firefighting
 
         public string GetName(InteractionEvent interactionEvent) => "Spray";
 
-        public string GetGenericName() => "SprayExtinguisher";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Transfer;
 
         public bool CanInteract(InteractionEvent interactionEvent) => _extinguisher != null && _extinguisher.SafetyOff;

@@ -156,8 +156,6 @@ namespace SS3D.Systems.Furniture
 
             public override string GetName(InteractionEvent interactionEvent) => _bolts.Anchored ? "Unbolt" : "Bolt down";
 
-            public override string GetGenericName() => "FloorBolts";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             public override bool CanInteract(InteractionEvent interactionEvent)

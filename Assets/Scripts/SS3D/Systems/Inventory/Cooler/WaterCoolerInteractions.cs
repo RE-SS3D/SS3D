@@ -57,8 +57,6 @@ namespace SS3D.Systems.Inventory.Cooler
 
         public string GetName(InteractionEvent interactionEvent) => "Set jug on cooler";
 
-        public string GetGenericName() => "PlaceWaterJug";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.ContainerStore;
 
         public bool CanInteract(InteractionEvent interactionEvent)
@@ -108,8 +106,6 @@ namespace SS3D.Systems.Inventory.Cooler
         public int Priority => 25;
 
         public string GetName(InteractionEvent interactionEvent) => "Take jug";
-
-        public string GetGenericName() => "TakeWaterJug";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
@@ -167,8 +163,6 @@ namespace SS3D.Systems.Inventory.Cooler
         public string GetName(InteractionEvent interactionEvent) =>
             HeldVessel.TryGetSource(interactionEvent, out SubstanceContainer held) ? "Fill " + PourSteps.Label(held.TransferAmountMl) : "Fill from cooler";
 
-        public string GetGenericName() => "FillFromCooler";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>
@@ -194,8 +188,6 @@ namespace SS3D.Systems.Inventory.Cooler
         public int Priority => 30;
 
         public string GetName(InteractionEvent interactionEvent) => "Drink";
-
-        public string GetGenericName() => "DrinkFromCooler";
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Eat);
 

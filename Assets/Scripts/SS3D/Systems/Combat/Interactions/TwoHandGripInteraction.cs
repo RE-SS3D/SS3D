@@ -25,8 +25,6 @@ namespace SS3D.Systems.Combat.Interactions
         public string GetName(InteractionEvent interactionEvent) =>
             IsGripped(ResolveHands(interactionEvent?.Source)) ? "Hold with one hand" : "Hold with both hands";
 
-        public string GetGenericName() => "Two-hand grip";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Take);
 
         public bool CanInteract(InteractionEvent interactionEvent)

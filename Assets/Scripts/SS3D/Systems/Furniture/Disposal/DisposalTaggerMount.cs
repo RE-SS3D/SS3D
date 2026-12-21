@@ -109,8 +109,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public string GetName(InteractionEvent interactionEvent) => "Hang tagger";
 
-            public string GetGenericName() => "HangTagger";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.ContainerStore);
 
             public bool CanInteract(InteractionEvent interactionEvent)
@@ -140,8 +138,6 @@ namespace SS3D.Systems.Furniture.Disposal
             public int Priority => 3;
 
             public string GetName(InteractionEvent interactionEvent) => "Take tagger";
-
-            public string GetGenericName() => "TakeTagger";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 

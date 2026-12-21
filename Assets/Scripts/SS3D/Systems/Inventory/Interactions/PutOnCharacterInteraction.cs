@@ -38,8 +38,6 @@ namespace SS3D.Systems.Inventory.Interactions
 
         public override string GetName(InteractionEvent interactionEvent) => "Put on";
 
-        public override string GetGenericName() => "PutOnCharacter";
-
         /// <summary>The empty container on <paramref name="victim"/> that <paramref name="slot"/> puts <paramref name="item"/> into.</summary>
         public static bool TryGetTarget(HumanInventory victim, CharacterExamineSlot slot, Item item, out AttachedContainer target, out Vector2Int position)
         {

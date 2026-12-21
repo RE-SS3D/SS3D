@@ -482,8 +482,6 @@ namespace SS3D.UI.MachineInterface
             /// <summary>Above opening the console (60): with paper in hand, the click hands it in.</summary>
             public int Priority => 61;
 
-            public string GetGenericName() => "CargoReturnPaperwork";
-
             public string GetName(InteractionEvent interactionEvent) => "Hand in paperwork";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Get(InteractionIcons.Give);

@@ -3,6 +3,7 @@ using System.Reflection;
 using FishNet.Object.Synchronizing;
 using NUnit.Framework;
 using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
@@ -347,7 +348,7 @@ namespace SS3D.Tests.EditMode
             SetGrip(true);
             Assert.IsTrue(forM4.CanInteract(hold), "and it lets go again");
             Assert.AreEqual("Hold with one hand", forM4.GetName(hold));
-            Assert.AreEqual("Two-hand grip", forM4.GetGenericName(), "the wire name does not change with the state");
+            Assert.AreEqual(InteractionId.Of<TwoHandGripInteraction>(), ((IInteraction)forM4).Id, "the wire id does not change with the state");
         }
 
         private void SetGrip(bool grip)

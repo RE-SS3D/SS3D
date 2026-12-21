@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SS3D.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Cooler;
 using SS3D.Systems.Inventory.Items;
@@ -140,11 +141,15 @@ namespace SS3D.Tests.EditMode.Matter
             {
                 var verbs = instance.GetComponent<WaterCooler>().CreateTargetInteractions(null);
                 Assert.That(verbs, Has.Length.EqualTo(4));
-                string[] names = System.Array.ConvertAll(verbs, verb => verb.GetGenericName());
-                Assert.That(names, Is.EquivalentTo(new[] { "PlaceWaterJug", "TakeWaterJug", "FillFromCooler", "DrinkFromCooler" }));
+                InteractionId[] ids = System.Array.ConvertAll(verbs, verb => verb.Id);
+                Assert.That(ids, Is.EquivalentTo(new[]
+                {
+                    InteractionId.Of<PlaceWaterJugInteraction>(), InteractionId.Of<TakeWaterJugInteraction>(),
+                    InteractionId.Of<FillFromCoolerInteraction>(), InteractionId.Of<DrinkFromCoolerInteraction>(),
+                }));
 
-                var fill = System.Array.Find(verbs, verb => verb.GetGenericName() == "FillFromCooler");
-                var drink = System.Array.Find(verbs, verb => verb.GetGenericName() == "DrinkFromCooler");
+                var fill = System.Array.Find(verbs, verb => verb is FillFromCoolerInteraction);
+                var drink = System.Array.Find(verbs, verb => verb is DrinkFromCoolerInteraction);
                 Assert.That(fill.Priority, Is.GreaterThan(drink.Priority), "a cup in hand is filled, an empty hand drinks");
             }
             finally

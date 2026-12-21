@@ -659,8 +659,6 @@ namespace SS3D.Systems.Tile.Connections
 
             public string GetName(InteractionEvent interactionEvent) => "Toggle filter";
 
-            public string GetGenericName() => "Toggle filter";
-
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);
 
