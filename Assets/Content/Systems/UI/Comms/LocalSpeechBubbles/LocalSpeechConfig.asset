@@ -12,12 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60da38aa45004c90a0fad9cc685a2266, type: 3}
   m_Name: LocalSpeechConfig
   m_EditorClassIdentifier:
-  ClearDistance: 5
-  InaudibleDistance: 10
-  GraceDistance: 5
-  OcclusionMask:
-    serializedVersion: 2
-    m_Bits: 1
+  Speak:
+    Clear: 10
+    Reach: 15
+    Grace: 5
+  Shout:
+    Clear: 20
+    Reach: 30
+    Grace: 10
+  Whisper:
+    Clear: 1.5
+    Reach: 3
+    Grace: 0
   MaxVisibleBubbles: 3
   RerankIntervalSeconds: 0.25
   MaxStackedMessagesPerSpeaker: 3
