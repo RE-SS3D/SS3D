@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -124,13 +123,11 @@ namespace SS3D.Systems.Rounds
         /// <summary>
         /// Runs on the server to listen to events
         /// </summary>
-        [Server]
         private void ServerSubscribeToEvents()
         {
             ServerManager.RegisterBroadcast<ChangeRoundStateMessage>(HandleRequestStartRound);
         }
 
-        [Server]
         private void HandleRequestStartRound(NetworkConnection conn, ChangeRoundStateMessage m, FishNet.Transporting.Channel channel)
         {
             AuthorizeChangeRoundState(conn, m);
@@ -141,7 +138,6 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         /// <param name="conn">The connection that requested the round start.</param>
         /// <param name="m"></param>
-        [Server]
         private void AuthorizeChangeRoundState(NetworkConnection conn, ChangeRoundStateMessage m)
         {
             const ServerRoleTypes requiredRole = ServerRoleTypes.Administrator;
@@ -166,16 +162,18 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>A player-requested stop; the subclass may ask that player to confirm first.</summary>
-        [Server]
-        protected virtual void RequestPlayerRoundStop(NetworkConnection sender) =>
+        protected virtual void RequestPlayerRoundStop(NetworkConnection sender)
+        {
+            if (this.RefuseOnClient()) return;
             RequestRoundStateChange(new ChangeRoundStateMessage(false));
+        }
 
         /// <summary>
         /// Single-flight entry point for round transitions. Supersedes any in-flight operation.
         /// </summary>
-        [Server]
         protected void RequestRoundStateChange(ChangeRoundStateMessage m)
         {
+            if (this.RefuseOnClient()) return;
             switch (RoundRequestRules.Evaluate(RoundState, m.State))
             {
                 case RoundRequestOutcome.CancelCountdown:
@@ -187,9 +185,9 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         private async UniTaskVoid RunRoundStateChangeAsync(ChangeRoundStateMessage m)
         {
+            if (this.RefuseOnClient()) return;
             int generation = Interlocked.Increment(ref _roundOperationGeneration);
             CancelTick();
             _roundOperationCts?.Cancel();
@@ -207,9 +205,9 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         protected virtual void CancelCountdown()
         {
+            if (this.RefuseOnClient()) return;
             Interlocked.Increment(ref _roundOperationGeneration);
             _roundOperationCts?.Cancel();
             CancelTick();
@@ -217,39 +215,34 @@ namespace SS3D.Systems.Rounds
             RoundSeconds = 0;
         }
 
-        [Server]
         protected void CancelTick()
         {
+            if (this.RefuseOnClient()) return;
             TickCancellationToken?.Cancel();
             TickCancellationToken?.Dispose();
             TickCancellationToken = null;
         }
 
-        [Server]
         protected virtual async UniTask ProcessChangeRoundState(ChangeRoundStateMessage changeRoundStateMessage, CancellationToken cancellationToken)
         {
             throw new NotImplementedException("Method is not implemented, please do, you moron 😘");
         }
 
-        [Server]
         protected virtual async UniTask ProcessEndRound(CancellationToken cancellationToken)
         {
             throw new NotImplementedException("Method is not implemented, please do, you moron 😘");
         }
 
-        [Server]
         protected virtual async UniTask ProcessRoundTick(CancellationToken cancellationToken)
         {
             throw new NotImplementedException("Method is not implemented, please do, you moron 😘");
         }
 
-        [Server]
         protected virtual async UniTask PrepareRound(CancellationToken cancellationToken)
         {
             throw new NotImplementedException("Method is not implemented, please do, you moron 😘");
         }
 
-        [Server]
         protected virtual async UniTask StopRound(CancellationToken cancellationToken)
         {
             throw new NotImplementedException("Method is not implemented, please do, you moron 😘");

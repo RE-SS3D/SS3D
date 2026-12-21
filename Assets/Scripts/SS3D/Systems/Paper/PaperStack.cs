@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections;
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -181,9 +181,9 @@ namespace SS3D.Systems.Paper
             && !item.TryGetComponent(out PaperStack _);
 
         /// <summary>Server: puts a flat sheet on top.</summary>
-        [Server]
         public bool TryAdd(Item sheet)
         {
+            if (this.RefuseOnClient()) return false;
             if (!CanAdd(sheet))
             {
                 return false;
@@ -199,9 +199,9 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Server: the top sheet into <paramref name="hand"/>. A bundle left with one sheet becomes that sheet.</summary>
-        [Server]
         public void TakeTop(Hand hand)
         {
+            if (this.RefuseOnClient()) return;
             Item top = TopItem;
             if (top == null || hand == null || !hand.IsEmpty())
             {
@@ -217,7 +217,6 @@ namespace SS3D.Systems.Paper
         }
 
         /// <summary>Server: the last sheet takes the bundle's place (in the hand or bag holding it, or where it lies).</summary>
-        [Server]
         private void Dissolve()
         {
             Item bundle = GetComponent<Item>();
@@ -269,9 +268,9 @@ namespace SS3D.Systems.Paper
         /// Server: puts <paramref name="held"/> (from <paramref name="hand"/>) and <paramref name="target"/> together into
         /// a new bundle where the target was, the held sheet on top.
         /// </summary>
-        [Server]
         public static void Bundle(Hand hand, Item held, Item target, GameObject bundlePrefab)
         {
+            if (PeerGuard.RefuseOnClient(typeof(PaperStack))) return;
             if (hand == null || held == null || target == null || held == target || bundlePrefab == null || !SubSystems.TryGet(out ItemSubSystem items))
             {
                 return;

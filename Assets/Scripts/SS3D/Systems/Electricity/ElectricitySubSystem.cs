@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Cysharp.Threading.Tasks;
 using FishNet.Object;
 using SS3D.Core;
@@ -184,9 +184,14 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         public bool TryGetCircuitStats(IElectricDevice device, IPowerStorage apcCell, out CircuitStats stats)
         {
+            if (this.RefuseOnClient())
+            {
+                stats = default;
+                return false;
+            }
+
             stats = default;
             Circuit circuit = TryGetCircuitForDevice(device);
             if (circuit == null)
@@ -198,9 +203,14 @@ namespace SS3D.Systems.Electricity
             return true;
         }
 
-        [Server]
         public bool TryGetApcCircuitStats(IApcChannelSource apc, IPowerStorage apcCell, out CircuitStats stats)
         {
+            if (this.RefuseOnClient())
+            {
+                stats = default;
+                return false;
+            }
+
             stats = default;
             if (apc == null)
             {
@@ -291,9 +301,9 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         public void HandleCircuitsUpdate()
         {
+            if (this.RefuseOnClient()) return;
             using (CircuitsTickPerformanceMarker.Auto())
             {
                 if (_graphIsDirty)
@@ -317,7 +327,6 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         private void UpdateAreaScopedPower()
         {
             using (AreaPowerPerformanceMarker.Auto())
@@ -369,9 +378,9 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         private void EnsureApcConsumerIndex()
         {
+            if (this.RefuseOnClient()) return;
             if (!_apcConsumerIndexDirty)
             {
                 return;
@@ -381,9 +390,9 @@ namespace SS3D.Systems.Electricity
             _apcConsumerIndexDirty = false;
         }
 
-        [Server]
         private void RebuildApcConsumerIndex()
         {
+            if (this.RefuseOnClient()) return;
             foreach (KeyValuePair<IApcChannelSource, List<IPowerConsumer>> entry in _consumersByApc)
             {
                 entry.Value.Clear();
@@ -448,9 +457,9 @@ namespace SS3D.Systems.Electricity
             return Array.Empty<IPowerConsumer>();
         }
 
-        [Server]
         private float GetApcGridInputKw(IApcChannelSource apc)
         {
+            if (this.RefuseOnClient()) return 0f;
             if (_lastApcGridInputKw.TryGetValue(apc, out float lastGridInputKw))
             {
                 return lastGridInputKw;
@@ -459,9 +468,9 @@ namespace SS3D.Systems.Electricity
             return apc is IElectricDevice apcDevice ? GetAvailableGridSupplyForApc(apcDevice) : 0f;
         }
 
-        [Server]
         private float GetAvailableGridSupplyForApc(IElectricDevice apcDevice)
         {
+            if (this.RefuseOnClient()) return 0f;
             return TryGetCircuitForDevice(apcDevice)?.GetAvailableGridSupplyForArea(_tickRate) ?? 0f;
         }
 
@@ -469,12 +478,15 @@ namespace SS3D.Systems.Electricity
         /// Server: <paramref name="device"/> is cabled into a circuit that takes power (/tg/'s <c>powernet</c> check,
         /// e.g. a tesla coil keeps arc energy only on one).
         /// </summary>
-        [Server]
-        public bool IsOnGrid(IElectricDevice device) => TryGetCircuitForDevice(device)?.HasLoadOrStorage ?? false;
+        public bool IsOnGrid(IElectricDevice device)
+        {
+            if (this.RefuseOnClient()) return false;
+            return TryGetCircuitForDevice(device)?.HasLoadOrStorage ?? false;
+        }
 
-        [Server]
         internal Circuit TryGetCircuitForDevice(IElectricDevice device)
         {
+            if (this.RefuseOnClient()) return null;
             if (device == null || !_circuitByDevice.TryGetValue(device, out Circuit circuit))
             {
                 return null;
@@ -483,9 +495,9 @@ namespace SS3D.Systems.Electricity
             return circuit;
         }
 
-        [Server]
         public void AddElectricalElement(IElectricDevice device)
         {
+            if (this.RefuseOnClient()) return;
             if (_electricityGraph == null || !TryGetLiveTileObject(device, out _))
             {
                 return;
@@ -506,7 +518,7 @@ namespace SS3D.Systems.Electricity
             PowerStateVersion.Bump();
         }
 
-        [Server]
+        // No RefuseOnClient: OnStopServer and scene teardown call this after the server side is gone.
         public void RemoveElectricalElement(IElectricDevice device)
         {
             // Must unregister even when TileObject is already null — BasicElectricDevice.OnDestroyed
@@ -541,9 +553,9 @@ namespace SS3D.Systems.Electricity
         /// Takes a live machine off the grid and switches it off: no tick reaches it any more to do that. A despawning one
         /// needs only <see cref="RemoveElectricalElement"/>; its power handlers must not run.
         /// </summary>
-        [Server]
         public void DisconnectElectricalElement(IElectricDevice device)
         {
+            if (this.RefuseOnClient()) return;
             RemoveElectricalElement(device);
             if (device is IPowerConsumer consumer)
             {
@@ -551,7 +563,6 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         private void RebuildElectricGraph()
         {
             _electricityGraph.Clear();
@@ -606,9 +617,9 @@ namespace SS3D.Systems.Electricity
             return map.GetChunk(world) == null;
         }
 
-        [Server]
         public void OnTilePlaced(ITileOccupant occupant, TileCoord coord)
         {
+            if (this.RefuseOnClient()) return;
             if (occupant is not PlacedTileObject placed)
                 return;
 
@@ -619,9 +630,9 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         public void OnTileCleared(ITileOccupant occupant, TileCoord coord, TileLayer layer)
         {
+            if (this.RefuseOnClient()) return;
             if (occupant is not PlacedTileObject placed)
                 return;
 
@@ -640,9 +651,9 @@ namespace SS3D.Systems.Electricity
         {
         }
 
-        [Server]
         private void RefreshNeighbouringElectricDevices(PlacedTileObject topologyTile)
         {
+            if (this.RefuseOnClient()) return;
             foreach (PlacedTileObject neighbour in ElectricNeighbourLookup.GetNeighbours(topologyTile))
             {
                 if (neighbour.TryGetComponent(out IElectricDevice device))
@@ -650,14 +661,13 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Server]
         private void RefreshElectricalElement(IElectricDevice device)
         {
+            if (this.RefuseOnClient()) return;
             RemoveElectricalElement(device);
             AddElectricalElement(device);
         }
 
-        [Server]
         private void UpdateAllCircuitsTopology()
         {
             _circuits.Clear();

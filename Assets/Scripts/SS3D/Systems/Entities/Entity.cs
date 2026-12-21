@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using Coimbra;
 using FishNet.CodeGenerating;
 using FishNet.Connection;
@@ -206,9 +205,9 @@ namespace SS3D.Systems.Entities
         /// Updates the mind of this entity.
         /// </summary>
         /// <param name="mind">The new mind.</param>
-        [Server]
         public void SetMind(Mind mind)
         {
+            if (this.RefuseOnClient()) return;
             _mind.Value = mind;
             // Ghosts ship with a null mind; SwapMinds assigns that to the corpse. Must clear FishNet
             // ownership or the dead player keeps Owner and still receives corpse TargetRpcs (hit flash).

@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -72,7 +71,6 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Restores saved breach/wear state onto a redeployed suit-bound piece (e.g. integrated helmet).</summary>
-        [Server]
         public void ServerSetSealState(bool breached, float wear)
         {
             if (!IsServerInitialized)

@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
@@ -18,9 +17,9 @@ namespace SS3D.Systems.IdAccess
 
         public event System.Action<CrewRecord> OnCrewRecordChanged;
 
-        [Server]
         public CrewRecord CreateCrewRecord(string name, string jobName, Department department, AccessMask startingAccess)
         {
+            if (this.RefuseOnClient()) return null;
             var recordId = new CrewRecordId(_nextRecordId++);
             var record = new CrewRecord
             {
@@ -36,9 +35,9 @@ namespace SS3D.Systems.IdAccess
             return record;
         }
 
-        [Server]
         public void BindIdCard(IDCard idCard, CrewRecordId recordId)
         {
+            if (this.RefuseOnClient()) return;
             if (idCard == null || recordId.IsNone || !_records.TryGetValue(recordId, out CrewRecord record))
             {
                 return;
@@ -49,9 +48,9 @@ namespace SS3D.Systems.IdAccess
             RegisterCard(idCard, recordId);
         }
 
-        [Server]
         public void UnbindIdCard(IDCard idCard)
         {
+            if (this.RefuseOnClient()) return;
             if (idCard == null || idCard.BoundRecordId.IsNone)
             {
                 return;
@@ -63,15 +62,20 @@ namespace SS3D.Systems.IdAccess
             }
         }
 
-        [Server]
         public bool TryGetRecord(CrewRecordId recordId, out CrewRecord record)
         {
+            if (this.RefuseOnClient())
+            {
+                record = default;
+                return false;
+            }
+
             return _records.TryGetValue(recordId, out record);
         }
 
-        [Server]
         public bool TrySetAccess(CrewRecordId recordId, AccessMask access)
         {
+            if (this.RefuseOnClient()) return false;
             if (!_records.TryGetValue(recordId, out CrewRecord record))
             {
                 return false;
@@ -135,7 +139,6 @@ namespace SS3D.Systems.IdAccess
                 : AccessMask.None;
         }
 
-        [Server]
         public bool TrySetTargetAccess(
             HumanInventory operatorInventory,
             IDCard targetCard,
@@ -143,6 +146,12 @@ namespace SS3D.Systems.IdAccess
             IAuthLogDevice consoleDevice,
             out string failureReason)
         {
+            if (this.RefuseOnClient())
+            {
+                failureReason = default;
+                return false;
+            }
+
             failureReason = string.Empty;
             AccessCheckResult operatorCheck = ResolveConsoleOperatorCheck(
                 operatorInventory,

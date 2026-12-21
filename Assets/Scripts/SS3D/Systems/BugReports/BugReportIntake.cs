@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Transporting;
 using System;
 using System.Globalization;
@@ -114,9 +113,9 @@ namespace SS3D.Systems.BugReports
         }
 
         /// <summary>Server: records a <c>/bug &lt;note&gt;</c> report and returns the confirmation for the player.</summary>
-        [Server]
         public string RecordBugReport(NetworkConnection conn, string ckey, string note)
         {
+            if (this.RefuseOnClient()) return null;
             BugReportEntry entry = new() { note = note, source = "chat" };
             return RecordBugReport(conn, ckey, entry, null).Message;
         }
@@ -125,9 +124,9 @@ namespace SS3D.Systems.BugReports
         /// Server: stamps the server's view (time, round, ckey, state, position) on <paramref name="entry"/>,
         /// enforces one report per player per minute, saves the screenshot and appends the line.
         /// </summary>
-        [Server]
         public BugReportOutcome RecordBugReport(NetworkConnection conn, string ckey, BugReportEntry entry, byte[] screenshotJpg)
         {
+            if (this.RefuseOnClient()) return default;
             if (!_rateLimiter.TryConsume(ckey, Time.unscaledTime, out float retryAfter))
             {
                 return new BugReportOutcome(false, retryAfter,

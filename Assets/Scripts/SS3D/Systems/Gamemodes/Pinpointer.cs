@@ -1,5 +1,4 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -94,7 +93,6 @@ namespace SS3D.Systems.Gamemodes
             base.OnStopServer();
         }
 
-        [Server]
         private void ServerTick()
         {
             Entity holder = _on.Value ? CarryingEntity() : null;
@@ -119,7 +117,6 @@ namespace SS3D.Systems.Gamemodes
             TargetReading(_holderConnection, _serverSession, (byte)reading.Band, reading.WorldYaw);
         }
 
-        [Server]
         private void StopHolder()
         {
             if (_holderConnection != null && _holderConnection.IsActive)
@@ -140,7 +137,6 @@ namespace SS3D.Systems.Gamemodes
         }
 
         /// <summary>Server: bearing and band from the holder to the nearest live disk (Decision 5: re-picked every tick).</summary>
-        [Server]
         private PinpointerReading Read(Entity holder)
         {
             Vector3 from = holder.transform.position;

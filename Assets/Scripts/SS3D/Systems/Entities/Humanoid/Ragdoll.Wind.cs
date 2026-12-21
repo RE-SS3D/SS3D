@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using UnityEngine;
-#pragma warning disable SS3D0012, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     public partial class Ragdoll
@@ -36,9 +37,9 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>Server: one atmos wind sample on this body.</summary>
         /// <returns>True when the body hears the wind's rush now (<see cref="BodyWind.TakeRush"/>), boots or not.</returns>
-        [Server]
         public bool ServerApplyWind(Vector3 wind)
         {
+            if (this.RefuseOnClient()) return false;
             if (!BodyWind.Blows(wind) || this.IsStowed()) return false;
             bool rush = _wind.TakeRush(wind, Time.time);
             // Boots hold an upright body; wind it already felt fades by itself (armor.md §3).

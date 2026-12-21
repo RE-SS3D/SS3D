@@ -26,7 +26,6 @@ using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Combat
 {
     /// <summary>
@@ -82,9 +81,9 @@ namespace SS3D.Systems.Combat
         /// Starts windup/swing/recovery for Harm primary regardless of hover target.
         /// Damage (if any) is applied at connect from synced aim.
         /// </summary>
-        [Client]
         public bool TryRunMeleeSwingPrimary()
         {
+            if (this.RefuseOffClient()) return false;
             if (!TryCreateMeleeHitInteraction(out MeleeHitInteraction hit, out Hand hand))
             {
                 return false;
@@ -115,9 +114,9 @@ namespace SS3D.Systems.Combat
         /// Harm primary fire when the selected hand holds a <see cref="RangedWeaponItemExtension"/> and it is aimed (the caller
         /// checks the aim hold). Instant hitscan — no windup; reload/cooldown pace the gun.
         /// </summary>
-        [Client]
         public bool TryRunRangedFirePrimary()
         {
+            if (this.RefuseOffClient()) return false;
             if (!TryGetHeldRangedWeapon(out Hand hand, out RangedWeaponItemExtension weapon))
             {
                 return false;
@@ -162,9 +161,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Called by the arbitrated primary-input owner. Release/UI/intent/item changes end the hold.</summary>
-        [Client]
         public void ContinueRangedFirePrimary(bool primaryHeld)
         {
+            if (this.RefuseOffClient()) return;
             if (!primaryHeld || _continuousWeapon == null
                 || !TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon)
                 || weapon != _continuousWeapon || !weapon.FiresWhileHeld || weapon.IsReloading || weapon.RoundsRemaining <= 0)
@@ -175,9 +174,9 @@ namespace SS3D.Systems.Combat
             if (weapon.CanStartFire()) TryRunRangedFirePrimary();
         }
 
-        [Client]
         public bool TryRunRangedReloadPrimary()
         {
+            if (this.RefuseOffClient()) return false;
             if (!TryGetHeldRangedWeapon(out _, out RangedWeaponItemExtension weapon))
             {
                 return false;
@@ -222,7 +221,6 @@ namespace SS3D.Systems.Combat
         /// Server: Harm with the gun aimed, the Ranged stance the owner asks for only while it holds the right button; a gun
         /// that is not aimed swings instead (the owner, 2026-12-08).
         /// </summary>
-        [Server]
         private bool ServerMayFire() => _interactionController.CurrentIntent == IntentType.Harm
             && (!TryGetComponent(out HumanoidBodyStateMachine body) || body.CombatMode == HumanoidCombatMode.Ranged);
 
@@ -313,7 +311,6 @@ namespace SS3D.Systems.Combat
         /// second of a dual wield (<paramref name="offHand"/>). An empty gun clicks and starts its reload instead
         /// (<paramref name="empty"/>), and the owner is told which gun reloads. False when no round left it.
         /// </summary>
-        [Server]
         private bool ServerTrySpendRound(RangedWeaponItemExtension weapon, StaminaController stamina, bool offHand, out bool empty)
         {
             weapon.ServerCompleteReloadIfDue();
@@ -358,7 +355,6 @@ namespace SS3D.Systems.Combat
         /// <paramref name="extraSpreadDegrees"/>, the cost of a second gun, the damage or the structural hit); this sends the notices.
         /// <paramref name="offHand"/>: the second gun of a dual wield, which does not use up the aim point the first took.
         /// </summary>
-        [Server]
         private void ServerResolveRangedShot(RangedWeaponItemExtension weapon, Ray aimRay, HealthSnapshot shooterHealth,
             StaminaController stamina, float extraSpreadDegrees, bool offHand)
         {
@@ -387,9 +383,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Server: a client's combat one-shot plays for others only while its action is under way here.</summary>
-        [Server]
         public bool ServerAcceptsClientTrigger(AnimationTriggerId trigger)
         {
+            if (this.RefuseOnClient()) return false;
             switch (trigger)
             {
                 case AnimationTriggerId.AttackSwing:
@@ -425,9 +421,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Server: the reload sound, and the owner's own copy of the reload (<paramref name="offHand"/>: of the second gun).</summary>
-        [Server]
         public void ServerNotifyRangedReloadStarted(RangedWeaponItemExtension weapon, bool offHand = false)
         {
+            if (this.RefuseOnClient()) return;
             if (Owner == null || weapon == null)
             {
                 return;
@@ -446,7 +442,6 @@ namespace SS3D.Systems.Combat
                 offHand);
         }
 
-        [Server]
         private void ServerNotifyRangedFireState(
             RangedWeaponItemExtension weapon,
             bool landed,
@@ -578,7 +573,6 @@ namespace SS3D.Systems.Combat
             return TryGetComponent(out HumanoidLivingController living) ? living.StepVelocity.magnitude : 0f;
         }
 
-        [Client]
         private static void BeginLocalSwingCycle(Hand hand, MeleeWeaponProfile profile)
         {
             if (hand == null)
@@ -647,7 +641,6 @@ namespace SS3D.Systems.Combat
             TrySyncMeleeAimToServer();
         }
 
-        [Server]
         private void ServerScheduleMeleeConnect(Hand hand, MeleeWeaponProfile profile, float windupSeconds)
         {
             _pendingMeleeHand = hand;
@@ -655,9 +648,9 @@ namespace SS3D.Systems.Combat
             _pendingMeleeConnectAt = Time.time + Mathf.Max(0.01f, windupSeconds);
         }
 
-        [Server]
         public void ClearPendingMeleeConnect()
         {
+            if (this.RefuseOnClient()) return;
             _pendingMeleeConnectAt = -1f;
             _pendingMeleeHand = null;
             _pendingMeleeProfile = default;
@@ -793,17 +786,22 @@ namespace SS3D.Systems.Combat
         /// Aim ray for the active shot or swing: from the body's eye on the server through the point the client
         /// synced (the zone reticle's point). The client never chooses the origin (<see cref="CombatAimRay"/>).
         /// </summary>
-        [Server]
         public bool TryGetMeleeAimRay(out Ray aimRay)
         {
+            if (this.RefuseOnClient())
+            {
+                aimRay = default;
+                return false;
+            }
+
             aimRay = default;
             return _hasMeleeAimRay && CombatAimRay.TryBuild(ServerEyePosition(), _meleeAimPoint, out aimRay);
         }
 
         /// <summary>The body's eye on the server: <see cref="Entity.ViewPoint"/>, else a fixed height above the root.</summary>
-        [Server]
         public Vector3 ServerEyePosition()
         {
+            if (this.RefuseOnClient()) return transform.position;
             Entity entity = GetComponent<Entity>();
             if (entity != null && entity.ViewPoint != null)
             {
@@ -814,9 +812,9 @@ namespace SS3D.Systems.Combat
             return root.position + Vector3.up * CombatAimRay.FallbackEyeHeight;
         }
 
-        [Server]
         public void ClearMeleeAimPoint()
         {
+            if (this.RefuseOnClient()) return;
             _hasMeleeAimRay = false;
             _meleeAimPoint = default;
         }
@@ -877,9 +875,9 @@ namespace SS3D.Systems.Combat
         /// <summary>
         /// Server → owning client: melee swing cycle lock started (windup+recovery).
         /// </summary>
-        [Server]
         public void ServerNotifyMeleeRecovery(Hand hand, float cycleSeconds)
         {
+            if (this.RefuseOnClient()) return;
             if (Owner == null || cycleSeconds <= 0f)
             {
                 return;
@@ -914,9 +912,9 @@ namespace SS3D.Systems.Combat
         /// <summary>
         /// Server → owning client: melee connect applied damage.
         /// </summary>
-        [Server]
         public void ServerNotifyMeleeConnectHit()
         {
+            if (this.RefuseOnClient()) return;
             if (Owner == null)
             {
                 return;

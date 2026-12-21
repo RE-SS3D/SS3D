@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using FishNet.Object;
 using SS3D.Core.Behaviours;
@@ -173,9 +172,9 @@ namespace SS3D.Interactions
         /// <summary>
         /// Runs the interaction
         /// </summary>
-        [Server]
         public InteractionReference Interact(InteractionEvent interactionEvent, IInteraction interaction)
         {
+            if (this.RefuseOnClient()) return null;
             InteractionReference reference = new(Random.Range(1, int.MaxValue));
             if (!SupportsMultipleInteractions)
             {
@@ -229,13 +228,15 @@ namespace SS3D.Interactions
 
         }
 
-        [Server]
-        public void CancelInteraction(InteractionReference reference) =>
+        public void CancelInteraction(InteractionReference reference)
+        {
+            if (this.RefuseOnClient()) return;
             CancelInteraction(reference, DelayedCancelReason.Manual);
+        }
 
-        [Server]
         public void CancelInteraction(InteractionReference reference, DelayedCancelReason reason)
         {
+            if (this.RefuseOnClient()) return;
             InteractionInstance instance = _interactions.FirstOrDefault(i => Equals(reference, i.Reference));
             if (instance == null || instance.Interaction is not IDelayedInteraction interaction)
             {

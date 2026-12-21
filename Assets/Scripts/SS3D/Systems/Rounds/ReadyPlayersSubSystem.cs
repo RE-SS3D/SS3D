@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Transporting;
+﻿using FishNet.Transporting;
 using System.Collections.Generic;
 using System.Linq;
 using Coimbra.Services.Events;
@@ -74,7 +73,6 @@ namespace SS3D.Systems.Rounds
             _readyPlayers.Clear();
         }
 
-        [Server]
         private void RemoveReadyPlayer(Player player, ChangeType changeType)
         {
             if (changeType == ChangeType.Addition)
@@ -94,9 +92,9 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Server: takes <paramref name="player"/> off the ready list, as when they start observing.</summary>
-        [Server]
         public void Unready(Player player)
         {
+            if (this.RefuseOnClient()) return;
             if (player != null)
             {
                 _readyPlayers.Remove(player);
@@ -112,9 +110,9 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         /// <param name="player">The player himself</param>
         /// <param name="ready">Is the player ready</param>
-        [Server]
         private void SetPlayerReady(Player player, bool ready)
         {
+            if (this.RefuseOnClient()) return;
             bool playerIsReady = _readyPlayers.Contains(player);
 
             switch (ready)
@@ -130,9 +128,9 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         private void HandleChangePlayerReady(NetworkConnection sender, ChangePlayerReadyMessage m, Channel channel)
         {
+            if (this.RefuseOnClient()) return;
             RoundState roundState = SubSystems.Get<RoundSubSystem>().CurrentRoundState;
             if (roundState is RoundState.Ongoing or RoundState.Ending)
             {
@@ -153,13 +151,11 @@ namespace SS3D.Systems.Rounds
             SyncReadyPlayers();
         }
 
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             InvokeSpawnReadyPlayers(e.RoundState);
         }
 
-        [Server]
         private void HandleUserLeftServer(ref EventContext context, in OnlinePlayersChanged e)
         {
             RemoveReadyPlayer(e.ChangedPlayer, e.ChangeType);
@@ -180,11 +176,13 @@ namespace SS3D.Systems.Rounds
         /// Players who would join a round starting now: everyone online and not observing when
         /// <paramref name="allConnected"/> (<see cref="ServerSettings.AllConnectedReady"/>), else the ready list.
         /// </summary>
-        [Server]
-        public int EffectiveReadyCount(bool allConnected) =>
-            allConnected
+        public int EffectiveReadyCount(bool allConnected)
+        {
+            if (this.RefuseOnClient()) return 0;
+            return allConnected
                 ? SubSystems.Get<PlayerSubSystem>().OnlinePlayers.Count(p => p != null && !InRound(p))
                 : _readyPlayers.Count;
+        }
 
         public bool IsReady(Player player) => player != null && _readyPlayers.Contains(player);
 
@@ -197,9 +195,9 @@ namespace SS3D.Systems.Rounds
         /// </summary>
         /// <param name="sender">The client the message is apparently from</param>
         /// <param name="m">The ChangePlayerReadyMessage apparently broadcast</param>
-        [Server]
         public void ChangePlayerReadyMessageStubBroadcast(NetworkConnection sender, ChangePlayerReadyMessage m)
         {
+            if (this.RefuseOnClient()) return;
             HandleChangePlayerReady(sender, m, Channel.Reliable);
         }
 #endif

@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using FishNet.Object;
 using System;
@@ -43,15 +43,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return Mathf.Min(drawn, AtmosPortConstants.FilterRatedFlowMolesPerSecond * deltaTime) / inletMoles;
         }
 
-        [Server]
         public void ServerSetFlowLitresPerSecond(int litresPerSecond)
         {
+            if (this.RefuseOnClient()) return;
             _flowLitresPerSecond = Mathf.Clamp(litresPerSecond, 0, AtmosPortConstants.FilterMaxLitresPerSecond);
         }
 
-        [Server]
         public void ServerToggleGas(GasId gasId)
         {
+            if (this.RefuseOnClient()) return;
             _selectedGases ^= GasBit(gasId);
         }
 

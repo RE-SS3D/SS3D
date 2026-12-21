@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using FishNet.Connection;
 using FishNet.Object;
@@ -181,7 +180,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         public void ServerSetInternals(bool on)
         {
             if (!IsServerInitialized)
@@ -216,7 +214,6 @@ namespace SS3D.Systems.Health
             }
         }
 
-        [Server]
         public void ServerSetMagboots(bool on)
         {
             if (!IsServerInitialized)
@@ -251,7 +248,6 @@ namespace SS3D.Systems.Health
         /// Server: deploys or retracts the worn suit's integrated helmet. Deploying requires an empty
         /// <see cref="ContainerType.Head"/> slot (any worn hat blocks deployment until removed).
         /// </summary>
-        [Server]
         public bool ServerSetHelmet(bool on, bool notifyOwner = false)
         {
             if (!IsServerInitialized)
@@ -329,7 +325,6 @@ namespace SS3D.Systems.Health
         /// and a tank sits in suit storage, and switching it on burns <see cref="JetpackMolesPerTile"/> of that tank's gas:
         /// one too empty for that refuses. Returns whether the jetpack is on afterwards.
         /// </summary>
-        [Server]
         public bool ServerSetJetpack(bool on, bool notifyOwner = false)
         {
             if (!IsServerInitialized)
@@ -370,7 +365,6 @@ namespace SS3D.Systems.Health
         /// <see cref="JetpackMolesPerTile"/> from the suit storage tank into the air there; a tank that can no longer pay, or
         /// is gone, switches the jetpack off (/tg/'s <c>allow_thrust</c>).
         /// </summary>
-        [Server]
         public void ServerJetpackFlew(float metres)
         {
             if (!IsServerInitialized || !_jetpackOn.Value || metres <= 0f)
@@ -403,7 +397,6 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Server: switches the lamp of the helmet on the head. It only turns on while such a helmet is worn.</summary>
-        [Server]
         public void ServerSetHelmetLight(bool on)
         {
             if (!IsServerInitialized)
@@ -434,17 +427,17 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Whether wind should leave this body alone. A lost foot takes its boot without a content change.</summary>
-        [Server]
         public bool ServerAnchored()
         {
+            if (this.RefuseOnClient()) return false;
             ServerRefresh();
             return MagbootsAnchored;
         }
 
         /// <summary>The tank being breathed from, or null while internals are off.</summary>
-        [Server]
         public GasTankItemExtension ServerBreathingTank()
         {
+            if (this.RefuseOnClient()) return null;
             // A severed hand removes its container without a content change, so check every breath.
             ServerRefresh();
             return _internalsOn.Value ? FindTank() : null;
@@ -480,9 +473,9 @@ namespace SS3D.Systems.Health
             ServerRefresh();
         }
 
-        [Server]
         private void ServerRefresh()
         {
+            if (this.RefuseOnClient()) return;
             IntegratedHelmetItemExtension suit = FindWornIntegratedHelmet();
             AttachedContainer head = null;
             bool hasHead = _inventory != null && _inventory.TryGetTypeContainer(ContainerType.Head, 0, out head);

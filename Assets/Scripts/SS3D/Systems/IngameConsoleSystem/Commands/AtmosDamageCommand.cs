@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Permissions;
 using SS3D.Systems.Health;
 
@@ -25,9 +25,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public override IReadOnlyList<CommandParameter> Parameters => Declared;
         public override string Example => "off";
 
-        [Server]
         public override CommandResult Perform(CommandContext context, CommandArgs args)
         {
+            if (PeerGuard.RefuseOnClient(this)) return CommandResult.Error("only the server runs this");
             string mode = args.Text("mode");
             if (mode == "status")
             {

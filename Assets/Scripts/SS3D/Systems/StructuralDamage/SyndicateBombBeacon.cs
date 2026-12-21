@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -39,9 +39,9 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Server: drops the bomb in front of <paramref name="user"/> and consumes the beacon.</summary>
-        [Server]
         public Item ServerCallBomb(Transform user)
         {
+            if (this.RefuseOnClient()) return null;
             if (_used || user == null || _bombAsset == null || !SubSystems.TryGet(out ItemSubSystem items))
             {
                 return null;

@@ -25,7 +25,7 @@ using SS3D.Systems.Inventory.Interactions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Interactions
 {
     /// <summary>
@@ -288,7 +288,6 @@ namespace SS3D.Systems.Interactions
             base.OnDestroyed();
         }
 
-        [Client]
         private void HandleCancelInteraction(InputAction.CallbackContext callbackContext)
         {
             if (WorldClickHandler != null && WorldClickHandler.TryCancelLocal())
@@ -312,9 +311,9 @@ namespace SS3D.Systems.Interactions
         /// <summary>
         /// Runs the most prioritised interaction
         /// </summary>
-        [Client]
         public void HandleRunPrimary(InputAction.CallbackContext callbackContext)
         {
+            if (this.RefuseOffClient()) return;
             // Shift+click searches another character.
             if (SearchClickInput.IsModifierHeld(_inputSystem)
                 && SearchClickInput.TryHandle(this, ref _selectionSystem, TryRunViableEntryOf))
@@ -378,13 +377,14 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Runs the viable entry of type <paramref name="interactionType"/> under the cursor, if there is one (search, shove).</summary>
-        [Client]
-        public bool TryRunViableEntryOf(Type interactionType) =>
-            TryFindViableEntry(interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent)
+        public bool TryRunViableEntryOf(Type interactionType)
+        {
+            if (this.RefuseOffClient()) return false;
+            return TryFindViableEntry(interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent)
             && TryRunEntry(entry, interactionEvent);
+        }
 
         /// <summary>The viable interaction of type <paramref name="interactionType"/> (or derived from it) on the selection under the cursor.</summary>
-        [Client]
         private bool TryFindViableEntry(Type interactionType, out InteractionEntry entry, out InteractionEvent interactionEvent)
         {
             if (_selectionSystem == null)
@@ -409,7 +409,6 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Sends <paramref name="entry"/> to the server the way a click does.</summary>
-        [Client]
         private bool TryRunEntry(InteractionEntry entry, InteractionEvent interactionEvent)
         {
             interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
@@ -435,7 +434,6 @@ namespace SS3D.Systems.Interactions
         /// into the active hand. Paperdoll slots are not Discover targets — this bypasses
         /// <see cref="CmdRunInteraction"/> name resolution.
         /// </summary>
-        [Client]
         public void RequestTakeFromCharacter(HumanInventory victim, CharacterExamineSlot slot)
         {
             if (!IsOwner || victim == null || victim.NetworkObject == null)
@@ -449,9 +447,9 @@ namespace SS3D.Systems.Interactions
         /// <summary>
         /// Cancels the active delayed interaction (take windup, CPR, etc.) — same path as the Cancel key.
         /// </summary>
-        [Client]
         public void CancelActiveDelayedInteraction()
         {
+            if (this.RefuseOffClient()) return;
             if (!_delayedTracker.HasClientActive)
             {
                 return;
@@ -544,9 +542,9 @@ namespace SS3D.Systems.Interactions
             TakeFromCharacterEnded?.Invoke();
         }
 
-        [Client]
         public void RequestToggleIntent()
         {
+            if (this.RefuseOffClient()) return;
             _ownerIntent.Toggle();
         }
 
@@ -568,7 +566,6 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        [Client]
         private void HandleView(InputAction.CallbackContext callbackContext)
         {
             if (_armedSystem.IsArmed)
@@ -597,7 +594,6 @@ namespace SS3D.Systems.Interactions
             OpenInteractionMenu();
         }
 
-        [Client]
         private void OpenInteractionMenu()
         {
             List<InteractionEntry> viableInteractions = InteractionDispatch.FilterRadialInteractions(
@@ -609,7 +605,6 @@ namespace SS3D.Systems.Interactions
         /// M: the menu of the body's own business at the cursor (<see cref="IMetabolismInteraction"/>, cleaning.md §2), which
         /// no other menu shows. Pressed again while it's open, it closes.
         /// </summary>
-        [Client]
         private void HandleMetabolism(InputAction.CallbackContext callbackContext)
         {
             if (_armedSystem.IsArmed || _radialMenu.TryCancel() || InputInterface.IsPointerOverInterface())
@@ -623,22 +618,19 @@ namespace SS3D.Systems.Interactions
             _radialMenu.Open(viableInteractions, interactionEvent, RunPickedTargetInteraction);
         }
 
-        [Client]
         private void HandleUse(InputAction.CallbackContext callbackContext) => UseHeldItem();
 
-        [Client]
         private void HandlePourAmountUp(InputAction.CallbackContext callbackContext) => TryStepHeldAmount(1);
 
-        [Client]
         private void HandlePourAmountDown(InputAction.CallbackContext callbackContext) => TryStepHeldAmount(-1);
 
         /// <summary>
         /// The pour amount keys: steps the amount of the vessel in the selected hand one way (<see cref="IAmountStepInteraction"/>,
         /// chemistry §11). False when the hand holds nothing with an amount to step.
         /// </summary>
-        [Client]
         public bool TryStepHeldAmount(int direction)
         {
+            if (this.RefuseOffClient()) return false;
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             Item item = hand != null ? hand.ItemInHand : null;
             if (item == null || !hand.TryGetComponent(out IInteractionSource source))
@@ -662,16 +654,19 @@ namespace SS3D.Systems.Interactions
         /// passing it made <see cref="InteractInHand"/> return without doing anything, so Use never activated
         /// a held item.
         /// </remarks>
-        [Client]
-        public void UseHeldItem() => TryUseHeldItem();
+        public void UseHeldItem()
+        {
+            if (this.RefuseOffClient()) return;
+            TryUseHeldItem();
+        }
 
         /// <summary>
         /// <see cref="UseHeldItem"/> that reports whether anything ran: false when the selected hand is empty or its item
         /// has no in-hand interaction (a bag, say, which the HUD then opens instead).
         /// </summary>
-        [Client]
         public bool TryUseHeldItem()
         {
+            if (this.RefuseOffClient()) return false;
             if (GetCombatNetwork()?.TryRunRangedReloadPrimary() == true)
             {
                 return true;
@@ -689,9 +684,9 @@ namespace SS3D.Systems.Interactions
         /// the slot, with the selected hand as source. The held item adds its own verbs (a gun's grip and reload); for anything
         /// else only target-bound entries show, so the menu never offers the held item's own verbs as the clicked item's.
         /// </summary>
-        [Client]
         public void ShowInventoryItemInteractions(Item item, Rect? slot = null)
         {
+            if (this.RefuseOffClient()) return;
             Hand hand = GetComponent<Hands>()?.SelectedHand;
             if (item == null || hand == null || !_radialMenu.IsAvailable)
             {
@@ -702,7 +697,6 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Runs an instant verb picked from a world target's radial menu (<see cref="HandleView"/>).</summary>
-        [Client]
         private void RunPickedTargetInteraction(InteractionEntry entry, InteractionEvent interactionEvent)
         {
             interactionEvent.Target = entry.Target ?? ResolveFallbackTarget(interactionEvent, entry);
@@ -730,9 +724,9 @@ namespace SS3D.Systems.Interactions
         /// <param name="showMenu">If a selection menu should be shown: the row over <c>slot</c> when given, else the wheel</param>
         /// <param name="includeSourceOnly">Keep own verbs: in a menu on the held item its own, else the hand's; off for other items.</param>
         /// <returns>True when an interaction ran or a menu opened.</returns>
-        [Client]
         public bool InteractInHand(GameObject target, GameObject sourceObject, bool showMenu = false, bool includeSourceOnly = true, Rect? slot = null)
         {
+            if (this.RefuseOffClient()) return false;
             if (!sourceObject.TryGetComponent(out IInteractionSource source))
             {
                 return false;
@@ -768,7 +762,6 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Runs one <see cref="InteractInHand"/> entry, a click's or a menu pick's, from its event's source; false when the owner can't start it now.</summary>
-        [Client]
         private bool RunInHandInteraction(InteractionEntry entry, InteractionEvent interactionEvent, GameObject target)
         {
             interactionEvent.Target = entry.Target;
@@ -789,7 +782,6 @@ namespace SS3D.Systems.Interactions
             _currentIntent.Value = intent;
         }
 
-        [Client]
         private ArmedTargetEvaluation EvaluateArmedTarget(Selectable selectable)
         {
             if (!_armedSystem.IsArmed)
@@ -807,7 +799,6 @@ namespace SS3D.Systems.Interactions
             return new ArmedTargetEvaluation(true, isValid);
         }
 
-        [Client]
         private bool TryResolveArmedInteraction()
         {
             ArmedInteractionState state = _armedSystem.CurrentState;
@@ -868,9 +859,9 @@ namespace SS3D.Systems.Interactions
         /// Client: <see cref="CmdRunInteraction"/> with this client's eye, which the server only logs (P1.9). The cursor
         /// confirms a grab, a placing or a panel's opening at once, as the click is sent (<see cref="CursorConfirmRules.ForInteraction(IInteraction)"/>).
         /// </summary>
-        [Client]
         internal void SendRunInteraction(NetworkObject target, Vector3 point, InteractionEntry entry)
         {
+            if (this.RefuseOffClient()) return;
             HoverCursor.Confirm(CursorConfirmRules.ForInteraction(entry.Interaction));
             CmdRunInteraction(target, point, entry.Id.InteractionId.Value, entry.Id.TargetComponentIndex, EyePosition());
         }
@@ -973,7 +964,6 @@ namespace SS3D.Systems.Interactions
         /// <summary>
         /// Gets all possible interactions from the shader selection pick on the client.
         /// </summary>
-        [Client]
         private List<InteractionEntry> GetViableInteractionsFromSelection(out InteractionEvent interactionEvent)
         {
             return InteractionDiscovery.GetViableInteractionsFromSelection(
@@ -1015,7 +1005,6 @@ namespace SS3D.Systems.Interactions
         /// the client offered. Logs the failing check, and for Drop how far the eye's line of sight missed the clicked
         /// point and how far the server's eye is from the client's. Changes nothing.
         /// </summary>
-        [Server]
         private void LogRevalidationFailure(GameObject targetGameObject, Vector3 point, InteractionIdentifier id, Vector3 clientEye)
         {
             InteractionPipeline.ViabilityFailure reason = InteractionPipeline.ViabilityFailure.NoSuchInteraction;
@@ -1045,7 +1034,6 @@ namespace SS3D.Systems.Interactions
                 out interactionEvent);
         }
 
-        [Client]
         private bool TryGetNetworkTargetForDispatch(
             InteractionEntry entry,
             InteractionEvent interactionEvent,
@@ -1058,7 +1046,6 @@ namespace SS3D.Systems.Interactions
                 out networkObject);
         }
 
-        [Client]
         private IInteractionTarget ResolveFallbackTarget(InteractionEvent interactionEvent, InteractionEntry entry)
         {
             return InteractionDispatch.ResolveFallbackTarget(
@@ -1192,14 +1179,12 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        [Server]
         private void TrackActiveInteraction(IInteractionSource source, InteractionReference reference, IInteraction interaction)
         {
             _delayedTracker.TrackServer(source, reference, interaction);
             UpdateInteractionKneel(interaction);
         }
 
-        [Server]
         private void ClearActiveInteractionTracking()
         {
             _delayedTracker.ClearServer();
@@ -1214,7 +1199,6 @@ namespace SS3D.Systems.Interactions
             _delayedTracker.ClearClient();
         }
 
-        [Server]
         private void RefreshServerDelayedInteractionTracking()
         {
             if (!_delayedTracker.TryRefreshServerEnded())
@@ -1235,7 +1219,6 @@ namespace SS3D.Systems.Interactions
             }
         }
 
-        [Client]
         private void RefreshClientDelayedInteractionTracking()
         {
             _delayedTracker.RefreshClient();
@@ -1249,9 +1232,9 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Clears optimistic UI when the server rejects an interaction for the owner.</summary>
-        [Server]
         public void RejectInteractionForOwner()
         {
+            if (this.RefuseOnClient()) return;
             if (Owner != null)
             {
                 TargetRejectInteraction(Owner);

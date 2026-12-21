@@ -1,4 +1,4 @@
-﻿#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
@@ -37,9 +37,9 @@ namespace SS3D.Systems.Entities
             Empty = SubSystems.Get<MindSubSystem>().EmptyMind;
         }
 
-        [Server]
         public void SetPlayer(Player player)
         {
+            if (this.RefuseOnClient()) return;
             this.player.Value = player;
         }
 

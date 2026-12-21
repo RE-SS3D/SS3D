@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
 using FishNet.Object;
@@ -149,13 +149,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
         /// <summary>
         /// Back to this scrubber's everyday speed and filters.
         /// </summary>
-        [Server]
-        public void ServerApplyNormalSettings() => ServerApplyOrder(AirAlarmModeRules.ScrubbersIn(AirAlarmPresetMode.Filtering));
+        public void ServerApplyNormalSettings()
+        {
+            if (this.RefuseOnClient()) return;
+            ServerApplyOrder(AirAlarmModeRules.ScrubbersIn(AirAlarmPresetMode.Filtering));
+        }
 
         /// <summary>Everything an air alarm's mode sets but the switch. A chamber intake's filters always take every gas.</summary>
-        [Server]
         public void ServerApplyOrder(ScrubberOrder order)
         {
+            if (this.RefuseOnClient()) return;
             _flowRate.Value = order.FlowRate;
             ServerSetSiphons(order.Siphons);
             ServerSetWide(order.Wide);
@@ -188,28 +191,34 @@ namespace SS3D.Systems.Atmospherics.Pipes
             filterToxins = _filterToxins;
         }
 
-        [Server]
         public void ServerSetFlowRate(int flowRate)
         {
+            if (this.RefuseOnClient()) return;
             _flowRate.Value = Mathf.Clamp(flowRate, 1, AtmosPortConstants.ScrubberMaxFlowRate);
         }
 
-        [Server]
-        public void ServerSetSiphons(bool siphons) => _siphons = siphons;
+        public void ServerSetSiphons(bool siphons)
+        {
+            if (this.RefuseOnClient()) return;
+            _siphons = siphons;
+        }
 
-        [Server]
-        public void ServerSetWide(bool wide) => _wide.Value = wide;
+        public void ServerSetWide(bool wide)
+        {
+            if (this.RefuseOnClient()) return;
+            _wide.Value = wide;
+        }
 
-        [Server]
         public void ServerToggleFilter(int filterIndex)
         {
+            if (this.RefuseOnClient()) return;
             bool current = GetFilterEnabled(filterIndex);
             ServerSetFilter(filterIndex, !current);
         }
 
-        [Server]
         public void ServerSetFilter(int filterIndex, bool enabled)
         {
+            if (this.RefuseOnClient()) return;
             switch (filterIndex)
             {
                 case 0:
@@ -227,9 +236,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
         }
 
-        [Server]
         public void ServerSetFilters(bool o2, bool n2, bool co2, bool toxins)
         {
+            if (this.RefuseOnClient()) return;
             _filterO2 = o2;
             _filterN2 = n2;
             _filterCo2 = co2;

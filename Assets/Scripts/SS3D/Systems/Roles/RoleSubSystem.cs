@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using FishNet.Transporting;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.PlayerControl;
@@ -92,7 +91,6 @@ namespace SS3D.Systems.Roles
         /// <summary>
         /// Builds the replicated job list from the available roles.
         /// </summary>
-        [Server]
         private void GetAvailableRoles()
         {
             if (_rolesAvailable == null)
@@ -135,7 +133,6 @@ namespace SS3D.Systems.Roles
         #endregion
 
         #region Preferences
-        [Server]
         private void HandleJobPreferences(NetworkConnection sender, JobPreferencesMessage message, Channel channel)
         {
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(sender);
@@ -201,9 +198,9 @@ namespace SS3D.Systems.Roles
             ckey != null && _fallbacks.TryGetValue(ckey, out JobFallback fallback) ? fallback : JobFallback.Assistant;
 
         /// <summary>Automation: opts a player into an antagonist category without a lobby preferences message.</summary>
-        [Server]
         public void OptIntoAntagonistForTesting(string ckey, string category)
         {
+            if (this.RefuseOnClient()) return;
             if (!_antagonistOptIns.TryGetValue(ckey, out HashSet<string> set))
             {
                 _antagonistOptIns[ckey] = set = new HashSet<string>();
@@ -280,7 +277,6 @@ namespace SS3D.Systems.Roles
         #endregion
 
         #region Event Handlers
-        [Server]
         private void HandleOnlinePlayersChanged(ref EventContext context, in OnlinePlayersChanged e)
         {
             if (!e.AsServer)
@@ -291,7 +287,6 @@ namespace SS3D.Systems.Roles
             RefreshJobCounts();
         }
 
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             if (e.RoundState != RoundState.Stopped)
@@ -317,9 +312,9 @@ namespace SS3D.Systems.Roles
         /// The players who stay in the lobby: no job of theirs was open and their character returns to the lobby
         /// (<see cref="JobFallback.ReturnToLobby"/>). They get no role and must not be spawned.
         /// </returns>
-        [Server]
         public IReadOnlyList<Player> ResolveRoundStartRoles(IReadOnlyList<Player> players)
         {
+            if (this.RefuseOnClient()) return Array.Empty<Player>();
             _rolePlayers.Clear();
             _operatives.Clear();
             _firstHolderContentsGiven.Clear();
@@ -381,7 +376,6 @@ namespace SS3D.Systems.Roles
         /// Draws the squad when the configured mode runs Nuke Ops; tells the round to run as Extended when
         /// too few players opted in. Latejoiners never reach this.
         /// </summary>
-        [Server]
         private IReadOnlyList<string> DrawSquad(IReadOnlyList<string> ckeys)
         {
             RoundSubSystem rounds = SubSystems.Get<RoundSubSystem>();
@@ -423,9 +417,9 @@ namespace SS3D.Systems.Roles
         /// Server: gives a latejoiner their highest ranked open job before they spawn. False, with no role assigned,
         /// when none is open and their character returns to the lobby; the caller must not spawn them.
         /// </summary>
-        [Server]
         public bool TryAssignLateJoinRole(Player player)
         {
+            if (this.RefuseOnClient()) return false;
             if (player == null)
             {
                 return false;
@@ -452,9 +446,14 @@ namespace SS3D.Systems.Roles
         /// Server: gives a latejoiner the job they picked, if it is still open (Decision 11). False, with
         /// <paramref name="refusal"/> set and no role assigned, when it is full or unknown.
         /// </summary>
-        [Server]
         public bool TryAssignLateJoinPick(Player player, string job, out string refusal)
         {
+            if (this.RefuseOnClient())
+            {
+                refusal = default;
+                return false;
+            }
+
             refusal = null;
             if (player == null)
             {
@@ -479,9 +478,9 @@ namespace SS3D.Systems.Roles
             return true;
         }
 
-        [Server]
         private void Assign(Player player, string job)
         {
+            if (this.RefuseOnClient()) return;
             if (_roleData.TryGetValue(job, out RoleData role))
             {
                 _rolePlayers[player] = role;
@@ -492,9 +491,9 @@ namespace SS3D.Systems.Roles
         /// <summary>
         /// Recomputes the replicated assigned counts; only changed rows are resent.
         /// </summary>
-        [Server]
         private void RefreshJobCounts()
         {
+            if (this.RefuseOnClient()) return;
             for (int i = 0; i < _jobs.Count; i++)
             {
                 JobSlotInfo job = _jobs[i];
@@ -510,19 +509,21 @@ namespace SS3D.Systems.Roles
         }
 
         /// <summary>The priority <paramref name="ckey"/>'s selected character gives <paramref name="job"/>; Never when unsent.</summary>
-        [Server]
-        public JobPriority PriorityOf(string ckey, string job) =>
-            ckey != null && _preferences.TryGetValue(ckey, out Dictionary<string, JobPriority> priorities)
+        public JobPriority PriorityOf(string ckey, string job)
+        {
+            if (this.RefuseOnClient()) return default;
+            return ckey != null && _preferences.TryGetValue(ckey, out Dictionary<string, JobPriority> priorities)
             && priorities.TryGetValue(job, out JobPriority priority) ? priority : JobPriority.Never;
+        }
         #endregion
 
         /// <summary>
         /// Gives the spawned player the items of their job, assigning one first for latejoiners.
         /// </summary>
         /// <param name="entity">The player that will receive the items</param>
-        [Server]
         public void GiveRoleLoadoutToPlayer(Entity entity)
         {
+            if (this.RefuseOnClient()) return;
             Player player = entity.Mind?.player.Value;
             if (player == null)
             {
@@ -556,9 +557,9 @@ namespace SS3D.Systems.Roles
         /// PDA, what they hold, or anything in hand or pocket (a dummy's outfit). Returns the job, or null when there is
         /// none to wear.
         /// </summary>
-        [Server]
         public string ServerDressInRandomJob(Entity entity)
         {
+            if (this.RefuseOnClient()) return null;
             RoleData[] jobs = _roleData.Values.Where(role => !role.IsAntagonist && role.Loadout != null).ToArray();
             if (jobs.Length == 0 || !entity.TryGetComponent(out HumanInventory inventory))
             {
@@ -576,9 +577,9 @@ namespace SS3D.Systems.Roles
         /// the crew manifest. Their ID's access and their clothes stay (<see cref="ServerDressAs"/> changes the clothes). False
         /// for a body without a player or an unknown job.
         /// </summary>
-        [Server]
         public bool ServerReassignJob(Entity entity, string job)
         {
+            if (this.RefuseOnClient()) return false;
             Player player = entity.Mind != null ? entity.Mind.player.Value : null;
             if (player == null || !_roleData.TryGetValue(job ?? string.Empty, out RoleData role))
             {
@@ -595,9 +596,9 @@ namespace SS3D.Systems.Roles
         /// Server: dresses <paramref name="entity"/> in <paramref name="job"/>'s worn loadout, deleting the clothes, bag and belt
         /// it wears first. The ID, PDA, pockets and hands stay. False for an unknown job or a body without an inventory.
         /// </summary>
-        [Server]
         public bool ServerDressAs(Entity entity, string job)
         {
+            if (this.RefuseOnClient()) return false;
             if (!_roleData.TryGetValue(job ?? string.Empty, out RoleData role) || role.Loadout == null
                 || !entity.TryGetComponent(out HumanInventory inventory))
             {
@@ -619,9 +620,9 @@ namespace SS3D.Systems.Roles
             return true;
         }
 
-        [Server]
         private void RecordInManifest(Player player, Entity entity, RoleData role)
         {
+            if (this.RefuseOnClient()) return;
             int row = _manifestBook.Record(player.Ckey, entity.Mind.DisplayName, role.Name, role.IsAntagonist);
             if (row < 0)
             {

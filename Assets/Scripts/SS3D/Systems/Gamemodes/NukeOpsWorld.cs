@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Furniture;
@@ -20,9 +20,9 @@ namespace SS3D.Systems.Gamemodes
     /// </summary>
     public static class NukeOpsWorld
     {
-        [Server]
         public static NukeOpsSnapshot Read()
         {
+            if (PeerGuard.RefuseOnClient(typeof(NukeOpsWorld))) return default;
             if (!SubSystems.TryGet(out RoleSubSystem roles) || !SubSystems.TryGet(out EntitySubSystem entities))
                 return new NukeOpsSnapshot(null, null);
 

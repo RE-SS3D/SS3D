@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -121,13 +121,12 @@ namespace SS3D.Systems.StructuralDamage
         public bool UsesGrenadeThrow => true;
 
         /// <summary>A thrown minibomb arms as it leaves the hand; an interrupted throw keeps it unarmed.</summary>
-        [Server]
         public void ServerOnThrown(string throwerCkey)
         {
+            if (this.RefuseOnClient()) return;
             if (_kind == ExplosiveKind.Minibomb) Arm(throwerCkey);
         }
 
-        [Server]
         private void Arm(string ckey)
         {
             if (_armed.Value || _spent) return;
@@ -137,9 +136,9 @@ namespace SS3D.Systems.StructuralDamage
                 Label, ckey ?? "?", GamemodeEventLog.Where(transform.position), FuseDuration);
         }
 
-        [Server]
         private void Defuse(string ckey)
         {
+            if (this.RefuseOnClient()) return;
             if (!_armed.Value || _spent || Now >= _deadline.Value || _kind == ExplosiveKind.Minibomb) return;
             _armed.Value = false;
             GamemodeEventLog.Write(this, "{charge} defused by {ckey} at {location}", Label, ckey ?? "?", GamemodeEventLog.Where(transform.position));
@@ -155,7 +154,6 @@ namespace SS3D.Systems.StructuralDamage
                     volume: 0.65f, pitch: 0.85f, minRange: 1f, maxRange: 12f);
         }
 
-        [Server]
         private void Detonate()
         {
             _spent = true;

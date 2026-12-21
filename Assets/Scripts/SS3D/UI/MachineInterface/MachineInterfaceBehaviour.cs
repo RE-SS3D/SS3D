@@ -1,10 +1,10 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Transporting;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -115,9 +115,9 @@ namespace SS3D.UI.MachineInterface
             base.OnStopServer();
         }
 
-        [Server]
         public void ServerHandleOpenRequest(InteractionEvent interactionEvent)
         {
+            if (this.RefuseOnClient()) return;
             if (!TryResolveViewerConnection(interactionEvent.Source, out NetworkConnection conn))
             {
                 Debug.LogWarning("Could not resolve viewer connection for machine interface open request.", this);
@@ -276,8 +276,11 @@ namespace SS3D.UI.MachineInterface
         /// Server: a last say on an open request that passed the range check, e.g. an electrified machine that shocks
         /// whoever reaches for it instead of opening. Default: allow.
         /// </summary>
-        [Server]
-        protected virtual bool ServerAllowOpen(InteractionEvent interactionEvent) => true;
+        protected virtual bool ServerAllowOpen(InteractionEvent interactionEvent)
+        {
+            if (this.RefuseOnClient()) return false;
+            return true;
+        }
 
         /// <summary>
         /// Server: a viewer's screen has gone (they closed it, the machine did, or they disconnected), so what was kept
@@ -291,9 +294,9 @@ namespace SS3D.UI.MachineInterface
         protected IReadOnlyCollection<NetworkConnection> Viewers => _viewers;
 
         /// <summary>Server: closes the interface for one viewer, as if they had pressed close.</summary>
-        [Server]
         protected void ServerCloseForViewer(NetworkConnection conn)
         {
+            if (this.RefuseOnClient()) return;
             if (conn == null || !_viewers.Remove(conn))
             {
                 return;
@@ -327,9 +330,9 @@ namespace SS3D.UI.MachineInterface
             return false;
         }
 
-        [Server]
         protected void RefreshAllViewers()
         {
+            if (this.RefuseOnClient()) return;
             if (_viewers.Count == 0)
             {
                 return;
@@ -356,9 +359,9 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        [Server]
         protected virtual void OnInterfaceTick()
         {
+            if (this.RefuseOnClient()) return;
             if (_viewers.Count == 0)
             {
                 return;
@@ -394,9 +397,9 @@ namespace SS3D.UI.MachineInterface
             }
         }
 
-        [Server]
         protected void OpenInterfaceForViewer(NetworkConnection conn)
         {
+            if (this.RefuseOnClient()) return;
             if (_viewers.Add(conn) && IsConsole)
             {
                 ConsoleAudio.ServerPlay(ConsoleAudio.TerminalOn, transform.position);

@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using UnityEngine;
+﻿using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Interactions.Extensions;
@@ -8,6 +7,7 @@ using SS3D.Interactions;
 using FishNet.Object;
 using SS3D.Systems.Tile;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.Health;
 using SS3D.Systems.Entities.Humanoid;
@@ -237,9 +237,9 @@ namespace SS3D.Systems.Inventory.Containers
             return CanUseHand && (stamina == null || stamina.CanContinueInteraction);
         }
 
-        [Server]
         public void Pickup(Item item)
         {
+            if (this.RefuseOnClient()) return;
             if (!CanUseHand)
                 return;
 
@@ -291,9 +291,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Adds a loose stack to the matching stack in this hand; the container merge despawns it.</summary>
-        [Server]
         public void StackOnto(Item item)
         {
+            if (this.RefuseOnClient()) return;
             if (!CanStackOnto(item))
             {
                 return;
@@ -345,9 +345,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// the owner sees it, and lobs gently toward <paramref name="aim"/>, onto the floor or the surface there, up in an arc
         /// when the aim is above the hand. Floating in space it is only let go.
         /// </summary>
-        [Server]
         public void DropToward(Vector3 aim, Vector3 from)
         {
+            if (this.RefuseOnClient()) return;
             Item item = ItemInHand;
             if (item == null)
             {
@@ -377,7 +377,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// 40–100° out from the way the body faces, 0.14–0.28 m/s and barely up, tumbling. Leaving the hand made it physical
         /// already. Where it does not fall (floating in space) it is only let go, or it would drift away.
         /// </summary>
-        [Server]
         private void TossDropped(Item item)
         {
             Rigidbody body = item != null ? item.GetComponent<Rigidbody>() : null;
@@ -395,9 +394,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Server: lets the held item go where it is, on the map.</summary>
-        [Server]
         private void DumpHeldItem()
         {
+            if (this.RefuseOnClient()) return;
             Item item = ItemInHand;
             if (item != null && ItemLifecycle.ServerReleaseInPlace(item))
             {
@@ -412,9 +411,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="position">Where it goes.</param>
         /// <param name="rotation">How it lies there.</param>
         /// <param name="thrower">The body throwing it, kept as <see cref="Item.ThrownBy"/>; null when it is only put down.</param>
-        [Server]
         public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation, NetworkObject thrower = null)
         {
+            if (this.RefuseOnClient()) return;
             if (IsEmpty())
                 return;
 

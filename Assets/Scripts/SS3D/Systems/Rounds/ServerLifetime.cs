@@ -9,7 +9,6 @@ using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Networking;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     public sealed partial class RoundSubSystem
@@ -18,7 +17,6 @@ namespace SS3D.Systems.Rounds
         private CancellationTokenSource _heartbeatCts;
         private ServerPerf _serverPerf;
 
-        [Server]
         private void StartServerLifetime()
         {
             _lifetime = ServerLifetimeOptions.Parse(Environment.GetCommandLineArgs());
@@ -34,7 +32,6 @@ namespace SS3D.Systems.Rounds
             Log.Information(this, "Writing heartbeat to {path}", Logs.ServerOnly, _lifetime.HeartbeatPath);
         }
 
-        [Server]
         private void StopServerLifetime()
         {
             _serverPerf?.Stop();
@@ -70,7 +67,6 @@ namespace SS3D.Systems.Rounds
         private bool RestartsAfterThisRound => _lifetime.ShouldExit(_roundId.Value);
 
         /// <summary>Warns OOC chat that this round is the last before the restart; no-op on other rounds.</summary>
-        [Server]
         private void AnnounceRestartIfLastRound()
         {
             if (!RestartsAfterThisRound || !SubSystems.TryGet(out CommsSubSystem comms))
@@ -81,7 +77,6 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>After a reset: quits once the configured number of rounds has run.</summary>
-        [Server]
         private void ExitIfRoundLimitReached()
         {
             if (!_lifetime.ShouldExit(_roundId.Value))

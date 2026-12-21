@@ -4,11 +4,11 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities
 {
     /// <summary>
@@ -41,8 +41,11 @@ namespace SS3D.Systems.Entities
         private readonly HashSet<string> _observerCkeys = new(StringComparer.Ordinal);
 
         /// <summary>Server: true when <paramref name="player"/> entered this round as an observer.</summary>
-        [Server]
-        public bool IsObserver(Player player) => player != null && _observerCkeys.Contains(player.Ckey);
+        public bool IsObserver(Player player)
+        {
+            if (this.RefuseOnClient()) return false;
+            return player != null && _observerCkeys.Contains(player.Ckey);
+        }
 
         /// <summary>Asks the server to put the caller in the round as an observer ghost, now.</summary>
         [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own player; station loaded, no entity yet")]
@@ -50,9 +53,14 @@ namespace SS3D.Systems.Entities
         public void CmdObserve(NetworkConnection conn = null) => TryObserve(conn, out _);
 
         /// <summary>Server: spawns an observer ghost for <paramref name="conn"/>; <paramref name="refusal"/> says why not.</summary>
-        [Server]
         public bool TryObserve(NetworkConnection conn, out string refusal)
         {
+            if (this.RefuseOnClient())
+            {
+                refusal = default;
+                return false;
+            }
+
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(conn);
             if (player == null)
             {
@@ -78,7 +86,6 @@ namespace SS3D.Systems.Entities
         /// Server: spawns a ghost owned by <paramref name="player"/> at the crew spawn and gives it a new mind.
         /// The ghost is the same prefab a dying body leaves behind, so it moves and is hidden the same way.
         /// </summary>
-        [Server]
         private Entity SpawnObserver(Player player)
         {
             GameObject ghostPrefab = ResolveGhostPrefab();

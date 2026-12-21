@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core.Behaviours;
 using SS3D.Data;
@@ -64,9 +63,10 @@ namespace SS3D.Permissions
         /// <summary>
         /// Exports the current permission table for persistence contributors.
         /// </summary>
-        [Server]
         public IEnumerable<KeyValuePair<string, ServerRoleTypes>> ExportUserPermissions()
         {
+            // Silent: a client's bug report captures its map, and the roles stay out of it.
+            if (this.IsRemoteClient()) yield break;
             foreach (KeyValuePair<string, ServerRoleTypes> permission in _userPermissions)
             {
                 yield return permission;
@@ -76,9 +76,9 @@ namespace SS3D.Permissions
         /// <summary>
         /// Replaces permissions from a persisted payload or legacy import.
         /// </summary>
-        [Server]
         public void ImportUserPermissions(IEnumerable<SavedPermissionRecord> records)
         {
+            if (this.RefuseOnClient()) return;
             _suppressPermissionSync = true;
             try
             {
@@ -119,7 +119,8 @@ namespace SS3D.Permissions
         /// <returns>If the user role was found or not.</returns>
         public bool TryGetUserRole(string ckey, out ServerRoleTypes userPermission)
         {
-            if (_userPermissions.Count == 0)
+            // A client's list is empty until the server's arrives; it never reads its own permissions file.
+            if (_userPermissions.Count == 0 && !this.IsRemoteClient())
             {
                 EnsurePermissionsLoaded();
             }
@@ -146,9 +147,9 @@ namespace SS3D.Permissions
         /// </summary>
         /// <param name="ckey">The desired user to update the permission.</param>
         /// <param name="role">The new user role.</param>
-        [Server]
         public void ChangeUserPermission(string ckey, ServerRoleTypes role)
         {
+            if (this.RefuseOnClient()) return;
             ServerRoleTypes previousRole = _userPermissions.TryGetValue(ckey, out ServerRoleTypes permission) ? permission : ServerRoleTypes.None;
 
             Log.Debug(this, $"Updating user {ckey} role from {previousRole} to {role}");
@@ -156,9 +157,9 @@ namespace SS3D.Permissions
             _userPermissions[ckey] = role;
         }
 
-        [Server]
         private void EnsurePermissionsLoaded()
         {
+            if (this.RefuseOnClient()) return;
             if (HasLoadedPermissions.Value)
             {
                 return;
@@ -170,9 +171,9 @@ namespace SS3D.Permissions
         /// <summary>
         /// Loads the user permissions found in the legacy txt file.
         /// </summary>
-        [Server]
         private void LoadPermissionsFromLegacyTxt()
         {
+            if (this.RefuseOnClient()) return;
             Log.Debug(this, "Loading permission data from file", Logs.ServerOnly);
             
             if (!HasLoadedPermissions.Value)
@@ -202,9 +203,9 @@ namespace SS3D.Permissions
             HasLoadedPermissions.Value = true;
         }
 
-        [Server]
         private void CreatePermissionsFileIfNotExists()
         {
+            if (this.RefuseOnClient()) return;
             if (File.Exists(PermissionsPath))
             {
                 return;

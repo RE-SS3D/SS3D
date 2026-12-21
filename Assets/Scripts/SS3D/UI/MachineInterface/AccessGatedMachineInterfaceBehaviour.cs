@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -70,7 +69,6 @@ namespace SS3D.UI.MachineInterface
             return true;
         }
 
-        [Server]
         private void HandleReadIdAction(NetworkConnection conn)
         {
             if (_accessScanning.Value)

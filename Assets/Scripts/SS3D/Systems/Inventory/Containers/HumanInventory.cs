@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using Coimbra.Services.Events;
+﻿using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
 using System.Collections.Generic;
 using System.Linq;
@@ -224,7 +223,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// Get the attached container on the Human prefab and put them in this inventory.
         /// Add only containers that display as slots in inventory.
         /// </summary>
-        [Server]
         private void SetUpContainers()
         {
             var attachedContainers = GetComponentsInChildren<AttachedContainer>().Where(x => x.DisplayAsSlotInUI);
@@ -244,7 +242,6 @@ namespace SS3D.Systems.Inventory.Containers
 		/// Add a given container to this inventory, and register to a few events related to the container.
 		/// Only use this method to remove a container to ContainersOnPlayer.
 		/// </summary>
-		[Server]
         private void AddContainer(AttachedContainer container)
         {
             _containersOnPlayer.Add(container);
@@ -262,9 +259,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// Remove a given container to this inventory, and unregister to a few events related to the container.
         /// Only use this method to remove a container to ContainersOnPlayer.
         /// </summary>
-        [Server]
         private void RemoveContainer(AttachedContainer container)
         {
+            if (this.RefuseOnClient()) return;
             _containersOnPlayer.Remove(container);
             UnsubscribeContainerContents(container);
             container.OnItemAttached -= HandleTryAddContainerOnItemAttached;
@@ -301,26 +298,12 @@ namespace SS3D.Systems.Inventory.Containers
         /// Try to add a container to this inventory, check first if not already added.
         /// TODO: Should also check if it's the kind of container that can go in inventory.
         /// </summary>
-        [Server]
         public bool TryAddContainer(AttachedContainer container)
         {
+            if (this.RefuseOnClient()) return false;
             if (!Containers.Contains(container))
             {
                 AddContainer(container);
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// Try to remove a container already present in this inventory.
-        /// </summary>
-        [Server]
-        public bool TryRemoveContainer(AttachedContainer container)
-        {
-            if (Containers.Contains(container))
-            {
-                RemoveContainer(container);
                 return true;
             }
             return false;
@@ -453,7 +436,6 @@ namespace SS3D.Systems.Inventory.Containers
             return null;
         }
 
-        [Server]
         private void ServerPlaceItemInWorld(Item item, Vector3 point)
         {
             Hands hands = GetComponent<Hands>();
@@ -474,7 +456,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// surface (any surface with <paramref name="anySurface"/>, for an <see cref="IItemDropReceiver"/>). Line-of-sight uses an unmasked ray from the entity ViewPoint (tile floors are often
         /// not on the Default layer, so DropInteraction's Default-only mask is too strict here).
         /// </summary>
-        [Server]
         private bool CanPlaceInventoryItemInWorld(Item item, Vector3 point, Vector3 surfaceNormal, bool anySurface)
         {
             AttachedContainer attachedTo = item.Container;
@@ -625,7 +606,6 @@ namespace SS3D.Systems.Inventory.Containers
                 && move.Hand != null && move.Hand.CanUseHand && CanTransfer(item, itemContainer, position, container), transfer);
         }
 
-        [Server]
         private bool CanTransfer(Item item, AttachedContainer from, Vector2Int position, AttachedContainer to)
         {
             if (Hands == null || Hands.SelectedHand == null || !Hands.SelectedHand.CanUseHand)

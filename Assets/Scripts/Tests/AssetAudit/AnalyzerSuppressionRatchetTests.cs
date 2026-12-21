@@ -23,7 +23,7 @@ namespace SS3D.Tests.AssetAudit
         /// SS3D0007 has no entry either: the FishNet 4 port left no FishNet 3 pattern behind.
         /// SS3D0008 and SS3D0009 have none: each owner in SS3D0009 lands with its other writers gone (contributor-scale debt A6).
         /// SS3D0010 has none: a place that may read reagent ids says so with [ReagentIdBoundary("why")], not a suppression.
-        /// SS3D0012-SS3D0014 (2026-12-20): one file-wide pragma per grandfathered file, so these count files, not sites. The
+        /// SS3D0012 has none left (contributor-scale debt L2). SS3D0013-SS3D0014 (2026-12-20): one file-wide pragma per grandfathered file, so these count files, not sites. The
         /// Growth check (Tools/ci/growth_check.py) keeps a grandfathered file's sites from rising; this keeps new files out.
         /// SS3D0015 and SS3D0016 (Phase E) count files the same way. SS3D0013 fell from 233 as statics declared a scope.
         /// </summary>
@@ -34,7 +34,7 @@ namespace SS3D.Tests.AssetAudit
             { "SS3D0003", 20 },
             { "SS3D0004", 9 },
             { "SS3D0005", 1 },
-            { "SS3D0012", 131 },
+            { "SS3D0012", 0 },
             { "SS3D0013", 227 },
             { "SS3D0014", 49 },
             { "SS3D0015", 146 },

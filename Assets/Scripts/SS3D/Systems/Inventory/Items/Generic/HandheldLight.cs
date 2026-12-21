@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -30,8 +30,11 @@ namespace SS3D.Systems.Inventory.Items.Generic
 
         public bool GetState() => _isOn.Value;
 
-        [Server]
-        public void Toggle() => _isOn.Value = !_isOn.Value;
+        public void Toggle()
+        {
+            if (this.RefuseOnClient()) return;
+            _isOn.Value = !_isOn.Value;
+        }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) =>
             _interactions ??= new IInteraction[]

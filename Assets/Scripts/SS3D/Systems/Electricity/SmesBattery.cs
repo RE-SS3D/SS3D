@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet;
 using FishNet.Object;
 using SS3D.Core;
@@ -137,7 +136,6 @@ namespace SS3D.Systems.Electricity
             }
         }
 
-        [Client]
         private void HandleTick()
         {
             AdjustBatteryLevel();
@@ -150,7 +148,6 @@ namespace SS3D.Systems.Electricity
         /// <summary>
         /// Adjust the battery level, the liquid thingy going up and down, depending on the amount of stored power.
         /// </summary>
-        [Client]
         private void AdjustBatteryLevel()
         {
             float chargeLevelNormalized = StoredEnergyKwh / MaxCapacityKwh;
@@ -160,7 +157,6 @@ namespace SS3D.Systems.Electricity
         /// <summary>
         /// Just turn on the battery input light, if power was added. Turn it off if no power added, or power removed.
         /// </summary>
-        [Client]
         private void AdjustBatteryInput()
         {
             float energyAdded = Mathf.Max(StoredEnergyKwh - _previousEnergyStored, 0f);
@@ -179,7 +175,6 @@ namespace SS3D.Systems.Electricity
         /// Set the vertical line of output lights so that, at each update, the bar goes up and down toward the light it should reached.
         /// Do nothing if the target light is reached.
         /// </summary>
-        [Client]
         private void AdjustBatteryOutput()
         {
             ComputeLightOutputTarget();
@@ -204,7 +199,6 @@ namespace SS3D.Systems.Electricity
         /// Calculate index of the light that should be turned on. Can be 0 and in that case no light should be on.
         /// Assumes the index of blendshapes for the output lights are from 1 to 11.
         /// </summary>
-        [Client]
         private void ComputeLightOutputTarget()
         {
             float energyRemoved = Mathf.Max(_previousEnergyStored - StoredEnergyKwh, 0f);

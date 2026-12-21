@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Combat;
 
 namespace SS3D.Systems.Inventory.Containers
@@ -50,9 +50,9 @@ namespace SS3D.Systems.Inventory.Containers
         public void CmdSetDualWield(bool dual) => ServerSetDualWield(dual);
 
         /// <summary>Server: aims both guns together, or stops. False when there was nothing to do or the hands cannot.</summary>
-        [Server]
         public bool ServerSetDualWield(bool dual)
         {
+            if (this.RefuseOnClient()) return false;
             if (!dual)
             {
                 bool held = _dualWield.Value;

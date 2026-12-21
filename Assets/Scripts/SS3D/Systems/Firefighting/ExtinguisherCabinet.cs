@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Linq;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
@@ -62,9 +62,9 @@ namespace SS3D.Systems.Firefighting
                 new CabinetStoreInteraction(this), new CabinetDoorInteraction(this),
             };
 
-        [Server]
         public void ServerSetOpen(bool open)
         {
+            if (this.RefuseOnClient()) return;
             if (_open.Value == open || (IsBroken && !open))
                 return;
 
@@ -77,9 +77,9 @@ namespace SS3D.Systems.Firefighting
         public bool IsOnOpenDoor(Vector3 point) =>
             _open.Value && _doorLeaf != null && (_doorLeaf.ClosestPoint(point) - point).sqrMagnitude < DoorTolerance * DoorTolerance;
 
-        [Server]
         public bool ServerStore(Item item)
         {
+            if (this.RefuseOnClient()) return false;
             if (!CanStore(item))
                 return false;
 

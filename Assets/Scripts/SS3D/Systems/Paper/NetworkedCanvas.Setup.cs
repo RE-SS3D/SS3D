@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Entities;
 using UnityEngine;
@@ -52,9 +52,9 @@ namespace SS3D.Systems.Paper
             return JsonUtility.ToJson(setup);
         }
 
-        [Server]
         public void RestoreSetup(string json)
         {
+            if (this.RefuseOnClient()) return;
             CanvasSetup setup = string.IsNullOrEmpty(json) ? new CanvasSetup() : JsonUtility.FromJson<CanvasSetup>(json);
             if (setup == null)
             {

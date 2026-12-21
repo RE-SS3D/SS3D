@@ -1,5 +1,4 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -87,9 +86,9 @@ namespace SS3D.Systems.Health
         /// Server: a dose reaches the body (<see cref="RadiationSimulation.PulseDose"/> for a pulse,
         /// <see cref="RadiationSimulation.FullDose"/> for a delamination). Returns false when nothing took.
         /// </summary>
-        [Server]
         public bool ServerIrradiate(float dose)
         {
+            if (this.RefuseOnClient()) return false;
             if (EntityInvincibility.IsInvincible(_health) || _health.Snapshot.State == HealthState.Dead || IsProtected())
                 return false;
 
@@ -99,17 +98,17 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>Server: antitoxin also flushes radiation (health.md §2).</summary>
-        [Server]
         public void ServerApplyAntitoxin()
         {
+            if (this.RefuseOnClient()) return;
             RadiationSimulation.ApplyAntitoxin(ref _state);
             Publish();
         }
 
         /// <summary>Server: a full heal clears it, as /tg/'s <c>remove_on_fullheal</c>.</summary>
-        [Server]
         public void ServerClear()
         {
+            if (this.RefuseOnClient()) return;
             _state = default;
             Publish();
         }

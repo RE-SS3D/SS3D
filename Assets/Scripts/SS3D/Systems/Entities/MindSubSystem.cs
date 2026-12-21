@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet;
+﻿using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -67,9 +66,14 @@ namespace SS3D.Systems.Entities
         /// <param name="player</param>
         /// <param name="createdMind"></param>
         /// <returns></returns>
-        [Server]
         public bool TryCreateMind(Player player, out Mind createdMind)
         {
+            if (this.RefuseOnClient())
+            {
+                createdMind = default;
+                return false;
+            }
+
             if (HasMind(player))
             {
                 createdMind = null;
@@ -102,9 +106,9 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="origin"></param>
         /// <param name="target"></param>
-        [Server]
         public void SwapMinds(Entity origin, Entity target)
         {
+            if (this.RefuseOnClient()) return;
             Mind originMind = origin.Mind;
             Mind targetMind = target.Mind;
 

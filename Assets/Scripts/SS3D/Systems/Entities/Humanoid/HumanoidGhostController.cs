@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Observing;
 using UnityEngine;
 
@@ -55,9 +55,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// owning client, so the owner is told to move too; a server-only write would be overwritten
         /// by the owner's next position update.
         /// </summary>
-        [Server]
         public void ServerTeleport(Vector3 position)
         {
+            if (this.RefuseOnClient()) return;
             transform.position = position;
             if (Owner != null && Owner.IsValid)
             {

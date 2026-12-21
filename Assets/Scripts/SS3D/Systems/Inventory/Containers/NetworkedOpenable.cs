@@ -1,6 +1,6 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Interactions;
@@ -85,9 +85,9 @@ namespace SS3D.Systems.Inventory.Containers
             }
         }
 
-        [Server]
         public void SetOpenState(bool e)
         {
+            if (this.RefuseOnClient()) return;
             _openState.Value = e;
             UpdateAnimator();
         }
