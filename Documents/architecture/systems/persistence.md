@@ -25,6 +25,7 @@ Layered contributor-based disk persistence for station templates and server meta
 - `Assets/Scripts/SS3D/Systems/Tile/SpawnPoints/SavedSpawnPointRecord.cs` — spawn DTO payload
 - `Assets/Scripts/SS3D/Systems/Persistence/GasMarkerPersistenceContributor.cs` — gas markers chunk (`gas-markers`, load order 115)
 - `Assets/Scripts/SS3D/Systems/Persistence/LiquidPersistenceContributor.cs` — liquid placed in the map editor ([liquids](liquids.md), Floating balls; `liquids`, load order 116). Optional, so no schema bump, as `map-info`; a liquid this build lacks is listed with the skipped objects
+- `Assets/Scripts/SS3D/Systems/Persistence/GasCloudPersistenceContributor.cs` — gas clouds placed in the map editor ([map-editor-substances](map-editor-substances.md); `gas-clouds`, load order 117). Optional like `liquids`; a gas this build lacks is listed with the skipped objects
 - `Assets/Scripts/SS3D/Systems/Persistence/PermissionsPersistenceContributor.cs` — admin permissions chunk
 - `Assets/Scripts/SS3D/Systems/Persistence/RoundHistoryStore.cs` / `RoundHistoryEntry.cs` — append-only round history JSONL and its row
 - `Assets/Scripts/SS3D/Systems/Persistence/LegacyTileMapMigrator.cs` — flat tilemap JSON → envelope

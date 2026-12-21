@@ -34,6 +34,8 @@ namespace SS3D.Systems.Tile.MapEditor
         WallPanel,
         /// <summary>The ball of liquid over the tile (<see cref="Liquids.IMapEditorLiquids"/>).</summary>
         Liquid,
+        /// <summary>The cloud of gas over the tile (<see cref="Gases.IMapEditorGases"/>).</summary>
+        GasCloud,
     }
 
     [Flags]
@@ -77,6 +79,7 @@ namespace SS3D.Systems.Tile.MapEditor
         private const string Icons = "Assets/Art/Icons/map-editor/";
         private const string CreaturesIcon = "Assets/Art/Icons/External/delapouite/piranha.svg";
         private const string PatrolIcon = "Assets/Art/Icons/External/delapouite/path-distance.svg";
+        private const string GasesIcon = "Assets/Art/Icons/External/lorc/fluffy-cloud.svg";
 
         private static readonly MapEditorSubTab[] Rows =
         {
@@ -90,7 +93,6 @@ namespace SS3D.Systems.Tile.MapEditor
             Row(MapEditorSubcategory.Machines, MapEditorMode.Upper, 6, "Machines", "settings", MapEditorDeleteScope.FurnitureLayers),
             Row(MapEditorSubcategory.Decals, MapEditorMode.Upper, 7, "Decals", "layers", MapEditorDeleteScope.FloorDecal),
             Row(MapEditorSubcategory.FloorPaint, MapEditorMode.Upper, 8, "Tile Paints", "grid", MapEditorDeleteScope.FloorPaint),
-            Row(MapEditorSubcategory.Liquids, MapEditorMode.Upper, 9, "Liquids", "drop", MapEditorDeleteScope.Liquid),
 
             Row(MapEditorSubcategory.Subfloor, MapEditorMode.Lower, 0, "Subfloor", "dots9", MapEditorDeleteScope.Plenum),
             Row(MapEditorSubcategory.Cables, MapEditorMode.Lower, 1, "Cables", "bolt", MapEditorDeleteScope.Wire),
@@ -110,12 +112,16 @@ namespace SS3D.Systems.Tile.MapEditor
                 MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
             Row(MapEditorSubcategory.Rooms, MapEditorMode.Scripting, 1, "Rooms", "grid", MapEditorDeleteScope.Area,
                 MapEditorSubTabFlags.IsMarker),
-            Row(MapEditorSubcategory.StartingAir, MapEditorMode.Scripting, 2, "Starting Air", "pipe", MapEditorDeleteScope.GasMarker,
+            Row(MapEditorSubcategory.Creatures, MapEditorMode.Scripting, 2, "Creatures", CreaturesIcon, MapEditorDeleteScope.SpawnPoint,
+                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
+            Row(MapEditorSubcategory.Patrol, MapEditorMode.Scripting, 3, "Patrol", PatrolIcon, MapEditorDeleteScope.SpawnPoint,
+                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
+
+            // What fills a room: placed over a tile and let go when the round runs, then the air every room starts with.
+            Row(MapEditorSubcategory.Liquids, MapEditorMode.Substances, 0, "Liquids", "drop", MapEditorDeleteScope.Liquid),
+            Row(MapEditorSubcategory.Gases, MapEditorMode.Substances, 1, "Gases", GasesIcon, MapEditorDeleteScope.GasCloud),
+            Row(MapEditorSubcategory.StartingAir, MapEditorMode.Substances, 2, "Starting Air", "pipe", MapEditorDeleteScope.GasMarker,
                 MapEditorSubTabFlags.IsMarker),
-            Row(MapEditorSubcategory.Creatures, MapEditorMode.Scripting, 3, "Creatures", CreaturesIcon, MapEditorDeleteScope.SpawnPoint,
-                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
-            Row(MapEditorSubcategory.Patrol, MapEditorMode.Scripting, 4, "Patrol", PatrolIcon, MapEditorDeleteScope.SpawnPoint,
-                MapEditorSubTabFlags.IsMarker | MapEditorSubTabFlags.SandboxRestricted),
         };
 
         private static readonly Dictionary<MapEditorSubcategory, MapEditorSubTab> ById = Rows.ToDictionary(row => row.Id);
@@ -126,8 +132,9 @@ namespace SS3D.Systems.Tile.MapEditor
 
         public static IReadOnlyList<MapEditorSubTab> All => Rows;
 
+        /// <summary>The rail, top to bottom.</summary>
         public static readonly MapEditorMode[] Modes =
-            { MapEditorMode.Upper, MapEditorMode.Lower, MapEditorMode.Items, MapEditorMode.Scripting };
+            { MapEditorMode.Upper, MapEditorMode.Lower, MapEditorMode.Items, MapEditorMode.Substances, MapEditorMode.Scripting };
 
         /// <summary>The sub-tab the editor opens on the first time (creative-mode §2).</summary>
         public const MapEditorSubcategory Default = MapEditorSubcategory.Floors;
@@ -150,6 +157,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 MapEditorMode.Lower => "Lower",
                 MapEditorMode.Items => "Items",
                 MapEditorMode.Scripting => "Scripts",
+                MapEditorMode.Substances => "Substances",
                 _ => mode.ToString(),
             };
 

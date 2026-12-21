@@ -46,6 +46,7 @@ namespace SS3D.Tests.EditMode
             { MapEditorSubcategory.FloorPaint, MapEditorDeleteScope.FloorPaint },
             { MapEditorSubcategory.WallPanels, MapEditorDeleteScope.WallPanel },
             { MapEditorSubcategory.Liquids, MapEditorDeleteScope.Liquid },
+            { MapEditorSubcategory.Gases, MapEditorDeleteScope.GasCloud },
         };
 
         private static readonly TileObjectGenericType[] TurfKinds =

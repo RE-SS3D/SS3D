@@ -268,6 +268,7 @@ namespace SS3D.Systems.Persistence
             yield return new SpawnPointPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
             yield return new GasMarkerPersistenceContributor(() => SubSystems.Get<TileSubSystem>());
             yield return new LiquidPersistenceContributor();
+            yield return new GasCloudPersistenceContributor();
             yield return new PermissionsPersistenceContributor(() => SubSystems.Get<PermissionSubSystem>());
         }
 
