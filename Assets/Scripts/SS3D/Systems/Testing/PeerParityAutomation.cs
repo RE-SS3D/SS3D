@@ -41,8 +41,8 @@ namespace SS3D.Systems.Testing
         /// <summary>Share of the gun's own rate the held fire must reach: a frame or so per shot is lost, a round trip isn't.</summary>
         private const float MinFireShare = 0.6f;
 
-        /// <summary>Stands well over the film once spread through the test room, but short of the depth that slows no further.</summary>
-        private const float FloodLitres = 3000f;
+        /// <summary>Stands well over the film around the body, so it wades.</summary>
+        private const float FloodLitres = 1200f;
 
         private const float WadeTolerance = 0.05f;
 
@@ -50,6 +50,7 @@ namespace SS3D.Systems.Testing
         private const string Flood = "flood";
         private const string Client = "client";
         private const string Wade = "wade";
+        private const string Shot = "shot";
 
         public bool Handles(string opcode) => opcode is "run_peer_parity" or "check_peer_parity";
 
@@ -106,6 +107,10 @@ namespace SS3D.Systems.Testing
 
             // Lowered a few ticks after it is raised, so the server sees both but the synced stance hasn't come back yet: the
             // case that was lost.
+            // With Harm already on: from Help the intent's own echo asks for the stance again and hides a lost one.
+            controller.RequestToggleIntent();
+            yield return Wait(() => body.CombatMode == HumanoidCombatMode.Melee, timeoutSeconds, "the Harm stance");
+            yield return new WaitForSeconds(0.5f);
             Press(mouse, right: true);
             yield return Wait(() => controller.IsAimingGun, timeoutSeconds, "the quick aim");
             yield return new WaitForSeconds(QuickAimSeconds);
@@ -120,6 +125,22 @@ namespace SS3D.Systems.Testing
 
             Press(mouse, right: true);
             yield return Wait(() => controller.IsAimingGun && body.CombatMode == HumanoidCombatMode.Ranged, timeoutSeconds, "the gun raised");
+
+            // One shot: its cooldown ends once. The server's reply, a round trip later, must not start it again.
+            RangedWeaponItemExtension gun = HeldGun(own);
+            Press(mouse, right: true, left: true);
+            yield return Wait(() => gun.IsOnCooldown, timeoutSeconds, "the single shot");
+            Press(mouse, right: true);
+            yield return Wait(() => !gun.IsOnCooldown, timeoutSeconds, "the single shot's cooldown");
+            bool restarted = false;
+            for (float start = Time.time; Time.time - start < 1f;)
+            {
+                restarted |= gun.IsOnCooldown;
+                yield return null;
+            }
+
+            Write(Shot, restarted ? "1" : "0");
+            yield return new WaitForSeconds(0.5f);
             Press(mouse, right: true, left: true);
             yield return new WaitForSeconds(FireSeconds);
             Press(mouse);
@@ -135,7 +156,7 @@ namespace SS3D.Systems.Testing
         /// <summary>Server: sets the four cases up on the remote body, reads its own values and compares the client's.</summary>
         private static IEnumerator Check(float timeoutSeconds)
         {
-            foreach (string stale in new[] { Gear, Flood, Client, Wade, "lowered", "stance-read" })
+            foreach (string stale in new[] { Gear, Flood, Client, Wade, Shot, "lowered", "stance-read" })
                 File.Delete(PathOf(stale));
 
             Entity remote = null;
@@ -199,7 +220,7 @@ namespace SS3D.Systems.Testing
             string intent = File.ReadAllText(PathOf("lowered"));
             if (!raised)
                 failures.Add("stance: the server never raised the gun, so the quick aim proved nothing");
-            else if (intent != nameof(IntentType.Help) || body.CombatMode.IsCombat())
+            else if (intent != nameof(IntentType.Harm) || body.CombatMode != HumanoidCombatMode.Melee)
                 failures.Add($"stance: after a quick aim the client is in {intent} and the server holds {body.CombatMode}");
 
             Write("stance-read", "");
@@ -207,6 +228,10 @@ namespace SS3D.Systems.Testing
 
         private static IEnumerator CheckFireRate(RangedWeaponItemExtension gun, List<string> failures, float timeoutSeconds)
         {
+            yield return Wait(() => File.Exists(PathOf(Shot)), timeoutSeconds, "the client's single shot");
+            if (File.ReadAllText(PathOf(Shot)) != "0")
+                failures.Add("fire rate: the server's reply to a shot started the client's cooldown again");
+
             int loaded = gun.RoundsRemaining;
             int last = loaded;
             float first = 0f;
