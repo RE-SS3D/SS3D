@@ -137,7 +137,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// <summary>Settings › Auto Subfloor: place commands ask the server to lay a subfloor where one is missing.</summary>
         public bool AutoSubfloor => _viewModel.AutoSubfloor;
 
-        /// <summary>A tab that takes the input itself is open (Rooms, Floor Paint, Wall Panels): no ghosts, no tool.</summary>
+        /// <summary>A tab that takes the input itself is open (Rooms, Tile Paints, Wall Panels): no ghosts, no tool.</summary>
         public bool TakesOwnInput => IsRoomCategory || PaintTabs.IsOpen;
 
         private MapEditorPaintTabs _paintTabsInstance;
