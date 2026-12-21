@@ -14,7 +14,7 @@ namespace SS3D.Tests.EditMode
     public sealed class FloorLiquidArrivingFloorTests
     {
         // Far from anything a scene left open in the editor could hold.
-        private static readonly Vector2Int Tile = new(4310, 4310);
+        private static readonly TileCoord Tile = new(0, 4310, 4310);
 
         private GameObject _floor;
         private TileObjectSo _kind;
@@ -67,7 +67,7 @@ namespace SS3D.Tests.EditMode
         {
             _kind = TileMapTestUtilities.CreateTileSo(TileLayer.Plenum, "ArrivingFloor");
             _floor = new GameObject("ArrivingFloor");
-            _floor.transform.position = new Vector3(Tile.x, -0.05f, Tile.y);
+            _floor.transform.position = new Vector3(Tile.Grid.x, -0.05f, Tile.Grid.y);
             BoxCollider box = _floor.AddComponent<BoxCollider>();
             box.size = new Vector3(1f, 0.1f, 1f);
             PlacedTileObject placed = _floor.AddComponent<PlacedTileObject>();
