@@ -50,6 +50,6 @@ Before adding a SubSystem, entity behaviour or UI surface, read [agent-first com
 
 ## Networking and interactions
 
-- FishNet's `[Server]`, `[Client]` and other QOL attributes do nothing here (`DISABLE_QOL_ATTRIBUTES` in Standalone and Server builds): guard with `IsServerInitialized` or `IsOwner` in code. SS3D0012 rejects new ones.
+- FishNet's `[Server]`, `[Client]` and other QOL attributes do nothing here (`DISABLE_QOL_ATTRIBUTES` in Standalone and Server builds): guard with `if (this.RefuseOnClient()) return;` (`PeerGuard`) or `IsOwner` in code. SS3D0012 rejects the attributes. The server computes what decides an outcome and peers read it ([networking-session](Documents/architecture/systems/networking-session.md)).
 - The server bounds every value a client sends (ticks, indices, positions, enum values) before using it ([TECH_DEBT §1.19](Documents/architecture/TECH_DEBT.md)).
 - Before adding an interaction target, a collider or a physics layer, read the [interactions-runtime](Documents/architecture/systems/interactions-runtime.md) **Pitfalls**: its traps break other domains.

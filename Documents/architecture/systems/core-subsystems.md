@@ -17,6 +17,7 @@ State lifetimes (contributor-scale debt Phase E): everything that outlives a sce
 
 - `Assets/Scripts/SS3D/Core/Behaviours/SubSystem.cs` — non-networked subsystem base (bootstrap-owned)
 - `Assets/Scripts/SS3D/Core/Behaviours/NetworkSubSystem.cs` — networked subsystem base (hub prefab only)
+- `Assets/Scripts/SS3D/Core/Behaviours/PeerGuard.cs` — `RefuseOnClient` / `RefuseOffClient`, the guards of server-only and client-only methods ([networking-session](networking-session.md) Extension points)
 - `Assets/Scripts/SS3D/Core/Subsystems.cs` — locator; FindObject fallback skipped while quitting / WaitingForServer, and logs a warning on every hit (removed once none are seen). `WaitForRegistered<T>` / `WhenRegistered<T>` wait for a subsystem to register
 - `Assets/Scripts/SS3D/Core/SessionScope.cs` — runs every reset (`BeginSession`, `EndSession`, `EndRound`, Domain on Play Mode), `KeepAcrossScenes` (the one `DontDestroyOnLoad`), `ISessionScoped`, `Clear(collection)`
 - `Assets/Scripts/SS3D/Attributes/ScopedStateAttributes.cs` — `[SessionReset]`, `[ProcessScoped(reason)]`, `[SessionScoped]`, `[RoundScoped]`

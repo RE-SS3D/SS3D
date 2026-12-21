@@ -144,8 +144,8 @@ escape it: the run-time `MatterAudit` is the net under both rules.
 No FishNet `[Server]` or `[Client]` in SS3D code (game, editor and tests). `DISABLE_QOL_ATTRIBUTES` is defined for
 Standalone and Server builds, so they guard nothing there and the method only reads as guarded
 ([TECH_DEBT §1.42](../TECH_DEBT.md#142-peers-compute-rules-from-their-own-inputs), contributor-scale debt L2). Guard in
-code with `IsServerInitialized`, `IsClientInitialized` or `IsOwner`. The 631 sites of 2026-12-20 are grandfathered per
-file (see [Grandfathered files](#grandfathered-files-and-the-growth-check)); L2 converts them folder by folder.
+code with `this.RefuseOnClient()`, `this.RefuseOffClient()` ([networking-session](networking-session.md#extension-points))
+or `IsOwner`. L2 converted every site on 2026-12-21, so no file is grandfathered.
 
 #### SS3D0013
 
@@ -183,10 +183,10 @@ instead. 197 sites grandfathered per file. USS literals are counted by the Growt
 
 ### Grandfathered files and the Growth check
 
-SS3D0012–SS3D0016 had sites when they landed, so each grandfathered file carries one pragma line (rules of one file share it),
+SS3D0012–SS3D0016 had sites when they landed (SS3D0012 has none left), so each grandfathered file carries one pragma line (rules of one file share it),
 `#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
 on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
-(131, 228, 49, 146, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+(0, 228, 49, 146, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
 in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour
