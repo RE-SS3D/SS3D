@@ -5,23 +5,15 @@ using UnityEngine;
 namespace SS3D.Systems.Cargo
 {
     /// <summary>
-    /// What the cargo ordering console sells and the station budget's rules (cargo.md §2–§4). Catalog
+    /// What the cargo ordering console sells and its ordering rules (cargo.md §2–§4). Catalog
     /// contents, prices and the approval threshold are a balancing pass (§12), so they live on this asset,
     /// not in code.
     /// </summary>
     [CreateAssetMenu(menuName = "SS3D/Cargo/Supply Catalog", fileName = "SupplyCatalog")]
     public sealed class SupplyCatalog : ScriptableObject
     {
-        public const int DefaultStartingBudget = 3000;
         public const int DefaultApprovalThreshold = 500;
-        public const int DefaultStipend = 150;
-        public const int DefaultStipendIntervalSeconds = 300;
         public const int DefaultDeliverySeconds = 60;
-
-        [SerializeField]
-        [Min(0)]
-        [Tooltip("The shared station budget at round start.")]
-        private int _startingBudget = DefaultStartingBudget;
 
         [SerializeField]
         [Min(0)]
@@ -31,16 +23,6 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         [Tooltip("Access bits an approver's ID needs: Quartermaster or a Head of Staff (§3). Command until a Quartermaster job exists.")]
         private ulong _approvalAccessBits = (ulong)AccessLevel.Command; // a ulong: Unity can't save a ulong-backed enum
-
-        [SerializeField]
-        [Min(0)]
-        [Tooltip("The standard operations stipend, posted to the ledger as its own line (§4). 0 turns it off.")]
-        private int _stipend = DefaultStipend;
-
-        [SerializeField]
-        [Min(1)]
-        [Tooltip("Seconds of round time between stipends.")]
-        private int _stipendIntervalSeconds = DefaultStipendIntervalSeconds;
 
         [SerializeField]
         [Min(0)]
@@ -54,15 +36,9 @@ namespace SS3D.Systems.Cargo
         [SerializeField]
         private List<SupplyPack> _packs = new();
 
-        public int StartingBudget => _startingBudget;
-
         public int ApprovalThreshold => _approvalThreshold;
 
         public AccessLevel ApprovalAccess => (AccessLevel)_approvalAccessBits;
-
-        public int Stipend => _stipend;
-
-        public int StipendIntervalSeconds => Mathf.Max(1, _stipendIntervalSeconds);
 
         public int DeliverySeconds => _deliverySeconds;
 
@@ -134,17 +110,13 @@ namespace SS3D.Systems.Cargo
         }
 
         public static SupplyCatalog Create(IEnumerable<string> categories, IEnumerable<SupplyPack> packs,
-            int startingBudget = DefaultStartingBudget, int approvalThreshold = DefaultApprovalThreshold,
-            int stipend = DefaultStipend, int stipendIntervalSeconds = DefaultStipendIntervalSeconds,
+            int approvalThreshold = DefaultApprovalThreshold,
             int deliverySeconds = DefaultDeliverySeconds, AccessLevel approvalAccess = AccessLevel.Command)
         {
             SupplyCatalog catalog = CreateInstance<SupplyCatalog>();
             catalog._categories = new List<string>(categories);
             catalog._packs = new List<SupplyPack>(packs);
-            catalog._startingBudget = startingBudget;
             catalog._approvalThreshold = approvalThreshold;
-            catalog._stipend = stipend;
-            catalog._stipendIntervalSeconds = stipendIntervalSeconds;
             catalog._deliverySeconds = deliverySeconds;
             catalog._approvalAccessBits = (ulong)approvalAccess;
             return catalog;

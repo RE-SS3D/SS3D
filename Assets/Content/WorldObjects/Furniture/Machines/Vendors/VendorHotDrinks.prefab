@@ -209,9 +209,15 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _powerConsumer: {fileID: 8320483876716032414}
   _productsToDispense:
-  - Product: {fileID: 11400000, guid: edcff839a189118479387da05ec07d49, type: 2}
-    Stock: 5
+  - Product: {fileID: 11400000, guid: be837baab1848a14d944ab050bfebc15, type: 2}
+    Stock: 6
+    Tier: 0
+    Price: 0
+    PremiumPrice: 0
   _requiredAccessBits: 0
+  _department: 7
+  _price: 25
+  _premiumPrice: 50
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: HOT DRINKS VENDOMAT
   _deviceKind: Hot Drinks Dispenser

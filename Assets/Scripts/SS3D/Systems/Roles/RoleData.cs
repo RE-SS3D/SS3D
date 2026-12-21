@@ -1,5 +1,6 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems;
+using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,17 @@ namespace SS3D.Systems.Roles
              "One or two plain sentences.")]
         private string _description;
 
+        [SerializeField, Tooltip("The pay grade of this job's paycheck (economy.md §4).")]
+        private PayGrade _payGrade = PayGrade.Crew;
+        [SerializeField, Tooltip("The department that pays this job, whose vendors it buys cheaply from. " +
+             "None for a role with no bank account, such as an antagonist.")]
+        private Department _payDepartment = Department.Civilian;
+
         public string Name => _roleName;
+
+        public PayGrade PayGrade => _payGrade;
+
+        public Department PayDepartment => _payDepartment;
 
         /// <summary>What the job does, shown in the lobby (lobby.md §2); empty when not written yet.</summary>
         public string Description => _description ?? string.Empty;

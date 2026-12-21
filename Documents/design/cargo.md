@@ -2,7 +2,7 @@
 
 > Status: active
 
-Resolves a gap three other docs deliberately left as a black box: `shuttles.md` §12 flags "cargo economy specifics" as assumed-to-exist infrastructure, `crafting.md` treats the material silo the same way, and `pda.md` §10 flags "cargo/requisition ordering... a plausible future hook once an economy/ordering system exists." This doc is that system. Builds on the shuttle framework (`shuttles.md`) for delivery, the diegetic device-screen pattern (`hacking-interface.md` §2) for the console, and the ID/access system for approval gating.
+Resolves a gap three other docs deliberately left as a black box: `shuttles.md` §12 flags "cargo economy specifics" as assumed-to-exist infrastructure, `crafting.md` treats the material silo the same way, and `pda.md` §10 flags "cargo/requisition ordering... a plausible future hook once an economy/ordering system exists." This doc is that system. Builds on the shuttle framework (`shuttles.md`) for delivery, the diegetic device-screen pattern (`hacking-interface.md` §2) for the console, and the ID/access system for approval gating. Money itself (accounts, department budgets and salaries) is `economy.md`.
 
 ## 1. Design philosophy
 
@@ -14,7 +14,7 @@ The same test as everywhere else: is a piece of this genuinely good design, or a
 
 Two rules fall out of this:
 
-1. **Every credit gained or spent is a real, logged transaction** — an order placed, an export sold, a periodic stipend — never a number that just quietly changes. Same discipline round config's admin history log applies to its own draws (`round-config.md` §5) and the AI's audit trail applies to law changes (`ai-cyborgs.md` §4).
+1. **Every credit gained or spent is a real, logged transaction** — an order placed, an export sold, a departmental grant — never a number that just quietly changes. Same discipline round config's admin history log applies to its own draws (`round-config.md` §5) and the AI's audit trail applies to law changes (`ai-cyborgs.md` §4).
 2. **Goods are physical, not inventory entries.** An order doesn't appear in anyone's hands — it appears as a crate, on a shuttle, that has to actually arrive.
 
 ## 2. The ordering console
@@ -25,11 +25,11 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 **Catalog, not stock.** Unlike a vending machine's finite stock count, the console lists supply packs as standing orders from an off-station supplier — always available, gated by credits rather than availability. Each entry shows a name, its manifest (what's actually in the crate), and a cost.
 
-**The cost is deducted when the order is approved** (§3) from the shared station budget, visible on screen before confirming. An order placed at the console by Cargo is approved as it's placed; a crew request waits for Cargo. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
+**The cost is deducted when the order is approved** (§3) from the Cargo budget (`economy.md` §3), visible on screen before confirming. An order placed at the console by Cargo is approved as it's placed; a crew request waits for Cargo. A denied order costs nothing. The approved order then arrives on the cargo pad (first pass) or rides the next shuttle run (§5, later).
 
 ## 3. Approval gating
 
-**Cargo spends the budget; the crew asks.** Ordering on the station's budget happens at the cargo ordering console, which takes Cargo access. Anyone else files a **request** at the console or at a request console: what they want and why. A request costs nothing until someone at the ordering console approves it, which pays for it from the budget and sends it on its way, or denies it. There's no credit threshold and no Command sign-off. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
+**Cargo spends its budget; the crew asks.** Ordering on the Cargo budget happens at the cargo ordering console, which takes Cargo access. Anyone else files a **request** at the console or at a request console: what they want and why. A request costs nothing until someone at the ordering console approves it, which pays for it and sends it on its way, or denies it. A request can ask for the requester's own department to pay, and anyone can buy from their own account without asking (`economy.md` §6). There's no credit threshold and no Command sign-off. The budget is Cargo's to manage, and an unhappy department takes it up with Cargo (or, once there is one, the Quartermaster) over the radio. This is SS13's arrangement: it makes Cargo the department everyone has to talk to.
 
 **Approval requires the console.** Consistent with this project's pattern of keeping authority actions physically located (the AI's upload console, round config's admin screen), granting or denying approval happens at the ordering console itself, not remotely.
 
@@ -37,11 +37,11 @@ A station-placed device in cargo bay with a machine screen (`main-hud.md` §4).
 
 ## 4. The budget ledger
 
-A history tab on the console — same "real, inspectable data" instinct round config's admin log and the AI's audit trail already established. Every transaction is a timestamped line: order placed (and by whom), order approved or denied (and by whom), a crate sold, a periodic stipend paid. Nothing is summarized away; if the budget changed, there's a line explaining why.
+A history tab on the console — same "real, inspectable data" instinct round config's admin log and the AI's audit trail already established. Every transaction is a timestamped line: order placed (and by whom), order approved or denied (and by whom), a crate sold, a grant received, a payroll paid. Nothing is summarized away; if the budget changed, there's a line explaining why.
 
-**Passive income stays, but it's a logged line, not a silent trickle.** A small, fixed-interval "standard operations stipend" credits the budget automatically — SS13 tradition, and a reasonable one, since it keeps cargo from being strictly mandatory. The difference here is that it posts as a real ledger entry ("Standard operations stipend: +150") at the moment it happens, same as everything else on the ledger, rather than a number that's just always slightly higher than it was.
+**Passive income stays, but it's a logged line, not a silent trickle.** Cargo's departmental grant (`economy.md` §3) credits the budget every five minutes — SS13 tradition, and a reasonable one, since it keeps cargo from being strictly mandatory. The difference here is that it posts as a real ledger entry ("Station grant: +500") at the moment it happens, same as everything else on the ledger, rather than a number that's just always slightly higher than it was.
 
-**The larger, player-driven source is selling exports** (§6) — which is what actually makes cargo a department people staff, rather than a number that goes up on its own regardless.
+**The larger, player-driven source is selling exports** (§7) — which is what actually makes cargo a department people staff, rather than a number that goes up on its own regardless.
 
 **Paperwork posts too.** A packing slip handed back at the console (§5) is graded and posts its own line: a reward for a correct slip stamped APPROVED (10% of the order's cost, at least 25), a refund for a wrong slip caught and stamped DENIED (half the cost), a small bonus on top if the recipient signed for it (5%, at least 15), and a penalty for a bad stamp job (10%, at least 25). The line names no one: a stamp can be stolen, and the paperwork can't tell. **The budget never goes below zero:** orders and approvals refuse what it can't cover, and a penalty takes what's left, never more.
 
@@ -97,7 +97,7 @@ No new permanent chrome.
 
 - The console is the only screen — diegetic, on-demand, per §2.
 - Crate contents render via examine, not a panel (§5).
-- The budget total is visible only at the console, not a persistent HUD readout — consistent with main HUD's minimal-chrome rule.
+- No persistent HUD readout, consistent with main HUD's minimal-chrome rule: the budget total shows at the console, and on the ID card of someone Cargo pays (`economy.md` §2).
 - Pending-approval orders produce a momentary PDA chip, not a standing icon (§3).
 
 ## 10. Integration notes
@@ -116,6 +116,7 @@ No new permanent chrome.
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
 | Export appraisal / pricing | §7's first price table; exact values a balancing pass |
+| The budget itself, payroll, department and private orders | `economy.md` §3, §4, §6 |
 | Mining ore as sellable/sourced good | Future mining doc; material silo (`crafting.md` §5) as the alternate destination |
 
 ## 11. Worked examples
@@ -152,7 +153,6 @@ No new permanent chrome.
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)
 - The export price table (same — balancing, not designed here)
-- Department-specific sub-budgets, as opposed to one shared station budget — a plausible server-configurable variant, not load-bearing for this design, same category as lobby's optional ready-toggle
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)
 - Persistence of the budget across rounds — server meta layer (`persistence-save.md` §4)
 - Full server-side transaction logging beyond the console's own ledger tab (server logging, cross-cutting infra)
