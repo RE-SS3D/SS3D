@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SS3D.Systems.Tile.Validation
 {
     /// <summary>
-    /// The spots a map submission couldn't merge by itself (Tools/maps/submit.py). The merged map it hands back to the
+    /// The spots a shared map's merge couldn't settle by itself (Tools/maps/applymap.py). The merged map it hands back to the
     /// mapper lists them in a <c>map-conflicts</c> chunk, and Map Check shows each as a warning with Locate. No
     /// contributor reads the chunk, so saves carry it unchanged until the map is submitted again, which drops it.
     /// </summary>

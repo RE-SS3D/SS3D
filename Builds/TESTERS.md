@@ -88,25 +88,23 @@ If the game crashed and you can't press F8, report it the same way by hand: say 
 what you expected and what happened, and attach the log files from `Game/Logs/` (plus the exported
 map `.zip` for map problems).
 
-## 6. Submit your map
+## 6. Share your map
 
-To get your map into the game, send it in through GitHub. You don't need to know Git.
+To get your map into the game, post it in our Discord.
 
 1. **Open the official map in the editor and build.** Saving creates *your copy*; the official map
    is never changed.
 2. **If your copy says "based on an older official version",** the official map changed after you
-   started. Keep working: the merge takes care of it.
+   started. Keep working: your changes are added to the newer map.
 3. **When you're done, click Save & Export** in the **Save** menu. A folder opens with your map's zip.
-4. **Open a new [Map submission](https://github.com/RE-SS3D/SS3D/issues/new?template=MapSubmission.yml) issue,**
-   pick the map you built on (or "A new map"), attach the zip and say in a sentence or two what you changed.
-5. **Read the reply on the issue.** It says one of three things:
-   - *Merged cleanly:* your map, plus everything changed in it since you started, is now a pull
-     request a maintainer reviews. Nothing more to do.
-   - *Spots to check:* you and someone else changed the same spots. The reply lists each spot (room
-     and grid position) with a small picture of both versions, and links your merged map. Drop it into
-     the maps folder (**Load** → **Open Maps Folder**) and load it. **Map Check** lists the spots; at
-     each one the map has the current version, so change it where yours should stay. Export again and
-     attach the new zip to the same issue.
-   - *We couldn't process this map:* what's wrong, in plain words. Fix it and attach a new zip.
+4. **Post the zip in Discord** and say in a sentence or two what you changed.
+
+Sometimes you and someone else changed the same spots. A developer then settles them, or sends you a
+merged zip. Drop it into the maps folder (**Load** → **Open Maps Folder**) and load it. **Map Check** lists
+the spots; at each one the map has the current version, so change it where yours should stay. Then export
+and post it again.
+
+**You can keep working on a map you made in an older version.** Load it and save it. Things that were
+renamed since are updated by themselves. A thing the game no longer has is left out.
 
 A new map joins the game as a test map first (behind **Show dev maps**); it becomes an official station later.

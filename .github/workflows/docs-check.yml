@@ -21,9 +21,9 @@
 #   work on scratch repositories, and their generated tables match the C# enum and schema version. The replays of
 #   past hand merges need the full history, so they skip here and run locally.
 #   Run locally with: python3 -I -B Tools/maps/test_mapmerge.py
-# - The map submission pipeline (Tools/maps/submit.py) turns exported zips into a PR, a spot list or a plain-words
-#   refusal on a scratch repository, and the Map submission issue form lists the maps maps.json ships.
-#   Run locally with: python3 -I -B Tools/maps/test_submit.py
+# - The tool that puts a mapper's shared zip into the checkout (Tools/maps/applymap.py) updates, lists the spots or
+#   refuses on a scratch repository, and today's official maps hold only objects this version has.
+#   Run locally with: python3 -I -B Tools/maps/test_applymap.py
 name: Docs check
 on:
   push:
@@ -79,12 +79,14 @@ jobs:
           sparse-checkout: |
             Tools
             Assets/Scripts/SS3D/Data/Persistence
-            Assets/Scripts/SS3D/Systems/Tile/Enums
+            Assets/Scripts/SS3D/Systems/Tile
+            Assets/Content/Data/TileMap/Resources
+            Assets/Content/Data/ObjectAssetReferences
             Builds/Game/Data/StationTemplates
       - run: python3 -I -B Tools/map_import/test_asset_ids.py
       - run: python3 -I -B Tools/maps/test_manifest.py
       - run: python3 -I -B Tools/maps/test_mapmerge.py
-      - run: python3 -I -B Tools/maps/test_submit.py
+      - run: python3 -I -B Tools/maps/test_applymap.py
   fork-links:
     name: No links to the old fork
     runs-on: ubuntu-latest

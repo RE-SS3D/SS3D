@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
-    /// <summary>The spot list Tools/maps/submit.py writes into a merged map, read back as Map Check warnings.</summary>
+    /// <summary>The spot list Tools/maps/applymap.py writes into a merged map, read back as Map Check warnings.</summary>
     public sealed class SubmissionSpotsTests
     {
-        // The payload as submit.py writes it (markers()).
+        // The payload as applymap.py writes it (markers()).
         private const string Payload = "{\"spots\":[{\"title\":\"Spot 1: Medbay, at 12, -40\",\"body\":\"Yours: Firelock.\","
             + "\"hasCell\":true,\"x\":12,\"z\":-40},{\"title\":\"Spot 2: the room \\\"Bar\\\"\",\"body\":\"Now: Bar.\",\"hasCell\":false}]}";
 
