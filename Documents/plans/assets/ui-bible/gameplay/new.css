@@ -378,6 +378,9 @@
 .gp .gn.n-holds { column-gap: 6px; min-height: 24px; padding: 0 8px; border-radius: var(--ui-cell-radius); background-color: var(--ui-editor-field); }
 .gp .gn.n-holds__name { flex: 1 1 0; }
 .gp .gn.n-holds__n { --gp-fs: 10px; color: var(--ui-text-dim); }
+.gp .gn.n-hint { --gp-fs: 10px; color: var(--ui-text-faint); }
+.gp .gn.n-temp { column-gap: 6px; color: var(--ui-text-dim); }
+.gp .gn.n-seg.u-disabled { opacity: 0.35; }
 .gp .gn.n-split .n-actions { margin-top: auto; }
 
 .gp .gn.n-process { column-gap: 12px; justify-content: space-between; padding: 4px 8px; }

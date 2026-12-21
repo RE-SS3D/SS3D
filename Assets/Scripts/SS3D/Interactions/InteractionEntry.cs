@@ -22,7 +22,7 @@ namespace SS3D.Interactions
         {
             Target = target;
             Interaction = interaction;
-            Id = new InteractionIdentifier(interaction.GetGenericName(), targetComponentIndex);
+            Id = new InteractionIdentifier(interaction.Id, targetComponentIndex);
         }
 
         /// <summary>

@@ -2,6 +2,7 @@
     "name": "SS3D.UI.MainHud",
     "rootNamespace": "SS3D.UI.MainHud",
     "references": [
+        "SS3D.Attributes",
         "Coimbra",
         "Coimbra.Services.Events",
         "Coimbra.Services.PlayerLoopEvents",

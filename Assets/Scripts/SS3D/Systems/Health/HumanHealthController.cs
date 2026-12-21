@@ -21,7 +21,7 @@ using SS3D.Systems.Tile;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+#pragma warning disable SS3D0012, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
 namespace SS3D.Systems.Health
 {
     /// <summary>
@@ -183,8 +183,8 @@ namespace SS3D.Systems.Health
 
         private static readonly HashSet<HumanHealthController> ServerBodies = new();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetServerBodies() => ServerBodies.Clear();
+        [SS3D.Attributes.SessionReset(SS3D.Attributes.StateScope.Round)]
+        private static int ResetServerBodies() => SessionScope.Clear(ServerBodies);
 
         /// <summary>Every body ticks on one shared channel of <see cref="SimulationClock"/>; map loads don't pause it.</summary>
         private static SimulationChannel HealthChannel =>

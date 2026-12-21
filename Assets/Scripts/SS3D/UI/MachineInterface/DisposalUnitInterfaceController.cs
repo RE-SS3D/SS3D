@@ -36,7 +36,7 @@ namespace SS3D.UI.MachineInterface
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)
             {
-                if (!TryGetOperator(conn, out _))
+                if (!IsGhostViewer(conn) && !TryGetOperator(conn, out _))
                 {
                     ServerCloseForViewer(conn);
                 }

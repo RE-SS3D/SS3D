@@ -24,8 +24,6 @@ namespace SS3D.Systems.Cleaning
 
         public string GetName(InteractionEvent interactionEvent) => "Fill with water";
 
-        public string GetGenericName() => "FillAtSink";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
         public bool CanInteract(InteractionEvent interactionEvent)

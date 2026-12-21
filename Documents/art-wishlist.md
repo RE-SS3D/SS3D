@@ -82,9 +82,7 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
 | `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
-| `AtmosphericHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
-| `EngineerHardsuit.fbx` | *old Google Drive* | Station Engineer: magboots and an EVA suit for outside hull work (ENG12) |
 | `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `rollerbed` | SS3D-Art | Medical Doctor: lay a patient on a medical bed to work on them (DOC6) |

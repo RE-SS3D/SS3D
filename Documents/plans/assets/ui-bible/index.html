@@ -11,8 +11,14 @@
 <!-- Trial faces for the speech bubbles' font picker (the gameplay speech card, #pending): web-only stand-ins, as Kode Mono
      is. All are OFL on Google Fonts; the one that wins goes into Assets/Art/Font/Fonts/ and gets a baked SDF asset. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Chakra+Petch:ital,wght@0,400;0,600;1,400&family=Nunito:ital,wght@0,500;0,800;1,500&family=Pixelify+Sans:wght@400..700&display=swap">
+<!-- Trial faces for the map editor's font picker (#editor): web-only stand-ins, OFL. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&family=Oxanium:wght@400..700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400..700&family=Titillium+Web:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="editor/uitk-theme.css">
+<link rel="stylesheet" href="editor/map-editor.css">
+<link rel="stylesheet" href="editor/map-editor-web.css">
+<link rel="stylesheet" href="editor/map-editor-redraw.css">
 <!-- The gameplay and kit tabs: the shipped layout (converted from the game's USS), then the redraw's look, spacing, icons,
      drawn parts and motion. -->
 <link rel="stylesheet" href="gameplay/shipped.css">
@@ -701,28 +707,26 @@
 
 <section id="editor">
     <div class="page-head"><h2>Map editor</h2><span class="gp-status gp-status--ported">in the game</span></div>
-    <p class="sec-lede">Live: click tools, tabs and slots. Over the screen, <b>1</b> to <b>5</b> pick a tool and <b>V</b> steps a variant.</p>
-    <div class="stage" id="me-stage">
-        <div class="spec__bar"><div class="spec__tools"><span class="spec__src">MapEditor.uss</span><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+    <p class="sec-lede">The game's editor, for prototyping: the same element trees MapEditorView builds, styled by MapEditor.uss converted rule for rule, on a 1920 × 1080 screen (the panel is one px per screen px). <b>redraw</b> lays the changes under review over it (a docked, colour-coded library); <b>in the game</b> is the shipped look. The redraw's labels are Kode Mono Bold; the <b>Label font</b> and <b>Text font</b> rows try other faces on the redraw, each at the game face's letter height (web-only). Click tools, tabs, slots and popovers; with Select, click the world's objects, or drag a box. Over the screen, <b>1</b> to <b>5</b> pick a tool, <b>V</b> steps a variant, the wheel turns the library's pages, <b>Esc</b> closes the top thing.</p>
+    <div class="stage" id="me-stage" data-w="1920" data-h="1080">
+        <div class="spec__bar"><div class="spec__tools"><div class="seg" role="group" aria-label="Look"><button type="button" class="seg__btn is-on" data-me-look="redraw" title="Your changes of 2026-12-20, over the game's look">redraw</button><button type="button" class="seg__btn" data-me-look="game" title="MapEditor.uss and MapEditorView as they ship">in the game</button></div><span class="spec__src">MapEditor.uss · MapEditorView.cs</span><span class="spec__src stage__scale"></span><div class="seg gp-zoom" role="group" aria-label="Size"><button type="button" class="seg__btn is-on" data-me-zoom="" title="The whole drawing in the window">fit</button><button type="button" class="seg__btn" data-me-zoom="1" title="One screen pixel per UI pixel, as in the game">1:1</button></div><button class="chip-btn" data-fullscreen>full screen</button></div></div>
+        <div class="cmp-bar me-scenes" id="me-scenes"></div>
         <div class="stage__viewport">
             <div class="stage__canvas ui" id="me-canvas"></div>
         </div>
     </div>
-    <details class="fold"><summary>What changed in the redraw</summary>
+    <details class="fold"><summary>How the page is made, and how to prototype on it</summary>
     <table class="port">
-        <tr><th>Part</th><th>Before</th><th>Now</th></tr>
-        <tr><td>Surfaces</td><td>Opaque grey panels</td><td>Near-black at 92 %, denser than the HUD so tools read over a busy station</td></tr>
-        <tr><td>Active</td><td>Rust fill</td><td>A 2 px outline in the tool's or category's colour</td></tr>
-        <tr><td>Tool colours</td><td>Rust for everything</td><td>Construct green, select and dropper blue, delete red, room amber</td></tr>
-        <tr><td>Category colours</td><td>—</td><td>Upper sky, lower orange, items lime, scripts violet</td></tr>
-        <tr><td>Tools</td><td>A column on the left</td><td>A row at the top centre, hints under it; view tools at the top left</td></tr>
-        <tr><td>Library</td><td>A titled window, 108 px slots</td><td>No title, 78 px cells, names on two lines</td></tr>
-        <tr><td>Camera dial</td><td>A ring with four buttons</td><td>The radial menu at 100 px</td></tr>
-        <tr><td>Map Check</td><td>A panel with its own filters</td><td>A warning cell with a severity dot that opens it</td></tr>
-        <tr><td>Type</td><td>Gurajada and the default font</td><td>Disket Mono Bold and Kode Mono</td></tr>
+        <tr><th>File</th><th>What it is</th></tr>
+        <tr><td><code>editor/map-editor.css</code></td><td>MapEditor.uss converted rule for rule (2026-12-20). Fonts, text alignment, tints and image modes are turned into CSS; every :hover, :active, :focus and :disabled rule has its state-class twin. <code>editor/uss2css.py</code> makes it; running it again overwrites it.</td></tr>
+        <tr><td><code>editor/map-editor.js</code></td><td>The trees MapEditorView, its side panels, the Settings panel, Map Check and the systems views build in C#, with the same classes, names and text. The palette is the real catalog; maps, issues, traces and contents are examples in the game's own wording.</td></tr>
+        <tr><td><code>editor/uitk-theme.css</code></td><td>UI Toolkit's built-in theme for Button, Label, fields, Slider, Toggle, DropdownField and ScrollView. Unity ships it compiled, so it is approximate.</td></tr>
+        <tr><td><code>editor/map-editor-web.css</code></td><td>Web-only: pickingMode Ignore as pointer-events, glyph masks, the world drawing.</td></tr>
+        <tr><td><code>editor/map-editor-redraw.css</code></td><td>The redraw under review, scoped to <code>.me-redraw</code> (the <b>redraw</b> switch). Its tree changes are the branches on <code>R()</code> in map-editor.js. To port, drop the prefix and set the colours from C#.</td></tr>
     </table>
+    <p>To try a change, edit a rule in map-editor.css or a tree in map-editor.js, then carry it to MapEditor.uss and the C# class the tree's comment names, before anyone reruns uss2css.py. The world behind the panel is a top-down stand-in for the 3D scene.</p>
     </details>
-    <p class="aside">Not drawn: the systems legend and sim bar, the trace panel, room and gas-marker popovers. Most tiles have no icon yet, so their pictures are stand-ins.</p>
+    <p class="aside">Not drawn: drag-moving a selection, the dropper's pick, popovers dragged by their header, tooltips (the browser's own stand in), and most tile renders, which the game doesn't have either: those slots show their tab's glyph.</p>
 </section>
 
 <!-- In the round: the tracker, and one card per screen (#gameplay/<id>) -->
@@ -804,6 +808,7 @@ window.addEventListener('error', e => {
 <script src="gameplay/widgets.js"></script>
 <script src="gameplay/dress.js"></script>
 <script src="gameplay/render.js"></script>
+<script src="editor/map-editor.js"></script>
 <script src="bible.js"></script>
 </body>
 </html>

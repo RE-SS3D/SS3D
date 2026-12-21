@@ -20,8 +20,6 @@ namespace SS3D.Systems.Furniture.FireSafety
 
         public string GetName(InteractionEvent interactionEvent) => "Knock";
 
-        public string GetGenericName() => "Knock";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

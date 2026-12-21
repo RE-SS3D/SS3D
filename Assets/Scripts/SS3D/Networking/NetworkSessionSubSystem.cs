@@ -4,6 +4,7 @@ using FishNet;
 using FishNet.Managing;
 using FishNet.Transporting;
 using SS3D.Application.Events;
+using SS3D.Attributes;
 using SS3D.Core.Behaviours;
 using SS3D.Core.Settings;
 using SS3D.Logging;
@@ -20,6 +21,7 @@ namespace SS3D.Networking
     /// Helps the NetworkManager to understand what we should do in this instance,
     /// if we are a server, or a client, and process respective data.
     /// </summary>
+    [ProcessScoped("starts and leaves sessions, so it outlives them")]
     public sealed class NetworkSessionSubSystem : SubSystem
     {
         /// <summary>A dedicated server build starts its session at boot; a player, even one run as a server, waits to be told.</summary>

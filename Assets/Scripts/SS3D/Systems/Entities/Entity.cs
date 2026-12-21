@@ -5,6 +5,7 @@ using FishNet.CodeGenerating;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Events;
@@ -147,6 +148,23 @@ namespace SS3D.Systems.Entities
                 LocalPlayerObjectChanged localPlayerObjectChanged = new(GameObject, false);
                 localPlayerObjectChanged.Invoke(this);
             }
+        }
+
+        /// <summary>
+        /// Leaving never says the local body is gone: by the time it is destroyed it is no longer owned, so
+        /// <see cref="OnDestroyed"/> stays quiet. Say it once here, so what follows the body (HUD, vision, audio, screen
+        /// effects, examine) lets go of the finished session's.
+        /// </summary>
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "listeners follow the local body, and leaving never announces it gone")]
+        private static int AnnounceNoLocalBody()
+        {
+            if (!UnityEngine.Application.isPlaying)
+            {
+                return 0;
+            }
+
+            new LocalPlayerObjectChanged(null, false).Invoke(null);
+            return 0;
         }
 
         // An entity that is also an item (a severed head) is owned by whoever holds it.

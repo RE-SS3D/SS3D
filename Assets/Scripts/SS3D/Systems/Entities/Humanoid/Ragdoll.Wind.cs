@@ -4,7 +4,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+#pragma warning disable SS3D0012, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     public partial class Ragdoll

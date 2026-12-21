@@ -1,7 +1,7 @@
 # Growth check (contributor-scale debt, "freeze the growth"), seconds on GitHub-hosted, no Unity.
 # A PR fails when its merge raises a count of debt that may only shrink: FishNet [Server]/[Client] attributes, mutable
-# statics, UI colour and font-size literals (C# and USS), item prefabs written by editor recipes, per file; and
-# GetGenericName() implementations in total. The analyzer rules SS3D0012-SS3D0014 ban the first three outside the files
+# statics, UI colour and font-size literals (C# and USS) and item prefabs written by editor recipes, per file.
+# The analyzer rules SS3D0012-SS3D0014 ban the first three outside the files
 # they grandfather; this keeps those files from gaining more. Like the class-size check, the baseline is the base branch
 # as it is now, read from the merge commit's first parent, so develop's own counts never fail a PR.
 # Documented in Documents/architecture/systems/analyzer-gate.md (Growth check).

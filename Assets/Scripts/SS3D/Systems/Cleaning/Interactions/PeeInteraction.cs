@@ -24,8 +24,6 @@ namespace SS3D.Systems.Cleaning
 
         public override string GetName(InteractionEvent interactionEvent) => "Pee";
 
-        public override string GetGenericName() => "Pee";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Fill;
 
         public override bool CanInteract(InteractionEvent interactionEvent) => _body != null && _body.CanAim(interactionEvent);

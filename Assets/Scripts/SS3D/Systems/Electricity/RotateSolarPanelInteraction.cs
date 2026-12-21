@@ -16,8 +16,6 @@ namespace SS3D.Systems.Electricity
 
         public string GetName(InteractionEvent interactionEvent) => "Rotate";
 
-        public string GetGenericName() => "RotateSolarPanel";
-
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {
             return Icon ? Icon : InteractionIconLookup.Power;

@@ -66,6 +66,71 @@ class Cache
         self.assertEqual(counts(EDITOR, self.SOURCE)["statics"], 0)
 
 
+class ScopeTests(unittest.TestCase):
+    def test_statics_that_declare_a_scope_are_not_counted(self):
+        source = """
+class Cache
+{
+    [SessionScoped] private static int _count;
+    [ProcessScoped("settings")]
+    public static Cache Instance { get; private set; }
+    [RoundScoped, System.NonSerialized]
+    public static event Action Changed;
+    private static int _undeclared;
+}"""
+        self.assertEqual(counts(RUNTIME, source)["statics"], 1)
+
+    def test_static_collections_count_changes_but_not_clear_or_declared_ones(self):
+        source = """
+static class Registry
+{
+    private static readonly List<int> Table = new();
+    private static readonly Dictionary<int, string> Names = new();
+    [RoundScoped] private static readonly HashSet<int> Declared = new();
+    private static readonly int[] Slots = new int[4];
+    public static void Register(int id)
+    {
+        Table.Add(id);
+        Registry.Table.Remove(id);
+        Names[id] = "x";
+        Declared.Add(id);
+        Slots[0] = id;
+        int n = Table.Count;
+        if (Names[id] == "x") { }
+    }
+    private static int Reset() { Table.Clear(); return 0; }
+}"""
+        self.assertEqual(counts(RUNTIME, source)["static-collections"], 3)
+        self.assertEqual(counts(EDITOR, source)["static-collections"], 0)
+
+    def test_start_writes_count_assignments_in_a_subsystem_start(self):
+        source = """
+public sealed class TileSubSystem : NetworkSubSystem
+{
+    protected override void OnStart()
+    {
+        base.OnStart();
+        _loader = GetComponent<Loader>();
+        Ready = true;
+        if (_loader == null) { _count += 1; }
+        Setup();
+    }
+    private void Other() { _x = 1; }
+}"""
+        self.assertEqual(counts(RUNTIME, source)["start-writes"], 3)
+        self.assertEqual(counts(RUNTIME, source.replace(": NetworkSubSystem", ": MonoBehaviour"))["start-writes"], 0)
+
+    def test_process_scoped_and_clears_are_totals(self):
+        source = """
+[ProcessScoped("settings")] class A { }
+class B { [SS3D.Attributes.ProcessScoped("cache")] static int _x;
+  [SessionReset(StateScope.Round, ResetExpect.Clears)] static int R() => 0;
+  ResetExpect ISessionScoped.Expect => ResetExpect.Clears; }"""
+        measured = growth_check.measure({RUNTIME: source})
+        self.assertEqual(measured["process-scoped"], {"*": 2})
+        self.assertEqual(measured["clears-resets"], {"*": 2})
+
+
 class UiTests(unittest.TestCase):
     SOURCE = """
 void Paint(VisualElement e)
@@ -102,19 +167,11 @@ void Build() { PrefabUtility.SaveAsPrefabAsset(root, Gun); }"""
         self.assertEqual(counts(EDITOR, source.replace("SaveAsPrefabAsset", "LoadPrefabContents"))["item-recipes"], 0)
         self.assertEqual(counts(RUNTIME, source)["item-recipes"], 0)
 
-    def test_interaction_names_are_a_total(self):
-        source = """
-class A : IInteraction { public string GetGenericName() => "Pickup"; }
-abstract class B { public abstract string GetGenericName(); }
-class C : B { public override string GetGenericName() { return "Wrap"; } }"""
-        measured = growth_check.measure({RUNTIME: source, "Assets/Scripts/SS3D/Systems/Other.cs": source})
-        self.assertEqual(measured["interaction-names"], {"*": 4})
-
 
 class GrowthTests(unittest.TestCase):
     def test_only_rises_are_reported(self):
-        base = {"qol": {"a.cs": 3, "b.cs": 2}, "interaction-names": {"*": 10}}
-        head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "interaction-names": {"*": 10}}
+        base = {"qol": {"a.cs": 3, "b.cs": 2}, "statics": {"*": 10}}
+        head = {"qol": {"a.cs": 2, "b.cs": 3, "c.cs": 1}, "statics": {"*": 10}}
         self.assertEqual(growth_check.grown(base, head), [("qol", "b.cs", 2, 3), ("qol", "c.cs", 0, 1)])
 
     def test_a_moved_file_is_compared_with_its_old_path(self):

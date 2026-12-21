@@ -5,6 +5,7 @@ using FishNet.Connection;
 using FishNet.Managing.Server;
 using FishNet.Object;
 using FishNet.Transporting;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Abilities;
@@ -17,8 +18,10 @@ namespace SS3D.Systems.Entities.Observing
     /// <summary>
     /// A ghost's jump to a player (<c>observer.md</c> §3), its slot on the ability bar (<c>main-hud.md</c> §8a). Using
     /// the slot opens the picker and asks the server for the list; the server sends it to this ghost's owner only.
-    /// Picking a row asks the server to jump; the server checks the pick again and moves the ghost. Lives on the ghost
-    /// prefab, so a living body never has it.
+    /// Picking a row asks the server to jump; the server checks the pick again and moves the ghost. The same list serves
+    /// the follow (<see cref="GhostFollowAbility"/>, /tg/'s orbit menu): opened in <see cref="GhostPickerMode.Follow"/>, a
+    /// pick asks the server to follow, and the server tells the owner's <see cref="GhostOrbit"/> to begin. Lives on the
+    /// ghost prefab, so a living body never has it.
     /// </summary>
     public sealed class GhostJumpAbility : NetworkBehaviour, IAbilitySource
     {
@@ -37,12 +40,19 @@ namespace SS3D.Systems.Entities.Observing
 
         private GhostRosterEntry[] _roster = Array.Empty<GhostRosterEntry>();
         private bool _pickerOpen;
+        private GhostPickerMode _mode = GhostPickerMode.Jump;
         private bool _registered;
 
         public AbilityDefinition Definition => _definition;
 
-        /// <summary>The picker is open.</summary>
-        public bool IsActive => _pickerOpen;
+        /// <summary>The picker is open for a jump: the jump's slot draws as active.</summary>
+        public bool IsActive => _pickerOpen && _mode == GhostPickerMode.Jump;
+
+        /// <summary>The picker is open, for a jump or a follow.</summary>
+        public bool PickerOpen => _pickerOpen;
+
+        /// <summary>What a pick in the open picker does.</summary>
+        public GhostPickerMode Mode => _mode;
 
         public bool IsLocked => false;
 
@@ -63,21 +73,41 @@ namespace SS3D.Systems.Entities.Observing
         /// <summary>Client: the last result line; empty before the first jump.</summary>
         public string LastResultLine { get; private set; } = string.Empty;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             if (SubscribedServer != null)
                 SubscribedServer.OnRemoteConnectionState -= HandleRemoteConnectionState;
 
             SubscribedServer = null;
             Limiter = new RequestLimiter(MaxRequestsPerSecond);
+            return 0;
         }
 
         /// <summary>Recipes and tests: the slot's look.</summary>
         public void SetDefinition(AbilityDefinition definition) => _definition = definition;
 
-        /// <summary>The slot was pressed: opens the picker (asking for a fresh list) or closes it.</summary>
-        public void Activate() => SetPickerOpen(!_pickerOpen);
+        /// <summary>The slot was pressed: opens the picker for a jump (asking for a fresh list) or closes it.</summary>
+        public void Activate()
+        {
+            if (IsActive)
+                SetPickerOpen(false);
+            else
+                OpenPicker(GhostPickerMode.Jump);
+        }
+
+        /// <summary>Client: opens the picker so a pick does <paramref name="mode"/>; an open picker switches to it.</summary>
+        public void OpenPicker(GhostPickerMode mode)
+        {
+            if (_pickerOpen && _mode == mode)
+                return;
+
+            _mode = mode;
+            if (_pickerOpen)
+                StateChanged?.Invoke();
+            else
+                SetPickerOpen(true);
+        }
 
         /// <summary>Client: opens or closes the picker; opening asks the server for the list (a snapshot, /tg/ orbit).</summary>
         public void SetPickerOpen(bool open)
@@ -99,13 +129,36 @@ namespace SS3D.Systems.Entities.Observing
                 CmdRequestRoster();
         }
 
+        /// <summary>Owner: a row of <see cref="Roster"/> was picked: jumps or follows, as the picker was opened for.</summary>
+        public void Pick(int objectId)
+        {
+            if (_mode == GhostPickerMode.Follow)
+                Follow(objectId);
+            else
+                JumpTo(objectId);
+        }
+
         /// <summary>Owner: asks the server to jump to <paramref name="objectId"/>, a row of <see cref="Roster"/>, and closes the picker.</summary>
         public void JumpTo(int objectId)
         {
             if (!IsOwner)
                 return;
 
+            // A jump is the ghost moving itself: a follow ends.
+            if (TryGetComponent(out GhostOrbit orbit))
+                orbit.Stop();
+
             CmdJump(objectId);
+            SetPickerOpen(false);
+        }
+
+        /// <summary>Owner: asks the server to follow <paramref name="objectId"/>, a row of <see cref="Roster"/>, and closes the picker.</summary>
+        public void Follow(int objectId)
+        {
+            if (!IsOwner)
+                return;
+
+            CmdFollow(objectId);
             SetPickerOpen(false);
         }
 
@@ -183,6 +236,53 @@ namespace SS3D.Systems.Entities.Observing
             }
 
             TargetResult(conn, outcome, objectId);
+        }
+
+        // Owner-only; as the jump, the target is looked up among the server's own players. The owner moves the ghost
+        // (GhostOrbit), as it already does for all ghost movement.
+        [ServerRpc]
+        private void CmdFollow(int objectId, NetworkConnection conn = null)
+        {
+            if (!ServerAllows(conn, out string refusal))
+            {
+                if (refusal != null)
+                    TargetFollowResult(conn, GhostJumpOutcome.NotAllowed, objectId);
+                return;
+            }
+
+            GhostJumpRoster.Gather(_targets);
+            bool found = GhostJumpRoster.TryFind(_targets, objectId, out GhostJumpRoster.Target target);
+            GhostJumpOutcome outcome = GhostJumpRules.CheckTarget(found, target.Candidate, ObjectId);
+            if (outcome == GhostJumpOutcome.Jumped && target.Root != null && TryGetComponent(out GhostOrbit orbit))
+            {
+                orbit.TargetBegin(conn, objectId);
+                Log.Information(this, "Ghost of client {client} follows {target}", Logs.ServerOnly,
+                    conn.ClientId, string.IsNullOrEmpty(target.Candidate.Name) ? target.Candidate.Account : target.Candidate.Name);
+            }
+            else if (outcome == GhostJumpOutcome.Jumped)
+            {
+                outcome = GhostJumpOutcome.NoLongerThere;
+            }
+
+            TargetFollowResult(conn, outcome, objectId);
+        }
+
+        [TargetRpc]
+        private void TargetFollowResult(NetworkConnection conn, GhostJumpOutcome outcome, int objectId)
+        {
+            LastResultLine = GhostOrbitRules.ResultLine(outcome, RosterName(objectId));
+            ResultReceived?.Invoke(LastResultLine);
+        }
+
+        private string RosterName(int objectId)
+        {
+            foreach (GhostRosterEntry entry in _roster)
+            {
+                if (entry.ObjectId == objectId)
+                    return entry.Name;
+            }
+
+            return string.Empty;
         }
 
         [TargetRpc]

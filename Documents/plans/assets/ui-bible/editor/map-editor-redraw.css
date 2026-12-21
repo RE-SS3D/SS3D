@@ -1,0 +1,541 @@
+/* ══════════════════════════════════════════════════════════════════════════
+ * Map editor redraw (owner, 2026-12-20), over the game's sheet (map-editor.css)
+ * ══════════════════════════════════════════════════════════════════════════
+ * Asked: more colour coding everywhere; each slot's name inside it, at the top; the object count left of the search;
+ * sub-tabs colour-coded and clearer as tabs; the whole library in the category rail's style, square, docked full width
+ * instead of floating; a slider for the slot size. Then: shorter sub-tabs; the pages and the slot size under the grid,
+ * centred; names centred in the slot; colour-coded layers. Then: a narrower category rail; names lower in their band;
+ * the sub-tabs, count and search standing on top of the library, not inset in it, with the world between them. Then:
+ * unsaved changes flash; Kode Mono Bold for the labels (after a trial of a dozen faces with the page's font rows).
+ *
+ * Every rule is scoped to .me-redraw.map-editor-root, the page's "redraw" switch (map-editor.js sets it); to port, drop
+ * that prefix and write the rule into MapEditor.uss. The colours a rule reads from a custom property (--tab, --cat, --c,
+ * --view, --owner, --slot) are set by C# on the element in the game: USS can't take a custom property from a style. So
+ * are the sizes the slot size slider drives (calc() here). color-mix() stands for the colour at an alpha. */
+
+/* Labels in Kode Mono Bold, the text face's bold: one family for everything (owner, 2026-12-20). Its capitals stand as
+   tall as Disket's (700 of 1000 units), so the sizes stay. Disket drew a-z as capitals; Kode doesn't, so labels are
+   capitals by rule here (text-transform is web-only: C# upper-cases a label's text). The page's font rows still try
+   other faces (map-editor.js sets the variable over this one). */
+@font-face {
+    font-family: "Kode Mono Bold"; /* web-only. USS: -unity-font-definition KodeMonoBoldSDF, from a static KodeMono-Bold.ttf */
+    src: url("../../../../../Assets/Art/Font/Fonts/KodeMono.ttf") format("truetype");
+    font-weight: 700; /* the variable file drawn at its 700 instance */
+}
+
+/* The slot size until the grid sets the slider's (map-editor.js). */
+.me-redraw.map-editor-root {
+    --slot: 120px;
+    --ui-font-label: "Kode Mono Bold";
+}
+
+.me-redraw.map-editor-root .map-editor-mode-tab,
+.me-redraw.map-editor-root .map-editor-subcat-tab,
+.me-redraw.map-editor-root .map-editor-heading-tab,
+.me-redraw.map-editor-root .map-editor-grid-heading,
+.me-redraw.map-editor-root .map-editor-library-count,
+.me-redraw.map-editor-root .map-editor-slot__name {
+    text-transform: uppercase; /* web-only: C# upper-cases the text */
+}
+
+/* ── Colours ───────────────────────────────────────────────────────────── */
+.me-redraw.map-editor-root .map-editor-dock--upper,
+.me-redraw.map-editor-root .map-editor-mode-tab--upper {
+    --cat: var(--ui-cat-upper);
+}
+
+.me-redraw.map-editor-root .map-editor-dock--lower,
+.me-redraw.map-editor-root .map-editor-mode-tab--lower {
+    --cat: var(--ui-cat-lower);
+}
+
+.me-redraw.map-editor-root .map-editor-dock--items,
+.me-redraw.map-editor-root .map-editor-mode-tab--items {
+    --cat: var(--ui-cat-items);
+}
+
+.me-redraw.map-editor-root .map-editor-dock--scripts,
+.me-redraw.map-editor-root .map-editor-mode-tab--scripts {
+    --cat: var(--ui-cat-scripts);
+}
+
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-construct { --c: var(--ui-tool-construct); }
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-select,
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-dropper { --c: var(--ui-tool-select); }
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-delete { --c: var(--ui-tool-delete); }
+.me-redraw.map-editor-root .map-editor-icon-btn--tool-room { --c: var(--ui-tool-room); }
+.me-redraw.map-editor-root .map-editor-icon-btn--view-atmos { --c: var(--ui-cat-atmos); }
+.me-redraw.map-editor-root .map-editor-icon-btn--view-power { --c: var(--ui-cat-power); }
+.me-redraw.map-editor-root .map-editor-icon-btn--view-patrol { --c: var(--ui-dept-security); }
+.me-redraw.map-editor-root .map-editor-icon-btn--view-light { --c: var(--ui-code-amber); }
+
+.me-redraw.map-editor-root.map-editor-root--view-atmos { --view: var(--ui-cat-atmos); }
+.me-redraw.map-editor-root.map-editor-root--view-power { --view: var(--ui-cat-power); }
+.me-redraw.map-editor-root.map-editor-root--view-patrol { --view: var(--ui-dept-security); }
+
+/* ── Tools and views: each glyph in its colour; the active one filled with it ── */
+.me-redraw.map-editor-root .map-editor-icon-btn--coded .map-editor-icon-btn__icon {
+    background-color: var(--c);
+    opacity: 0.7;
+}
+
+.me-redraw.map-editor-root .map-editor-icon-btn--coded:hover .map-editor-icon-btn__icon,
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.is-hover .map-editor-icon-btn__icon,
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.map-editor-icon-btn--active .map-editor-icon-btn__icon {
+    opacity: 1;
+}
+
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.map-editor-icon-btn--active,
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.map-editor-icon-btn--active:hover,
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.map-editor-icon-btn--active.is-hover,
+.me-redraw.map-editor-root .map-editor-icon-btn--coded.map-editor-icon-btn--active.is-hover.is-pressed {
+    background-color: color-mix(in srgb, var(--c) 24%, transparent);
+    border-color: var(--c);
+}
+
+/* ── Panels that belong to something wear its colour on their top edge ── */
+.me-redraw.map-editor-root .map-editor-owned {
+    border-color: var(--owner);
+    border-top-width: 3px;
+}
+
+.me-redraw.map-editor-root .map-editor-systems-legend,
+.me-redraw.map-editor-root .map-editor-systems-sim,
+.me-redraw.map-editor-root .map-editor-systems-trace {
+    border-top-width: 3px;
+    border-top-color: var(--view, var(--ui-panel-edge));
+}
+
+.me-redraw.map-editor-root .map-editor-systems-legend__title {
+    color: var(--view, var(--ui-text));
+}
+
+/* ── The dock: the library across the bottom, square, on the category's edge ── */
+.me-redraw.map-editor-root .map-editor-region--bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: stretch;
+    background-color: var(--ui-editor-panel);
+    border-width: 2px 0 0 0;
+    border-color: var(--cat);
+}
+
+/* The category rail, as the game has it, flush left; the open category fills with its colour. */
+.me-redraw.map-editor-root .map-editor-mode-rail {
+    width: 104px;
+    margin: 0;
+    padding: 8px 0 0 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    border-width: 0 1px 0 0;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.me-redraw.map-editor-root .map-editor-mode-tab {
+    height: 32px;
+    margin: 0 0 2px 0;
+    padding-left: 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-color: var(--cat);
+    color: var(--ui-text-dim);
+}
+
+.me-redraw.map-editor-root .map-editor-mode-tab:hover,
+.me-redraw.map-editor-root .map-editor-mode-tab.is-hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-mode-tab--active,
+.me-redraw.map-editor-root .map-editor-mode-tab--active:hover,
+.me-redraw.map-editor-root .map-editor-mode-tab--active.is-hover,
+.me-redraw.map-editor-root .map-editor-mode-tab--active.is-hover.is-pressed {
+    background-color: var(--cat);
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-library {
+    padding: 6px 12px 6px 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 0;
+}
+
+/* The header stands on the dock's top edge, outside it: the sub-tabs from the left, the count, search and size buttons at
+   the right, and the world between them (pickingMode Ignore on the row, so a click there reaches the world). */
+.me-redraw.map-editor-root .map-editor-library-header {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 2px); /* web-only: C# sets bottom from the dock's edge */
+    height: 24px;
+    margin: 0;
+    pointer-events: none; /* web-only: pickingMode Ignore */
+}
+
+.me-redraw.map-editor-root .map-editor-library-header > *,
+.me-redraw.map-editor-root .map-editor-subcat-tab {
+    pointer-events: auto; /* web-only */
+}
+
+.me-redraw.map-editor-root .map-editor-library-header > .map-editor-subcat-row {
+    pointer-events: none; /* web-only: the row's empty end lets clicks through */
+}
+
+/* ── Sub-tabs: the rail's tab laid on its side, each with its own colour; the open one fills with it ── */
+.me-redraw.map-editor-root .map-editor-subcat-row {
+    height: 24px;
+}
+
+.me-redraw.map-editor-root .map-editor-subcat-tab {
+    height: 24px;
+    margin: 0 3px 0 0;
+    padding: 0 10px 0 8px;
+    background-color: var(--ui-editor-panel);
+    border-width: 0 0 0 4px;
+    border-color: var(--tab);
+    justify-content: center; /* web-only: places a Label's text */
+    color: var(--ui-text-dim);
+}
+
+.me-redraw.map-editor-root .map-editor-subcat-tab:hover,
+.me-redraw.map-editor-root .map-editor-subcat-tab.is-hover {
+    background-color: rgba(44, 44, 44, 0.95);
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-subcat-tab--active,
+.me-redraw.map-editor-root .map-editor-subcat-tab--active:hover,
+.me-redraw.map-editor-root .map-editor-subcat-tab--active.is-hover,
+.me-redraw.map-editor-root .map-editor-subcat-tab--active.is-hover.is-pressed {
+    background-color: var(--tab);
+    border-color: var(--tab);
+    color: var(--ui-text-on-light);
+}
+
+/* ── The count and the search, at the header's right ── */
+/* Count, search and size buttons read as one plate on the edge. */
+.me-redraw.map-editor-root .map-editor-library-count {
+    flex-shrink: 0;
+    height: 24px;
+    margin: 0 0 0 16px;
+    padding: 0 10px;
+    background-color: var(--ui-editor-panel);
+    justify-content: center; /* web-only: places a Label's text */
+    font-family: var(--ui-font-label), monospace;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--ui-text-dim);
+}
+
+.me-redraw.map-editor-root .map-editor-search {
+    width: 220px;
+    height: 24px;
+    margin-left: 0;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.me-redraw.map-editor-root .map-editor-library-header__buttons {
+    height: 24px;
+    margin: 0;
+    padding: 0 2px;
+    align-items: center;
+    background-color: var(--ui-editor-panel);
+}
+
+.me-redraw.map-editor-root .map-editor-library-header__buttons .map-editor-header-icon-btn {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-search--focus {
+    border-color: var(--cat);
+}
+
+/* ── Under the grid, centred: the pages, then the slot size ── */
+.me-redraw.map-editor-root .map-editor-library-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-library-footer .map-editor-pager {
+    margin: 0 32px 0 0;
+}
+
+.me-redraw.map-editor-root .map-editor-library-footer .map-editor-pager__btn {
+    width: 24px;
+    height: 24px;
+    font-size: 16px;
+}
+
+.me-redraw.map-editor-root .map-editor-library-footer .map-editor-pager__label {
+    font-size: 12px;
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 24px;
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size__glyph {
+    flex-shrink: 0;
+    border-width: 1.5px;
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size__glyph--small {
+    width: 8px;
+    height: 8px;
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size__glyph--large {
+    width: 15px;
+    height: 15px;
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size__slider {
+    width: 110px;
+    margin: 0 8px;
+}
+
+.me-redraw.map-editor-root .map-editor-slot-size__slider .unity-base-slider__dragger {
+    background-color: var(--cat);
+    border-color: var(--cat);
+    border-radius: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-header-icon-btn,
+.me-redraw.map-editor-root .map-editor-pager__btn {
+    border-radius: 0;
+}
+
+/* ── Folders inside a sub-tab: a smaller tab under the same colour, on a row only such a tab has ── */
+.me-redraw.map-editor-root .map-editor-library-strip {
+    height: 24px;
+    margin-bottom: 6px;
+}
+
+.me-redraw.map-editor-root .map-editor-heading-row {
+    height: 24px;
+}
+
+.me-redraw.map-editor-root .map-editor-heading-tab {
+    height: 24px;
+    margin: 0 3px 0 0;
+    padding: 0 10px;
+    border-width: 0 0 2px 0;
+    border-color: rgba(0, 0, 0, 0);
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+.me-redraw.map-editor-root .map-editor-heading-tab:hover,
+.me-redraw.map-editor-root .map-editor-heading-tab.is-hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-heading-tab--active,
+.me-redraw.map-editor-root .map-editor-heading-tab--active:hover,
+.me-redraw.map-editor-root .map-editor-heading-tab--active.is-hover,
+.me-redraw.map-editor-root .map-editor-heading-tab--active.is-hover.is-pressed {
+    background-color: color-mix(in srgb, var(--tab) 20%, transparent);
+    border-color: var(--tab);
+    color: var(--ui-text);
+}
+
+/* A search group ("UPPER › FLOORS"): its tab's colour as a bar and as the words. */
+.me-redraw.map-editor-root .map-editor-grid-heading {
+    height: 20px;
+    margin: 2px 0 2px 0;
+    padding: 0 0 0 8px;
+    justify-content: center; /* web-only: places a Label's text */
+    border-width: 0 0 0 4px;
+    border-color: var(--tab);
+    color: var(--tab);
+}
+
+/* ── Slots: a square card, its tab's colour along the top, the name inside under it ── */
+.me-redraw.map-editor-root .map-editor-slot,
+.me-redraw.map-editor-root .map-editor-slot:hover,
+.me-redraw.map-editor-root .map-editor-slot.is-hover,
+.me-redraw.map-editor-root .map-editor-slot.is-hover.is-pressed {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.me-redraw.map-editor-root .map-editor-slot {
+    width: var(--slot);
+    height: calc(var(--slot) + 20px);
+    margin: 0 6px 6px 0;
+    padding: 0;
+    align-items: stretch;
+    border-width: 3px 1px 1px 1px;
+    border-color: var(--tab) rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.me-redraw.map-editor-root .map-editor-slot:hover,
+.me-redraw.map-editor-root .map-editor-slot.is-hover {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: var(--tab) rgba(255, 255, 255, 0.4) rgba(255, 255, 255, 0.4);
+}
+
+.me-redraw.map-editor-root .map-editor-slot--active,
+.me-redraw.map-editor-root .map-editor-slot--active:hover,
+.me-redraw.map-editor-root .map-editor-slot--active.is-hover,
+.me-redraw.map-editor-root .map-editor-slot--active.is-hover.is-pressed {
+    background-color: color-mix(in srgb, var(--tab) 14%, transparent);
+    border-color: var(--tab);
+}
+
+/* The name, centred in its band both ways. */
+.me-redraw.map-editor-root .map-editor-slot__name {
+    height: 24px;
+    margin: 0;
+    padding: 1px 4px 0 4px;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-family: var(--ui-font-label), monospace;
+    font-size: 11px;
+    letter-spacing: -0.5px;
+    line-height: 10px; /* web-only: Disket's own line gap in UI Toolkit */
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    white-space: normal;
+    background-color: color-mix(in srgb, var(--tab) 12%, transparent);
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.me-redraw.map-editor-root .map-editor-slot:hover .map-editor-slot__name,
+.me-redraw.map-editor-root .map-editor-slot.is-hover .map-editor-slot__name {
+    color: var(--ui-text);
+}
+
+.me-redraw.map-editor-root .map-editor-slot--active .map-editor-slot__name {
+    background-color: var(--tab);
+    color: var(--ui-text-on-light);
+}
+
+.me-redraw.map-editor-root .map-editor-slot .map-editor-slot__icon-frame {
+    width: auto;
+    height: auto;
+    flex-grow: 1;
+    border-width: 0;
+    border-radius: 0;
+}
+
+/* The icon scales with the slot: the frame is (slot − 8) tall. */
+.me-redraw.map-editor-root .map-editor-slot__icon {
+    width: calc((var(--slot) - 8px) * 0.88);
+    height: calc((var(--slot) - 8px) * 0.88);
+}
+
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--glyph {
+    width: calc((var(--slot) - 8px) * 0.42);
+    height: calc((var(--slot) - 8px) * 0.42);
+}
+
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--paint {
+    width: calc((var(--slot) - 8px) * 0.62);
+    height: calc((var(--slot) - 8px) * 0.62);
+    border-radius: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--liquid {
+    width: calc((var(--slot) - 8px) * 0.56);
+    height: calc((var(--slot) - 8px) * 0.56);
+}
+
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--marker,
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--spawn-job,
+.me-redraw.map-editor-root .map-editor-slot__icon.map-editor-slot__icon--spawn-antag {
+    width: calc((var(--slot) - 8px) * 0.52);
+    height: calc((var(--slot) - 8px) * 0.52);
+}
+
+.me-redraw.map-editor-root .map-editor-room-create-glyph {
+    font-size: calc(var(--slot) * 0.32);
+}
+
+/* Variants: square cells; the held one in the tab's colour. */
+.me-redraw.map-editor-root .map-editor-variant {
+    border-radius: 0;
+}
+
+.me-redraw.map-editor-root .map-editor-variant--held,
+.me-redraw.map-editor-root .map-editor-variant--held:hover,
+.me-redraw.map-editor-root .map-editor-variant--held.is-hover {
+    border-color: var(--tab);
+    background-color: color-mix(in srgb, var(--tab) 22%, transparent);
+}
+
+/* ── Layers: each row wears the colour of the tab that builds that layer; a shown layer's switch fills with it ── */
+.me-redraw.map-editor-root .map-editor-layer-row {
+    padding-left: 8px;
+    border-width: 0 0 0 3px;
+    border-color: color-mix(in srgb, var(--tab) 35%, transparent);
+}
+
+.me-redraw.map-editor-root .map-editor-layer-row--on {
+    border-color: var(--tab);
+}
+
+.me-redraw.map-editor-root .map-editor-layer-row .map-editor-switch--on,
+.me-redraw.map-editor-root .map-editor-layer-row .map-editor-switch--on:hover,
+.me-redraw.map-editor-root .map-editor-layer-row .map-editor-switch--on.is-hover {
+    border-color: var(--tab);
+    background-color: color-mix(in srgb, var(--tab) 22%, transparent);
+}
+
+.me-redraw.map-editor-root .map-editor-layer-row .map-editor-switch--on .map-editor-switch__thumb {
+    background-color: var(--tab);
+}
+
+/* ── Unsaved changes flash: the chip fills and empties with amber, its dot blinks ── */
+@keyframes me-unsaved { /* web-only: UI Toolkit has no keyframes. C# toggles a --lit class every 0.6 s; the USS transitions it */
+    0%, 100% {
+        background-color: rgba(255, 184, 64, 0);
+        border-color: rgba(255, 184, 64, 0.35);
+    }
+
+    50% {
+        background-color: rgba(255, 184, 64, 0.28);
+        border-color: rgb(255, 184, 64);
+    }
+}
+
+@keyframes me-unsaved-dot { /* web-only */
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.25;
+    }
+}
+
+.me-redraw.map-editor-root .map-editor-save-chip--unsaved {
+    height: 32px;
+    padding: 0 10px 0 8px;
+    border-width: 1px;
+    border-color: rgba(255, 184, 64, 0.35);
+    border-radius: var(--ui-tool-radius);
+    animation: me-unsaved 1.2s ease-in-out infinite;
+}
+
+.me-redraw.map-editor-root .map-editor-save-chip--unsaved .map-editor-save-chip__dot {
+    animation: me-unsaved-dot 1.2s ease-in-out infinite;
+}
+
+html[data-motion="off"] .me-redraw.map-editor-root .map-editor-save-chip--unsaved,
+html[data-motion="off"] .me-redraw.map-editor-root .map-editor-save-chip--unsaved .map-editor-save-chip__dot {
+    animation: none;
+}

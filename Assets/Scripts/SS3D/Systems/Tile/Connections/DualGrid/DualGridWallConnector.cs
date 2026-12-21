@@ -1,5 +1,7 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Core;
 using UnityEngine;
 
@@ -185,8 +187,8 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             return shell;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetShells()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetShells()
         {
             foreach (Mesh shell in Shells.Values)
             {
@@ -195,6 +197,7 @@ namespace SS3D.Systems.Tile.Connections.DualGrid
             }
 
             Shells.Clear();
+            return 0;
         }
 
         private void ApplyPane(byte connections)

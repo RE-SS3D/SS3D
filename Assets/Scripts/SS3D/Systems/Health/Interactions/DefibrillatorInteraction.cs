@@ -20,8 +20,6 @@ namespace SS3D.Systems.Health.Interactions
 
         public string GetName(InteractionEvent interactionEvent) => "Defibrillate";
 
-        public string GetGenericName() => "Defibrillate";
-
         public InteractionTier GetTier(InteractionEvent interactionEvent) => InteractionTier.Targeted;
 
         public Sprite GetIcon(InteractionEvent interactionEvent)

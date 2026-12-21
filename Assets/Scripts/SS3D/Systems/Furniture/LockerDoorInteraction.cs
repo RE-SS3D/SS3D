@@ -23,6 +23,8 @@ namespace SS3D.Systems.Furniture
         /// <summary>True when running this opens the door, false when it shuts it.</summary>
         public bool OpensDoor => !_locker.IsOpen.Value;
 
+        public InteractionClip Clip => InteractionClip.LockerDoor;
+
         public string GetName(InteractionEvent interactionEvent)
         {
             if (!string.IsNullOrEmpty(Name))
@@ -32,8 +34,6 @@ namespace SS3D.Systems.Furniture
 
             return _locker.IsOpen.Value ? "Close Locker" : "Open Locker";
         }
-
-        public string GetGenericName() => "OpenLocker";
 
         public Sprite GetIcon(InteractionEvent interactionEvent)
         {

@@ -1,5 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Electricity;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -63,12 +65,13 @@ namespace SS3D.Systems.Furniture
             public int Users;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
         {
             // Enter Play Mode runs without a domain reload, so last session's players would linger.
             Screens.Clear();
             Host = null;
+            return 0;
         }
 
         private void OnEnable()
@@ -189,7 +192,7 @@ namespace SS3D.Systems.Furniture
             if (Host == null)
             {
                 Host = new GameObject("MachineScreenVideos") { hideFlags = HideFlags.HideAndDontSave };
-                DontDestroyOnLoad(Host);
+                SessionScope.KeepAcrossScenes(Host, typeof(MachineScreenVideo));
             }
 
             RenderTexture texture = new((int)clip.width, (int)clip.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)

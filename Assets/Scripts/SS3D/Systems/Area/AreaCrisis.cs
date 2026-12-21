@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Area
@@ -47,11 +48,21 @@ namespace SS3D.Systems.Area
             return false;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearStatics()
+        /// <summary>Warnings name the round's areas; each source clears its own, so none should be left.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ClearWarnings()
+        {
+            int found = AreaBySource.Count;
+            AreaBySource.Clear();
+            return found;
+        }
+
+        [SessionReset(StateScope.Domain)]
+        private static int ClearStatics()
         {
             AreaBySource.Clear();
             Changed = null;
+            return 0;
         }
     }
 }

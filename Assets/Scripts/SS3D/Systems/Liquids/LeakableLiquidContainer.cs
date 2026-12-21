@@ -569,8 +569,6 @@ namespace SS3D.Systems.Liquids
             public override string GetName(InteractionEvent interactionEvent) =>
                 _tank != null && _tank.IsTapOpen ? "Close tap" : "Open tap";
 
-            public override string GetGenericName() => "ToggleTap";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Wrench;
 
             public override bool CanInteract(InteractionEvent interactionEvent)

@@ -1,5 +1,5 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-using SS3D.Systems.IdAccess;
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,8 +36,8 @@ namespace SS3D.Systems.Tile.FloorVisuals
         // The texture's texels in world half-tiles.
         private static RectInt PaintRect;
 
-        // A department colour edited in Project Settings redraws the floors with it.
-        static FloorPaintView() => DepartmentColors.Changed += () => Rebuild(rebuildBase: true);
+        /// <summary>Redraws the paint in the palette's current colours: <see cref="TilePaintColors"/> calls it when one is edited.</summary>
+        public static void RedrawColors() => Rebuild(rebuildBase: true);
 
         /// <summary>The server's paint, chunk by chunk; replaces everything this client had.</summary>
         public static void ReplaceChunks(IReadOnlyList<(Vector2Int chunkKey, ushort[] floorPaint)> chunks)
@@ -116,6 +116,15 @@ namespace SS3D.Systems.Tile.FloorVisuals
             Pending.Clear();
             Preview.Clear();
             Shader.SetGlobalVector(RectId, Vector4.zero);
+        }
+
+        /// <summary>A round's floors go with its station; the next station's sync draws them again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local view of the station's floor paint")]
+        private static int ClearRound()
+        {
+            int found = Chunks.Count;
+            Clear();
+            return found;
         }
 
         private static void Rebuild(bool rebuildBase)

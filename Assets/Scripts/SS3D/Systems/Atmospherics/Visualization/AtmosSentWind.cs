@@ -1,6 +1,7 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics.Visualization
@@ -121,6 +122,15 @@ namespace SS3D.Systems.Atmospherics.Visualization
         {
             Chunks.Clear();
             LastTick = 0;
+        }
+
+        /// <summary>A round's wind goes with its station; the next station's patches send it again.</summary>
+        [SessionReset(StateScope.Round, ResetExpect.Clears, Reason = "client-local wind the station's patches sent")]
+        private static int ClearRound()
+        {
+            int found = Chunks.Count;
+            Clear();
+            return found;
         }
 
         private static bool TryGetTile(int tileX, int tileZ, uint seenTick, out float flowX, out float flowZ, out byte mask)

@@ -5,6 +5,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Shoving;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Interactions;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -22,8 +23,6 @@ namespace SS3D.Systems.Interactions
         /// </summary>
         public static Vector3 TargetPoint(IInteraction interaction, InteractionEvent interactionEvent)
         {
-            string genericName = interaction.GetGenericName();
-
             // Placing what the body drags pushes it onto the tile: the hand goes to it, not to the tile clicked.
             if (interaction is DragPlaceInteraction)
             {
@@ -32,12 +31,12 @@ namespace SS3D.Systems.Interactions
 
             // A shove reaches the spot clicked on its target: a body's or a locker's root is at its feet, so aiming at the
             // root sent the hand to the floor (owner, 2026-12-12).
-            if (genericName == ShoveInteraction.GenericName && interactionEvent.HasPoint)
+            if (interaction is ShoveInteraction && interactionEvent.HasPoint)
             {
                 return interactionEvent.Point;
             }
 
-            if (genericName != "Drop" && interactionEvent.Target is IGameObjectProvider provider
+            if (interaction is not DropInteraction && interactionEvent.Target is IGameObjectProvider provider
                 && provider.GameObject != null)
             {
                 return provider.GameObject.transform.position;

@@ -52,7 +52,7 @@ namespace SS3D.Tests
 
             HoldNew(Wirecutters);
             yield return Hold(0.3f);
-            yield return Run(hung.gameObject, "PosterTakeDown");
+            yield return Run(hung.gameObject, "TakeDownInteraction");
             yield return WaitFor(() => PosterOn(wall, face) == null, "wirecutters take the poster down", 3f);
             Hand free = Body.GetComponent<Hands>().PlayerHands.FirstOrDefault(h => RolledIn(h) != null);
             Assert.IsNotNull(free, "The poster rolls up into the free hand");
@@ -68,7 +68,7 @@ namespace SS3D.Tests
 
             EmptyHands(Body);
             yield return Hold(0.3f);
-            yield return Run(PosterOn(wall, face).gameObject, "PosterRip");
+            yield return Run(PosterOn(wall, face).gameObject, "RipInteraction");
             yield return WaitFor(() => PosterOn(wall, face) == null, "a bare hand rips the poster down", 3f);
             yield return WaitFor(() => RemnantOn(wall, face) != null, "and leaves its torn edges on the wall", 3f);
             Assert.AreEqual(OtherKind, RemnantOn(wall, face).Torn, "The strips show the torn poster's print");
@@ -77,7 +77,7 @@ namespace SS3D.Tests
             // The remnant keeps the face: a new poster can't go up until it is cleared.
             Hand again = HoldNew(PosterItem);
             yield return Hold(0.3f);
-            yield return Run(wall.gameObject, "PosterHang");
+            yield return Run(wall.gameObject, "HangInteraction");
             yield return Hold(PosterHangRules.HangSeconds + 1f);
             Assert.IsNull(PosterOn(wall, face), "No poster goes up over the remnant");
             Assert.IsNotNull(RemnantOn(wall, face), "which stays on the wall");
@@ -85,7 +85,7 @@ namespace SS3D.Tests
 
             HoldNew(Wirecutters);
             yield return Hold(0.3f);
-            yield return Run(RemnantOn(wall, face).gameObject, "PosterClearRemnants");
+            yield return Run(RemnantOn(wall, face).gameObject, "ClearInteraction");
             yield return WaitFor(() => RemnantOn(wall, face) == null, "wirecutters clear the remnants", 3f);
             Assert.IsEmpty(Object.FindObjectsByType<RolledPoster>(FindObjectsSortMode.None), "Clearing them leaves nothing either");
         }
@@ -101,7 +101,7 @@ namespace SS3D.Tests
 
             Hand hand = HoldNew(PosterItem);
             yield return Hold(0.3f);
-            yield return Run(wall.gameObject, "PosterHang");
+            yield return Run(wall.gameObject, "HangInteraction");
             yield return Hold(PosterHangRules.HangSeconds + 1f);
             Assert.IsNull(PosterOn(wall, face), "Out of line, no poster goes up");
             Assert.IsNotNull(RolledIn(hand), "and the poster stays in the hand");
@@ -195,7 +195,7 @@ namespace SS3D.Tests
 
         private IEnumerator Hang(PlacedTileObject wall, Direction face, Hand hand)
         {
-            yield return Run(wall.gameObject, "PosterHang");
+            yield return Run(wall.gameObject, "HangInteraction");
             yield return WaitFor(() => PosterOn(wall, face) != null, "the poster goes up on the wall face",
                 PosterHangRules.HangSeconds + 3f);
             yield return WaitFor(() => hand.ItemInHand == null, "and leaves the hand", 2f);

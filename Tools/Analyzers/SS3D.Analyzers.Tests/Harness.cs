@@ -166,6 +166,12 @@ namespace Coimbra.Services.PlayerLoopEvents
         public static void AddListener(Coimbra.Services.Events.EventContextHandler<LateUpdateEvent> handler) { }
     }
 }
+namespace SS3D.Core.Behaviours
+{
+    public class Actor : UnityEngine.MonoBehaviour { protected virtual void OnAwake() { } protected virtual void OnStart() { } }
+    public class SubSystem : Actor, SS3D.Core.ISubSystem { }
+    public class NetworkSubSystem : Actor, SS3D.Core.ISubSystem { }
+}
 namespace SS3D.Core
 {
     public interface ISubSystem { }
@@ -199,6 +205,12 @@ namespace SS3D.Attributes
     public sealed class MatterReservoirAttribute : System.Attribute { }
     public sealed class MatterStateAttribute : System.Attribute { }
     public sealed class MatterCopyAttribute : System.Attribute { public MatterCopyAttribute(string why) { } }
+    public sealed class SessionScopedAttribute : System.Attribute { }
+    public sealed class RoundScopedAttribute : System.Attribute { }
+    public sealed class ProcessScopedAttribute : System.Attribute { public ProcessScopedAttribute(string reason) { } }
+    public enum StateScope { Domain, Session, Round }
+    public enum ResetExpect { Empty, Clears }
+    public sealed class SessionResetAttribute : System.Attribute { public SessionResetAttribute(StateScope scope, ResetExpect expect) { } }
 }
 namespace Unity.Collections
 {

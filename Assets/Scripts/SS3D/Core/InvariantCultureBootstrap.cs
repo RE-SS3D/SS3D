@@ -20,7 +20,7 @@ namespace SS3D.Core
             Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void ApplyInPlayer() => Apply();
 
 #if UNITY_EDITOR

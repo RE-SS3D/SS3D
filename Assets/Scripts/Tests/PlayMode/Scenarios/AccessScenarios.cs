@@ -98,7 +98,7 @@ namespace SS3D.Tests
         {
             InteractionController interactions = Body.GetComponent<InteractionController>();
             string refusal = interactions.RunInteractionForTesting(door.gameObject, door.transform.position + Vector3.up,
-                "OpenAirlock", IntentType.Help);
+                "AirLockDoorInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return null;
         }

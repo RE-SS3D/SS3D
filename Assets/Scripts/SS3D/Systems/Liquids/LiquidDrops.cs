@@ -1,5 +1,7 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
+using SS3D.Core;
 using SS3D.Systems.Substances;
 using Unity.Mathematics;
 using UnityEngine;
@@ -116,12 +118,17 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>Takes every drop in the air away (a round's end).</summary>
-        public static void Clear()
+        /// <summary>Removes every drop in flight and returns how many there were.</summary>
+        public static int Clear()
         {
-            if (Emitter != null)
+            if (Emitter == null)
             {
-                Emitter.Clear();
+                return 0;
             }
+
+            int count = Emitter.particleCount;
+            Emitter.Clear();
+            return count;
         }
 
         private static ParticleSystem EnsureEmitter()
@@ -137,7 +144,7 @@ namespace SS3D.Systems.Liquids
             }
 
             GameObject holder = new("Liquid Drops");
-            Object.DontDestroyOnLoad(holder);
+            SessionScope.KeepAcrossScenes(holder, typeof(LiquidDrops));
             ParticleSystem emitter = holder.AddComponent<ParticleSystem>();
             emitter.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -169,7 +176,11 @@ namespace SS3D.Systems.Liquids
             return emitter;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Emitter = null;
+        [SessionReset(StateScope.Domain)]
+        private static int ResetStatics()
+        {
+            Emitter = null;
+            return 0;
+        }
     }
 }

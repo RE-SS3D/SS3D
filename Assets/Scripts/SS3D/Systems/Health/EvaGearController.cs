@@ -113,11 +113,33 @@ namespace SS3D.Systems.Health
         /// <summary>Whether the boots hold right now. Built from synced state, so it reads the same on every peer.</summary>
         public bool MagbootsAnchored => _magbootsOn.Value && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
 
-        /// <summary>World speed and clip playback scale while the boots hold.</summary>
-        public float MovementSpeedFactor => MagbootsAnchored ? HealthConstants.MagbootSpeedFactor : 1f;
+        /// <summary>World speed and clip playback scale from worn gear: boots that hold, and a heavy suit.</summary>
+        public float MovementSpeedFactor => (MagbootsAnchored ? HealthConstants.MagbootSpeedFactor : 1f) * SuitSpeedFactor;
 
         /// <summary>A sealed suit is worn: it covers the feet, so they step as shod ones (footstep audio). Reads the worn items.</summary>
         public bool WearsSealedSuit => _inventory != null && Wears<SealedGearItemExtension>(ContainerType.ExoSuit);
+
+        /// <summary>The worn suit's own speed scale (<see cref="SlowdownItemExtension"/>). Reads the worn items.</summary>
+        private float SuitSpeedFactor
+        {
+            get
+            {
+                if (_inventory == null || !_inventory.TryGetTypeContainer(ContainerType.ExoSuit, 0, out AttachedContainer container))
+                {
+                    return 1f;
+                }
+
+                foreach (Item item in container.Items)
+                {
+                    if (item != null && item.TryGetComponent(out SlowdownItemExtension slowdown))
+                    {
+                        return slowdown.SpeedFactor;
+                    }
+                }
+
+                return 1f;
+            }
+        }
 
         protected override void OnAwake()
         {

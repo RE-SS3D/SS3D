@@ -123,7 +123,7 @@ namespace SS3D.Tests
             // 4. Bolt down with wrench, so the charger gets power, then finish with screwdriver into a working cell charger.
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(frameTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(frameTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => bolts.Anchored, "wrench bolts frame down", 5f);
 
             HoldNew(Items.ScrewdriverBlue);
@@ -149,7 +149,7 @@ namespace SS3D.Tests
             // 6. Teardown: screwdriver opens maintenance panel, crowbar tears down to bolted wired frame and drops cell, board, capacitor.
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(chargerTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(chargerTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => chargerTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
 
             Hand crowbarHand = HoldNew(Items.Crowbar);
@@ -193,7 +193,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(tornTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(tornTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => !tornBolts.Anchored, "wrench unbolts frame", 5f);
 
             HoldNew(Items.Welder);
@@ -319,7 +319,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(smesTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -402,7 +402,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(smesTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(smesTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => smesTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -478,7 +478,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(dispenser.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(dispenser.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => dispenser.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -551,7 +551,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(microwaveTile.gameObject, "MaintenancePanel");
+            yield return RunObjectStep(microwaveTile.gameObject, "ScrewPanelInteraction");
             yield return WaitFor(() => microwaveTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -596,7 +596,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            yield return RunObjectStep(tornTile.gameObject, "FloorBolts");
+            yield return RunObjectStep(tornTile.gameObject, "WrenchInteraction");
             yield return WaitFor(() => tornBolts.Anchored, "wrench bolts the frame down", 5f);
 
             HoldNew(Items.CircuitBoardJukebox);
@@ -606,7 +606,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.Wrench);
             yield return Hold(0.2f);
-            Assert.IsNotNull(TryRunObjectStep(tornTile.gameObject, "FloorBolts"), "The jukebox board keeps the frame bolted");
+            Assert.IsNotNull(TryRunObjectStep(tornTile.gameObject, "WrenchInteraction"), "The jukebox board keeps the frame bolted");
             Assert.IsTrue(tornBolts.Anchored);
         }
 
@@ -857,7 +857,7 @@ namespace SS3D.Tests
 
             HoldNew(Items.ScrewdriverBlue);
             yield return Hold(0.2f);
-            yield return RunObjectStep(charger, "MaintenancePanel");
+            yield return RunObjectStep(charger, "ScrewPanelInteraction");
             yield return WaitFor(() => charger.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
             HoldNew(Items.Crowbar);
             yield return Hold(0.2f);
@@ -919,8 +919,8 @@ namespace SS3D.Tests
             Item better = ItemSystem.SpawnItemAtRest(Items.AdvancedCapacitor, floorSpot);
             Item stray = ItemSystem.SpawnItemAtRest(Items.SteelSheet, floorSpot + Body.transform.right * 0.3f);
             yield return Hold(0.3f);
-            Assert.IsNotNull(TryRunObjectStep(stray.gameObject, "AssemblyStoreInReplacer"), "The RPED takes no steel sheet");
-            yield return RunObjectStep(better.gameObject, "AssemblyStoreInReplacer");
+            Assert.IsNotNull(TryRunObjectStep(stray.gameObject, "StorePartInteraction"), "The RPED takes no steel sheet");
+            yield return RunObjectStep(better.gameObject, "StorePartInteraction");
             yield return WaitFor(() => rped.Storage.ContainsItem(better), "the RPED scoops up the loose capacitor", 3f);
             stray.Delete();
             yield return Hold(0.2f);
@@ -933,7 +933,7 @@ namespace SS3D.Tests
             yield return WaitFor(() => !viewer.HasContainer(rped.Storage), "and closes again", 3f);
 
             // Panel shut: the RPED only lists the parts.
-            yield return RunObjectStep(chargerTile.gameObject, "AssemblyExchangeParts");
+            yield return RunObjectStep(chargerTile.gameObject, "ExchangePartsInteraction");
             yield return Hold(0.3f);
             Assert.Contains(AssemblyNames.Capacitor, parts.PartNames.ToList(), "nothing is swapped with the panel shut");
 
@@ -941,7 +941,7 @@ namespace SS3D.Tests
             chargerTile.GetComponent<MaintenancePanel>().ServerSetOpen(true);
             yield return WaitFor(() => chargerTile.GetComponent<MaintenancePanel>().IsOpen, "maintenance panel opens", 3f);
 
-            yield return RunObjectStep(chargerTile.gameObject, "AssemblyExchangeParts");
+            yield return RunObjectStep(chargerTile.gameObject, "ExchangePartsInteraction");
             yield return WaitFor(() => parts.PartNames.Contains("AdvancedCapacitor"), "the RPED swaps in the advanced capacitor", 3f);
             Assert.IsFalse(parts.PartNames.Contains(AssemblyNames.Capacitor), "the old capacitor is out");
             Assert.IsTrue(rped.Storage.Items.Any(i => i != null && AssemblyToolCheck.ResolveAssetName(i) == AssemblyNames.Capacitor),

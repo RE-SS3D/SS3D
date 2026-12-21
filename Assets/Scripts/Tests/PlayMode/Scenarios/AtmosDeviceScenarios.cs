@@ -173,7 +173,7 @@ namespace SS3D.Tests
             Teleport(Body, torn.transform.position + Vector3.back + (Vector3.up * Body.transform.position.y));
             yield return Hold(0.25f);
             string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                torn.gameObject, torn.transform.position + (Vector3.up * 0.1f), "WeldPipe", IntentType.Help);
+                torn.gameObject, torn.transform.position + (Vector3.up * 0.1f), "WeldInteraction", IntentType.Help);
             Assert.IsNull(refusal, $"a welder closes it: {refusal}");
             yield return WaitFor(() => !torn.IsRuptured, "the weld closes the pipe", PipeRepair.WeldSeconds + 3f);
             StringAssert.DoesNotContain("Broken", torn.GetComponent<MeshFilter>().sharedMesh.name, "it is whole again");

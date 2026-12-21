@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
@@ -18,6 +19,7 @@ namespace SS3D.Systems.Comms.Voice
     /// straight into chat (<see cref="PlayerVoiceSettings"/>). Everything runs on this machine; the model is fetched
     /// once into <c>persistentDataPath/VoiceModel</c> (<see cref="VoiceModelDownload"/>).
     /// </summary>
+    [ProcessScoped("speech-to-text service, process-wide")]
     public sealed class VoiceTypingSubSystem : SubSystem
     {
         private const int MaxSeconds = 20;

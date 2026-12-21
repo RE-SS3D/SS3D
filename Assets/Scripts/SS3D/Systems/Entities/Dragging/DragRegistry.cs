@@ -1,5 +1,6 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 
 namespace SS3D.Systems.Entities.Dragging
 {
@@ -13,7 +14,18 @@ namespace SS3D.Systems.Entities.Dragging
         private static readonly Dictionary<object, object> TargetByDragger = new();
 
         /// <summary>Any drag started or ended on this peer (the HUD's reserved badge listens).</summary>
+        // Subscribers: the HUD while it is bound to the local player; all live within a session.
+        [SessionScoped]
         public static event System.Action Changed;
+
+        /// <summary>Its subscribers are the session's and take their handlers off when they go; one left is a leak.</summary>
+        [SessionReset(StateScope.Session)]
+        private static int DropSessionHandlers()
+        {
+            int found = Changed?.GetInvocationList().Length ?? 0;
+            Changed = null;
+            return found;
+        }
 
         /// <summary>A target's dragger changed from <paramref name="previous"/> to <paramref name="next"/> (either may be null).</summary>
         public static void OnDraggerChanged(object target, object previous, object next)

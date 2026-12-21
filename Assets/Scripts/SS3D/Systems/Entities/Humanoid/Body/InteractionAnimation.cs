@@ -1,3 +1,4 @@
+using SS3D.Interactions;
 using UnityEngine;
 
 namespace SS3D.Systems.Entities.Humanoid.Body
@@ -62,12 +63,6 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public const string OpenCanActionName = "Interact Open Can";
 
         public const float OpenCanSeconds = 1.6f;
-
-        /// <summary>
-        /// <see cref="ChooseClip"/> name for a light switch's toggle. Its generic name is the shared "Toggle"
-        /// (boombox, valves), so the dispatch passes this when the target is a light switch.
-        /// </summary>
-        public const string LightSwitchName = "LightSwitch";
 
         /// <summary>Items and drop points lower than this above the feet use the floor clips.</summary>
         public const float FloorHeight = 0.5f;
@@ -285,102 +280,27 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             TryGetClip(index, out Clip clip) ? clip.ContactSeconds * (UsesReachIk(index) ? ReachPace : 1f) : 0f;
 
         /// <summary>
-        /// The clip for an interaction, by its generic name. <paramref name="heightAboveFeet"/> is the item's
+        /// The take for an interaction's declared <paramref name="clip"/>. <paramref name="heightAboveFeet"/> is the item's
         /// (pickup) or drop point's (drop) height; <paramref name="closesLocker"/> is true when a locker door
         /// interaction shuts the door.
         /// </summary>
-        public static int ChooseClip(string genericName, float heightAboveFeet = 1f, bool closesLocker = false)
+        public static int ChooseClip(InteractionClip clip, float heightAboveFeet = 1f, bool closesLocker = false) => clip switch
         {
-            switch (genericName)
-            {
-                // A shove is the reach to the spot pushed (a body, a locker), its own clip standing, and lands when the hand gets
-                // there; down at the floor it is the pickup's bend.
-                case "Shove":
-                    return heightAboveFeet < FloorHeight ? FloorPickup : Shove;
-                case "Pickup":
-                // Placing what the body drags pushes it as a pickup reaches (DragPlaceInteraction).
-                case "PlaceDragged":
-                    return heightAboveFeet < FloorHeight ? FloorPickup : Reach;
-                case "Drop":
-                    return heightAboveFeet < FloorHeight ? FloorPutDown : Reach;
-                case "OpenLocker":
-                    return closesLocker ? LockerClose : LockerOpen;
-                case "LockLocker":
-                case "UnlockLocker":
-                    return LockerTap;
-                case LightSwitchName:
-                    return LightSwitch;
-                case "Drink":
-                    return Drink;
-                case "OpenCan":
-                    return OpenCan;
-                case "OpenAirlock":
-                case "AttachCharge":
-                // The nuclear device: a reach to slot the disk or set the arming switches.
-                case "NukeLoadDisk":
-                case "NukeArm":
-                // Instant hand-assembly steps (attaching a glass shard onto a wired rod).
-                case "AssemblyAttachSpearHead":
-                    return DoorReach;
-                case "DefuseC4":
-                case "Perform CPR":
-                // Construction floor work (ConstructionRecipes generic names): down on one knee for the step.
-                case "ConstructionPlacePlating":
-                case "ConstructionPlaceFloorTile":
-                case "ConstructionPryTile":
-                case "ConstructionRepairPlating":
-                case "ConstructionClearWreckage":
-                    return Kneel;
-                // Construction wall work: both hands at the wall for the step's whole timer.
-                case "ConstructionRepairStructure":
-                case "ConstructionPlaceGirder":
-                case "ConstructionPlateGirder":
-                case "ConstructionWeldSeams":
-                case "ConstructionGlazeGirder":
-                case "ConstructionCutSeams":
-                case "ConstructionPullPlate":
-                case "ConstructionLiftPane":
-                case "ConstructionDismantleGirder":
-                case "ConstructionGlazeFrame":
-                case "ConstructionDismantleFrame":
-                case "ConstructionDismantleFrameReinforced":
-                case "ConstructionBuildMachineFrame":
-                case "ConstructionWeldMachineFrame":
-                // Machine frame assembly and teardown steps.
-                case "AssemblyWireFrame":
-                case "AssemblyUnwireFrame":
-                case "AssemblyInstallBoard":
-                case "AssemblyPryBoard":
-                case "AssemblyInsertPart":
-                case "AssemblyFinishFrame":
-                case "AssemblyTeardownMachine":
-                case "AssemblyWireRod":
-                // Wall panelling (WallPanels): fitting or prying a panel is wall work too.
-                case "WallPanelFit":
-                case "WallPanelFitSplit":
-                case "WallPanelPry":
-                // Hanging a poster: both hands hold it to the wall for the 3.7 s (construction.md §9c).
-                case "PosterHang":
-                // Nuke defuse: both hands in the device's panel for the step's whole timer.
-                case "NukeOpenPanel":
-                case "NukeCutWires":
-                    return WallWork;
-                default:
-                    // Declarative furniture family/variant, table, and material crafting steps.
-                    if (genericName.StartsWith("AssemblyBuild", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyDismantle", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyTable", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyCraft", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyReinforce", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyWeldRods", System.StringComparison.Ordinal)
-                        || genericName.StartsWith("AssemblyChopWood", System.StringComparison.Ordinal))
-                    {
-                        return WallWork;
-                    }
-
-                    return None;
-            }
-        }
+            // A shove is the reach to the spot pushed (a body, a locker), its own clip standing, and lands when the hand gets
+            // there; down at the floor it is the pickup's bend.
+            InteractionClip.Shove => heightAboveFeet < FloorHeight ? FloorPickup : Shove,
+            InteractionClip.PickUp => heightAboveFeet < FloorHeight ? FloorPickup : Reach,
+            InteractionClip.PutDown => heightAboveFeet < FloorHeight ? FloorPutDown : Reach,
+            InteractionClip.LockerDoor => closesLocker ? LockerClose : LockerOpen,
+            InteractionClip.LockerTap => LockerTap,
+            InteractionClip.LightSwitch => LightSwitch,
+            InteractionClip.Drink => Drink,
+            InteractionClip.OpenCan => OpenCan,
+            InteractionClip.Reach => DoorReach,
+            InteractionClip.Kneel => Kneel,
+            InteractionClip.WallWork => WallWork,
+            _ => None,
+        };
 
         /// <summary>
         /// What a peer actually plays for <paramref name="clip"/>: a full-body bend becomes the standing reach

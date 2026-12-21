@@ -42,6 +42,9 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.HealthScanner;
 
+        /// <summary>A handheld's readout, not a machine's screen.</summary>
+        public override bool GhostsMayView => false;
+
         /// <summary>The scanner opens by being used on a patient, never by clicking the scanner itself.</summary>
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)
         {

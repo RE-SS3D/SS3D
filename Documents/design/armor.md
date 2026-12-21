@@ -39,9 +39,21 @@ This is the health doc's systemic tier and lung function (`health.md` §3) being
 
 **Worn clothes soot in a fire,** legs first, from burning or hot air round the wearer and from napalm on a zone. The soot stays on the garment when it comes off. It is cosmetic for now and doesn't lower protection (`atmospherics.md` §9).
 
-**The seal.** A working seal blocks the pressure and cold effects listed above, and scales heat and fire down without removing them (§1). It does not supply air. It is sealed only if every zone with required coverage is intact and equipped — a full seal needs both a sealed suit body *and* a sealed helmet; missing or breaching either one breaks the whole seal, not just that zone's local protection. This matches the real logic of a suit: a hole anywhere depressurizes the whole thing.
+**The seal.** A working seal blocks the pressure and cold effects listed above, and scales heat and fire down without removing them (§1; the Atmospherics hardsuit is the exception, below). It does not supply air. It is sealed only if every zone with required coverage is intact and equipped — a full seal needs both a sealed suit body *and* a sealed helmet; missing or breaching either one breaks the whole seal, not just that zone's local protection. This matches the real logic of a suit: a hole anywhere depressurizes the whole thing.
 
-**Integrated hardsuit helmets.** A hardsuit's helmet is built into the suit rather than carried as a separate item, following classic /tg/station pre-MODsuit hardsuits (`/obj/item/clothing/suit/space/hardsuit`). It cannot be removed or stripped on its own and cannot be spawned separately; the wearer toggles it on and off through a suit switch. Deploying the helmet requires a free head slot — a hat may be worn while the helmet is retracted, and blocks deploying the helmet until removed. Retracting the helmet breaks the seal (and turns off internals unless a mask is worn); taking off or stripping the suit retracts the helmet automatically while keeping its armor integrity and seal breach state on the suit. Everyone sees the helmet sweep on rather than appear: a jagged blue-white edge starts at the nape, runs up the back of the head, over the crown and down the face to the chin in about half a second, and the helmet is there behind it; retracting runs it backwards. It makes no sound, since nothing is put on by hand (owner, 2026-12-20). It is only a look: the helmet is on, sealed and armoring from the first frame. A helmet already on when someone first sees the wearer (spawning, joining) just shows.
+**Integrated hardsuit helmets.** A hardsuit's helmet is built into the suit rather than carried as a separate item, following classic /tg/station pre-MODsuit hardsuits (`/obj/item/clothing/suit/space/hardsuit`). It cannot be removed or stripped on its own and cannot be spawned separately; the wearer toggles it on and off through a suit switch. Deploying the helmet requires a free head slot — a hat may be worn while the helmet is retracted, and blocks deploying the helmet until removed. Retracting the helmet breaks the seal (and turns off internals unless a mask is worn); taking off or stripping the suit retracts the helmet automatically while keeping its armor integrity and seal breach state on the suit. Everyone sees the helmet sweep on rather than appear: a jagged blue-white edge starts at the nape, runs up the back of the head, over the crown and down the face to the chin in about half a second, and the helmet is there behind it; retracting runs it backwards. What the helmet hides goes with the same edge: the hair, beard and eyebrows, and any mask, glasses or headset worn under it. Each is hidden only where the helmet has arrived and comes back behind it as it retracts, so none of them pokes through the shell meanwhile. It makes no sound, since nothing is put on by hand (owner, 2026-12-20). It is only a look: the helmet is on, sealed and armoring from the first frame. A helmet already on when someone first sees the wearer (spawning, joining) just shows.
+
+**Department hardsuits.** The Atmospherics, Engineering and Medical hardsuits follow /tg/station's from before its MODsuits (`code/modules/clothing/spacesuits/hardsuit.dm`, the last version before `MODsuits (#59109)`). Each stops less than the Syndicate's: /tg/ gives all three 30 melee, 5 bullet, 10 laser and 20 energy against the Syndicate's 40, 50, 30 and 40. SS3D has one brute and one burn figure per piece, so each takes the mean of its pair, scaled from the Syndicate's 8 and 5: **3 brute and 2 burn**. None has a jetpack. All three have the helmet lamp and seal and puncture as the Syndicate's does.
+
+All three are heavy, so the wearer walks and runs slower, for as long as the suit is on: Engineering and Atmospherics at **0.8** of the pace and Medical at **0.9**. These are /tg/'s `slowdown` 1 and 0.5 on the scale that turns its magboots' 2 into SS3D's 0.6, and the two stack. The Syndicate hardsuit does not slow: /tg/'s does only in EVA mode, not in combat mode, and SS3D has the one suit for both.
+
+What else they do sets them apart:
+
+- **Engineering** keeps out radiation, suit and helmet together, and clicks near it.
+- **Atmospherics** lets no heat or fire through while sealed, as /tg/'s is fire immune (`FIRE_IMMUNITY_MAX_TEMP_PROTECT`). Its radiation plates were taken out for it, and it clicks near radiation like Engineering's.
+- **Medical** keeps out nothing more. /tg/'s reads reagents through its helmet, and SS3D's doesn't yet.
+
+**Suit geiger.** While a body wears or holds the Engineering or Atmospherics hardsuit, radiation that reaches it clicks as on a geiger counter (§8), busier the more dangerous it is, and stops five seconds after the last pulse. Everyone nearby hears it. It has no switch and shows no reading, as /tg/'s `geiger_sound`.
 
 **Worn garment occlusion.** Full-coverage hardsuits visually conceal worn under-layers (jumpsuits, gloves) and hands while equipped, and enclosed hardsuit helmets and the radiation hood visually conceal head hair, facial hair, eyebrows, masks, eyewear and earwear without unequipping them. This follows /tg/station's `flags_inv` (`HIDEGLOVES`, `HIDEMASK`, `HIDEFACE`, `HIDEHAIR`) so worn layers keep their mechanical effects without clipping through 3D shells. Any other garment worn on the head hides the head hair; the welding helmet hides masks and eyewear but leaves the hair visible, as /tg/'s does (`flags_inv` has no `HIDEHAIR`). Unlike /tg/'s (`HIDEEARS`), it leaves earwear showing: the owner chose masks and eyewear only on 2026-12-18.
 
@@ -61,7 +73,7 @@ A tank works from suit storage, a pocket if it is small enough, or a hand, but n
 
 A mask and tank without a suit buy time rather than safety: lungs and skin still take damage in vacuum.
 
-**Radiation suit.** A radiation suit and its hood keep out radiation (`health.md` §2) only when worn together, so that every part of the body is covered, as /tg/'s rule is (`code/controllers/subsystem/radiation.dm`, `wearing_rad_protected_clothing`). Either one alone gives nothing, and hardsuits and EVA suits give no radiation protection. Engineering keeps them with a geiger counter that clicks faster the more radiation reaches it.
+**Radiation suit.** A radiation suit and its hood keep out radiation (`health.md` §2) only when worn together, so that every part of the body is covered, as /tg/'s rule is (`code/controllers/subsystem/radiation.dm`, `wearing_rad_protected_clothing`). Either one alone gives nothing. The Engineering hardsuit and its helmet keep radiation out the same way, together; the other hardsuits and EVA suits don't. Engineering keeps them with a geiger counter that clicks faster the more radiation reaches it.
 
 **Breach — the connective mechanism between the two systems.** A seal has its own toughness, apart from the piece's absorption and integrity. A hit on a zone it covers wears the seal only by what the seal feels of it above the piece's **breach threshold**, counted as the hit arrives, before that piece absorbs any of it. When the wear adds up to the piece's **breach strength**, the **outermost sealed piece** covering that zone punctures. Both are fixed properties of the piece and nothing is rolled, so the same hits always puncture the same suit. This is the one place combat armor and environmental gear genuinely interact rather than running in parallel.
 
@@ -96,7 +108,7 @@ Every piece has a weight value. Weight is one of the stamina inputs `stamina.md`
 ## 5. What this doesn't design
 
 - **Equip slots / the inventory screen.** How a player equips a helmet or suit is `inventory-storage.md`'s job — not re-litigated here.
-- **Genetic protection.** Not designed; `health.md` §9 leaves genetic damage out of scope. Radiation protection is the all-or-nothing suit in §3, not a share of absorption.
+- **Genetic protection.** Not designed; `health.md` §9 leaves genetic damage out of scope. Radiation protection is all-or-nothing coverage (§3), not a share of absorption.
 - **Repair/refill mechanics.** Patching a breach or refilling a tank is a plausible follow-up, not detailed here.
 
 ## 6. HUD touchpoints
@@ -123,7 +135,8 @@ No new permanent chrome — same discipline as everything else in this project.
 
 - Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics
-- Genetic damage protection; radiation protection on hardsuits
+- Genetic damage protection
+- Other things /tg/'s hardsuits have: separate bullet and melee protection, reagent scanning in the medical helmet, the Syndicate's combat mode, a thermal regulator on a power cell
 - Filtering masks that clean the air without a tank
 - Tanks that rupture or explode when damaged
 - Moving across the outer hull on magboots (a jetpack steers a wearer over open space, §3; nothing makes it hover over a deck)

@@ -234,9 +234,9 @@ namespace EditorTests
         public void SpearSteps_MapToStandingInteractionAnimations()
         {
             Assert.AreEqual(SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.WallWork,
-                SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip("AssemblyWireRod"));
+                SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip(AssemblyRecipes.GetByGenericName("AssemblyWireRod").Clip));
             Assert.AreEqual(SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.DoorReach,
-                SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip("AssemblyAttachSpearHead"));
+                SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip(AssemblyRecipes.GetByGenericName("AssemblyAttachSpearHead").Clip));
         }
 
         [Test]
@@ -418,7 +418,7 @@ namespace EditorTests
             foreach (string stepName in wallWorkSteps)
             {
                 Assert.AreEqual(SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.WallWork,
-                    SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip(stepName),
+                    SS3D.Systems.Entities.Humanoid.Body.InteractionAnimation.ChooseClip(AssemblyRecipes.GetByGenericName(stepName).Clip),
                     stepName);
             }
         }

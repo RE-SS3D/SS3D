@@ -2,6 +2,7 @@
     "name": "SS3D.UI.Examine",
     "rootNamespace": "SS3D.UI.Examine",
     "references": [
+        "SS3D.Attributes",
         "SS3D.Core",
         "SS3D.Systems",
         "SS3D.Interactions",

@@ -106,11 +106,13 @@ This is the integration point the rest of the doc exists to set up. Once a reage
 
 ## 10. Production
 
-- **Chem dispenser** — the wall-mounted source of base reagents. Reuses the diegetic device-screen pattern (`hacking-interface.md` §2): a tap list of unlocked base reagents with an amount selector, dispensing into the one container placed in it (taken back out by hand or from the screen), gated by the existing ID/access system (same doc, §3) rather than a bespoke chemistry-specific permission, and drawing power from its Area's APC exactly like every other powered device (`area.md` §5). The amounts on offer are the placed container's own (§3). The bar's soda and booze dispensers are the same machine with a drinks list, and serve drinks cold. /tg/'s `chem_dispenser` and its `/drinks` subtype (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm`).
+- **Chem dispenser** — the wall-mounted source of base reagents. Reuses the diegetic device-screen pattern (`hacking-interface.md` §2): a tap list of unlocked base reagents with an amount selector, dispensing into the one container placed in it (taken back out by hand or from the screen; putting another in hands the first one back, /tg/'s `replace_beaker`). A press pours at once. No ID check: the chemistry room's door is the gate, as on /tg/ (owner, 2026-12-19). Each unit dispensed costs energy from the machine's own store, which its Area's APC refills slowly (`area.md` §5): /tg/'s cell, 100 J a unit from 100 kJ refilled at 300 W, so a run of heavy use leaves it recharging for a while. The amounts on offer are the placed container's own (§3). The bar's soda and booze dispensers are the same machine with a drinks list, and serve drinks cold. /tg/'s `chem_dispenser` and its `/drinks` subtype (`code/modules/reagents/chemistry/machinery/chem_dispenser.dm`).
 - **Reagent grinder** — same diegetic-screen family, a small machine that extracts reagent from an inserted item (a plant, a piece of food). Assumes those source items already exist as holdable objects; doesn't design botany or food itself.
 - **Pill press** — same family again, packages a measured reagent volume into a pill casing rather than a beaker. No new interaction beyond selecting a fill amount and confirming.
 
 None of these three invent a new machine-interaction pattern — they're all the fabricator/FDU screen wearing a chemistry-specific reagent list instead of a parts list.
+
+**Water cooler** — a drinks point, not a dispenser: it serves the water of the jug set in its socket, and the jug owns that water (it is filled at a sink, carried over and set on top). A plain click with an empty hand drinks one gulp (50 mL) straight from the spout, with no cup, and a click with a vessel fills it by its pour amount. /tg/'s `water_cooler` hands out paper cups instead (SS13 precedent, unverified); SS3D skips the cup for now. The jug moves only through the cooler's own verbs: anyone can set one on or take it off from the radial menu, and a jug in hand can't be drunk from. A dry jug is swapped for a filled one, or refilled where it stands by pouring a vessel onto the cooler, which pours into the jug.
 
 ## 11. HUD touchpoints
 
@@ -129,7 +131,7 @@ No new permanent chrome — same discipline as every other doc in this project.
 
 | Step | What happens | Chemistry state |
 |---|---|---|
-| 1 | Chemist dispenses base reagents at the chem dispenser, ID grants access | Screen shows the unlocked tap list; amounts selected and confirmed |
+| 1 | Chemist dispenses base reagents at the chem dispenser in the chemistry room | Screen shows the tap list and the store's charge; a tap pressed pours the vessel's amount at once |
 | 2 | Correct ratio poured into one beaker | Reaction resolves immediately to antitoxin, yield per the recipe |
 | 3 | Antitoxin drawn into a syringe, injected into a poisoned patient | Reagent enters bloodstream at injection's fast onset |
 | 4 | Antitoxin metabolizes | Toxin pool ticks down each tick it's present, per §8 — the same pool the poisoning raised |

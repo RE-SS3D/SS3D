@@ -66,7 +66,7 @@ namespace SS3D.Systems.Interactions.UI
             bool isPreviewIcon,
             int sourceIndex) =>
             new(
-                interaction?.GetGenericName() ?? string.Empty,
+                interaction?.Id.Name ?? string.Empty,
                 label,
                 icon,
                 isPreviewIcon,

@@ -32,7 +32,7 @@ namespace SS3D.Systems.Testing
             EyebrowStyle = CharacterAppearance.NormalizeEyebrowStyle(null),
         }.Sanitized();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Register()
         {
             ClientSessionSubSystem.FallbackAppearanceSource = () =>

@@ -1,6 +1,7 @@
 using SS3D.Systems.Settings;
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
@@ -40,7 +41,7 @@ namespace SS3D.UI.StoragePanel
     /// </para>
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class StoragePanelHost : SubSystem
+    public sealed class StoragePanelHost : SubSystem, ISessionScoped
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -51,7 +52,7 @@ namespace SS3D.UI.StoragePanel
             }
 
             GameObject host = new(nameof(StoragePanelHost));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(StoragePanelHost));
             host.AddComponent<UIDocument>();
             host.AddComponent<StoragePanelHost>();
         }
@@ -79,12 +80,12 @@ namespace SS3D.UI.StoragePanel
         private StorageSlot _highlightedSlot;
         private VisualElement _highlightedHudElement;
 
-        private MachineInterfaceSubSystem _machineUi;
-        private bool _machineUiOpen;
+        private SessionModalWatch _modals;
 
         protected override void OnAwake()
         {
             base.OnAwake();
+            _modals = new SessionModalWatch(HandleModalsChanged);
 
             if (_document == null)
             {
@@ -99,23 +100,21 @@ namespace SS3D.UI.StoragePanel
 
             BuildRoot();
             InputInterface.RegisterDocument(_document);
-            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            SessionScope.Register(this);
         }
 
         protected override void OnStart()
         {
             base.OnStart();
-            EnsureMachineUiSubscription();
+            _modals.Follow();
             EnsureMenuSubscription();
-            EnsureMapEditorSubscription();
         }
 
         private void Update()
         {
             // MI and the map editor may bootstrap after this host — keep trying until subscribed (same as MainHudSubSystem).
-            EnsureMachineUiSubscription();
+            _modals.Follow();
             EnsureMenuSubscription();
-            EnsureMapEditorSubscription();
 
             // Stack merges and spends change only an item's synced count, not container contents (no event). The compact
             // setting and the slots a panel hangs from are read here too, so a change shows without a subscription.
@@ -131,10 +130,9 @@ namespace SS3D.UI.StoragePanel
 
         protected override void OnDestroyed()
         {
-            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
-            UnsubscribeMachineUi();
+            SessionScope.Unregister(this);
+            _modals.Forget();
             UnsubscribeMenu();
-            UnsubscribeMapEditor();
             InputInterface.UnregisterDocument(_document);
             base.OnDestroyed();
         }
@@ -251,95 +249,17 @@ namespace SS3D.UI.StoragePanel
             ApplyMachineUiVisibility();
         }
 
-        private MapEditorSubSystem _mapEditor;
-        private bool _mapEditorOpen;
-
         /// <summary>
-        /// The map editor hides storage panels like the Main HUD does (tech-debt P2.7; P7.2 replaces both copies with one
-        /// visibility arbiter).
+        /// The machine UI or the map editor opened or closed; both hide storage panels like the Main HUD does (tech-debt
+        /// P2.7; P7.2 replaces both copies with one visibility arbiter), and an open one ends any drag.
         /// </summary>
-        private void EnsureMapEditorSubscription()
+        private void HandleModalsChanged()
         {
-            if (_mapEditor != null || !SubSystems.TryGet(out MapEditorSubSystem mapEditor))
+            if (_modals.AnyOpen)
             {
-                return;
+                CleanupDrag();
             }
 
-            _mapEditor = mapEditor;
-            _mapEditor.EditorOpened += HandleMapEditorOpened;
-            _mapEditor.EditorClosed += HandleMapEditorClosed;
-            _mapEditorOpen = _mapEditor.IsActive;
-            ApplyMachineUiVisibility();
-        }
-
-        private void UnsubscribeMapEditor()
-        {
-            if (_mapEditor == null)
-            {
-                return;
-            }
-
-            _mapEditor.EditorOpened -= HandleMapEditorOpened;
-            _mapEditor.EditorClosed -= HandleMapEditorClosed;
-            _mapEditor = null;
-        }
-
-        private void HandleMapEditorOpened()
-        {
-            _mapEditorOpen = true;
-            CleanupDrag();
-            ApplyMachineUiVisibility();
-        }
-
-        private void HandleMapEditorClosed()
-        {
-            _mapEditorOpen = false;
-            ApplyMachineUiVisibility();
-        }
-
-        private void EnsureMachineUiSubscription()
-        {
-            // The host outlives the session; each session brings a new machine UI, so follow it once the old one is destroyed.
-            if (_machineUi != null)
-            {
-                return;
-            }
-
-            _machineUiOpen = false;
-            if (!SubSystems.TryGet(out MachineInterfaceSubSystem machineUi))
-            {
-                return;
-            }
-
-            _machineUi = machineUi;
-            _machineUi.InterfaceOpened += HandleMachineUiOpened;
-            _machineUi.InterfaceClosed += HandleMachineUiClosed;
-            _machineUiOpen = _machineUi.IsOpen;
-            ApplyMachineUiVisibility();
-        }
-
-        private void UnsubscribeMachineUi()
-        {
-            if (_machineUi == null)
-            {
-                return;
-            }
-
-            _machineUi.InterfaceOpened -= HandleMachineUiOpened;
-            _machineUi.InterfaceClosed -= HandleMachineUiClosed;
-            _machineUi = null;
-        }
-
-        private void HandleMachineUiOpened()
-        {
-            _machineUiOpen = true;
-            CleanupDrag();
-            ApplyMachineUiVisibility();
-        }
-
-        private void HandleMachineUiClosed()
-        {
-            _machineUiOpen = false;
             ApplyMachineUiVisibility();
         }
 
@@ -354,7 +274,7 @@ namespace SS3D.UI.StoragePanel
                 return;
             }
 
-            _root.style.display = _machineUiOpen || _menuOpen || _mapEditorOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            _root.style.display = _modals.AnyOpen || _menuOpen ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private ContainerViewer _boundViewer;
@@ -368,7 +288,7 @@ namespace SS3D.UI.StoragePanel
         /// </summary>
         public void BindContainerViewer(ContainerViewer viewer)
         {
-            EnsureMachineUiSubscription();
+            _modals.Follow();
             EnsureMenuSubscription();
 
             if (_boundViewer == viewer)
@@ -405,19 +325,20 @@ namespace SS3D.UI.StoragePanel
             }
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
         /// <summary>
         /// This host lives across scenes, and leaving to the main menu doesn't always reach
         /// <see cref="UnbindContainerViewer"/> (the local body's ownership is already gone when it
-        /// despawns). Once Game unloads every container is gone, so drop whatever panels and drag
+        /// despawns). Once the session ends (<see cref="SessionScope"/>) every container is gone, so drop whatever panels and drag
         /// state are left rather than leave them drawn over the launcher.
         /// </summary>
-        private void HandleSceneUnloaded(Scene scene)
+        int ISessionScoped.ResetScopedState()
         {
-            if (scene.name != Scenes.Game)
-            {
-                return;
-            }
-
+            int found = _openPanels.Count;
+            _modals.Forget();
             CleanupDrag();
             UnbindContainerViewer();
             _pendingAnchors.Clear();
@@ -430,6 +351,8 @@ namespace SS3D.UI.StoragePanel
 
             _openPanels.Clear();
             _layout.ResetCascade();
+
+            return found;
         }
 
         /// <summary>

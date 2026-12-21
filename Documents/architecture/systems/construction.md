@@ -39,7 +39,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Extension points
 
-- **New step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry in `ConstructionRecipes` if needed by cell RPCs). Map its generic name to a clip in `InteractionAnimation.ChooseClip` (floor work `Kneel`, wall work `WallWork`); `ConstructionRecipesTests.EveryRule_HasABodyAnimation` enforces it.
+- **New step:** add an `AssemblyStepRule` row in `AssemblyRecipes.Steps` (and a `ConstructionStep` entry in `ConstructionRecipes` if needed by cell RPCs). A step is wall work unless its rule sets `Clip` (floor work `InteractionClip.Kneel`); `ConstructionRecipesTests.EveryRule_HasABodyAnimation` enforces it.
 - **New floor tile:** add a `Kinds` row (and run the recipes menu to build the item) or a `NotPryable` row with a reason. **New wall tile:** a deconstruction rule, `TileObjectSo.reinforced`, or a `NotDeconstructible` row. `ConstructionCoverageTests` fails until one is done.
 - **New tool or material:** a `ConstructionInput` value plus the marker's kind; markers are added by `ConstructionItemRecipe`, never by hand on the prefab.
 - **Stage prefabs:** built by `GirderStageRecipe` from the girder, never edited as YAML.

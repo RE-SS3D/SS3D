@@ -89,7 +89,7 @@ namespace SS3D.Tests
             yield return Hold(0.3f);
 
             string refusal = Body.GetComponent<InteractionController>()
-                .RunInteractionForTesting(item.gameObject, item.transform.position, "Toggle", IntentType.Help);
+                .RunInteractionForTesting(item.gameObject, item.transform.position, "ToggleInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return WaitFor(() => scanner.IsOn, "use in hand switches it on");
             yield return WaitFor(() => VisionAidsRenderContext.TRayActive, "and the view follows");

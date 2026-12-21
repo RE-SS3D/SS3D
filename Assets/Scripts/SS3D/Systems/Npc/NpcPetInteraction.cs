@@ -28,8 +28,6 @@ namespace SS3D.Systems.Npc
 
         public string GetName(InteractionEvent interactionEvent) => "Pet";
 
-        public string GetGenericName() => "Pet";
-
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Take;
 
         public bool CanInteract(InteractionEvent interactionEvent) =>

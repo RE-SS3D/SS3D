@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Core.WorldReadiness;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.WorldReadiness
     /// Coordinates world-simulation readiness phases. Server notifies; round start and domain
     /// init await phases instead of fixed delays or <c>CurrentMap != null</c> polls.
     /// </summary>
+    [ProcessScoped("readiness gates; it resets its epoch each round")]
     public sealed class WorldReadinessSubSystem : SubSystem
     {
         private byte _gates;

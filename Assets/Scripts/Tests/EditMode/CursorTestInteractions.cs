@@ -13,7 +13,7 @@ namespace SS3D.Tests.EditMode
 
         public string GetName(InteractionEvent interactionEvent) => _genericName;
 
-        public string GetGenericName() => _genericName;
+        public InteractionId Id => InteractionId.Of(GetType(), _genericName);
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => null;
 

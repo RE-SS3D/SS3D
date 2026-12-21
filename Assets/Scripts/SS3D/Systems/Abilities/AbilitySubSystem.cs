@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.Abilities
     /// use the slot of the same number, and a source's own <see cref="IAbilitySource.Hotkey"/> uses it wherever it
     /// sits. The bar view reads <see cref="Slots"/> and listens to <see cref="AbilitiesChanged"/>.
     /// </summary>
+    [ProcessScoped("ability key bindings, process-wide")]
     public sealed class AbilitySubSystem : SubSystem
     {
         private readonly AbilitySlotModel _slots = new();

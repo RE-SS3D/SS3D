@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.FloorVisuals;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Area
     /// <summary>
     /// Client/host-only floor corner stripes driven by departmental area tint + per-tile area ids.
     /// </summary>
-    public sealed class AreaFloorStripeView : MonoBehaviour
+    public sealed class AreaFloorStripeView : MonoBehaviour, ISessionScoped
     {
         /// <summary>The one live view, or null before cold start.</summary>
         public static AreaFloorStripeView Instance { get; private set; }
@@ -23,10 +24,34 @@ namespace SS3D.Systems.Area
         private bool _subscribed;
         private Vector2Int? _lastAoiCell;
 
-        private void Awake() => Instance = this;
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
+        /// <summary>
+        /// The view subscribes to the session's <see cref="AreaSubSystem"/>; once subscribed it never looked again, so the
+        /// next session kept the last one's. Unbinding here lets <see cref="Update"/> bind the next one.
+        /// </summary>
+        int ISessionScoped.ResetScopedState()
+        {
+            int found = _spawned.Count;
+            Unbind();
+            _subscribed = false;
+            _areaSubSystem = null;
+            _lastAoiCell = null;
+            ClearSpawned();
+            return found;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            SessionScope.Register(this);
+        }
 
         private void OnDestroy()
         {
+            SessionScope.Unregister(this);
             if (Instance == this)
                 Instance = null;
         }
@@ -158,7 +183,7 @@ namespace SS3D.Systems.Area
                 return;
 
             var go = new GameObject(nameof(AreaFloorStripeView));
-            DontDestroyOnLoad(go);
+            SessionScope.KeepAcrossScenes(go, typeof(AreaFloorStripeView));
             go.AddComponent<AreaFloorStripeView>();
         }
     }

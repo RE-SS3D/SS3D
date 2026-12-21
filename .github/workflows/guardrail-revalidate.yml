@@ -1,0 +1,45 @@
+# Re-runs open PRs' EditMode when develop tightens a compiler guardrail: the analyzer DLL, a ruleset or compiler
+# setting, or an assembly definition that loses a reference or constraint. A status is per commit, so before this a PR
+# that passed EditMode on the old rules stayed green and broke develop's compile when merged (#1928 -> #1930, #1932 on
+# 2026-12-20).
+#
+# On every push to develop, Tools/ci/guardrails.py (from develop: this file never checks out a PR) looks at each open
+# PR into develop. One whose EditMode passed on a develop that has since changed a guardrail is re-dispatched with
+# `-f pr=` if its author is trusted (Tools/ci/trusted_author.py, trusted-pr-editmode.yml's rule) and goes back to
+# pending, or goes pending waiting for a maintainer if not; a draft only goes pending. The new run cancels the PR's
+# older one through Run Tests' concurrency group. The rule list and the reasons are in the script's docstring.
+#
+# Runs on every push, not a paths filter, so the rule list lives in one place and a run a newer push cancelled is
+# caught up by the next one. A push with no stale PR finishes in seconds. GITHUB_TOKEN posts the statuses: branch
+# protection pins EditMode to the github-actions app. A manual run checks the passes that name their develop.
+name: Guardrail revalidation
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+concurrency:
+  # The newest push checks every PR against the newest develop, so an older run has nothing left to do.
+  group: guardrail-revalidate
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  revalidate:
+    name: Re-run PRs a guardrail change made stale
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: Tools/ci
+          lfs: false
+          persist-credentials: false
+      - name: Re-run what develop's guardrail changes made stale
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: python3 -I -B Tools/ci/guardrails.py revalidate "$GITHUB_REPOSITORY" --tip "$GITHUB_SHA" --before "$BEFORE"

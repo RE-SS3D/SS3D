@@ -91,6 +91,9 @@ SUFFIX = re.compile(r"\.\d{3}$")
 # blend's other hats, eyewear and masks.
 TYPE_COLLECTIONS = (
     ("SyndicateHardsuitHelmet", "Accessories"), ("SyndicateHardsuit", "Jumpsuits"), ("SyndicateMagboots", "Shoes"),
+    ("AtmosHardsuitHelmet", "Accessories"), ("AtmosHardsuit", "Jumpsuits"), ("AtmosMagboots", "Shoes"),
+    ("EngineerHardsuitHelmet", "Accessories"), ("EngineerHardsuit", "Jumpsuits"), ("EngineerMagboots", "Shoes"),
+    ("MedicalHardsuitHelmet", "Accessories"), ("MedicalHardsuit", "Jumpsuits"), ("MedicalMagboots", "Shoes"),
     ("Jumpsuit", "Jumpsuits"), ("LabCoat", "Jumpsuits"), ("ArmorVest", "Jumpsuits"),
     ("Backpack", "Backpacks"), ("Shoe", "Shoes"), ("Glove", "Gloves"))
 OLD_OUTFITS = "Outfits"  # where an earlier version of this script put them

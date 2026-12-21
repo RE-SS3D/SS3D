@@ -27,10 +27,9 @@ namespace EditorTests
             Assert.That(new MenuOnlyDragInteraction(null), Is.InstanceOf<SS3D.Interactions.Interfaces.IMenuOnlyInteraction>(),
                 "or an item out of grab reach, or too heavy to lift, is dragged by a click that meant to pick it up");
             Assert.That(new MenuOnlyDragInteraction(null), Is.InstanceOf<DragInteraction>(),
-                "it is still the drag entry: Ctrl + click and the menu find it by name and type");
+                "it is still the drag entry: Ctrl + click and the menu find it by type");
             Assert.That(new DragInteraction(null), Is.Not.InstanceOf<SS3D.Interactions.Interfaces.IMenuOnlyInteraction>(),
                 "furniture keeps its click");
-            Assert.That(new MenuOnlyDragInteraction(null).GetGenericName(), Is.EqualTo(DragInteraction.GenericName));
         }
 
         [TestCase(false, false, false)]

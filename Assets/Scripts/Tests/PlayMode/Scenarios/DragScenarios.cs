@@ -54,7 +54,7 @@ namespace SS3D.Tests
             StandBeside(drag, 1f);
             yield return Hold(0.2f);
 
-            Assert.IsNull(Run(dummy.gameObject, "Drag"), "An empty hand drags a Downed body");
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"), "An empty hand drags a Downed body");
             yield return WaitFor(() => drag.Dragged, "the drag starts");
             Assert.IsTrue(controller.IsDragging, "The dragger is dragging");
             Assert.IsFalse(controller.IsRunning, "No sprint while dragging");
@@ -92,7 +92,7 @@ namespace SS3D.Tests
 
             StandBeside(drag, 1f);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(dummy.gameObject, "Drag"), "Anyone can be dragged, standing included");
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"), "Anyone can be dragged, standing included");
             yield return WaitFor(() => drag.Dragged, "the drag starts");
 
             Vector3 start = drag.BodyPosition;
@@ -122,7 +122,7 @@ namespace SS3D.Tests
 
             StandBeside(drag, 1f);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(dummy.gameObject, "Drag"), "A corpse drags");
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"), "A corpse drags");
             yield return WaitFor(() => drag.Dragged, "the drag starts");
 
             Vector3 start = drag.BodyPosition;
@@ -152,7 +152,7 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(1f, Body.transform.position.y, -1f));
             Face(furniture.transform.position);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(furniture, "Drag"), "An empty hand drags it");
+            Assert.IsNull(Run(furniture, "DragInteraction"), "An empty hand drags it");
             yield return WaitFor(() => draggable.Dragged, "the drag starts");
 
             // A wall goes up on its way west: the rope pulls it into the wall at an angle, and the sweep slides it along the wall's
@@ -198,7 +198,7 @@ namespace SS3D.Tests
             Face(vendor.transform.position);
             yield return Hold(0.3f);
 
-            Assert.IsNull(Run(vendor, "FloorBolts"), "A wrench unbolts it");
+            Assert.IsNull(Run(vendor, "WrenchInteraction"), "A wrench unbolts it");
             yield return WaitFor(() => !draggable.IsLocked, "two seconds later it is loose");
             yield return Hold(1f);
             Assert.AreEqual(PowerStatus.Inactive, power.PowerStatus, "Loose, it has no power");
@@ -207,7 +207,7 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(0f, Body.transform.position.y, -1f));
             Face(vendor.transform.position);
             yield return Hold(0.3f);
-            Assert.IsNull(Run(vendor, "FloorBolts"), "A wrench bolts it down where it stands");
+            Assert.IsNull(Run(vendor, "WrenchInteraction"), "A wrench bolts it down where it stands");
             yield return WaitFor(() => draggable.IsLocked, "two seconds later it is bolted");
             Assert.AreEqual(new Vector2Int(0, -2), placed.WorldOrigin, "It belongs to the new tile");
             yield return WaitFor(() => power.PowerStatus == PowerStatus.Powered, "and has power again");
@@ -231,7 +231,7 @@ namespace SS3D.Tests
             Face(wrench.transform.position);
             yield return Hold(0.2f);
 
-            Assert.IsNull(Run(wrench.gameObject, "Drag"), "An empty hand drags a loose item");
+            Assert.IsNull(Run(wrench.gameObject, "DragInteraction"), "An empty hand drags a loose item");
             yield return WaitFor(() => wrench.Dragged, "the drag starts");
             Assert.IsTrue(controller.IsDragging, "The dragger is dragging");
             Assert.IsFalse(body.isKinematic, "A dragged item stays a rigidbody: the rope pulls it, physics moves it");
@@ -274,7 +274,7 @@ namespace SS3D.Tests
             Teleport(Body, new Vector3(drag.BodyPosition.x - east * 1f, Body.transform.position.y, doorway.z));
             Face(drag.BodyPosition);
             yield return Hold(0.2f);
-            Assert.IsNull(Run(dummy.gameObject, "Drag"), "The corpse drags");
+            Assert.IsNull(Run(dummy.gameObject, "DragInteraction"), "The corpse drags");
             yield return WaitFor(() => drag.Dragged, "the drag starts");
 
             // Through the door: the corpse's hips trail 0.7 to 1.4 m behind (further when it hangs by a limb), so it ends

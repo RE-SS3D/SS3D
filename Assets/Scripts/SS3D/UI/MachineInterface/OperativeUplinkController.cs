@@ -47,6 +47,9 @@ namespace SS3D.UI.MachineInterface
 
         public override string InterfaceId => MachineInterfaceIds.OperativeUplink;
 
+        /// <summary>An operative's hidden uplink: a ghost clicking it would out it.</summary>
+        public override bool GhostsMayView => false;
+
         /// <summary>Server: the device's balance and ledger.</summary>
         public UplinkAccount Account => _account ??= new UplinkAccount(
             _catalog != null ? _catalog.StartingBalance : UplinkCatalog.DefaultStartingBalance);
@@ -358,8 +361,6 @@ namespace SS3D.UI.MachineInterface
             public OpenUplinkInteraction(OperativeUplinkController uplink) => _uplink = uplink;
 
             public int Priority => 60;
-
-            public string GetGenericName() => "OpenUplink";
 
             public string GetName(InteractionEvent interactionEvent) => "Open uplink";
 

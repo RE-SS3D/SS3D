@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -28,7 +29,12 @@ namespace SS3D.Systems.Inputs
         /// <summary>The chord is armed and held: a click now inspects, so other modifier clicks stand down.</summary>
         public static bool IsClaimed() => Armed && IsChordHeld();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Armed = false;
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "an inspect click armed in the last session")]
+        private static int ResetStatics()
+        {
+            int found = Armed ? 1 : 0;
+            Armed = false;
+            return found;
+        }
     }
 }

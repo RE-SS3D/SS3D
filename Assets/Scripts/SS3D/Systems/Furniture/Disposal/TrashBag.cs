@@ -208,8 +208,6 @@ namespace SS3D.Systems.Furniture.Disposal
 
             public override string GetName(InteractionEvent interactionEvent) => "Put in bag";
 
-            public override string GetGenericName() => "Put in bag";
-
             public override Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.ContainerStore);
 
@@ -241,8 +239,6 @@ namespace SS3D.Systems.Furniture.Disposal
                 Gather.One => "Picks up: one at a time",
                 _ => "Picks up: everything",
             };
-
-            public string GetGenericName() => "Change what it picks up";
 
             public Sprite GetIcon(InteractionEvent interactionEvent) =>
                 Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Configure);

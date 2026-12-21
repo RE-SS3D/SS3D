@@ -1,0 +1,2873 @@
+/* ══════════════════════════════════════════════════════════════════════════
+ * Map editor: Assets/Content/Systems/UI/MapEditor/MapEditor.uss as CSS, rule for rule
+ * ══════════════════════════════════════════════════════════════════════════
+ * Made by uss2css.py from the shipped sheet on 2026-12-20, so the page draws what the game draws. Prototype here, then
+ * copy each rule back to MapEditor.uss: running uss2css.py again overwrites this file.
+ *
+ * What CSS says differently is marked: fonts are the --ui-font-* tokens, -unity-text-align is text-align plus the flex
+ * alignment that puts a Label's text there, a white glyph's tint is its opacity (the bible's glyph tokens are alphas),
+ * a coloured tint is a mask over background-color (.me-tint), an ellipsis needs a block box, and every :hover,
+ * :active, :focus and :disabled rule has its .is-hover, .is-pressed, .is-focus or .unity-disabled twin. */
+
+/*
+ * Map editor (B), drawn with the UI bible's parts (Documents/plans/assets/ui-bible, "map editor" tab):
+ *   tool bar, view tools  storage panels of 32 px cells: outline only on the panel's fill; active = white outline
+ *   mode rail             character setup's tabs, small: a white plate when selected
+ *   sub-tabs              text tabs; the selected one gets a 2 px white line under its label
+ *   palette               52 px cells with the gear slot's 15 % corner; picked = white outline
+ *   camera dial           the radial menu's disc, hub and wedge at 80 px (MapEditorCameraDial)
+ *   hints, popovers       floating plates (--ui-float) with a caret aimed at their button
+ *   Map Check             a popover from the warning cell under the view tools; severity is the one place colour
+ *                         carries state
+ * Labels (tabs, titles, names, buttons) are Disket Mono Bold, which draws only capitals; text is Kode Mono.
+ * Buttons keep the runtime theme's .unity-button class, so every Button class here sets its own background, border and
+ * colour for :hover and :active too, or the theme's light grey shows through.
+ */
+
+.map-editor-root {
+    flex-grow: 1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    font-family: var(--ui-font-text), monospace; /* USS: -unity-font-definition KodeMonoSDF */
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+.map-editor-hidden {
+    display: none;
+}
+
+/* ScrollView scrollbars (legend, trace, Map Check, palette): a thin light thumb, no arrow buttons. */
+.map-editor-root .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin-left: 2px;
+}
+
+.map-editor-root .unity-scroller--vertical .unity-scroller__low-button,
+.map-editor-root .unity-scroller--vertical .unity-scroller__high-button {
+    display: none;
+}
+
+.map-editor-root .unity-scroller--vertical .unity-scroller__slider {
+    width: 6px;
+    min-width: 6px;
+    margin: 0;
+}
+
+.map-editor-root .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 6px;
+    left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.map-editor-root .unity-scroller--vertical .unity-base-slider__dragger {
+    width: 6px;
+    left: 0;
+    margin-left: 0;
+    border-width: 0;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.map-editor-root .unity-scroller--vertical .unity-base-slider__dragger:hover,
+.map-editor-root .unity-scroller--vertical .unity-base-slider__dragger.is-hover {
+    background-color: rgba(255, 255, 255, 0.4);
+}
+
+.map-editor-root .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
+}
+
+/* ── Regions ─────────────────────────────────────────────────────────────── */
+.map-editor-region {
+    position: absolute;
+    overflow: visible;
+}
+
+/* The view tools: layers, settings, the systems views and Map Check, a column at the top left. */
+.map-editor-region--top-left {
+    left: 16px;
+    top: 8px;
+    align-items: flex-start;
+}
+
+/* The tool bar: one row at the top centre. The hint bar sits under it. */
+.map-editor-region--top {
+    left: 50%;
+    top: 8px;
+    flex-direction: row;
+    align-items: flex-start;
+    translate: -50% 0;
+}
+
+/* The camera column (dial, reset view), then the systems sim bar and legend under it. */
+.map-editor-region--top-right {
+    right: 16px;
+    top: 8px;
+    align-items: flex-end;
+}
+
+.map-editor-right-column > * {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.map-editor-right-column > .map-editor-systems-legend {
+    flex-shrink: 1;
+}
+
+.map-editor-camera-column {
+    width: var(--ui-dial);
+    align-items: center;
+}
+
+/* Reset view: a half-size cell under the dial. */
+.map-editor-camera-column .map-editor-toolbar-strip {
+    border-radius: 7px;
+}
+
+.map-editor-camera-column .map-editor-icon-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+}
+
+.map-editor-camera-column .map-editor-icon-btn__icon {
+    width: 11px;
+    height: 11px;
+}
+
+.map-editor-camera-column .map-editor-toolbar-hint {
+    top: -8px;
+}
+
+.map-editor-region--bottom {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    height: 155px;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+/* ── Tool strips: a storage panel of cells ───────────────────────────────── */
+.map-editor-toolbar-strip {
+    align-items: center;
+    padding: 1.25px;
+    margin-bottom: 10px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-tool-strip-radius);
+    overflow: visible;
+}
+
+.map-editor-toolbar-strip--horizontal {
+    flex-direction: row;
+    margin: 0 5px;
+}
+
+.map-editor-toolbar-btn-wrap {
+    position: relative;
+    overflow: visible;
+}
+
+.map-editor-icon-btn,
+.map-editor-icon-btn:hover,
+.map-editor-icon-btn:active,
+.map-editor-icon-btn:hover:active,
+.map-editor-icon-btn:focus,
+.map-editor-icon-btn.is-hover,
+.map-editor-icon-btn.is-pressed,
+.map-editor-icon-btn.is-hover.is-pressed,
+.map-editor-icon-btn.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-icon-btn {
+    width: var(--ui-tool);
+    height: var(--ui-tool);
+    min-height: 0;
+    margin: 1.25px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-tool-radius);
+    font-size: 0;
+}
+
+.map-editor-icon-btn:hover,
+.map-editor-icon-btn:hover:active,
+.map-editor-icon-btn.is-hover,
+.map-editor-icon-btn.is-hover.is-pressed {
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+/* Active is a line, as on the active hand: the outline and the glyph go full white. */
+.map-editor-icon-btn--active,
+.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--active.is-hover.is-pressed {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-icon-btn--disabled,
+.map-editor-icon-btn--disabled:hover,
+.map-editor-icon-btn--disabled:hover:active,
+.map-editor-icon-btn--disabled.is-hover,
+.map-editor-icon-btn--disabled.is-hover.is-pressed {
+    border-color: var(--ui-editor-cell-edge);
+}
+
+.map-editor-vector-icon {
+    background-size: contain; background-repeat: no-repeat; background-position: center; -webkit-mask-size: contain; mask-size: contain; /* USS: -unity-background-scale-mode: scale-to-fit */
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+.map-editor-icon-btn__icon {
+    width: 21.25px;
+    height: 21.25px;
+    opacity: var(--ui-glyph-placeholder); /* USS: -unity-background-image-tint-color: var(--ui-glyph-placeholder) (a white glyph) */
+}
+
+.map-editor-icon-btn:hover .map-editor-icon-btn__icon,
+.map-editor-icon-btn.is-hover .map-editor-icon-btn__icon {
+    opacity: var(--ui-glyph-hover); /* USS: -unity-background-image-tint-color: var(--ui-glyph-hover) (a white glyph) */
+}
+
+.map-editor-icon-btn--active .map-editor-icon-btn__icon {
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+.map-editor-icon-btn--disabled .map-editor-icon-btn__icon,
+.map-editor-icon-btn--disabled:hover .map-editor-icon-btn__icon,
+.map-editor-icon-btn--disabled.is-hover .map-editor-icon-btn__icon {
+    opacity: var(--ui-glyph-disabled); /* USS: -unity-background-image-tint-color: var(--ui-glyph-disabled) (a white glyph) */
+}
+
+/* The tool's hotkey in the cell's corner: a hand mark, smaller. */
+.map-editor-icon-btn__key {
+    position: absolute;
+    left: 1.25px;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-mark);
+}
+
+.map-editor-icon-btn--active .map-editor-icon-btn__key {
+    color: var(--ui-text);
+}
+
+/* Map Check's cell: a dot in the worst severity's colour (none when the map is clear). */
+.map-editor-icon-btn__alert {
+    position: absolute;
+    right: 2.5px;
+    top: 2.5px;
+    width: 7.5px;
+    height: 7.5px;
+    border-radius: 3.75px;
+}
+
+/* ── Hint beside or under a tool: a floating plate whose caret points back at the cell ── */
+.map-editor-toolbar-hint {
+    position: absolute;
+    top: 1.25px;
+    height: 37.5px;
+    padding: 0 12.5px 0 15px;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+    overflow: visible;
+}
+
+.map-editor-toolbar-hint--opens-right {
+    left: 100%;
+    margin-left: 22.5px;
+}
+
+.map-editor-toolbar-hint--opens-left {
+    right: 100%;
+    margin-right: 22.5px;
+}
+
+/* Under a top-bar button, centred on it. */
+.map-editor-toolbar-hint--opens-down {
+    top: 100%;
+    left: 50%;
+    margin-top: 22.5px;
+    translate: -50% 0;
+}
+
+.map-editor-toolbar-hint__label {
+    margin: 0 7.5px 0 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 13.75px;
+    color: var(--ui-text);
+    white-space: nowrap;
+}
+
+/* A key name: Disket capitals on a dark chip. */
+.map-editor-key {
+    flex-shrink: 0;
+    height: 18.75px;
+    min-width: 18.75px;
+    padding: 0 5px;
+    margin: 0 2.5px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    border-radius: 2.75px;
+    background-color: rgba(0, 0, 0, 0.45);
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: var(--ui-text);
+    white-space: nowrap;
+}
+
+/* The storage panel's caret turned on its side, tinted to the floating surface it hangs off. --left sits on a plate's
+   left edge pointing left, --right on its right edge, --up on its top edge. MapEditorPopoverPlacement sets the offset
+   along the edge to the source's centre. */
+.map-editor-caret {
+    position: absolute;
+    width: 27.5px;
+    height: 15px;
+    background-image: url("../../../../../Assets/Art/Graphics/UI/Chrome/DropdownArrow.png");
+    background-size: 100% 100%; background-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; /* USS: -unity-background-scale-mode: stretch-to-fill */
+    background-color: rgb(14, 14, 14); /* USS: -unity-background-image-tint-color: rgb(14, 14, 14); web: the glyph is a mask (.me-tint) */
+}
+
+.map-editor-caret--left {
+    left: -23.75px;
+    top: 50%;
+    margin-top: -7.5px;
+    rotate: 90deg;
+}
+
+.map-editor-caret--right {
+    right: -23.75px;
+    top: 50%;
+    margin-top: -7.5px;
+    rotate: -90deg;
+}
+
+.map-editor-caret--up {
+    top: -17.5px;
+    left: 50%;
+    margin-left: -13.75px;
+    rotate: 180deg;
+}
+
+/* ── Camera dial: the radial menu at 80 px (MapEditorCameraDial) ─────────── */
+.map-editor-camera-dial {
+    position: relative;
+    width: var(--ui-dial);
+    height: var(--ui-dial);
+    margin-bottom: 10px;
+}
+
+.map-editor-camera-dial__ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 27.5px;
+    border-color: var(--ui-radial-disc);
+    border-radius: 50px;
+}
+
+/* Painted by MapEditorCameraDial (Painter2D); it reads its colour from here. */
+.map-editor-camera-dial__wedge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --wedge-color: var(--ui-radial-wedge);
+}
+
+.map-editor-camera-dial__open,
+.map-editor-camera-dial__open:hover,
+.map-editor-camera-dial__open:active,
+.map-editor-camera-dial__open:hover:active,
+.map-editor-camera-dial__open:focus,
+.map-editor-camera-dial__open.is-hover,
+.map-editor-camera-dial__open.is-pressed,
+.map-editor-camera-dial__open.is-hover.is-pressed,
+.map-editor-camera-dial__open.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-camera-dial__open {
+    position: absolute;
+    left: 26.25px;
+    top: 26.25px;
+    width: var(--ui-dial-hub);
+    height: var(--ui-dial-hub);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: 23.75px;
+}
+
+.map-editor-camera-dial__open:hover,
+.map-editor-camera-dial__open.is-hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.map-editor-camera-dial__open--active,
+.map-editor-camera-dial__open--active:hover,
+.map-editor-camera-dial__open--active:hover:active,
+.map-editor-camera-dial__open--active.is-hover,
+.map-editor-camera-dial__open--active.is-hover.is-pressed {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.map-editor-camera-dial__open-icon {
+    width: 25px;
+    height: 25px;
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+/* A verb's glyph, centred on the middle of the band; the whole quadrant is its button. */
+.map-editor-camera-dial__btn {
+    position: absolute;
+    width: 25px;
+    height: 25px;
+    margin-left: -12.5px;
+    margin-top: -12.5px;
+    align-items: center;
+    justify-content: center;
+}
+
+.map-editor-camera-dial__btn-icon {
+    width: 17.5px;
+    height: 17.5px;
+    opacity: var(--ui-glyph-rest); /* USS: -unity-background-image-tint-color: var(--ui-glyph-rest) (a white glyph) */
+}
+
+.map-editor-camera-dial__btn--pointed .map-editor-camera-dial__btn-icon {
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+/* ── Object library ──────────────────────────────────────────────────────── */
+/* The library's chrome is larger than the bible's first numbers (owner, 2026-11-23: the categories read too small): the
+   category rail 1.4x (28 px tabs, 14 px type), the sub-tabs 1.2x (12 px type, just room for Upper's eight beside the
+   188 px search at the bible's 1200 px width), the header 30 px. MapEditorView.PaletteHeights follows the header. */
+.map-editor-bottom-row {
+    flex-direction: row;
+}
+
+.map-editor-mode-rail {
+    width: 112px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+/* Character setup's tab, small: a dark plate, a white one when selected. */
+.map-editor-mode-tab,
+.map-editor-mode-tab:hover,
+.map-editor-mode-tab:active,
+.map-editor-mode-tab:hover:active,
+.map-editor-mode-tab:focus,
+.map-editor-mode-tab.is-hover,
+.map-editor-mode-tab.is-pressed,
+.map-editor-mode-tab.is-hover.is-pressed,
+.map-editor-mode-tab.is-focus {
+    background-color: var(--ui-editor-tab);
+}
+
+.map-editor-mode-tab {
+    height: 28px;
+    min-height: 0;
+    margin: 0 0 3px 0;
+    padding: 0 0 0 10px;
+    border-width: 0 0 0 4px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    text-align: left; /* USS: -unity-text-align: middle-left */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 14px;
+    color: var(--ui-menu-tab-text);
+}
+
+.map-editor-mode-tab:hover,
+.map-editor-mode-tab.is-hover {
+    color: var(--ui-menu-tab-text-hover);
+}
+
+.map-editor-mode-tab--active,
+.map-editor-mode-tab--active:hover,
+.map-editor-mode-tab--active:active,
+.map-editor-mode-tab--active:hover:active,
+.map-editor-mode-tab--active:focus,
+.map-editor-mode-tab--active.is-hover,
+.map-editor-mode-tab--active.is-pressed,
+.map-editor-mode-tab--active.is-hover.is-pressed,
+.map-editor-mode-tab--active.is-focus {
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-library {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-self: stretch;
+    padding: 3px 9px 3px 9px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-library-header {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+/* Row 2 of the library's three menus: the categories (Floors, Walls & Windows, ...) as tabs in the header, as they were. */
+.map-editor-subcat-row {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 30px;
+    overflow: hidden;
+}
+
+.map-editor-subcat-tab,
+.map-editor-subcat-tab:hover,
+.map-editor-subcat-tab:active,
+.map-editor-subcat-tab:hover:active,
+.map-editor-subcat-tab:focus,
+.map-editor-subcat-tab.is-hover,
+.map-editor-subcat-tab.is-pressed,
+.map-editor-subcat-tab.is-hover.is-pressed,
+.map-editor-subcat-tab.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-subcat-tab {
+    height: 30px;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 10px 0 10px;
+    border-width: 0 0 3px 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+.map-editor-subcat-tab:hover,
+.map-editor-subcat-tab.is-hover {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* Selected is a line, like the active hand: the label goes white over a 2 px white rule. */
+.map-editor-subcat-tab--active,
+.map-editor-subcat-tab--active:hover,
+.map-editor-subcat-tab--active:hover:active,
+.map-editor-subcat-tab--active.is-hover,
+.map-editor-subcat-tab--active.is-hover.is-pressed {
+    color: var(--ui-text);
+    border-color: var(--ui-line-active);
+}
+
+/* Row 3, under the selected category (owner, 2026-12-01): its subcategories, the folder headings inside it (Machines:
+   Atmos, Power, Disposal, General), as tabs. The page buttons sit at its right end. */
+.map-editor-library-strip {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    margin-bottom: 2px;
+    flex-shrink: 0;
+}
+
+.map-editor-heading-row {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    height: 28px;
+    overflow: hidden;
+}
+
+.map-editor-heading-tab,
+.map-editor-heading-tab:hover,
+.map-editor-heading-tab:active,
+.map-editor-heading-tab:hover:active,
+.map-editor-heading-tab:focus,
+.map-editor-heading-tab.is-hover,
+.map-editor-heading-tab.is-pressed,
+.map-editor-heading-tab.is-hover.is-pressed,
+.map-editor-heading-tab.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* The same tab as the categories above: label over a rule, the open one white. */
+.map-editor-heading-tab {
+    height: 28px;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 10px 0 10px;
+    border-width: 0 0 3px 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+.map-editor-heading-tab:hover,
+.map-editor-heading-tab.is-hover {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.map-editor-heading-tab--active,
+.map-editor-heading-tab--active:hover,
+.map-editor-heading-tab--active:hover:active,
+.map-editor-heading-tab--active.is-hover,
+.map-editor-heading-tab--active.is-hover.is-pressed {
+    color: var(--ui-text);
+    border-color: var(--ui-line-active);
+}
+
+/* While searching the strip says what the grid shows instead. */
+.map-editor-strip-label {
+    margin: 0;
+    padding: 0 0 0 4px;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    color: var(--ui-text-faint);
+}
+
+/* Page buttons: ‹ 1 / 3 › at the right end of the subcategory strip. */
+.map-editor-pager {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.map-editor-pager__label {
+    min-width: 46px;
+    margin: 0 4px;
+    padding: 0;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.map-editor-pager__btn,
+.map-editor-pager__btn:hover,
+.map-editor-pager__btn:active,
+.map-editor-pager__btn:hover:active,
+.map-editor-pager__btn:focus,
+.map-editor-pager__btn.is-hover,
+.map-editor-pager__btn.is-pressed,
+.map-editor-pager__btn.is-hover.is-pressed,
+.map-editor-pager__btn.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-pager__btn {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: 4px;
+    font-size: 20px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    color: var(--ui-text);
+}
+
+.map-editor-pager__btn:hover,
+.map-editor-pager__btn.is-hover {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-pager__btn:disabled,
+.map-editor-pager__btn.unity-disabled {
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.25);
+}
+
+/* The menu text field, with a search glyph. */
+.map-editor-search {
+    flex-direction: row;
+    align-items: center;
+    width: 188px;
+    height: 28px;
+    margin-left: 12px;
+    padding-left: 10px;
+    flex-shrink: 0;
+    background-color: var(--ui-editor-search);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+/* Set while its field has focus (MapEditorView.WireTextEntryField): USS has no :focus-within. */
+.map-editor-search--focus {
+    border-color: var(--ui-line-frame);
+}
+
+.map-editor-search-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    opacity: var(--ui-glyph-placeholder); /* USS: -unity-background-image-tint-color: var(--ui-glyph-placeholder) (a white glyph) */
+}
+
+.map-editor-search-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.map-editor-search-field > .unity-base-field__input,
+.map-editor-search-field > .unity-text-field__input {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    font-family: var(--ui-font-text), monospace; /* USS: -unity-font-definition KodeMonoSDF */
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.map-editor-search-field .unity-base-text-field__input--placeholder {
+    color: var(--ui-text-faint);
+}
+
+.map-editor-library-header__buttons {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-left: 9px;
+}
+
+/* Collapse / expand and Map Check's close: a bare glyph in a cell-shaped hit area. */
+.map-editor-header-icon-btn,
+.map-editor-header-icon-btn:hover,
+.map-editor-header-icon-btn:active,
+.map-editor-header-icon-btn:hover:active,
+.map-editor-header-icon-btn:focus,
+.map-editor-header-icon-btn.is-hover,
+.map-editor-header-icon-btn.is-pressed,
+.map-editor-header-icon-btn.is-hover.is-pressed,
+.map-editor-header-icon-btn.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-header-icon-btn {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    margin: 0 0 0 3px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 4px;
+}
+
+.map-editor-header-icon-btn:hover,
+.map-editor-header-icon-btn.is-hover {
+    border-color: var(--ui-editor-cell-edge);
+}
+
+.map-editor-header-icon-btn--active,
+.map-editor-header-icon-btn--active:hover,
+.map-editor-header-icon-btn--active.is-hover {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-header-icon-btn__icon {
+    width: 16px;
+    height: 16px;
+    opacity: var(--ui-glyph-placeholder); /* USS: -unity-background-image-tint-color: var(--ui-glyph-placeholder) (a white glyph) */
+}
+
+.map-editor-header-icon-btn:hover .map-editor-header-icon-btn__icon,
+.map-editor-header-icon-btn--active .map-editor-header-icon-btn__icon,
+.map-editor-header-icon-btn.is-hover .map-editor-header-icon-btn__icon {
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+.map-editor-library-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* No scroll view: a page holds the rows that fit (MapEditorView.Paginate) and the wheel or the page buttons turn it. */
+.map-editor-grid-viewport {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+.map-editor-grid {
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.map-editor-grid-row {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+/* Search groups ("UPPER › MACHINES") and folder headings ("POWER") over a group; a row of 24 px in the paging. */
+.map-editor-grid-heading {
+    flex-shrink: 0;
+    height: 24px;
+    margin: 0;
+    padding: 6px 3px 0 3px;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-stub-message {
+    height: 70px;
+    padding-left: 6px;
+    text-align: left; /* USS: -unity-text-align: middle-left */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    font-size: 16.5px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+/* A palette slot: a 52 px cell with the gear slot's 15 % corner, outline only like a storage cell, its name under it. */
+.map-editor-slot,
+.map-editor-slot:hover,
+.map-editor-slot:active,
+.map-editor-slot:hover:active,
+.map-editor-slot:focus,
+.map-editor-slot.is-hover,
+.map-editor-slot.is-pressed,
+.map-editor-slot.is-hover.is-pressed,
+.map-editor-slot.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* 120 px, up from the bible's 78 (owner, 2026-12-01: the library was too small, then the icons); MapEditorView.SlotFramePx follows. */
+.map-editor-slot {
+    width: 120px;
+    min-height: 0;
+    margin: 0 3px 3px 3px;
+    padding: 0;
+    align-items: center;
+    justify-content: flex-start;
+    border-width: 0;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.map-editor-slot__icon-frame {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-palette-slot-radius);
+}
+
+.map-editor-slot:hover .map-editor-slot__icon-frame,
+.map-editor-slot.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-editor-cell-edge-hover);
+}
+
+.map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-slot--active:hover .map-editor-slot__icon-frame,
+.map-editor-slot--active.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-line-active);
+}
+
+/* An object's render nearly fills the cell, like an item in a storage cell. */
+.map-editor-slot__icon {
+    width: 112px;
+    height: 112px;
+    background-size: contain; background-repeat: no-repeat; background-position: center; -webkit-mask-size: contain; mask-size: contain; /* USS: -unity-background-scale-mode: scale-to-fit */
+}
+
+/* No render (most tiles have no icon sprite): the sub-tab's glyph at the empty-slot alpha. */
+.map-editor-slot__icon--glyph {
+    width: 54px;
+    height: 54px;
+    opacity: var(--ui-glyph-placeholder); /* USS: -unity-background-image-tint-color: var(--ui-glyph-placeholder) (a white glyph) */
+}
+
+.map-editor-slot:hover .map-editor-slot__icon--glyph,
+.map-editor-slot.is-hover .map-editor-slot__icon--glyph {
+    opacity: var(--ui-glyph-hover); /* USS: -unity-background-image-tint-color: var(--ui-glyph-hover) (a white glyph) */
+}
+
+.map-editor-slot--active .map-editor-slot__icon--glyph {
+    opacity: var(--ui-glyph-item); /* USS: -unity-background-image-tint-color: var(--ui-glyph-item) (a white glyph) */
+}
+
+/* Tile paint: the paint's colour as the icon, in the cell's own shape. */
+.map-editor-slot__icon--paint {
+    width: 78px;
+    height: 78px;
+    border-radius: 10px;
+}
+
+/* A liquid: the ball a click places, in its own colour, with a spot of light. Rim and fill come from C#. */
+.map-editor-slot__icon--liquid {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border-width: 2px;
+}
+
+.map-editor-slot__liquid-shine {
+    position: absolute;
+    left: 18%;
+    top: 16%;
+    width: 24%;
+    height: 18%;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Spawn and gas marker glyphs: tinted like their in-world pins (blue job, red antagonist; gas by kind, from C#). */
+.map-editor-slot__icon--marker,
+.map-editor-slot__icon--spawn-job,
+.map-editor-slot__icon--spawn-antag {
+    width: 62px;
+    height: 62px;
+}
+
+.map-editor-slot__icon--spawn-job {
+    background-color: rgb(64, 191, 255); /* USS: -unity-background-image-tint-color: rgb(64, 191, 255); web: the glyph is a mask (.me-tint) */
+}
+
+.map-editor-slot__icon--spawn-antag {
+    background-color: rgb(255, 89, 64); /* USS: -unity-background-image-tint-color: rgb(255, 89, 64); web: the glyph is a mask (.me-tint) */
+}
+
+/* Two lines of capitals under the cell (Disket at 8 px sets them 9 px apart), running the slot's full pitch past the
+   cell's edges. A third line is clipped clean. */
+.map-editor-slot__label {
+    width: 126px;
+    height: 27px;
+    margin: 3px 0 0 0;
+    padding: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    letter-spacing: -0.75px;
+    text-align: center; /* USS: -unity-text-align: upper-center */
+    justify-content: flex-start; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    white-space: normal;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-slot:hover .map-editor-slot__label,
+.map-editor-slot.is-hover .map-editor-slot__label {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.map-editor-slot--active .map-editor-slot__label {
+    color: var(--ui-text);
+}
+
+/* A variant family: the slot's one cell holds every variant as its own small cell (MapEditorVariantLayout: a grid for an
+   even count, a ring for an odd one). The family's name takes the label; the held variant is outlined. */
+.map-editor-variant,
+.map-editor-variant:hover,
+.map-editor-variant:active,
+.map-editor-variant:hover:active,
+.map-editor-variant:focus,
+.map-editor-variant.is-hover,
+.map-editor-variant.is-pressed,
+.map-editor-variant.is-hover.is-pressed,
+.map-editor-variant.is-focus {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.map-editor-variant {
+    position: absolute;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: rgba(255, 255, 255, 0.18);
+    border-radius: 7px;
+}
+
+.map-editor-variant:hover,
+.map-editor-variant.is-hover {
+    border-color: var(--ui-editor-cell-edge-hover);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* The variant the slot would place (remembered for the family), and the one actually held. */
+.map-editor-variant--shown {
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.map-editor-variant--held,
+.map-editor-variant--held:hover,
+.map-editor-variant--held.is-hover {
+    border-color: var(--ui-line-active);
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.map-editor-variant__icon {
+    width: 100%;
+    height: 100%;
+    background-size: contain; background-repeat: no-repeat; background-position: center; -webkit-mask-size: contain; mask-size: contain; /* USS: -unity-background-scale-mode: scale-to-fit */
+}
+
+.map-editor-variant__icon.map-editor-slot__icon--glyph {
+    width: 60%;
+    height: 60%;
+}
+
+/* A variant with no render: its name stands in, over the glyph. */
+.map-editor-variant__name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 9px;
+    text-align: center; /* USS: -unity-text-align: lower-center */
+    justify-content: flex-end; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Rooms: the "new room" slot. */
+.map-editor-room-create-glyph {
+    flex-grow: 1;
+    font-size: 39px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    color: var(--ui-glyph-placeholder);
+}
+
+.map-editor-slot--create:hover .map-editor-room-create-glyph,
+.map-editor-slot--create.is-hover .map-editor-room-create-glyph {
+    color: var(--ui-glyph-hover);
+}
+
+/* ── Hint bar (under the tool bar), toast: the panel plate, text in Kode Mono ── */
+/* Capped short of the camera dial. No overflow: hidden on the plate: UITK draws a radius and overflow: hidden on one
+   element as a white block (tile.md Pitfalls), so a hint too long for the cap clips in its last text instead. */
+.map-editor-hint {
+    position: absolute;
+    top: 64px; /* under the tool bar: 8 + its 49 + 7 */
+    left: 50%;
+    max-width: 880px;
+    height: 37.5px;
+    padding: 0 15px;
+    flex-direction: row;
+    align-items: center;
+    translate: -50% 0;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.map-editor-hint__text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    margin: 0;
+    padding: 0;
+    font-size: 13.75px;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+}
+
+/* A toast is news, so it gets the frame slot's outline. Its bottom follows the library's height. */
+.map-editor-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 171.25px;
+    max-width: 800px;
+    padding: 11.25px 20px;
+    translate: -50% 0;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: var(--ui-cell-radius);
+    font-size: 15px;
+    color: var(--ui-text);
+    white-space: normal;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+}
+
+/* A toast about a save: green when it worked, red when it didn't, and longer on screen (the server sets how long). */
+.map-editor-toast--success {
+    border-color: rgb(110, 214, 120);
+    color: rgb(190, 245, 195);
+}
+
+.map-editor-toast--error {
+    border-color: rgb(235, 90, 90);
+    color: rgb(255, 205, 205);
+}
+
+/* ── Save chip: whether the map on screen is saved, in the tool bar by the save and load buttons ── */
+.map-editor-save-chip {
+    flex-direction: row;
+    align-items: center;
+    max-width: 190px;
+    height: 38px;
+    margin: 0 4px 0 6px;
+    padding: 0 8px 0 4px;
+    flex-shrink: 0;
+}
+
+.map-editor-save-chip__dot {
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+.map-editor-save-chip__text {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-save-chip--unsaved .map-editor-save-chip__dot {
+    background-color: rgb(255, 184, 64);
+}
+
+.map-editor-save-chip--unsaved .map-editor-save-chip__text {
+    color: rgb(255, 214, 140);
+}
+
+.map-editor-save-chip--saved .map-editor-save-chip__dot {
+    background-color: rgb(110, 214, 120);
+}
+
+.map-editor-save-chip--saved .map-editor-save-chip__text {
+    color: rgb(190, 245, 195);
+}
+
+/* ── Room panel: over the library while the room tool is on, naming the wall and floor it builds with ── */
+.map-editor-room-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    padding: 8px 12px 8px 12px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-tool-room);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-room-panel__title {
+    margin: 0 0 6px 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12px;
+    color: var(--ui-tool-room);
+}
+
+.map-editor-patrol-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 368px;
+    width: 340px;
+    max-height: 320px;
+    padding: 8px 12px 8px 12px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-tool-room);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-patrol-panel__title {
+    color: var(--ui-tool-room);
+}
+
+.map-editor-patrol-panel__rows {
+    flex-shrink: 1;
+}
+
+.map-editor-patrol-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.map-editor-patrol-row__name,
+.map-editor-patrol-row__next {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 0 4px 0;
+}
+
+.map-editor-patrol-row > .unity-label {
+    margin: 0 6px 4px 6px;
+}
+
+.map-editor-room-parts {
+    flex-shrink: 0;
+}
+
+.map-editor-room-part,
+.map-editor-room-part:hover,
+.map-editor-room-part:active,
+.map-editor-room-part:hover:active,
+.map-editor-room-part:focus,
+.map-editor-room-part.is-hover,
+.map-editor-room-part.is-pressed,
+.map-editor-room-part.is-hover.is-pressed,
+.map-editor-room-part.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-room-part {
+    flex-direction: row;
+    align-items: center;
+    width: 190px;
+    min-height: 0;
+    margin: 0 0 6px 0;
+    padding: 4px 8px 4px 4px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-editor-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.map-editor-room-part:hover,
+.map-editor-room-part.is-hover {
+    border-color: var(--ui-line-active);
+}
+
+.map-editor-room-part__swatch {
+    width: 48px;
+    height: 48px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    background-size: contain; background-repeat: no-repeat; background-position: center; -webkit-mask-size: contain; mask-size: contain; /* USS: -unity-background-scale-mode: scale-to-fit */
+}
+
+.map-editor-room-part__text {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.map-editor-room-part__caption {
+    margin: 0;
+    padding: 0;
+    text-align: left; /* USS: -unity-text-align: middle-left */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-room-part__name {
+    margin: 0;
+    padding: 0;
+    text-align: left; /* USS: -unity-text-align: middle-left */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ui-text);
+}
+
+.map-editor-reveal-btn,
+.map-editor-reveal-btn:hover,
+.map-editor-reveal-btn:active,
+.map-editor-reveal-btn:hover:active,
+.map-editor-reveal-btn:focus,
+.map-editor-reveal-btn.is-hover,
+.map-editor-reveal-btn.is-pressed,
+.map-editor-reveal-btn.is-hover.is-pressed,
+.map-editor-reveal-btn.is-focus {
+    background-color: var(--ui-editor-panel);
+}
+
+.map-editor-reveal-btn {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-tool-radius);
+}
+
+.map-editor-reveal-btn .map-editor-vector-icon {
+    width: 21.25px;
+    height: 21.25px;
+    opacity: var(--ui-glyph-placeholder); /* USS: -unity-background-image-tint-color: var(--ui-glyph-placeholder) (a white glyph) */
+}
+
+/* ── Popovers: a floating plate with a header, beside the button that opened it ── */
+.map-editor-popover {
+    position: absolute;
+    width: 290px;
+    overflow: visible;
+}
+
+.map-editor-popover--wide {
+    width: 350px;
+}
+
+.map-editor-popover--check {
+    width: 325px;
+}
+
+.map-editor-popover-window {
+    padding: 1.25px;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-popover-window__clip {
+    flex-direction: column;
+}
+
+.map-editor-popover-window__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 35px;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-editor-window__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 15px;
+    color: var(--ui-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+}
+
+.map-editor-popover-close,
+.map-editor-popover-close:hover,
+.map-editor-popover-close:active,
+.map-editor-popover-close:hover:active,
+.map-editor-popover-close:focus,
+.map-editor-popover-close.is-hover,
+.map-editor-popover-close.is-pressed,
+.map-editor-popover-close.is-hover.is-pressed,
+.map-editor-popover-close.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-popover-close {
+    width: 25px;
+    height: 25px;
+    min-height: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--ui-hairline);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3.75px;
+}
+
+.map-editor-popover-close:hover,
+.map-editor-popover-close.is-hover {
+    border-color: var(--ui-editor-cell-edge);
+}
+
+.map-editor-popover-close__glyph {
+    margin: 0;
+    padding: 0;
+    font-size: 17.5px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    color: rgba(255, 255, 255, 0.48);
+}
+
+.map-editor-popover-close:hover .map-editor-popover-close__glyph,
+.map-editor-popover-close.is-hover .map-editor-popover-close__glyph {
+    color: var(--ui-text);
+}
+
+.map-editor-popover-window__body {
+    padding: 2.5px 12.5px 12.5px 12.5px;
+}
+
+.map-editor-popover-label {
+    margin: 5px 0 3.75px 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-popover-hint {
+    margin-top: 7.5px;
+    font-size: 12.5px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+/* A label and a switch. */
+.map-editor-switch-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 27.5px;
+    flex-shrink: 0;
+}
+
+.map-editor-switch-row__label,
+.map-editor-slider-row__label {
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* The switch: a track in the slot outline, a thumb that goes white when on. */
+.map-editor-switch {
+    width: 37.5px;
+    height: 20px;
+    flex-shrink: 0;
+    padding: 1.25px;
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: 3.75px;
+}
+
+.map-editor-switch:hover,
+.map-editor-switch.is-hover {
+    border-color: var(--ui-line-frame-hover);
+}
+
+.map-editor-switch__thumb {
+    width: 12.5px;
+    height: 12.5px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.48);
+}
+
+.map-editor-switch--on,
+.map-editor-switch--on:hover,
+.map-editor-switch--on.is-hover {
+    border-color: var(--ui-line-active);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.map-editor-switch--on .map-editor-switch__thumb {
+    margin-left: 17.5px;
+    background-color: var(--ui-menu-selected);
+}
+
+/* A label and value over the menu slider (UITK Slider's tracker and dragger). */
+.map-editor-slider-row {
+    margin-top: 5px;
+    margin-bottom: 7.5px;
+}
+
+.map-editor-slider-row__value {
+    margin: 0;
+    padding: 0;
+    font-size: 13.75px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.map-editor-slider-row__slider {
+    margin: 5px 0 0 0;
+    min-height: 20px;
+}
+
+.map-editor-slider-row__slider .unity-base-slider__tracker {
+    height: 10px;
+    margin-top: -5px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.map-editor-slider-row__slider .unity-base-slider__dragger {
+    width: 33.75px;
+    height: 17.5px;
+    margin-top: -8.75px;
+    border-width: 1.25px;
+    border-color: rgba(255, 255, 255, 0.24);
+    border-radius: 3.75px;
+    background-color: rgba(42, 38, 40, 0.96);
+}
+
+.map-editor-slider-row__slider:hover .unity-base-slider__dragger,
+.map-editor-slider-row__slider.is-hover .unity-base-slider__dragger {
+    border-color: rgba(255, 255, 255, 0.7);
+}
+
+.map-editor-slider-row__slider .unity-base-slider__dragger-border {
+    display: none;
+}
+
+/* Map lists (Map Selection, Save Map): rows that light on hover, like dropdown items. */
+.map-editor-map-row,
+.map-editor-map-row:hover:active,
+.map-editor-map-row:active,
+.map-editor-map-row:focus,
+.map-editor-map-row.is-hover.is-pressed,
+.map-editor-map-row.is-pressed,
+.map-editor-map-row.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Show dev maps, above the load list (2026-12_map-lifecycle.md). */
+.map-editor-dev-toggle {
+    margin: 0 0 7.5px 0;
+}
+
+.map-editor-dev-toggle .unity-toggle__text {
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-map-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32.5px;
+    margin: 0;
+    padding: 2.5px 7.5px;
+    border-width: 0;
+    border-radius: 3.75px;
+}
+
+.map-editor-map-row:hover,
+.map-editor-map-row.is-hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.map-editor-map-name {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    font-size: 13.75px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.map-editor-map-name--overwrite-target {
+    color: var(--ui-text);
+}
+
+.map-editor-map-badge {
+    margin: 0 0 0 10px;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-map-badge--warning {
+    color: var(--ui-warn);
+}
+
+/* Action buttons: the menu's secondary plate; --primary is the white plate. */
+.map-editor-action-btn,
+.map-editor-action-btn:hover,
+.map-editor-action-btn:active,
+.map-editor-action-btn:hover:active,
+.map-editor-action-btn:focus,
+.map-editor-action-btn.is-hover,
+.map-editor-action-btn.is-pressed,
+.map-editor-action-btn.is-hover.is-pressed,
+.map-editor-action-btn.is-focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-action-btn {
+    min-height: 25px;
+    margin: 0 0 0 5px;
+    padding: 2.5px 10px;
+    border-width: 0;
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-editor-action-btn:hover,
+.map-editor-action-btn.is-hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-editor-action-btn:hover:active,
+.map-editor-action-btn.is-hover.is-pressed {
+    background-color: var(--ui-editor-button-pressed);
+}
+
+.map-editor-action-btn--primary,
+.map-editor-action-btn--primary:active,
+.map-editor-action-btn--primary:focus,
+.map-editor-action-btn--primary.is-pressed,
+.map-editor-action-btn--primary.is-focus {
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-action-btn--primary {
+    min-height: 32.5px;
+    margin: 0;
+    font-size: 13.75px;
+}
+
+.map-editor-action-btn--primary:hover,
+.map-editor-action-btn--primary.is-hover {
+    background-color: rgb(255, 255, 255);
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-action-btn--primary:hover:active,
+.map-editor-action-btn--primary.is-hover.is-pressed {
+    background-color: rgb(207, 207, 204);
+}
+
+/* ── Room properties and gas markers: the menu's fields, Kode Mono text ── */
+.map-editor-area-form {
+    font-size: 13.75px;
+    color: var(--ui-text);
+}
+
+.map-editor-area-form .unity-label {
+    margin-top: 5px;
+    margin-bottom: 3.75px;
+    flex-shrink: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+.map-editor-area-form .map-editor-switch-row__label {
+    margin: 0;
+    min-width: 0;
+    flex-shrink: 1;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.map-editor-area-field {
+    margin: 0 0 7.5px 0;
+    min-width: 0;
+    min-height: 30px;
+    flex-shrink: 0;
+}
+
+.map-editor-area-field > .unity-base-field__input {
+    min-width: 0;
+    min-height: 30px;
+    flex-grow: 1;
+    padding: 3.75px 10px;
+    background-color: var(--ui-editor-field);
+    border-width: 1.25px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    font-family: var(--ui-font-text), monospace; /* USS: -unity-font-definition KodeMonoSDF */
+    font-size: 13.75px;
+    color: var(--ui-text);
+}
+
+.map-editor-area-field .unity-base-popup-field__text,
+.map-editor-area-field .unity-text-element {
+    font-family: var(--ui-font-text), monospace; /* USS: -unity-font-definition KodeMonoSDF */
+    font-size: 13.75px;
+    color: var(--ui-text);
+}
+
+.map-editor-area-access {
+    height: 225px;
+    flex-shrink: 0;
+    margin-top: 2.5px;
+    margin-bottom: 12.5px;
+    padding: 2.5px 12.5px 2.5px 10px;
+    background-color: var(--ui-editor-field);
+}
+
+.map-editor-area-access .unity-scroll-view__content-container {
+    padding-right: 12.5px;
+}
+
+/* A room's name over it in the world. */
+.map-editor-area-name {
+    position: absolute;
+    max-width: 300px;
+    padding: 3.75px 10px;
+    translate: -50% -100%;
+    background-color: var(--ui-float);
+    border-bottom-width: 3.75px;
+    font-size: 13.75px;
+    color: var(--ui-text);
+    white-space: normal;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+}
+
+/* ── Map Check: a popover from the view tools; a segmented filter; issue rows. Spacing, not lines, between parts. ── */
+.map-check {
+    min-height: 0;
+    flex-shrink: 1;
+}
+
+.map-check__header {
+    flex-direction: row;
+    align-items: center;
+    height: 32.5px;
+    flex-shrink: 0;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-check__title {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+/* A count on a dark chip, in its severity's colour. */
+.map-check__badge {
+    height: 20px;
+    margin: 0 3.75px 0 0;
+    padding: 0 6.25px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.4);
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: var(--ui-text);
+}
+
+.map-check__danger {
+    color: var(--ui-danger);
+}
+
+.map-check__warning {
+    color: var(--ui-warn);
+}
+
+.map-check__success {
+    color: var(--ui-ok);
+}
+
+/* A severity dot before each issue. */
+.map-check__dot {
+    width: 7.5px;
+    height: 7.5px;
+    margin: 5px 7.5px 0 0;
+    flex-shrink: 0;
+    border-radius: 3.75px;
+}
+
+.map-check__dot--danger {
+    background-color: var(--ui-danger);
+}
+
+.map-check__dot--warning {
+    background-color: var(--ui-warn);
+}
+
+/* The menu's segmented control, small enough for three options across the panel. */
+.map-check__filters {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin: 0 10px 5px 10px;
+}
+
+.map-check__button,
+.map-check__button:hover,
+.map-check__button:active,
+.map-check__button:hover:active,
+.map-check__button:focus,
+.map-check__button.is-hover,
+.map-check__button.is-pressed,
+.map-check__button.is-hover.is-pressed,
+.map-check__button.is-focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-check__button {
+    min-height: 20px;
+    margin: 0 3.75px 0 0;
+    padding: 0 7.5px;
+    border-width: 0;
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-check__button:hover,
+.map-check__button.is-hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-check__filter {
+    flex-grow: 1;
+    height: 22.5px;
+    margin: 0 1.25px;
+    font-size: 10px;
+    color: var(--ui-menu-tab-text);
+}
+
+.map-check__filter--active,
+.map-check__filter--active:hover,
+.map-check__filter--active:active,
+.map-check__filter--active:hover:active,
+.map-check__filter--active:focus,
+.map-check__filter--active.is-hover,
+.map-check__filter--active.is-pressed,
+.map-check__filter--active.is-hover.is-pressed,
+.map-check__filter--active.is-focus {
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.map-check__issues {
+    max-height: 300px;
+    min-height: 0;
+    flex-shrink: 1;
+}
+
+.map-check__issue {
+    flex-shrink: 0;
+}
+
+.map-check__issue-toggle,
+.map-check__issue-toggle:active,
+.map-check__issue-toggle:hover:active,
+.map-check__issue-toggle:focus,
+.map-check__issue-toggle.is-pressed,
+.map-check__issue-toggle.is-hover.is-pressed,
+.map-check__issue-toggle.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* A Button centres its text; the issue's title and category read from the left. */
+.map-check__issue-toggle {
+    text-align: left; /* USS: -unity-text-align: upper-left */
+    justify-content: flex-start; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0;
+    padding: 5px 10px 5px 12.5px;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.map-check__issue-toggle:hover,
+.map-check__issue--open .map-check__issue-toggle,
+.map-check__issue-toggle.is-hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Title, then its category under it. */
+.map-check__heading {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.map-check__issue-title {
+    margin: 0;
+    padding: 0;
+    font-size: 13.75px;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: normal;
+}
+
+.map-check__category {
+    margin: 1.25px 0 0 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-faint);
+}
+
+.map-check__detail {
+    padding: 0 10px 7.5px 27.5px;
+}
+
+.map-check__body {
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+.map-check__checks {
+    margin-top: 7.5px;
+    padding: 5px 7.5px;
+    background-color: var(--ui-editor-field);
+}
+
+.map-check__check {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 2.5px;
+}
+
+.map-check__check-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+.map-check__check .map-check__success,
+.map-check__check .map-check__danger {
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+}
+
+.map-check__actions {
+    flex-direction: row;
+    margin-top: 5px;
+}
+
+.map-check__footer {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    padding: 5px 12.5px 7.5px 12.5px;
+}
+
+.map-check__status {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-check__status.map-check__danger {
+    color: var(--ui-danger);
+}
+
+.map-check__empty {
+    padding: 10px 12.5px;
+    font-size: 12.5px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+/* ── Systems views (creative-mode §4): legend and sim bar under the camera column, trace beside the view tools ── */
+.map-editor-systems-legend {
+    width: 310px;
+    min-height: 0;
+    flex-shrink: 1;
+    padding: 1.25px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-systems-legend--collapsed {
+    width: auto;
+}
+
+.map-editor-systems-legend__header {
+    flex-direction: row;
+    align-items: center;
+    height: 32.5px;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-editor-systems-legend__title {
+    flex-grow: 1;
+    margin: 0 10px 0 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.map-editor-systems-legend__body {
+    max-height: 400px;
+    flex-shrink: 1;
+    padding: 0 12.5px 7.5px 12.5px;
+}
+
+.map-editor-systems-legend__row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 5px;
+}
+
+.map-editor-systems-legend__swatches {
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 62.5px;
+    margin-top: 2.5px;
+}
+
+.map-editor-systems-legend__swatch {
+    width: 11.25px;
+    height: 11.25px;
+    margin-right: 3.75px;
+    border-radius: 2px;
+}
+
+.map-editor-systems-legend__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+    white-space: normal;
+}
+
+.map-editor-systems-sim {
+    flex-direction: row;
+    align-items: center;
+    width: 310px;
+    padding: 5px 7.5px;
+    background-color: var(--ui-editor-panel);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.map-editor-systems-sim__spacer {
+    flex-grow: 1;
+}
+
+.map-editor-systems-sim__button,
+.map-editor-systems-sim__button:hover,
+.map-editor-systems-sim__button:active,
+.map-editor-systems-sim__button:hover:active,
+.map-editor-systems-sim__button:focus,
+.map-editor-systems-sim__button.is-hover,
+.map-editor-systems-sim__button.is-pressed,
+.map-editor-systems-sim__button.is-hover.is-pressed,
+.map-editor-systems-sim__button.is-focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-systems-sim__button {
+    min-height: 22.5px;
+    margin: 0 0 0 5px;
+    padding: 0 7.5px;
+    border-width: 0;
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-editor-systems-sim__button:hover,
+.map-editor-systems-sim__button.is-hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-editor-systems-sim__button--on,
+.map-editor-systems-sim__button--on:hover,
+.map-editor-systems-sim__button--on:hover:active,
+.map-editor-systems-sim__button--on.is-hover,
+.map-editor-systems-sim__button--on.is-hover.is-pressed {
+    background-color: var(--ui-menu-selected);
+    color: var(--ui-text-on-light);
+}
+
+.map-editor-systems-sim__button:disabled,
+.map-editor-systems-sim__button.unity-disabled {
+    opacity: 0.45;
+}
+
+.map-editor-systems-sim__paused,
+.map-editor-systems-trace__paused {
+    margin: 0 0 0 7.5px;
+    padding: 1.25px 6.25px;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.4);
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-warn);
+}
+
+.map-editor-systems-trace__paused {
+    margin: 0 7.5px 0 0;
+}
+
+/* The trace panel floats beside the view tools; its label rides the traced tile in the world. */
+.map-editor-systems-trace {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    width: 375px;
+    margin-left: 15px;
+    padding: 1.25px;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-systems-trace__header {
+    flex-direction: row;
+    align-items: center;
+    height: 32.5px;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-editor-systems-trace__title {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.map-editor-systems-trace__button,
+.map-editor-systems-trace__button:hover,
+.map-editor-systems-trace__button:active,
+.map-editor-systems-trace__button:hover:active,
+.map-editor-systems-trace__button:focus,
+.map-editor-systems-trace__button.is-hover,
+.map-editor-systems-trace__button.is-pressed,
+.map-editor-systems-trace__button.is-hover.is-pressed,
+.map-editor-systems-trace__button.is-focus {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-systems-trace__button {
+    min-height: 22.5px;
+    margin: 0;
+    padding: 0 7.5px;
+    border-width: 0;
+    border-radius: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-editor-systems-trace__button:hover,
+.map-editor-systems-trace__button.is-hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-editor-systems-trace__body {
+    max-height: 650px;
+    padding: 2.5px 12.5px 10px 12.5px;
+}
+
+.map-editor-systems-trace__section {
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.map-editor-systems-trace__heading {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3.75px;
+}
+
+.map-editor-systems-trace__network {
+    margin: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-systems-trace__row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 1.25px;
+}
+
+.map-editor-systems-trace__label {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-systems-trace__value {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-systems-trace__subtitle {
+    margin: 5px 0 2.5px 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-systems-trace__empty {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-systems-trace__device,
+.map-editor-systems-trace__device:active,
+.map-editor-systems-trace__device:hover:active,
+.map-editor-systems-trace__device:focus,
+.map-editor-systems-trace__device.is-pressed,
+.map-editor-systems-trace__device.is-hover.is-pressed,
+.map-editor-systems-trace__device.is-focus {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-systems-trace__device {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 2.5px 5px;
+    border-width: 0;
+    border-radius: 3.75px;
+}
+
+.map-editor-systems-trace__device:hover,
+.map-editor-systems-trace__device.is-hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.map-editor-systems-trace__device-name {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0 10px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-systems-trace__device-detail {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    white-space: nowrap;
+    text-align: right; /* USS: -unity-text-align: middle-right */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-end; /* web-only */
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-systems-trace-label {
+    position: absolute;
+    translate: -50% -100%;
+    align-items: center;
+}
+
+.map-editor-systems-trace-label__line {
+    margin-top: 2.5px;
+    padding: 2.5px 10px;
+    background-color: var(--ui-float);
+    border-bottom-width: 3.75px;
+    font-size: 13.75px;
+    color: var(--ui-text);
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+}
+
+/* ── Colour coding ────────────────────────────────────────────────────────
+ * Tools: what a click does. The active tool's outline, every tool's hotkey mark (dim until active) and the hint bar's
+ * edge take the tool's colour: construct green, select and dropper blue, delete red, room amber.
+ * Categories: which layer you build on. Each category tab's stripe, the open sub-tab's underline and the picked slot's
+ * outline take the category's colour: upper sky, lower orange, items lime, scripts violet.
+ * MapEditorView sets the classes: --tool-* on each tool cell, map-editor-root--tool-* on the root, and
+ * map-editor-bottom-row--<category> on the library's row. */
+.map-editor-icon-btn__key {
+    opacity: 0.6;
+}
+
+.map-editor-icon-btn--active .map-editor-icon-btn__key {
+    opacity: 1;
+}
+
+.map-editor-icon-btn--tool-construct .map-editor-icon-btn__key {
+    color: var(--ui-tool-construct);
+}
+
+.map-editor-icon-btn--tool-construct.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-construct.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-construct.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--tool-construct.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--tool-construct.map-editor-icon-btn--active.is-hover.is-pressed {
+    border-color: var(--ui-tool-construct);
+}
+
+.map-editor-root--tool-construct .map-editor-hint {
+    border-color: var(--ui-tool-construct);
+}
+
+.map-editor-icon-btn--tool-select .map-editor-icon-btn__key,
+.map-editor-icon-btn--tool-dropper .map-editor-icon-btn__key {
+    color: var(--ui-tool-select);
+}
+
+.map-editor-icon-btn--tool-select.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-select.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-select.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--tool-dropper.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-dropper.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-dropper.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--tool-select.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--tool-select.map-editor-icon-btn--active.is-hover.is-pressed,
+.map-editor-icon-btn--tool-dropper.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--tool-dropper.map-editor-icon-btn--active.is-hover.is-pressed {
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-root--tool-select .map-editor-hint,
+.map-editor-root--tool-dropper .map-editor-hint {
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-icon-btn--tool-delete .map-editor-icon-btn__key {
+    color: var(--ui-tool-delete);
+}
+
+.map-editor-icon-btn--tool-delete.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-delete.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-delete.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--tool-delete.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--tool-delete.map-editor-icon-btn--active.is-hover.is-pressed {
+    border-color: var(--ui-tool-delete);
+}
+
+.map-editor-root--tool-delete .map-editor-hint {
+    border-color: var(--ui-tool-delete);
+}
+
+.map-editor-icon-btn--tool-room .map-editor-icon-btn__key {
+    color: var(--ui-tool-room);
+}
+
+.map-editor-icon-btn--tool-room.map-editor-icon-btn--active,
+.map-editor-icon-btn--tool-room.map-editor-icon-btn--active:hover,
+.map-editor-icon-btn--tool-room.map-editor-icon-btn--active:hover:active,
+.map-editor-icon-btn--tool-room.map-editor-icon-btn--active.is-hover,
+.map-editor-icon-btn--tool-room.map-editor-icon-btn--active.is-hover.is-pressed {
+    border-color: var(--ui-tool-room);
+}
+
+.map-editor-root--tool-room .map-editor-hint {
+    border-color: var(--ui-tool-room);
+}
+
+.map-editor-mode-tab--upper {
+    border-color: var(--ui-cat-upper);
+}
+
+.map-editor-bottom-row--upper .map-editor-subcat-tab--active,
+.map-editor-bottom-row--upper .map-editor-subcat-tab--active:hover,
+.map-editor-bottom-row--upper .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--upper .map-editor-heading-tab--active,
+.map-editor-bottom-row--upper .map-editor-heading-tab--active:hover,
+.map-editor-bottom-row--upper .map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-bottom-row--upper .map-editor-slot--active:hover .map-editor-slot__icon-frame,
+.map-editor-bottom-row--upper .map-editor-subcat-tab--active.is-hover,
+.map-editor-bottom-row--upper .map-editor-subcat-tab--active.is-hover.is-pressed,
+.map-editor-bottom-row--upper .map-editor-heading-tab--active.is-hover,
+.map-editor-bottom-row--upper .map-editor-slot--active.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-cat-upper);
+}
+
+.map-editor-mode-tab--lower {
+    border-color: var(--ui-cat-lower);
+}
+
+.map-editor-bottom-row--lower .map-editor-subcat-tab--active,
+.map-editor-bottom-row--lower .map-editor-subcat-tab--active:hover,
+.map-editor-bottom-row--lower .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--lower .map-editor-heading-tab--active,
+.map-editor-bottom-row--lower .map-editor-heading-tab--active:hover,
+.map-editor-bottom-row--lower .map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-bottom-row--lower .map-editor-slot--active:hover .map-editor-slot__icon-frame,
+.map-editor-bottom-row--lower .map-editor-subcat-tab--active.is-hover,
+.map-editor-bottom-row--lower .map-editor-subcat-tab--active.is-hover.is-pressed,
+.map-editor-bottom-row--lower .map-editor-heading-tab--active.is-hover,
+.map-editor-bottom-row--lower .map-editor-slot--active.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-cat-lower);
+}
+
+.map-editor-mode-tab--items {
+    border-color: var(--ui-cat-items);
+}
+
+.map-editor-bottom-row--items .map-editor-subcat-tab--active,
+.map-editor-bottom-row--items .map-editor-subcat-tab--active:hover,
+.map-editor-bottom-row--items .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--items .map-editor-heading-tab--active,
+.map-editor-bottom-row--items .map-editor-heading-tab--active:hover,
+.map-editor-bottom-row--items .map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-bottom-row--items .map-editor-slot--active:hover .map-editor-slot__icon-frame,
+.map-editor-bottom-row--items .map-editor-subcat-tab--active.is-hover,
+.map-editor-bottom-row--items .map-editor-subcat-tab--active.is-hover.is-pressed,
+.map-editor-bottom-row--items .map-editor-heading-tab--active.is-hover,
+.map-editor-bottom-row--items .map-editor-slot--active.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-cat-items);
+}
+
+.map-editor-mode-tab--scripts {
+    border-color: var(--ui-cat-scripts);
+}
+
+.map-editor-bottom-row--scripts .map-editor-subcat-tab--active,
+.map-editor-bottom-row--scripts .map-editor-subcat-tab--active:hover,
+.map-editor-bottom-row--scripts .map-editor-subcat-tab--active:hover:active,
+.map-editor-bottom-row--scripts .map-editor-heading-tab--active,
+.map-editor-bottom-row--scripts .map-editor-heading-tab--active:hover,
+.map-editor-bottom-row--scripts .map-editor-slot--active .map-editor-slot__icon-frame,
+.map-editor-bottom-row--scripts .map-editor-slot--active:hover .map-editor-slot__icon-frame,
+.map-editor-bottom-row--scripts .map-editor-subcat-tab--active.is-hover,
+.map-editor-bottom-row--scripts .map-editor-subcat-tab--active.is-hover.is-pressed,
+.map-editor-bottom-row--scripts .map-editor-heading-tab--active.is-hover,
+.map-editor-bottom-row--scripts .map-editor-slot--active.is-hover .map-editor-slot__icon-frame {
+    border-color: var(--ui-cat-scripts);
+}
+
+/* The Select tool's Settings panel: a placed object's setup, a row per field, grouped by component. */
+/* Below the camera dial and the paused-simulation bar, both in the top right. */
+.map-editor-object-settings {
+    position: absolute;
+    right: 15px;
+    top: 215px;
+    width: 340px;
+    padding: 1.25px 0 10px 0;
+    background-color: var(--ui-float);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+    border-radius: var(--ui-panel-radius);
+}
+
+.map-editor-object-settings__header {
+    flex-direction: row;
+    align-items: center;
+    height: 32.5px;
+    padding: 0 5px 0 12.5px;
+}
+
+.map-editor-object-settings__title {
+    margin: 0 10px 0 0;
+    padding: 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__object {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+}
+
+.map-editor-object-settings__close,
+.map-editor-object-settings__step,
+.map-editor-object-settings__choice {
+    margin: 0;
+    padding: 0 7.5px;
+    min-height: 22.5px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--ui-editor-button);
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 11.25px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.map-editor-object-settings__close:hover,
+.map-editor-object-settings__step:hover,
+.map-editor-object-settings__choice:hover,
+.map-editor-object-settings__close.is-hover,
+.map-editor-object-settings__step.is-hover,
+.map-editor-object-settings__choice.is-hover {
+    background-color: var(--ui-editor-button-hover);
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__choice--on,
+.map-editor-object-settings__choice--on:hover,
+.map-editor-object-settings__choice--on.is-hover {
+    background-color: var(--ui-tool-select);
+    color: var(--ui-text);
+}
+
+.map-editor-object-settings__group {
+    margin: 7.5px 12.5px 2.5px 12.5px;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-settings__row {
+    flex-direction: column;
+    margin: 2.5px 12.5px;
+}
+
+.map-editor-object-settings .map-editor-switch-row {
+    margin-left: 12.5px;
+    margin-right: 12.5px;
+}
+
+.map-editor-object-settings__label {
+    margin: 0 0 2.5px 0;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-object-settings__stepper,
+.map-editor-object-settings__choices {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.map-editor-object-settings__step {
+    margin-right: 2.5px;
+}
+
+.map-editor-object-settings__choice {
+    margin: 0 2.5px 2.5px 0;
+}
+
+.map-editor-object-settings__value {
+    width: 72px;
+    height: 22.5px;
+    margin: 0 2.5px 0 0;
+    padding: 0;
+}
+
+.map-editor-object-settings__value > .unity-base-field__input,
+.map-editor-object-settings__value > .unity-text-field__input {
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0 5px;
+    background-color: var(--ui-editor-field);
+    border-width: 0;
+    border-radius: 0;
+    font-family: var(--ui-font-text), monospace; /* USS: -unity-font-definition KodeMonoSDF */
+    font-size: 12.5px;
+    color: var(--ui-text);
+    text-align: right; /* USS: -unity-text-align: middle-right */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-end; /* web-only */
+}
+
+.map-editor-object-settings__unit {
+    margin: 0 0 0 2.5px;
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+.map-editor-object-settings__refusal {
+    margin: 2.5px 12.5px;
+    font-size: 12.5px;
+    color: var(--ui-warn);
+    white-space: normal;
+}
+
+.map-editor-object-contents {
+    margin: 7.5px 0 0 0;
+}
+
+.map-editor-object-contents__add {
+    margin: 0 12.5px 5px 12.5px;
+}
+
+.map-editor-object-contents__heading {
+    margin: 0 0 2.5px 0;
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-contents__search {
+    width: auto;
+    margin: 0 0 2.5px 0;
+}
+
+/* Fixed heights: what is found or added never moves the controls below or above it. */
+.map-editor-object-contents__matches {
+    height: 102px;
+    margin: 0 0 2.5px 0;
+    background-color: var(--ui-editor-field);
+}
+
+.map-editor-object-contents__match {
+    flex-direction: row;
+    align-items: center;
+    height: 25px;
+    margin: 0;
+    padding: 0 5px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.map-editor-object-contents__match:hover,
+.map-editor-object-contents__match.is-hover {
+    background-color: var(--ui-editor-button-hover);
+}
+
+.map-editor-object-contents__match--on,
+.map-editor-object-contents__match--on:hover,
+.map-editor-object-contents__match--on.is-hover {
+    background-color: var(--ui-tool-select);
+}
+
+.map-editor-object-contents__match-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    text-align: left; /* USS: -unity-text-align: middle-left */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: flex-start; /* web-only */
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-contents__amount-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.map-editor-object-contents__amount {
+    width: 48px;
+}
+
+.map-editor-object-contents__add-button {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+}
+
+.map-editor-object-contents__hint {
+    margin: 2.5px 0 0 0;
+    font-size: 10px;
+    color: var(--ui-text-faint);
+    white-space: normal;
+}
+
+.map-editor-object-contents__list {
+    height: 220px;
+    margin: 0 12.5px;
+    border-top-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+}
+
+.map-editor-object-contents__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 25px;
+    border-bottom-width: var(--ui-hairline);
+    border-color: var(--ui-panel-edge);
+}
+
+.map-editor-object-contents__item:hover,
+.map-editor-object-contents__item.is-hover {
+    background-color: var(--ui-editor-button);
+}
+
+.map-editor-object-contents__icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0 5px 0 0;
+    background-size: contain; background-repeat: no-repeat; background-position: center; -webkit-mask-size: contain; mask-size: contain; /* USS: -unity-background-scale-mode: scale-to-fit */
+}
+
+.map-editor-object-contents__storage-label,
+.map-editor-object-contents__item-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0 5px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block; /* web-only: CSS draws an ellipsis only in a block box */
+    font-size: 12.5px;
+    color: var(--ui-text);
+}
+
+.map-editor-object-contents__storage-label {
+    font-family: var(--ui-font-label), monospace; /* USS: -unity-font-definition DisketMonoBoldSDF */
+    font-size: 10px;
+    color: var(--ui-text-faint);
+}
+
+.map-editor-object-contents__count {
+    min-width: 25px;
+    margin: 0 2.5px 0 0;
+    text-align: center; /* USS: -unity-text-align: middle-center */
+    justify-content: center; /* web-only: places a Label's text */
+    align-items: center; /* web-only */
+    font-size: 12.5px;
+    color: var(--ui-text-dim);
+}
+
+/* The Select tool's mark on a picked object: four corners round its outline, nothing over the object itself. */
+.map-editor-select-brackets {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.map-editor-select-bracket {
+    position: absolute;
+    border-color: var(--ui-tool-select);
+}
+
+.map-editor-select-bracket--tl {
+    border-top-width: 2px;
+    border-left-width: 2px;
+}
+
+.map-editor-select-bracket--tr {
+    border-top-width: 2px;
+    border-right-width: 2px;
+}
+
+.map-editor-select-bracket--bl {
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+}
+
+.map-editor-select-bracket--br {
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+}

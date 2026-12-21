@@ -1,3 +1,4 @@
+using SS3D.Interactions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -68,7 +69,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural.Viewer
 
             if (keyboard.eKey.wasPressedThisFrame)
             {
-                _viewer.Interactions.InteractByName("Pickup");
+                _viewer.Interactions.InteractAs(InteractionClip.PickUp);
             }
 
             if (keyboard.xKey.wasPressedThisFrame)

@@ -1,5 +1,7 @@
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 
 namespace SS3D.Core.Debugging
 {
@@ -54,7 +56,11 @@ namespace SS3D.Core.Debugging
         public static void Clear() => Tools.Clear();
 
         // Enter Play Mode skips the domain reload, so drop the previous session's subscribers.
-        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlayMode() => Clear();
+        [SessionReset(StateScope.Domain)]
+        private static int ResetForPlayMode()
+        {
+            Clear();
+            return 0;
+        }
     }
 }

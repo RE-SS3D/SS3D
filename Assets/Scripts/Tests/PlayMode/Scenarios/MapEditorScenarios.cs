@@ -98,7 +98,7 @@ namespace SS3D.Tests
                 long revision = editor.EditRevision;
 
                 string refusal = Body.GetComponent<InteractionController>().RunInteractionForTesting(
-                    valve.gameObject, valve.transform.position, "Toggle", IntentType.Help);
+                    valve.gameObject, valve.transform.position, "ToggleInteraction", IntentType.Help);
                 Assert.IsNull(refusal, refusal);
                 yield return WaitFor(() => valve.IsOpen != startsOpen, "the turn goes through");
 

@@ -1,5 +1,6 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
@@ -8,7 +9,6 @@ using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace SS3D.Systems.Audio
 {
@@ -23,7 +23,7 @@ namespace SS3D.Systems.Audio
     /// positional sounds through <see cref="AudioSourceOcclusion.ListenerAir"/>. Self-bootstrapped by <c>SystemsBootstrap</c> (process-wide DDOL), same as
     /// <c>ScreenEffectsSubSystem</c>.
     /// </summary>
-    public sealed class AmbienceSubSystem : SubSystem
+    public sealed class AmbienceSubSystem : SubSystem, ISessionScoped
     {
         private const float PollInterval = 0.5f;
         private const float CrossfadeVolumePerSecond = 0.4f;
@@ -78,28 +78,28 @@ namespace SS3D.Systems.Audio
 
             AddHandle(LocalPlayerObjectChanged.AddListener(HandlePlayerObjectChanged));
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
-            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            SessionScope.Register(this);
         }
 
         protected override void OnDestroyed()
         {
-            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SessionScope.Unregister(this);
             base.OnDestroyed();
         }
 
+        StateScope ISessionScoped.Scope => StateScope.Session;
+
+        ResetExpect ISessionScoped.Expect => ResetExpect.Clears;
+
         /// <summary>
-        /// Leaving to the main menu unloads Game. <see cref="LocalPlayerObjectChanged"/> never reports
+        /// The session ended (<see cref="SessionScope"/>: Leave, a lost connection). <see cref="LocalPlayerObjectChanged"/> never reports
         /// "no body" then (the entity is no longer owned when it is destroyed), so this subsystem —
         /// which lives across scenes — would keep the last area's bed, wind and occasional clips
         /// playing under the launcher. Cut everything dead here, as <see cref="PersonalAudioSubSystem"/> does.
         /// </summary>
-        private void HandleSceneUnloaded(Scene scene)
+        int ISessionScoped.ResetScopedState()
         {
-            if (scene.name != Scenes.Game)
-            {
-                return;
-            }
-
+            int found = _listenerTarget != null ? 1 : 0;
             _listenerTarget = null;
             _livingBody = null;
             _inArea = false;
@@ -121,6 +121,8 @@ namespace SS3D.Systems.Audio
             }
 
             DriveBreathing();
+
+            return found;
         }
 
         private static void SilenceSource(AudioSource source)

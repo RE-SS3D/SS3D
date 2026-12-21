@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Rounds;
@@ -14,6 +15,7 @@ namespace SS3D.Systems.SpaceSky
     /// <see cref="SpaceLightGlobals"/>, rebuilding the exposure field (<see cref="SpaceExposureBuilder"/>) a few times a
     /// second at most while the tilemap changes. Not created on a dedicated server, which draws nothing.
     /// </summary>
+    [ProcessScoped("sky rendering built once per process")]
     public sealed class SpaceSkySubSystem : SubSystem
     {
         private const string GameSceneName = "Game";

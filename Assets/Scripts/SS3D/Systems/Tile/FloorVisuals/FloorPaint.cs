@@ -1,4 +1,3 @@
-using SS3D.Systems.IdAccess;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,38 +15,44 @@ namespace SS3D.Systems.Tile.FloorVisuals
     /// </summary>
     public static class FloorPaint
     {
-        /// <summary>One paint colour: a department's. Saved maps store the index, so entries are only ever appended, never reordered.</summary>
+        /// <summary>One tile paint, named for its colour. Saved maps store its index, so entries are only ever appended, never reordered.</summary>
         public readonly struct Swatch
         {
-            public Swatch(Department department)
+            public Swatch(TilePaint paint, string name)
             {
-                Department = department;
+                Paint = paint;
+                Name = name;
             }
 
-            public Department Department { get; }
+            public TilePaint Paint { get; }
 
-            public string Name => Department == Department.None ? "Unpainted" : DepartmentDisplay.GetName(Department);
+            public string Name { get; }
 
-            /// <summary>sRGB, from <see cref="DepartmentColors"/>; transparent for unpainted.</summary>
-            public Color32 Color => Department == Department.None ? default : DepartmentColors.Get(Department);
+            /// <summary>sRGB, from <see cref="TilePaintColors"/>; transparent for unpainted.</summary>
+            public Color32 Color => Paint == TilePaint.None ? default : TilePaintColors.Get(Paint);
         }
 
         /// <summary>
-        /// The paint colours, index 1 up (index 0 is unpainted): the departments, coloured by <see cref="DepartmentColors"/>
-        /// (Project Settings › SS3D › Assets › Department Colors). Append new entries at the end: saved maps hold these
-        /// indices. At most <see cref="MaxColors"/>.
+        /// The paint colours, one per <see cref="TilePaint"/> at its own index (index 0 is unpainted), coloured by
+        /// <see cref="TilePaintColors"/> (Project Settings › SS3D › Assets › Tile Paint Colors). Append new entries at the
+        /// end: saved maps hold these indices. At most <see cref="MaxColors"/>.
         /// </summary>
         public static readonly IReadOnlyList<Swatch> Palette = new Swatch[]
         {
-            new(Department.None),
-            new(Department.Command),
-            new(Department.Security),
-            new(Department.Engineering),
-            new(Department.Medical),
-            new(Department.Science),
-            new(Department.Cargo),
-            new(Department.Service),
-            new(Department.Civilian),
+            new(TilePaint.None, "Unpainted"),
+            new(TilePaint.DarkBlue, "Dark Blue"),
+            new(TilePaint.Red, "Red"),
+            new(TilePaint.Yellow, "Yellow"),
+            new(TilePaint.Blue, "Blue"),
+            new(TilePaint.Purple, "Purple"),
+            new(TilePaint.Brown, "Brown"),
+            new(TilePaint.Green, "Green"),
+            new(TilePaint.Grey, "Grey"),
+            new(TilePaint.Black, "Black"),
+            new(TilePaint.White, "White"),
+            new(TilePaint.DarkGreen, "Dark Green"),
+            new(TilePaint.DarkRed, "Dark Red"),
+            new(TilePaint.Maroon, "Maroon"),
         };
 
         /// <summary>Highest index a square can hold (4 bits; 15 is the editor's erase preview).</summary>

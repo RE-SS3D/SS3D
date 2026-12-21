@@ -105,7 +105,7 @@ namespace SS3D.Tests
         {
             InteractionController interactions = Body.GetComponent<InteractionController>();
             string refusal = interactions.RunInteractionForTesting(vendor.gameObject, vendor.transform.position + Vector3.up,
-                "OpenMachineInterface", IntentType.Help);
+                "OpenMachineInterfaceInteraction", IntentType.Help);
             Assert.IsNull(refusal, refusal);
             yield return Hold(0.3f);
         }

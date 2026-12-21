@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.UI.Shell.Catalog;
@@ -18,6 +19,7 @@ namespace SS3D.UI.Shell
     /// Documents/architecture/2026-07_ui-shell-consolidation.md.
     /// </para>
     /// </summary>
+    [ProcessScoped("UI host built once per process")]
     [RequireComponent(typeof(UIDocument))]
     public sealed class UiShellSubSystem : SubSystem
     {
@@ -48,7 +50,7 @@ namespace SS3D.UI.Shell
             }
 
             GameObject host = new(nameof(UiShellSubSystem));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(UiShellSubSystem));
             host.AddComponent<UiShellSubSystem>();
         }
 

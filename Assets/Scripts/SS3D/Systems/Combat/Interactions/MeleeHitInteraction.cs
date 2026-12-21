@@ -51,8 +51,6 @@ namespace SS3D.Systems.Combat.Interactions
 
         public override string GetName(InteractionEvent interactionEvent) => "Hit";
 
-        public override string GetGenericName() => "Hit";
-
         /// <summary>
         /// Radial/armed targeting still requires a living zone under the cursor.
         /// Primary Harm click bypasses discovery and always swings (see InteractionController).

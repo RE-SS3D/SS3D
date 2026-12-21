@@ -1,5 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Inputs;
 using SS3D.UI.Shell;
@@ -15,6 +16,7 @@ namespace SS3D.Systems.Paper
     /// or the player walking off closes it without saving. While open it holds <see cref="InputContext.MachineUI"/>, so the
     /// world doesn't take clicks or movement. One window at a time.
     /// </summary>
+    [ProcessScoped("paper editor UI host built once per process")]
     public sealed class PaperEditorController : MonoBehaviour
     {
         private const float CloseDistance = 2.5f;
@@ -37,7 +39,7 @@ namespace SS3D.Systems.Paper
             }
 
             GameObject host = new(nameof(PaperEditorController));
-            DontDestroyOnLoad(host);
+            SessionScope.KeepAcrossScenes(host, typeof(PaperEditorController));
             Instance = host.AddComponent<PaperEditorController>();
         }
 

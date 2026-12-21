@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using Unity.Burst;
 using Unity.Collections;
@@ -223,8 +223,8 @@ namespace SS3D.Systems.Liquids
             public void Execute(int index) => To[index] = (half)From[index];
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics()
+        [SS3D.Attributes.SessionReset(SS3D.Attributes.StateScope.Domain)]
+        private static int ResetStatics()
         {
             Pushes.Clear();
             Field = null;
@@ -233,6 +233,7 @@ namespace SS3D.Systems.Liquids
             SinceRead = 0f;
             SinceStirred = float.PositiveInfinity;
             IsRunning = false;
+            return 0;
         }
     }
 }

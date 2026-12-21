@@ -31,8 +31,6 @@ namespace SS3D.Systems.Electricity
 
         public override string GetName(InteractionEvent interactionEvent) => "Pry open cover";
 
-        public override string GetGenericName() => "PryApcCover";
-
         public override Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
         public override bool CanInteract(InteractionEvent interactionEvent) =>
@@ -67,7 +65,7 @@ namespace SS3D.Systems.Electricity
 
         public string GetName(InteractionEvent interactionEvent) => "Close cover";
 
-        public string GetGenericName() => _withCrowbar ? "CloseApcCoverWithCrowbar" : "CloseApcCover";
+        public InteractionId Id => InteractionId.Of(GetType(), _withCrowbar ? "CloseApcCoverWithCrowbar" : "CloseApcCover");
 
         public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Open;
 
