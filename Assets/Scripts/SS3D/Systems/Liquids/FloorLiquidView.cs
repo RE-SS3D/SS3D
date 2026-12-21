@@ -1,5 +1,5 @@
-#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using System.Collections.Generic;
 using Unity.Mathematics;
 using Unity.Profiling;
@@ -47,9 +47,11 @@ namespace SS3D.Systems.Liquids
         // As the catalog's ease, under a mop: what it wiped is gone with the stroke, not shrinking away after it.
         private const float WipedEase = 0.06f;
 
-        private static readonly Dictionary<Vector2Int, Wet> Tiles = new();
+        [RoundScoped]
+        private static readonly CellMap<Wet> Tiles = new();
 
         // The wet tiles still easing toward what the server last said, or with a change yet to show.
+        [RoundScoped]
         private static readonly List<Wet> Easing = new();
 
         /// <summary>Wet tiles this client knows of, and the tile meshes drawn for them (the performance run's leak check).</summary>
@@ -59,7 +61,7 @@ namespace SS3D.Systems.Liquids
 
         internal sealed class Wet
         {
-            public Vector2Int Tile;
+            public TileCoord Tile;
             public bool IsEasing;
             public float Target;
             public float Litres;
@@ -183,7 +185,7 @@ namespace SS3D.Systems.Liquids
             return isWet;
         }
 
-        internal static Vector2Int TileUnder(Vector3 point) => new(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
+        internal static TileCoord TileUnder(Vector3 point) => TileCoord.At(point);
 
         /// <summary>Any floor tile is drawn wet.</summary>
         internal static bool HasAny => Tiles.Count > 0;
@@ -205,7 +207,7 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>A mop went over a tile: what lies there goes at once.</summary>
-        internal static void Wipe(Vector2Int tile)
+        internal static void Wipe(TileCoord tile)
         {
             if (Tiles.TryGetValue(tile, out Wet wet))
             {
@@ -311,10 +313,10 @@ namespace SS3D.Systems.Liquids
         }
 
         /// <summary>The liquid on a floor tile as drawn now, if any.</summary>
-        internal static bool TryGetWet(Vector2Int tile, out Wet wet) => Tiles.TryGetValue(tile, out wet);
+        internal static bool TryGetWet(TileCoord tile, out Wet wet) => Tiles.TryGetValue(tile, out wet);
 
         // A tile's open sides, none if it is dry.
-        internal static byte OpenAt(int x, int z) => Tiles.TryGetValue(new Vector2Int(x, z), out Wet wet) ? wet.Open : (byte)0;
+        internal static byte OpenAt(TileCoord tile) => Tiles.TryGetValue(tile, out Wet wet) ? wet.Open : (byte)0;
 
         private static void StartEasing(Wet wet)
         {

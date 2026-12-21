@@ -87,6 +87,7 @@ namespace SS3D.Rendering.URP
 
         static Request? CurrentRequest;
         static readonly List<ISelectionPickSource> Sources = new();
+        [NotTileKeyed("4 m world cells for the cursor ray, whatever map a source is on")]
         static readonly Dictionary<Vector2Int, List<ISelectionPickSource>> ByCell = new();
         static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
         static readonly List<ISelectionPickSource> AlwaysScan = new();

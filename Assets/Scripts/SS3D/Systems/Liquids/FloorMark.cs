@@ -51,7 +51,7 @@ namespace SS3D.Systems.Liquids
 
         public readonly float Yaw => Turn * (360f / 256f);
 
-        public readonly Vector2Int Tile => FloorLiquidView.TileUnder(Position);
+        public readonly Vector2Int Tile => FloorLiquidView.TileUnder(Position).Grid;
 
         public readonly bool IsPrint => Shape < FloorMarkShape.Drip;
 

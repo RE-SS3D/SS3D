@@ -136,5 +136,13 @@ namespace SS3D.Analyzers
             Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
             description: "SubSystems.Register runs in OnAwake, so another component can call a subsystem before its Start: whatever the public API reads must be set in OnAwake (contributor-scale debt E-23, E-27; the TileSubSystem.Loader case, 1cae3c1aa).",
             helpLinkUri: HelpBase + "ss3d0016");
+
+        public static readonly DiagnosticDescriptor StaticCellKey = new(
+            "SS3D0017",
+            "A static registry of tiles is a CellMap",
+            "Static '{0}' is keyed by {1}; use {2}, whose key says which map the cell is on, or mark a grid that isn't tiles with [NotTileKeyed(\"which grid\")]",
+            Category, DiagnosticSeverity.Error, isEnabledByDefault: true,
+            description: "A bare grid cell doesn't say which map it is on, so the same cell of two maps would share an entry. CellMap<T> is keyed by TileCoord and is the one shape for a static registry of tiles (TECH_DEBT §1.39, contributor-scale debt E-34).",
+            helpLinkUri: HelpBase + "ss3d0017");
     }
 }

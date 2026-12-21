@@ -38,7 +38,7 @@ Server-authoritative disposal pipes for items and bodies, playing as /tg/'s. Pip
 ## Extension points
 
 - New pipe art: re-export with `Tools/export_disposal_pipes.py`; Unity keys each mesh by its object's name in the source.
-- A new piece of pipe: a `DisposalPipeKind`, its ends and exit in `DisposalPipeRouting`, a prefab from `DisposalPipePrefabSetup`, a `DisposalPiece` and its look in `DisposalBuildingPrefabSetup`.
+- A new piece of pipe: a `DisposalPipeKind`, its ends and exit in `DisposalPipeRouting`, a prefab from `DisposalPipePrefabSetup`, a `DisposalPiece` and its look in `DisposalBuildingPrefabSetup`. A fixed mesh also names the way it is drawn (`IDrawnFacing`): the placed piece and the map editor's ghost both turn by it.
 - A new loose piece: append to `DisposalPiece` (its number is the construct prefab's look and is sent and saved; never reorder: `DisposalPieceTests` pins them). A quarter turn or a flip is `DisposalPieces.Turned`; a slice and a re-weld go through `DisposalPieces.Ends` and `Of`.
 - Another way to take a load in at a unit's place: the delivery chute is a `DisposalUnit` with `_chute` set, so one type owns the unit's state and nothing is copied; branch on `IsChute` rather than writing a second unit.
 - Something else the tagger marks and sorting reads: implement `IDisposalDelivery`.

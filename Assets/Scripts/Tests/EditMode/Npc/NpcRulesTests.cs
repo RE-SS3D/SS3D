@@ -4,6 +4,7 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Npc;
 using System.Collections.Generic;
 using UnityEditor;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace EditorTests.Npc
@@ -192,13 +193,13 @@ namespace EditorTests.Npc
         [Test]
         public void AFootprintCoversTheTilesItStandsOn()
         {
-            HashSet<Vector2Int> cells = new();
+            HashSet<TileCoord> cells = new();
             NpcFootprints.AddCells(new Bounds(new Vector3(3f, 0.9f, 2f), new Vector3(0.8f, 1.8f, 0.6f)), cells);
-            CollectionAssert.AreEquivalent(new[] { new Vector2Int(3, 2) }, cells, "a locker on its tile");
+            CollectionAssert.AreEquivalent(new[] { new TileCoord(0, 3, 2) }, cells, "a locker on its tile");
 
             cells.Clear();
             NpcFootprints.AddCells(new Bounds(new Vector3(3.5f, 0.9f, 2f), new Vector3(0.8f, 1.8f, 0.6f)), cells);
-            CollectionAssert.AreEquivalent(new[] { new Vector2Int(3, 2), new Vector2Int(4, 2) }, cells, "dragged halfway");
+            CollectionAssert.AreEquivalent(new[] { new TileCoord(0, 3, 2), new TileCoord(0, 4, 2) }, cells, "dragged halfway");
         }
 
         private sealed class FakeCreature : MonoBehaviour, ICreatureHealth

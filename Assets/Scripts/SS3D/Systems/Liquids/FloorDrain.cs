@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Attributes;
@@ -24,7 +23,8 @@ namespace SS3D.Systems.Liquids
         private const float PullReach = 2.5f;
 
         // Drains by tile, and how many stand there.
-        private static readonly Dictionary<TileCoord, int> Drains = new();
+        [RoundScoped]
+        private static readonly CellMap<int> Drains = new();
 
         private TileCoord _tile;
         private bool _isDraining;
@@ -114,11 +114,6 @@ namespace SS3D.Systems.Liquids
         }
 
         [SessionReset(StateScope.Round)]
-        private static int ResetStatics()
-        {
-            int found = Drains.Count;
-            Drains.Clear();
-            return found;
-        }
+        private static int ResetStatics() => Drains.Clear();
     }
 }
