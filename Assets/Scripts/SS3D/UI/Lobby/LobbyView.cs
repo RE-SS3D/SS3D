@@ -705,7 +705,7 @@ namespace SS3D.UI.Lobby
         {
             if (_root == null) return;
             _stationLoadState = state;
-            _stationName = stationName ?? "";
+            _stationName = StationMaps.Title(stationName);
             _serverInfo.SetMap(_stationName);
             _serverSettings.SetStationLoadState(state, _stationName);
             // The sidebar mentions the map only while it is loading or can't be played.

@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Tile.MapEditor.UI;
+using SS3D.UI.Lobby;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
@@ -183,6 +185,38 @@ namespace SS3D.Tests.EditMode
             Assert.AreEqual("Firststation", StationMaps.NameOf("Firststation"));
             Assert.AreEqual("your copy of \"Firststation\"", StationMaps.Describe("user:Firststation"));
             Assert.AreEqual("\"mine\"", StationMaps.Describe("mine"));
+            Assert.AreEqual("Firststation (your copy)", StationMaps.Title("user:Firststation"));
+            Assert.AreEqual("mine", StationMaps.Title("mine"));
+            Assert.AreEqual("", StationMaps.Title(null));
+        }
+
+        [Test]
+        public void TheLobbysPicker_NeverShowsTheUserPrefix()
+        {
+            MapListing[] maps =
+            {
+                new() { Name = "Firststation", Label = "Firststation", Class = MapClass.Station },
+                new() { Name = "user:Firststation", Label = "Firststation — your copy", Class = MapClass.User },
+            };
+            Assert.AreEqual("Firststation (official)", LobbyServerSettingsView.MapLabel(maps, "Firststation"));
+            Assert.AreEqual("Firststation — your copy", LobbyServerSettingsView.MapLabel(maps, "user:Firststation"));
+            Assert.AreEqual("gone (your copy)", LobbyServerSettingsView.MapLabel(maps, "user:gone"));
+        }
+
+        [Test]
+        public void TheSaveNameField_ShowsThePlainName_AndStillSavesOverTheCopy()
+        {
+            var viewModel = new MapEditorViewModel { SaveMapName = "user:Firststation" };
+            var name = new MapEditorSaveName(viewModel, () => { });
+            Assert.AreEqual("Firststation", name.Field.value);
+            Assert.AreEqual("user:Firststation", name.Reference, "in the Unity Editor the plain name is the official map");
+
+            name.Pick("mine");
+            Assert.AreEqual("mine", name.Field.value);
+            Assert.AreEqual("mine", name.Reference);
+
+            Assert.AreEqual("user:Firststation", MapEditorSaveName.FromTyped("Firststation", "user:Firststation"));
+            Assert.AreEqual("Firststation 2", MapEditorSaveName.FromTyped("Firststation 2", "user:Firststation"));
         }
 
         private static string Label(IEnumerable<MapListing> listings, string name) =>

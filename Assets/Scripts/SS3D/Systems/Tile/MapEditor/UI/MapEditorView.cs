@@ -84,7 +84,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         private VisualElement _paletteRegion;
         private VisualElement _grid;
         private TextField _searchField;
-        private TextField _saveNameField;
+        private MapEditorSaveName _saveName;
         private readonly InputTextEntryScope _textEntry = new();
         private Label _toast;
         private VisualElement _hint;
@@ -748,17 +748,14 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             VisualElement nameField = new() { pickingMode = PickingMode.Position };
             nameField.AddToClassList("map-editor-search");
-            _saveNameField = new TextField { value = string.IsNullOrEmpty(_vm.SaveMapName) ? "Untitled Map" : _vm.SaveMapName };
-            _saveNameField.AddToClassList("map-editor-search-field");
-            _saveNameField.RegisterValueChangedCallback(evt =>
+            // Keep the "Overwriting" badge on the row the typed name will actually replace.
+            _saveName = new MapEditorSaveName(_vm, () =>
             {
-                _vm.SaveMapName = evt.newValue;
-                // Keep the "Overwriting" badge on the row the typed name will actually replace.
                 if (_lastMaps != null)
                     PopulateOverwriteList(_lastMaps);
             });
-            WireTextEntryField(_saveNameField);
-            nameField.Add(_saveNameField);
+            WireTextEntryField(_saveName.Field);
+            nameField.Add(_saveName.Field);
             container.Add(nameField);
 
             Label overwriteLabel = new("Overwrite Existing") { pickingMode = PickingMode.Ignore };
@@ -772,7 +769,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             Button saveBtn = new(() =>
             {
-                string name = _saveNameField.value?.Trim();
+                string name = _saveName.Reference;
                 if (!string.IsNullOrWhiteSpace(name))
                     SaveAsRequested?.Invoke(name);
             })
@@ -784,7 +781,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             Button exportBtn = new(() =>
             {
-                string name = _saveNameField.value?.Trim();
+                string name = _saveName.Reference;
                 if (!string.IsNullOrWhiteSpace(name))
                     ExportRequested?.Invoke(name);
             })
@@ -839,12 +836,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             if (listRoot == null)
                 return;
 
-            MapEditorMapLists.FillOverwriteList(listRoot, maps, _saveNameField?.value?.Trim(), mapName =>
-            {
-                if (_saveNameField != null)
-                    _saveNameField.value = mapName;
-                _vm.SaveMapName = mapName;
-            });
+            MapEditorMapLists.FillOverwriteList(listRoot, maps, _saveName?.Reference, mapName => _saveName?.Pick(mapName));
         }
 
         /// <summary>A tool's cell: its hotkey in the corner, its name and key in the hint under it.</summary>

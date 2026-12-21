@@ -76,6 +76,10 @@ namespace SS3D.Data.Persistence
         public static string Describe(string reference) =>
             IsUserReference(reference) ? $"your copy of \"{NameOf(reference)}\"" : $"\"{reference}\"";
 
+        /// <summary>How a reference reads as a label or at the start of a sentence: <c>Firststation</c>, or <c>Firststation (your copy)</c>.</summary>
+        public static string Title(string reference) =>
+            IsUserReference(reference) ? $"{NameOf(reference)} (your copy)" : reference ?? "";
+
         /// <summary>The full path of a map file.</summary>
         public string FullPathOf(StationMapFile file) => FullPath(file.StorePath) + ".json";
 
