@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-using System.Collections.Generic;
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System.Linq;
 using Coimbra;
 using SS3D.Attributes;
+using SS3D.Systems.Tile;
 using UnityEngine;
 
 namespace SS3D.Systems.Liquids
@@ -13,18 +13,21 @@ namespace SS3D.Systems.Liquids
     /// </summary>
     internal static class FloatingLiquidView
     {
-        private static readonly Dictionary<Vector2Int, FloatingLiquidSnapshot> Known = new();
-        private static readonly Dictionary<Vector2Int, FloatingLiquidBall> Balls = new();
+        [RoundScoped]
+        private static readonly CellMap<FloatingLiquidSnapshot> Known = new();
+
+        [RoundScoped]
+        private static readonly CellMap<FloatingLiquidBall> Balls = new();
 
         private static bool ShowsSpilled;
 
         public static int Count => Balls.Count;
 
         /// <summary>What is in the ball over a tile, spilled or not. False if there is none.</summary>
-        public static bool TryGetAt(Vector2Int tile, out FloorLiquidMix mix) => TryGetAt(tile, out mix, out _);
+        public static bool TryGetAt(TileCoord tile, out FloorLiquidMix mix) => TryGetAt(tile, out mix, out _);
 
-        /// <summary>As <see cref="TryGetAt(Vector2Int, out FloorLiquidMix)"/>, and whether it has fallen on the floor already.</summary>
-        public static bool TryGetAt(Vector2Int tile, out FloorLiquidMix mix, out bool isSpilled)
+        /// <summary>As <see cref="TryGetAt(TileCoord, out FloorLiquidMix)"/>, and whether it has fallen on the floor already.</summary>
+        public static bool TryGetAt(TileCoord tile, out FloorLiquidMix mix, out bool isSpilled)
         {
             bool isThere = Known.TryGetValue(tile, out FloatingLiquidSnapshot known);
             mix = known.Ball.GetMix();
@@ -57,7 +60,7 @@ namespace SS3D.Systems.Liquids
         /// <summary>The round runs: what floats falls on the floor, and the server's pools take over.</summary>
         public static void Drop()
         {
-            foreach (Vector2Int tile in Known.Keys.ToArray())
+            foreach (TileCoord tile in Known.Keys.ToArray())
             {
                 FloatingLiquidSnapshot known = Known[tile];
                 if (known.IsSpilled)
@@ -85,7 +88,7 @@ namespace SS3D.Systems.Liquids
             }
 
             ShowsSpilled = isShown;
-            foreach (Vector2Int tile in Known.Keys)
+            foreach (TileCoord tile in Known.Keys)
             {
                 Show(tile);
             }
@@ -113,7 +116,7 @@ namespace SS3D.Systems.Liquids
             return found;
         }
 
-        private static void Show(Vector2Int tile)
+        private static void Show(TileCoord tile)
         {
             if (!FloorLiquidView.IsSupported || !UnityEngine.Application.isPlaying)
             {
