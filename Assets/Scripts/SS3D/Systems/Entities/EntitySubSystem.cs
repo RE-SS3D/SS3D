@@ -285,12 +285,8 @@ namespace SS3D.Systems.Entities
         /// <summary>Spawns a combat dummy that looks like a random crew member (<see cref="CombatDummySpawner.SpawnRandom"/>).</summary>
         public Entity ServerSpawnRandomDummy(Vector3 position, Quaternion rotation, out string job)
         {
-            if (this.RefuseOnClient())
-            {
-                job = default;
-                return null;
-            }
-
+            job = default;
+            if (this.RefuseOnClient()) return null;
             return CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job);
         }
 

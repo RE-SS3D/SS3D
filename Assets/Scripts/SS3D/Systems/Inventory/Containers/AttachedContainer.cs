@@ -9,7 +9,6 @@ using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using FishNet.Object.Synchronizing;
 using System.Linq;
-using FishNet.Object;
 using SS3D.Logging;
 using UnityEditor;
 using SS3D.Systems.Entities.Dragging;
@@ -501,7 +500,8 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 Item existingStackItem = _storedItems[mergeIndex].Item;
                 existingStackItem.SetStackCount(existingStackItem.StackCount + newItem.Item.StackCount);
-                DespawnMergedItem(newItem.Item);
+                // Not through RemoveItem: the merged item was never in this container and may already have left its source.
+                if (!this.RefuseOnClient()) ItemLifecycle.ServerDelete(newItem.Item);
                 return true;
             }
 
@@ -538,17 +538,6 @@ namespace SS3D.Systems.Inventory.Containers
             return false;
         }
 
-        /// <summary>
-        /// Despawns an item that was merged into an existing stack rather than stored in its own slot.
-        /// Does not go through Item.Delete()/Container.RemoveItem — the item was never added to this
-        /// container's storage, and may already have been removed from its source (see TransferItemToOther).
-        /// </summary>
-        private void DespawnMergedItem(Item item)
-        {
-            if (this.RefuseOnClient()) return;
-            ItemLifecycle.ServerDelete(item);
-        }
-
 		/// <summary>
 		/// Correctly set a storeItem in the container at the given index. All replacing should use this method, never do it directly.
 		/// </summary>
@@ -583,11 +572,8 @@ namespace SS3D.Systems.Inventory.Containers
             !SuitBoundItem.IsBound(item) && !(bool)GetComponents<IStorageCondition>()?.Any(x => !x.CanRemove(this, item));
 
         /// <summary>Removes <paramref name="item"/> bypassing removal locks (deleting or retracting suit-bound gear).</summary>
-        public bool ServerForceRemoveItem(Item item)
-        {
-            if (this.RefuseOnClient()) return false;
-            return FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions: true);
-        }
+        public bool ServerForceRemoveItem(Item item) =>
+            !this.RefuseOnClient() && FindItem(item, out int index) && RemoveStoredItem(index, ignoreConditions: true);
 
         /// <summary>
         /// Server: takes the item out and lets it go where it is; <see cref="ItemLifecycle"/> poses and tracks it. False when

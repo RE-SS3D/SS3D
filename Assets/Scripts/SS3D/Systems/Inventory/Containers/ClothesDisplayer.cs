@@ -7,7 +7,6 @@ using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using FishNet.Object.Synchronizing;
-using FishNet.Object;
 using SS3D.Rendering.URP;
 
 

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Health;

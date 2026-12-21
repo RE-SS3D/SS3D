@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Coimbra.Services.Events;
 using FishNet.Connection;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;

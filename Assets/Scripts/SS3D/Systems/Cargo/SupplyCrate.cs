@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Coimbra;
 using DG.Tweening;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;

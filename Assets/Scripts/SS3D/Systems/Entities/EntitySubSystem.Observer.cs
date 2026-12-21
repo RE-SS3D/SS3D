@@ -41,11 +41,7 @@ namespace SS3D.Systems.Entities
         private readonly HashSet<string> _observerCkeys = new(StringComparer.Ordinal);
 
         /// <summary>Server: true when <paramref name="player"/> entered this round as an observer.</summary>
-        public bool IsObserver(Player player)
-        {
-            if (this.RefuseOnClient()) return false;
-            return player != null && _observerCkeys.Contains(player.Ckey);
-        }
+        public bool IsObserver(Player player) => !this.RefuseOnClient() && player != null && _observerCkeys.Contains(player.Ckey);
 
         /// <summary>Asks the server to put the caller in the round as an observer ghost, now.</summary>
         [AuthorityCheck(AuthorityKind.ServerDerived, "the caller's own player; station loaded, no entity yet")]
@@ -55,12 +51,8 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: spawns an observer ghost for <paramref name="conn"/>; <paramref name="refusal"/> says why not.</summary>
         public bool TryObserve(NetworkConnection conn, out string refusal)
         {
-            if (this.RefuseOnClient())
-            {
-                refusal = default;
-                return false;
-            }
-
+            refusal = default;
+            if (this.RefuseOnClient()) return false;
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(conn);
             if (player == null)
             {

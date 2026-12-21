@@ -109,12 +109,8 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: replaces the caller's ghost with a fresh body; <paramref name="refusal"/> says why not.</summary>
         public bool TryRespawn(NetworkConnection conn, out string refusal)
         {
-            if (this.RefuseOnClient())
-            {
-                refusal = default;
-                return false;
-            }
-
+            refusal = default;
+            if (this.RefuseOnClient()) return false;
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(conn);
             TryGetSpawnedEntity(conn, out Entity current);
             bool isGhost = player != null && current != null && current.GetComponent<HumanoidGhostController>() != null;
@@ -193,11 +189,7 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>Automation only: spawns a player's body at a job spawn with <paramref name="mind"/>.</summary>
-        public Entity SpawnBodyForTesting(Player player, Mind mind)
-        {
-            if (this.RefuseOnClient()) return null;
-            return SpawnPlayer(player, mind);
-        }
+        public Entity SpawnBodyForTesting(Player player, Mind mind) => this.RefuseOnClient() ? null : SpawnPlayer(player, mind);
 #endif
 
         /// <summary>Server, round end: despawns every corpse still in the world.</summary>

@@ -1,5 +1,4 @@
-﻿using FishNet.Object;
-using SS3D.Core;
+﻿using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Entities;

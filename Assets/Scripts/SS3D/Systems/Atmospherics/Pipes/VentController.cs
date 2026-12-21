@@ -1,6 +1,5 @@
 using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
-using FishNet.Object;
 using System;
 using SS3D.Core;
 using SS3D.Core.Behaviours;

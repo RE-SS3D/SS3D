@@ -1,6 +1,5 @@
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;

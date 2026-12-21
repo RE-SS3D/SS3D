@@ -4,7 +4,6 @@ using System.Linq;
 using Coimbra;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
-using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Inputs;
 using TMPro;

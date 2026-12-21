@@ -2,7 +2,6 @@
 using Coimbra;
 using FishNet.CodeGenerating;
 using FishNet.Connection;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
