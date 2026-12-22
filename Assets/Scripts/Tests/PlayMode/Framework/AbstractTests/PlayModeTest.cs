@@ -273,6 +273,21 @@ namespace SS3D.Tests
             }
 
             lobbySceneLoaded = true;
+            KeepTheLocalClientThroughEditorStalls();
+        }
+
+        /// <summary>
+        /// The server kicks a client it hasn't heard from in 60 s (Boot's <c>ServerManager</c>). In a test run the client is in
+        /// the same editor, so a stall of the editor itself (a first shader compile on a busy runner took 55–65 s) got it kicked,
+        /// and every later fixture failed in SetUp with no player online. A real disconnect still fails the test that needs the
+        /// player.
+        /// </summary>
+        private static void KeepTheLocalClientThroughEditorStalls()
+        {
+            if (InstanceFinder.ServerManager != null)
+            {
+                InstanceFinder.ServerManager.SetRemoteClientTimeout(RemoteTimeoutType.Disabled, 60);
+            }
         }
 
         private static bool IsLobbySceneActive()
