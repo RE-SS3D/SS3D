@@ -36,6 +36,9 @@ namespace SS3D.UI.MachineInterface
         public const string OperativeUplink = "antag.operative-uplink";
         public const string HealthScanner = "medical.health-scanner";
 
+        /// <summary>The stasis bed's readout of its patient: the health scanner's screen (health.md §6).</summary>
+        public const string StasisBed = "medical.stasis-bed";
+
         public const string CargoConsole = "cargo.ordering-console";
 
         public const string SupermatterMonitor = "power.supermatter-monitor";

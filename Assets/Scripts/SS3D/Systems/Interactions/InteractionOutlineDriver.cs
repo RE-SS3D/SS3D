@@ -142,7 +142,7 @@ namespace SS3D.Systems.Interactions
             if (selectable != _entityCheckSelectable)
             {
                 _entityCheckSelectable = selectable;
-                _entityCheckExcluded = selectable != null && selectable.GetComponentInParent<Entity>() != null;
+                _entityCheckExcluded = selectable != null && selectable.GetComponentInParent<Human>() != null;
             }
 
             return _entityCheckExcluded;

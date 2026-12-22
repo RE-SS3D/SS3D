@@ -55,16 +55,23 @@ namespace SS3D.Tests.EditMode
         [Test]
         public void UnreadChunk_SurvivesLoadAndSave()
         {
-            const string lineage = "{\"baseId\":\"firststation\",\"baseSha256\":\"abc\",\"baseGameVersion\":\"0.26.3\"}";
+            const string later = "{\"addedBy\":\"a newer build\",\"value\":3}";
             PersistenceEnvelope loaded = Template(
                 Chunk(MapInfoPersistenceContributor.ContributorIdValue, "{\"tags\":[\"a\"]}"),
-                Chunk("lineage", lineage));
+                Chunk("from-a-newer-build", later));
 
             PersistenceEnvelope saved = ReSave(loaded);
 
-            Assert.AreEqual(new[] { MapInfoPersistenceContributor.ContributorIdValue, "lineage" },
+            Assert.AreEqual(new[] { MapInfoPersistenceContributor.ContributorIdValue, "from-a-newer-build" },
                 saved.chunks.Select(chunk => chunk.contributorId).ToArray());
-            Assert.AreEqual(lineage, saved.chunks[1].payloadJson, "an unread chunk is written back byte for byte");
+            Assert.AreEqual(later, saved.chunks[1].payloadJson, "an unread chunk is written back byte for byte");
+        }
+
+        [Test]
+        public void TheLineageChunk_IsNotCarried_BecauseTheSubsystemWritesItIntoUserMapsOnly()
+        {
+            PersistenceEnvelope loaded = Template(Chunk(MapLineage.ContributorId, "{\"baseId\":\"firststation\"}"));
+            CollectionAssert.IsEmpty(PersistenceSubSystem.UnreadChunks(loaded, StationContributors()));
         }
 
         [Test]
@@ -104,7 +111,7 @@ namespace SS3D.Tests.EditMode
         public void PersistenceSubSystem_CarriesAnUnreadChunkUntilNewMap()
         {
             string templateName = "carry-test-" + System.Guid.NewGuid().ToString("N");
-            string storePath = PersistencePaths.StationTemplates + "/" + templateName;
+            string storePath = PersistencePaths.UserMaps + "/" + templateName;
             var gameObject = new GameObject(templateName);
             try
             {

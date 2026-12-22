@@ -11,7 +11,7 @@ namespace SS3D.Systems.Admin.Inspector
 {
     /// <summary>
     /// A tile of the map (Phase 5): its layers top to bottom (swap each from the tile catalog, remove it, or add to an empty
-    /// layer), Clear tile and Spawn here; its air (<see cref="TileInspectorAir"/>); its area. Layer changes go through the
+    /// layer), Clear tile, Spawn here for items and bodies, and Become here; its air (<see cref="TileInspectorAir"/>); its area. Layer changes go through the
     /// construction service as the map editor's do, and undo puts back what they took away (<see cref="InspectTiles"/>).
     /// </summary>
     public sealed class TileInspectorKind : IInspectorKind
@@ -59,7 +59,7 @@ namespace SS3D.Systems.Admin.Inspector
             SubSystems.TryGet(out AreaSubSystem areas);
             string area = areas != null && areas.TryGetAreaForTile(coord, out AreaRecord record) ? record.DisplayName : "No area";
             builder.Header(NameOf(coord), area, "hatch", "atmos");
-            Layers(builder, coord);
+            Layers(builder, subject, coord);
             TileInspectorAir.Build(builder, coord);
             if (areas != null)
             {
@@ -69,7 +69,7 @@ namespace SS3D.Systems.Admin.Inspector
             GenericInspectorKind.JumpTo(builder, subject.Connection, WorldOf(coord), NameOf(coord));
         }
 
-        private static void Layers(InspectBuilder builder, TileCoord coord)
+        private static void Layers(InspectBuilder builder, InspectSubject subject, TileCoord coord)
         {
             InspectSectionBuilder section = builder.Section("Layers", "grid4", "access");
             List<PlacedTileObject> standing = Standing(coord);
@@ -86,6 +86,7 @@ namespace SS3D.Systems.Admin.Inspector
             section.UndoableAction(ClearKey, "Clear tile", () => InspectTiles.ClearAll(standing), true,
                 standing.Count == 0 ? "Nothing stands here" : null).WithIcon("trash");
             section.Search(SpawnKey, "Spawn here", MaxSpawn, (id, count) => SpawnHere(coord, id, count));
+            InspectBodies.OnTile(section, subject, WorldOf(coord));
         }
 
         /// <summary>What stands on the tile, top layer first; an object on several tiles once.</summary>

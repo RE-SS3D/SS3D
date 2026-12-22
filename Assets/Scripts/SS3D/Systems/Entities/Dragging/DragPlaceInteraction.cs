@@ -1,6 +1,7 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -33,7 +34,10 @@ namespace SS3D.Systems.Entities.Dragging
 
         private static readonly List<Renderer> Renderers = new();
         private static readonly List<Vector3> Route = new();
+
+        [RoundScoped]
         private static readonly Collider[] Overlaps = new Collider[16];
+
         private static readonly Func<Vector2Int, bool> IsOpenTile = IsOpen;
         private static int TakenMask = -1;
         private static Transform RouteTarget;
@@ -203,6 +207,14 @@ namespace SS3D.Systems.Entities.Dragging
 
             Renderers.Clear();
             return any;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Overlaps, 0, Overlaps.Length);
+            return 0;
         }
     }
 }

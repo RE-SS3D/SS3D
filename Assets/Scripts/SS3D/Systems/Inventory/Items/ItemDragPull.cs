@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using SS3D.Systems.Entities.Dragging;
 using UnityEngine;
 
@@ -17,6 +19,7 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>How far around the item floors are looked for, m: further than it moves in a step.</summary>
         private const float FloorSearchMargin = 0.2f;
 
+        [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[128];
 
         private readonly List<Collider> _solids = new();
@@ -133,6 +136,14 @@ namespace SS3D.Systems.Inventory.Items
             }
 
             return any;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Nearby, 0, Nearby.Length);
+            return 0;
         }
     }
 }

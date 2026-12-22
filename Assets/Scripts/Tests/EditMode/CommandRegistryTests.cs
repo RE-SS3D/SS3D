@@ -364,7 +364,7 @@ namespace EditorTests
                 "server commands players can run; make them Administrator or list them as self-only: " +
                 string.Join(", ", unlisted));
 
-            foreach (string name in new[] { "accessgrant", "accessrevoke", "accesspreset", "spawn" })
+            foreach (string name in new[] { "accessgrant", "accessrevoke", "accesspreset", "spawn", "transform", "control", "dust" })
             {
                 Assert.IsTrue(registry.TryGet(name, out Command command), $"{name} exists");
                 Assert.GreaterOrEqual(command.AccessLevel, ServerRoleTypes.Administrator, $"{name} is admin-only");

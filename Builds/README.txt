@@ -83,8 +83,11 @@ PUBLIC / DEDICATED SERVERS
   being an admin. They can't delete maps or overwrite maps someone else saved, can only undo
   their own edits, and are rate-limited.
 
-If Config/ or Data/Tilemaps are missing next to the executable, maps and admin permissions
+If Config/ or Data/Maps/Official are missing next to the executable, maps and admin permissions
 will not load (host log: "No station templates found to load"). Re-download the release.
+
+Updating a dedicated server by unzipping a newer release over it: replace GameServer/Data/Maps/Official/
+whole. Maps saved on the server stay in GameServer/Data/StationTemplates/.
 
 Local Unity developers: build into Builds/Game (see Game/BUILD_THE_GAME_HERE.txt) and start
 Builds/Game/SS3D.exe (or SS3D.x86_64) directly.

@@ -110,7 +110,7 @@ namespace SS3D.Systems.Atmospherics
             }
 
             Camera view = request.SourceCamera;
-            Vector3 focus = GroundFocus(view.transform);
+            Vector3 focus = request.GroundFocus();
             float seconds = Time.deltaTime;
 
             int alive = 0;
@@ -149,15 +149,6 @@ namespace SS3D.Systems.Atmospherics
             if (_meshObject != null) _meshObject.Dispose(true);
             if (_mesh != null) Destroy(_mesh);
             if (_material != null) Destroy(_material);
-        }
-
-        private static Vector3 GroundFocus(Transform camera)
-        {
-            Vector3 forward = camera.forward;
-            if (forward.y > -0.05f)
-                return camera.position;
-
-            return camera.position + forward * Mathf.Min(camera.position.y / -forward.y, SpawnRadius * 2f);
         }
 
         private void TrySpawn(int streak, Vector3 focus, in AtmosRenderContext.Snapshot snapshot)

@@ -127,7 +127,7 @@ namespace SS3D.Systems.Inventory.Items
 
         /// <summary>
         /// Server: <paramref name="dragger"/> takes <paramref name="item"/> on its rope, or lets go with false. Off the server
-        /// it does nothing: <c>Item.ServerSetDrag</c>'s <c>[Server]</c> is compiled out of our builds.
+        /// it does nothing.
         /// </summary>
         public void ServerSetDrag(Item item, bool drag, Transform dragger, HandSide hand, Rigidbody rigidbody)
         {

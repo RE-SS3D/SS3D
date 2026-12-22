@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
@@ -218,7 +217,6 @@ namespace SS3D.Systems.PlayerControl
         ///
         /// </summary>
         /// <param name="conn"></param>
-        [Server]
         private void ProcessPlayerJoin(NetworkConnection conn)
         {
             Log.Debug(this, "Player joined the server - {clientId} {connectionAddress}", Logs.ServerOnly, conn.ClientId, conn.GetAddress());
@@ -233,7 +231,6 @@ namespace SS3D.Systems.PlayerControl
         /// </summary>
         /// <param name="conn">Network connection</param>
         /// <param name="userAuthorizationMessage">struct containing the ckey and the connection that sent it</param>
-        [Server]
         private void ProcessAuthorizePlayer(NetworkConnection conn, UserAuthorizationMessage userAuthorizationMessage, Channel channel)
         {
             // Only a connection still holding its UnauthorizedPlayer is logging in. Anything else is a repeat
@@ -324,7 +321,6 @@ namespace SS3D.Systems.PlayerControl
             ConnectionNotices.AcceptLogin(conn);
         }
 
-        [Server]
         private static bool HasPendingLogin(NetworkConnection conn)
         {
             foreach (NetworkObject networkObject in conn.Objects)
@@ -338,7 +334,6 @@ namespace SS3D.Systems.PlayerControl
             return false;
         }
 
-        [Server]
         private void DespawnUnauthorizedPlayer(NetworkConnection conn)
         {
             // Snapshot: Despawn mutates conn.Objects. FishNet's IsDeinitializing is internal;
@@ -359,7 +354,6 @@ namespace SS3D.Systems.PlayerControl
             }
         }
 
-        [Server]
         private void ProcessPlayerDisconnect(NetworkConnection conn)
         {
             Log.Debug(this, "Client {clientId} {connectionAddress} disconnected", Logs.ServerOnly, conn.ClientId, conn.GetAddress());

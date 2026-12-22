@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Tile;
@@ -134,8 +135,10 @@ namespace SS3D.Systems.StructuralDamage
         /// <summary>Fragment cap per debris kind for one blast; Unity drops further emits once it is full.</summary>
         public const int MaxBlastParticles = 1500;
 
+        [RoundScoped]
         private static readonly Dictionary<(int Blast, DebrisKind Kind, int First, int End), ParticleSystem> BlastEmitters =
             new();
+
         private static readonly List<(int, DebrisKind, int, int)> DeadEmitters = new();
 
         /// <summary>
@@ -349,6 +352,14 @@ namespace SS3D.Systems.StructuralDamage
 
             SharedMaterial = new Material(shader) { name = "Debris sprites", mainTexture = atlas, hideFlags = HideFlags.HideAndDontSave };
             return true;
+        }
+
+        /// <summary>An emitter destroys itself once its last fragment fades, so what is left here is no leak.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            BlastEmitters.Clear();
+            return 0;
         }
     }
 }

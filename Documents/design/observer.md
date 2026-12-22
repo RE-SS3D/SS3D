@@ -73,6 +73,8 @@ One event: a ghost's consciousness attaches to an available body. Ghost state en
 
 A ghost exists only once the body has died — brain function at zero (§2, `health.md` §4). That's past the point a defibrillator can help (`death-cloning-respawn.md` §3): defib works in the window between the heart stopping and brain death, while the player is still in their body. So a ghost is never pulled back into their original body by a defib; the ways back are the possession paths in §5 (cloning) and, where the server allows it, respawn (`death-cloning-respawn.md` §6).
 
+**Any living thing can hold a player** (owner, 2026-12-21): a person, a creature, a bot, the engineering borg. A player is in one body at a time, and the body decides what they can do in it: a carp swims, bites and has no hands. While a player is in a creature its own behaviour stops, and starts again once they leave. When the body dies, or is taken away, its player becomes a ghost where it stood. Precedent: /tg/ `code/datums/mind/_mind.dm` `transfer_to`, and `code/datums/ai/_ai_controller.dm`, which switches a creature's AI off while a player is in it. Until ghost roles are designed (§9), only an admin puts a player in one (`admin-tools.md` §5).
+
 ## 7. Integration notes
 
 | Observer element | Touches existing / resolves |

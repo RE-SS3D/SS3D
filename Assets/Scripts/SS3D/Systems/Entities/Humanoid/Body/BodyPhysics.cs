@@ -33,7 +33,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             /// <summary>The ragdoll has lain still (<see cref="RagdollMuscles.IsResting"/>).</summary>
             Resting = 1 << 1,
 
-            /// <summary>Shut in a disposal unit or riding its pipes (<see cref="StowRegistry"/>).</summary>
+            /// <summary>Shut in a disposal unit, riding its pipes or lying in a bed (<see cref="StowRegistry"/>).</summary>
             Stowed = 1 << 2,
 
             /// <summary>The limb is cut off; never taken back.</summary>
@@ -67,9 +67,13 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
         public void SetResting(bool resting) => HoldBones(Reason.Resting, resting);
 
-        public void SetStowed(bool stowed)
+        /// <summary>
+        /// Held by a disposal unit, its pipes or a bed (<see cref="StowRegistry"/>). <paramref name="inTheOpen"/>: the bones
+        /// hold still, and the body can still be touched.
+        /// </summary>
+        public void SetStowed(bool stowed, bool inTheOpen = false)
         {
-            if (stowed)
+            if (stowed && !inTheOpen)
             {
                 bool walks = TryGetComponent(out HumanoidLivingController _);
                 GetComponentsInChildren(true, _found);
@@ -81,7 +85,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
                     }
                 }
             }
-            else
+            else if (!stowed)
             {
                 // Before the bones: they must not simulate without their colliders.
                 ReleaseColliders(Reason.Stowed);

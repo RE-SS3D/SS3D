@@ -29,6 +29,10 @@ TAG = re.compile(r"v([0-9]+)\.([0-9]+)\.([0-9]+)\Z")
 MANAGED = ("Game", "README.txt", "TESTERS.md", "update_ss3d.py", "play_ss3d_opengl.sh", ".ss3d-release.json")
 # Launch scripts from releases before the main menu replaced them; moved into the backup, not reinstalled.
 RETIRED = ("start_ss3d_host.sh", "start_ss3d_client.sh")
+# Official maps live here, replaced whole by each release. official.json lists the sha256 of every revision of every
+# official map, so a copy of one left in a user folder can be recognised (2026-12_map-lifecycle.md, Updater rules).
+OFFICIAL_MAPS = "Game/Data/Maps/Official"
+USER_MAP_FOLDERS = ("Game/Data/StationTemplates/", "Game/Data/Tilemaps/")
 
 
 def version(tag):
@@ -130,7 +134,7 @@ def expand_release(archive_path, destination, tag):
     root = destination / prefix.rstrip("/")
     required = ("Game/SS3D-Client", "Game/UnityPlayer.so", "Game/SS3D-Client_Data/globalgamemanagers",
                 "Game/Config/permissions.txt", "Game/Config/network.json",
-                "Game/Data/StationTemplates/ministation.json", "README.txt", "TESTERS.md", "update_ss3d.py",
+                OFFICIAL_MAPS + "/official.json", "README.txt", "TESTERS.md", "update_ss3d.py",
                 "play_ss3d_opengl.sh")
     for name in required:
         if not (root / name).is_file():
@@ -173,11 +177,42 @@ def local_copy_name(relative, old, new):
         number += 1
 
 
+def official_maps(root):
+    """(names, hashes) from root's official.json: the lowercase file stems and ids of every official map, current or
+    retired, and the sha256 (lowercase) of every revision of them. Both empty without one."""
+    names, hashes = set(), set()
+    try:
+        value = json.loads((root / OFFICIAL_MAPS / "official.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return names, hashes
+    for entry in value.get("maps", []) if isinstance(value, dict) else []:
+        if isinstance(entry, dict):
+            for name in (entry.get("id"), Path(entry.get("file") or "").stem):
+                if isinstance(name, str) and name:
+                    names.add(name.lower())
+            for digest in [entry.get("sha256")] + list(entry.get("revisions") or []):
+                if isinstance(digest, str):
+                    hashes.add(digest.lower())
+    return names, hashes
+
+
+def is_official_copy(relative, path, official):
+    """An untouched copy of an official map: named like one (a "(local copy)" too) and byte-identical to a revision of
+    one. Only bytes a release shipped match; a map saved in the game never does, and a copy renamed by hand is kept."""
+    names, hashes = official
+    if not relative.startswith(USER_MAP_FOLDERS):
+        return False
+    stem = re.sub(r" \(local copy(?: [0-9]+)?\)$", "", Path(relative).stem).lower()
+    return stem in names and sha256(path).lower() in hashes
+
+
 def copy_local_data(old, new):
-    """Carry local files into the new release. Returns (map, new name) for each map moved aside."""
+    """Carry local files into the new release. Returns (map, new name) for each map moved aside, and the untouched
+    copies of official maps left behind."""
     defaults = metadata(old)["defaults"]
     shipped = metadata(new)["defaults"]
-    moved = []
+    official = tuple(a | b for a, b in zip(official_maps(new), official_maps(old)))
+    moved, dropped = [], []
     for name in ("Game/Config", "Game/Data", "Game/Logs"):
         source = old / name
         if source.is_symlink():
@@ -192,8 +227,14 @@ def copy_local_data(old, new):
             for child in files:
                 path = Path(directory) / child
                 relative = path.relative_to(old).as_posix()
+                if relative.startswith(OFFICIAL_MAPS + "/"):
+                    continue  # The new release's official folder replaces this one whole.
                 if relative in defaults and sha256(path).lower() == defaults[relative].lower():
                     continue  # Refresh unmodified bundled maps; keep edited/custom maps.
+                # An untouched official copy is no one's work: the official folder has the map.
+                if is_official_copy(relative, path, official):
+                    dropped.append(relative)
+                    continue
                 # A bundled name always holds the bundled map; otherwise one local edit would hide
                 # every later version of it. The local map moves aside under its own name.
                 if relative in shipped:
@@ -205,7 +246,7 @@ def copy_local_data(old, new):
                 target = new / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, target)
-    return moved
+    return moved, dropped
 
 
 def install_release(root, new, backup):
@@ -286,7 +327,7 @@ def update(root, check_only=False):
                 raise RuntimeError("Download SHA-256 mismatch. Your installation has not been changed.")
             new = expand_release(archive, stage / "extract", tag)
             write_metadata(new, tag)  # Capture shipped hashes before copying local edits.
-            moved = copy_local_data(root, new)
+            moved, dropped = copy_local_data(root, new)
             assert_closed()
             backup = root / ".ss3d-backups" / (
                 datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8])
@@ -297,6 +338,8 @@ def update(root, check_only=False):
             print(f"Updated to {tag}. Start Game/SS3D-Client as usual.")
             for name, aside in moved:
                 print(f"{name} now has the {tag} map. Your own version was kept as {aside}")
+            if dropped:
+                print(f"Removed {len(dropped)} unchanged copies of official maps; {OFFICIAL_MAPS} has the current ones.")
             print(f"Previous installation: {backup}")
             if removed:
                 print(f"Removed {removed} older backup(s); only the previous installation is kept.")

@@ -47,7 +47,7 @@ The arm, hand, leg, foot and torso items are baked from the human itself (`Healt
 
 | Zone | Anatomy root | World drop item |
 |------|--------------|-----------------|
-| Head | `HumanHead` | `Items.HumanHead` (+ mind-swap to severed head `Entity`) |
+| Head | `HumanHead` | `Items.HumanHead` (an item; losing it is brain death, [health.md](../../design/health.md) §4) |
 | LeftArm / RightArm | `HumanArmLeft/Right` | matching body-part item |
 | LeftLeg / RightLeg | `HumanLegLeft/Right` | matching body-part item |
 
@@ -101,7 +101,7 @@ Files are under `Assets/Scripts/SS3D/Systems/Health/`; prefabs under `Assets/Con
 | `HealthSimulation.cs` | Pure pool math + critical/death checks (EditMode tested) |
 | `ZoneTargetCollider.cs` | Collider → zone mapping |
 | `AnatomyNode.cs` | Body-part tree anchor; severed visual state |
-| `HumanAnatomyController.cs` | Zone → anatomy map, sever visuals, world drops, head mind-swap |
+| `HumanAnatomyController.cs` | Zone → anatomy map, sever visuals, world drops, brain death with the head |
 | `OrganInstance.cs` | Organ registration |
 | `WoundVfx.cs` | Bleed VFX: bone anchors; intensity/cadence from snapshot bleed rates |
 | `BodyPartBones.cs` | A loose part's baked bones: `FindBone`, `PoseLike` (bend as a body stood), `Refit` (joints take the bones as they are) |

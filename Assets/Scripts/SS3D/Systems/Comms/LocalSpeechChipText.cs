@@ -85,8 +85,17 @@ namespace SS3D.Systems.Comms
             return speakerName;
         }
 
+        /// <summary>What a bystander past a whisper's clear range sees of it.</summary>
+        internal const string WhisperCue = "…";
+
         internal static string FormatDisplayText(string text, SpeechMode mode, int garbleSeed, AudibilityTier tier, string speakerName, bool _)
         {
+            if (mode == SpeechMode.Whisper && tier != AudibilityTier.Clear)
+            {
+                // A whisper has no garbled tier (comms.md §8): a bystander sees that something is said, never its shape.
+                return WhisperCue;
+            }
+
             string body = tier == AudibilityTier.Clear
                 ? text
                 : TextGarbler.Garble(text, garbleSeed);
@@ -128,7 +137,7 @@ namespace SS3D.Systems.Comms
         internal static string ResolveSpeakerName(Entity speaker)
         {
             Mind mind = speaker.Mind;
-            if (mind != null && mind != Mind.Empty && !string.IsNullOrEmpty(mind.DisplayName))
+            if (mind != null && !string.IsNullOrEmpty(mind.DisplayName))
             {
                 return mind.DisplayName;
             }

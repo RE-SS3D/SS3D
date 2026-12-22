@@ -29,11 +29,18 @@ namespace SS3D.Systems.Persistence
     {
         private readonly IPersistenceStore _store = new EnvelopePersistenceStore();
         private readonly List<IPersistenceContributor> _contributors = new();
+
+        /// <summary>Map files' lineage and hashes, read once until a file changes (picker labels, a load's lineage).</summary>
+        private readonly MapFileCache _mapFiles = new();
         private bool _serverMetaLoaded;
 
         // Chunks the last loaded file held that no contributor here reads (metadata a newer build added, such as a
         // map's lineage). They are written back on save, so an older build doesn't strip them.
         private readonly Dictionary<PersistenceLayer, List<PersistenceChunk>> _carriedChunks = new();
+
+        // What the loaded station was based on: stamped from the official file's bytes when an official map loads, read
+        // from the file's lineage chunk when a user map loads. Written into user maps only.
+        private MapLineage _lineage;
 
         // Only successful operations establish an editor save point / template identity.
         public bool IsRestoringStationTemplate { get; private set; }
@@ -116,19 +123,30 @@ namespace SS3D.Systems.Persistence
             _contributors.Add(contributor);
         }
 
-        public bool SaveStationTemplate(string templateName, bool overwrite)
+        public bool SaveStationTemplate(string templateName, bool overwrite) => SaveStationTemplate(templateName, overwrite, out _);
+
+        /// <summary>
+        /// Saves the station under <paramref name="templateName"/>, or, for an official map in a player build, as the
+        /// user's copy of it (<see cref="StationMaps.SaveTarget"/>). <paramref name="savedAs"/> is the reference written.
+        /// </summary>
+        public bool SaveStationTemplate(string templateName, bool overwrite, out string savedAs)
         {
+            savedAs = null;
             if (IsRestoringStationTemplate || _incompleteStationRestore) return false;
-            if (MapManifest.IsManifest(templateName))
+            StationMapFile target = StationMaps.Current().SaveTarget(templateName);
+            if (MapManifest.IsManifest(target.Name))
             {
                 Log.Warning(this, "{templateName} is the official map list's name; save the map under another", Logs.Generic, templateName);
                 return false;
             }
 
-            string path = GetStationTemplatePath(templateName);
-            PersistenceEnvelope envelope = CaptureStationTemplate(templateName);
-            bool saved = _store.TrySave(path, envelope, overwrite);
-            if (saved) StationTemplateSaved?.Invoke(templateName);
+            PersistenceEnvelope envelope = CaptureStationTemplate(withLineage: !target.IsOfficial);
+            bool saved = _store.TrySave(target.StorePath, envelope, overwrite);
+            if (saved)
+            {
+                savedAs = target.Reference;
+                StationTemplateSaved?.Invoke(savedAs);
+            }
             return saved;
         }
 
@@ -139,7 +157,7 @@ namespace SS3D.Systems.Persistence
         public string CaptureStationTemplateJson(string templateName)
         {
             if (IsRestoringStationTemplate || _incompleteStationRestore) return null;
-            return UnityEngine.JsonUtility.ToJson(CaptureStationTemplate(templateName));
+            return UnityEngine.JsonUtility.ToJson(CaptureStationTemplate(withLineage: true));
         }
 
         public bool LoadStationTemplate(string templateName)
@@ -177,8 +195,7 @@ namespace SS3D.Systems.Persistence
 
         private bool LoadStationTemplateInternal(string templateName, bool timeSlice)
         {
-            string path = GetStationTemplatePath(templateName);
-            if (!TryLoadEnvelope(path, templateName, out PersistenceEnvelope envelope))
+            if (!TryLoadEnvelope(templateName, out StationMapFile file, out PersistenceEnvelope envelope))
             {
                 return false;
             }
@@ -188,9 +205,10 @@ namespace SS3D.Systems.Persistence
             _incompleteStationRestore = true;
             try
             {
-                RestoreStationTemplate(envelope, templateName, timeSlice);
+                RestoreStationTemplate(envelope, file.Reference, timeSlice);
                 _incompleteStationRestore = false;
-                StationTemplateLoaded?.Invoke(templateName);
+                _lineage = LineageOf(file, envelope);
+                StationTemplateLoaded?.Invoke(file.Reference);
                 return true;
             }
             finally { IsRestoringStationTemplate = false; }
@@ -198,8 +216,7 @@ namespace SS3D.Systems.Persistence
 
         private async UniTask<bool> LoadStationTemplateInternalAsync(string templateName, bool timeSlice)
         {
-            string path = GetStationTemplatePath(templateName);
-            if (!TryLoadEnvelope(path, templateName, out PersistenceEnvelope envelope))
+            if (!TryLoadEnvelope(templateName, out StationMapFile file, out PersistenceEnvelope envelope))
             {
                 return false;
             }
@@ -209,53 +226,45 @@ namespace SS3D.Systems.Persistence
             _incompleteStationRestore = true;
             try
             {
-                await RestoreStationTemplateAsync(envelope, templateName, timeSlice);
+                await RestoreStationTemplateAsync(envelope, file.Reference, timeSlice);
                 _incompleteStationRestore = false;
-                StationTemplateLoaded?.Invoke(templateName);
+                _lineage = LineageOf(file, envelope);
+                StationTemplateLoaded?.Invoke(file.Reference);
                 return true;
             }
             finally { IsRestoringStationTemplate = false; }
         }
 
-        public bool StationTemplateExists(string templateName)
-        {
-            return _store.List(PersistencePaths.StationTemplates).Contains(templateName);
-        }
+        public bool StationTemplateExists(string templateName) => StationMaps.Current().TryResolve(templateName, out _);
 
+        /// <summary>The reference of every official and user map (<see cref="StationMapFile.Reference"/>), by name.</summary>
         public IReadOnlyList<string> ListStationTemplates()
         {
-            // Testers import shared maps by dropping a zip into StationTemplates/.
+            // Testers import shared maps by dropping a zip into the user maps folder.
             MapFileSharing.ImportDroppedArchives();
 
-            return ListTemplateNames().OrderBy(name => name).ToList();
+            return StationMaps.Current().Files().Select(file => file.Reference).OrderBy(name => name).ToList();
         }
 
         /// <summary>
-        /// Every station template with its class from the official map list (<see cref="MapManifest"/>), official
+        /// Every station map with its class from the official map list (<see cref="MapManifest"/>), official
         /// stations first, then dev maps, then user maps.
         /// </summary>
-        public IReadOnlyList<MapListing> ListStationMaps() => MapManifest.Load().Classify(ListStationTemplates());
-
-        /// <summary>Template names in both map folders, without the official map list.</summary>
-        private HashSet<string> ListTemplateNames()
+        public IReadOnlyList<MapListing> ListStationMaps()
         {
-            var names = new HashSet<string>(_store.List(PersistencePaths.StationTemplates));
-            foreach (string legacyName in _store.List(PersistencePaths.LegacyTilemaps))
-            {
-                names.Add(legacyName);
-            }
-
-            names.RemoveWhere(MapManifest.IsManifest);
-            names.RemoveWhere(name => MapManifest.IsPlaceholder(
-                SS3D.Data.Paths.GetPath(SS3D.Data.GamePaths.Data, true) + TemplateFilePath(name) + ".json"));
-            return names;
+            MapFileSharing.ImportDroppedArchives();
+            return StationMaps.Current(_mapFiles).Listings();
         }
 
         /// <summary>
-        /// A map editor's New Map starts a map that descends from nothing, so the last loaded file's unread chunks
-        /// don't follow it into its first save.
+        /// A map editor's New Map starts a map that descends from nothing, so the last loaded file's unread chunks and
+        /// lineage don't follow it into its first save.
         /// </summary>
-        public void ForgetCarriedStationChunks() => _carriedChunks.Remove(PersistenceLayer.StationTemplate);
+        public void ForgetCarriedStationChunks()
+        {
+            _carriedChunks.Remove(PersistenceLayer.StationTemplate);
+            _lineage = null;
+        }
 
         /// <summary>Every contributor the game registers. Their providers resolve subsystems only when called.</summary>
         public static IEnumerable<IPersistenceContributor> CreateBuiltInContributors()
@@ -279,7 +288,8 @@ namespace SS3D.Systems.Persistence
             PersistenceEnvelope envelope,
             IEnumerable<IPersistenceContributor> contributors)
         {
-            var read = new HashSet<string>(contributors.Select(contributor => contributor.ContributorId));
+            // The lineage chunk is the subsystem's own: stamped on load, written into user maps only.
+            var read = new HashSet<string>(contributors.Select(contributor => contributor.ContributorId)) { MapLineage.ContributorId };
             return envelope?.chunks?.Where(chunk => chunk != null && !read.Contains(chunk.contributorId)).ToList()
                 ?? new List<PersistenceChunk>();
         }
@@ -389,11 +399,23 @@ namespace SS3D.Systems.Persistence
             OnAfterRestore?.Invoke(PersistenceLayer.ServerMeta);
         }
 
-        private PersistenceEnvelope CaptureStationTemplate(string templateName)
+        /// <param name="withLineage">A user map records what it was based on; an official file never does.</param>
+        private PersistenceEnvelope CaptureStationTemplate(bool withLineage)
         {
             OnBeforeCapture?.Invoke(PersistenceLayer.StationTemplate);
-            return BuildEnvelope(PersistenceEnvelope.StationTemplateType, GetContributors(PersistenceLayer.StationTemplate),
-                CarriedChunks(PersistenceLayer.StationTemplate));
+            IEnumerable<PersistenceChunk> carried = CarriedChunks(PersistenceLayer.StationTemplate) ?? Enumerable.Empty<PersistenceChunk>();
+            if (withLineage && _lineage != null)
+                carried = carried.Append(_lineage.ToChunk());
+            return BuildEnvelope(PersistenceEnvelope.StationTemplateType, GetContributors(PersistenceLayer.StationTemplate), carried);
+        }
+
+        /// <summary>An official map's lineage is its own file's bytes; a user map keeps the lineage it was saved with.</summary>
+        private MapLineage LineageOf(StationMapFile file, PersistenceEnvelope envelope)
+        {
+            if (!file.IsOfficial)
+                return MapLineage.From(envelope);
+            string sha = StationMaps.Current(_mapFiles).OfficialSha256(file.Official.id);
+            return MapLineage.Of(file.Official.id, sha, UnityEngine.Application.version);
         }
 
         private void RestoreStationTemplate(PersistenceEnvelope envelope, string templateName, bool timeSlice)
@@ -506,28 +528,28 @@ namespace SS3D.Systems.Persistence
             }
         }
 
-        private bool TryLoadEnvelope(string path, string templateName, out PersistenceEnvelope envelope)
+        private bool TryLoadEnvelope(string templateName, out StationMapFile file, out PersistenceEnvelope envelope)
         {
-            if (_store.TryLoad(path, out envelope))
+            envelope = null;
+            if (!StationMaps.Current().TryResolve(templateName, out file))
+            {
+                Log.Warning(this, "No station template found for {templateName} in the official or user maps", Logs.Generic, templateName);
+                return false;
+            }
+
+            if (_store.TryLoad(file.StorePath, out envelope))
             {
                 return true;
             }
 
-            // StationTemplates may be empty while legacy Tilemaps still has the map — don't warn yet.
-            if (LocalStorage.TryReadRaw(path, out string rawJson)
-                && LegacyTileMapMigrator.TryWrapLegacyJson(rawJson, templateName, out envelope))
+            // A map from before envelopes (the legacy Tilemaps format).
+            if (LocalStorage.TryReadRaw(file.StorePath, out string rawJson)
+                && LegacyTileMapMigrator.TryWrapLegacyJson(rawJson, file.Name, out envelope))
             {
                 return true;
             }
 
-            string legacyPath = PersistencePaths.LegacyTilemaps + "/" + templateName;
-            if (LocalStorage.TryReadRaw(legacyPath, out rawJson)
-                && LegacyTileMapMigrator.TryWrapLegacyJson(rawJson, templateName, out envelope))
-            {
-                return true;
-            }
-
-            Log.Warning(this, "No station template found for {templateName} in StationTemplates or Tilemaps", Logs.Generic, templateName);
+            Log.Warning(this, "Station template {templateName} is not a map", Logs.Generic, templateName);
             envelope = null;
             return false;
         }
@@ -539,23 +561,13 @@ namespace SS3D.Systems.Persistence
                 .OrderBy(contributor => contributor.LoadOrder);
         }
 
-        private static string GetStationTemplatePath(string templateName)
+        /// <summary>The map written last, official or user. The official map list is not a map.</summary>
+        private static string GetMostRecentTemplateName()
         {
-            return PersistencePaths.StationTemplates + "/" + templateName;
-        }
-
-        /// <summary>The template written last across both folders. The official map list is not a map.</summary>
-        private string GetMostRecentTemplateName()
-        {
-            return ListTemplateNames()
-                .OrderByDescending(name => LocalStorage.GetLastWriteTimeUtc(TemplateFilePath(name)))
+            return StationMaps.Current().Files()
+                .OrderByDescending(file => LocalStorage.GetLastWriteTimeUtc(file.StorePath))
+                .Select(file => file.Reference)
                 .FirstOrDefault();
         }
-
-        /// <summary>Where a template's file is: StationTemplates when it holds the name, else the legacy Tilemaps folder.</summary>
-        private static string TemplateFilePath(string templateName) =>
-            (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, templateName)
-                ? PersistencePaths.StationTemplates
-                : PersistencePaths.LegacyTilemaps) + "/" + templateName;
     }
 }

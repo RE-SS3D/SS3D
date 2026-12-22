@@ -9,7 +9,8 @@ using UnityEngine;
 namespace SS3D.Systems.Health.Interactions
 {
     /// <summary>
-    /// Help-intent splint that stabilizes a disabled limb and restores partial function.
+    /// Help-intent splint that stabilizes a disabled limb and restores partial function. Offered only on such a limb: the
+    /// item carrying it is also the brute patch, which would otherwise be spent splinting a hurt chest and heal nothing.
     /// </summary>
     public sealed class SplintInteraction : IInteraction, IInteractionTierProvider, ITargetedInteraction, IIntentRestrictedInteraction
     {
@@ -24,28 +25,8 @@ namespace SS3D.Systems.Health.Interactions
             return Assets.Get<Sprite>(AssetDatabases.InteractionIcons, InteractionIcons.Examine);
         }
 
-        public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent)
-        {
-            InteractionEvent combined = targetEvent.WithSource(originEvent.Source);
-            if (!CanInteract(combined))
-            {
-                return false;
-            }
-
-            HumanHealthController health = MedicalInteractionUtility.ResolveHealth(combined);
-            if (health == null)
-            {
-                return false;
-            }
-
-            if (!MedicalInteractionUtility.TryResolveZone(combined, health, out BodyZone zone))
-            {
-                return false;
-            }
-
-            ZoneDamageState zoneState = health.DebugDetail.GetZone(zone);
-            return OrganSimulation.IsLimbZone(zone) && zoneState.IsDisabled && !zoneState.IsSplinted;
-        }
+        public bool CanTarget(InteractionEvent originEvent, InteractionEvent targetEvent) =>
+            CanInteract(targetEvent.WithSource(originEvent.Source));
 
         public bool CanInteract(InteractionEvent interactionEvent)
         {
@@ -54,23 +35,12 @@ namespace SS3D.Systems.Health.Interactions
                 return false;
             }
 
-            if (MedicalInteractionUtility.ResolveHealth(interactionEvent) == null)
-            {
-                return false;
-            }
-
-            return InteractionExtensions.RangeCheck(interactionEvent);
+            return TryResolveBrokenLimb(interactionEvent, out _, out _) && InteractionExtensions.RangeCheck(interactionEvent);
         }
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            HumanHealthController health = MedicalInteractionUtility.ResolveHealth(interactionEvent);
-            if (health == null)
-            {
-                return false;
-            }
-
-            if (!MedicalInteractionUtility.TryResolveZone(interactionEvent, health, out BodyZone zone))
+            if (!TryResolveBrokenLimb(interactionEvent, out HumanHealthController health, out BodyZone zone))
             {
                 return false;
             }
@@ -83,6 +53,21 @@ namespace SS3D.Systems.Health.Interactions
             }
 
             return false;
+        }
+
+        private static bool TryResolveBrokenLimb(InteractionEvent interactionEvent, out HumanHealthController health,
+            out BodyZone zone)
+        {
+            zone = default;
+            health = MedicalInteractionUtility.ResolveHealth(interactionEvent);
+            if (health == null || !MedicalInteractionUtility.TryResolveZone(interactionEvent, health, out zone)
+                || !OrganSimulation.IsLimbZone(zone))
+            {
+                return false;
+            }
+
+            ZoneDamageState state = health.DebugDetail.GetZone(zone);
+            return state.IsDisabled && !state.IsSplinted;
         }
     }
 }

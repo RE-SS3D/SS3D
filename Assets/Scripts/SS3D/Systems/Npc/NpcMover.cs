@@ -91,6 +91,8 @@ namespace SS3D.Systems.Npc
         private Vector2Int _obstacle;
 
         private NpcIntent _intent;
+        private Vector3? _drive;
+        private Vector3 _driveLook;
         private bool _lowHover;
         private float _spinLeft;
 
@@ -158,6 +160,22 @@ namespace SS3D.Systems.Npc
             }
         }
 
+        /// <summary>
+        /// Server: a player moves it, at this velocity (planar, m/s), in place of any intent; null hands it back to the brain.
+        /// Walls, other bodies and the hover height hold as before.
+        /// </summary>
+        public void SetDrive(Vector3? velocity)
+        {
+            _drive = velocity;
+            if (velocity is not { sqrMagnitude: < 0.0001f })
+            {
+                _driveLook = Vector3.zero;
+            }
+        }
+
+        /// <summary>Server: while a player holds it still, it turns to look that way.</summary>
+        public void LookToward(Vector3 way) => _driveLook = Flat(way);
+
         /// <summary>Server, every network tick.</summary>
         public void Step(float now, float deltaTime, NpcNavigator navigator, bool stunned, bool dead)
         {
@@ -175,7 +193,11 @@ namespace SS3D.Systems.Npc
 
             Vector3 velocity = Vector3.zero;
             _hasObstacle = false;
-            if (_intent.HasGoal && !stunned)
+            if (_drive.HasValue)
+            {
+                velocity = stunned ? Vector3.zero : _drive.Value;
+            }
+            else if (_intent.HasGoal && !stunned)
             {
                 velocity = _intent.Local ? StepLocal(deltaTime, position, navigator) : Steer(now, deltaTime, position, navigator);
             }
@@ -469,7 +491,11 @@ namespace SS3D.Systems.Npc
         {
             Vector3 look = Flat(velocity);
             Vector3 toGoal = Flat(_intent.Goal - _body.position);
-            if (_hasObstacle)
+            if (_drive.HasValue)
+            {
+                look = look.sqrMagnitude < 0.0001f ? _driveLook : look;
+            }
+            else if (_hasObstacle)
             {
                 look = Flat(new Vector3(_obstacle.x, 0f, _obstacle.y) - _body.position);
             }

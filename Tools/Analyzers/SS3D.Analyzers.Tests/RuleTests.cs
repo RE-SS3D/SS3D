@@ -718,6 +718,10 @@ namespace SS3D.Systems.Inventory.Items.Generic
 {
     class HandheldLightVisuals { void M(Light l) { l.enabled = false; } }
 }
+namespace SS3D.Systems.Combat
+{
+    class StunBatonVisuals { void M(Light l) { l.enabled = false; } }
+}
 namespace Game
 {
     class NewFeature
@@ -730,7 +734,7 @@ namespace Game
         // A body's bones, colliders and lights have one owner each; a lamp or a machine that is no body switches its own.
         [Fact]
         public void FlagsBodyStateWritesOutsideTheirWriters() =>
-            Assert.Equal(new[] { "SS3D0009:13", "SS3D0009:14", "SS3D0009:19", "SS3D0009:23", "SS3D0009:29", "SS3D0009:29", "SS3D0009:29" },
+            Assert.Equal(new[] { "SS3D0009:13", "SS3D0009:14", "SS3D0009:19", "SS3D0009:23", "SS3D0009:27", "SS3D0009:33", "SS3D0009:33", "SS3D0009:33" },
                 Harness.Run(new SingleWriterAnalyzer(), BodyState));
     }
 

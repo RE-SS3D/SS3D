@@ -1,8 +1,6 @@
 using SS3D.Core;
-using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
-using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
@@ -49,14 +47,12 @@ namespace SS3D.Systems.Health
         private const float CollapsedBoneScale = 0.001f;
 
         private HumanHealthController _health;
-        private Entity _entity;
         private readonly Dictionary<BodyZone, AnatomyNode> _zoneRoots = new();
         private readonly HashSet<BodyZone> _visualSeverApplied = new();
 
         public void Initialize(HumanHealthController health)
         {
             _health = health;
-            _entity = health.GetComponent<Entity>();
             BuildZoneRootMap();
         }
 
@@ -91,14 +87,13 @@ namespace SS3D.Systems.Health
         public void ExecuteServerSeverance(BodyZone zone)
         {
             ApplyVisualSeverance(zone);
+            SpawnSeveredDrop(zone);
 
+            // Losing the head is death (health.md): the player leaves for a ghost, and the head is only an item.
             if (zone == BodyZone.Head)
             {
-                HandleHeadMindSwap();
-                return;
+                _health.ForceBrainDeath();
             }
-
-            SpawnSeveredDrop(zone);
         }
 
         private void BuildZoneRootMap()
@@ -220,43 +215,6 @@ namespace SS3D.Systems.Health
             if (DefaultSeveredItemIds.TryGetValue(zone, out string itemId))
             {
                 BodyPartLook.ServerCopy(itemSystem.SpawnItem(itemId, position, rotation), _health.gameObject);
-            }
-        }
-
-        private void HandleHeadMindSwap()
-        {
-            if (_entity == null || _entity.Mind == null || _entity.Mind == Mind.Empty)
-            {
-                return;
-            }
-
-            if (!_zoneRoots.TryGetValue(BodyZone.Head, out AnatomyNode headRoot))
-            {
-                return;
-            }
-
-            Item headPrefab = Assets.Get<Item>(AssetDatabases.Items, Items.HumanHead);
-            if (headPrefab == null)
-            {
-                return;
-            }
-
-            Transform anchor = headRoot.SeverAnchor;
-            Item spawnedHead = Object.Instantiate(headPrefab, anchor.position, anchor.rotation);
-            if (!spawnedHead.TryGetComponent(out Entity headEntity))
-            {
-                headEntity = spawnedHead.gameObject.AddComponent<Entity>();
-            }
-
-            _health.ServerManager.Spawn(spawnedHead.GameObject);
-            BodyPartLook.ServerCopy(spawnedHead, _health.gameObject);
-
-            MindSubSystem mindSystem = SubSystems.Get<MindSubSystem>();
-            mindSystem.SwapMinds(_entity, headEntity);
-
-            if (_entity.TryGetComponent(out Human human))
-            {
-                human.DeactivateComponents();
             }
         }
     }

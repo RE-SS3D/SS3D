@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -18,6 +18,7 @@ using SS3D.Systems.Examine;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
 using SS3D.Utils;
@@ -102,7 +103,7 @@ namespace SS3D.Systems.Firefighting
             foreach (IInteractionTarget target in targets)
             {
                 // Source-only: a tank's reagents can sit on a child the server's target isn't, and no id would match.
-                if (TryGetTank(target, out SubstanceContainer tank) && InteractionExtensions.RangeCheck(context.WithTarget(tank)))
+                if (PlacedTank.TryFindHolding(target, CoreReagents.Water, out SubstanceContainer tank) && InteractionExtensions.RangeCheck(context.WithTarget(tank)))
                 {
                     interactions.Add(InteractionEntry.SourceOnly(new ExtinguisherRefillInteraction(this, tank)));
                     return;
@@ -117,9 +118,9 @@ namespace SS3D.Systems.Firefighting
                 interactions.Add(InteractionEntry.SourceOnly(_spray ??= new ExtinguisherSprayInteraction(this)));
         }
 
-        [Server]
         public void Toggle()
         {
+            if (this.RefuseOnClient()) return;
             if (!_safetyOff.Value && !ServerTakeBothHands())
                 return;
 
@@ -128,9 +129,9 @@ namespace SS3D.Systems.Firefighting
         }
 
         /// <summary>Server: fills it from <paramref name="tank"/>. False when there was nothing to take or no room.</summary>
-        [Server]
         public bool ServerRefill(SubstanceContainer tank)
         {
+            if (this.RefuseOnClient()) return false;
             float wanted = ExtinguisherSpray.MaxWater - _water.Value;
             int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(CoreReagents.Water))) : 0;
             if (taken <= 0)
@@ -148,9 +149,9 @@ namespace SS3D.Systems.Firefighting
         }
 
         /// <summary>Server: sprays from <paramref name="user"/> toward <paramref name="point"/>. False while it isn't ready.</summary>
-        [Server]
         public bool ServerSpray(Entity user, Vector3 point)
         {
+            if (this.RefuseOnClient()) return false;
             if (user == null || !_safetyOff.Value || Time.time < _nextSprayAt)
                 return false;
 
@@ -183,18 +184,6 @@ namespace SS3D.Systems.Firefighting
                 ? ExamineText.Get(ExamineEmpty, "It's <k=warn>empty</k>.")
                 : ExamineText.Get(ExamineWater, "Sprays left: {0}.", _water.Value / ExtinguisherSpray.WaterPerSpray);
             sections.Add(new ExamineSection(safety + " " + water, ExamineBand.Close));
-        }
-
-        /// <summary>The water tank <paramref name="target"/> is part of. A mug or a pill is an item, not a tank.</summary>
-        private static bool TryGetTank(IInteractionTarget target, out SubstanceContainer tank)
-        {
-            tank = null;
-            if (target is not IGameObjectProvider provider || provider.GameObject == null)
-                return false;
-
-            PlacedTileObject placed = provider.GameObject.GetComponentInParent<PlacedTileObject>();
-            tank = placed != null ? placed.GetComponentInChildren<SubstanceContainer>() : null;
-            return tank != null && tank.GetVolume(CoreReagents.Water) > 0f;
         }
 
         private bool TryFindHolder(out Hands hands, out Hand hand)

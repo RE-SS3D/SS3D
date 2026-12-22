@@ -10,6 +10,7 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Persistence;
 using SS3D.Networking;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Health;
@@ -96,7 +97,8 @@ namespace SS3D.Tests
             // Opening the Map Editor makes the builder invincible for the rest of the session; a scenario that
             // follows one must still take damage, and the next opening must protect its builder again.
             EntityInvincibility.ResetAll();
-            if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture)
+            if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture
+                || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
             {
                 Stopwatch boot = Stopwatch.StartNew();
                 yield return BootIntoRoom();
@@ -188,8 +190,10 @@ namespace SS3D.Tests
 
         private IEnumerator BootIntoRoom()
         {
+            // A session whose host lost its own client (kicked, or dropped) can't run a scenario: boot a new one rather than
+            // fail every scenario after it.
             if (!SubSystems.TryGet(out RoundSubSystem _) || InstanceFinder.NetworkManager == null
-                || !InstanceFinder.ServerManager.Started)
+                || !InstanceFinder.ServerManager.Started || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
             {
                 yield return LoadAndSetInLobby(NetworkType.Host);
             }
@@ -214,6 +218,8 @@ namespace SS3D.Tests
             service.ApplyServerSettingsForTesting(settings);
 
             BeforeRoundStart();
+            // The lobby scene loads before the host's login reaches the server; on a busy runner by more than a second.
+            yield return WaitFor(() => ServerHelpers.IsOnline(ServerHelpers.LocalCkey), "the host's player is online", 30f);
             ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
             BootedMode = Mode;
             BootedStation = StationFixture;
@@ -262,6 +268,15 @@ namespace SS3D.Tests
         {
             foreach (Hand hand in body.GetComponentInParent<HumanInventory>().Hands.PlayerHands)
                 hand.ItemInHand?.Delete();
+        }
+
+        /// <summary>Lights a welder, as its holder's Use would; does nothing to any other item.</summary>
+        protected static void LightIfWelder(Item item)
+        {
+            if (item.TryGetComponent(out WeldingTool welder) && !welder.IsSwitchedOn)
+            {
+                welder.Toggle();
+            }
         }
 
         /// <summary>Moves a body to <paramref name="position"/> past its CharacterController, as an admin teleport would.</summary>
@@ -339,9 +354,9 @@ namespace SS3D.Tests
                     item.Delete();
                 else if (networkObject.TryGetComponent(out Entity entity) && entity != Body && entity != current)
                     InstanceFinder.ServerManager.Despawn(networkObject);
-                // A creature left alive would hunt the next scenario's body (npcs.md).
-                else if (networkObject.TryGetComponent(out NpcActor _))
-                    InstanceFinder.ServerManager.Despawn(networkObject);
+                // A creature left alive would hunt the next scenario's body (npcs.md). With the host in it, they get a ghost.
+                else if (networkObject.TryGetComponent(out NpcActor npc))
+                    NpcSubSystem.ServerDespawn(npc);
             }
 
             if (Body != null && Body != current && Body.IsSpawned)

@@ -31,6 +31,9 @@ namespace SS3D.Systems.Combat
         /// <summary>/tg/ <c>egloves.ogg</c>, the security baton's <c>on_stun_sound</c>: a stunning hit.</summary>
         public static readonly string[] StunHit = { "d706a7c5d56d4b99a94ed33d1182c5a7" };
 
+        /// <summary>/tg/ <c>welder.ogg</c> and <c>welder2.ogg</c>, a lit welder's <c>hitsound</c>: a hit that only burns.</summary>
+        public static readonly string[] BurnHit = { "d51c22cac1214820a6ccfe7c58a858c6", "32b7c24d52fa498abf7f8aa5ec1276dd" };
+
         /// <summary>/tg/ <c>punchmiss.ogg</c>: a swing that connects with nothing.</summary>
         public const string Miss = "4f274d3d93864b37b2b6bb4c3c09c641";
 
@@ -44,12 +47,17 @@ namespace SS3D.Systems.Combat
         private const float MissVolume = 0.5f;
         private const float ShoveVolume = 0.6f;
 
-        /// <summary>The clips a hit with <paramref name="profile"/> draws on: a stun, a blade, a fist or a blunt item.</summary>
+        /// <summary>The clips a hit with <paramref name="profile"/> draws on: a stun, a burn, a blade, a fist or a blunt item.</summary>
         public static string[] HitClipsFor(MeleeWeaponProfile profile)
         {
             if (profile.KnockdownSeconds > 0f)
             {
                 return StunHit;
+            }
+
+            if (profile.BurnDamage > 0f && profile.BruteDamage <= 0f)
+            {
+                return BurnHit;
             }
 
             if (profile.BruteType == BruteType.Slash)

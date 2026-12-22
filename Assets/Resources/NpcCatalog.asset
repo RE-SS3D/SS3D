@@ -39,3 +39,7 @@ MonoBehaviour:
     Prefab: {fileID: 5545411240155625527, guid: ceb48ad1ab6169a44b305e0d976b1b66, type: 3}
     Variants: []
     Icon: {fileID: 7388822144124034973, guid: 7204ff9b58b850b898fb8c3bc023e01f, type: 3}
+  - Id: borg
+    Prefab: {fileID: 2913895729633254589, guid: 06c946c7c639138488b814e4448b82e4, type: 3}
+    Variants: []
+    Icon: {fileID: 7388822144124034973, guid: 6664d8506dcaed562a81276501c46e0f, type: 3}

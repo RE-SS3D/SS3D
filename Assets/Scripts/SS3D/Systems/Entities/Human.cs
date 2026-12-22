@@ -1,17 +1,17 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Coimbra;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
-using SS3D.Systems.Entities.Observing;
 
 namespace SS3D.Systems.Entities
 {
@@ -20,10 +20,14 @@ namespace SS3D.Systems.Entities
     /// </summary>
     public class Human : Entity
     {
-        // prefab for the ghost 
-		public GameObject Ghost;
-		private GameObject _spawnedGhost;
+        /// <summary>What a player leaves any body as (<see cref="MindSubSystem.ServerGhostize"/>).</summary>
+        public GameObject Ghost;
         private bool _killStarted;
+
+        // Set while Kill goes through the brain, which comes back to it.
+        private bool _dyingByBrain;
+
+        public override bool CanDie => !_killStarted;
 
         private readonly SyncVar<CharacterAppearance> _appearance = new();
 
@@ -40,9 +44,9 @@ namespace SS3D.Systems.Entities
         /// Applies the player's lobby character. Server sets it once after spawn; observers apply
         /// morphs and styles locally. The server applies height too so its bone hit colliders match.
         /// </summary>
-        [Server]
         public void SetAppearance(CharacterAppearance appearance)
         {
+            if (this.RefuseOnClient()) return;
             _appearance.Value = appearance;
         }
 
@@ -112,24 +116,6 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-		/// On death, the player should become a ghost.
-		/// </summary>
-		[Server]
-		private void BecomeGhost(GameObject player, GameObject ghost)
-		{
-			Entity originEntity = player.GetComponent<Entity>();
-			Entity ghostEntity = ghost.GetComponent<Entity>();
-
-            // Presentation is already Dead — Kill() applies it before mind-swap / component
-            // dispose. Ragdoll owns replicated BodyPresentationState.
-            MindSubSystem mindSystem = SubSystems.Get<MindSubSystem>();
-            mindSystem.SwapMinds(originEntity, ghostEntity);
-
-            RpcUpdateGhostPosition(originEntity, ghostEntity);
-            RpcDestroyComponents(originEntity);
-        }
-
-        /// <summary>
         /// Destroys all "human" components, such as Hands and HumanoidController. Also activates ragdoll
         /// </summary>
 		[ObserversRpc(RunLocally = true)]
@@ -149,28 +135,30 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>
-		/// Put Ghost at the same place as the deceased player.
-		/// </summary>
-		[ObserversRpc(RunLocally = true)]
-		private void RpcUpdateGhostPosition(Entity originEntity, Entity ghostEntity)
-		{
-            // Living clients never observe the ghost (GhostObserverCondition), so it resolves to null there.
-            if (ghostEntity == null || originEntity == null)
+        /// Server: the body dies, and a player in it leaves it as a ghost. A living body dies by its brain, the one death
+        /// trigger (health.md), which calls this again: its health shows the death too.
+        /// </summary>
+        public override void Kill()
+        {
+            if (this.RefuseOnClient()) return;
+            if (_killStarted)
             {
                 return;
             }
 
-			ghostEntity.Transform.SetPositionAndRotation(originEntity.Transform.position, originEntity.Transform.rotation);
-        }
-
-		/// <summary>
-		/// Kill a player, instantiating a ghost.
-		/// </summary>
-		[Server]
-		public override void Kill()
-		{
-            if (_killStarted)
+            if (!_dyingByBrain && TryGetComponent(out HumanHealthController health) && health.IsServerInitialized
+                && health.Snapshot.State != HealthState.Dead)
             {
+                _dyingByBrain = true;
+                try
+                {
+                    health.ForceBrainDeath();
+                }
+                finally
+                {
+                    _dyingByBrain = false;
+                }
+
                 return;
             }
 
@@ -180,42 +168,25 @@ namespace SS3D.Systems.Entities
             // Close the dead player's storage panels while the body still has its owner, so the close reaches them.
             CloseStoragePanels();
 
-            // Death presentation must not depend on the ghost hand-off. Mindless bodies (combat
-            // dummies) are never in EntitySubSystem's spawned-player list, so TryTransferEntity
-            // fails for them and the corpse would otherwise stay standing with kinematic bones.
+            // Whether or not anyone is in it: an empty body otherwise stays standing, with kinematic bones.
             if (TryGetComponent(out Ragdoll ragdoll))
             {
                 ragdoll.ServerDeathRagdoll();
             }
 
-            if (Mind == null || Mind == Mind.Empty)
+            if (ServerLeaveAsGhost())
             {
-                // No player to transfer into a ghost — the body stays behind as a corpse.
-                return;
+                RpcDestroyComponents(this);
             }
 
-            // The ghost takes the mind away, so the corpse keeps whose it was for the ghost jump list.
-            Player owner = Mind.player.Value;
-            string characterName = Mind.DisplayName;
-            // Made where the body is, not at the prefab's origin: the camera retargets to the ghost the moment the mind
-            // swaps, before BecomeGhost's position RPC lands, and glides over from where it looked to wherever the
-            // ghost is then. A ghost still at the world's origin sent the view across the station and back.
-            _spawnedGhost = Instantiate(Ghost, transform.position, transform.rotation);
-			EntitySubSystem entitySystem = SubSystems.Get<EntitySubSystem>();
-			if(entitySystem.TryTransferEntity(GetComponentInParent<Entity>(), _spawnedGhost.GetComponent<Entity>()))
-            {
-                ServerManager.Spawn(_spawnedGhost);
-                BecomeGhost(gameObject, _spawnedGhost);
-                CorpseOwner.Mark(gameObject, owner, characterName);
-                entitySystem.RecordPlayerDeath(GetComponentInParent<Entity>(), _spawnedGhost.GetComponent<Entity>());
-            }
-            else
-            {
-                _spawnedGhost.Dispose(true);
-                _spawnedGhost = null;
-                _killStarted = false;
-            }
-		}
+            _killStarted = !HasMind;
+        }
+
+        public override bool TryServerGib(out string refusal) =>
+            HumanGibbing.TryServerGib(GetComponent<HumanHealthController>(), out refusal);
+
+        public override bool TryServerDust(out string refusal) =>
+            HumanDusting.TryServerDust(GetComponent<HumanHealthController>(), out refusal);
 
         /// <summary>
         /// Server: one structured line per death, so a playtest's deaths line up with whatever broke around them
@@ -223,18 +194,11 @@ namespace SS3D.Systems.Entities
         /// </summary>
         private void LogDeath()
         {
-            bool hasMind = Mind != null && Mind != Mind.Empty;
-            Player player = hasMind ? Mind.player.Value : null;
+            Player player = HasMind ? Mind.player.Value : null;
             int openPanels = TryGetComponent(out ContainerViewer viewer) ? viewer.DisplayedContainerCount : 0;
             Log.Information(this, "Death of {character} ({ckey}) at {position}, {openPanels} storage panels open",
-                Logs.ServerOnly, hasMind ? Mind.DisplayName : name, player != null ? player.Ckey : "no player",
+                Logs.ServerOnly, HasMind ? Mind.DisplayName : name, player != null ? player.Ckey : "no player",
                 transform.position, openPanels);
-        }
-
-        public override void DeactivateComponents()
-        {
-            CloseStoragePanels();
-            RpcDestroyComponents(this);
         }
 
         /// <summary>Server: a body losing its hands can reach no container.</summary>

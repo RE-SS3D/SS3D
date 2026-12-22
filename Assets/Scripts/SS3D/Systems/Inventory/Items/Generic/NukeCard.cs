@@ -1,6 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
-using SS3D.Core;
+﻿using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Entities;
@@ -41,7 +39,6 @@ namespace SS3D.Systems.Inventory.Items.Generic
         }
 
         /// <summary>Server: logs each time a different player ends up holding the disk (hand, worn bag, pocket).</summary>
-        [Server]
         private void LogHolderChange()
         {
             // Not GamemodeEventLog.CkeyOf: Gamemodes already depends on Inventory (G4 folder cycles).

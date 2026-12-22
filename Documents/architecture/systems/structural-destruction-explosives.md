@@ -43,7 +43,7 @@ Remote triggers, a proximity alert, other grenades and separate-client acceptanc
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/SyndicateBombPrefabSetup.cs` — bomb and beacon prefabs, map-editor entries, sounds, examine text (batch: `SetupBatch`); meshes from `Tools/export_syndicate_bomb.py <Syndicate_Bomb.blend>`
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/ExplosivePrefabSetup.cs` — repeatable FBX mesh bake, prefabs, item/sound database registration and examine text
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageSubSystem.cs` — radial blast and `ResolveShapedCharge`
-- `Assets/Scripts/SS3D/Systems/StructuralDamage/BodyExplosion.cs` — a body gibbed in a blast on its tile (the `explode` command, the [admin inspector](admin-inspector.md), the gib performance run)
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/BodyExplosion.cs` — any body (`Entity.TryServerGib`: a person, a creature, a bot) gibbed in a blast on its tile (the `explode` command, the [admin inspector](admin-inspector.md), the gib performance run)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/ContainerBlast.cs` — a [substance container](substances.md)'s `SmallBlast` hazard as a queued blast (`QueueBlast`) at its tile (yield 45, falloff 30); `StructuralDamageSubSystem` subscribes it to `SubstanceContainer.HazardOccurred`
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastResolutionService.cs` — common spread (round, rough-edged) and `ResolveCone`
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastPush.cs` — force to body velocity and knockdown; dispatched from `StructuralDamageSubSystem.ApplyCrewBlastPush`

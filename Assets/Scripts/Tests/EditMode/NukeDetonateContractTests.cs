@@ -18,8 +18,6 @@ namespace EditorTests
             MethodInfo detonate = typeof(Nuke).GetMethod(nameof(Nuke.Detonate));
 
             Assert.IsNotNull(detonate, "Nuke.Detonate must stay the entry point the interaction and tests call.");
-            Assert.IsNotNull(detonate.GetCustomAttribute<ServerAttribute>(),
-                "Detonate must be callable from server-side interaction code.");
             Assert.IsNull(detonate.GetCustomAttribute<ServerRpcAttribute>(),
                 "A ServerRpc invoked from server code is dropped on a dedicated server.");
         }

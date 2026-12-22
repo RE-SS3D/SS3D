@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Coimbra;
+using SS3D.Attributes;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -55,7 +56,9 @@ namespace SS3D.Systems.Furniture
             Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 90f, 0f),
         };
 
+        [RoundScoped]
         private static readonly Collider[] Overlaps = new Collider[4];
+
         private static PhysicsMaterial Solid;
         private static PhysicsMaterial Floor;
         private static PhysicsMaterial Slick;
@@ -612,5 +615,13 @@ namespace SS3D.Systems.Furniture
             frictionCombine = combine,
             hideFlags = HideFlags.HideAndDontSave,
         };
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Overlaps, 0, Overlaps.Length);
+            return 0;
+        }
     }
 }

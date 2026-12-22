@@ -3,7 +3,6 @@ using JetBrains.Annotations;
 using SS3D.Application;
 using SS3D.Data.Persistence;
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Toolbars;
@@ -234,31 +233,10 @@ namespace SS3D.Editor
         }
 
         /// <summary>
-        /// The saved maps the game would list, read from the maps folder because the persistence subsystem only
+        /// The saved maps the game would list, read from the maps folders because the persistence subsystem only
         /// exists in Play Mode: official stations, then dev maps, then everyone's own.
         /// </summary>
-        private static IReadOnlyList<MapListing> ListMaps()
-        {
-            string folder = MapFileSharing.StationTemplatesFolder;
-
-            if (!Directory.Exists(folder))
-            {
-                return new List<MapListing>();
-            }
-
-            List<string> names = new();
-
-            foreach (string file in Directory.GetFiles(folder, "*.json"))
-            {
-                // The official map list and the stub a release keeps for old updaters are files here, not maps.
-                if (!MapManifest.IsManifest(Path.GetFileNameWithoutExtension(file)) && !MapManifest.IsPlaceholder(file))
-                {
-                    names.Add(Path.GetFileNameWithoutExtension(file));
-                }
-            }
-
-            return MapManifest.Load().Classify(names);
-        }
+        private static IReadOnlyList<MapListing> ListMaps() => StationMaps.Current().Listings();
 
         private static Color ColorOf(MapClass mapClass) => mapClass switch
         {

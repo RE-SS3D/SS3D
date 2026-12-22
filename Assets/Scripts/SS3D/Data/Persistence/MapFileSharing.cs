@@ -10,26 +10,41 @@ namespace SS3D.Data.Persistence
     /// Moves station templates in and out of the game folder so testers can share maps.
     /// Export zips one template into <c>Data/Exports/</c>, because large maps
     /// (MetaStation is ~12 MB of JSON) exceed Discord's upload limit unzipped. Import is
-    /// "drop a <c>.zip</c> or <c>.json</c> into <c>Data/StationTemplates/</c>": zips are
-    /// unpacked the next time templates are listed.
+    /// "drop a <c>.zip</c> or <c>.json</c> into the user maps folder" (<c>Data/StationTemplates/</c> in a release): zips
+    /// are unpacked the next time templates are listed.
     /// </summary>
     public static class MapFileSharing
     {
         public const string ExportsFolderName = "Exports";
         private const string ImportedZipsFolderName = "ImportedZips";
 
-        public static string StationTemplatesFolder =>
-            Path.GetFullPath(Paths.GetPath(GamePaths.Data, true) + PersistencePaths.StationTemplates);
+        /// <summary>The folder user maps are saved in and shared maps are dropped into (<see cref="PersistencePaths.UserMaps"/>).</summary>
+        public static string UserMapsFolder =>
+            Path.GetFullPath(Paths.GetPath(GamePaths.Data, true) + PersistencePaths.UserMaps);
+
+        /// <summary>The official maps folder (<see cref="PersistencePaths.OfficialMaps"/>).</summary>
+        public static string OfficialMapsFolder =>
+            Path.GetFullPath(Paths.GetPath(GamePaths.Data, true) + PersistencePaths.OfficialMaps);
 
         public static string ExportsFolder =>
             Path.GetFullPath(Paths.GetPath(GamePaths.Data, true) + "/" + ExportsFolderName);
 
         /// <summary>
-        /// Zips <c>StationTemplates/&lt;mapName&gt;.json</c> into <c>Exports/&lt;mapName&gt;.zip</c>,
-        /// replacing an older export of the same name.
+        /// Zips the map <paramref name="reference"/> names (official or user, <see cref="StationMaps"/>) into
+        /// <c>Exports/&lt;name&gt;.zip</c>, replacing an older export of the same name. A user map carries its lineage.
         /// </summary>
-        public static bool TryExport(string mapName, out string zipPath, out string error) =>
-            TryExport(StationTemplatesFolder, ExportsFolder, mapName, out zipPath, out error);
+        public static bool TryExport(string reference, out string zipPath, out string error)
+        {
+            StationMaps maps = StationMaps.Current();
+            if (!maps.TryResolve(reference, out StationMapFile file))
+            {
+                zipPath = null;
+                error = $"{StationMaps.NameOf(reference)} has not been saved yet.";
+                return false;
+            }
+
+            return TryExport(Path.GetDirectoryName(maps.FullPathOf(file)), ExportsFolder, file.Name, out zipPath, out error);
+        }
 
         public static bool TryExport(string templatesFolder, string exportsFolder, string mapName, out string zipPath, out string error)
         {
@@ -73,12 +88,12 @@ namespace SS3D.Data.Persistence
         }
 
         /// <summary>
-        /// Unpacks every <c>.zip</c> dropped into the StationTemplates folder. Each <c>.json</c>
+        /// Unpacks every <c>.zip</c> dropped into the user maps folder. Each <c>.json</c>
         /// entry becomes a template; a name that already exists gets a numbered suffix so nothing
-        /// is overwritten. Processed zips move to <c>StationTemplates/ImportedZips/</c>.
+        /// is overwritten. Processed zips move to <c>ImportedZips/</c> inside it.
         /// </summary>
         /// <returns>Names of the templates that were added.</returns>
-        public static IReadOnlyList<string> ImportDroppedArchives() => ImportDroppedArchives(StationTemplatesFolder);
+        public static IReadOnlyList<string> ImportDroppedArchives() => ImportDroppedArchives(UserMapsFolder);
 
         public static IReadOnlyList<string> ImportDroppedArchives(string folder)
         {

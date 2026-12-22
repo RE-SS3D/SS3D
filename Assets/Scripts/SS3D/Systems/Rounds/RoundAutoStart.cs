@@ -2,14 +2,13 @@ using System;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds.Messages;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>
@@ -75,7 +74,6 @@ namespace SS3D.Systems.Rounds
         /// <summary>Seconds left on the lobby auto-start countdown; 0 when not counting.</summary>
         public int AutoStartSecondsLeft => _autoStartSeconds.Value;
 
-        [Server]
         private void StartAutoStartLoop()
         {
             StopAutoStartLoop();
@@ -83,7 +81,6 @@ namespace SS3D.Systems.Rounds
             AutoStartLoop(_autoStartCts.Token).Forget();
         }
 
-        [Server]
         private void StopAutoStartLoop()
         {
             _autoStartCts?.Cancel();
@@ -104,7 +101,6 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         private void TickAutoStart()
         {
             bool idle = CurrentRoundState is RoundState.Stopped or RoundState.Ended;
@@ -128,9 +124,9 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>An admin start lifts a hold; an admin cancel or a failed load sets one.</summary>
-        [Server]
         private void SetAutoStartHeld(bool held, string reason)
         {
+            if (this.RefuseOnClient()) return;
             if (!Settings.AutoStart || _autoStart.Held == held)
                 return;
 
@@ -143,7 +139,6 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Posts the 5- and 1-minute warnings during an Ongoing round.</summary>
-        [Server]
         private void PostRoundEndWarning(int secondsLeft)
         {
             string warning = RoundEndWarnings.For(secondsLeft);

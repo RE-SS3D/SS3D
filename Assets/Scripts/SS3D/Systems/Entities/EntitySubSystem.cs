@@ -26,7 +26,6 @@ using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
 using UnityEngine;
 using Random = UnityEngine.Random;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities
 {
     /// <summary>
@@ -72,12 +71,7 @@ namespace SS3D.Systems.Entities
 
         public Entity GetSpawnedEntity(Player player)
         {
-            var entity = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player.Value == player);
-            if (IsPlayerSpawned(player))
-            {
-                return entity;
-            }
-            return null;
+            return player == null ? null : _spawnedPlayers.Find(entity => entity != null && entity.HasMind && entity.Mind.player.Value == player);
         }
 
         public bool TryGetSpawnedEntity(NetworkConnection conn, out Entity entity)
@@ -93,8 +87,7 @@ namespace SS3D.Systems.Entities
         /// <returns>Is the player is controlling an entity</returns>
         public bool IsPlayerSpawned(Player player)
         {
-            Entity spawnedPlayer = _spawnedPlayers.Find(entity => entity != null && entity.Mind != null && entity.Mind.player.Value == player);
-            return spawnedPlayer != null && spawnedPlayer.Mind != Mind.Empty;
+            return GetSpawnedEntity(player) != null;
         }
 
         /// <summary>
@@ -104,25 +97,7 @@ namespace SS3D.Systems.Entities
         /// <returns>Is the player is controlling an entity</returns>
         public bool IsPlayerSpawned(NetworkConnection networkConnection)
         {
-            Entity spawnedPlayer = _spawnedPlayers.Find(entity =>
-                entity != null && entity.Mind?.player.Value?.Owner == networkConnection);
-
-            bool isPlayerSpawned;
-
-            if (spawnedPlayer == null)
-            {
-                isPlayerSpawned = false;
-            }
-            else if (spawnedPlayer.Mind == Mind.Empty)
-            {
-                isPlayerSpawned = false;
-            }
-            else
-            {
-                isPlayerSpawned = true;
-            }
-
-            return isPlayerSpawned;
+            return TryGetSpawnedEntity(networkConnection, out _);
         }
 
         /// <summary>
@@ -131,8 +106,8 @@ namespace SS3D.Systems.Entities
         public IReadOnlyList<Entity> SpawnedPlayers => _spawnedPlayers;
 
         /// <summary>
-        /// Server: a player's entity was added, removed or swapped (a death swaps the body for its ghost).
-        /// Raised synchronously, so during a death the new ghost may not hold its mind yet.
+        /// Server: a player's entity was added, removed or swapped (a death swaps the body for its ghost). The mind is
+        /// already in the new one.
         /// </summary>
         public event Action ServerSpawnedPlayersChanged;
 
@@ -183,7 +158,6 @@ namespace SS3D.Systems.Entities
         /// Keeps the sender's latest lobby character per ckey for this server session; applied at
         /// their next spawn, never to a body that already exists.
         /// </summary>
-        [Server]
         private void HandleCharacterAppearance(NetworkConnection sender, CharacterAppearanceMessage message, Channel channel)
         {
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(sender);
@@ -257,9 +231,9 @@ namespace SS3D.Systems.Entities
         /// in the world. This re-links it to the new connection instead of leaving it stranded and the
         /// reconnecting player stuck without a controllable entity.
         /// </summary>
-        [Server]
         public bool TryReclaimEntity(Player player, NetworkConnection conn)
         {
+            if (this.RefuseOnClient()) return false;
             Entity entity = _spawnedPlayers.Find(e => e != null && e.Mind?.player.Value == player);
             if (entity == null)
             {
@@ -268,7 +242,7 @@ namespace SS3D.Systems.Entities
 
             entity.GiveOwnership(conn);
             entity.Mind?.GiveOwnership(conn);
-            ServerSetFirstObjectAndRebuildObservers(conn, entity.NetworkObject);
+            SubSystems.Get<MindSubSystem>().ServerFocus(conn, entity);
 
             RpcInvokeClientSpawned(entity.Owner);
 
@@ -278,16 +252,17 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>Spawns a combat dummy that is the same every time (<see cref="CombatDummySpawner.Spawn"/>).</summary>
-        [Server]
         public Entity ServerSpawnCombatDummy(Vector3 position, Quaternion rotation)
         {
+            if (this.RefuseOnClient()) return null;
             return CombatDummySpawner.Spawn(this, _humanPrefab, position, rotation);
         }
 
         /// <summary>Spawns a combat dummy that looks like a random crew member (<see cref="CombatDummySpawner.SpawnRandom"/>).</summary>
-        [Server]
         public Entity ServerSpawnRandomDummy(Vector3 position, Quaternion rotation, out string job)
         {
+            job = default;
+            if (this.RefuseOnClient()) return null;
             return CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job);
         }
 
@@ -297,7 +272,6 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="player">The latejoiner.</param>
         /// <param name="pickedJob">The job picked on the Join screen; null resolves the character's priorities.</param>
-        [Server]
         private void SpawnLatePlayer(Player player, string pickedJob = null)
         {
             if (SubSystems.Get<RoundSubSystem>().CurrentRoundState != RoundState.Ongoing
@@ -338,69 +312,44 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="playerUnique user object</param>
         /// <param name="existingMind">A respawning player's mind, moved from their ghost; null creates one.</param>
-        [Server]
         private Entity SpawnPlayer(Player player, Mind existingMind = null)
         {
-            Mind createdMind = existingMind;
-            if (createdMind == null)
-            {
-                SubSystems.Get<MindSubSystem>().TryCreateMind(player, out createdMind);
-            }
+            if (this.RefuseOnClient()) return null;
+            MindSubSystem minds = SubSystems.Get<MindSubSystem>();
+            Mind createdMind = existingMind != null ? existingMind : minds.ServerCreateMind(player);
+            return ServerSpawnPerson(createdMind, ResolveSpawnPosition(player), Quaternion.identity);
+        }
 
-            Vector3 spawnPosition = ResolveSpawnPosition(player);
-            Entity entity = Instantiate(_humanPrefab[Random.Range(0, _humanPrefab.Count)], spawnPosition, Quaternion.identity);
-            ServerManager.Spawn(entity.NetworkObject, player.Owner);
+        /// <summary>
+        /// Server: a person's body at <paramref name="position"/> for the player whose mind this is, who goes into it: their lobby
+        /// look, and their job's things.
+        /// </summary>
+        internal Entity ServerSpawnPerson(Mind mind, Vector3 position, Quaternion rotation)
+        {
+            if (this.RefuseOnClient()) return null;
+            Player player = mind.player.Value;
+            NetworkConnection owner = player.Owner.IsValid ? player.Owner : null;
+            Entity entity = Instantiate(_humanPrefab[Random.Range(0, _humanPrefab.Count)], position, rotation);
+            ServerManager.Spawn(entity.NetworkObject, owner);
 
-            createdMind.SetPlayer(player);
             if (_appearances.TryGetValue(player.Ckey, out CharacterAppearance appearance))
             {
-                createdMind.CharacterName.Value = appearance.Name;
+                mind.CharacterName.Value = appearance.Name;
                 if (entity is Human human)
                 {
                     human.SetAppearance(appearance);
                 }
             }
 
-            entity.SetMind(createdMind);
-
-            player.Owner.SetFirstObject(entity.NetworkObject);
-            ServerRebuildObservers(player.Owner);
-
+            SubSystems.Get<MindSubSystem>().ServerMove(mind, entity);
             SubSystems.Get<RoleSubSystem>().GiveRoleLoadoutToPlayer(entity);
+            if (owner != null)
+            {
+                RpcInvokeClientSpawned(owner);
+            }
 
-            _spawnedPlayers.Add(entity);
-
-            RpcInvokeClientSpawned(entity.Owner);
-
-            Log.Information(this, "Spawning mind {createdMind} on {entity}", Logs.ServerOnly, createdMind.name, entity.name);
+            Log.Information(this, "Spawning mind {mind} on {entity}", Logs.ServerOnly, mind.name, entity.name);
             return entity;
-        }
-
-        [Server]
-        private void ServerSetFirstObjectAndRebuildObservers(NetworkConnection conn, NetworkObject networkObject)
-        {
-            if (conn == null || !conn.IsValid || networkObject == null)
-            {
-                return;
-            }
-
-            conn.SetFirstObject(networkObject);
-            ServerRebuildObservers(conn);
-        }
-
-        /// <summary>
-        /// Warm HashGrid AOI immediately after FirstObject is set. Waiting for Entity.Update's
-        /// cell-cross interval leaves early Embark clients with an empty tilemap.
-        /// </summary>
-        [Server]
-        private void ServerRebuildObservers(NetworkConnection conn)
-        {
-            if (conn == null || !conn.IsValid || ServerManager?.Objects == null)
-            {
-                return;
-            }
-
-            ServerManager.Objects.RebuildObservers(conn, timedOnly: false);
         }
 
         /// <summary>
@@ -508,7 +457,6 @@ namespace SS3D.Systems.Entities
         /// <see cref="RoundStartSpawnQueue{TPlayer}"/>. Players who observed during the warmup already have their ghost and
         /// are left out by <see cref="ReadyPlayersSubSystem"/>.
         /// </summary>
-        [Server]
         private void SpawnReadyPlayers(List<Player> players)
         {
             if (_hasSpawnedInitialPlayers.Value || _roundStartSpawns.Running) return;
@@ -532,9 +480,9 @@ namespace SS3D.Systems.Entities
         private bool CanSpawnAtRoundStart(Player player) =>
             player != null && player.Owner is { IsActive: true } && !IsPlayerSpawned(player) && !IsObserver(player);
 
-        [Server]
         private void FinishRoundStartSpawns()
         {
+            if (this.RefuseOnClient()) return;
             _hasSpawnedInitialPlayers.Value = true;
             new InitialPlayersSpawned(new List<Entity>(_spawnedPlayers)).Invoke(this);
         }
@@ -542,7 +490,6 @@ namespace SS3D.Systems.Entities
         /// <summary>
         /// Destroys all spawned players
         /// </summary>
-        [Server]
         private void DestroySpawnedPlayers()
         {
             var snapshot = new List<Entity>(_spawnedPlayers);
@@ -554,7 +501,7 @@ namespace SS3D.Systems.Entities
 
                 // Every spawn creates a Mind and nothing else despawns it; without this one leaked per player per round.
                 Mind mind = player.Mind;
-                if (mind != null && mind != Mind.Empty && mind.IsSpawned)
+                if (mind != null && mind.IsSpawned)
                 {
                     ServerManager.Despawn(mind.NetworkObject);
                 }
@@ -571,7 +518,6 @@ namespace SS3D.Systems.Entities
             DespawnCorpses();
         }
 
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             RoundState roundState = e.RoundState;
@@ -584,7 +530,6 @@ namespace SS3D.Systems.Entities
             DestroySpawnedPlayers();
         }
 
-        [Server]
         private void HandleSpawnReadyPlayers(ref EventContext context, in SpawnReadyPlayersEvent e)
         {
             SpawnReadyPlayers(e.ReadyPlayers);
@@ -626,17 +571,32 @@ namespace SS3D.Systems.Entities
             spawnedPlayersUpdated.Invoke(this);
         }
 
-		public bool TryTransferEntity(Entity oldEntity, Entity newEntity)
-		{
-			int index = _spawnedPlayers.FindIndex(x => x == oldEntity);
-            if (index == -1)
+        /// <summary>
+        /// Server, for <see cref="MindSubSystem"/>: a player went from <paramref name="left"/> to <paramref name="taken"/>, either
+        /// null for none. In one change, so nothing sees the player without a body between the two.
+        /// </summary>
+        internal void ServerPlayerBodyChanged(Entity left, Entity taken)
+        {
+            _emptiedBodies.Remove(taken);
+            if (left != null && !left.IsGhost)
             {
-                Log.Warning(this, $"could not find entity {oldEntity} in the list of spawned entity controlled by players");
-                return false;
+                _emptiedBodies.Add(left);
             }
-			_spawnedPlayers[index] = newEntity;
-            return true;
-		}
+
+            int index = left != null ? _spawnedPlayers.IndexOf(left) : -1;
+            if (index >= 0 && taken != null)
+            {
+                _spawnedPlayers[index] = taken;
+            }
+            else if (index >= 0)
+            {
+                _spawnedPlayers.RemoveAt(index);
+            }
+            else if (taken != null)
+            {
+                _spawnedPlayers.Add(taken);
+            }
+        }
 
         [TargetRpc]
         private void RpcInvokeClientSpawned(NetworkConnection target)

@@ -186,11 +186,11 @@ namespace SS3D.Systems.Combat
         private static bool EnsureMaterials()
         {
             if (FlameMaterial != null) return true;
-            FlameMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Tongue, 2.4f, 0.25f);
+            FlameMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Tongue);
             if (FlameMaterial == null) return false;
-            SmokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke, 1f, 1f);
-            EmberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 4f, 0f);
-            HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat, 1f, 1f);
+            SmokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke);
+            EmberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 3f);
+            HeatMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Heat);
             return true;
         }
 
@@ -237,16 +237,11 @@ namespace SS3D.Systems.Combat
 
         private void MakeParticles()
         {
-            // Tongues stay white in the vertex colour: the shader's heat ramp does the colouring and cooling.
-            _flame = FlameParticleStyle.Create(transform, "SurfaceFlame", FlameMaterial, 128, FlameParticleStyle.Kind.Tongue,
-                FlameParticleStyle.Fade(Color.white, new Color(1f, 0.8f, 0.7f), 1f, 0.1f),
-                AnimationCurve.EaseInOut(0f, 0.7f, 1f, 0.35f), 0.35f);
+            _flame = FlameParticleStyle.CreateTongues(transform, "SurfaceFlame", FlameMaterial, 128);
             _smoke = FlameParticleStyle.Create(transform, "SurfaceSmoke", SmokeMaterial, 32, FlameParticleStyle.Kind.Smoke,
                 FlameParticleStyle.Fade(new Color(0.09f, 0.08f, 0.07f), new Color(0.05f, 0.05f, 0.05f), 0.35f, 0.25f),
                 AnimationCurve.Linear(0f, 0.5f, 1f, 1.8f), 0.4f);
-            _embers = FlameParticleStyle.Create(transform, "SurfaceEmbers", EmberMaterial, 24, FlameParticleStyle.Kind.Ember,
-                FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.05f),
-                AnimationCurve.Linear(0f, 1f, 1f, 0.4f), 1.2f);
+            _embers = FlameParticleStyle.CreateEmbers(transform, "SurfaceEmbers", EmberMaterial, 24);
             _heat = FlameParticleStyle.Create(transform, "SurfaceHeat", HeatMaterial, 16, FlameParticleStyle.Kind.Heat,
                 FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.3f),
                 AnimationCurve.Linear(0f, 0.7f, 1f, 1.3f), 0.2f);
@@ -286,32 +281,20 @@ namespace SS3D.Systems.Combat
             float fade = Mathf.Clamp01(remaining);
             float dt = Mathf.Min(deltaTime, 0.05f);
             _light.intensity = (0.75f + Mathf.PerlinNoise(now * 9f, _id * 0.37f) * 0.35f) * fade;
-            _credit += dt * 105f * fade;
+            _credit += dt * 8f * fade;
             int count = Mathf.FloorToInt(_credit);
             _credit -= count;
             for (int i = 0; i < count; i++)
             {
-                Vector2 disk = Random.insideUnitCircle * (NapalmPatchSet.Radius * 0.8f);
-                // Tall tongues near the middle, low licks at the rim, like a real pool fire.
+                Vector2 disk = Random.insideUnitCircle * (NapalmPatchSet.Radius * 0.6f);
+                // Tall flames near the middle, low licks at the rim, like a real pool fire.
                 float centre = 1f - disk.magnitude / NapalmPatchSet.Radius;
-                Vector2 extent = _isBody
-                    ? new Vector2(Random.Range(0.26f, 0.42f), Random.Range(0.4f, 0.65f))
-                    : new Vector2(Random.Range(0.36f, 0.58f), Random.Range(0.5f, 0.85f) * (0.6f + centre * 0.8f));
+                float height = _isBody ? 0.8f : 0.7f + centre * 0.5f;
                 Vector3 baseline = _isBody
                     ? transform.position + Random.insideUnitSphere * 0.18f
                     : transform.TransformPoint(new Vector3(disk.x, disk.y, 0f)) + _normal * 0.06f;
-                // Billboards are centred on their position: lift by half the height so the base sits on the surface.
-                ParticleSystem.EmitParams flame = new()
-                {
-                    position = baseline + Vector3.up * (extent.y * 0.4f),
-                    velocity = Vector3.up * Random.Range(0.6f, 1.1f) + _normal * 0.1f,
-                    startLifetime = Random.Range(0.45f, 0.8f),
-                    startSize3D = new Vector3(extent.x, extent.y, 1f),
-                    rotation = Random.Range(-12f, 12f),
-                    startColor = Color.white,
-                };
-                _flame.Emit(flame, 1);
-                if (Random.value < 0.12f)
+                FlameParticleStyle.EmitTongue(_flame, baseline, height, _isBody ? 0.6f : NapalmPatchSet.Radius * 2f, Vector3.zero);
+                if (Random.value < 0.9f)
                 {
                     float size = Random.Range(0.45f, 0.7f);
                     _smoke.Emit(new ParticleSystem.EmitParams
@@ -347,14 +330,7 @@ namespace SS3D.Systems.Combat
                 Vector3 origin = _isBody
                     ? transform.position + Random.insideUnitSphere * 0.2f
                     : transform.TransformPoint(new Vector3(disk.x, disk.y, 0f)) + Vector3.up * 0.2f;
-                _embers.Emit(new ParticleSystem.EmitParams
-                {
-                    position = origin,
-                    velocity = Vector3.up * Random.Range(1f, 2f) + Random.insideUnitSphere * 0.4f,
-                    startLifetime = Random.Range(0.8f, 1.5f),
-                    startSize = Random.Range(0.025f, 0.05f),
-                    startColor = Color.white,
-                }, 1);
+                FlameParticleStyle.EmitEmber(_embers, origin, Vector3.zero);
             }
         }
     }

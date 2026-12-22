@@ -98,7 +98,9 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 
 **Gibbing bursts the body.** A gibbed body dies by the same trigger, brain death, then comes apart. Its limbs and organs fly out as real items, whatever it wore or carried falls loose, the blood left in it gushes onto the floor (a body that bled out leaves little), the guts spill out, and the body is gone. Its blood stands for a moment where the body did, in its shape, then falls and runs out into the pools. Chunks of meat and brain fly out with it and stick to the walls and floor they hit (the owner's call, 2026-12-11: a gib needs more volume). A part already cut off stays where it lies. The brain comes out whole, so revival still has something to work from. This is /tg/station's gib, which spills the organs, scatters the limbs and leaves gibs and blood behind. The blood pours out as three pools of different sizes, which then spread over the floor tile by tile, the way air moves in atmos: through open doors, not walls, and into space where the floor ends. Wind drives them: near a breach the blood streams across the floor and out of the hole, while a pool the wind hardly reaches stays (the owner's call, 2026-12-10; a departure, as /tg/'s blood is an anchored decal that wind leaves where it is). Every player sees the same pools, a late joiner included. One departure: /tg/ leaves blood as a decal on each floor tile, and here it is a liquid that spreads (the owner's call, 2026-12-09). Another: the splats, spatter, chunks and falling blood are only a look, made on each screen. They aren't blood anyone can sample, and a player who joins later doesn't see them. The guts are the two intestines, real items anyone can pick up, hanging as ropes that each screen swings by itself. The round's end clears pools, splats, chunks and guts. In this pass only an admin gibs a body (`admin-tools.md` §5).
 
-**Turned to ash.** Touching the supermatter crystal (`electricity.md` §2) kills at once and leaves only a pile of ash: the body and everything worn or carried are gone, as /tg/'s dusting is. It isn't a gib: nothing falls loose and no organs are left to recover. Something the station can't lose, such as the nuclear authentication disk, turns up somewhere else on the station instead.
+**Turned to ash.** Touching the supermatter crystal (`electricity.md` §2) kills at once and leaves only a pile of ash: the body and everything worn or carried are gone, as /tg/'s dusting is. It isn't a gib: nothing falls loose and no organs are left to recover. Something the station can't lose, such as the nuclear authentication disk, turns up somewhere else on the station instead. An admin can dust any body (`admin-tools.md` §5).
+
+A creature or a bot isn't part of this health model, but it is killed, gibbed and dusted the same way: a creature bursts into its blood, a machine into its parts (`npcs.md` §6, `bots.md`).
 
 On death the player becomes a ghost (`observer.md`).
 
@@ -141,7 +143,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Bandages/gauze — stop or slow bleeding, gradual brute healing over time
 - Burn dressing — gradual burn healing
 - Brute patch — heals 25 brute on the targeted body part at once and is used up, on yourself or someone else (owner, 2026-12-14; at once rather than gradual until chemistry applies it over time)
-- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4)
+- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4). There is no splint item yet: the brute patch splints a broken limb, and only offers it there
 - Helping up — pull a Downed body back to its feet sooner than it would stand on its own (§4)
 
 ### Field treatment — systemic
@@ -156,6 +158,24 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Internal repair for severe wounds and internal bleeding
 
 Organ transplants, cybernetics, prosthetics and limb reattachment are out of scope for this pass (§9). The surgical procedure itself is `surgery.md`'s job.
+
+### Stasis bed
+The medbay's way to stop a patient getting worse while help is fetched (/tg/'s `/obj/machinery/stasis`, built into the lidded sleeper):
+
+- **The cover** — glass, hinged at the hood. It moves only when someone opens or shuts it; it never shuts by itself.
+- **Getting on** — with the cover open, lie down on it yourself, or put someone you drag on it (a couple of seconds, as into a disposal unit). Then shut the cover: someone beside the bed, or the patient, who can reach up and pull it down.
+- **Stasis** — runs while someone lies on the bed, the cover is shut and the area has power. The patient's health stops: no bleeding or blood loss, no oxygen debt, no critical countdown, nothing in the blood acts. It also stops healing and shock draining. It revives nobody and treats nothing.
+- **The patient's hands** — under the shut cover they have no use of them (/tg/'s hands-blocked stasis): no panel, no item. Pushing the cover open is the one thing left. On the open bed their hands are free.
+- **Treating them** — open the cover. Stasis stops and their health runs again, so bandages, injections and the defibrillator work as anywhere else. Nobody reaches through a shut cover to treat, search, strip or drag the patient.
+- **Getting off** — always with the cover open. A patient under a shut cover opens it first, then picks **Get up** from the bed's menu; holding the run key does the same two steps, one per hold. Their plain click works the cover, never gets them up. Anyone can take a patient off an open bed, or drag them off it. The unconscious and the dead stay until then; someone Downed is awake and can do it. With no room beside the bed, the patient stays on it.
+- **Reading them** — the bed shows its patient's vitals on the health analyzer's screen, live, to whoever stands beside it. The screen faces out from the hood, so the patient can't see their own.
+
+A bed that loses power keeps its patient but their health runs on. A destroyed bed lets them out.
+
+Where it differs from /tg/, and why:
+- **A cover instead of an off switch.** /tg/ buckles the patient to an open bed and switches stasis with an alt-click. The model here is a lidded pod, so the cover is the switch, seen from across the room.
+- **Two steps out** — opening, then getting up, so stepping off a closed pod is never one stray click.
+- **A readout on the bed.** /tg/ reads a patient with a health analyzer. The bed shows the same screen, so whoever is waiting with them needs no tool.
 
 ### Revival
 - **Defibrillator** — restarts a stopped heart within the physical window described in §4, before brain death finalizes. This is the concrete mechanical payoff of the critical/death model above.

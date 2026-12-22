@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -30,6 +29,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.Serialization;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 
 namespace SS3D.Systems.Inventory.Items
 {
@@ -254,8 +254,11 @@ namespace SS3D.Systems.Inventory.Items
         public bool CanBeDraggedBy(Transform dragger) => _drag.CanBeDraggedBy(this, dragger, _rigidbody);
         public bool IsInStartCone(Transform dragger) => dragger != null && DragRules.IsInDragCone(dragger.position, dragger.forward, transform.position);
 
-        [Server]
-        public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right) => _drag.ServerSetDrag(this, drag, dragger, hand, _rigidbody);
+        public void ServerSetDrag(bool drag, Transform dragger, HandSide hand = HandSide.Right)
+        {
+            if (this.RefuseOnClient()) return;
+            _drag.ServerSetDrag(this, drag, dragger, hand, _rigidbody);
+        }
 
         /// <summary>
         /// The floor pose: authored pitch/roll at yaw 0 (e.g. -90° X so long items lie on their side). It is serialized
@@ -456,8 +459,11 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// Destroys this item
         /// </summary>
-        [Server]
-        public void Delete() => ItemLifecycle.ServerDelete(this);
+        public void Delete()
+        {
+            if (this.RefuseOnClient()) return;
+            ItemLifecycle.ServerDelete(this);
+        }
 
         /// <summary>
         /// Stored or in a pipe (<see cref="ItemPlacementApplier"/>): no physics and no colliders. On a client the body is
@@ -489,12 +495,12 @@ namespace SS3D.Systems.Inventory.Items
         public ItemHolds Holds => _physics.Holds;
 
         /// <summary>Server: sets or lets go of <paramref name="hold"/>; physics follows at once. Only the hold's owner calls it.</summary>
-        [Server]
         [SingleWriter("SS3D.Systems.StructuralDamage.TimedCharge", "SS3D.Systems.StructuralDamage.SyndicateBomb",
             "SS3D.Systems.Furniture.Nuke", "SS3D.Systems.Inventory.Items.ItemLifecycle",
             "SS3D.Systems.Furniture.Disposal.DisposalConstruct")]
         public void ServerSetHold(ItemHolds hold, bool held)
         {
+            if (this.RefuseOnClient()) return;
             if (_physics.SetHold(hold, held))
             {
                 _anchored.Value = _physics.Holds != ItemHolds.None;
@@ -506,9 +512,11 @@ namespace SS3D.Systems.Inventory.Items
         /// Server: sends a loose, unheld item flying (a throw, an aimed drop, a gib); an authored-kinematic one turns
         /// physical first. False when something holds it.
         /// </summary>
-        [Server]
-        public bool ServerLaunch(Vector3 velocity, Vector3 spin, bool continuous = false) =>
-            _holder.Value.Kind == HolderKind.None && _physics.Launch(this, _rigidbody, velocity, spin, continuous);
+        public bool ServerLaunch(Vector3 velocity, Vector3 spin, bool continuous = false)
+        {
+            if (this.RefuseOnClient()) return false;
+            return _holder.Value.Kind == HolderKind.None && _physics.Launch(this, _rigidbody, velocity, spin, continuous);
+        }
 
         private void ServerApplyHolds()
         {
@@ -552,7 +560,7 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
-            var improvisedHit = new MeleeHitInteraction(MeleeWeaponProfile.Improvised);
+            var improvisedHit = new MeleeHitInteraction(MeleeWeaponProfile.ImprovisedFor(this));
             if (!improvisedHit.CanStartSwing(this))
             {
                 return;
@@ -658,8 +666,11 @@ namespace SS3D.Systems.Inventory.Items
         }
 
         /// <summary>Server: sends the holder again, for a container that spawned after the item was stored in it.</summary>
-        [Server]
-        internal void ServerResendHolder() => _holder.DirtyAll();
+        internal void ServerResendHolder()
+        {
+            if (this.RefuseOnClient()) return;
+            _holder.DirtyAll();
+        }
 
         /// <summary>
         /// Whether this item and <paramref name="other"/> are the same stackable definition and could
@@ -676,9 +687,9 @@ namespace SS3D.Systems.Inventory.Items
                 && Asset.Equals(other.Asset);
         }
 
-        [Server]
         public void SetStackCount(int count)
         {
+            if (this.RefuseOnClient()) return;
             _stackCount.Value = ItemStackRules.ClampCount(count, _maxStackSize);
         }
 
@@ -686,9 +697,9 @@ namespace SS3D.Systems.Inventory.Items
         /// Spends <paramref name="amount"/> units of this stack. Deletes the item when the stack is used up.
         /// Returns false and spends nothing when the stack holds fewer.
         /// </summary>
-        [Server]
         public bool TryConsume(int amount)
         {
+            if (this.RefuseOnClient()) return false;
             if (!ItemStackRules.TryResolveConsume(_stackCount.Value, amount, out int remaining, out bool deleteItem))
             {
                 return false;
@@ -833,24 +844,15 @@ namespace SS3D.Systems.Inventory.Items
         /// <summary>
         /// Add a new trait to this and sync it
         /// </summary>
-        [Server]
         public void AddTrait(Trait trait)
         {
+            if (this.RefuseOnClient()) return;
             if (_traits.Contains(trait))
             {
                 Log.Warning(this, "item already contains trait {trait}", Logs.Generic, trait.Name);
                 return;
             }
             _traits.Add(trait);
-        }
-
-        /// <summary>
-        /// Remove a trait from this item.
-        /// </summary>
-        [Server]
-        public void RemoveTraits(Trait trait)
-        {
-             _traits.Remove(trait);
         }
 
         #endregion

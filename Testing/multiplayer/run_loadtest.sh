@@ -107,8 +107,8 @@ chmod +x "$RUN_DIR/server/$SERVER_BIN_NAME" || fail "server binary is not execut
 
 STATION_FIXTURES="${SS3D_STATION_FIXTURES:-$REPO_ROOT/Builds/Game/Data/StationTemplates}"
 if [[ -d "$STATION_FIXTURES" ]]; then
-    mkdir -p "$RUN_DIR/server/Data/StationTemplates"
-    cp -a "$STATION_FIXTURES"/. "$RUN_DIR/server/Data/StationTemplates/"
+    mkdir -p "$RUN_DIR/server/Data/Maps/Official"
+    cp -a "$STATION_FIXTURES"/. "$RUN_DIR/server/Data/Maps/Official/"
 fi
 
 rm -f "$RUN_DIR/server/Data/ServerMeta/permissions.json" \

@@ -37,7 +37,7 @@ namespace SS3D.Systems.Combat.Editor
                 Bounds bounds = mesh.bounds;
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 Transform muzzle = ImportedItemPrefab.EnsureChild(root, "Muzzle");
-                muzzle.localPosition = new Vector3(0f, bounds.max.y - bounds.size.y * 0.2f, bounds.max.z);
+                muzzle.localPosition = NozzleTip(mesh);
                 muzzle.localRotation = Quaternion.identity;
                 RangedPrefabSetup.PlaceGrip(isNew, grip,
                     new Vector3(0f, bounds.min.y + bounds.size.y * 0.25f, bounds.min.z + bounds.size.z * 0.3f), muzzle);
@@ -60,6 +60,26 @@ namespace SS3D.Systems.Combat.Editor
             EditorUtility.SetDirty(table.SharedData);
             DB.SaveAssets();
             return 1;
+        }
+
+        // The nozzle ends in a point well under the top of the model: the middle of its foremost vertices.
+        private static Vector3 NozzleTip(Mesh mesh)
+        {
+            float front = mesh.bounds.max.z;
+            Bounds? tip = null;
+            foreach (Vector3 vertex in mesh.vertices)
+            {
+                if (vertex.z < front - 0.001f)
+                {
+                    continue;
+                }
+
+                Bounds grown = tip ?? new Bounds(vertex, Vector3.zero);
+                grown.Encapsulate(vertex);
+                tip = grown;
+            }
+
+            return new Vector3(0f, tip?.center.y ?? 0f, front);
         }
     }
 }

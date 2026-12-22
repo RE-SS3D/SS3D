@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
@@ -13,7 +14,6 @@ using SS3D.Systems.Gamemodes;
 using SS3D.Systems.Roles;
 using SS3D.Systems.ScreenEffects;
 using SS3D.Systems.Rounds.Messages;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Rounds
 {
     /// <summary>
@@ -53,9 +53,9 @@ namespace SS3D.Systems.Rounds
         /// The squad draw found too few opt-ins (Decision 11): the round runs as Extended, and admins hear
         /// why in Admin chat and the Server Settings status. Round start only.
         /// </summary>
-        [Server]
         public void FallBackToExtended(string notice)
         {
+            if (this.RefuseOnClient()) return;
             _roundFellBackToExtended = true;
             SettingsService.SetStatusNotice(notice);
             Log.Warning(this, notice, Logs.ServerOnly);
@@ -67,9 +67,9 @@ namespace SS3D.Systems.Rounds
         /// The single entry point for every round end (gamemode condition, timer, admin). The outcome is
         /// fixed here, at the trigger instant; nothing after this changes it. Ignored unless Ongoing.
         /// </summary>
-        [Server]
         public void RequestRoundEnd(RoundEndRequest request)
         {
+            if (this.RefuseOnClient()) return;
             if (!IsOngoing || _pendingOutcome != null)
                 return;
 
@@ -81,9 +81,9 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Station destroyed (Decision 19): a station-wide announcement and a white-out on every client.</summary>
-        [Server]
         private void AnnounceDetonation()
         {
+            if (this.RefuseOnClient()) return;
             if (SubSystems.TryGet(out CommsSubSystem comms))
                 comms.SendAnnouncement(DetonationAnnouncement);
             RpcStationDetonated();
@@ -95,9 +95,9 @@ namespace SS3D.Systems.Rounds
         [ObserversRpc]
         private void RpcStationDetonated() => StationDetonationPresentation.Play();
 
-        [Server]
         private RoundOutcome BuildOutcome(RoundEndRequest request)
         {
+            if (this.RefuseOnClient()) return null;
             bool hasGamemodes = SubSystems.TryGet(out GamemodeSubSystem gamemodes);
             // A timer or admin end takes the mode's winner (Nuke Ops: who holds the disk) at this instant.
             if (hasGamemodes)
@@ -112,7 +112,6 @@ namespace SS3D.Systems.Rounds
             return outcome;
         }
 
-        [Server]
         private void PublishOutcome(RoundOutcome outcome) => RpcRoundOutcome(outcome);
 
         /// <summary>Buffered, so a client that connects later (in the beat or the lobby) still gets the last outcome.</summary>
@@ -123,7 +122,6 @@ namespace SS3D.Systems.Rounds
             OutcomeReceived?.Invoke(outcome);
         }
 
-        [Server]
         private async UniTask RunEndBeat(CancellationToken cancellationToken)
         {
             _endBeat.Begin(_endBeatSeconds);
@@ -147,17 +145,17 @@ namespace SS3D.Systems.Rounds
             }
         }
 
-        [Server]
         private void SyncEndBeat()
         {
+            if (this.RefuseOnClient()) return;
             _endSecondsLeft.Value = _endBeat.SecondsLeft;
             _endHeld.Value = _endBeat.Held;
         }
 
         /// <summary>Admin Force End while the beat runs: the rest of it is skipped, a hold included.</summary>
-        [Server]
         private bool SkipEndBeat(string ckey)
         {
+            if (this.RefuseOnClient()) return false;
             if (!_endBeat.Skip())
                 return false;
 
@@ -167,18 +165,18 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Admin Force End on an ongoing round: Stop, then the beat is skipped (dropped if a save prompt keeps it Ongoing).</summary>
-        [Server]
         private void ForceEndOngoingRound(FishNet.Connection.NetworkConnection sender)
         {
+            if (this.RefuseOnClient()) return;
             _endBeat.SkipNext = true;
             RequestPlayerRoundStop(sender);
             _endBeat.SkipNext &= _pendingOutcome != null || !IsOngoing;
         }
 
         /// <summary>Admin hold/resume of the summary beat; the same wedge as holding the countdown.</summary>
-        [Server]
         private void SetEndHeld(bool held, string ckey)
         {
+            if (this.RefuseOnClient()) return;
             if (!_endBeat.SetHeld(held))
                 return;
 

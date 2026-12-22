@@ -25,7 +25,9 @@ Where this doc is silent, /tg/station's bot is the default.
 - **Patrol** is on from the start: one Cleanbot, and patrol is a mode of it, switched with the **Patrol** verb. With patrol off, the bot stays put until it sees something to do. With patrol on and nothing to do, it walks the map's **patrol beacons**: to the nearest one first, then to the one that beacon names next, and so on (/tg/ `code/game/machinery/navbeacon.dm`). It cleans what it finds on the way and then carries on. A beacon it can't walk to is skipped for that one's next. On a map with no beacons it goes to a random spot it can reach within about 10 tiles, then another. /tg/ maps place two kinds of bot, one that patrols and one that doesn't; SS3D has the one (owner, 2026-12-18).
 - **Its body** is walked over, not solid, and it rolls at about a walking pace. It has 40 health (/tg/'s 25, scaled as creatures' are, [npcs.md](npcs.md) §8). Weapons damage it, but stamina and knockdown do nothing to it (/tg/ `_bots.dm`). It throws sparks when it is damaged and when it is destroyed (/tg/ `_bots.dm`). Vacuum and bad air don't hurt it.
 - **A welder repairs it.** After a moment's work a welder on a damaged bot gives back 16 of its 40 health (/tg/'s 10 of 25, `_bots.dm` `welder_act`). Anyone holding a welder can: /tg/ first makes you unlock the bot and unscrew its maintenance panel, and SS3D's bots have no panel.
-- **Destroyed, it leaves no body**: it drops the parts it was built from.
+- **Destroyed, it leaves no body**: it drops the parts it was built from. Gibbed, it does the same, with no blood: a
+  machine's gibs are its parts and sparks (/tg/ `get_gibs_type` gives robots robot debris). Dusted, it leaves only ash
+  and none of its parts, as /tg/ makes dusting worse than a gib.
 - **Nothing limits how many** there are but the parts, and they don't take a hostile creature's place in the station's count.
 
 ## 3. The Cleanbot

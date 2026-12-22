@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using SS3D.Attributes;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 
@@ -28,7 +29,9 @@ namespace SS3D.Systems.Furniture
         /// <summary>How quickly the measured speed follows the seat's moves, per second.</summary>
         private const float Smoothing = 20f;
 
+        [RoundScoped]
         private static readonly Collider[] Hits = new Collider[16];
+
         private static int Mask = -1;
 
         private readonly SeatAnchor _seat;
@@ -183,6 +186,14 @@ namespace SS3D.Systems.Furniture
             _radius = new Vector2(bounds.extents.x, bounds.extents.z).magnitude;
             _hasShape = true;
             return true;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            System.Array.Clear(Hits, 0, Hits.Length);
+            return 0;
         }
     }
 }

@@ -2,6 +2,7 @@
 using FishNet.Object;
 using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -26,7 +27,10 @@ namespace SS3D.Systems.Combat
 
         private static readonly int FromId = Shader.PropertyToID("_ProbeFrom");
         private static readonly int WayId = Shader.PropertyToID("_ProbeWay");
+
+        [RoundScoped]
         private static readonly List<MeshRenderer> Renderers = new();
+
         private static Material Probe;
         private static RenderTexture Target;
 
@@ -106,6 +110,14 @@ namespace SS3D.Systems.Combat
             }
 
             return true;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Renderers.Clear();
+            return 0;
         }
     }
 }

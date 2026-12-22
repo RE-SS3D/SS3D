@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -17,7 +18,6 @@ using SS3D.Systems.Selection;
 using SS3D.Systems.Tile;
 using UnityEngine;
 using AudioType = SS3D.Systems.Audio.AudioType;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Furniture
 {
     /// <summary>
@@ -154,6 +154,7 @@ namespace SS3D.Systems.Furniture
         private Coroutine _blockedCloseTimer;
         private Coroutine _denyBlinkTimer;
         private AirlockPanelMotion _panelMotion;
+        private DoorwayHold _doorwayHold;
         private bool _animatedOpen;
 
         public ReadOnlyCollection<Renderer> MeshesToColor => _meshesToColor.AsReadOnly();
@@ -313,9 +314,9 @@ namespace SS3D.Systems.Furniture
             _doorLight.Paint(color);
         }
 
-        [Server]
         public void ServerPlayAccessDenied()
         {
+            if (this.RefuseOnClient()) return;
             if (!IsPowered)
             {
                 return;
@@ -329,9 +330,9 @@ namespace SS3D.Systems.Furniture
             RpcPlayAccessDeniedBlink();
         }
 
-        [Server]
         public bool TryServerOpenFromInteraction(HumanInventory inventory)
         {
+            if (this.RefuseOnClient()) return false;
             if (!IsPowered)
             {
                 return false;
@@ -357,9 +358,9 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Opens the door with no close timer, bypassing access. Debug/automation only (door).</summary>
-        [Server]
         public bool ServerDebugHoldOpen()
         {
+            if (this.RefuseOnClient()) return false;
             if (!IsPowered)
             {
                 return false;
@@ -377,9 +378,9 @@ namespace SS3D.Systems.Furniture
         /// so it refuses. The door then stays where it was put: with no power there is no proximity
         /// pass and no close timer to move it again.
         /// </summary>
-        [Server]
         public bool ServerPryWithoutPower()
         {
+            if (this.RefuseOnClient()) return false;
             // Not gated on PanelsInMotion: that flag only drives off-camera culling, and prying a door
             // mid-swing just sends it back the other way.
             if (IsPowered || IsBolted || IsWelded)
@@ -405,9 +406,9 @@ namespace SS3D.Systems.Furniture
         /// Closes the door and keeps it closed for everyone currently in the doorway (and
         /// <paramref name="closer"/>), until they step out of the volume.
         /// </summary>
-        [Server]
         public void ServerCloseFromInteraction(HumanInventory closer = null)
         {
+            if (this.RefuseOnClient()) return;
             if (IsBolted)
             {
                 ServerPlayAccessDenied();
@@ -430,9 +431,9 @@ namespace SS3D.Systems.Furniture
         /// The open wire pulsed (/tg/ WIRE_OPEN): a powered, unbolted door opens if it's shut and shuts if it's open,
         /// whoever is asking. Returns what the person at the panel sees happen.
         /// </summary>
-        [Server]
         public string ServerPulseOpen()
         {
+            if (this.RefuseOnClient()) return null;
             if (!IsPowered)
             {
                 return string.Empty;
@@ -462,9 +463,9 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>The safety wire pulsed (/tg/ WIRE_SAFETY): a powered, open door shuts. Returns what the person sees.</summary>
-        [Server]
         public string ServerPulseShut()
         {
+            if (this.RefuseOnClient()) return null;
             if (!_isOpen.Value || !IsPowered || IsBolted || IsWelded)
             {
                 return string.Empty;
@@ -489,9 +490,9 @@ namespace SS3D.Systems.Furniture
         public float AutoCloseDelay => _autoCloseDelay;
 
         /// <summary>Welds the door shut or cuts the welds (/tg/ weld airlock, 4 s). Only a shut door can be welded.</summary>
-        [Server]
         public bool ServerSetWelded(bool welded)
         {
+            if (this.RefuseOnClient()) return false;
             if (welded && (_isOpen.Value || PanelsInMotion))
             {
                 return false;
@@ -506,9 +507,9 @@ namespace SS3D.Systems.Furniture
         /// Wiring changed: the bolts clunk, and an open door with power (again) and its timer whole starts its close. A door
         /// that loses power stays where it is (/tg/: an unpowered airlock doesn't move).
         /// </summary>
-        [Server]
         public void ServerOnWiringChanged()
         {
+            if (this.RefuseOnClient()) return;
             // /tg/ bolt() / unbolt(): the bolts clunk down or lift, heard a few tiles off.
             bool bolted = IsBolted;
             if (bolted != _boltedHeard)
@@ -528,13 +529,12 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Called by <see cref="AirLockProximityService"/> for doors near players (or needing an empty pass).</summary>
-        [Server]
         internal void ServerUpdateProximityFromService(IReadOnlyList<Entity> spawnedPlayers)
         {
+            if (this.RefuseOnClient()) return;
             ServerUpdateProximity(spawnedPlayers);
         }
 
-        [Server]
         private void ServerUpdateProximity(IReadOnlyList<Entity> spawnedPlayers)
         {
             if (_proximityVolume == null)
@@ -700,9 +700,9 @@ namespace SS3D.Systems.Furniture
         /// Moves the door. With no power its motors can't move it either way (/tg/), unless a crowbar forces it
         /// (<paramref name="ignorePower"/>).
         /// </summary>
-        [Server]
         private void SetOpen(bool open, bool ignorePower = false)
         {
+            if (this.RefuseOnClient()) return;
             if (!IsPowered && !ignorePower)
             {
                 return;
@@ -812,7 +812,7 @@ namespace SS3D.Systems.Furniture
             BasicPowerConsumer.UseEnergyOnce(_powerConsumer, asServer && IsPowered, 50f); // /tg/: 50 J to open, 50 J to close.
             UpdateAnimator();
             NotifyTileStateChanged();
-            DoorwayHold.Note(this, _isOpen.Value);
+            DoorwayHold.Note(ref _doorwayHold, this, _isOpen.Value);
         }
 
         private void UpdateAnimator()
@@ -836,9 +836,6 @@ namespace SS3D.Systems.Furniture
             _panelMotion ??= new AirlockPanelMotion(this, _animator);
             _panelMotion.Begin();
         }
-
-        /// <summary>How long a state change animates off-camera (<see cref="AirlockPanelMotion.SecondsFor"/>).</summary>
-        public static float PanelMotionTimeFor(RuntimeAnimatorController controller) => AirlockPanelMotion.SecondsFor(controller);
 
         private void NotifyTileStateChanged()
         {

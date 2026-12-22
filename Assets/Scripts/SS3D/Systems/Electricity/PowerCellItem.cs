@@ -35,6 +35,9 @@ namespace SS3D.Systems.Electricity
         [Tooltip("Never runs down (the Admin cell). Capacity above is then its finite stand-in, so no reader sees infinity.")]
         private bool _infinite;
 
+        /// <summary>How far short of a use's cost a charge may fall by float noise and still pay for it (0.36 mJ).</summary>
+        public const float UseToleranceKwh = 1e-7f;
+
         private readonly SyncVar<byte> _percent = new(100);
 
         private float _storedEnergyKwh;
@@ -153,6 +156,35 @@ namespace SS3D.Systems.Electricity
             }
 
             return removed;
+        }
+
+        /// <summary>
+        /// Server / EditMode: spends <paramref name="kwh"/> at once, as a handheld device does per use (/tg/ <c>cell.use()</c>:
+        /// the stun baton's hit). Refused, spending nothing, when the cell holds less; an infinite cell pays and keeps its
+        /// charge. A charge short of it by float noise alone (<see cref="UseToleranceKwh"/>) still pays: a standard cell holds
+        /// exactly one baton hit.
+        /// </summary>
+        public bool ServerTryUse(float kwh)
+        {
+            if (!CanWriteState || kwh < 0f)
+            {
+                return false;
+            }
+
+            EnsureInitialized();
+            if (_infinite)
+            {
+                return true;
+            }
+
+            if (_storedEnergyKwh + UseToleranceKwh < kwh)
+            {
+                return false;
+            }
+
+            _storedEnergyKwh = Mathf.Max(0f, _storedEnergyKwh - kwh);
+            Publish();
+            return true;
         }
 
         /// <summary>Server / EditMode: set the charge (a test hook, and a dropped cell keeps what it had).</summary>

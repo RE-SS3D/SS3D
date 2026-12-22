@@ -19,5 +19,8 @@ namespace SS3D.Systems.Health
 
         /// <summary>Makes the burst the same on every machine.</summary>
         public int Seed;
+
+        /// <summary>How big the body was next to a person's, 0 to 1: a rat's burst is a few drops and chunks. 0 reads as 1.</summary>
+        public float Share;
     }
 }

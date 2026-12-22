@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using UnityEngine;
+﻿using UnityEngine;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Interactions.Extensions;
@@ -8,6 +7,7 @@ using SS3D.Interactions;
 using FishNet.Object;
 using SS3D.Systems.Tile;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.Health;
 using SS3D.Systems.Entities.Humanoid;
@@ -74,6 +74,11 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
+                if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
+                {
+                    return false;
+                }
+
                 return CanUse(
                     health == null || health.Snapshot.CanUseArm(_side == HandSide.Left ? BodyZone.LeftArm : BodyZone.RightArm),
                     ragdoll != null && ragdoll.IsKnockedDown,
@@ -215,6 +220,12 @@ namespace SS3D.Systems.Inventory.Containers
 
         public override bool CanExecuteInteraction(IInteraction interaction)
         {
+            // Getting yourself free takes no hand (/tg/ resisting).
+            if (interaction is IHandsFreeInteraction)
+            {
+                return base.CanExecuteInteraction(interaction);
+            }
+
             StaminaController stamina = GetComponentInParent<StaminaController>();
 
             if (stamina != null && !stamina.CanCommenceInteraction)
@@ -237,9 +248,9 @@ namespace SS3D.Systems.Inventory.Containers
             return CanUseHand && (stamina == null || stamina.CanContinueInteraction);
         }
 
-        [Server]
         public void Pickup(Item item)
         {
+            if (this.RefuseOnClient()) return;
             if (!CanUseHand)
                 return;
 
@@ -291,9 +302,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Adds a loose stack to the matching stack in this hand; the container merge despawns it.</summary>
-        [Server]
         public void StackOnto(Item item)
         {
+            if (this.RefuseOnClient()) return;
             if (!CanStackOnto(item))
             {
                 return;
@@ -345,9 +356,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// the owner sees it, and lobs gently toward <paramref name="aim"/>, onto the floor or the surface there, up in an arc
         /// when the aim is above the hand. Floating in space it is only let go.
         /// </summary>
-        [Server]
         public void DropToward(Vector3 aim, Vector3 from)
         {
+            if (this.RefuseOnClient()) return;
             Item item = ItemInHand;
             if (item == null)
             {
@@ -377,7 +388,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// 40–100° out from the way the body faces, 0.14–0.28 m/s and barely up, tumbling. Leaving the hand made it physical
         /// already. Where it does not fall (floating in space) it is only let go, or it would drift away.
         /// </summary>
-        [Server]
         private void TossDropped(Item item)
         {
             Rigidbody body = item != null ? item.GetComponent<Rigidbody>() : null;
@@ -395,9 +405,9 @@ namespace SS3D.Systems.Inventory.Containers
         }
 
         /// <summary>Server: lets the held item go where it is, on the map.</summary>
-        [Server]
         private void DumpHeldItem()
         {
+            if (this.RefuseOnClient()) return;
             Item item = ItemInHand;
             if (item != null && ItemLifecycle.ServerReleaseInPlace(item))
             {
@@ -412,9 +422,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="position">Where it goes.</param>
         /// <param name="rotation">How it lies there.</param>
         /// <param name="thrower">The body throwing it, kept as <see cref="Item.ThrownBy"/>; null when it is only put down.</param>
-        [Server]
         public void PlaceHeldItemOutOfHand(Vector3 position, Quaternion rotation, NetworkObject thrower = null)
         {
+            if (this.RefuseOnClient()) return;
             if (IsEmpty())
                 return;
 
@@ -434,7 +444,29 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="otherObject">The game object to interact with</param>
         public bool CanInteract(GameObject otherObject)
         {
+            if (IsShutAwayFromMe(otherObject))
+            {
+                return false;
+            }
+
             return Entities.Humanoid.ReachLead.InReach(this, ReachOrigin, from => GetInteractionRange().IsInRange(from, InteractionExtensions.NearestReachPoint(otherObject, from)));
+        }
+
+        /// <summary>
+        /// Whether <paramref name="other"/> is another body shut where no hand gets to it (<see cref="IOutOfReach"/>), or
+        /// something it wears or carries: a worn bag isn't the body's child, so its containers are followed back to it.
+        /// </summary>
+        private bool IsShutAwayFromMe(GameObject other)
+        {
+            Transform at = other.transform;
+            Item item = at.GetComponentInParent<Item>();
+            while (item != null && item.Container != null)
+            {
+                at = item.Container.transform;
+                item = at.GetComponentInParent<Item>();
+            }
+
+            return !at.IsChildOf(transform.root) && at.GetComponentInParent<IOutOfReach>() is { OutOfReach: true };
         }
 
     }

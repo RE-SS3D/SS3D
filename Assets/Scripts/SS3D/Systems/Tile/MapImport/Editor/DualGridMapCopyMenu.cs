@@ -20,7 +20,7 @@ namespace SS3D.Systems.Tile.MapImport.Editor
         [MenuItem("SS3D/Map Import/Copy Map With Dual-Grid Walls…")]
         public static void CopyMap()
         {
-            string folder = MapFileSharing.StationTemplatesFolder;
+            string folder = MapFileSharing.OfficialMapsFolder;
             string picked = EditorUtility.OpenFilePanel("Map to copy onto the dual-grid walls", folder, "json");
             if (string.IsNullOrEmpty(picked))
                 return;

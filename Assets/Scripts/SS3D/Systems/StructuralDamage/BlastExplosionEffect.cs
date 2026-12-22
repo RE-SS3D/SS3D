@@ -1,5 +1,6 @@
 using Coimbra;
 using System.Collections;
+using SS3D.Rendering.URP;
 using UnityEngine;
 
 namespace SS3D.Systems.StructuralDamage
@@ -81,12 +82,9 @@ namespace SS3D.Systems.StructuralDamage
 
             _core = FindOrCreateBurst("FireballCore", isSmoke: false, catalog);
             _smoke = FindOrCreateBurst("FireballSmoke", isSmoke: true, catalog);
-            Shader fire = Resources.Load<Shader>("StructuralDamage/BlastFire");
-            if (fire != null)
-            {
-                _fireMaterial = new Material(fire);
-                _core.GetComponent<ParticleSystemRenderer>().sharedMaterial = _fireMaterial;
-            }
+            _fireMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet, 0.4f);
+            if (_fireMaterial != null)
+                FlameParticleStyle.Paint(_core.GetComponent<ParticleSystemRenderer>(), _fireMaterial, FlameParticleStyle.Kind.Jet);
             Shader dust = Resources.Load<Shader>("StructuralDamage/CollapseDust");
             if (dust != null)
             {
@@ -140,13 +138,13 @@ namespace SS3D.Systems.StructuralDamage
                 : Color.white;
             main.gravityModifier = isSmoke ? -0.15f : -0.05f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = isSmoke ? 32 : 64;
+            main.maxParticles = isSmoke ? 32 : 16;
 
             ParticleSystem.EmissionModule emission = ps.emission;
             emission.rateOverTime = 0f;
             emission.SetBursts(new[]
             {
-                new ParticleSystem.Burst(0f, (short)(isSmoke ? 20 : 48)),
+                new ParticleSystem.Burst(0f, (short)(isSmoke ? 20 : 16)),
             });
 
             ParticleSystem.ShapeModule shape = ps.shape;
@@ -173,14 +171,8 @@ namespace SS3D.Systems.StructuralDamage
             }
             else
             {
-                Color core = BlastVfxCatalog.FireCoreColor;
                 gradient.SetKeys(
-                    new[]
-                    {
-                        new GradientColorKey(Color.white, 0f),
-                        new GradientColorKey(core, 0.35f),
-                        new GradientColorKey(new Color(core.r * 0.4f, core.g * 0.25f, core.b * 0.1f), 1f),
-                    },
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                     new[]
                     {
                         new GradientAlphaKey(1f, 0f),

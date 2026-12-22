@@ -84,6 +84,18 @@ try {
         'Game/Config/permissions.txt', 'Game/Config/network.json', 'README.txt', 'TESTERS.md', 'Update_SS3D.ps1',
         'Game/Data/StationTemplates/ministation.json',
         'Game/Data/StationTemplates/edited.json', 'Game/Data/StationTemplates/matching.json')) { Write-Fixture $new $name 'new release' }
+    # The official folder: Firststation as shipped, and every revision the release knows of it and a retired map.
+    Write-Fixture $new 'Game/Data/Maps/Official/Firststation.json' 'official v3'
+    function Get-TextHash([string]$Text) {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)) | ForEach-Object { $_.ToString('x2') }) -join '') }
+        finally { $sha.Dispose() }
+    }
+    @{ default = 'firststation'; maps = @(
+        @{ id = 'firststation'; file = 'Firststation.json'; class = 'station'; sha256 = (Get-TextHash 'official v3')
+            revisions = @((Get-TextHash 'official v1'), (Get-TextHash 'official v2'), (Get-TextHash 'official v3')) },
+        @{ id = 'teststation'; class = 'retired'; revisions = @((Get-TextHash 'old teststation')) }) } |
+        ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $new 'Game/Data/Maps/Official/official.json')
     $script:zip = Join-Path $testRoot 'release.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, $script:zip)
     $digest = 'sha256:' + (Get-FileHash $script:zip -Algorithm SHA256).Hash
@@ -115,6 +127,14 @@ try {
         'Game/Logs/player.log', 'Game/Config/network.json')) { Write-Fixture $install $name 'local data' }
     Write-Fixture $install 'Game/Data/StationTemplates/edited (local copy).json' 'earlier copy'
     Write-Fixture $install 'Game/Data/StationTemplates/matching.json' 'new release'
+    # Official maps (2026-12_map-lifecycle.md Phase 2): an old official folder, untouched official copies, a user's maps.
+    Write-Fixture $install 'Game/Data/Maps/Official/Firststation.json' 'official v2'
+    Write-Fixture $install 'Game/Data/Maps/Official/gone.json' 'retired'
+    Write-Fixture $install 'Game/Data/StationTemplates/Firststation.json' 'official v1'
+    Write-Fixture $install 'Game/Data/StationTemplates/Firststation (local copy).json' 'my edits'
+    Write-Fixture $install 'Game/Data/StationTemplates/renamed.json' 'official v2'
+    Write-Fixture $install 'Game/Data/Tilemaps/teststation.json' 'old teststation'
+    Write-Fixture $install 'Game/Data/Tilemaps/teststation (local copy).json' 'my teststation'
     $hash = (Get-FileHash (Join-Path $install 'Game/Data/StationTemplates/ministation.json')).Hash
     @{ tag = 'v0.2.0'; defaults = @{ 'Game/Data/StationTemplates/ministation.json' = $hash
         'Game/Data/StationTemplates/edited.json' = 'original default hash' } } | ConvertTo-Json -Depth 4 |
@@ -226,6 +246,14 @@ try {
     Assert ($script:output.Contains('kept as Game/Data/StationTemplates/edited (local copy 2).json')) 'Reports the map moved aside'
     Assert (-not $script:output.Contains('matching.json')) 'A map that already matches the release is not reported'
     Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/StationTemplates/matching (local copy).json'))) 'A map that already matches the release gets no copy'
+    Assert ((Read-Fixture $install 'Game/Data/Maps/Official/Firststation.json') -eq 'official v3') 'Official folder comes from the release'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/Maps/Official/gone.json'))) 'Official folder is replaced whole'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/StationTemplates/Firststation.json'))) 'An untouched official revision goes'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $install 'Game/Data/Tilemaps/teststation.json'))) 'An untouched retired map goes'
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/Firststation (local copy).json') -eq 'my edits') 'An edited copy stays'
+    Assert ((Read-Fixture $install 'Game/Data/StationTemplates/renamed.json') -eq 'official v2') 'A copy renamed by hand stays'
+    Assert ((Read-Fixture $install 'Game/Data/Tilemaps/teststation (local copy).json') -eq 'my teststation') 'An edited retired map stays'
+    Assert ($script:output.Contains('Removed 2 unchanged copies of official maps')) 'Reports the official copies it removed'
     foreach ($name in @('Game/Data/StationTemplates/edited (local copy 2).json', 'Game/Data/StationTemplates/my station.json',
         'Game/Data/Exports/map.zip', 'Game/Data/ServerMeta/permissions.json', 'Game/Logs/player.log', 'Game/Config/network.json')) {
         Assert ((Read-Fixture $install $name) -eq 'local data') "Preserves $name"
@@ -297,5 +325,5 @@ try {
     $script:gameProcess.Exited = $false
     Expect-Failure { Wait-SS3DExit 4242 1 } 'did not close'
     $script:gameProcess = $null
-    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, locked folder retry/advice, staging cleanup, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
+    Write-Host 'PASS: stable release selection/promotion, check-only, process/lock refusal, download/hash/asset failures, swap rollback, locked folder retry/advice, staging cleanup, data preservation, self-update, n-1 backup retention, repeat update, no downgrade, legacy update, official map folder and untouched official copies, MAX_PATH refusal, unsafe/incomplete archives, wait for the quitting game.'
 } finally { Remove-Item -LiteralPath $testRoot -Recurse -Force }

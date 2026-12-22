@@ -4,7 +4,6 @@ using SS3D.Core;
 using SS3D.Logging;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Roles;
 
 namespace SS3D.Systems.Rounds
@@ -45,7 +44,7 @@ namespace SS3D.Systems.Rounds
                     Ckey = player.Ckey,
                     Name = entity.Mind.DisplayName,
                     Job = roles != null && roles.TryGetRole(player, out RoleData role) ? role.Name : "",
-                    Alive = entity.GetComponent<HumanoidGhostController>() == null,
+                    Alive = entity is Human, // A ghost isn't, nor a player an admin left in a rat.
                     Antagonist = roles != null && roles.IsOperative(player),
                 });
             }

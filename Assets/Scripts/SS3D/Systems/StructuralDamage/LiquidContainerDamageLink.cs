@@ -50,6 +50,7 @@ namespace SS3D.Systems.StructuralDamage
 
             _device.OnServerHitLanded += HandleHitLanded;
             _device.OnBrokenChanged += HandleBrokenChanged;
+            _device.OnServerFlameTouched += HandleFlameTouched;
             AtmosIgnition.Exposed += HandleHeatExposed;
             SubstanceContainer.HazardOccurred += HandleSubstanceHazard;
             _bound = true;
@@ -68,6 +69,7 @@ namespace SS3D.Systems.StructuralDamage
             {
                 _device.OnServerHitLanded -= HandleHitLanded;
                 _device.OnBrokenChanged -= HandleBrokenChanged;
+                _device.OnServerFlameTouched -= HandleFlameTouched;
             }
 
             AtmosIgnition.Exposed -= HandleHeatExposed;
@@ -159,9 +161,12 @@ namespace SS3D.Systems.StructuralDamage
             _leak.ServerRupture(splashShare: 1f);
         }
 
-        private void HandleHeatExposed(AtmosSimulation air, TileCoord coord, float temperature)
+        // /tg/ reagent_dispenser.dm welder_act: a lit welder put to a fuel tank sets it off, however soft the blow.
+        private void HandleFlameTouched(float temperature) => ServerExposeHeat(temperature);
+
+        private void HandleHeatExposed(AtmosSimulation air, TileCoord coord, float temperature, float? flameHeight)
         {
-            if (!CanServerAct())
+            if (flameHeight.HasValue || !CanServerAct())
                 return;
 
             if (!SubSystems.TryGet(out AtmosSubSystem atmos) || air != atmos.Simulation)

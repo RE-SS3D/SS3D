@@ -76,8 +76,28 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>Source frame of <see cref="Punch"/> where the arm is back at the side: the action blends out from here.</summary>
         public const int PunchRestFrame = 20;
 
+        /// <summary>
+        /// The light swing (the owner, 2026-12-20: "a lighter version" of the hit, for the stun baton's Help stun): an AttackSwing
+        /// trigger with this variant, the one the three swings above leave free. It plays the short overhead chop
+        /// (<see cref="LightSwingClip"/>) at <see cref="LightSwingAmplitude"/> of its arc: a quick tap.
+        /// </summary>
+        public const byte LightSwingVariant = 3;
+
+        /// <summary>The swing a light one plays: the short overhead chop.</summary>
+        public const int LightSwingClip = 1;
+
+        /// <summary>How much of the chop's arc a light swing makes (the procedural body; the Animator body plays all of it).</summary>
+        public const float LightSwingAmplitude = 0.5f;
+
+        /// <summary>The stun has already landed when a light swing plays, so it strikes as soon as the chop can.</summary>
+        public const float LightSwingWindupSeconds = 0.1f;
+
+        /// <summary>The swing clip a variant plays: its own, or the chop for a light swing.</summary>
+        public static int ClipVariant(int variant) => variant == LightSwingVariant ? LightSwingClip : variant;
+
         public static bool TryGetSwing(int variant, out Swing swing)
         {
+            variant = ClipVariant(variant);
             if (variant >= 0 && variant < Variants.Length)
             {
                 swing = Variants[variant];

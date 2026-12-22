@@ -97,7 +97,9 @@ namespace SS3D.Systems.Combat.Editor
                 if (root.TryGetComponent(out ConstructionTool tool)) Object.DestroyImmediate(tool);
                 Quaternion gripRotation = DB.LoadAssetAtPath<GameObject>(Crowbar).GetComponent<SS3D.Systems.Inventory.Items.Item>()
                     .AttachmentPoint.localRotation;
-                ImportedItemPrefab.ReplaceVisual(root, mesh, ImportedItemPrefab.PaletteMaterials(sourceMaterials), "Attachment");
+                // The cell slot and the light are made in the prefab itself, so a re-run keeps them.
+                ImportedItemPrefab.ReplaceVisual(root, mesh, ImportedItemPrefab.PaletteMaterials(sourceMaterials), "Attachment",
+                    "CellSlot", "StunBatonLight");
                 Transform grip = ImportedItemPrefab.EnsureChild(root, "Attachment");
                 // The handle is the low end of the upright source mesh.
                 grip.localPosition = new Vector3(0f, mesh.bounds.min.y + mesh.bounds.size.y * 0.12f, 0f);

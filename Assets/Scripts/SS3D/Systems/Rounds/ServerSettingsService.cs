@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Linq;
 using FishNet.Connection;
@@ -146,8 +145,10 @@ namespace SS3D.Systems.Rounds
                     + "{ready} ready players for a squad", Logs.ServerOnly, _settings.RoundLengthMinutes,
                     _settings.MinimumConnected, _settings.MinimumReadyForNukeOps);
             }
-            // The editor toolbar's Quickplay map plays like a -map= flag: the default until an admin picks another.
-            _bootMap = MapFrom(Environment.GetCommandLineArgs()) ?? SS3D.Application.MultiplayerPlayModePlayer.QuickplayMap;
+            // -map= names an official map's file or id first, then a user map; -map=user:<name> is always the user map.
+            // The editor toolbar's Quickplay map plays like the flag: the default until an admin picks another.
+            string bootMap = MapFrom(Environment.GetCommandLineArgs()) ?? SS3D.Application.MultiplayerPlayModePlayer.QuickplayMap;
+            _bootMap = bootMap == null ? null : StationMaps.Current().Canonical(bootMap);
             ApplyServerRules();
             PublishPublicSettings();
             _serverBuild.Value = BuildInfo.Label;
@@ -164,9 +165,9 @@ namespace SS3D.Systems.Rounds
         /// Server: picks the default station when none is selected yet, and returns the selection (empty when no
         /// station is saved at all).
         /// </summary>
-        [Server]
         public string EnsureMap(string[] availableMaps = null)
         {
+            if (this.RefuseOnClient()) return null;
             if (string.IsNullOrEmpty(_settings.Map))
             {
                 string[] maps = availableMaps ?? SubSystems.Get<PersistenceSubSystem>().ListStationTemplates().ToArray();
@@ -182,9 +183,9 @@ namespace SS3D.Systems.Rounds
         /// Server: the round's last verdict for admins (a failed start, an Extended fallback); empty clears it.
         /// Shown as the Server Settings status until the next action reply.
         /// </summary>
-        [Server]
         public void SetStatusNotice(string notice)
         {
+            if (this.RefuseOnClient()) return;
             notice ??= "";
             if (notice == _statusNotice) return;
             _statusNotice = notice;
@@ -291,7 +292,6 @@ namespace SS3D.Systems.Rounds
             SaveServerSettings(updated, sender);
         }
 
-        [Server]
         private void SaveServerSettings(ServerSettings settings, NetworkConnection sender)
         {
             if (!IsAdministrator(sender)) return;
@@ -317,7 +317,6 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Name/MOTD are not round configuration: admins may edit them in any round state.</summary>
-        [Server]
         private void SaveServerInfo(ServerSetting field, ServerSettings value)
         {
             if (field == ServerSetting.ServerName) _settings.ServerName = ServerInfoText.SanitizeName(value.ServerName);
@@ -328,7 +327,6 @@ namespace SS3D.Systems.Rounds
             WriteServerInfo();
         }
 
-        [Server]
         private void WriteServerInfo()
         {
             bool saved = LocalStorage.SaveObject(PersistencePaths.ServerInfo,
@@ -338,9 +336,9 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Copies the settings players may see into their SyncVars.</summary>
-        [Server]
         private void PublishPublicSettings()
         {
+            if (this.RefuseOnClient()) return;
             _allowLateJoin.Value = _settings.AllowLateJoin;
             _publicMode.Value = _settings.Mode;
             _antagonistOptInDefault.Value = _settings.AntagonistOptInDefault;
@@ -351,13 +349,12 @@ namespace SS3D.Systems.Rounds
         }
 
         /// <summary>Pushes the server rules other systems enforce outside the round subsystem.</summary>
-        [Server]
         private void ApplyServerRules()
         {
+            if (this.RefuseOnClient()) return;
             MapEditorPermissions.PersistenceAllowed = _settings.MapPersistence;
         }
 
-        [Server]
         /// <param name="refresh">A read or push that carries no action result of its own.</param>
         /// <param name="maps">Every saved map with its class; the admin's client hides dev maps until asked.</param>
         private void SendServerSettings(NetworkConnection sender, string status, bool refresh = false, MapListing[] maps = null)
@@ -388,9 +385,9 @@ namespace SS3D.Systems.Rounds
         /// Automation only: replaces the server settings and rules the way <c>-sandbox</c> does at boot,
         /// so a pilot in the editor can run the sandbox profile without a command-line flag.
         /// </summary>
-        [Server]
         public void ApplyServerSettingsForTesting(ServerSettings settings)
         {
+            if (this.RefuseOnClient()) return;
             _settings = settings;
             PublishPublicSettings();
             ApplyServerRules();

@@ -287,15 +287,20 @@ namespace SS3D.UI.Lobby
             }
         }
 
-        /// <summary>A map as the picker names it: an official map by its display name and class, a user map by its file name.</summary>
-        private string MapLabel(string mapName)
+        private string MapLabel(string mapName) => MapLabel(_maps, mapName);
+
+        /// <summary>A map as the picker names it: an official map by its display name and class, a user map by its label ("Firststation — your copy").</summary>
+        public static string MapLabel(MapListing[] maps, string mapName)
         {
-            MapListing listing = Array.Find(_maps, map => map.Name == mapName);
+            MapListing listing = Array.Find(maps, map => map.Name == mapName);
+            if (string.IsNullOrEmpty(listing.Label))
+                return StationMaps.Title(mapName);
+
             return listing.Class switch
             {
                 MapClass.Station => $"{listing.Label} (official)",
                 MapClass.Dev => $"{listing.Label} (dev)",
-                _ => mapName,
+                _ => listing.Label,
             };
         }
 

@@ -49,7 +49,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | networking | [networking](../design/networking.md) | [headless-dedicated-server](../archive/architecture/2026-07_headless-dedicated-server.md), [session-world-lifecycle](../archive/architecture/2026-07_session-world-lifecycle.md), [multiplayer-test-harness](../archive/architecture/2026-07_multiplayer-test-harness.md), [ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md), [game-versioning](2026-10_game-versioning.md), [test-harness-rework](../archive/architecture/2026-11_test-harness-rework.md) — shipped; [multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) — in-progress; [body-network-state](../archive/architecture/2026-12_body-network-state.md) — shipped | [networking-session](systems/networking-session.md) — partial |
 | npcs | [npcs](../design/npcs.md) | [npc-ian-rats plan](../plans/npc-ian-rats.plan.md) — active; [npc-foundation-carp plan](../archive/plans/npc-foundation-carp.plan.md) — archived | [npcs](systems/npcs.md) — partial |
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
-| observer | [observer](../design/observer.md) | none yet | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); no possession) |
+| observer | [observer](../design/observer.md) | [entity-control plan](../plans/entity-control.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
 | onboarding-tutorial | none yet | none yet | none yet |
 | pda | [pda](../design/pda.md) | none yet | [inventory](systems/inventory.md) — partial |
 | persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — in-progress | [persistence](systems/persistence.md) — partial |
@@ -116,7 +116,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [map-editor-systems-views](systems/map-editor-systems-views.md) | shipped | Map Editor Atmos, Power and Patrol views: network colours, tracing, problem markers shared with Map Check, admin pause and step, Room air |
 | [map-editor-substances](systems/map-editor-substances.md) | partial | Map Editor Substances tab: balls of liquid and clouds of gas that float until the round runs, saved with the map |
 | [networking-session](systems/networking-session.md) | partial | Session FSM, protocol gate, headless server, Windows/Linux client stable-release updaters; [Multiplayer testing](systems/networking-session-testing.md) |
-| [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, `spawnnpc`, map markers |
+| [npcs](systems/npcs.md) | partial | Server-run creatures (space carp, Ian and the corgi): brain with hostile and pet temperaments, tile-grid A* navigation, flying and walking mover, walker footprints, petting, bad-air damage, creature health, bite, fleeing and healing, breaking through doors and windows, a player in one (`CreatureBody`), gib and dust (`CreatureGibbing`), the engineering borg, `spawnnpc`, map markers |
 | [paper](systems/paper.md) | partial | Two-sided writable paper on a networked canvas (edits, not pixels), handwriting by role, pens with Palette05 ink, page window; server rate and size limits, client draw budget |
 | [permissions](systems/permissions.md) | partial | Admin permission checks |
 | [persistence](systems/persistence.md) | partial | Station templates, server meta |
@@ -176,6 +176,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
 | [assembly-crafting.plan](../plans/assembly-crafting.plan.md) | in-progress |
 | [cleanbot.plan](../plans/cleanbot.plan.md) | in-progress |
+| [entity-control.plan](../plans/entity-control.plan.md) | in-progress (built and tested in batchmode; the MPPM run waits for the Editor) |
 | [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |
 | [ooc-column.plan](../plans/ooc-column.plan.md) | planned |
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |

@@ -9,11 +9,11 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
-    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. Entering one hides the body and takes it out of
-    /// reach: its renderers stop drawing, its colliders and lights go off and its ragdoll holds still. Leaving takes back
-    /// only the stow's own reason (<see cref="RendererHiding"/>, <see cref="BodyPhysics"/>, <see cref="BodyLight"/>). The
-    /// registry writes neither the root nor a walking body's controller: the movement step reads the stow for both
-    /// (body-network.md).
+    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. A stowed body's ragdoll holds still; unless it is
+    /// held in the open, entering also hides it and takes it out of reach: its renderers stop drawing and its colliders and
+    /// lights go off. Leaving takes back only the stow's own reason (<see cref="RendererHiding"/>, <see cref="BodyPhysics"/>,
+    /// <see cref="BodyLight"/>). The registry writes neither the root nor a walking body's controller: the movement step reads
+    /// the stow for both (body-network.md).
     /// </summary>
     public static class StowRegistry
     {
@@ -22,6 +22,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsStowed(GameObject body) => body != null && Bodies.ContainsKey(body);
 
         public static bool IsInPipe(GameObject body) => TryGet(body, out IBodyStow stow) && stow.InPipe;
+
+        public static bool IsInStasis(GameObject body) => TryGet(body, out IBodyStow stow) && stow.Stasis;
+
+        public static bool IsUnderCover(GameObject body) => TryGet(body, out IBodyStow stow) && stow.UnderCover;
 
         public static bool TryGet(GameObject body, out IBodyStow stow)
         {
@@ -45,7 +49,7 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             Stowed stowed = new() { Stow = stow };
             Bodies.Add(body, stowed);
             stowed.HideNewcomers(body);
-            BodyPhysics.Of(body).SetStowed(true);
+            BodyPhysics.Of(body).SetStowed(true, stow.InTheOpen);
             RefreshController(body);
         }
 
@@ -143,9 +147,17 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             private readonly List<Light> _foundLights = new();
             private readonly List<AttachedContainer> _containers = new();
 
-            /// <summary>Stops the body and what it holds drawing and shining; what is hidden already is left as it is.</summary>
+            /// <summary>
+            /// Stops the body and what it holds drawing and shining, unless it is held in the open; what is hidden already
+            /// is left as it is.
+            /// </summary>
             public void HideNewcomers(GameObject body)
             {
+                if (Stow.InTheOpen)
+                {
+                    return;
+                }
+
                 Hide(body);
                 body.GetComponentsInChildren(true, _containers);
                 foreach (AttachedContainer container in _containers)

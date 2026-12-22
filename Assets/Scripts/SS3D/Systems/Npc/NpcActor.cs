@@ -23,9 +23,8 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Npc
 {
     /// <summary>
-    /// The root of a server-run creature (npcs.md): ties its brain, mover, bite and health together. Not an <c>Entity</c>:
-    /// it has no mind, job or inventory, and the systems that walk players (round end, airlock proximity, lockers) must not
-    /// see it. <see cref="NpcSubSystem"/> thinks for every NPC a few times a second and moves them every network tick.
+    /// The root of a server-run creature (npcs.md): ties its brain, mover, bite and health together. The <c>Entity</c> a player
+    /// can be in is the <see cref="CreatureBody"/> beside it. <see cref="NpcSubSystem"/> thinks for every NPC a few times a second and moves them every network tick.
     /// </summary>
     [RequireComponent(typeof(NpcHealth), typeof(NpcMover))]
     public sealed class NpcActor : NetworkActor, IInteractionTarget
@@ -47,7 +46,7 @@ namespace SS3D.Systems.Npc
         private const float SqueakCooldown = 1f;
 
         /// <summary>A walker looks from this high (m), so its line of sight doesn't skim the floor.</summary>
-        private const float WalkerEyeHeight = 0.2f;
+        public const float WalkerEyeHeight = 0.2f;
 
         /// <summary>
         /// A creature with a <see cref="NpcProfile.CorpseItem"/> turns into the item this long (s) after it dies (npcs.md
@@ -69,6 +68,8 @@ namespace SS3D.Systems.Npc
         private NpcHealth _health;
         private NpcMover _mover;
         private INpcMind _mind;
+        private CreatureBody _body;
+        private bool _wasDriven;
         private NpcBrain _brain;
         private NpcBite _bite;
         private NpcIntent _intent;
@@ -101,6 +102,9 @@ namespace SS3D.Systems.Npc
 
         public bool IsDead => _health != null && _health.IsDead;
 
+        /// <summary>Server: it was gibbed or dusted, and only waits to be taken away (<see cref="CreatureGibbing"/>).</summary>
+        public bool IsGone { get; private set; }
+
         public NpcHealth Health => _health;
 
         /// <summary>Server: the last brain's intent, for tests and the debug log.</summary>
@@ -108,8 +112,11 @@ namespace SS3D.Systems.Npc
 
         public NpcBrainState BrainState => _brain?.State ?? NpcBrainState.Idle;
 
-        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on).</summary>
-        public bool StaysAwake => _mind != null && _mind.StaysAwake;
+        /// <summary>Server: it thinks and moves with nobody near (a bot that is switched on, or a player in it).</summary>
+        public bool StaysAwake => (_mind != null && _mind.StaysAwake) || IsDriven;
+
+        /// <summary>Server: a player moves it, not its brain.</summary>
+        private bool IsDriven => _body != null && _body.IsDriven;
 
         protected override void OnAwake()
         {
@@ -117,6 +124,7 @@ namespace SS3D.Systems.Npc
             _health = GetComponent<NpcHealth>();
             _mover = GetComponent<NpcMover>();
             _mind = GetComponent<INpcMind>();
+            _body = GetComponent<CreatureBody>();
         }
 
         protected override void OnEnabled()
@@ -167,6 +175,11 @@ namespace SS3D.Systems.Npc
                 }
             }
 
+            if (IsDriven)
+            {
+                return;
+            }
+
             if (_mind != null)
             {
                 ServerThinkAsMind(now, navigator);
@@ -190,13 +203,7 @@ namespace SS3D.Systems.Npc
             };
 
             _wasHit = false;
-            Vector3 eye = transform.position;
-            if (_profile.NavMode == NavMode.Walker)
-            {
-                eye.y += WalkerEyeHeight;
-            }
-
-            NpcPerception.GatherSeen(eye, _profile.VisionRange, _seen);
+            NpcPerception.GatherSeen(EyePosition, _profile.VisionRange, _seen);
             HumanHealthController target = null;
             if (_brain.TargetId >= 0)
             {
@@ -252,12 +259,68 @@ namespace SS3D.Systems.Npc
             _mover.SetIntent(_intent, lowHover: false, quarry: null);
         }
 
+        private Vector3 EyePosition => transform.position + (Vector3.up * (_profile.NavMode == NavMode.Walker ? WalkerEyeHeight : 0f));
+
+        /// <summary>Server, every network tick a player is in it: the brain stands aside, and the mover gets their way.</summary>
+        private void StepDriver(float now, NpcNavigator navigator)
+        {
+            bool driven = IsDriven;
+            if (driven && !_wasDriven)
+            {
+                _bite.Cancel();
+                _mind?.ServerPause();
+                _intent = new NpcIntent { TargetId = -1 };
+                _mover.SetIntent(_intent, lowHover: false, quarry: null);
+            }
+
+            _wasDriven = driven;
+            if (!driven)
+            {
+                _mover.SetDrive(null);
+                return;
+            }
+
+            float speed = _body.Hurries ? _profile.ChaseSpeed : _profile.CruiseSpeed;
+            bool canMove = _mind == null || _mind.CanMove;
+            _mover.SetDrive(canMove ? new Vector3(_body.Drive.x, 0f, _body.Drive.y) * speed : Vector3.zero);
+            if (_body.ServerTakeBite(out Vector2 toward))
+            {
+                BiteToward(toward, now, navigator);
+            }
+        }
+
+        /// <summary>
+        /// Server: the player's bite, by the brain's rules: only a hostile creature bites, whoever is in reach and in sight
+        /// nearest the way they clicked, else the door or window there if it bites through those.
+        /// </summary>
+        private void BiteToward(Vector2 toward, float now, NpcNavigator navigator)
+        {
+            if (_profile.Temperament != NpcTemperament.Hostile || _health.IsStunned(now))
+            {
+                return;
+            }
+
+            Vector3 way = new Vector3(toward.x, 0f, toward.y).normalized;
+            _mover.LookToward(way);
+            NpcPerception.GatherSeen(EyePosition, _profile.BiteReach, _seen);
+            int bitten = CreatureSteering.PickBitten(transform.position, toward, _seen);
+            Vector2Int ahead = navigator.ToCell(transform.position + way);
+            bool started = bitten >= 0
+                ? _bite.TryStart(new NpcIntent { TargetId = bitten, WantsBite = true }, now)
+                : _profile.BreaksObstacles && navigator.IsBreakableNow(_profile.NavMode, ahead) && _bite.TryStartOnObstacle(ahead, now);
+            if (started)
+            {
+                RpcBiteStarted();
+            }
+        }
+
         /// <summary>
         /// Server, every network tick: move, land a bite whose wind-up is over, squeak under someone's feet, and turn a
         /// corpse whose time is up into its item.
         /// </summary>
         public void ServerStep(float now, float deltaTime, NpcNavigator navigator)
         {
+            StepDriver(now, navigator);
             _mover.Step(now, deltaTime, navigator, _health.IsStunned(now), IsDead);
             if (IsDead)
             {
@@ -318,6 +381,13 @@ namespace SS3D.Systems.Npc
         {
             _lastSqueakAt = now;
             PlaySound(_profile.SqueakSoundIds, 0.6f, maxRange: SqueakRange);
+        }
+
+        /// <summary>Server: it was gibbed or dusted, so neither its corpse item nor a machine's parts come of it.</summary>
+        internal void ServerLeaveNoRemains()
+        {
+            IsGone = true;
+            _corpseItemAt = float.PositiveInfinity;
         }
 
         /// <summary>

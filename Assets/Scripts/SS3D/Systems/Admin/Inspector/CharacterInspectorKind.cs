@@ -10,7 +10,6 @@ using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Roles;
-using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
 using UnityEngine;
 
@@ -18,7 +17,7 @@ namespace SS3D.Systems.Admin.Inspector
 {
     /// <summary>
     /// Server: a character's body (Documents/architecture/2026-12_admin-inspector.md, Phase 3). Identity (name, job, player),
-    /// Health (state, damage totals, pools; Heal all, Gib, Explode), Control (godmode, take control, bring here) and Outfit
+    /// Health (state, damage totals, pools; Heal all, Gib, Explode, Dust), Control (godmode, take control, transform into, bring here) and Outfit
     /// (each slot's item, dress as a job, strip). A dead body can't be revived yet: its health reads only.
     /// </summary>
     public sealed class CharacterInspectorKind : IInspectorKind
@@ -32,10 +31,7 @@ namespace SS3D.Systems.Admin.Inspector
         public const string OxygenKey = "health.oxygen";
         public const string BloodKey = "health.blood";
         public const string HealKey = "health.heal";
-        public const string GibKey = "health.gib";
-        public const string ExplodeKey = "health.explode";
         public const string GodmodeKey = "control.godmode";
-        public const string TakeControlKey = "control.take";
         public const string BringKey = "control.bring";
         public const string DressKey = "outfit.dress";
         public const string StripKey = "outfit.strip";
@@ -58,7 +54,7 @@ namespace SS3D.Systems.Admin.Inspector
         public void Build(InspectSubject subject, InspectBuilder builder)
         {
             Human body = subject.Root.GetComponent<Human>();
-            Mind mind = body.Mind != null && body.Mind != Mind.Empty ? body.Mind : null;
+            Mind mind = body.Mind;
             Player player = mind != null ? mind.player.Value : null;
             SubSystems.TryGet(out RoleSubSystem roles);
             string job = roles != null && roles.TryGetRole(player, out RoleData role) ? role.Name : string.Empty;
@@ -157,10 +153,7 @@ namespace SS3D.Systems.Admin.Inspector
                 HealthAdmin.ServerHealAll(health);
                 return "Healed fully";
             }, disabledReason: dead ? "Dead" : null).WithIcon("medkit").AsPrimary();
-            section.Action(GibKey, "Gib", () => HumanGibbing.TryServerGib(health, out string refusal) ? "Gibbed" : Refused(refusal), danger: true)
-                .WithIcon("gib");
-            section.Action(ExplodeKey, "Explode", () => BodyExplosion.TryServerExplode(health, out string refusal) ? "Exploded" : Refused(refusal),
-                danger: true).WithIcon("explode");
+            InspectBodies.Remains(section, health.GetComponent<Entity>());
         }
 
         private static string LockedReason(HumanHealthController health, bool dead)
@@ -204,15 +197,10 @@ namespace SS3D.Systems.Admin.Inspector
             section.Toggle(GodmodeKey, "Godmode", EntityInvincibility.IsServerBody(body.NetworkObject),
                 on => EntityInvincibility.SetServerBody(body.NetworkObject, on));
 
-            Entity admin = AdminEntityOf(subject.Connection);
+            Entity admin = InspectBodies.AdminOf(subject.Connection);
             string own = OwnRefusal(admin, body);
-            section.Action(TakeControlKey, "Take control", () =>
-            {
-                // A swap: the body's player, if it has one, takes over what the admin was in.
-                string theirs = body.Mind != null && body.Mind != Mind.Empty ? body.Mind.DisplayName : null;
-                SubSystems.Get<MindSubSystem>().SwapMinds(admin, body);
-                return theirs == null ? "Took control" : string.Concat("Took control; ", theirs, " has your old body or ghost");
-            }, disabledReason: own ?? (dead ? "Dead" : null)).WithIcon("hand");
+            InspectBodies.TakeControl(section, subject, body);
+            InspectBodies.Transform(section, body);
 
             Ragdoll ragdoll = body.GetComponent<Ragdoll>();
             string lying = ragdoll != null && ragdoll.IsKnockedDown ? "Lying down" : null;
@@ -368,16 +356,6 @@ namespace SS3D.Systems.Admin.Inspector
         }
 
         /// <summary>The body or ghost the admin controls, which Take control swaps with and Bring here brings to.</summary>
-        private static Entity AdminEntityOf(NetworkConnection connection)
-        {
-            if (connection == null || connection.FirstObject == null)
-            {
-                return null;
-            }
-
-            return connection.FirstObject.GetComponent<Entity>();
-        }
-
         private static string[] JobNames(RoleSubSystem roles)
         {
             if (roles == null)

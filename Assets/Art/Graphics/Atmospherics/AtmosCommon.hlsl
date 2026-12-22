@@ -770,13 +770,11 @@ void AtmosEvaluateScatter(
     compFog = saturate(1.0 - exp(-compOpticalDepth));
     compTint = compTintAccum / max(compWeightAccum, 1e-4);
 
-    // CO₂ smoke scatter is dark; plasma only glows. Suppress fog replacement inside active fire
-    // so scatter does not crush luminance before the glow pass adds emission back.
+    // A burning cloud stays a cloud: lit orange from inside, a little thinner so the flames in it show through.
     float firePresence = saturate(maxFire * 1.25);
-    gasFog *= 1.0 - firePresence * 0.85;
-    compFog *= 1.0 - firePresence * 0.9;
-    if (maxFire > 0.01)
-        compTint = lerp(compTint, _AtmosFireCoreColor.rgb, firePresence);
+    gasFog *= 1.0 - firePresence * 0.5;
+    compFog *= 1.0 - firePresence * 0.25;
+    compTint = lerp(compTint, _AtmosFireCoreColor.rgb * 0.7, firePresence * 0.25);
 }
 
 float3 AtmosEvaluateGlow(float2 uvScreen, float deviceDepth, bool isSky)

@@ -33,6 +33,12 @@ namespace SS3D.Interactions
         public Predicate<InteractionEvent> CanInteractCallback { get; set; } = _ => true;
 
         /// <summary>
+        /// Switches the device knowing who did it, for one that may refuse and tell them why (the stun baton without a
+        /// cell). Null calls the device's own <see cref="IToggleable.Toggle"/>.
+        /// </summary>
+        public Action<InteractionEvent> ToggleCallback { get; set; }
+
+        /// <summary>
         /// The name for the interaction when state is true
         /// </summary>
         public string OnName { get; set; } = "Turn off";
@@ -99,7 +105,11 @@ namespace SS3D.Interactions
 
         public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
-            if (Toggled(interactionEvent) is { } toggle1)
+            if (ToggleCallback != null)
+            {
+                ToggleCallback(interactionEvent);
+            }
+            else if (Toggled(interactionEvent) is { } toggle1)
             {
                 toggle1.Toggle();
             }

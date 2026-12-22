@@ -231,6 +231,20 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void ASealedCan_OffersNoThrowOut_TillOpened()
+        {
+            SubstanceContainer can = Vessel(330f, startsOpen: false);
+            Fill(can, "water", 330f);
+            var spillable = can.gameObject.AddComponent<SS3D.Systems.Cleaning.Spillable>();
+            // Its Awake only finds the container, and reflecting to it finds nothing on a NetworkBehaviour: set the field.
+            typeof(SS3D.Systems.Cleaning.Spillable).GetField("_container",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(spillable, can);
+            Assert.IsFalse(spillable.CanThrowOut, "a sealed can's liquid is not thrown out");
+            can.ServerOpen();
+            Assert.IsTrue(spillable.CanThrowOut, "an open can's is, as the bucket's");
+        }
+
+        [Test]
         public void ATankGivesOutButTakesNothingIn()
         {
             SubstanceContainer tank = Vessel(5000f, refillable: false);

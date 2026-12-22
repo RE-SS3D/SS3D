@@ -1,15 +1,13 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using Coimbra;
-using FishNet.CodeGenerating;
 using FishNet.Connection;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -30,24 +28,32 @@ namespace SS3D.Systems.Entities
         public GameObject ViewPoint;
         public event Action<Mind> OnMindChanged;
 
-        [SerializeField]
-        [AllowMutableSyncType]
-        private SyncVar<Mind> _mind = new(Mind.Empty);
+        private readonly SyncVar<Mind> _mind = new();
 
-        public Mind Mind
-        {
-            get => _mind.Value;
-            set => _mind.Value = value;
-        }
+        /// <summary>The mind in this body; null for none. <see cref="MindSubSystem.ServerMove"/> is what changes it.</summary>
+        public Mind Mind => _mind.Value;
 
-        public string Ckey => _mind.Value.player.Value.Ckey;
+        /// <summary>Whether a player's mind is in this body, connected or not.</summary>
+        public bool HasMind => _mind.Value != null;
+
+        /// <summary>A ghost: a body with nothing to it, which goes when its mind leaves.</summary>
+        public bool IsGhost => TryGetComponent(out HumanoidGhostController _);
+
+        /// <summary>The ckey of the player in this body; null for none.</summary>
+        public string Ckey => HasMind && Mind.player.Value != null ? Mind.player.Value.Ckey : null;
 
         private HumanInventory _cachedHumanInventory;
 
-        /// <summary>Cached inventory lookup for hot paths (airlock proximity, etc.).</summary>
-        /// <summary>Whether this body sees through a field of view; a ghost sees everything (observer.md §2, fov.md §5).</summary>
-        public bool HasFieldOfView => !TryGetComponent(out HumanoidGhostController _);
+        /// <summary>Where it stands on the floor: a ghost that leaves it starts there.</summary>
+        public virtual Vector3 FeetPosition => transform.position;
 
+        /// <summary>Whether <see cref="SceneRegistry{T}"/> lists it: the bodies the field of view hides and locker doors meet.</summary>
+        protected virtual bool ListedAsPerson => true;
+
+        /// <summary>Whether this body sees through a field of view; a ghost sees everything (observer.md §2, fov.md §5).</summary>
+        public bool HasFieldOfView => !IsGhost;
+
+        /// <summary>Cached inventory lookup for hot paths (airlock proximity, etc.).</summary>
         public bool TryGetHumanInventory(out HumanInventory inventory)
         {
             if (_cachedHumanInventory == null)
@@ -102,7 +108,10 @@ namespace SS3D.Systems.Entities
         {
             base.OnStartClient();
             // Spawned bodies only: preview dummies never start, so the FOV culler never touches them.
-            SceneRegistry<Entity>.Register(this);
+            if (ListedAsPerson)
+            {
+                SceneRegistry<Entity>.Register(this);
+            }
         }
 
         public override void OnStopClient()
@@ -202,17 +211,14 @@ namespace SS3D.Systems.Entities
             InvokeLocalPlayerObjectChanged();
         }
 
-        /// <summary>
-        /// Updates the mind of this entity.
-        /// </summary>
-        /// <param name="mind">The new mind.</param>
-        [Server]
-        public void SetMind(Mind mind)
+        /// <summary>Server, for <see cref="MindSubSystem"/>: the mind in this body, null for none, and with it who owns it.</summary>
+        internal void ServerSetMind(Mind mind)
         {
+            if (this.RefuseOnClient()) return;
             _mind.Value = mind;
-            // Ghosts ship with a null mind; SwapMinds assigns that to the corpse. Must clear FishNet
-            // ownership or the dead player keeps Owner and still receives corpse TargetRpcs (hit flash).
-            if (mind == null || mind == Mind.Empty)
+            // An empty body has no owner, or a dead player still gets their corpse's TargetRpcs (hit flash). Nor has one whose
+            // player is away: they get it back when they reconnect (EntitySubSystem.TryReclaimEntity).
+            if (mind == null || !mind.Owner.IsValid)
             {
                 RemoveOwnership();
                 return;
@@ -221,14 +227,56 @@ namespace SS3D.Systems.Entities
             GiveOwnership(mind.Owner);
         }
 
-		public virtual void Kill()
-		{
-			throw new NotImplementedException();
-		}
+        /// <summary>Server: whether it lives, so <see cref="Kill"/> does something: false for the dead and for a ghost.</summary>
+        public virtual bool CanDie => false;
 
-        public virtual void DeactivateComponents()
+        /// <summary>Server: this body dies, and a player in it leaves it as a ghost.</summary>
+        public virtual void Kill()
         {
-            throw new NotImplementedException();
+        }
+
+        /// <summary>
+        /// Server: it bursts (/tg/ <c>living/proc/gib</c>). It dies first, so a player in it leaves as a ghost, and leaves
+        /// what its kind leaves: a person's limbs, organs and blood, a creature's blood, a machine's parts. False, with
+        /// <paramref name="refusal"/> saying why, when it can't: a ghost has nothing to burst.
+        /// </summary>
+        public virtual bool TryServerGib(out string refusal)
+        {
+            refusal = "it has no body to burst";
+            return false;
+        }
+
+        /// <summary>
+        /// Server: it turns to ash (/tg/ <c>dust</c>). It dies first, as for <see cref="TryServerGib"/>; what it carried is
+        /// destroyed and a pile of ash is left where it was. False, with <paramref name="refusal"/> saying why, when it can't.
+        /// </summary>
+        public virtual bool TryServerDust(out string refusal)
+        {
+            refusal = "it has no body to dust";
+            return false;
+        }
+
+        /// <summary>
+        /// Server, for a body that died: the player in it becomes a ghost and may respawn, and the corpse keeps whose it was for
+        /// the ghost jump list. False when nobody was in it, or they couldn't leave.
+        /// </summary>
+        protected bool ServerLeaveAsGhost()
+        {
+            if (!HasMind)
+            {
+                return false;
+            }
+
+            Player player = Mind.player.Value;
+            string characterName = Mind.DisplayName;
+            if (SubSystems.Get<MindSubSystem>().ServerGhostize(this) == null)
+            {
+                return false;
+            }
+
+            CorpseOwner.Mark(gameObject, player, characterName);
+            SubSystems.Get<EntitySubSystem>().RecordPlayerDeath(player, this);
+            return true;
         }
     }
 }

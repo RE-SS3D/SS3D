@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Audio;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Area;
 using SS3D.Systems.Examine;
@@ -232,9 +232,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
                 AtmosAreaDeviceQuery.ForEachAreaPort(_areaId, (port, _) => into.Add(port.gameObject));
         }
 
-        [Server]
         public void ServerSetPresetMode(AirAlarmPresetMode mode)
         {
+            if (this.RefuseOnClient()) return;
             if (!System.Enum.IsDefined(typeof(AirAlarmPresetMode), mode))
                 return;
 
@@ -246,17 +246,27 @@ namespace SS3D.Systems.Atmospherics.Pipes
             }
         }
 
-        [Server]
-        public void ServerSetWarnsOnUnsafeAir(bool warns) => _warnsOnUnsafeAir.Value = warns;
+        public void ServerSetWarnsOnUnsafeAir(bool warns)
+        {
+            if (this.RefuseOnClient()) return;
+            _warnsOnUnsafeAir.Value = warns;
+        }
 
         /// <summary>The vent or scrubber with <paramref name="objectId"/>, if it stands in this alarm's area.</summary>
-        [Server]
-        public bool ServerTryGetAreaPort(int objectId, out AtmosPortControllerBase port) =>
-            AtmosAreaDeviceQuery.TryResolvePort(objectId, out port, out _) && IsPortInAlarmArea(port);
+        public bool ServerTryGetAreaPort(int objectId, out AtmosPortControllerBase port)
+        {
+            if (this.RefuseOnClient())
+            {
+                port = default;
+                return false;
+            }
 
-        [Server]
+            return AtmosAreaDeviceQuery.TryResolvePort(objectId, out port, out _) && IsPortInAlarmArea(port);
+        }
+
         private void ServerSampleTick()
         {
+            if (this.RefuseOnClient()) return;
             ResolveArea();
             if (!_hasArea || !IsPowered())
             {
@@ -323,9 +333,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
         }
 
         /// <summary>No reading: no flags, no trend. A powered alarm with nothing to read shows plain green.</summary>
-        [Server]
         private void ClearSample(bool powered)
         {
+            if (this.RefuseOnClient()) return;
             _alarmState.Value = AirAlarmState.None;
             _hasSample.Value = false;
             _hasTrendSample = false;
@@ -334,9 +344,9 @@ namespace SS3D.Systems.Atmospherics.Pipes
             _indicator.Value = powered ? AirAlarmIndicator.Nominal : AirAlarmIndicator.Off;
         }
 
-        [Server]
         private void UpdateTrend(float pressureKpa)
         {
+            if (this.RefuseOnClient()) return;
             if (_hasTrendSample)
             {
                 _smoothedRateKpaPerSecond = AirAlarmIndicatorRules.SmoothRate(

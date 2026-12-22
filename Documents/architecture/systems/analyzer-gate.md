@@ -1,7 +1,7 @@
 > Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Tools/ci/growth_check.py, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
 > Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1), Tools/ci/growth_check.py
 > Status: shipped
-> Verified: 3c30d8475 — 2026-12-20
+> Verified: 78f1104f3 — 2026-12-21
 
 # Analyzer gate
 
@@ -105,7 +105,7 @@ so each entry lists every type that writes it; a body's bones have one, `BodyPhy
 `Behaviour.enabled`, matched by the type it is reached through; a write through a variable typed `Behaviour` isn't seen.
 `Collider.enabled` and `Light.enabled` have no entry: most of their writers are furniture, effects and test automations, so a
 list would only grow (TECH_DEBT §1.33). The rule looks at where the write is instead: code in `Systems.Entities.Humanoid`,
-`Systems.Health` or `HandheldLightVisuals` switches a collider only through `BodyPhysics` and a light only through
+`Systems.Health` or a held item that shines (`HeldLights`: flashlight, welder, stun baton) switches a collider only through `BodyPhysics` and a light only through
 `BodyLight`. A `CharacterController` is left out: it belongs to the body's movement (K2). Body code that lives elsewhere isn't seen.
 It allows no suppression.
 
@@ -145,8 +145,8 @@ escape it: the run-time `MatterAudit` is the net under both rules.
 No FishNet `[Server]` or `[Client]` in SS3D code (game, editor and tests). `DISABLE_QOL_ATTRIBUTES` is defined for
 Standalone and Server builds, so they guard nothing there and the method only reads as guarded
 ([TECH_DEBT §1.42](../TECH_DEBT.md#142-peers-compute-rules-from-their-own-inputs), contributor-scale debt L2). Guard in
-code with `IsServerInitialized`, `IsClientInitialized` or `IsOwner`. The 631 sites of 2026-12-20 are grandfathered per
-file (see [Grandfathered files](#grandfathered-files-and-the-growth-check)); L2 converts them folder by folder.
+code with `this.RefuseOnClient()`, `this.RefuseOffClient()` ([networking-session](networking-session.md#extension-points))
+or `IsOwner`. L2 converted every site on 2026-12-21, so no file is grandfathered.
 
 #### SS3D0013
 
@@ -163,7 +163,7 @@ A `static readonly` collection changed outside its initializer: a mutating call 
 `TryAdd`, `Enqueue`, …) or a write through its indexer. `readonly` stops reassignment, not mutation, so it outlives the
 session like any mutable static (contributor-scale debt E-20). Accepted: the declaring type's static constructor and
 field initializers, a `[SessionReset]` method, and a field that declares a scope. Array element writes are out of scope
-(fixed-size buffers). It misses a local alias, a helper that takes the collection, and a holder object whose fields are
+(fixed-size buffers); `SessionScopeTests` checks instead that a static array of components declares a scope. It misses a local alias, a helper that takes the collection, and a holder object whose fields are
 collections (E-22); the leak scenarios catch those at run time. 495 sites grandfathered in 146 files.
 
 #### SS3D0016
@@ -195,10 +195,10 @@ instead. 197 sites grandfathered per file. USS literals are counted by the Growt
 
 ### Grandfathered files and the Growth check
 
-SS3D0012–SS3D0016 had sites when they landed, so each grandfathered file carries one pragma line (rules of one file share it),
+SS3D0012–SS3D0016 had sites when they landed (SS3D0012 has none left), so each grandfathered file carries one pragma line (rules of one file share it),
 `#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
 on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
-(131, 227, 49, 136, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+(0, 227, 49, 135, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
 in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour

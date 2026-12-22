@@ -1,4 +1,6 @@
 #pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using System;
+using SS3D.Attributes;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -13,7 +15,9 @@ namespace SS3D.Systems.Entities.Humanoid
     /// </summary>
     public static class ZeroGravityReach
     {
+        [RoundScoped]
         private static readonly Collider[] Hits = new Collider[16];
+
         private static int _mask = -1;
 
         /// <summary>Tile colliders live on these layers (Decision 46).</summary>
@@ -39,5 +43,13 @@ namespace SS3D.Systems.Entities.Humanoid
             hit.GetComponentInParent<Draggable>() != null,
             hit.GetComponentInParent<Item>() != null,
             hit.GetComponentInParent<Entity>() != null);
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Hits, 0, Hits.Length);
+            return 0;
+        }
     }
 }

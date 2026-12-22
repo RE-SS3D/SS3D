@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Liquids;
@@ -33,14 +34,18 @@ namespace SS3D.Systems.Health
         // body mostly leaves where it stood, as /tg/'s gibs are; the chunks fly metres off.
         private const float PoolLitres = 0.5f;
 
+        [RoundScoped]
         private static readonly Collider[] Underfoot = new Collider[24];
 
         /// <summary>Client: a body bursting at <paramref name="at"/>.</summary>
-        public static void PlayBurst(Vector3 at)
+        public static void PlayBurst(Vector3 at, float spread = 1f)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSourceLocal(AudioType.Sfx, Burst, at, null, false, BurstVolume, Random.Range(0.9f, 1.1f), 1f, BurstRange);
+                // A small body's burst is quieter and higher.
+                float volume = BurstVolume * Mathf.Lerp(0.4f, 1f, spread);
+                float pitch = Random.Range(0.9f, 1.1f) * Mathf.Lerp(1.4f, 1f, spread);
+                audio.PlayAudioSourceLocal(AudioType.Sfx, Burst, at, null, false, volume, pitch, 1f, BurstRange);
             }
         }
 
@@ -63,6 +68,14 @@ namespace SS3D.Systems.Health
             }
 
             return found;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            System.Array.Clear(Underfoot, 0, Underfoot.Length);
+            return 0;
         }
     }
 }

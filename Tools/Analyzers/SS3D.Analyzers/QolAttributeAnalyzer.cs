@@ -7,7 +7,8 @@ namespace SS3D.Analyzers
     /// <summary>
     /// SS3D0012: no FishNet <c>[Server]</c> or <c>[Client]</c> in SS3D code. <c>DISABLE_QOL_ATTRIBUTES</c> is defined for
     /// Standalone and Server builds, so they guard nothing there and the code only reads as guarded (TECH_DEBT §1.42,
-    /// contributor-scale debt L2). Guard with <c>IsServerInitialized</c> / <c>IsClientInitialized</c> / <c>IsOwner</c>.
+    /// contributor-scale debt L2). Guard with <c>PeerGuard</c>: <c>if (this.RefuseOnClient()) return;</c>,
+    /// <c>RefuseOffClient()</c> for client code, or <c>IsOwner</c>.
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class QolAttributeAnalyzer : DiagnosticAnalyzer
@@ -48,7 +49,7 @@ namespace SS3D.Analyzers
                 }
 
                 context.ReportDiagnostic(Diagnostic.Create(Descriptors.QolAttribute, syntax.GetSyntax(context.CancellationToken).GetLocation(),
-                    isServer ? "Server" : "Client", isServer ? "IsServerInitialized" : "IsClientInitialized or IsOwner"));
+                    isServer ? "Server" : "Client", isServer ? "this.RefuseOnClient()" : "this.RefuseOffClient() or IsOwner"));
             }
         }
     }

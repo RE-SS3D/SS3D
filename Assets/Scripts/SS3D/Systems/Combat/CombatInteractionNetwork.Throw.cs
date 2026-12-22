@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inputs;
@@ -13,7 +14,7 @@ using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Combat
 {
     /// <summary>How a body readies a throw (throw mode on, a throwable item in hand), as the other clients are told.</summary>
@@ -119,12 +120,15 @@ namespace SS3D.Systems.Combat
             }
         }
 
-        [Client]
-        public void ToggleThrowMode() => SetThrowMode(!_throwModeActive);
+        public void ToggleThrowMode()
+        {
+            if (this.RefuseOffClient()) return;
+            SetThrowMode(!_throwModeActive);
+        }
 
-        [Client]
         public void SetThrowMode(bool active)
         {
+            if (this.RefuseOffClient()) return;
             _throwModeActive = active;
             if (active)
             {
@@ -141,9 +145,9 @@ namespace SS3D.Systems.Combat
         /// nothing it can throw: an empty hand, too heavy an item), so the
         /// normal interaction does not run as well. A body that only can't act just now keeps the mode.
         /// </summary>
-        [Client]
         public bool TryRunThrowPrimary()
         {
+            if (this.RefuseOffClient()) return false;
             if (!_throwModeActive)
             {
                 return false;
@@ -171,9 +175,9 @@ namespace SS3D.Systems.Combat
         /// throw at once and asks the server to launch at the release frame. Ends throw mode. Scenarios call this
         /// directly in place of a mouse click.
         /// </summary>
-        [Client]
         public bool TryThrowAt(Vector3 aimPoint)
         {
+            if (this.RefuseOffClient()) return false;
             Hand hand = GetActiveHand();
             Item item = hand != null ? hand.ItemInHand : null;
             if (item == null || !CanThrow(hand, item, out float range))
@@ -213,7 +217,6 @@ namespace SS3D.Systems.Combat
         /// aim UI; the body shows it). Nothing readies without a throwable item, while a drop is under way, or while the
         /// hotkeys are off (typing).
         /// </summary>
-        [Client]
         private void TickThrowMode()
         {
             if (!_throwModeActive)
@@ -361,9 +364,9 @@ namespace SS3D.Systems.Combat
             _pendingThrowAt = Time.time + ThrowAnimation.ReleaseSeconds(variant);
         }
 
-        [Server]
         public void ClearPendingThrow()
         {
+            if (this.RefuseOnClient()) return;
             _pendingThrowAt = -1f;
             _pendingThrowHand = null;
             _pendingThrowItem = null;
@@ -394,7 +397,6 @@ namespace SS3D.Systems.Combat
         /// Decision 13: an interrupted throw keeps the item. Knocked down, stunned (arms unusable,
         /// staggered), swapped hands, or the item already left the hand: no launch.
         /// </summary>
-        [Server]
         private bool IsThrowStillValid(Hand hand, Item item)
         {
             return hand != null && item != null
@@ -403,7 +405,6 @@ namespace SS3D.Systems.Combat
                 && CanThrow(hand, item, out _);
         }
 
-        [Server]
         private void ServerLaunch(Hand hand, Item item, Vector3 target, bool underhand)
         {
             Vector3 feet = transform.position;
@@ -438,7 +439,6 @@ namespace SS3D.Systems.Combat
         /// Throwing while floating pushes the thrower the other way, harder for heavier items (M15 R6, Decision 20), unless a
         /// jetpack holds them still. The server's movement step takes the push at its next tick (P4.4); the owner sees it later.
         /// </summary>
-        [Server]
         private void ServerPushFloatingThrower(Vector3 heading, float thrownWeight)
         {
             if (!Owner.IsValid || !TryGetComponent(out HumanoidBodyStateMachine body) || !TryGetComponent(out HumanoidLivingController controller)

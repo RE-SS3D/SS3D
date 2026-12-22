@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
+using SS3D.Core.Behaviours;
 
 namespace SS3D.Systems.Combat
 {
@@ -31,9 +31,9 @@ namespace SS3D.Systems.Combat
         /// Absorbs one hit against this piece, depleting integrity by the amount actually absorbed.
         /// Returns the damage that gets through to the limb.
         /// </summary>
-        [Server]
         public (float RemainingBrute, float RemainingBurn) ServerAbsorb(float incomingBrute, float incomingBurn)
         {
+            if (this.RefuseOnClient()) return (incomingBrute, incomingBurn);
             (float remainingBrute, float remainingBurn, float integrityLoss) =
                 ArmorSimulation.ResolveAbsorption(_profile, _integrity.Value, incomingBrute, incomingBurn);
 
@@ -42,7 +42,6 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Restores saved integrity onto a redeployed suit-bound piece (e.g. integrated helmet).</summary>
-        [Server]
         public void ServerSetIntegrity(float integrity)
         {
             if (!IsServerInitialized)

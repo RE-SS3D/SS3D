@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -228,7 +228,7 @@ Each check is cheap and deterministic: no Unity scene, no multiplayer.
 | Official maps load and save canonically unchanged (round-trip determinism) | EditMode test | 0 |
 | `asset_layers.json` and `schema_fields.json` are current | EditMode test | 3 |
 | A PR that changes an official map gets a sticky semantic-diff comment. The check **fails** if the PR removes content that `develop` added since the merge-base (stale-copy revert) | PR workflow, Python only | 3 |
-| The updater's migration (pristine-official removal, user-map retention, retired maps, no-manifest installs) | `test_update_linux.py`, `test-update.ps1` | 2 |
+| The updater's migration (pristine-official removal, user-map retention, retired maps, no-manifest installs) | `test_update_linux.py`, `test-update.ps1`, `e2e-windows.ps1` | 2 |
 
 The PR check reuses the sticky-comment pattern of the failed-test PR comments. It must run on a paths filter so it costs nothing on PRs that don't touch maps.
 
@@ -256,6 +256,19 @@ The phases are built in this order as commits on one branch, `docs/map-lifecycle
 - **Show dev maps** sits under the admin's map picker and above the editor's Load list. A selected dev map stays in the picker while the box is unticked.
 - Every release ships a placeholder `StationTemplates/ministation.json` (`UPDATER_PLACEHOLDER` in `manifest.py`). The updaters in players' hands refuse a release without that file, and the installed updater is the one that runs, so retiring ministation would otherwise strand every install. The game lists no file holding the `ss3dPlaceholder` key (`MapManifest.IsPlaceholder`).
 - `Tools/updater/e2e-windows.ps1` seeds its edited and custom maps from Firststation and classic-ministation, which every release since v0.25.2 ships (an older `-FromTag` lacks Firststation).
+
+### Phase 2 as built
+
+- **Map names are references** (`StationMaps`). A bare name or manifest `id` is the official map when one ships under it, else a user map; `user:<name>` is the user map that shares an official name. Settings, `-map=`, the editor's current map, autosaves and the admin's picker carry references, and only `StationMaps` turns one into a path. The picker's `MapListing.Name` is a reference and its `Label` carries "your copy", so the wire format is unchanged: no protocol bump.
+- **Players never see the `user:` prefix.** Messages print a reference through `StationMaps.Describe` or `Title`, and the Save Name field (`MapEditorSaveName`) shows the plain name while keeping the reference.
+- **Copy-on-write** is `StationMaps.SaveTarget`. `SaveStationTemplate` reports the reference it wrote (`savedAs`), the editor's current map follows it, Save & Export zips the copy, and the toast says "Saved your copy of "Firststation"". An official map can't be deleted or renamed from the game.
+- **The Unity Editor's user folder is `Builds/Game/Data/UserMaps/`** (gitignored). Unlisted files already in `StationTemplates/` (Editor saves from before Phase 2, test fixtures that `validate.py` and `ScenarioFixture` drop there) still count as user maps and save in place, so nothing a developer has is moved.
+- **Lineage** is the subsystem's own chunk, not a contributor: `UnreadChunks` never carries it, a load sets it (official: the file's sha256 from `official.json`, or hashed in the Editor; user: the file's chunk), New Map clears it, and only a save to a user map writes it.
+- **The "older" badge** compares a copy's `baseSha256` with the installed official file. Labels read each user map's lineage once and cache it until the file changes.
+- **`official.json`** is the manifest plus `sha256` and `revisions` per entry, retired maps included: every blob git has of the map's file (or `<id>.json` for a retired map) in `StationTemplates/` or `Tilemaps/`, merge results included. The release job checks out with `fetch-depth: 0` and `filter: blob:none` for it.
+- **Updater rule, narrowed.** A file in `StationTemplates/` or `Tilemaps/` is dropped only when it is *named* like an official or retired map (a "(local copy N)" too) *and* byte-identical to a known revision. A hash match alone would also drop a copy a player renamed by hand, which the Windows end-to-end test seeds ("my custom map").
+- **The first update to a Phase 2 release runs the installed, older updater.** Its rules already give the right result: untouched official files match its `.ss3d-release.json` defaults and go, edited ones are kept under their names because the new release ships no map under `StationTemplates/`, and `Maps/Official/` arrives with the game. The placeholder keeps it from refusing the release. The new rules apply from the next update.
+- Smoke and load tests stage the repo's maps into the server's `Data/Maps/Official/`.
 
 Phase 3 doesn't depend on Phase 2: it works on today's files, with inference as the base. If reconciling is the most painful problem, run it straight after Phase 1.
 

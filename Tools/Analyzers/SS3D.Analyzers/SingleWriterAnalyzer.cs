@@ -103,6 +103,12 @@ namespace SS3D.Analyzers
             BodyPhysicsType,
             "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll");
 
+        /// <summary>Items with a light of their own, dark while their holder is stowed. A new one is added here.</summary>
+        private static readonly ImmutableArray<string> HeldLights = ImmutableArray.Create(
+            "SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals",
+            "SS3D.Systems.Construction.WeldingToolVisuals",
+            "SS3D.Systems.Combat.StunBatonVisuals");
+
         private static readonly ImmutableArray<string> BodyLights = ImmutableArray.Create("SS3D.Systems.Entities.Humanoid.Body.BodyLight");
 
         /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
@@ -275,13 +281,13 @@ namespace SS3D.Analyzers
             return false;
         }
 
-        /// <summary>The humanoid, its health, and the lamp it holds.</summary>
+        /// <summary>The humanoid, its health, and the items it holds that shine.</summary>
         private static bool IsBodyCode(INamedTypeSymbol writer)
         {
             string name = writer?.ToDisplayString(FullName) ?? string.Empty;
             return name.StartsWith("SS3D.Systems.Entities.Humanoid.", System.StringComparison.Ordinal)
                 || name.StartsWith("SS3D.Systems.Health.", System.StringComparison.Ordinal)
-                || name == "SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals";
+                || HeldLights.Contains(name);
         }
 
         private static INamedTypeSymbol WriterOf(OperationAnalysisContext context) =>
