@@ -57,6 +57,9 @@ namespace SS3D.UI.MachineInterface
         /// <summary>/tg/'s scanner line "Subject is irradiated", on the sub-title.</summary>
         public const string IrradiatedSuffix = " · Subject is irradiated";
 
+        /// <summary>A stasis bed's reading of someone it holds in stasis.</summary>
+        public const string StasisSuffix = " · In stasis";
+
         public static HealthScanViewModel ToViewModel(HealthScanSnapshot snapshot)
         {
             string title = string.IsNullOrEmpty(snapshot.DeviceTitle) ? HealthScanViewModel.DefaultDeviceTitle : snapshot.DeviceTitle;
@@ -67,6 +70,7 @@ namespace SS3D.UI.MachineInterface
                 DeviceTitle = title,
                 TitleText = $"Vitals Scan — {subject}",
                 SubText = (snapshot.Live ? "Live Scan · Full Body" : "Out of Range · Last Reading")
+                    + (snapshot.InStasis ? StasisSuffix : string.Empty)
                     + (snapshot.Irradiated ? IrradiatedSuffix : string.Empty),
                 FooterText = $"SS3D Vitals Scan Unit — Model {title}",
             };

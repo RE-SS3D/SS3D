@@ -4,6 +4,7 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Liquids;
@@ -246,7 +247,7 @@ namespace SS3D.Systems.Health
                 RefreshActiveBodyDecals();
             }
 
-            if (_health != null && _health.IsServerInitialized)
+            if (_health != null && _health.IsServerInitialized && !StowRegistry.IsInStasis(gameObject))
             {
                 DripOnFloor(_health.Snapshot);
             }

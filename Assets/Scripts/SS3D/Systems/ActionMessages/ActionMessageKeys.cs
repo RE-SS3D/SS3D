@@ -82,6 +82,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalSlid = "action.disposal_slid";
         public const string DisposalNoRoom = "action.disposal_no_room";
         public const string DisposalDispenserSet = "action.disposal_dispenser_set";
+        public const string StasisLieDown = "action.stasis_lie_down";
+        public const string StasisPutStart = "action.stasis_put_start";
+        public const string StasisPut = "action.stasis_put";
+        public const string StasisTookOff = "action.stasis_took_off";
         public const string DisposalPutStart = "action.disposal_put_start";
         public const string DisposalPut = "action.disposal_put";
         public const string DisposalShoved = "action.disposal_shoved";
@@ -216,6 +220,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalSlid, "You slide past and are unable to keep your grip!" },
             { DisposalNoRoom, "There's not enough room for that here." },
             { DisposalDispenserSet, "The pipe dispenser is set to {0}." },
+            { StasisLieDown, "{0} lies down on the {1}." },
+            { StasisPutStart, "{0} starts putting {1} on the {2}." },
+            { StasisPut, "{0} puts {1} on the {2}." },
+            { StasisTookOff, "{0} helps {1} off the {2}." },
             { DisposalPutStart, "{0} starts putting {1} into the {2}!" },
             { DisposalPut, "{0} puts {1} into the {2}!" },
             { DisposalShoved, "{0} shoves {1} into the {2}!" },

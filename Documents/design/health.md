@@ -141,7 +141,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Bandages/gauze — stop or slow bleeding, gradual brute healing over time
 - Burn dressing — gradual burn healing
 - Brute patch — heals 25 brute on the targeted body part at once and is used up, on yourself or someone else (owner, 2026-12-14; at once rather than gradual until chemistry applies it over time)
-- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4)
+- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4). There is no splint item yet: the brute patch splints a broken limb, and only offers it there
 - Helping up — pull a Downed body back to its feet sooner than it would stand on its own (§4)
 
 ### Field treatment — systemic
@@ -156,6 +156,24 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Internal repair for severe wounds and internal bleeding
 
 Organ transplants, cybernetics, prosthetics and limb reattachment are out of scope for this pass (§9). The surgical procedure itself is `surgery.md`'s job.
+
+### Stasis bed
+The medbay's way to stop a patient getting worse while help is fetched (/tg/'s `/obj/machinery/stasis`, built into the lidded sleeper):
+
+- **The cover** — glass, hinged at the hood. It moves only when someone opens or shuts it; it never shuts by itself.
+- **Getting on** — with the cover open, lie down on it yourself, or put someone you drag on it (a couple of seconds, as into a disposal unit). Then shut the cover: someone beside the bed, or the patient, who can reach up and pull it down.
+- **Stasis** — runs while someone lies on the bed, the cover is shut and the area has power. The patient's health stops: no bleeding or blood loss, no oxygen debt, no critical countdown, nothing in the blood acts. It also stops healing and shock draining. It revives nobody and treats nothing.
+- **The patient's hands** — under the shut cover they have no use of them (/tg/'s hands-blocked stasis): no panel, no item. Pushing the cover open is the one thing left. On the open bed their hands are free.
+- **Treating them** — open the cover. Stasis stops and their health runs again, so bandages, injections and the defibrillator work as anywhere else. Nobody reaches through a shut cover to treat, search, strip or drag the patient.
+- **Getting off** — always with the cover open. A patient under a shut cover opens it first, then picks **Get up** from the bed's menu; holding the run key does the same two steps, one per hold. Their plain click works the cover, never gets them up. Anyone can take a patient off an open bed, or drag them off it. The unconscious and the dead stay until then; someone Downed is awake and can do it. With no room beside the bed, the patient stays on it.
+- **Reading them** — the bed shows its patient's vitals on the health analyzer's screen, live, to whoever stands beside it. The screen faces out from the hood, so the patient can't see their own.
+
+A bed that loses power keeps its patient but their health runs on. A destroyed bed lets them out.
+
+Where it differs from /tg/, and why:
+- **A cover instead of an off switch.** /tg/ buckles the patient to an open bed and switches stasis with an alt-click. The model here is a lidded pod, so the cover is the switch, seen from across the room.
+- **Two steps out** — opening, then getting up, so stepping off a closed pod is never one stray click.
+- **A readout on the bed.** /tg/ reads a patient with a health analyzer. The bed shows the same screen, so whoever is waiting with them needs no tool.
 
 ### Revival
 - **Defibrillator** — restarts a stopped heart within the physical window described in §4, before brain death finalizes. This is the concrete mechanical payoff of the critical/death model above.

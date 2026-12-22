@@ -9,10 +9,10 @@ using UnityEngine;
 namespace SS3D.Systems.Entities.Humanoid.Body
 {
     /// <summary>
-    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. Entering one hides the body and takes it out of
-    /// reach: its renderers stop drawing, its colliders and lights go off and its ragdoll holds still. Leaving puts back
-    /// exactly what was switched off. The registry writes neither the root nor a walking body's controller: the movement
-    /// step reads the stow for both (body-network.md).
+    /// Which bodies are stowed (<see cref="IBodyStow"/>), on every peer. A stowed body's ragdoll holds still; unless it is
+    /// held in the open, entering also hides it and takes it out of reach: its renderers stop drawing and its colliders and
+    /// lights go off. Leaving puts back exactly what was switched off. The registry writes neither the root nor a walking
+    /// body's controller: the movement step reads the stow for both (body-network.md).
     /// </summary>
     public static class StowRegistry
     {
@@ -21,6 +21,10 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         public static bool IsStowed(GameObject body) => body != null && Bodies.ContainsKey(body);
 
         public static bool IsInPipe(GameObject body) => TryGet(body, out IBodyStow stow) && stow.InPipe;
+
+        public static bool IsInStasis(GameObject body) => TryGet(body, out IBodyStow stow) && stow.Stasis;
+
+        public static bool IsUnderCover(GameObject body) => TryGet(body, out IBodyStow stow) && stow.UnderCover;
 
         public static bool TryGet(GameObject body, out IBodyStow stow)
         {
@@ -141,6 +145,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
 
             public void Hide(GameObject body)
             {
+                if (Stow.InTheOpen)
+                {
+                    return;
+                }
+
                 HideNewcomers(body);
                 bool walks = body.TryGetComponent(out HumanoidLivingController _);
                 foreach (Collider collider in body.GetComponentsInChildren<Collider>(true))
@@ -165,6 +174,11 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             /// <summary>Stops drawing the body and what it holds; what is hidden already is left as it is.</summary>
             public void HideNewcomers(GameObject body)
             {
+                if (Stow.InTheOpen)
+                {
+                    return;
+                }
+
                 HideRenderers(body);
                 // Into a kept list: this runs every frame.
                 body.GetComponentsInChildren(true, _containers);

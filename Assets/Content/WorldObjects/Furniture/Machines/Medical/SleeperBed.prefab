@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1281144617245724757
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8430315252399377230}
+  m_Layer: 0
+  m_Name: LayAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8430315252399377230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1281144617245724757}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.54, z: 1.36}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7877137079698135747}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6001605148947349058
 GameObject:
   m_ObjectHideFlags: 0
@@ -45,7 +76,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25696236470760b41b375e9b6939444c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Containers.AttachedContainer
-  _componentIndexCache: 2
+  _componentIndexCache: 6
   _addedNetworkObject: {fileID: -1017730440408669943}
   _networkObjectCache: {fileID: -1017730440408669943}
   _saveContents: 1
@@ -84,7 +115,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 770e8140a1a44894b8f77d54e2f6f7a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineComponentParts
-  _componentIndexCache: 3
+  _componentIndexCache: 7
   _addedNetworkObject: {fileID: -1017730440408669943}
   _networkObjectCache: {fileID: -1017730440408669943}
   _container: {fileID: 6060106269493067044}
@@ -220,6 +251,10 @@ GameObject:
   - component: {fileID: 941099075472159874}
   - component: {fileID: 7857785856227540977}
   - component: {fileID: 2811454034009013861}
+  - component: {fileID: 2379670324365193197}
+  - component: {fileID: 7510901525185644910}
+  - component: {fileID: 1511012883583011651}
+  - component: {fileID: 5304294174462015766}
   m_Layer: 0
   m_Name: SleeperBed
   m_TagString: Untagged
@@ -242,6 +277,7 @@ Transform:
   m_Children:
   - {fileID: 5643305443669173277}
   - {fileID: 5393234902750344927}
+  - {fileID: 8430315252399377230}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &-1017730440408669943
@@ -292,6 +328,10 @@ MonoBehaviour:
   NetworkBehaviours:
   - {fileID: 7488118133836068359}
   - {fileID: 7857785856227540977}
+  - {fileID: 2379670324365193197}
+  - {fileID: 7510901525185644910}
+  - {fileID: 1511012883583011651}
+  - {fileID: 5304294174462015766}
   - {fileID: 6060106269493067044}
   - {fileID: 6368737949069185654}
   InitializedParentNetworkBehaviour: {fileID: 0}
@@ -413,6 +453,72 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Assembly.MachineTeardown
   _machineAssetName: SleeperBed
+--- !u!114 &2379670324365193197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357446777869910137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bbc87ddd49b01f4098910ffdf858004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Tile.Connections.ElectricDeviceAdjacencyConnector
+  _componentIndexCache: 2
+  _addedNetworkObject: {fileID: -1017730440408669943}
+  _networkObjectCache: {fileID: -1017730440408669943}
+--- !u!114 &7510901525185644910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357446777869910137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea15f8a26dac4e4193bb75335cb9e9cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.MachinePowerConsumer
+  _componentIndexCache: 3
+  _addedNetworkObject: {fileID: -1017730440408669943}
+  _networkObjectCache: {fileID: -1017730440408669943}
+  _powerConsumptionIdle: 0.05
+  _powerConsumptionInUse: 0.35
+  isIdle: 1
+--- !u!114 &1511012883583011651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357446777869910137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12aaf95df6e0cde4a8b2b48b31f4f461, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Furniture.Medical.StasisBed
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: -1017730440408669943}
+  _networkObjectCache: {fileID: -1017730440408669943}
+  _layAnchor: {fileID: 8430315252399377230}
+  _cover: {fileID: 9144682708553627730}
+  _solid: {fileID: 566167403506141586}
+--- !u!114 &5304294174462015766
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357446777869910137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30ab7bf1fe2dce9488c82846650442a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.UI.MachineInterface::SS3D.UI.MachineInterface.StasisBedInterfaceController
+  _componentIndexCache: 5
+  _addedNetworkObject: {fileID: -1017730440408669943}
+  _networkObjectCache: {fileID: -1017730440408669943}
 --- !u!1 &7546536977238903038
 GameObject:
   m_ObjectHideFlags: 0

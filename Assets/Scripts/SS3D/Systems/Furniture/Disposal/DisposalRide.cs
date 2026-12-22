@@ -31,6 +31,12 @@ namespace SS3D.Systems.Furniture.Disposal
 
         public bool InPipe { get; set; }
 
+        public bool InTheOpen => false;
+
+        public bool Stasis => false;
+
+        public bool UnderCover => false;
+
         public Vector3 Position { get; set; }
 
         public void OwnerInput(bool moving, bool runHeld, float deltaTime)
