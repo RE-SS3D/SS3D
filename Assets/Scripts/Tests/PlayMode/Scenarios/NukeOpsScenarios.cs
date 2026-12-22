@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Examine;
@@ -154,6 +155,11 @@ namespace SS3D.Tests
             Assert.IsNotNull(nuke, "The test room has a nuclear device");
             StringAssert.Contains("not armed", Examine(nuke));
             StringAssert.Contains("slot is", Examine(nuke), "An empty slot reads as empty");
+
+            // Operatives spawn with no headset, and announcements need one (comms.md §8).
+            Assert.IsTrue(Body.GetComponent<HumanInventory>().TryGetTypeContainer(ContainerType.EarLeft, 0, out AttachedContainer ear));
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Headset, ear);
+            yield return WaitFor(() => !ear.Empty, "the operative wears a headset", 3f);
 
             Announcements.Clear();
             yield return LoadDiskAndArm(nuke);

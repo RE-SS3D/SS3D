@@ -105,16 +105,16 @@ namespace EditorTests
         {
             HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
 
-            Assert.IsTrue(CommsAudience.HearsRadio(false, inventory, _generalChannel));
-            Assert.IsFalse(CommsAudience.HearsRadio(false, inventory, _securityChannel));
+            Assert.IsTrue(CommsAudience.Hears(false, inventory, _generalChannel));
+            Assert.IsFalse(CommsAudience.Hears(false, inventory, _securityChannel));
         }
 
         [Test]
         public void NoBody_HearsRadioOnlyAsAGhost()
         {
-            Assert.IsFalse(CommsAudience.HearsRadio(false, null, _generalChannel), "a player in the lobby");
-            Assert.IsTrue(CommsAudience.HearsRadio(true, null, _generalChannel), "a ghost");
-            Assert.IsTrue(CommsAudience.HearsRadio(true, null, _securityChannel), "a ghost, on a department channel");
+            Assert.IsFalse(CommsAudience.Hears(false, null, _generalChannel), "a player in the lobby");
+            Assert.IsTrue(CommsAudience.Hears(true, null, _generalChannel), "a ghost");
+            Assert.IsTrue(CommsAudience.Hears(true, null, _securityChannel), "a ghost, on a department channel");
         }
 
         private HumanInventory InventoryWith(ContainerType slot, Item item) =>

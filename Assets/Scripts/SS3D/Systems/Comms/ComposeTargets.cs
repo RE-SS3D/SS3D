@@ -110,8 +110,9 @@ namespace SS3D.Systems.Comms
                     return new ComposeRoute(word, null, rest);
                 }
 
-                CommsChannel radio = CanSpeak && radioWord != null ? radioWord(token) : null;
-                if (radio != null)
+                // An announcement needs no voice: a ghost admin can make one, and the server refuses everyone else.
+                CommsChannel radio = radioWord?.Invoke(token);
+                if (radio != null && (CanSpeak || radio.Kind == CommsChannelKind.Announcement))
                 {
                     return new ComposeRoute(null, radio, rest);
                 }

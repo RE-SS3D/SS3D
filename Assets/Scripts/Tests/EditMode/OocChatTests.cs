@@ -275,6 +275,25 @@ namespace EditorTests
         }
 
         [Test]
+        public void ComposeTargets_Ghost_CanAnnounceButNotUseRadio()
+        {
+            CommsChannel eng = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
+            CommsChannel alerts = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
+            alerts.Kind = CommsChannelKind.Announcement;
+            System.Func<string, CommsChannel> radioWord = token => token == "eng" ? eng : token == "announce" ? alerts : null;
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: false, ghost: true, admin: true, null);
+
+            ComposeRoute route = targets.Route("/announce Shuttle inbound", radioWord);
+            Assert.AreSame(alerts, route.Radio);
+            Assert.IsNull(route.Ooc);
+            Assert.AreEqual("Shuttle inbound", route.Body);
+            Assert.IsNull(targets.Route("/eng hello", radioWord).Radio, "a ghost has no radio");
+            UnityEngine.Object.DestroyImmediate(eng);
+            UnityEngine.Object.DestroyImmediate(alerts);
+        }
+
+        [Test]
         public void ComposeTargets_Route_WordsBeatTheTabSelection()
         {
             CommsChannel eng = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();

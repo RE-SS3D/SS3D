@@ -14,8 +14,8 @@ namespace SS3D.Systems.Comms
     /// </summary>
     public static class CommsAudience
     {
-        /// <summary>Everyone who hears a line on <paramref name="channel"/>, from a player or a station device.</summary>
-        public static HashSet<NetworkConnection> Radio(CommsChannel channel)
+        /// <summary>Everyone who hears <paramref name="channel"/>: radio or announcements, from a player, a device or the station.</summary>
+        public static HashSet<NetworkConnection> Of(CommsChannel channel)
         {
             HashSet<NetworkConnection> listeners = new();
             SubSystems.TryGet(out EntitySubSystem entities);
@@ -27,7 +27,7 @@ namespace SS3D.Systems.Comms
                     inventory = body.GetComponent<HumanInventory>();
                 }
 
-                if (HearsRadio(GhostObserverCondition.ConnectionIsGhost(client), inventory, channel))
+                if (Hears(GhostObserverCondition.ConnectionIsGhost(client), inventory, channel))
                 {
                     listeners.Add(client);
                 }
@@ -36,28 +36,8 @@ namespace SS3D.Systems.Comms
             return listeners;
         }
 
-        /// <summary>Everyone with a spawned body or ghost.</summary>
-        public static HashSet<NetworkConnection> Announcement()
-        {
-            HashSet<NetworkConnection> crew = new();
-            if (!SubSystems.TryGet(out EntitySubSystem entities))
-            {
-                return crew;
-            }
-
-            foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-            {
-                if (entities.TryGetSpawnedEntity(client, out _))
-                {
-                    crew.Add(client);
-                }
-            }
-
-            return crew;
-        }
-
-        /// <summary>A ghost hears every radio channel; anyone else needs a worn headset that carries it.</summary>
-        public static bool HearsRadio(bool isGhost, HumanInventory inventory, CommsChannel channel) =>
+        /// <summary>A ghost hears every channel; anyone else needs a worn headset that carries it.</summary>
+        public static bool Hears(bool isGhost, HumanInventory inventory, CommsChannel channel) =>
             isGhost || HeadsetRadio.Carries(inventory, channel);
     }
 }

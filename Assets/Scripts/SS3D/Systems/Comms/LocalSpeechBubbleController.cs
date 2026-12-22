@@ -324,16 +324,16 @@ namespace SS3D.Systems.Comms
                     comms.SendOoc(route.Ooc.Value, body, route.Target);
                 }
             }
+            else if (route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement)
+            {
+                AnnounceCommand.Request(body);
+            }
             else if (body.Length > 0 && _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter emitter))
             {
                 if (route.Radio == null)
                 {
                     // Spoken lines aren't sent by a key press: a Shift held for something else mustn't whisper them.
                     emitter.CmdSpeak(body, spoken != null ? SpeechMode.Speak : ComposeKeys.Mode());
-                }
-                else if (route.Radio.Kind == CommsChannelKind.Announcement)
-                {
-                    emitter.CmdSendAnnouncement(body);
                 }
                 else
                 {

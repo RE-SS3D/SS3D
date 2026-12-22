@@ -55,6 +55,7 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.RegisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
             RegisterOocBroadcasts();
             RegisterStationCueBroadcast();
+            InstanceFinder.ServerManager.RegisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
         }
 
         private void EnsureChannelRegistry()
@@ -199,6 +200,7 @@ namespace SS3D.Systems.Comms
             if (InstanceFinder.ServerManager != null)
             {
                 InstanceFinder.ServerManager.UnregisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
+                InstanceFinder.ServerManager.UnregisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
             }
 
             base.OnStopNetwork();
@@ -305,61 +307,6 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Server-only: player station announcement from an owned LocalSpeechEmitter.
-        /// </summary>
-        public void HandleAnnouncementRequest(LocalSpeechEmitter emitter, string text)
-        {
-            if (!IsServerInitialized || emitter == null || !emitter.CanSpeak)
-            {
-                return;
-            }
-
-            if (!TryNormalizeText(text, out text))
-            {
-                return;
-            }
-
-            EnsureChannelRegistry();
-            CommsChannel channel = _channelSettings != null ? _channelSettings.AnnouncementChannel : null;
-            if (channel == null)
-            {
-                TryGetChannel("StationAlerts", out channel);
-            }
-
-            if (channel == null
-                || channel.Kind != CommsChannelKind.Announcement
-                || channel.CodeOnlyChannel
-                || !channel.IsComposePrefixWritable())
-            {
-                return;
-            }
-
-            Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
-            {
-                return;
-            }
-
-            Player player = entity.Mind.player.Value;
-            if (channel.RoleRequiredToUse != ServerRoleTypes.None)
-            {
-                PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
-                if (permissionSystem == null || !permissionSystem.IsAtLeast(player.Ckey, channel.RoleRequiredToUse))
-                {
-                    return;
-                }
-            }
-
-            BroadcastCommsMessage(player.Ckey, AnnouncementSignature.Sign(new CommsMessage
-            {
-                ChannelId = channel.name,
-                Sender = entity.Mind.DisplayName,
-                Text = text,
-                Kind = CommsChannelKind.Announcement,
-            }, entity));
-        }
-
-        /// <summary>
         /// Server-only: station / code announcement (top banner).
         /// Clients always play <see cref="CommsAudioTrackIds.StationAnnounce"/> first, then reveal
         /// the banner; <paramref name="soundId"/> is an optional follow-up clip started with the
@@ -446,7 +393,7 @@ namespace SS3D.Systems.Comms
 
         private void BroadcastCommsMessage(CommsMessage message) => BroadcastCommsMessage(null, message);
 
-        private void BroadcastCommsMessage(string senderCkey, CommsMessage message)
+        internal void BroadcastCommsMessage(string senderCkey, CommsMessage message)
         {
             if (!InstanceFinder.IsServerStarted)
             {
@@ -456,9 +403,7 @@ namespace SS3D.Systems.Comms
             _serverLog.Append(message, senderCkey);
 
             TryGetChannel(message.ChannelId, out CommsChannel channel);
-            HashSet<NetworkConnection> audience = message.Kind == CommsChannelKind.Announcement
-                ? CommsAudience.Announcement()
-                : CommsAudience.Radio(channel);
+            HashSet<NetworkConnection> audience = CommsAudience.Of(channel);
             if (audience.Count > 0)
             {
                 InstanceFinder.ServerManager.Broadcast(audience, message);
@@ -467,15 +412,18 @@ namespace SS3D.Systems.Comms
 
         private void OnServerReceiveCommsMessage(NetworkConnection conn, CommsMessage msg, Channel channel)
         {
-            // Clients must not forge global broadcasts — radio/announce go through LocalSpeechEmitter ServerRpc.
+            // Clients must not forge global broadcasts — radio goes through LocalSpeechEmitter's ServerRpc, /announce through AnnouncementRequest.
         }
+
+        private void OnServerReceiveAnnouncement(NetworkConnection conn, AnnouncementRequest request, Channel channel) =>
+            AnnounceCommand.ServerHandle(this, conn, request.Text);
 
         private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
         }
 
-        private static bool TryNormalizeText(string text, out string normalized)
+        internal static bool TryNormalizeText(string text, out string normalized)
         {
             normalized = null;
             if (string.IsNullOrWhiteSpace(text))

@@ -14,6 +14,9 @@ namespace SS3D.Systems.Comms
         /// <summary>The sender of an announcement the station itself makes (round start, the nuke): no signature.</summary>
         public const string StationSender = "Server";
 
+        /// <summary>Who signs an admin's announcement made without a living body, so a ghost's character isn't named.</summary>
+        public const string CentralCommandSender = "Central Command";
+
         /// <summary>Server: adds the job and department <paramref name="speaker"/> presents to <paramref name="message"/>.</summary>
         public static CommsMessage Sign(CommsMessage message, Entity speaker)
         {
