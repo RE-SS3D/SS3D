@@ -125,7 +125,7 @@ namespace SS3D.Systems.Npc
                 _spawned.Remove(cell);
                 if (npc != null && npc.IsSpawned)
                 {
-                    InstanceFinder.ServerManager.Despawn(npc.NetworkObject);
+                    NpcSubSystem.ServerDespawn(npc);
                 }
             }
 

@@ -105,22 +105,27 @@ namespace SS3D.Systems.Health
             return false;
         }
 
-        /// <summary>Flings a body's chunks out of the box it filled.</summary>
-        internal static void Burst(GibVfxCatalog catalog, Bounds inside, System.Random random)
+        /// <summary>
+        /// Flings a body's chunks out of the box it filled. <paramref name="spread"/> (<see cref="GibRemains.Spread"/>) makes
+        /// a small body's fewer and smaller.
+        /// </summary>
+        internal static void Burst(GibVfxCatalog catalog, Bounds inside, System.Random random, float spread = 1f)
         {
             if (!EnsureShapes(catalog))
             {
                 return;
             }
 
-            for (int i = 0; i < catalog.Chunks; i++)
+            int chunks = GibRemains.Scaled(catalog.Chunks, spread);
+            float shrink = Mathf.Lerp(0.4f, 1f, spread);
+            for (int i = 0; i < chunks; i++)
             {
                 bool brain = Meats == 0 || (Shapes.Count > Meats && random.NextDouble() < catalog.BrainShare);
                 int shape = brain ? random.Next(Meats, Shapes.Count) : random.Next(Meats);
 
                 // Mostly small ones, a few big.
                 float big = (float)random.NextDouble();
-                float size = Mathf.Lerp(catalog.ChunkSize.x, catalog.ChunkSize.y, big * big);
+                float size = Mathf.Lerp(catalog.ChunkSize.x, catalog.ChunkSize.y, big * big) * shrink;
 
                 Vector3 from = inside.center + Vector3.Scale(GibRemains.InsideSphere(random), inside.extents * 0.7f);
                 Vector3 outwards = GibRemains.OnSphere(random);

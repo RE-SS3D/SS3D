@@ -374,7 +374,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 100004}
   _mindPrefab: {fileID: 8103066686919155798, guid: 06a27ffa07c1c754c9590607a5a80030, type: 3}
-  _emptyMind: {fileID: 1256239026443271520, guid: 06a27ffa07c1c754c9590607a5a80030, type: 3}
 --- !u!114 &7940338062880343993
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -4,6 +4,7 @@ using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Logging;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
 using SS3D.Systems.Rounds.Events;
 using SS3D.Systems.Tile.MapEditor;
@@ -121,6 +122,17 @@ namespace SS3D.Systems.Npc
             return npc;
         }
 
+        /// <summary>Server: takes <paramref name="npc"/> away; a player in it is left a ghost where it was.</summary>
+        public static void ServerDespawn(NpcActor npc)
+        {
+            if (npc.TryGetComponent(out CreatureBody body) && body.HasMind)
+            {
+                SubSystems.Get<MindSubSystem>().ServerGhostize(body);
+            }
+
+            InstanceFinder.ServerManager.Despawn(npc.NetworkObject);
+        }
+
         /// <summary>Server: despawns every NPC, corpses too. Returns how many.</summary>
         public int ServerClearAll()
         {
@@ -135,7 +147,7 @@ namespace SS3D.Systems.Npc
             {
                 if (npc != null && npc.IsSpawned)
                 {
-                    InstanceFinder.ServerManager.Despawn(npc.NetworkObject);
+                    ServerDespawn(npc);
                     cleared++;
                 }
             }

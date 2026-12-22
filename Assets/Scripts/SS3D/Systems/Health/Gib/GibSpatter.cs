@@ -82,12 +82,13 @@ namespace SS3D.Systems.Health
         }
 
         /// <summary>
-        /// Sprays the blood of <paramref name="body"/>, burst at <paramref name="centre"/>, on what and who is round it.
+        /// Sprays the blood of <paramref name="body"/>, burst at <paramref name="centre"/>, on what and who is round it, as far
+        /// as the catalog's reach times <paramref name="spread"/> (<see cref="GibRemains.Spread"/>).
         /// </summary>
-        public static void Spray(Vector3 centre, GibVfxCatalog catalog, GameObject body)
+        public static void Spray(Vector3 centre, GibVfxCatalog catalog, GameObject body, float spread = 1f)
         {
             using ProfilerMarker.AutoScope scope = GibProfiling.Spatter.Auto();
-            float reach = catalog.SpatterReach;
+            float reach = catalog.SpatterReach * spread;
             if (reach <= 0f || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 return;

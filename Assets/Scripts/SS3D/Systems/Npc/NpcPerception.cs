@@ -1,3 +1,5 @@
+using SS3D.Core;
+using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using SS3D.Systems.Vision;
 using System.Collections.Generic;
@@ -65,7 +67,10 @@ namespace SS3D.Systems.Npc
             return false;
         }
 
-        /// <summary>Whether any living person is within <paramref name="range"/> metres: a creature with nobody near sleeps.</summary>
+        /// <summary>
+        /// Whether any living person, or a player in a creature, is within <paramref name="range"/> metres: a creature with
+        /// nobody near sleeps.
+        /// </summary>
         public static bool AnyoneNear(Vector3 position, float range)
         {
             float rangeSquared = range * range;
@@ -76,16 +81,34 @@ namespace SS3D.Systems.Npc
                     continue;
                 }
 
-                Vector3 other = health.transform.position;
-                float dx = other.x - position.x;
-                float dz = other.z - position.z;
-                if ((dx * dx) + (dz * dz) <= rangeSquared)
+                if (IsWithin(health.transform.position, position, rangeSquared))
+                {
+                    return true;
+                }
+            }
+
+            if (!SubSystems.TryGet(out EntitySubSystem entities))
+            {
+                return false;
+            }
+
+            IReadOnlyList<Entity> players = entities.SpawnedPlayers;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i] is CreatureBody creature && creature != null && IsWithin(creature.transform.position, position, rangeSquared))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool IsWithin(Vector3 other, Vector3 position, float rangeSquared)
+        {
+            float dx = other.x - position.x;
+            float dz = other.z - position.z;
+            return (dx * dx) + (dz * dz) <= rangeSquared;
         }
     }
 }

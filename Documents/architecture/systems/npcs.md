@@ -1,13 +1,13 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Npc/, Assets/Scripts/SS3D/Systems/Navigation/
 > Entry points: NpcSubSystem, NpcActor, NpcBrain, GridPathfinder, NpcPrefabBuilder
 > Status: partial
-> Verified: 14d55e75a — 2026-12-12
+> Verified: 6f4369dee — 2026-12-21
 
 # NPCs and navigation
 
 ## Overview
 
-Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer; Ian and the corgi, pets that walk; rats, timid vermin; and the hostile rat, a walking hunter (§8). They come from admins (`spawnnpc carp [count]`, `spawnnpc ian`, `spawnnpc rat`, `spawnnpc hostilerat`, `clearnpcs`) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
+Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a hostile flyer; Ian and the corgi, pets that walk; rats, timid vermin; and the hostile rat, a walking hunter (§8). They come from admins (`spawn carp [count]`, the same as `spawnnpc`, `clearnpcs`, the [admin inspector](admin-inspector.md)) or a map marker (map editor, **Scripts → Creatures**); there is no random event yet. Plans and decision logs: [npc-foundation-carp](../../archive/plans/npc-foundation-carp.plan.md) (archived), [npc-ian-rats](../../plans/npc-ian-rats.plan.md).
 
 **Every frame of an NPC's life is on the server.**
 - `NpcSubSystem` is plain and process-wide (SystemsBootstrap). Once a server runs it subscribes to the `npc` channel of `SimulationClock`, which fires every network tick and stops while a world suspension (map load, import, restore) holds it. Its fires show as `SS3D.Clock.npc` in the Profiler and the `Server hitch` line. It has no Systems view, so the admin step doesn't step it; the map editor's pause holds the NPC clock (`Now`).
@@ -91,7 +91,23 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
 
 **A machine that isn't a creature** implements `INpcMind`: `NpcActor` hands it thinking, hits and destruction ([bots](bots.md)). State every NPC of a kind shares (which tile each bot is heading for) is `NpcSubSystem.Shared<T>()`, dropped when the round or server stops, not a static.
 
-**A player-controlled creature** (observer.md §9) would produce an `NpcIntent` instead of the brain; what else it needs is in [TECH_DEBT §1.41](../TECH_DEBT.md#141-creatures-cant-take-a-mind).
+**A player in a creature** ([observer.md](../../design/observer.md) §5): `CreatureBody` on every NPC prefab is the `Entity` a mind fits in ([entities](entities.md)). The prefab builder adds it, with the `ViewPoint` the player hears and looks from.
+
+- The owner's `CreatureInput` sends a way to go and a bite (`CmdDrive`, `CmdBite`); the server bounds both (`CreatureSteering`), so there is no prediction.
+- While a player is in (`CreatureBody.IsDriven`), `NpcActor` skips the brain, or a bot's `INpcMind`, and hands the way to `NpcMover.SetDrive`. The mover keeps its speeds, clearance and crowding. A click bites whoever is nearest that way within 60°, through the same wind-up and damage.
+- It never sleeps, and doors that need no access open for it (`IAirLockPasser`).
+- Death and every despawn (`NpcSubSystem.ServerDespawn`: `clearnpcs`, a removed marker, round end) leave the player a ghost.
+- **Gib and dust** (`Entity.TryServerGib`, `TryServerDust`, [entities](entities.md)) go through `CreatureGibbing`. Each kills
+  first, then marks the actor gone (`NpcActor.IsGone`, `ServerLeaveNoRemains`), so no corpse item comes. A creature's gib
+  sends a `GibBroadcast` scaled by its collider box over a person's (`Share`, [health-gib](health-gib.md)), pours that
+  share of a person's blood and despawns 1.5 s later. A machine's (an `INpcMind`) is its death: it falls apart into its
+  parts at its next step. Dust leaves ash (`HumanDusting.LeaveAsh`) and despawns at once, so a machine drops no parts.
+- **The engineering borg** is catalog id `borg`: an `NpcActor` with `CreatureBody`, run by `BorgMind` (`Bots/`), which
+  stands it still, opens every door (`IAirLockPasser` with every access bit) and drops two robot arms when destroyed.
+  `BorgLook` sets its Animator's `Power` while a player is in it; the model and Animator sit under `Visual`. The prefab is
+  hand-made, not a recipe's.
+- A disconnect gives the creature back to its brain until the player returns (`EntitySubSystem.TryReclaimEntity`).
+- Not there: a creature HUD (the human one is hidden), speech, using or picking anything up.
 
 ## Tests
 
@@ -116,6 +132,7 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
   - a carp in space bites through the test room's west window (a single-piece `SteelWindow`) and comes in;
   - a carp stabbed below half flees, heals after 6 s, and comes back for the host once whole.
 - Scenarios (`scenarios:Combat`, `NpcWalkerScenarios`): Ian runs from a hit round a locker dragged into his way; holds the airlock open but steps out of its doorway; a pat gives the line and the heart; three pistol rounds kill him into a draggable corpse on the floor; a vented room hurts him.
+- Scenarios (`scenarios:Respawn`, `EntityControlScenarios`): the host in a carp swims, bites a dummy it clicks at and not one it doesn't, and is a ghost when it dies; `transform`, `control` and `spawn` with bodies. `mppm:creature-control` (`CreatureControlAutomation`): a remote player turned into a rat walks it with keys and stops it, on its screen and the server's, and is a ghost when it dies. Gib and dust: a gibbed carp leaves no corpse and can't burst twice, a rat dusted from the inspector leaves ash, a gibbed Cleanbot drops its bucket and sensor and a dusted one none, a person dusted is a ghost. The borg stands still with nobody in it, walks for its player and breaks into two arms when it dies. EditMode `CreatureControlTests`: the way's bounds, who a bite takes, kind names, that every catalog prefab has its `CreatureBody` and `ViewPoint`, the borg prefab's server mover, mind and Animator, and the burst's scaling.
 - `mppm:npc-budget` (`NpcBudgetAutomation`, on demand): the cost table under Performance, logged as `[npc-budget]`.
 
 ## Performance
@@ -143,6 +160,8 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 ## Pitfalls
 
 - **A creature's collider is for hits, not for blocking.** The bodies are kinematic, and a walking person's controller skips Characters (body-network Decision 21). `NpcCrowd` keeps creatures off each other and off people; `BodySoftContact` pushes people off living creatures. Ignore Raycast isn't free passage either: people still collide with it (a corpse blocked them until 2026-12-11).
+- **A creature without a `ViewPoint` is deaf.** `LocalSpeechListener` and `TypingBubbles` give a viewer with none nothing to hear. The prefab builder makes one; an NPC prefab built any other way needs it too (found 2026-12-21, before any player was in one).
+- **Despawn a creature through `NpcSubSystem.ServerDespawn`.** `ServerManager.Despawn` on one with a player in it destroys their body and leaves the mind in nothing.
 - **Scenario teardown despawns NPCs.** A carp left alive hunts the next scenario's host and throws off timing tests: `ScenarioFixture.DespawnScenarioObjects` handles `NpcActor`. Hit 2026-12-11.
 - **Hover height is absolute.** The floor is at y = 0 (`TileQueryService.TileToWorld`), and the profile's heights are measured from it. A map with floors at other heights needs the mover to read the floor's height.
 - **Physics can't keep the mover out of walls.** Walls and tables are both on Default, and no prefab uses the `Walls` layer, so a cast on Walls hits nothing (carp flew into walls, 2026-12-11) and one on Default sticks over every table. `NpcClearance` asks the tile grid instead, every tick.
@@ -154,6 +173,8 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
 - **A cornered flight isn't an unreachable target.** The mover's `PathFailed` from fleeing reaches the brain on the tick it stops fleeing; read as "no way to the target", it dropped the host for 10 s (2026-12-12). The brain clears it on that tick.
 - **Dragged tile objects keep their tile registration** (`DraggedFurniture`), so occupancy still has a dragged locker at home. Walkers read where it stands from `NpcFootprints`, never from occupancy.
 - **A corpse item swap is a despawn and a spawn.** Anything holding an `NpcActor` (a marker entry, a test) finds it destroyed a second after a rat dies; compare with `== null`, not a cached `IsDead`.
+- **A gibbed or dusted creature must leave no corpse item.** `HandleServerDied` schedules the swap; `CreatureGibbing` calls `ServerLeaveNoRemains` after the kill, or a rat burst into blood would also turn into a dead rat 2.5 s later.
+- **A dead machine is gone at its next step.** Its `INpcMind.ServerDestroyed` runs then and the body despawns, so gibbing a dead bot is refused ("already falling apart"); dusting one still despawns it first, before the parts.
 - **A shared controller is built from the first spec's profile.** The rats' blend thresholds and Death speed come from the grey rat's profile; the hostile rat's 3.5 m/s chase blends Walk toward Run against the timid rat's 5 m/s threshold.
 - **Sleeping NPCs take no bad-air damage.** Air is checked in `ServerThink`, which a sleeping NPC (no living person within 24 m) skips: Ian in a vented room nobody is near lives until someone comes.
 - **The examine name lower-cases in action lines** ("pets the corgi") unless the creature's `ICreatureTraits.HasProperName` (2026-12-12: the client read "pets ian.").
@@ -174,7 +195,7 @@ Rerun with rats 2026-12-12, every player invincible (100 hostile rats killed the
   - [interactions-runtime](interactions-runtime.md) (petting)
   - [dragging](dragging.md) (`Draggable`, `IDragLock`)
   - [rounds-lobby](rounds-lobby.md) (round state)
-- **Used by:** [ingame-console](ingame-console.md) (`spawnnpc`, `clearnpcs`); combat, the blast and airlocks through the hooks above
+- **Used by:** [ingame-console](ingame-console.md) (`spawn`, `spawnnpc`, `clearnpcs`); [entities](entities.md) (`EntityKinds`, `CreatureBody`); combat, the blast and airlocks through the hooks above
 
 ## Related docs
 

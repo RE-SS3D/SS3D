@@ -141,6 +141,11 @@ namespace SS3D.Systems.Entities.Humanoid
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
+            if (this == null)
+            {
+                return; // Destroyed by a death first (HumanoidController.OnOwnershipClient).
+            }
+
             ApplyCharacterControllerOwnership();
             ResetPrediction();
         }

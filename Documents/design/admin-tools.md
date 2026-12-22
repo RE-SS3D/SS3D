@@ -48,15 +48,21 @@ An admin entering stealth observation *is* a ghost (`observer.md` §2, §3) — 
 
 ## 5. World intervention
 
-Teleport (to a player or a coordinate), spawn an item or creature, heal, damage or gib a character (`health.md` §4), explode one (a gib, and a blast that breaks the walls on the tiles beside it, so one by the hull opens the room to space), freeze/unfreeze — gated at Administrator (§2), a deliberate, logged escape hatch above the normal simulation.
+Teleport (to a player or a coordinate), spawn an item, a person or a creature, take control of a body, turn a player into another kind of body, heal or damage a character, kill, gib or dust any body, a person's, a creature's or a bot's (`health.md` §4; each leaves its own remains: a person's limbs and organs, a creature's blood, a machine's parts, or ash), explode one (a gib, and a blast that breaks the walls on the tiles beside it, so one by the hull opens the room to space), freeze/unfreeze — gated at Administrator (§2), a deliberate, logged escape hatch above the normal simulation.
 
 **Playtest tools.** A few narrow interventions earn their place because they unstick a round without ending it: **reassign a player's job**, and **teleport a key object** (the nuke disk back to its vault, say). Same gate, same log line.
 
 **Every intervention writes a real log line** — who, what action, target, timestamp — the same discipline as everything else in this doc. Nothing here is invisible fiat; it's a real action with a real record, same as any legitimate crew action already leaves one elsewhere in this project.
+**Bodies.** An Administrator can take control of any living body, spawn any kind, and turn any player, themselves included, into any kind (owner, 2026-12-21).
+
+- **Take control** puts the admin in that body. Whoever was in it becomes a ghost there, as /tg/'s "Assume direct control" (`code/modules/admin/verbs/debug.dm`), and the admin's own body stays behind, empty. It works from their own body or their ghost.
+- **Transform** gives the player a new body of the kind picked where the old one stood, and the old one goes, as /tg/ `code/modules/mob/mob_transformation_simple.dm`. What a person carried drops there. A player turned into a person gets their own look and their job's outfit.
+- **Spawn** places up to 10 at once.
+
 
 **The inspector** is where an Administrator reaches all of this for one thing at once. It is /tg/station's View Variables and player panel folded into one surface. Hold Ctrl+Shift and click anything in the world: a character, an item, a container, a door or a floor tile. A panel opens beside the mouse with three parts:
 
-- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a gas canister: the temperature and pressure of its gas. For a tile: its layers, its air and its area.
+- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, dust, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a gas canister: the temperature and pressure of its gas. For a creature or a bot: its health, kill, gib, explode and dust, taking control of it and turning it into something else. For a tile: its layers, its air and its area, and what to spawn on it.
 - **All fields:** every field of every part of it. All can be read, but only those a system marks safe to change can be edited, so an edit always runs the real game logic and can never leave the thing half-changed. /tg/'s View Variables lets an admin set any variable raw, and this is a deliberate narrowing of it. Values are clamped to sane bounds, a clamped subset of View Variables: an airlock's auto-close delay 0.5–60 s, a machine's power draw 0–1,000 kW, an item's stack from 1 to that item's maximum.
 - **Log:** what admins did to that thing, each line undoable where the change can be put back. Undo works as a stack per row: the newest change still in effect is undone first. There is one shared log, so any admin may undo another admin's change.
 

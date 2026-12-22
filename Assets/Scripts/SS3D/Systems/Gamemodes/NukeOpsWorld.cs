@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
@@ -50,7 +49,7 @@ namespace SS3D.Systems.Gamemodes
             return new NukeOpsSnapshot(squad, FindDiskCarrier(livingOperatives), DiskInDevice());
         }
 
-        /// <summary>Null-safe: during a death the new ghost is in the list before it holds the mind.</summary>
+        /// <summary>The body the player is in, or null.</summary>
         private static Entity FindEntity(EntitySubSystem entities, Player player)
         {
             foreach (Entity entity in entities.SpawnedPlayers)
@@ -63,7 +62,7 @@ namespace SS3D.Systems.Gamemodes
         }
 
         private static bool IsDead(Entity entity) =>
-            entity.GetComponent<HumanoidGhostController>() != null
+            entity is not Human // A ghost, or a player an admin put in a creature.
             || (entity.TryGetComponent(out HumanHealthController health) && health.Snapshot.State == HealthState.Dead);
 
         /// <summary>Any nuclear device has a disk seated in its slot.</summary>

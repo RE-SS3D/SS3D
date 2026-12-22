@@ -21,7 +21,13 @@ namespace SS3D.Systems.Npc
         /// </summary>
         Func<Vector2Int, bool> OpensDoor { get; }
 
+        /// <summary>Server: false while it is switched off: a player in it can't move it either.</summary>
+        bool CanMove { get; }
+
         void ServerStart(NpcActor actor);
+
+        /// <summary>Server: a player took the body over; it drops what it was doing until it thinks again.</summary>
+        void ServerPause();
 
         /// <summary>Server, a few times a second.</summary>
         NpcIntent ServerThink(in NpcSenses senses, NpcNavigator navigator);

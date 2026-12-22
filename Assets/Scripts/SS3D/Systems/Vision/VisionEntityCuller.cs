@@ -89,8 +89,9 @@ namespace SS3D.Systems.Vision
                 if (body == null)
                     continue;
 
+                // A creature the player is in always shows, as their own person does.
                 Target target = Track(body);
-                Apply(target, IsBodyVisible(vision, eye, reach, target.Transform.position, target));
+                Apply(target, (viewer != null && body.gameObject == viewer.gameObject) || IsBodyVisible(vision, eye, reach, target.Transform.position, target));
             }
 
             IReadOnlyList<Item> items = SceneRegistry<Item>.All;

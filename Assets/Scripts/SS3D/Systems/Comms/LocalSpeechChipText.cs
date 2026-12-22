@@ -137,7 +137,7 @@ namespace SS3D.Systems.Comms
         internal static string ResolveSpeakerName(Entity speaker)
         {
             Mind mind = speaker.Mind;
-            if (mind != null && mind != Mind.Empty && !string.IsNullOrEmpty(mind.DisplayName))
+            if (mind != null && !string.IsNullOrEmpty(mind.DisplayName))
             {
                 return mind.DisplayName;
             }
