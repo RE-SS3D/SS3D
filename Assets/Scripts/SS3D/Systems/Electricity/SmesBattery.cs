@@ -17,8 +17,7 @@ namespace SS3D.Systems.Electricity
     /// /tg/, a mapped one comes with five high-capacity megacells, one built from a frame runs on the megacells that went
     /// into it, and an RPED can swap them. It holds what its cells add up to, and its input and output limits grow with
     /// its capacitor's grade (/tg/ <c>smes.dm</c> <c>RefreshParts</c>: 200 kW per capacitor grade, here today's rate per
-    /// grade). It tells clients
-    /// whether it is charging or discharging, for the lamps on the model (<see cref="SmesIndicators"/>).
+    /// grade). It tells clients whether it is charging or discharging, for the lamps on the model (<c>SmesIndicators</c>).
     /// </summary>
     public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IPersistentSetup
     {

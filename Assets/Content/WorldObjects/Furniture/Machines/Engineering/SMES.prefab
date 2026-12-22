@@ -344,7 +344,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc9fe66425689644f96e1ab8d11b711a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Electricity.SmesIndicators
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Engineering.SmesIndicators
   _body: {fileID: 1210194064781904757}
   _outputSlot: 1
   _inputSlot: 2

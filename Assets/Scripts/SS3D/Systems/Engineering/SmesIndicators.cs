@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using SS3D.Systems.Engineering;
+using SS3D.Systems.Electricity;
 using UnityEngine;
 
-namespace SS3D.Systems.Electricity
+namespace SS3D.Systems.Engineering
 {
     /// <summary>
     /// The lamps on an SMES (/tg/ <c>smes-op</c>, <c>-oc</c> and <c>-og</c> overlays): output green while power comes out
