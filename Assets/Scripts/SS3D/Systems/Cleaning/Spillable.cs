@@ -104,8 +104,8 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
-        /// <summary>Whether it is thrown out of, and there is anything in it to throw out.</summary>
-        internal bool CanThrowOut => _throwsOut && !_container.IsEmpty && !_container.Locked;
+        /// <summary>Whether it is thrown out of, it is open (a sealed can is not), and there is anything in it to throw out.</summary>
+        internal bool CanThrowOut => _throwsOut && _container.IsOpen && !_container.IsEmpty && !_container.Locked;
 
         /// <summary>
         /// Server: throws all that's in it at <paramref name="aim"/>, in an arc from its mouth, as a bucket of water is flung.
