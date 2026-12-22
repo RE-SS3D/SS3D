@@ -1,0 +1,175 @@
+name: Unity EditMode run
+description: >
+  Runs game-ci's EditMode runner and tries again, up to 5 times over about 13 minutes, when Unity got no license.
+  Unity's license server sometimes assigns the seat but times out on the license file ("Failed to update license
+  file. Status: 408"). game-ci counts that as activated, so its own retries never run and the editor starts without
+  a license. Compile errors and failing tests are not tried again (attempt.sh).
+inputs:
+  self-hosted:
+    description: "'true' on the self-hosted runner: the container then runs as the host user."
+    default: 'false'
+  custom-parameters:
+    description: Extra Unity command-line parameters.
+    default: ''
+  unity-license:
+    description: The UNITY_LICENSE secret.
+    default: ''
+  unity-email:
+    description: The UNITY_EMAIL secret.
+    default: ''
+  unity-password:
+    description: The UNITY_PASSWORD secret.
+    default: ''
+  unity-serial:
+    description: The UNITY_SERIAL secret.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Prepare attempt 1
+      id: prepare-1
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-editmode/attempt.sh prepare 1
+    - name: Attempt 1
+      id: run-1
+      continue-on-error: true
+      uses: game-ci/unity-test-runner@v4
+      with:
+        testMode: editmode
+        unityVersion: 6000.3.28f1
+        # Pinned: game-ci/cli ships near daily and rewrote its licensing in December 2026. Move it on purpose.
+        cliVersion: v0.1.83
+        customParameters: ${{ inputs.custom-parameters }}
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 1
+      id: check-1
+      if: steps.run-1.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-editmode/attempt.sh check 1 5
+    - name: Prepare attempt 2
+      id: prepare-2
+      if: steps.check-1.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-editmode/attempt.sh prepare 2
+    - name: Attempt 2
+      id: run-2
+      if: steps.check-1.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-test-runner@v4
+      with:
+        testMode: editmode
+        unityVersion: 6000.3.28f1
+        # Pinned: game-ci/cli ships near daily and rewrote its licensing in December 2026. Move it on purpose.
+        cliVersion: v0.1.83
+        customParameters: ${{ inputs.custom-parameters }}
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 2
+      id: check-2
+      if: steps.run-2.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-editmode/attempt.sh check 2 5
+    - name: Prepare attempt 3
+      id: prepare-3
+      if: steps.check-2.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-editmode/attempt.sh prepare 3
+    - name: Attempt 3
+      id: run-3
+      if: steps.check-2.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-test-runner@v4
+      with:
+        testMode: editmode
+        unityVersion: 6000.3.28f1
+        # Pinned: game-ci/cli ships near daily and rewrote its licensing in December 2026. Move it on purpose.
+        cliVersion: v0.1.83
+        customParameters: ${{ inputs.custom-parameters }}
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 3
+      id: check-3
+      if: steps.run-3.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-editmode/attempt.sh check 3 5
+    - name: Prepare attempt 4
+      id: prepare-4
+      if: steps.check-3.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-editmode/attempt.sh prepare 4
+    - name: Attempt 4
+      id: run-4
+      if: steps.check-3.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-test-runner@v4
+      with:
+        testMode: editmode
+        unityVersion: 6000.3.28f1
+        # Pinned: game-ci/cli ships near daily and rewrote its licensing in December 2026. Move it on purpose.
+        cliVersion: v0.1.83
+        customParameters: ${{ inputs.custom-parameters }}
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 4
+      id: check-4
+      if: steps.run-4.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-editmode/attempt.sh check 4 5
+    - name: Prepare attempt 5
+      id: prepare-5
+      if: steps.check-4.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-editmode/attempt.sh prepare 5
+    - name: Attempt 5
+      id: run-5
+      if: steps.check-4.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-test-runner@v4
+      with:
+        testMode: editmode
+        unityVersion: 6000.3.28f1
+        # Pinned: game-ci/cli ships near daily and rewrote its licensing in December 2026. Move it on purpose.
+        cliVersion: v0.1.83
+        customParameters: ${{ inputs.custom-parameters }}
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 5
+      id: check-5
+      if: steps.run-5.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-editmode/attempt.sh check 5 5
+    - name: Fail unless an attempt passed
+      # The attempts continue on error so the next one can run; this step is the action's real outcome.
+      shell: bash
+      run: '[[ "${{ steps.run-1.outcome }}" == success || "${{ steps.run-2.outcome }}" == success || "${{ steps.run-3.outcome }}" == success || "${{ steps.run-4.outcome }}" == success || "${{ steps.run-5.outcome }}" == success ]]'
