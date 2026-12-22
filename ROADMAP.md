@@ -16,7 +16,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
-| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 18 of 33 things done · Full shift: 11 of 47 things done |
+| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 18 of 33 things done · Full shift: 12 of 47 things done |
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
 | [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
 
@@ -61,7 +61,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
 | **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
 | **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡🟡🟡⬜⬜⬜⬜ |
-| **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅🟡⬜ |
+| **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅✅⬜ |
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
@@ -134,7 +134,7 @@ What each job can do (click to expand):
 | ✅ | Defibrillate inside the window | Basics |
 | ✅ | Drag a patient or body back to medbay | Basics |
 | ✅ | Systemic treatment: splint, blood transfusion, antitoxin, oxygen, CPR | Full shift |
-| 🟡 | Lay a patient on a medical bed to work on them | Full shift |
+| ✅ | Lay a patient on a medical bed to work on them | Full shift |
 | ⬜ | Medical HUD: see who is hurt at a glance | Full shift |
 
 </details>

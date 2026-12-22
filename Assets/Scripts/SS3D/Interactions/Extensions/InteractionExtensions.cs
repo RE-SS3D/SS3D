@@ -114,6 +114,12 @@ namespace SS3D.Interactions.Extensions
             Transform targetRoot = GetTargetTransform(target);
             if (targetRoot != null)
             {
+                // Shut away (a body under the stasis bed's cover): no one's hand gets to it, from any side or angle.
+                if (targetRoot.GetComponentInParent<IOutOfReach>() is { OutOfReach: true })
+                {
+                    return false;
+                }
+
                 IReachSurface surface = targetRoot.GetComponentInParent<IReachSurface>();
                 if (surface != null)
                 {

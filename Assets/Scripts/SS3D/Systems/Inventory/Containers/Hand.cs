@@ -74,6 +74,11 @@ namespace SS3D.Systems.Inventory.Containers
             {
                 HumanHealthController health = GetComponentInParent<HumanHealthController>();
                 Ragdoll ragdoll = GetComponentInParent<Ragdoll>();
+                if (ragdoll != null && StowRegistry.IsUnderCover(ragdoll.gameObject))
+                {
+                    return false;
+                }
+
                 return CanUse(
                     health == null || health.Snapshot.CanUseArm(_side == HandSide.Left ? BodyZone.LeftArm : BodyZone.RightArm),
                     ragdoll != null && ragdoll.IsKnockedDown,
@@ -215,6 +220,12 @@ namespace SS3D.Systems.Inventory.Containers
 
         public override bool CanExecuteInteraction(IInteraction interaction)
         {
+            // Getting yourself free takes no hand (/tg/ resisting).
+            if (interaction is IHandsFreeInteraction)
+            {
+                return base.CanExecuteInteraction(interaction);
+            }
+
             StaminaController stamina = GetComponentInParent<StaminaController>();
 
             if (stamina != null && !stamina.CanCommenceInteraction)
@@ -434,7 +445,29 @@ namespace SS3D.Systems.Inventory.Containers
         /// <param name="otherObject">The game object to interact with</param>
         public bool CanInteract(GameObject otherObject)
         {
+            if (IsShutAwayFromMe(otherObject))
+            {
+                return false;
+            }
+
             return Entities.Humanoid.ReachLead.InReach(this, ReachOrigin, from => GetInteractionRange().IsInRange(from, InteractionExtensions.NearestReachPoint(otherObject, from)));
+        }
+
+        /// <summary>
+        /// Whether <paramref name="other"/> is another body shut where no hand gets to it (<see cref="IOutOfReach"/>), or
+        /// something it wears or carries: a worn bag isn't the body's child, so its containers are followed back to it.
+        /// </summary>
+        private bool IsShutAwayFromMe(GameObject other)
+        {
+            Transform at = other.transform;
+            Item item = at.GetComponentInParent<Item>();
+            while (item != null && item.Container != null)
+            {
+                at = item.Container.transform;
+                item = at.GetComponentInParent<Item>();
+            }
+
+            return !at.IsChildOf(transform.root) && at.GetComponentInParent<IOutOfReach>() is { OutOfReach: true };
         }
 
     }

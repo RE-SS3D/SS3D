@@ -24,8 +24,12 @@ namespace SS3D.Systems.Entities.Humanoid
     /// server, which simulates every ragdoll (<see cref="Ragdoll.IsRagdollPhysicsAuthority"/>, body network state Phase 5),
     /// toward the tether it works out from where its step has the dragger; every client sees them in the pose.
     /// </summary>
-    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IDragPlaceable, IInteractionTarget, IGameObjectProvider
+    public sealed class BodyDraggable : NetworkBehaviour, IDragTarget, IDragPlaceable, IInteractionTarget, IGameObjectProvider,
+        IOutOfReach
     {
+        /// <summary>Under a shut cover no one treats, searches or drags the body (<see cref="IBodyStow.UnderCover"/>).</summary>
+        public bool OutOfReach => StowRegistry.IsUnderCover(gameObject);
+
         /// <summary>The menu entries, built once: outline probes ask on every hover (interactions-framework Pitfalls).</summary>
         private IInteraction[] _dragInteractions;
 
