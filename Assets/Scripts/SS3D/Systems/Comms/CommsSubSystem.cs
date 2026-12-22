@@ -275,7 +275,7 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
+            if (entity == null || !entity.HasMind || entity.Mind.player.Value == null)
             {
                 return;
             }
@@ -330,7 +330,7 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
+            if (entity == null || !entity.HasMind || entity.Mind.player.Value == null)
             {
                 return;
             }

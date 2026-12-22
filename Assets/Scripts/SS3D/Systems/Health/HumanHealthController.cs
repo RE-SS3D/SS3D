@@ -1111,8 +1111,7 @@ namespace SS3D.Systems.Health
 
         private bool IsLocalOwnerMind()
         {
-            return _entity != null && _entity.Mind != null
-                && _entity.Mind != Mind.Empty && _entity.Mind.IsOwner;
+            return _entity != null && _entity.HasMind && _entity.Mind.IsOwner;
         }
 
         /// <summary>Server: a body that stood up from a timed knockdown goes straight back to what health says.</summary>

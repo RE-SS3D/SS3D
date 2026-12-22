@@ -11,7 +11,6 @@ using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
-using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Health;
 using SS3D.Systems.Health.Interactions;
@@ -758,8 +757,8 @@ namespace SS3D.UI.MainHud
         /// </summary>
         private void ApplyVisibility()
         {
-            bool shouldShow = _localPlayer != null
-                && _localPlayer.GetComponent<HumanoidGhostController>() == null
+            // A person's only: a ghost or a creature has no hands, slots or doll to show.
+            bool shouldShow = _localPlayer != null && _inventory != null
                 && IsRoundInGame() && !_modals.AnyOpen && !_menuOpen;
             _view?.SetVisible(shouldShow);
         }

@@ -137,8 +137,9 @@ namespace SS3D.Systems.Health
         private static void HandleGib(GibBroadcast gib, Channel channel)
         {
             GameObject body = gib.Body != null ? gib.Body.gameObject : null;
-            GibRemains.Burst(body, gib.Centre, gib.Extents, gib.Seed);
-            GibAudio.PlayBurst(gib.Centre);
+            float share = gib.Share > 0f ? gib.Share : 1f;
+            GibRemains.Burst(body, gib.Centre, gib.Extents, gib.Seed, share);
+            GibAudio.PlayBurst(gib.Centre, GibRemains.Spread(share));
         }
 
         private IEnumerator Despawn(NetworkObject body, float seconds)

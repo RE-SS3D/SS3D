@@ -66,10 +66,10 @@ namespace SS3D.Systems.Entities
         private readonly RespawnCooldown _respawnCooldown = new();
 
         /// <summary>
-        /// Bodies left behind by dead players. They leave <see cref="_spawnedPlayers"/> when the ghost takes
-        /// over, so round end despawns them from here, or every death would leak a body into the next round.
+        /// Bodies players left behind, dead or for another body. They aren't in <see cref="_spawnedPlayers"/> any more, so
+        /// round end despawns them from here, or every death would leak a body into the next round.
         /// </summary>
-        private readonly List<Entity> _corpses = new();
+        private readonly List<Entity> _emptiedBodies = new();
         private readonly Dictionary<string, Entity> _previousCorpseByPlayer = new(StringComparer.Ordinal);
 
         /// <summary>Client: fired when the server tells the local player when they may respawn (seconds from now).</summary>
@@ -82,20 +82,17 @@ namespace SS3D.Systems.Entities
 
         private static ServerSettings Settings => SubSystems.Get<ServerSettingsService>().Current;
 
-        /// <summary>Server: a player's body died and their ghost took over; starts the cooldown and offers respawn.</summary>
-        public void RecordPlayerDeath(Entity corpse, Entity ghost)
+        /// <summary>
+        /// Server: <paramref name="player"/>'s body died and their ghost took over; starts the cooldown and offers respawn. An
+        /// observer an admin gave a body goes back to watching.
+        /// </summary>
+        public void RecordPlayerDeath(Player player, Entity corpse)
         {
             if (this.RefuseOnClient()) return;
-            if (corpse != null)
-                _corpses.Add(corpse);
-
-            Player player = ghost != null && ghost.Mind != null ? ghost.Mind.player.Value : null;
-            if (player == null)
+            if (player == null || IsObserver(player))
                 return;
 
-            if (corpse != null)
-                _previousCorpseByPlayer[player.Ckey] = corpse;
-
+            _previousCorpseByPlayer[player.Ckey] = corpse;
             _respawnCooldown.RecordDeath(player.Ckey, Now);
             ServerSettings settings = Settings;
             if (settings.RespawnEnabled && player.Owner != null && player.Owner.IsActive)
@@ -128,11 +125,13 @@ namespace SS3D.Systems.Entities
             }
 
             _respawnCooldown.Forget(player.Ckey);
-            Entity body = ReplaceBody(player, current);
+            Mind mind = current.Mind;
+            SubSystems.Get<MindSubSystem>().ServerLeave(mind);
+            Entity body = SpawnPlayer(player, mind);
             if (body != null && _previousCorpseByPlayer.Remove(player.Ckey, out Entity corpse)
                 && settings.RemoveCorpseOnRespawn && corpse != null)
             {
-                _corpses.Remove(corpse);
+                _emptiedBodies.Remove(corpse);
                 DespawnBody(corpse);
             }
             Log.Information(this, "Respawned {ckey} as {entity}", Logs.ServerOnly, player.Ckey, body != null ? body.name : "nothing");
@@ -140,22 +139,12 @@ namespace SS3D.Systems.Entities
             return body != null;
         }
 
-        /// <summary>Server: despawns <paramref name="current"/> (a ghost) and spawns a fresh body carrying its mind.</summary>
-        private Entity ReplaceBody(Player player, Entity current)
-        {
-            Mind mind = current.Mind;
-            _spawnedPlayers.Remove(current);
-            current.SetMind(null);
-            DespawnBody(current);
-            return SpawnPlayer(player, mind);
-        }
-
         /// <summary>
         /// Server: what the body holds goes first and is never let go (<see cref="ItemLifecycle"/>), then the body. Despawn
         /// alone: on a host FishNet keeps a despawned body until its own client has seen the despawn, and a body destroyed as
         /// well stays in that list for good (see the health-gib map's Pitfalls). One never spawned is destroyed.
         /// </summary>
-        private void DespawnBody(Entity body)
+        internal void DespawnBody(Entity body)
         {
             ItemLifecycle.ServerDeleteContents(body.gameObject);
             if (body.IsSpawned)
@@ -184,6 +173,7 @@ namespace SS3D.Systems.Entities
 
             Mind mind = current.Mind;
             _spawnedPlayers.Remove(current);
+            mind.ServerSetBody(null);
             DespawnBody(current);
             return mind;
         }
@@ -192,10 +182,10 @@ namespace SS3D.Systems.Entities
         public Entity SpawnBodyForTesting(Player player, Mind mind) => this.RefuseOnClient() ? null : SpawnPlayer(player, mind);
 #endif
 
-        /// <summary>Server, round end: despawns every corpse still in the world.</summary>
+        /// <summary>Server, round end: despawns every body a player left that is still in the world.</summary>
         private void DespawnCorpses()
         {
-            foreach (Entity corpse in _corpses)
+            foreach (Entity corpse in _emptiedBodies)
             {
                 if (corpse == null || !corpse.IsSpawned)
                     continue;
@@ -203,7 +193,7 @@ namespace SS3D.Systems.Entities
                 DespawnBody(corpse);
             }
 
-            _corpses.Clear();
+            _emptiedBodies.Clear();
             _previousCorpseByPlayer.Clear();
         }
 

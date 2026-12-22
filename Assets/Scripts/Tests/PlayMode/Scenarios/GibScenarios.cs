@@ -18,7 +18,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: gibbing a player hands them to a ghost, throws the body out as parts and takes it away; a body whose player can't be handed over stays a corpse, visible and whole (health.md §4, HumanGibbing); a burst is heard, and a foot on guts squishes (GibAudio) · Not cheaper because: needs a live round, the ghost swap and the spawn path on a networked host
+    // Guards: gibbing a player hands them to a ghost, throws the body out as parts and takes it away; so does a body an admin put them in (health.md §4, HumanGibbing); a burst is heard, and a foot on guts squishes (GibAudio) · Not cheaper because: needs a live round, the ghost swap and the spawn path on a networked host
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Respawn)]
     public class GibScenarios : ScenarioFixture
@@ -78,36 +78,24 @@ namespace SS3D.Tests
             }
         }
 
-        // PR review, 2026-12-10: a body no ghost could take the player out of was burst all the same, which hid it on every
-        // screen and left the player in it.
+        // PR review, 2026-12-10: a player an admin had put in another body got no ghost when it burst, and stayed in a body
+        // hidden on every screen.
         [UnityTest]
-        public IEnumerator BodyItsPlayerCantLeave_IsNotBurst()
+        public IEnumerator BodyAPlayerWasPutIn_Bursts_AndTheyAreAGhost()
         {
-            Entity body = HostEntity;
-            MindSubSystem minds = SubSystems.Get<MindSubSystem>();
-
-            // A player swapped into a dummy: the spawned-player list doesn't know that body, so it gets no ghost.
+            ChangesRoom = true; // The blood is warm, and warms the room.
+            Mind mind = Body.Mind;
             Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(
-                body.transform.position + (body.transform.forward * 1.5f), Quaternion.identity);
+                Body.transform.position + (Body.transform.forward * 1.5f), Quaternion.identity);
             yield return WaitFor(() => dummy.NetworkObject.IsClientInitialized, "the host's client has the dummy");
-            minds.SwapMinds(body, dummy);
-            yield return null;
-            int parts = LooseParts();
+            Assert.IsTrue(SubSystems.Get<MindSubSystem>().ServerMove(mind, dummy), "The host goes into the dummy");
+            yield return WaitFor(() => HostEntity == dummy && dummy.IsOwner, "the host has the dummy");
 
-            bool burst = HumanGibbing.TryServerGib(dummy.GetComponent<HumanHealthController>(), out string refusal);
-            Assert.IsFalse(burst, "A body with a player still in it is not burst");
-            StringAssert.Contains("ghost", refusal);
-            yield return Hold(2f);
-            Assert.IsTrue(dummy != null && dummy.IsSpawned, "The corpse is still there");
-            Assert.AreEqual(parts, LooseParts(), "Nothing was thrown out of it");
-            bool isShown = false;
-            foreach (SkinnedMeshRenderer skin in dummy.GetComponentsInChildren<SkinnedMeshRenderer>())
-                isShown |= skin.enabled;
-            Assert.IsTrue(isShown, "The corpse is still drawn");
-
-            // Back into their own body, for the next scenario.
-            minds.SwapMinds(dummy, body);
-            yield return WaitFor(() => HostEntity == body && body.IsOwner, "the host has its own body again");
+            Assert.IsTrue(HumanGibbing.TryServerGib(dummy.GetComponent<HumanHealthController>(), out string refusal), refusal);
+            yield return WaitFor(() => HostEntity != null && HostEntity.IsGhost, "the player becomes a ghost");
+            Assert.AreSame(mind, HostEntity.Mind);
+            yield return WaitFor(() => dummy == null, "the burst body is taken away", 3f);
+            Assert.IsTrue(Body != null && Body.IsSpawned, "The body they came from is still there");
         }
 
         [UnityTest]

@@ -222,6 +222,9 @@ namespace SS3D.Systems.Admin.Inspector
         /// <summary>Access levels, by their <c>AccessLevel</c> name.</summary>
         public const string Access = "access";
 
+        /// <summary>Kinds of body (<see cref="Npc.EntityKinds"/>): human, and every creature and bot.</summary>
+        public const string Bodies = "body";
+
         /// <summary>Tile objects; followed by a <see cref="TileLayer"/> name for one layer's only.</summary>
         public const string TilePrefix = "tile:";
 

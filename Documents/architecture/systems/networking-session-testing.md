@@ -135,6 +135,7 @@ Testing/ui/validate.sh --steps mppm:breach-budget  # atmos tick cost and traffic
 Testing/ui/validate.sh --steps mppm:wind-door      # a client runs at an opening airlock, calm and into a draught: no snap
 Testing/ui/validate.sh --steps mppm:wind-door-lag  # the same at 75 ms each way
 Testing/ui/validate.sh --steps mppm:peer-parity    # at 75 ms each way, a client reads the server's gear, stance, fire rate and wading speed
+Testing/ui/validate.sh --steps mppm:creature-control # a remote player in a rat walks it and stops; its death leaves a ghost
 ```
 
 The main editor hosts and runs `Testing/multiplayer/mppm/<scenario>-host.txt`; Player 2 joins as a

@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &699492743869670916
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3498877972118732602}
+  m_Layer: 11
+  m_Name: ViewPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3498877972118732602
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699492743869670916}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 502151422073841068}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2865911659974579899
 GameObject:
   m_ObjectHideFlags: 0
@@ -23,6 +54,7 @@ GameObject:
   - component: {fileID: 8881347285285973010}
   - component: {fileID: 6974995221830168222}
   - component: {fileID: 546379450851468523}
+  - component: {fileID: 7076188672673015701}
   m_Layer: 11
   m_Name: Corgi
   m_TagString: Untagged
@@ -44,6 +76,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4442587654583135703}
+  - {fileID: 3498877972118732602}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6484306958587178456
@@ -96,6 +129,7 @@ MonoBehaviour:
   - {fileID: 630529408179355404}
   - {fileID: 7575301616104914264}
   - {fileID: 6974995221830168222}
+  - {fileID: 7076188672673015701}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -338,6 +372,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Examine.SimpleExaminable
   key: {fileID: 11400000, guid: 8d3c18731c8d043ceaccd1c5a9e191c4, type: 2}
+--- !u!114 &7076188672673015701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2865911659974579899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72bd56fa36a150d46b5c42ddcfb2be96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.CreatureBody
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 6484306958587178456}
+  _networkObjectCache: {fileID: 6484306958587178456}
+  ViewPoint: {fileID: 699492743869670916}
 --- !u!1001 &4192152592434580028
 PrefabInstance:
   m_ObjectHideFlags: 0

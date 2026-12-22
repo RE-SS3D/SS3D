@@ -1,0 +1,12 @@
+# Client side of mppm:creature-control: joins the running round, is turned into a rat by the server, walks it with key presses and lets go, then is a ghost once the server kills it.
+wait_timeout 60
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+creature_walk
+assert_ghosted
+wait_seconds 2
+disconnect

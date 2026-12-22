@@ -1,0 +1,17 @@
+# Guards: a remote client whose player an admin turned into a creature walks it with its own keys and stops it, on its screen and on the server, and is a ghost when it dies (observer.md §5; plan entity-control) · Not cheaper because: the way goes by ServerRpc from the owner and the creature comes back by the server's transform, and a host is both ends of that
+# Main editor (host) side. Player2 runs creature-control-client.txt.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+start_round
+wait_round Ongoing
+embark
+assert_embarked
+wait_players 2
+wait_seconds 3
+creature_transform_client rat
+assert_client_creature_walked
+wait_seconds 3
+creature_kill_client
+wait_seconds 5

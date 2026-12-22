@@ -344,9 +344,9 @@ namespace SS3D.Tests
                     item.Delete();
                 else if (networkObject.TryGetComponent(out Entity entity) && entity != Body && entity != current)
                     InstanceFinder.ServerManager.Despawn(networkObject);
-                // A creature left alive would hunt the next scenario's body (npcs.md).
-                else if (networkObject.TryGetComponent(out NpcActor _))
-                    InstanceFinder.ServerManager.Despawn(networkObject);
+                // A creature left alive would hunt the next scenario's body (npcs.md). With the host in it, they get a ghost.
+                else if (networkObject.TryGetComponent(out NpcActor npc))
+                    NpcSubSystem.ServerDespawn(npc);
             }
 
             if (Body != null && Body != current && Body.IsSpawned)

@@ -59,6 +59,8 @@ namespace SS3D.Systems.Bots
 
         public bool StaysAwake => _controls != null && _controls.IsOn;
 
+        public bool CanMove => _controls.IsOn;
+
         public Func<Vector2Int, bool> OpensDoor => BotAccess.OpensDoor;
 
         protected override void OnAwake()
@@ -85,8 +87,7 @@ namespace SS3D.Systems.Bots
             NpcIntent intent = new() { State = NpcBrainState.Idle, TargetId = -1 };
             if (!_controls.IsOn)
             {
-                _brain.Stop();
-                _controls.ServerSetCleaning(false);
+                ServerPause();
                 return intent;
             }
 
@@ -102,6 +103,12 @@ namespace SS3D.Systems.Bots
             }
 
             return intent;
+        }
+
+        public void ServerPause()
+        {
+            _brain.Stop();
+            _controls.ServerSetCleaning(false);
         }
 
         public void ServerHit(in CreatureHit hit)

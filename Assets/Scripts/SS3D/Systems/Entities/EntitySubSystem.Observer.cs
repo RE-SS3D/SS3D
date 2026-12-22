@@ -80,52 +80,36 @@ namespace SS3D.Systems.Entities
         /// </summary>
         private Entity SpawnObserver(Player player)
         {
-            GameObject ghostPrefab = ResolveGhostPrefab();
-            if (ghostPrefab == null)
-            {
-                Log.Error(this, "No ghost prefab on the human prefab; cannot spawn an observer", Logs.ServerOnly);
-                return null;
-            }
-
-            if (!SubSystems.Get<MindSubSystem>().TryCreateMind(player, out Mind mind))
+            MindSubSystem minds = SubSystems.Get<MindSubSystem>();
+            Entity ghost = minds.ServerSpawnGhost(ResolveSpawnPosition(player), Quaternion.identity);
+            if (ghost == null)
             {
                 return null;
             }
-
-            Vector3 position = ResolveSpawnPosition(player);
-            GameObject ghostObject = Instantiate(ghostPrefab, position, Quaternion.identity);
-            Entity ghost = ghostObject.GetComponent<Entity>();
-            ServerManager.Spawn(ghostObject, player.Owner);
-
-            mind.SetPlayer(player);
-            ghost.SetMind(mind);
 
             _observerCkeys.Add(player.Ckey);
-            ServerSetFirstObjectAndRebuildObservers(player.Owner, ghost.NetworkObject);
-            _spawnedPlayers.Add(ghost);
-
+            minds.ServerMove(minds.ServerCreateMind(player), ghost);
             RpcInvokeClientSpawned(ghost.Owner);
 
             Log.Information(this, "{ckey} is observing as {entity}", Logs.ServerOnly, player.Ckey, ghost.name);
             return ghost;
         }
 
-        private GameObject ResolveGhostPrefab()
+        /// <summary>What a player leaves a body as; null when no human prefab carries one.</summary>
+        public GameObject GhostPrefab
         {
-            if (_humanPrefab == null)
+            get
             {
+                foreach (Entity prefab in _humanPrefab)
+                {
+                    if (prefab is Human human && human.Ghost != null)
+                    {
+                        return human.Ghost;
+                    }
+                }
+
                 return null;
             }
-
-            foreach (Entity prefab in _humanPrefab)
-            {
-                if (prefab is Human human && human.Ghost != null)
-                {
-                    return human.Ghost;
-                }
-            }
-
-            return null;
         }
     }
 }

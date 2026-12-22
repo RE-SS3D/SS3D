@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3533123741612885424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8131970296155365105}
+  m_Layer: 11
+  m_Name: ViewPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8131970296155365105
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3533123741612885424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4172521783334186989}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8589940592723116750
 GameObject:
   m_ObjectHideFlags: 0
@@ -23,6 +54,7 @@ GameObject:
   - component: {fileID: 5328177905309878791}
   - component: {fileID: 8144137718417539462}
   - component: {fileID: 4502656745292580622}
+  - component: {fileID: 2658879611677918186}
   m_Layer: 11
   m_Name: Cleanbot
   m_TagString: Untagged
@@ -44,6 +76,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9161637893648530908}
+  - {fileID: 8131970296155365105}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2455428882994145073
@@ -96,6 +129,7 @@ MonoBehaviour:
   - {fileID: 2599479306288880486}
   - {fileID: 5545411240155625527}
   - {fileID: 5328177905309878791}
+  - {fileID: 2658879611677918186}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -347,6 +381,22 @@ MonoBehaviour:
   _brush: {fileID: 9129081346067751901}
   _brushAxis: {x: 0, y: 1, z: 0}
   _brushDegreesPerSecond: 720
+--- !u!114 &2658879611677918186
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8589940592723116750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72bd56fa36a150d46b5c42ddcfb2be96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Npc.CreatureBody
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 2455428882994145073}
+  _networkObjectCache: {fileID: 2455428882994145073}
+  ViewPoint: {fileID: 3533123741612885424}
 --- !u!1001 &8695910345078790711
 PrefabInstance:
   m_ObjectHideFlags: 0

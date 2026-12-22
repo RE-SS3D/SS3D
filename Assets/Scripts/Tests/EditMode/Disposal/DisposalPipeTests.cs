@@ -193,6 +193,7 @@ namespace EditorTests.Disposal
         // the trunk's one end, so one end is enough there.
         [TestCase("Firststation")]
         [TestCase("classic-ministation")]
+        [TestCase("RuntimeStation")]
         public void ShippedStationCarriesEveryPipedUnitToAnOutlet(string station)
         {
             (Dictionary<Vector2Int, SavedPiece> pipes, List<Vector2Int> units, HashSet<Vector2Int> outlets) = ReadPipes(station);

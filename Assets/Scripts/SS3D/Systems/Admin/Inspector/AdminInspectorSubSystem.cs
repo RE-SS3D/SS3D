@@ -195,6 +195,18 @@ namespace SS3D.Systems.Admin.Inspector
             return true;
         }
 
+        /// <summary>Server: every admin looking at <paramref name="was"/> looks at <paramref name="now"/> from here on.</summary>
+        public void ServerFollow(InspectTarget was, InspectTarget now)
+        {
+            foreach (InspectorSession session in _sessions.Values)
+            {
+                if (session.Target.Equals(was))
+                {
+                    session.Target = now;
+                }
+            }
+        }
+
         /// <summary>A nested network object's outermost network parent; a spawned object parented at runtime stays itself.</summary>
         public static NetworkObject RootOf(NetworkObject networkObject)
         {
@@ -514,7 +526,7 @@ namespace SS3D.Systems.Admin.Inspector
             }
 
             public NetworkConnection Connection { get; }
-            public InspectTarget Target { get; }
+            public InspectTarget Target { get; set; }
             public string Admin { get; }
             public InspectTab Tab { get; set; }
             public int Signature { get; set; }

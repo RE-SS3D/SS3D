@@ -1,7 +1,7 @@
 > Parent map: [health.md](health.md)
 > Code paths: Assets/Scripts/SS3D/Systems/Health/Gib/
 > Status: partial
-> Verified: cf0add59d — 2026-12-11
+> Verified: 6f4369dee — 2026-12-21
 
 # Health gib map
 
@@ -12,14 +12,23 @@ Gibbing bursts a human body into its parts ([health.md](../../design/health.md) 
 - **Server, the real part.** `HumanGibbing.TryServerGib` kills the body by brain death, stills it (colliders off, rigidbodies kinematic), empties its containers and throws what it carried, then spawns the body parts not already cut off as items and throws them out. The organs follow from the next frame, four a frame over all gibs (`GibOrgans`), because spawning everything at once made one long frame. Organs start anywhere in their zones (bounds from `ZoneTargetCollider`). Among them are both intestines, which are ropes of gut (`GutRope`): the item's own body is the middle link, so held, both halves hang. The head, torso, arms, hands, legs and feet each start where their bones were, bent as the body stood (`SpawnAtBone`, `BodyPartBones.PoseLike`), with the body's look (`BodyPartLook`, the head with its hair) and bloodied (`GibbedBlood`, soaked solid at the cut caps; [health-anatomy-map](health-anatomy-map.md)). An arm comes off with its hand or apart from it, and a leg with its foot or apart, by chance (`WholeLimbChance`). It pours three pools of blood on the floor (`GibPools`, through [liquids](liquids.md)): the biggest where the body stood, the two smaller ones thrown off roughly opposite ways and stopped short of a wall. They are poured 0.25 to 0.45 s after the burst (`PoolDelay`), as the blood each client sees falling comes down. The pools are server state, so every client and a late joiner sees them. It broadcasts `GibBroadcast` to the body's observers and despawns the body 1.5 s later (`GibRunner.DespawnLater`), unless a mind is still in it.
 - **Every client, only a look.** `GibRemains.Burst` stands the body's blood up in its shape (`BloodFall`), hides the body (`RendererHiding.Reason.Gibbed`, never `enabled`, which FishNet rewrites on a host), throws about a dozen blood drops that leave splats where they land, and flings 44 chunks of meat and brain that stick to what they hit (`GibChunks`). The blood hangs for a beat, then falls in strands and runs out where the pools come up; how much of the body it fills follows the blood it had left. `GibSpatter.Spray` then puts blood on what stands within 3 m: thick close by, thinning out, on the side that faced the burst, and not behind a wall or table. It sets this up once per burst (about 1 ms) and costs nothing per frame. Fixed things (walls, floors, furniture, machines) get the `BloodSpatter` rendering-layer bit, and the shader lays the blood out in world space from a global list of the latest 16 bursts, so they keep no property block and stay SRP-batched. Things that move (items, anything on a rigidbody, door leaves) get the burst as one more cut in their own property blocks, so the blood goes where they go. People, living or dead, keep the burst on their soot bone capsules (`CharacterSoot.AddBlood`, [health](health.md)): each capsule stores where the burst was in its bone frame, so the side of each limb that faced it stays bloody as they move. Each garment shown on them keeps its own copy on its item (`ClothSoot.Blood`), so the blood goes with the garment to whoever wears it next, and the folded garment shows it all over. None of this is networked: each machine makes its own from the broadcast's seed, a player who joins later sees none of it, and the newest 8 remains are kept. A round's end clears remains, chunks, splats and floor liquid, and pours no pool still to come (`RoundSubSystemBase`). Clearing the whole station for another map, mid-round in the map editor too, clears the same marks on every machine (`RoundMarks`, `TileSubSystem.NotifyStationClearing`).
 
-Admins gib from the console (`gib <target>`) or from the MMB entity menu's **Gib** entry.
+Admins gib from the console (`gib <target>`), the admin inspector or the MMB entity menu's **Gib** entry; all call
+`Entity.TryServerGib` ([entities](entities.md)), which for a person is `HumanGibbing`.
+
+**A creature bursts with the same look, scaled** (`CreatureGibbing`, [npcs](npcs.md)): no limbs, organs or carried
+items, but a `GibBroadcast` whose `Share` is its collider box over a person's (0.45 m³). `GibRemains.Spread` (its square
+root) scales the drops, chunks (count and size), spatter reach and the burst sound; `GibPools` pours the share itself.
+A person's broadcast carries 1, and 0 reads as 1. A bot or the borg doesn't burst: it falls apart into its parts.
+
+**Dust** (`HumanDusting`) is not a gib: brain death, carried items destroyed (station-bound ones moved), a pile of ash.
+`DestroyCarried` and `LeaveAsh` are shared with `CreatureGibbing`.
 
 ## Start here
 
 - `HumanGibbing.cs`: server gib, the limbs (whole item, or the two it splits into, each with the human bone its root lies on), the throw, `ServerRemoveBody`
 - `GibOrgans.cs`: the organ list (item id and zone) and the queue that throws the organs out
 - `GibPools.cs`: the three pools, each poured when its blood comes down
-- `GibBroadcast.cs` / `GibRunner.cs`: the broadcast (body, centre, extents, seed); the runner object made at scene load that registers it, draws the falling blood, chunks and splats each frame and despawns the body later
+- `GibBroadcast.cs` / `GibRunner.cs`: the broadcast (body, centre, extents, seed, share); the runner object made at scene load that registers it, draws the falling blood, chunks and splats each frame and despawns the body later
 - `GibRemains.cs`: the client burst: falling blood, hide the body, drops, chunks
 - `BloodFall.cs` + `StationBloodFall.shader`: copies the body's skinned meshes as they stand (`BakeMesh`, which works in a player build though the meshes aren't readable) and draws them in blood for about a second; the vertex shader does the falling, so nothing is simulated. Six bodies at most
 - `GibChunks.cs`: the chunks, 352 at most, in a ring. No objects or physics: a short ray a frame for each one in the air, one instanced draw a shape. A stuck one is flattened on a splat of its own, and drops off when what it stuck to moves or goes (a door opening, a wall broken). It flies through loose items and people, which move all the time. Shapes: `Human/GibChunks.fbx`
@@ -73,7 +82,7 @@ Admins gib from the console (`gib <target>`) or from the MMB entity menu's **Gib
 - **A despawned body still walked, and took its input back:** with the fix below, a host keeps a despawned body switched off for a tick or two. FishNet still ticked it (`CharacterController.Move called on inactive controller`, once or twice a body at every round end), and `HumanoidController.HandleUpdate` bound the player's input again after `OnDisabled` had let it go, so it stayed bound in the main menu. A body given its owner while it is already off did the same through `OnOwnershipClient`, so `SubscribeToInput` in both `HumanoidController` and `InteractionController` refuses an inactive body. `enabled` is true on an inactive object: code run by a tick or an update event asks `isActiveAndEnabled` or `activeInHierarchy`.
 - **A host's memory grew about 250 KB with every gib:** `ServerRemoveBody` despawned the body and then destroyed it. On a host FishNet keeps a despawned object in `ServerObjects._pendingDestroy` until the host's own client has seen the despawn, and it never sees one for an object already destroyed, so every gibbed body stayed there with its whole managed graph. Despawn alone: the body's prefab destroys on despawn. `EntitySubSystem` did the same with respawned bodies, corpses and players at round end. Found by the gib performance run's churn (`Testing/performance/gib_perf.py`).
 
-- **A player could have been left in a hidden body:** a death that can't hand its player to a ghost (`Human.Kill`, for a body the spawned-player list doesn't know) keeps the mind in the body, and the burst hid that body all the same. `TryServerGib` looks after the death and refuses, so it stays a plain corpse. Nothing in play swaps a player into such a body today.
+- **A player could have been left in a hidden body:** a death in a body an admin had put them in made no ghost, and the burst hid that body all the same. Every death now goes through `MindSubSystem.ServerGhostize`, whichever body it is (2026-12-21), and `GibScenarios` bursts a dummy the host was put in.
 
 ## Tests
 

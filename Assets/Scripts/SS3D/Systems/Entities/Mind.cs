@@ -1,22 +1,22 @@
-﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using FishNet.Object.Synchronizing;
-using SS3D.Core;
 using SS3D.Core.Behaviours;
 
 namespace SS3D.Systems.Entities
 {
     /// <summary>
-    /// Representation of a mind, it is what "owns" an entity (player controllable).
-    /// A mind is controlled by a Player, a Player can control multiple minds (not at the same time).
+    /// A player's character, apart from the body it is in: it moves from a person to a ghost, a creature or another person
+    /// (<see cref="MindSubSystem.ServerMove"/>) and keeps its name.
     /// </summary>
     public class Mind : NetworkActor
     {
         public readonly SyncVar<Player> player = new();
 
-        public readonly SyncVar<Entity> Entity = new();
-
         /// <summary>In-character name from the player's lobby character; empty if none was sent.</summary>
         public readonly SyncVar<string> CharacterName = new();
+
+        /// <summary>Server: the body this mind is in, null between two. Only <see cref="MindSubSystem"/> writes it.</summary>
+        public Entity Body { get; private set; }
 
         protected override void OnAwake()
         {
@@ -27,20 +27,13 @@ namespace SS3D.Systems.Entities
         /// <summary>The name shown in-world: the character name, else the ckey.</summary>
         public string DisplayName => !string.IsNullOrEmpty(CharacterName.Value) ? CharacterName.Value : player.Value?.Ckey;
 
-        public static Mind Empty { get; private set; }
-
-        protected override void OnStart()
-        {
-            base.OnStart();
-
-            Empty = SubSystems.Get<MindSubSystem>().EmptyMind;
-        }
-
-        public void SetPlayer(Player player)
+        internal void ServerSetPlayer(Player newPlayer)
         {
             if (this.RefuseOnClient()) return;
-            this.player.Value = player;
+            player.Value = newPlayer;
         }
+
+        internal void ServerSetBody(Entity body) => Body = body;
 
         public void SyncPlayer(Player oldPlayer, Player newPlayer, bool asServer)
         {

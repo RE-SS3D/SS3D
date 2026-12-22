@@ -160,7 +160,7 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
-            if (!IsOwner)
+            if (this == null || !IsOwner) // this == null: a death destroyed it first (HumanoidController.OnOwnershipClient).
             {
                 return;
             }

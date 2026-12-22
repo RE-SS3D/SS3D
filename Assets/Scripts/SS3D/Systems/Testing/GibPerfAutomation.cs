@@ -424,14 +424,14 @@ namespace SS3D.Systems.Testing
 
         private static void Gib(Entity victim, bool explode)
         {
-            if (victim == null || !victim.TryGetComponent(out HumanHealthController health))
+            if (victim == null)
             {
                 Debug.LogError("[gib-perf] the body to gib is gone");
                 return;
             }
 
             string refusal;
-            bool done = explode ? BodyExplosion.TryServerExplode(health, out refusal) : HumanGibbing.TryServerGib(health, out refusal);
+            bool done = explode ? BodyExplosion.TryServerExplode(victim, out refusal) : victim.TryServerGib(out refusal);
             if (!done)
             {
                 Debug.LogError($"[gib-perf] could not gib {victim.name}: {refusal}");
