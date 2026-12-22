@@ -12,11 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd2d6eaeb9ae4b9f85a3ab7c93c2a1bb, type: 3}
   m_Name: Public
   m_EditorClassIdentifier: 
-  Abbreviation: PUB
+  Abbreviation: GEN
   DisplaySuffix: OPEN
   DisplayTitle: 
   Color: {r: 0.36187258, g: 0.7169812, b: 0.36187258, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
+  AvailableInCompose: 1
   RoleRequiredToUse: 0
   RequiredTraitInHeadset: {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}

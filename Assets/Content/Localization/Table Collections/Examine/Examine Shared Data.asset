@@ -5771,6 +5771,22 @@ MonoBehaviour:
     m_Key: items.clothing.medical_magboots.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 312467792917790737
+    m_Key: items.clothing.headset_engineering.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790738
+    m_Key: items.clothing.headset_engineering.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790739
+    m_Key: items.clothing.headset_command.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790740
+    m_Key: items.clothing.headset_command.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1930,6 +1930,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6b58578bf5b943eeaef221371f344d05
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCommand.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63e569519b9247fcbde912cb9a9acb18
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetEngineering.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a3fa205b25151870a9460e738be4a178
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockDoubleGlass.prefab
     m_ReadOnly: 0

@@ -5948,6 +5948,22 @@ MonoBehaviour:
       air.
     m_Metadata:
       m_Items: []
+  - m_Id: 312467792917790737
+    m_Localized: Engineering Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790738
+    m_Localized: A headset for listening to Engineering's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790739
+    m_Localized: Command Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790740
+    m_Localized: A headset for listening to Command, Engineering and Security comms.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

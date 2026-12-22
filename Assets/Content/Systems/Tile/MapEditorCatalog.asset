@@ -1658,6 +1658,24 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: HeadsetCommand
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetEngineering
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: HeadsetSecurity
     Mode: 2
     Subcategory: 305

@@ -437,6 +437,20 @@
             "EnDescription": "A headset for listenting to the station's comms."
         },
         {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCommand.asset",
+            "NameKey": "items.clothing.headset_command.name",
+            "DescriptionKey": "items.clothing.headset_command.desc",
+            "EnName": "Command Headset",
+            "EnDescription": "A headset for listening to Command, Engineering and Security comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetEngineering.asset",
+            "NameKey": "items.clothing.headset_engineering.name",
+            "DescriptionKey": "items.clothing.headset_engineering.desc",
+            "EnName": "Engineering Headset",
+            "EnDescription": "A headset for listening to Engineering's comms."
+        },
+        {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",
             "NameKey": "items.clothing.headset_security.name",
             "DescriptionKey": "items.clothing.headset_security.desc",

@@ -21,4 +21,4 @@ MonoBehaviour:
   AvailableInCompose: 0
   ComposePrefix: announce
   RoleRequiredToUse: 0
-  RequiredTraitInHeadset: {fileID: 0}
+  RequiredTraitInHeadset: {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}

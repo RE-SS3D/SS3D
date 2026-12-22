@@ -18,5 +18,6 @@ MonoBehaviour:
   Color: {r: 0.5803922, g: 0.56078434, b: 0.101960786, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
+  AvailableInCompose: 1
   RoleRequiredToUse: 0
-  RequiredTraitInHeadset: {fileID: 11400000, guid: fb93106681974e74d8c3f654af725c05, type: 2}
+  RequiredTraitInHeadset: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}
