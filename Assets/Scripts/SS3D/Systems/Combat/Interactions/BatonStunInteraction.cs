@@ -101,7 +101,7 @@ namespace SS3D.Systems.Combat.Interactions
             _baton.TryGetComponent(out MeleeWeaponItemExtension melee) ? melee.Profile : MeleeWeaponProfile.StunBaton;
 
         /// <summary>A living body that isn't the actor's own: a person, or a creature that isn't dead.</summary>
-        private static bool TryResolveVictim(InteractionEvent interactionEvent, Hand hand, out HumanHealthController human,
+        internal static bool TryResolveVictim(InteractionEvent interactionEvent, Hand hand, out HumanHealthController human,
             out ICreatureHealth creature)
         {
             human = null;

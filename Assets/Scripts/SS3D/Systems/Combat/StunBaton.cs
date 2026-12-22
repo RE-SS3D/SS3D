@@ -229,6 +229,9 @@ namespace SS3D.Systems.Combat
             return profile;
         }
 
+        /// <summary>Let go of mid-swing, the baton isn't there to stun: a club hit, with no charge spent and no cooldown.</summary>
+        public MeleeWeaponProfile LetGoBeforeConnect(MeleeWeaponProfile profile) => StunBatonRules.AsClub(profile);
+
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections)
         {
             sections.Add(new ExamineSection(IsOn

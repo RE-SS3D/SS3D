@@ -26,10 +26,6 @@ namespace SS3D.Systems.Combat
             creature.ServerApplyHit(new CreatureHit(profile.BruteDamage, profile.BurnDamage, profile.StaminaDamage,
                 profile.KnockdownSeconds, from));
 
-        /// <summary>An electric stun (the taser's electrode) shocks the body it floors; a hardsuit that stops the stun stops the shock.</summary>
-        public static bool ShocksOnStun(in RangedWeaponProfile profile) =>
-            profile.VisualStyle == RangedVisualStyle.Taser && profile.KnockdownSeconds > 0f;
-
         /// <summary>
         /// Server only: what a shot that lands on a living body does to it (damage, stamina, knockdown).
         /// A stun on a zone shielded by <see cref="ArmorProfile.BlocksStun"/> armor only drains part of the stamina.
@@ -63,7 +59,7 @@ namespace SS3D.Systems.Combat
             if (profile.KnockdownSeconds > 0f && !stunBlocked)
             {
                 targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
-                if (ShocksOnStun(profile))
+                if (profile.ShocksOnStun)
                 {
                     // The prongs' jolt, as a baton's: locked stiff under yellow arcs, then a shiver (Ragdoll.ServerShock).
                     targetRagdoll.ServerShock(profile.KnockdownSeconds, StunBatonRules.ShockStiffSeconds, StunBatonRules.ShockJitterSeconds);

@@ -48,7 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void FeelShock(float stiffSeconds, float jitterSeconds)
         {
-            if (!_shock.TryBegin(stiffSeconds, jitterSeconds))
+            if (!_shock.TryBegin(stiffSeconds, jitterSeconds, Time.time))
             {
                 return;
             }
@@ -77,7 +77,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>0–1 how hard the shock still shakes the body: full while stiff, then fading to nothing.</summary>
-        internal float ShockStrength(out bool stiff) => _shock.Strength(out stiff);
+        internal float ShockStrength(out bool stiff) => _shock.Strength(Time.time, out stiff);
 
         /// <summary>True while the animator drives the bones (standing, or crawling Downed): the shake is a visual offset then.</summary>
         internal bool IsAnimatorPosed => _currentState == RagdollState.Walking;
@@ -86,13 +86,13 @@ namespace SS3D.Systems.Entities.Humanoid
         private void TickShockSpasm()
         {
             bool down = _currentState == RagdollState.Ragdoll && IsRagdollPhysicsAuthority();
-            if (down && _shock.Strength(out _) > 0f)
+            if (down && _shock.Strength(Time.time, out _) > 0f)
             {
                 EnsureAnimatorCached();
                 ServerWakeRagdoll();
             }
 
-            _shock.Tick(down, _muscles, _animator, _ragdollParts);
+            _shock.Tick(Time.time, down, _muscles, _animator, _ragdollParts);
         }
     }
 }

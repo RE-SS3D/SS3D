@@ -1,11 +1,14 @@
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using SS3D.Interactions;
+using SS3D.Interactions.Interfaces;
 using SS3D.Systems;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Examine;
+using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Tests;
@@ -182,13 +185,13 @@ namespace EditorTests
             Assert.AreSame(item, hand.ItemInHand);
             MeleeWeaponProfile clicked = MeleeWeaponProfile.StunBaton;
 
-            MeleeWeaponProfile off = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, null);
+            MeleeWeaponProfile off = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, item, null);
             Assert.AreEqual(0f, off.KnockdownSeconds, "switched off, a club");
             Assert.AreEqual(0f, off.StaminaDamage);
             Assert.AreEqual(clicked.BruteDamage, off.BruteDamage);
 
             baton.ServerToggle(null);
-            MeleeWeaponProfile on = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, null);
+            MeleeWeaponProfile on = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, item, null);
             Assert.AreEqual(clicked.KnockdownSeconds, on.KnockdownSeconds, "switched on, a stun");
             Assert.AreEqual(clicked.StaminaDamage, on.StaminaDamage);
         }
@@ -196,9 +199,93 @@ namespace EditorTests
         [Test]
         public void ASwing_WithAnEmptyHand_LandsTheProfileFromTheClick()
         {
-            MeleeWeaponProfile landed = MeleeHitInteraction.ResolveLivingConnect(MeleeWeaponProfile.Fists, NewHand(), null);
+            MeleeWeaponProfile landed = MeleeHitInteraction.ResolveLivingConnect(MeleeWeaponProfile.Fists, NewHand(), null, null);
 
             Assert.AreEqual(MeleeWeaponProfile.Fists.BruteDamage, landed.BruteDamage);
+        }
+
+        // Let go of during the windup (dropped, stowed, moved to the other hand), the baton isn't there to stun: the blow lands
+        // as a club, and it spends no charge and starts no cooldown. Before, a dropped baton stunned for free.
+        [Test]
+        public void ASwing_WhoseBatonWasLetGo_LandsAsAClub_AndSpendsNothing()
+        {
+            StunBaton baton = NewBaton();
+            Item item = baton.gameObject.AddComponent<Item>();
+            item.Init("StunBaton", 1f, new List<Trait>());
+            PowerCellItem cell = NewCell(HighCellKwh, HighCellKwh);
+            PrivateFields.Set(baton, "_cell", cell);
+            baton.ServerToggle(null);
+            Assert.IsTrue(baton.IsOn);
+            MeleeWeaponProfile clicked = MeleeWeaponProfile.StunBaton;
+
+            MeleeWeaponProfile landed = MeleeHitInteraction.ResolveLivingConnect(clicked, NewHand(), item, null);
+
+            Assert.AreEqual(0f, landed.KnockdownSeconds, "no stun without the baton in hand");
+            Assert.AreEqual(0f, landed.StaminaDamage);
+            Assert.AreEqual(clicked.BruteDamage, landed.BruteDamage, "the blow still lands");
+            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(HighCellKwh).Within(Tolerance), "no charge spent");
+            Assert.IsFalse(baton.IsRecharging, "no cooldown");
+        }
+
+        // The reverse: a live baton put in the hand during another weapon's windup isn't asked, so it spends nothing on a
+        // blow it didn't start.
+        [Test]
+        public void ALiveBatonSwappedInMidSwing_IsntSpentOnTheOtherWeaponsHit()
+        {
+            StunBaton baton = NewBaton();
+            Item item = baton.gameObject.AddComponent<Item>();
+            item.Init("StunBaton", 1f, new List<Trait>());
+            PowerCellItem cell = NewCell(HighCellKwh, HighCellKwh);
+            PrivateFields.Set(baton, "_cell", cell);
+            baton.ServerToggle(null);
+            Hand hand = NewHand();
+            Assert.IsTrue(hand.Container.AddItem(item));
+            GameObject crowbarObject = new("StunBatonTestCrowbar");
+            _objects.Add(crowbarObject);
+            Item crowbar = crowbarObject.AddComponent<Item>();
+            crowbar.Init("Crowbar", 1f, new List<Trait>());
+            MeleeWeaponProfile clicked = MeleeWeaponProfile.Crowbar;
+
+            MeleeWeaponProfile landed = MeleeHitInteraction.ResolveLivingConnect(clicked, hand, crowbar, null);
+
+            Assert.AreEqual(clicked.BruteDamage, landed.BruteDamage, "the crowbar's blow");
+            Assert.AreEqual(clicked.KnockdownSeconds, landed.KnockdownSeconds);
+            Assert.That(cell.StoredEnergyKwh, Is.EqualTo(HighCellKwh).Within(Tolerance), "no charge spent");
+            Assert.IsFalse(baton.IsRecharging, "no cooldown");
+        }
+
+        // The Help stun takes someone alive (/tg/ stuns living mobs only): a living creature, not a dead one.
+        [Test]
+        public void TheHelpStun_TakesALivingCreature_NotADeadOne()
+        {
+            GameObject go = new("StunBatonTestCreature");
+            _objects.Add(go);
+            TestCreature creature = go.AddComponent<TestCreature>();
+            Hand hand = NewHand();
+            InteractionEvent onCreature = new(hand, creature);
+
+            Assert.IsTrue(BatonStunInteraction.TryResolveVictim(onCreature, hand, out _, out ICreatureHealth found));
+            Assert.AreSame(creature, found);
+
+            creature.Dead = true;
+            Assert.IsFalse(BatonStunInteraction.TryResolveVictim(onCreature, hand, out _, out _), "a dead creature");
+        }
+
+        [Test]
+        public void TheHelpStun_NeedsTheBatonSwitchedOn()
+        {
+            StunBaton baton = NewBaton();
+            Item item = baton.gameObject.AddComponent<Item>();
+            item.Init("StunBaton", 1f, new List<Trait>());
+            PrivateFields.Set(baton, "_cell", NewCell(HighCellKwh, HighCellKwh));
+            Hand hand = NewHand();
+            Assert.IsTrue(hand.Container.AddItem(item));
+            GameObject go = new("StunBatonTestCreature");
+            _objects.Add(go);
+            TestCreature creature = go.AddComponent<TestCreature>();
+
+            Assert.IsFalse(baton.IsOn);
+            Assert.IsFalse(new BatonStunInteraction(baton).CanInteract(new InteractionEvent(hand, creature)));
         }
 
         [Test]
@@ -322,6 +409,21 @@ namespace EditorTests
             GameObject go = new("StunBatonTest");
             _objects.Add(go);
             return go.AddComponent<StunBaton>();
+        }
+
+        private sealed class TestCreature : MonoBehaviour, ICreatureHealth, IInteractionTarget, IGameObjectProvider
+        {
+            public bool Dead;
+
+            public bool IsDead => Dead;
+
+            public Transform Root => transform;
+
+            public GameObject GameObject => gameObject;
+
+            public bool ServerApplyHit(in CreatureHit hit) => false;
+
+            public IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent) => System.Array.Empty<IInteraction>();
         }
 
         private Hand NewHand()

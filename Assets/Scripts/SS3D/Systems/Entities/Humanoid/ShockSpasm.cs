@@ -7,7 +7,8 @@ namespace SS3D.Systems.Entities.Humanoid
     /// The clock and the physics of a body's electric shock (<see cref="Ragdoll.ServerShock"/> starts it). Stiff, the muscles
     /// clench the body (arms up, legs and spine locked, elbows and knees straight) and it shudders between a full and a half
     /// clench; limp, it jerks back into the clench now and then, less often and less hard as the shock fades. Random kicks on
-    /// every limb roughen both. Every peer keeps the clock; only the one that moves the bones ticks the physics.
+    /// every limb roughen both. Every peer keeps the clock; only the one that moves the bones ticks the physics. The clock
+    /// reads the time it is given (<see cref="Ragdoll"/> passes <see cref="Time.time"/>), so a test can step it.
     /// </summary>
     internal sealed class ShockSpasm
     {
@@ -70,14 +71,14 @@ namespace SS3D.Systems.Entities.Humanoid
         public float StiffSeconds => _stiffSeconds;
 
         /// <summary>Starts the shock's clock. False when it is the shock that just started, heard twice.</summary>
-        public bool TryBegin(float stiffSeconds, float jitterSeconds)
+        public bool TryBegin(float stiffSeconds, float jitterSeconds, float now)
         {
-            if (IsRunning && Time.time - _start < RepeatSeconds)
+            if (IsRunning && now - _start < RepeatSeconds)
             {
                 return false;
             }
 
-            _start = Time.time;
+            _start = now;
             _jerkWait = 0f;
             _jerkLeft = 0f;
             _stiffSeconds = Mathf.Max(0.1f, stiffSeconds);
@@ -86,7 +87,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>0–1 how hard the shock still shakes the body: full while stiff, then fading to nothing.</summary>
-        public float Strength(out bool stiff)
+        public float Strength(float now, out bool stiff)
         {
             stiff = false;
             if (!IsRunning)
@@ -94,7 +95,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return 0f;
             }
 
-            float elapsed = Time.time - _start;
+            float elapsed = now - _start;
             if (elapsed >= _jitterSeconds)
             {
                 _start = -1f;
@@ -114,9 +115,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Physics step. <paramref name="down"/>: the body is a ragdoll that this peer moves, awake; otherwise the limbs and
         /// muscles are let go.
         /// </summary>
-        public void Tick(bool down, RagdollMuscles muscles, Animator animator, Transform[] parts)
+        public void Tick(float now, bool down, RagdollMuscles muscles, Animator animator, Transform[] parts)
         {
-            float strength = Strength(out bool stiff);
+            float strength = Strength(now, out bool stiff);
             SetLimbsLocked(stiff && down, animator);
             if (strength <= 0f || !down)
             {
@@ -124,7 +125,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            float clench = Clench(stiff, strength, Time.fixedDeltaTime, out bool flutter);
+            float clench = Clench(stiff, strength, now - _start, Time.fixedDeltaTime, out bool flutter);
             muscles.SetShockClench(clench * Scale, flutter);
             float kick = stiff ? 1f : clench > 0f ? TwitchShare * strength : 0f;
             if (kick > 0f)
@@ -134,11 +135,11 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>How hard the muscles clench this physics step: held while stiff, a short snap every so often once limp.</summary>
-        private float Clench(bool stiff, float strength, float dt, out bool flutter)
+        private float Clench(bool stiff, float strength, float elapsed, float dt, out bool flutter)
         {
             if (stiff)
             {
-                flutter = Mathf.FloorToInt((Time.time - _start) * TremorHz * 2f) % 2 == 1;
+                flutter = Mathf.FloorToInt(elapsed * TremorHz * 2f) % 2 == 1;
                 return 1f;
             }
 
