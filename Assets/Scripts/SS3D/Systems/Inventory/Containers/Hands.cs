@@ -161,10 +161,7 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnOwnershipClient(NetworkConnection prevOwner)
         {
             base.OnOwnershipClient(prevOwner);
-
-            // Destroyed by a death (Human.RpcDestroyComponents runs at once on a host) before this client heard of the owner
-            // it was given a tick earlier: FishNet still calls it.
-            if (this == null || !IsOwner)
+            if (this == null || !IsOwner) // this == null: a death destroyed it first (HumanoidController.OnOwnershipClient).
             {
                 return;
             }

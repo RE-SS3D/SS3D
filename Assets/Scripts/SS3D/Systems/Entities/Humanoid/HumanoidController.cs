@@ -164,6 +164,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 UnsubscribeFromInput();
                 BindRunToggle(false);
             }
+
+            OnOwnershipClientAlive();
+        }
+
+        /// <summary>Client: the owner changed and this controller is still there (a death hasn't destroyed it first).</summary>
+        protected virtual void OnOwnershipClientAlive()
+        {
         }
         protected override void OnAwake()
         {
