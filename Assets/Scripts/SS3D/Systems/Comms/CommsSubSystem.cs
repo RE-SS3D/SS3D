@@ -17,7 +17,7 @@ namespace SS3D.Systems.Comms
 {
     /// <summary>
     /// Hub for local speech (proximity ObserversRpc) and non-positional radio/announcements
-    /// (global FishNet broadcast). See Documents/design/comms.md §3–§8.
+    /// (FishNet broadcast to <see cref="CommsAudience"/>). See Documents/design/comms.md §3–§8.
     /// </summary>
     public partial class CommsSubSystem : NetworkSubSystem
     {
@@ -246,7 +246,7 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Server-only: player radio send from an owned LocalSpeechEmitter.
+        /// Server-only: player radio send from an owned LocalSpeechEmitter, whose body must wear a headset for the channel.
         /// </summary>
         public void HandleRadioRequest(LocalSpeechEmitter emitter, string channelId, string text)
         {
@@ -275,6 +275,11 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
+            if (!HeadsetRadio.Carries(entity, channel))
+            {
+                return;
+            }
+
             if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
             {
                 return;
@@ -450,30 +455,14 @@ namespace SS3D.Systems.Comms
 
             _serverLog.Append(message, senderCkey);
 
-            // Station announcements are in-world: only crew with a spawned body hear them, not lobby clients.
-            if (message.Kind == CommsChannelKind.Announcement)
+            TryGetChannel(message.ChannelId, out CommsChannel channel);
+            HashSet<NetworkConnection> audience = message.Kind == CommsChannelKind.Announcement
+                ? CommsAudience.Announcement()
+                : CommsAudience.Radio(channel);
+            if (audience.Count > 0)
             {
-                HashSet<NetworkConnection> crew = new();
-                if (SubSystems.TryGet(out EntitySubSystem entities))
-                {
-                    foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-                    {
-                        if (entities.TryGetSpawnedEntity(client, out _))
-                        {
-                            crew.Add(client);
-                        }
-                    }
-                }
-
-                if (crew.Count > 0)
-                {
-                    InstanceFinder.ServerManager.Broadcast(crew, message);
-                }
-
-                return;
+                InstanceFinder.ServerManager.Broadcast(audience, message);
             }
-
-            InstanceFinder.ServerManager.Broadcast(message);
         }
 
         private void OnServerReceiveCommsMessage(NetworkConnection conn, CommsMessage msg, Channel channel)

@@ -46,7 +46,7 @@ namespace SS3D.Systems.Comms
         [Tooltip("Admin role gate (enforced when non-None).")]
         public ServerRoleTypes RoleRequiredToUse = ServerRoleTypes.None;
 
-        [Tooltip("Headset trait required to hear/speak (data only until MVP2 gating).")]
+        [Tooltip("Trait a worn headset needs to hear and speak on this channel. Empty: no headset carries it.")]
         public Trait RequiredTraitInHeadset;
 
         /// <summary>Stable registry key — Unity asset name.</summary>
