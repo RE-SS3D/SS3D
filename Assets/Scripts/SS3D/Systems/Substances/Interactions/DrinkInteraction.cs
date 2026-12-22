@@ -77,13 +77,16 @@ namespace SS3D.Systems.Substances
 
     /// <summary>
     /// Opens a sealed vessel in your hand, for good (/tg/'s <c>soda.dm</c> <c>open_soda</c>): a can's tab. The use key's verb on a
-    /// sealed can; opened canned air then vents through the boil-off any open vessel has.
+    /// sealed can; opened canned air then vents through the boil-off any open vessel has. The body plays the open-can gesture
+    /// (<see cref="InteractionClip.OpenCan"/>).
     /// </summary>
     public sealed class OpenSealInteraction : IInteraction, INarratedInteraction
     {
         private SubstanceContainer _opened;
 
         public int Priority => 60;
+
+        public InteractionClip Clip => InteractionClip.OpenCan;
 
         public string GetName(InteractionEvent interactionEvent) => "Open";
 

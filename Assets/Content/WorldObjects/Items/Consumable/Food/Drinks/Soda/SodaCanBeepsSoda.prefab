@@ -72,6 +72,34 @@ PrefabInstance:
       propertyPath: <AssetPathHash>k__BackingField
       value: 9061437287329079350
       objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.00591
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0014
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.05511
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.3424107
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.33246365
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.6351065
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123520057549092640, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.6073406
+      objectReference: {fileID: 0}
     - target: {fileID: 7553079844077142427, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
       propertyPath: key
       value: 
@@ -83,5 +111,26 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8423412686940963211, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2366973136885214291}
   m_SourcePrefab: {fileID: 100100000, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+--- !u!1 &4482577744063562115 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8423412686940963211, guid: 56ac854f77351fa46b6a17fbb1cf45d9, type: 3}
+  m_PrefabInstance: {fileID: 5390995124561477640}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2366973136885214291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4482577744063562115}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 5

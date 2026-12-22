@@ -90,37 +90,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &2142693813093686505
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4454088359095980686}
-  m_Layer: 0
-  m_Name: AttachementAlt
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4454088359095980686
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2142693813093686505}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.6000199, y: -0.45198196, z: -0.5272225, w: -0.3971458}
-  m_LocalPosition: {x: 0.048937146, y: 0.0010003721, z: -0.025596045}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7149383022180600066}
-  m_LocalEulerAnglesHint: {x: 0, y: 100, z: 30}
 --- !u!1 &2915017196577041164
 GameObject:
   m_ObjectHideFlags: 0
@@ -253,7 +222,6 @@ Transform:
   m_Children:
   - {fileID: 7760506997891073340}
   - {fileID: 5972227914550883575}
-  - {fileID: 4454088359095980686}
   - {fileID: 7562241014472562615}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -473,8 +441,8 @@ MonoBehaviour:
   _startingTraits: []
   _rigidbody: {fileID: 3483542684610536844}
   AttachmentPoint: {fileID: 7760506997891073340}
-  AttachmentPointAlt: {fileID: 4454088359095980686}
-  MirrorGripAcrossZ: 0
+  AttachmentPointAlt: {fileID: 0}
+  MirrorGripAcrossZ: 1
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 0
   _overrideIconRotation: 0
@@ -556,8 +524,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8188033368034612119}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5285597, y: 0.39819458, z: 0.5988024, w: 0.4511113}
-  m_LocalPosition: {x: 0.04854818, y: 0.0010003138, z: 0.026326269}
+  m_LocalRotation: {x: -0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: -0.08062, y: -0.04853, z: -0.03958}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
