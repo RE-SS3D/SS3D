@@ -5,12 +5,19 @@ Show dev maps is ticked) or `retired` (no file; the name was once official). Any
 not official, so it must not ship. The game reads the same file (SS3D.Data.Persistence.MapManifest).
 
     manifest.py check              print the manifest's problems; exit 1 when there are any
-    manifest.py package <Data dir> copy the shipped maps and maps.json into <Data dir>/StationTemplates
+    manifest.py package <Data dir> copy the shipped maps into <Data dir>/Maps/Official with official.json: the
+                                   manifest plus each map's sha256 and the sha256 of every revision git has of it
+
+A release keeps official maps in Data/Maps/Official/, which the updater replaces whole, and leaves
+Data/StationTemplates/ to the player's own maps (Official and user storage in the design). Packaging needs the
+git history of the map folders for the revisions: a release checkout fetches it (fetch-depth: 0).
 
 Run from anywhere; stdlib only. Design: Documents/architecture/2026-12_map-lifecycle.md (Map classes).
 """
 
+import hashlib
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -19,6 +26,11 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OFFICIAL = REPO / "Builds/Game/Data/StationTemplates"
 MANIFEST = "maps.json"
+# What a release ships: Data/Maps/Official/ with RELEASE_MANIFEST in place of maps.json (MapManifest.ReleaseFileName).
+OFFICIAL_DIR = "Maps/Official"
+RELEASE_MANIFEST = "official.json"
+USER_DIR = "StationTemplates"
+LEGACY_DIR = "Tilemaps"
 CLASSES = ("station", "dev", "retired")
 SHIPPED = ("station", "dev")
 # Updaters already in players' hands (Update_SS3D.ps1, update_ss3d.py before Dec 2026) refuse a release that lacks
@@ -97,21 +109,85 @@ def problems(folder=OFFICIAL):
     return found
 
 
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def git(folder, *args, stdin=None):
+    return subprocess.run(["git", "-C", str(folder), *args], input=stdin, capture_output=True, check=True).stdout
+
+
+def revisions(manifest, folder=OFFICIAL):
+    """{id: sorted sha256 of every revision git has of that map}, retired maps and merge results included. A map's files are its
+    manifest file, or <id>.json for a retired one, in StationTemplates/ or the legacy Tilemaps/ beside it, matched
+    without regard to case. Empty without git."""
+    stems = {}
+    for entry in manifest.get("maps", []):
+        for name in (entry.get("file") or "", entry["id"] + ".json"):
+            if name:
+                stems[pathlib.PurePath(name).stem.lower()] = entry["id"]
+    try:
+        top = pathlib.Path(git(folder, "rev-parse", "--show-toplevel").decode("utf8").strip())
+        if git(folder, "rev-parse", "--is-shallow-repository").decode("utf8").strip() == "true":
+            print("warning: shallow clone; official.json lists only the map revisions it has", file=sys.stderr)
+        paths = [os.path.relpath(path, top) for path in (folder, folder.parent / LEGACY_DIR)]
+        log = git(top, "log", "-m", "--format=", "--raw", "--no-abbrev", "--no-renames", "HEAD", "--", *paths)
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+
+    blobs = {}
+    for line in log.decode("utf8").splitlines():
+        if not line.startswith(":"):
+            continue
+        fields, path = line.split("\t", 1)
+        blob = fields.split()[3]
+        name = pathlib.PurePosixPath(path)
+        if name.suffix == ".json" and name.parent.name in (folder.name, LEGACY_DIR) and set(blob) != {"0"}:
+            map_id = stems.get(name.stem.lower())
+            if map_id:
+                blobs.setdefault(map_id, set()).add(blob)
+    if not blobs:
+        return {}
+
+    order = sorted({blob for found in blobs.values() for blob in found})
+    contents = git(top, "cat-file", "--batch", stdin="".join(blob + "\n" for blob in order).encode("utf8"))
+    hashes, offset = {}, 0
+    for blob in order:
+        header_end = contents.index(b"\n", offset)
+        size = int(contents[offset:header_end].split()[2])
+        hashes[blob] = sha256(contents[header_end + 1:header_end + 1 + size])
+        offset = header_end + 1 + size + 1
+    return {map_id: sorted({hashes[blob] for blob in found}) for map_id, found in blobs.items()}
+
+
 def package(data_dir, folder=OFFICIAL):
-    """Copy maps.json and every station and dev map into <data_dir>/StationTemplates, plus the updater placeholder;
-    return the written names."""
+    """Copy every station and dev map into <data_dir>/Maps/Official with official.json, and the updater placeholder
+    into <data_dir>/StationTemplates; return the written paths under <data_dir>."""
     found = problems(folder)
     if found:
         raise SystemExit("maps.json is not valid:\n  " + "\n  ".join(found))
-    dest = pathlib.Path(data_dir) / "StationTemplates"
-    dest.mkdir(parents=True, exist_ok=True)
-    names = [MANIFEST] + [entry["file"] for entry in shipped(load(folder))]
+    manifest = load(folder)
+    names = [entry["file"] for entry in shipped(manifest)]
     if UPDATER_PLACEHOLDER.lower() in (name.lower() for name in names):
         raise SystemExit(f"{UPDATER_PLACEHOLDER} is the updater placeholder's name; no shipped map may use it")
-    for name in names:
-        shutil.copy2(folder / name, dest / name)
-    (dest / UPDATER_PLACEHOLDER).write_text(PLACEHOLDER_TEXT, encoding="utf8")
-    return names + [UPDATER_PLACEHOLDER]
+
+    dest = pathlib.Path(data_dir) / OFFICIAL_DIR
+    dest.mkdir(parents=True, exist_ok=True)
+    history = revisions(manifest, folder)
+    for entry in manifest["maps"]:
+        if entry.get("class") in SHIPPED:
+            shutil.copy2(folder / entry["file"], dest / entry["file"])
+            entry["sha256"] = sha256((folder / entry["file"]).read_bytes())
+        known = set(history.get(entry["id"], ()))
+        if entry.get("sha256"):
+            known.add(entry["sha256"])
+        entry["revisions"] = sorted(known)
+    (dest / RELEASE_MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf8")
+
+    user = pathlib.Path(data_dir) / USER_DIR
+    user.mkdir(parents=True, exist_ok=True)
+    (user / UPDATER_PLACEHOLDER).write_text(PLACEHOLDER_TEXT, encoding="utf8")
+    return [f"{OFFICIAL_DIR}/{name}" for name in names + [RELEASE_MANIFEST]] + [f"{USER_DIR}/{UPDATER_PLACEHOLDER}"]
 
 
 def main(argv):
@@ -122,7 +198,7 @@ def main(argv):
         return 1 if found else 0
     if len(argv) == 3 and argv[1] == "package":
         for name in package(argv[2]):
-            print(f"shipped {name}")
+            print(f"shipped Data/{name}")
         return 0
     print(__doc__)
     return 2

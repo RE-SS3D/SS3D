@@ -1,4 +1,5 @@
 #pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Data.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -153,7 +154,7 @@ namespace SS3D.Systems.Rounds
         [Server]
         private void AutosaveMapEdits(MapEditorSubSystem editor)
         {
-            string baseName = string.IsNullOrEmpty(editor.EditingTemplateName) ? "Untitled Map" : editor.EditingTemplateName;
+            string baseName = string.IsNullOrEmpty(editor.EditingTemplateName) ? "Untitled Map" : StationMaps.NameOf(editor.EditingTemplateName);
             string name = baseName.EndsWith(AutosaveSuffix, StringComparison.Ordinal) ? baseName : baseName + AutosaveSuffix;
             bool saved;
             try { saved = SubSystems.Get<PersistenceSubSystem>().SaveStationTemplate(name, overwrite: true); }

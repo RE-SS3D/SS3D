@@ -268,7 +268,8 @@ namespace SS3D.Systems.BugReports
 
             if (_local && !string.IsNullOrEmpty(_info.map) && SubSystems.TryGet(out PersistenceSubSystem _))
             {
-                string map = _info.map.Length > 32 ? _info.map.Substring(0, 31) + "…" : _info.map;
+                string map = StationMaps.Title(_info.map);
+                map = map.Length > 32 ? map.Substring(0, 31) + "…" : map;
                 model.MapOptionLabel = $"Include current map ({map}, unsaved edits included)";
                 model.MapOptionDefault = _info.unsavedEdits || _editorUsedInRound == _info.roundId
                     // A map the official list doesn't ship can't be read from a release, so the report carries it.

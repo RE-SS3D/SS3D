@@ -509,6 +509,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: false
+          # manifest.py package lists every revision of each official map in official.json, so it needs the history.
+          # Commits and trees only; the map blobs it hashes are fetched on demand.
+          fetch-depth: 0
+          filter: blob:none
           sparse-checkout: |
             Builds
             Tools/maps
@@ -561,8 +565,10 @@ jobs:
 
           # Paths.cs resolves Config/ and Data/ beside the player binary. Unity player builds do
           # not include those trees — seed the git-tracked fixtures from Builds/Game.
-          # Never copy Data/ServerMeta (runtime state). Maps ship by maps.json: its stations and dev maps, never
-          # retired names or unlisted files (Tools/maps/manifest.py refuses a folder that disagrees with the list).
+          # Never copy Data/ServerMeta (runtime state). Maps ship by maps.json into Data/Maps/Official/ with official.json
+          # (their hashes and every earlier revision's): its stations and dev maps, never retired names or unlisted
+          # files (Tools/maps/manifest.py refuses a folder that disagrees with the list). Data/StationTemplates/ is the
+          # player's own maps folder.
           seed_cwd_data() {
             local dest="$1"
             test -f Builds/Game/Config/permissions.default.txt
@@ -573,6 +579,7 @@ jobs:
             # because updaters already in testers' hands require Game/Config/permissions.txt in the zip.
             cp Builds/Game/Config/permissions.default.txt "${dest}/Config/permissions.txt"
             python3 -I -B Tools/maps/manifest.py package "${dest}/Data"
+            test -f "${dest}/Data/Maps/Official/official.json"
             # Installed updaters refuse a release without this file (manifest.py UPDATER_PLACEHOLDER).
             test -f "${dest}/Data/StationTemplates/ministation.json"
           }

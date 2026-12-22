@@ -36,6 +36,10 @@ namespace SS3D.Data.Persistence
         public string file;
         public string name;
         public string @class;
+        /// <summary><c>official.json</c> only: the sha256 of the shipped file, lowercase hex.</summary>
+        public string sha256;
+        /// <summary><c>official.json</c> only: the sha256 of every revision of this map git has, the shipped one included.</summary>
+        public string[] revisions;
 
         public MapClass Class => MapManifest.ParseClass(@class) ?? MapClass.User;
 
@@ -53,13 +57,19 @@ namespace SS3D.Data.Persistence
     {
         /// <summary>The manifest's name in the maps folder. No map can be saved under it.</summary>
         public const string FileName = "maps";
+        /// <summary>
+        /// The manifest a release ships in place of <see cref="FileName"/>: the same list plus each file's sha256 and its
+        /// earlier revisions (<c>Tools/maps/manifest.py package</c>). No map can be saved under it either.
+        /// </summary>
+        public const string ReleaseFileName = "official";
 
         /// <summary>The <see cref="MapManifestEntry.id"/> a server plays when nothing else picks a map.</summary>
         public string @default;
         public MapManifestEntry[] maps = Array.Empty<MapManifestEntry>();
 
         public static bool IsManifest(string templateName) =>
-            string.Equals(templateName, FileName, StringComparison.OrdinalIgnoreCase);
+            string.Equals(templateName, FileName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(templateName, ReleaseFileName, StringComparison.OrdinalIgnoreCase);
 
         // Updaters from before the official map list refuse a release without StationTemplates/ministation.json, so a
         // release ships a placeholder under that retired name (Tools/maps/manifest.py, UPDATER_PLACEHOLDER).
@@ -81,10 +91,16 @@ namespace SS3D.Data.Persistence
             _ => null,
         };
 
-        /// <summary>The manifest beside the maps. An install without one has no official maps: every file is a user map.</summary>
+        /// <summary>
+        /// The manifest beside the official maps: a release's <c>official.json</c>, else the repo's <c>maps.json</c>. An
+        /// install without either has no official maps: every file is a user map.
+        /// </summary>
         public static MapManifest Load()
         {
-            return LocalStorage.TryReadRaw(PersistencePaths.MapManifest, out string json) ? Parse(json) : new MapManifest();
+            return LocalStorage.TryReadRaw(PersistencePaths.OfficialRevisions, out string json)
+                || LocalStorage.TryReadRaw(PersistencePaths.MapManifest, out json)
+                ? Parse(json)
+                : new MapManifest();
         }
 
         public static MapManifest Parse(string json)
@@ -118,26 +134,6 @@ namespace SS3D.Data.Persistence
         /// <summary>The template name of <see cref="@default"/>, or null when it names no shipped station.</summary>
         public string DefaultTemplate =>
             maps.FirstOrDefault(entry => entry.Class == MapClass.Station && entry.id == @default)?.TemplateName;
-
-        /// <summary>The maps a picker offers, official stations first, then dev maps, then user maps, each by name.</summary>
-        public IReadOnlyList<MapListing> Classify(IEnumerable<string> templateNames)
-        {
-            return templateNames
-                .Where(templateName => !IsManifest(templateName))
-                .Select(templateName =>
-                {
-                    MapManifestEntry entry = Find(templateName);
-                    return new MapListing
-                    {
-                        Name = templateName,
-                        Label = string.IsNullOrEmpty(entry?.name) ? templateName : entry.name,
-                        Class = entry?.Class ?? MapClass.User,
-                    };
-                })
-                .OrderBy(listing => SortOrder(listing.Class))
-                .ThenBy(listing => listing.Label, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
 
         /// <summary>
         /// What is wrong with the manifest itself, one line per problem; empty when it is valid. Whether its files exist
@@ -184,13 +180,6 @@ namespace SS3D.Data.Persistence
                 problems.Add($"default \"{@default}\" is not a station in the list");
             return problems;
         }
-
-        private static int SortOrder(MapClass mapClass) => mapClass switch
-        {
-            MapClass.Station => 0,
-            MapClass.Dev => 1,
-            _ => 2,
-        };
     }
 
     /// <summary>

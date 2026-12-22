@@ -2,8 +2,10 @@
 
 Run: python3 -I -B Tools/maps/test_manifest.py
 """
+import hashlib
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -67,23 +69,51 @@ class Problems(unittest.TestCase):
 
 
 class Package(unittest.TestCase):
-    def test_ships_stations_dev_maps_and_the_manifest_only(self):
+    def test_ships_stations_and_dev_maps_to_the_official_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = write_folder(tmp, [ALPHA, TEST, OLD], ["Alpha.json", "test.json"])
             data = pathlib.Path(tmp) / "Data"
             manifest.package(data, folder)
-            self.assertEqual(["Alpha.json", "maps.json", manifest.UPDATER_PLACEHOLDER, "test.json"],
-                             sorted(path.name for path in (data / "StationTemplates").iterdir()))
+            self.assertEqual(["Alpha.json", "official.json", "test.json"],
+                             sorted(path.name for path in (data / "Maps/Official").iterdir()))
+            self.assertEqual([manifest.UPDATER_PLACEHOLDER], [path.name for path in (data / "StationTemplates").iterdir()],
+                             "the user folder holds only the placeholder")
+            official = json.loads((data / "Maps/Official/official.json").read_text(encoding="utf8"))
+            alpha = next(entry for entry in official["maps"] if entry["id"] == "alpha")
+            self.assertEqual(hashlib.sha256(b"{}").hexdigest(), alpha["sha256"])
+            self.assertIn(alpha["sha256"], alpha["revisions"], "the shipped file is a known revision")
+            self.assertEqual("alpha", official["default"])
+
+    def test_official_json_lists_every_revision_git_has_retired_maps_included(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            run = lambda *args: subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
+            run("init", "-q")
+            run("config", "user.email", "t@example.com")
+            run("config", "user.name", "t")
+            templates, legacy = root / "Data/StationTemplates", root / "Data/Tilemaps"
+            templates.mkdir(parents=True)
+            legacy.mkdir()
+            (templates / manifest.MANIFEST).write_text(json.dumps({"default": "alpha", "maps": [ALPHA, OLD]}))
+            for text in ("first", "second"):
+                (templates / "Alpha.json").write_text(text)
+                (legacy / "old.json").write_text("old " + text)
+                run("add", "-A")
+                run("commit", "-qm", text)
+            (legacy / "old.json").unlink()
+            run("commit", "-qam", "retire old")
+
+            found = manifest.revisions(manifest.load(templates), templates)
+            digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
+            self.assertEqual(sorted([digest("first"), digest("second")]), found["alpha"])
+            self.assertEqual(sorted([digest("old first"), digest("old second")]), found["old"])
 
     def test_ships_the_placeholder_installed_updaters_require(self):
-        # Update_SS3D.ps1 and update_ss3d.py refuse a release without StationTemplates/ministation.json, and the
+        # Updaters released before Maps/Official refuse a release without StationTemplates/ministation.json, and the
         # installed copy is the one that runs, so this file is what lets every existing install update.
-        for updater in ("Builds/Update_SS3D.ps1", "Builds/update_ss3d.py"):
-            self.assertIn("Game/Data/StationTemplates/ministation.json",
-                          (manifest.REPO / updater).read_text(encoding="utf8"), updater)
         with tempfile.TemporaryDirectory() as tmp:
             manifest.package(tmp)
-            placeholder = pathlib.Path(tmp) / "StationTemplates" / manifest.UPDATER_PLACEHOLDER
+            placeholder = pathlib.Path(tmp) / manifest.USER_DIR / manifest.UPDATER_PLACEHOLDER
             self.assertLessEqual(placeholder.stat().st_size, 4096, "MapManifest.IsPlaceholder reads up to 4 KB")
             self.assertIn('"ss3dPlaceholder"', placeholder.read_text(encoding="utf8"))
 
@@ -97,7 +127,8 @@ class Package(unittest.TestCase):
     def test_the_committed_maps_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             names = manifest.package(tmp)
-            self.assertEqual(sorted(names), sorted(path.name for path in (pathlib.Path(tmp) / "StationTemplates").iterdir()))
+            self.assertEqual(sorted(names), sorted(path.relative_to(tmp).as_posix()
+                                                   for path in pathlib.Path(tmp).rglob("*") if path.is_file()))
             self.assertNotIn("ministation", [entry.get("id") for entry in manifest.shipped(manifest.load())])
 
 

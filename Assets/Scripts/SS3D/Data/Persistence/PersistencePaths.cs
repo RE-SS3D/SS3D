@@ -4,8 +4,24 @@ namespace SS3D.Data.Persistence
     {
         public const string LegacyTilemaps = "/Tilemaps";
         public const string StationTemplates = "/StationTemplates";
-        /// <summary>Which maps in <see cref="StationTemplates"/> are official (<see cref="Persistence.MapManifest"/>).</summary>
-        public const string MapManifest = StationTemplates + "/" + Persistence.MapManifest.FileName;
+        /// <summary>The official maps in a player build. The updater replaces the folder whole; the game never writes to it.</summary>
+        public const string PlayerOfficialMaps = "/Maps/Official";
+        /// <summary>Maps saved in the Unity Editor that aren't official. Gitignored.</summary>
+        public const string EditorUserMaps = "/UserMaps";
+
+        /// <summary>
+        /// The official maps and their list (2026-12_map-lifecycle.md, Official and user storage). In the Unity Editor
+        /// it is the repo's StationTemplates/, which programmers keep editing and committing.
+        /// </summary>
+        public static string OfficialMaps => UnityEngine.Application.isEditor ? StationTemplates : PlayerOfficialMaps;
+
+        /// <summary>Where maps that aren't official are saved: StationTemplates/ in a player build, as before.</summary>
+        public static string UserMaps => UnityEngine.Application.isEditor ? EditorUserMaps : StationTemplates;
+
+        /// <summary>Which maps in <see cref="OfficialMaps"/> are official (<see cref="Persistence.MapManifest"/>).</summary>
+        public static string MapManifest => OfficialMaps + "/" + Persistence.MapManifest.FileName;
+        /// <summary>The manifest a release generates, with each official file's hash and earlier revisions.</summary>
+        public static string OfficialRevisions => OfficialMaps + "/" + Persistence.MapManifest.ReleaseFileName;
         public const string ServerMeta = "/ServerMeta";
         public const string ServerMetaPermissions = ServerMeta + "/permissions";
         public const string RoundHistory = ServerMeta + "/round-history";

@@ -18,22 +18,24 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
     }
 
     /// <summary>
-    /// Abstracts map template persistence for the editor save/load UI.
+    /// Abstracts map template persistence for the editor save/load UI. Map names are references
+    /// (<see cref="StationMapFile.Reference"/>): <c>user:Firststation</c> is the user's copy of Firststation.
     /// </summary>
     public interface IMapEditorPersistence
     {
         IReadOnlyList<MapEditorMapEntry> ListMaps();
-        bool Save(string mapName, bool overwrite);
+        /// <param name="savedAs">The map written: in a player build, saving an official map writes the user's copy of it.</param>
+        bool Save(string mapName, bool overwrite, out string savedAs);
         bool Load(string mapName);
-        void Delete(string mapName);
+        /// <summary>Deletes a user map; false for an official map, which the game never deletes.</summary>
+        bool Delete(string mapName);
         bool Rename(string oldName, string newName);
         bool Exists(string mapName);
     }
 
     /// <summary>
-    /// v1 persistence via existing TileSubSystem + LocalStorage.
-    /// Passes bare template names into TileSubSystem — that API prepends
-    /// <see cref="PersistencePaths.StationTemplates"/> itself (via PersistenceSubSystem).
+    /// v1 persistence via TileSubSystem and <see cref="StationMaps"/>, which finds official and user maps and says where a
+    /// save goes.
     /// </summary>
     public sealed class MapEditorLocalPersistence : IMapEditorPersistence
     {
@@ -52,13 +54,14 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
         public IReadOnlyList<MapEditorMapEntry> ListMaps()
         {
             MigrateDoubledSavePathIfNeeded();
+            MapFileSharing.ImportDroppedArchives();
 
             // Official stations, then dev maps, as the official list orders them; then user maps, quicksaves first
             // and newest-named first.
-            IReadOnlyList<MapListing> listings = MapManifest.Load().Classify(EnumerateTemplateNames());
+            IReadOnlyList<MapListing> listings = StationMaps.Current().Listings();
             IEnumerable<MapListing> userMaps = listings
                 .Where(listing => listing.Class == MapClass.User)
-                .OrderByDescending(listing => listing.Name.StartsWith(QuicksavePrefix, StringComparison.Ordinal))
+                .OrderByDescending(listing => IsQuicksave(listing.Name))
                 .ThenByDescending(listing => listing.Name, StringComparer.OrdinalIgnoreCase);
             return listings
                 .Where(listing => listing.Class != MapClass.User)
@@ -67,17 +70,17 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
                 {
                     Name = listing.Name,
                     DisplayLabel = listing.Label,
-                    IsQuicksave = listing.Name.StartsWith(QuicksavePrefix, StringComparison.Ordinal),
+                    IsQuicksave = IsQuicksave(listing.Name),
                     Class = listing.Class,
                 })
                 .ToList();
         }
 
-        public bool Save(string mapName, bool overwrite)
+        public bool Save(string mapName, bool overwrite, out string savedAs)
         {
-            // Bare name only — TileSubSystem / PersistenceSubSystem add StationTemplates/.
+            savedAs = null;
             return SubSystems.TryGet(out PersistenceSubSystem persistence)
-                && persistence.SaveStationTemplate(mapName, overwrite);
+                && persistence.SaveStationTemplate(mapName, overwrite, out savedAs);
         }
 
         public bool Load(string mapName)
@@ -87,69 +90,28 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
             return true;
         }
 
-        public void Delete(string mapName)
+        public bool Delete(string mapName)
         {
-            if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, mapName))
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + mapName);
-
-            if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.LegacyTilemaps, mapName))
-                LocalStorage.DeleteFile(PersistencePaths.LegacyTilemaps + "/" + mapName);
-
             if (LocalStorage.FolderAlreadyContainsName(DoubledStationTemplatesPath, mapName))
                 LocalStorage.DeleteFile(DoubledStationTemplatesPath + "/" + mapName);
+
+            return StationMaps.Current().TryDelete(mapName);
         }
 
         public bool Rename(string oldName, string newName)
         {
-            if (Exists(newName))
-                return false;
-
             MigrateDoubledSavePathIfNeeded();
-
-            if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, oldName))
-            {
-                LocalStorage.RenameFile(
-                    PersistencePaths.StationTemplates + "/" + oldName,
-                    PersistencePaths.StationTemplates + "/" + newName);
-                return true;
-            }
-
-            if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.LegacyTilemaps, oldName))
-            {
-                LocalStorage.RenameFile(
-                    PersistencePaths.LegacyTilemaps + "/" + oldName,
-                    PersistencePaths.LegacyTilemaps + "/" + newName);
-                return true;
-            }
-
-            return false;
+            return StationMaps.Current().TryRename(oldName, newName);
         }
 
         public bool Exists(string mapName) => _tileSystem.MapNameAlreadyExist(mapName);
 
-        private static IEnumerable<string> EnumerateTemplateNames()
-        {
-            if (SubSystems.TryGet(out PersistenceSubSystem persistence))
-                return persistence.ListStationTemplates();
-
-            return StripExtensions(LocalStorage.GetAllObjectsNameInFolder(PersistencePaths.StationTemplates))
-                .Concat(StripExtensions(LocalStorage.GetAllObjectsNameInFolder(PersistencePaths.LegacyTilemaps)))
-                .Where(name => !MapManifest.IsManifest(name))
-                .Distinct(StringComparer.OrdinalIgnoreCase);
-        }
-
-        private static IEnumerable<string> StripExtensions(IEnumerable<string> fileNames)
-        {
-            foreach (string file in fileNames)
-            {
-                int dot = file.LastIndexOf('.');
-                yield return dot > 0 ? file[..dot] : file;
-            }
-        }
+        private static bool IsQuicksave(string mapName) =>
+            StationMaps.NameOf(mapName).StartsWith(QuicksavePrefix, StringComparison.Ordinal);
 
         /// <summary>
-        /// Moves files from the doubled StationTemplates/StationTemplates folder up one level
-        /// when the correct slot is empty, so previously "invisible" saves show up in the list.
+        /// Moves files from the doubled StationTemplates/StationTemplates folder into the user maps folder
+        /// when the name is free there, so previously "invisible" saves show up in the list.
         /// </summary>
         private static void MigrateDoubledSavePathIfNeeded()
         {
@@ -161,12 +123,13 @@ namespace SS3D.Systems.Tile.MapEditor.Persistence
             {
                 int dot = file.LastIndexOf('.');
                 string name = dot > 0 ? file[..dot] : file;
-                if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.StationTemplates, name))
+                if (LocalStorage.FolderAlreadyContainsName(PersistencePaths.UserMaps, name))
                     continue;
 
+                System.IO.Directory.CreateDirectory(MapFileSharing.UserMapsFolder);
                 LocalStorage.RenameFile(
                     DoubledStationTemplatesPath + "/" + name,
-                    PersistencePaths.StationTemplates + "/" + name);
+                    PersistencePaths.UserMaps + "/" + name);
             }
         }
     }

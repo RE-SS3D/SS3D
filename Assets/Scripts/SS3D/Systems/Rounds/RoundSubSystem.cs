@@ -115,14 +115,14 @@ namespace SS3D.Systems.Rounds
                 {
                     if (!editMapAnyway)
                     {
-                        FailStationLoad(validation.Describe(settings.Map, settings.Mode, saved: false),
+                        FailStationLoad(validation.Describe(SS3D.Data.Persistence.StationMaps.Title(settings.Map), settings.Mode, saved: false),
                             StationLoadState.Unplayable);
                         return;
                     }
 
                     // creative-mode §8 blocks a round on a map that doesn't fit its mode; without this exception a
                     // saved map missing its spawns could never be opened in the Map Editor again to add them.
-                    FallBackToExtended($"{settings.Map} can't start a normal round, so this round is for fixing it: "
+                    FallBackToExtended($"{SS3D.Data.Persistence.StationMaps.Title(settings.Map)} can't start a normal round, so this round is for fixing it: "
                         + "it runs as Extended, and anyone without a spawn marker starts on the nearest deck.");
                 }
                 tiles.SyncFloorDecalsToClients();

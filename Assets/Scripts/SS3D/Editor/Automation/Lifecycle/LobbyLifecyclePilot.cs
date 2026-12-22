@@ -270,7 +270,7 @@ namespace SS3D.Editor.Automation
         private static bool MapEditSpawnPresent() => SubSystems.Get<TileSubSystem>().SpawnPoints.HasAt(MapEditSpawnPosition);
         private static bool UnsavedMapEdits() => SubSystems.Get<MapEditorSubSystem>().HasUnsavedChanges;
         private static bool TemplateExists(string name) => SubSystems.Get<PersistenceSubSystem>().StationTemplateExists(name);
-        private static string TemplatePath(string name) => PersistencePaths.StationTemplates + "/" + name;
+        private static string TemplatePath(string name) => StationMaps.Current().TryResolve(name, out StationMapFile file) ? file.StorePath : PersistencePaths.UserMaps + "/" + name;
 
         private static DateTime TemplateWriteTime(string name) => LocalStorage.GetLastWriteTimeUtc(TemplatePath(name));
 
@@ -1625,7 +1625,7 @@ namespace SS3D.Editor.Automation
         private static void CreateValidationStation(bool valid)
         {
             EnvelopePersistenceStore store = new();
-            Require(store.TryLoad(PersistencePaths.StationTemplates + "/classic-ministation", out PersistenceEnvelope envelope),
+            Require(store.TryLoad(PersistencePaths.OfficialMaps + "/classic-ministation", out PersistenceEnvelope envelope),
                 "Loaded base station for temporary validation fixture");
             ValidationStation ??= "validation-pilot-" + Guid.NewGuid().ToString("N");
             envelope.chunks.RemoveAll(chunk => chunk.contributorId == "spawn-points");
@@ -1652,7 +1652,7 @@ namespace SS3D.Editor.Automation
                 contributorId = "spawn-points",
                 payloadJson = JsonUtility.ToJson(new SavedSpawnPointChunkPayload { records = records.ToArray() }),
             });
-            Require(store.TrySave(PersistencePaths.StationTemplates + "/" + ValidationStation, envelope, true),
+            Require(store.TrySave(PersistencePaths.UserMaps + "/" + ValidationStation, envelope, true),
                 "Saved temporary validation fixture");
         }
 
@@ -1664,14 +1664,14 @@ namespace SS3D.Editor.Automation
             StopClient();
             if (!string.IsNullOrEmpty(AlternateStation))
             {
-                SS3D.Data.Management.LocalStorage.DeleteFile(SS3D.Data.Persistence.PersistencePaths.StationTemplates + "/" + AlternateStation);
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + AlternateStation + MapEditorStopFlow.AutosaveSuffix);
+                StationMaps.Current().TryDelete(AlternateStation);
+                StationMaps.Current().TryDelete(AlternateStation + MapEditorStopFlow.AutosaveSuffix);
                 AlternateStation = null;
             }
             if (!string.IsNullOrEmpty(ValidationStation))
             {
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + ValidationStation);
-                LocalStorage.DeleteFile(PersistencePaths.StationTemplates + "/" + ValidationStation + MapEditorStopFlow.AutosaveSuffix);
+                StationMaps.Current().TryDelete(ValidationStation);
+                StationMaps.Current().TryDelete(ValidationStation + MapEditorStopFlow.AutosaveSuffix);
                 ValidationStation = null;
             }
             Report report = new()
