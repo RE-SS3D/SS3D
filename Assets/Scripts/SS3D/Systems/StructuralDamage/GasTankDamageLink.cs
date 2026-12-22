@@ -33,6 +33,7 @@ namespace SS3D.Systems.StructuralDamage
             _tank = GetComponent<GasTankItemExtension>();
             _device.OnServerHitLanded += HandleHitLanded;
             _device.OnBrokenChanged += HandleBrokenChanged;
+            _device.OnServerFlameTouched += HandleFlameTouched;
             _tank.OnServerStressDamage += HandleStressDamage;
             _tank.OnServerOverpressureRupture += HandleOverpressureRupture;
             AtmosIgnition.Exposed += HandleHeatExposed;
@@ -50,6 +51,7 @@ namespace SS3D.Systems.StructuralDamage
 
             _device.OnServerHitLanded -= HandleHitLanded;
             _device.OnBrokenChanged -= HandleBrokenChanged;
+            _device.OnServerFlameTouched -= HandleFlameTouched;
             _tank.OnServerStressDamage -= HandleStressDamage;
             _tank.OnServerOverpressureRupture -= HandleOverpressureRupture;
             AtmosIgnition.Exposed -= HandleHeatExposed;
@@ -103,12 +105,19 @@ namespace SS3D.Systems.StructuralDamage
                 TriggerExplosiveBlast(burstPressure, releasedMoles);
         }
 
-        private void HandleHeatExposed(AtmosSimulation air, TileCoord coord, float temperature)
-        {
-            if (_tank == null || _device == null || _device.IsBroken || _tank.IsBurst)
-                return;
+        private bool CanTakeHeat() =>
+            _tank != null && _device != null && !_device.IsBroken && !_tank.IsBurst
+            && (_device.NetworkObject == null || !_device.NetworkObject.IsSpawned || _device.IsServerInitialized);
 
-            if (_device.NetworkObject != null && _device.NetworkObject.IsSpawned && !_device.IsServerInitialized)
+        private void HandleFlameTouched(float temperature)
+        {
+            if (CanTakeHeat())
+                TakeHeat(temperature);
+        }
+
+        private void HandleHeatExposed(AtmosSimulation air, TileCoord coord, float temperature, float? flameHeight)
+        {
+            if (flameHeight.HasValue || !CanTakeHeat())
                 return;
 
             if (!SubSystems.TryGet(out AtmosSubSystem atmos) || air != atmos.Simulation)
@@ -121,6 +130,11 @@ namespace SS3D.Systems.StructuralDamage
             if (myTile != coord)
                 return;
 
+            TakeHeat(temperature);
+        }
+
+        private void TakeHeat(float temperature)
+        {
             _tank.ServerExposeHeat(temperature);
             if (temperature >= HandheldTankRules.ThermalDamageStartK)
             {

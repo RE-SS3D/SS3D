@@ -11,7 +11,7 @@ namespace SS3D.Tests
 {
     // Guards: a renderer rebuild during Play (a quality change, toggling or editing a renderer feature) keeps each
     // feature's materials alive; a dead material silently stops hover/examine (selection pick) and gas visuals
-    // (atmos) · Not cheaper because: the fault needs Play Mode's deferred Object.Destroy, which Edit Mode replaces
+    // (atmos) or every fire (flame) · Not cheaper because: the fault needs Play Mode's deferred Object.Destroy, which Edit Mode replaces
     // with DestroyImmediate
     public class RendererFeatureRebuildTests
     {
@@ -24,6 +24,10 @@ namespace SS3D.Tests
         [UnityTest]
         public IEnumerator Atmos_KeepsItsMaterialsAcrossARebuild() =>
             KeepsMaterialsAcrossARebuild<AtmosRendererFeature>();
+
+        [UnityTest]
+        public IEnumerator Flame_KeepsItsMaterialAcrossARebuild() =>
+            KeepsMaterialsAcrossARebuild<FlameRendererFeature>();
 
         private static IEnumerator KeepsMaterialsAcrossARebuild<T>()
             where T : ScriptableRendererFeature

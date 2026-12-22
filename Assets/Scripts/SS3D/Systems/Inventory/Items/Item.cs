@@ -552,7 +552,7 @@ namespace SS3D.Systems.Inventory.Items
                 return;
             }
 
-            var improvisedHit = new MeleeHitInteraction(MeleeWeaponProfile.Improvised);
+            var improvisedHit = new MeleeHitInteraction(MeleeWeaponProfile.ImprovisedFor(this));
             if (!improvisedHit.CanStartSwing(this))
             {
                 return;

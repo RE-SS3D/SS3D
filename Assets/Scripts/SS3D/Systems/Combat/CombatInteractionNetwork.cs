@@ -742,7 +742,7 @@ namespace SS3D.Systems.Combat
                     return dedicated.Profile;
                 }
 
-                return MeleeWeaponProfile.Improvised;
+                return MeleeWeaponProfile.ImprovisedFor(item);
             }
 
             return MeleeWeaponProfile.Fists;

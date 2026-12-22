@@ -14,6 +14,11 @@ namespace SS3D.Systems.Health
     /// </summary>
     internal static class FloorFireIgnition
     {
+        // Metres the flames reach up a body from the liquid, and the highest over its feet they catch it: on a foot, the
+        // floor's own flames hid the ones it wore.
+        private const float FlamesReach = 0.6f;
+        private const float MostReach = 1.2f;
+
         private static readonly List<HumanHealthController> Bodies = new();
 
         // After FloorLiquidFlames forgets its listeners (SubsystemRegistration), so it listens again each play session.
@@ -40,9 +45,10 @@ namespace SS3D.Systems.Health
                 }
 
                 Vector3 feet = body.transform.position;
-                if (FloorLiquidFlames.ServerIsInFire(feet))
+                if (FloorLiquidFlames.ServerIsInFire(feet, out float surfaceY))
                 {
-                    napalm.IgniteNearest(body, feet);
+                    float height = Mathf.Min(surfaceY + FlamesReach, feet.y + MostReach);
+                    napalm.IgniteNearest(body, new Vector3(feet.x, height, feet.z));
                 }
             }
 

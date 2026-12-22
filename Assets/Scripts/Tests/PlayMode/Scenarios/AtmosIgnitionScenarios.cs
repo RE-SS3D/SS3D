@@ -1,6 +1,8 @@
 using System.Collections;
+using Coimbra;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Tile;
@@ -33,6 +35,39 @@ namespace SS3D.Tests
                 () => Atmos.Simulation.TryGetCellDebugInfo(coord, out AtmosCellDebugInfo info) && info.BurnIntensity > 0f,
                 "the live simulation burns the cell",
                 5f);
+        }
+
+        // Guards: burning gas grows flames over it from the client's fire atlas, and hiding the gas visuals (map editor) puts them out (AtmosFlameView) · Not cheaper because: needs the burn, the host atlas and the render context running together
+        [UnityTest]
+        public IEnumerator BurningPlasma_ShowsFlames_UntilGasVisualsAreHidden()
+        {
+            ChangesRoom = true;
+            AtmosFlameView view = Atmos.GetComponent<AtmosFlameView>();
+            Assert.IsNotNull(view, "Clients get a flame view");
+            Assert.That(view.ShowsFlames, Is.False, "No fire, no flames");
+
+            TileCoord coord = AiredCellNearBody();
+            // The harness renders no player camera, so nothing makes the request AtmosCamera makes in play.
+            GameObject cameraHost = new("Flame test camera");
+            cameraHost.transform.SetPositionAndRotation(new Vector3(coord.Grid.x, 5f, coord.Grid.y), Quaternion.Euler(90f, 0f, 0f));
+            AtmosRenderContext.SetRequest(new AtmosRenderContext.Request { SourceCamera = cameraHost.AddComponent<Camera>() });
+            try
+            {
+                Atmos.DebugAddGas(coord, AtmosConstants.Plasma, 20f);
+                Atmos.ServerExposeHeat(coord, 1500f);
+                yield return WaitFor(() => view.ShowsFlames, "flames stand over the burning gas", 5f);
+
+                AtmosRenderContext.SetRenderingSuppressed(true);
+                yield return null;
+                yield return null;
+                Assert.That(view.ShowsFlames, Is.False, "Hidden gas visuals hide the flames too");
+            }
+            finally
+            {
+                AtmosRenderContext.SetRenderingSuppressed(false);
+                AtmosRenderContext.ClearRequest();
+                cameraHost.Dispose(true);
+            }
         }
 
         /// <summary>A cell of room air one or two tiles from the body, not under it.</summary>

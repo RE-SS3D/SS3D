@@ -132,6 +132,8 @@ namespace SS3D.Systems.Atmospherics
 
             if (!TryGetComponent<AtmosWindView>(out _))
                 gameObject.AddComponent<AtmosWindView>();
+            if (!TryGetComponent<AtmosFlameView>(out _))
+                gameObject.AddComponent<AtmosFlameView>();
             StartScorchClient();
             PipeFaultView.AddTo(gameObject);
 

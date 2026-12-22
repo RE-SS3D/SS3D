@@ -10,6 +10,7 @@ using SS3D.Core;
 using SS3D.Data;
 using SS3D.Data.Persistence;
 using SS3D.Networking;
+using SS3D.Systems.Construction;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Npc;
 using SS3D.Systems.Health;
@@ -267,6 +268,15 @@ namespace SS3D.Tests
         {
             foreach (Hand hand in body.GetComponentInParent<HumanInventory>().Hands.PlayerHands)
                 hand.ItemInHand?.Delete();
+        }
+
+        /// <summary>Lights a welder, as its holder's Use would; does nothing to any other item.</summary>
+        protected static void LightIfWelder(Item item)
+        {
+            if (item.TryGetComponent(out WeldingTool welder) && !welder.IsSwitchedOn)
+            {
+                welder.Toggle();
+            }
         }
 
         /// <summary>Moves a body to <paramref name="position"/> past its CharacterController, as an admin teleport would.</summary>

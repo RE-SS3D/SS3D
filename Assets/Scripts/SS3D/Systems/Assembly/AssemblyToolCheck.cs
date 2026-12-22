@@ -21,14 +21,21 @@ namespace SS3D.Systems.Assembly
         public readonly int Count;
         public readonly AssemblyToolKind Tool;
         public readonly bool IsFloorTile;
+        /// <summary>A switched tool that is off (<see cref="ISwitchedTool"/>): it does no tool work until switched on.</summary>
+        public readonly bool SwitchedOff;
 
-        public AssemblyInputInfo(string assetName, int count = 1, AssemblyToolKind tool = AssemblyToolKind.None, bool isFloorTile = false)
+        public AssemblyInputInfo(string assetName, int count = 1, AssemblyToolKind tool = AssemblyToolKind.None, bool isFloorTile = false,
+            bool switchedOff = false)
         {
             AssetName = assetName;
             Count = count;
             Tool = tool;
             IsFloorTile = isFloorTile || AssemblyToolCheck.IsFloorTileAsset(assetName);
+            SwitchedOff = switchedOff;
         }
+
+        /// <summary>The same input with its tool switched on.</summary>
+        public AssemblyInputInfo SwitchedOn() => new(AssetName, Count, Tool, IsFloorTile);
 
         public bool IsEmpty => string.IsNullOrEmpty(AssetName) && Tool == AssemblyToolKind.None;
 
@@ -182,7 +189,9 @@ namespace SS3D.Systems.Assembly
                 return AssemblyInputInfo.Empty;
             }
 
-            return new AssemblyInputInfo(ResolveAssetName(item), Math.Max(1, item.StackCount), GetToolKind(item));
+            bool switchedOff = item.TryGetComponent(out ISwitchedTool switched) && !switched.IsSwitchedOn;
+            return new AssemblyInputInfo(ResolveAssetName(item), Math.Max(1, item.StackCount), GetToolKind(item),
+                switchedOff: switchedOff);
         }
 
         private static bool HasAssetId(Item item, string assetId) =>

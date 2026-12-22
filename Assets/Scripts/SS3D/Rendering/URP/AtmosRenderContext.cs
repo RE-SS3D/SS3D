@@ -14,7 +14,20 @@ namespace SS3D.Rendering.URP
 
         public struct Request
         {
+            // Metres ahead at the most: a camera near level looks at ground too far off to matter.
+            private const float FarthestFocus = 18f;
+
             public Camera SourceCamera;
+
+            /// <summary>Where the camera looks at the ground, for effects that live around the view.</summary>
+            public readonly Vector3 GroundFocus()
+            {
+                Transform view = SourceCamera.transform;
+                Vector3 forward = view.forward;
+                return forward.y > -0.05f
+                    ? view.position
+                    : view.position + forward * Mathf.Min(view.position.y / -forward.y, FarthestFocus);
+            }
         }
 
         public struct Snapshot
@@ -37,6 +50,9 @@ namespace SS3D.Rendering.URP
             /// atlas packs up to the sim's top wind speed, for an owner predicting its push, and visuals saturate sooner.
             /// </summary>
             public float FlowVisualGain;
+
+            /// <summary>CPU copy of <see cref="FireIntensity"/>, for the flames over burning gas.</summary>
+            public float[] FireData;
 
             /// <summary>CPU copy of <see cref="Pressure"/> in kPa, for what the listener hears.</summary>
             public float[] PressureData;

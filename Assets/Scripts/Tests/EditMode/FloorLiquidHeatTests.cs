@@ -11,7 +11,8 @@ namespace SS3D.Tests.EditMode
     /// <summary>
     /// Heat and the floor's liquid on a hand-made station with made-up air (<see cref="FloorLiquidHeat"/>): water freezes in the
     /// cold and stays put, thaws and runs on, and boils away; fuel catches from a flame at its flash point and not below, burns
-    /// away, sets the fuel beside it alight after half a second, and goes out under more water than fuel or with no air. A drain
+    /// away at its surface, sets the fuel beside it alight after half a second, burns low where air is short, and goes out under
+    /// more water than fuel, or some seconds after the air has. A drain
     /// pulls the liquid round it in.
     /// </summary>
     public sealed class FloorLiquidHeatTests
@@ -176,6 +177,14 @@ namespace SS3D.Tests.EditMode
             Assert.That(_heat.Expose(Tile(0, 0), 500f), Is.True);
         }
 
+        [TestCase(0.05f, 0f, true, TestName = "lying on the floor")]
+        [TestCase(0.85f, 0f, false, TestName = "held over a puddle")]
+        [TestCase(0.85f, 0.6f, true, TestName = "held over deep liquid")]
+        public void ASmallFlame_ReachesAPool_OnlyWhereItIsDownAtTheSurface(float flame, float surface, bool reaches)
+        {
+            Assert.That(FloorLiquidHeat.FlameReaches(flame, surface), Is.EqualTo(reaches));
+        }
+
         [Test]
         public void AFire_SetsTheFuelBesideItAlight_AfterHalfASecond()
         {
@@ -223,7 +232,55 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void WithNoOxygen_NothingCatches_AndAFireGoesOut()
+        public void ADeepPool_BurnsNoFasterThanAShallowOne()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            _terrain.Floor(4, 0, 4, 0);
+            Pour(Tile(0, 0), FuelFire.SurfaceLitres, Fuel);
+            Pour(Tile(4, 0), 20f, Fuel);
+            _heat.Expose(Tile(0, 0), FloorLiquidHeat.FlameKelvin);
+            _heat.Expose(Tile(4, 0), FloorLiquidHeat.FlameKelvin);
+            Burn(1);
+
+            float shallow = FuelFire.SurfaceLitres - _tiles.LitresAt(Tile(0, 0));
+            Assert.That(shallow, Is.GreaterThan(0f));
+            Assert.That(20f - _tiles.LitresAt(Tile(4, 0)), Is.EqualTo(shallow).Within(1e-3f), "only its surface burns");
+        }
+
+        [Test]
+        public void AFire_ShortOfAir_BurnsLow_AndFlaresUpWhenItReturns()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            Pour(Tile(0, 0), 5f, Fuel);
+            _heat.Expose(Tile(0, 0), FloorLiquidHeat.FlameKelvin);
+            Burn(1);
+            Assert.That(_heat.FireAt(Tile(0, 0)), Is.EqualTo(255), "a pool burns at its strongest until little is left");
+
+            _air.Oxygen = 1f;
+            Burn(1);
+            Assert.That(_heat.FireAt(Tile(0, 0)), Is.GreaterThan(0).And.LessThan(100), "low");
+            _air.Oxygen = 0f;
+            BurnFor(5f);
+            Assert.That(_heat.IsBurning(Tile(0, 0)), Is.True, "it smoulders a while with none");
+            _air.Oxygen = 20f;
+            Burn(1);
+            Assert.That(_heat.FireAt(Tile(0, 0)), Is.EqualTo(255), "and flares up");
+        }
+
+        [Test]
+        public void InAVacuum_AFireGoesOutAtOnce()
+        {
+            _terrain.Floor(0, 0, 0, 0);
+            Pour(Tile(0, 0), 1f, Fuel);
+            _heat.Expose(Tile(0, 0), FloorLiquidHeat.FlameKelvin);
+            _air.Oxygen = 0f;
+            _air.Pressure = 0f;
+            Burn(1);
+            Assert.That(_heat.IsBurning(Tile(0, 0)), Is.False);
+        }
+
+        [Test]
+        public void WithNoOxygen_NothingCatches_AndAFireGoesOutInSomeSeconds()
         {
             _terrain.Floor(0, 0, 1, 0);
             Pour(Tile(0, 0), 1f, Fuel);
@@ -232,7 +289,7 @@ namespace SS3D.Tests.EditMode
             _air.Oxygen = 0f;
 
             Assert.That(_heat.Expose(Tile(0, 0), FloorLiquidHeat.FlameKelvin), Is.False);
-            Burn(1);
+            BurnFor(11f);
             Assert.That(_heat.IsBurning(Tile(1, 0)), Is.False);
         }
 
@@ -303,6 +360,8 @@ namespace SS3D.Tests.EditMode
                 _heat.Burn(Step);
             }
         }
+
+        private void BurnFor(float seconds) => Burn(Mathf.CeilToInt(seconds / Step));
 
         private void Steps(int steps)
         {

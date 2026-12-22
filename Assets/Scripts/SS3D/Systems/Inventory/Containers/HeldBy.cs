@@ -1,3 +1,4 @@
+using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Inventory.Items;
 
@@ -26,6 +27,16 @@ namespace SS3D.Systems.Inventory.Containers
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether a body other than the one acting with <paramref name="source"/> holds or carries <paramref name="item"/>. The
+        /// reach check alone lets it through, measuring to the item's middle.
+        /// </summary>
+        public static bool AnotherBodyThan(IInteractionSource source, Item item)
+        {
+            Hands carrier = item != null && item.Container != null ? item.Container.GetComponentInParent<Hands>() : null;
+            return carrier != null && carrier != source?.GetActorComponent<Hands>();
         }
     }
 }

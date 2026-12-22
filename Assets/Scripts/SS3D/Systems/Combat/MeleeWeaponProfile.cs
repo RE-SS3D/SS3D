@@ -1,6 +1,8 @@
 using System;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Health;
 using SS3D.Systems.StructuralDamage;
+using UnityEngine;
 
 namespace SS3D.Systems.Combat
 {
@@ -12,6 +14,12 @@ namespace SS3D.Systems.Combat
     {
         public float BruteDamage;
         public float BurnDamage;
+
+        /// <summary>
+        /// Kelvin of an open flame on the business end; 0 for none. A swing with one lights what it passes over, puts the flame
+        /// to what it strikes, and wears structures as heat.
+        /// </summary>
+        public float FlameKelvin;
         public float WindupSeconds;
         public float RecoverySeconds;
         public float StaminaCost;
@@ -46,7 +54,7 @@ namespace SS3D.Systems.Combat
         public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
 
         /// <summary>A structure takes the hit as the weapon's brute type: blunt, slash or piercing.</summary>
-        public StructuralDamageKind StructuralKind => (StructuralDamageKind)BruteType;
+        public StructuralDamageKind StructuralKind => FlameKelvin > 0f ? StructuralDamageKind.Heat : (StructuralDamageKind)BruteType;
 
         /// <summary>
         /// Explicit StructuralForce when set; otherwise a provisional fraction of brute so old prefabs still hit walls.
@@ -85,6 +93,32 @@ namespace SS3D.Systems.Combat
             BruteType = BruteType.Blunt,
             StructuralForce = 5f * StructuralIntegrityRules.ForcePerSs14Damage, // SS14 BaseItem, Blunt 5
         };
+
+        /// <summary>
+        /// What an item with no dedicated weapon swings as right now: its own say (<see cref="IMeleeProfileSource"/>), else
+        /// <see cref="Improvised"/>.
+        /// </summary>
+        public static MeleeWeaponProfile ImprovisedFor(Component item) =>
+            item.TryGetComponent(out IMeleeProfileSource source) && source.TryGetMeleeProfile(out MeleeWeaponProfile profile)
+                ? profile
+                : Improvised;
+
+        /// <summary>
+        /// A lit welder: /tg/'s <c>weldingtool</c> force 15, all burn, on an improvised item's swing, with its flame; against
+        /// structures SS14's lit welder, Heat 8.
+        /// </summary>
+        public static MeleeWeaponProfile LitWelder
+        {
+            get
+            {
+                MeleeWeaponProfile profile = Improvised;
+                profile.BruteDamage = 0f;
+                profile.BurnDamage = 15f;
+                profile.FlameKelvin = AtmosIgnition.OpenFlameTemperature;
+                profile.StructuralForce = 8f * StructuralIntegrityRules.ForcePerSs14Damage;
+                return profile;
+            }
+        }
 
         public static MeleeWeaponProfile Crowbar => new()
         {
