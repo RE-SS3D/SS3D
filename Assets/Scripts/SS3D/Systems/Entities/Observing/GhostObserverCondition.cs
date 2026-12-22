@@ -42,7 +42,7 @@ namespace SS3D.Systems.Entities.Observing
 
         /// <summary>
         /// Timed, so death, respawn and reconnect transitions settle without every path having to
-        /// remember a rebuild (MindSubSystem.SwapMinds still rebuilds at once on death).
+        /// remember a rebuild (MindSubSystem.ServerMove still rebuilds at once on death).
         /// </summary>
         public override ObserverConditionType GetConditionType() => ObserverConditionType.Timed;
     }

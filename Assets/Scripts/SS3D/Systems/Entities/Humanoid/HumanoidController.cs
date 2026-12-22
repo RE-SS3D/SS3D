@@ -148,6 +148,13 @@ namespace SS3D.Systems.Entities.Humanoid
         {
             base.OnOwnershipClient(prevOwner);
 
+            // Destroyed by a death (Human.RpcDestroyComponents runs at once on a host) before this client heard of the owner
+            // it was given a tick earlier: FishNet still calls it, and binding input here would outlive it.
+            if (this == null)
+            {
+                return;
+            }
+
             if (IsOwner)
             {
                 SubscribeToInput();
@@ -157,6 +164,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 UnsubscribeFromInput();
                 BindRunToggle(false);
             }
+
+            OnOwnershipClientAlive();
+        }
+
+        /// <summary>Client: the owner changed and this controller is still there (a death hasn't destroyed it first).</summary>
+        protected virtual void OnOwnershipClientAlive()
+        {
         }
         protected override void OnAwake()
         {
@@ -407,11 +421,17 @@ namespace SS3D.Systems.Entities.Humanoid
                 _camera = SubSystems.Get<CameraSubSystem>().PlayerCamera;
             }
 
-            Vector3 forwardBasis = _camera != null
-                ? Vector3.Cross(_camera.Right, Vector3.up).normalized
+            return InputToWorld(_camera, movementInput);
+        }
+
+        /// <summary>Movement input relative to <paramref name="camera"/> (null: the world's axes) as a planar world vector.</summary>
+        public static Vector3 InputToWorld(Actor camera, Vector2 movementInput)
+        {
+            Vector3 forwardBasis = camera != null
+                ? Vector3.Cross(camera.Right, Vector3.up).normalized
                 : Vector3.forward;
-            Vector3 rightBasis = _camera != null
-                ? Vector3.Cross(Vector3.up, _camera.Forward).normalized
+            Vector3 rightBasis = camera != null
+                ? Vector3.Cross(Vector3.up, camera.Forward).normalized
                 : Vector3.right;
             return movementInput.y * forwardBasis + movementInput.x * rightBasis;
         }

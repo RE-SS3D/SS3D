@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FishNet;
 using FishNet.Object;
 using SS3D.Core;
@@ -9,6 +10,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
 using SS3D.Systems.IngameConsoleSystem.Commands;
 using SS3D.Systems.Inventory.Items;
+using SS3D.Systems.Npc;
 using SS3D.Systems.PlayerControl;
 using UnityEngine;
 
@@ -17,8 +19,9 @@ namespace SS3D.Systems.IngameConsoleSystem
     /// <summary>
     /// The live <see cref="ICommandResolver"/>: <c>me</c> is the caller's body or ghost, a ckey is that player's
     /// body or ghost (exact, case-sensitive match, as <see cref="PlayerSubSystem.GetPlayer(string)"/>), and
-    /// <c>nearest</c> is the closest other body with health within <see cref="NearestRange"/>, so mindless bodies
-    /// such as combat dummies can be targeted. Server commands resolve on the server.
+    /// <c>nearest</c> is the closest other person within <see cref="NearestRange"/>, so mindless bodies such as combat
+    /// dummies can be targeted. A creature's name (<c>carp</c>) is the closest living one, when no player goes by it. Server
+    /// commands resolve on the server.
     /// </summary>
     public sealed class CommandResolver : ICommandResolver
     {
@@ -31,6 +34,9 @@ namespace SS3D.Systems.IngameConsoleSystem
 
         /// <summary>Metres. Keeps <c>kill nearest</c> from reaching a player across the station.</summary>
         public const float NearestRange = 5f;
+
+        /// <summary>Metres. Further than <see cref="NearestRange"/>: a creature named by its kind won't sit still for it.</summary>
+        public const float CreatureRange = 20f;
 
         public bool TryResolveTarget(string token, CommandContext context, out CommandTarget target, out string error)
         {
@@ -66,9 +72,14 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             Player player = players.GetPlayer(token);
+            if (player == null && EntityKinds.TryFind(token, out string kind) && kind != EntityKinds.Person)
+            {
+                return TryResolveCreature(token, kind, context, out target, out error);
+            }
+
             if (player == null)
             {
-                error = $"no player with ckey '{token}' (ckeys are case-sensitive; or use me / nearest)";
+                error = $"no player with ckey '{token}' (ckeys are case-sensitive; or use me / nearest / a creature's name)";
                 return false;
             }
 
@@ -128,6 +139,32 @@ namespace SS3D.Systems.IngameConsoleSystem
             return true;
         }
 
+        private static bool TryResolveCreature(string token, string kind, CommandContext context, out CommandTarget target, out string error)
+        {
+            target = null;
+            error = null;
+            Entity caller = context?.CallerEntity;
+            Vector3 origin = caller != null ? caller.transform.position : Vector3.zero;
+            float bestDistance = caller != null ? CreatureRange : float.MaxValue; // The server's own console stands nowhere.
+            foreach (NpcActor npc in SceneRegistry<NpcActor>.All)
+            {
+                if (!EntityKinds.IsLiving(npc, kind) || !npc.TryGetComponent(out Entity body) || body == caller)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(origin, npc.transform.position);
+                if (distance <= bestDistance)
+                {
+                    target = FromEntity(token, body);
+                    bestDistance = distance;
+                }
+            }
+
+            error = target == null ? $"no living {EntityKinds.NameOf(kind)} within {CreatureRange:0} m" : null;
+            return target != null;
+        }
+
         /// <summary>Server: the body spawned under that network object id.</summary>
         private static bool TryResolveObject(string token, int objectId, out CommandTarget target, out string error)
         {
@@ -152,8 +189,19 @@ namespace SS3D.Systems.IngameConsoleSystem
             return new CommandTarget(token, name, entity, player);
         }
 
+        /// <summary>What an admin who named an unknown body is told: the ones there are.</summary>
+        public static string NoSuchBody(string token) =>
+            $"no body called '{token}' (use {string.Join(", ", EntityKinds.All().Select(kind => kind.Id))})";
+
         public bool TryResolveItem(string token, out CommandItem item, out string error)
         {
+            if (EntityKinds.TryFind(token, out string body))
+            {
+                item = new CommandItem(token, body);
+                error = null;
+                return true;
+            }
+
             if (TryResolveItemAsset(token, out Item prefab, out string assetId))
             {
                 item = new CommandItem(token, prefab, assetId);
@@ -162,7 +210,7 @@ namespace SS3D.Systems.IngameConsoleSystem
             }
 
             item = null;
-            error = $"no item named '{token}'";
+            error = $"no item named '{token}', and {NoSuchBody(token)}";
             return false;
         }
 

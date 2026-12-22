@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Bots/
-> Entry points: BotMind, BotBrain, BotControls, CleanbotRecipe
+> Entry points: BotMind, BotBrain, BotControls, CleanbotRecipe, BorgMind
 > Status: partial
-> Verified: 1cc4db3f0 — 2026-12-17
+> Verified: 6f4369dee — 2026-12-21
 
 # Bots
 
@@ -11,7 +11,7 @@ Simple robots the server runs ([bots.md](../../design/bots.md)). The first is th
 
 **Not yet played.** The prefab is built (`spawnnpc cleanbot`, the map editor's Creatures tab, or a bucket built up with its parts), but no one has run one. There is one Cleanbot, not a copy per mode: patrol is its `BotControls` switch, on at the start.
 
-A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
+A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hits and destruction, so it has no creature brain, bite, bark or corpse. A player can be put in one as in a creature ([npcs](npcs.md)): they drive it, and its cleaning and patrol wait (`INpcMind.ServerPause`) until they leave. Health, mover, navigation, the catalog and map markers are the creatures' ([npcs.md](npcs.md)).
 
 - `BotMind` (server) answers `BotBrain` (plain C#: look, go, get onto the middle of the tile, clean, patrol, ignore what it can't reach, `BotClaims` shared through `NpcSubSystem.Shared`) from `FloorMessSearch` and the tile map, and wipes with `FloorLiquidSubSystem.ServerMop` and no mop, so it lays no film.
 - Patrol: `PatrolBeacons.Collect` gathers the map's beacon markers and any `IPatrolBeacon` in `SceneRegistry`; `BotPatrolRoute` picks the next one. With none, the bot strolls.
@@ -19,6 +19,13 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 - Sounds: none while cleaning; sparks when damaged and destroyed.
 - `BotControls` (networked): on, locked, patrols, cleaning and damage SyncVars; radial verbs and the empty-hand switch; welder repair; examine lines.
 - `CleanbotLook` (clients): the sensor's glow, the arm sweep (the Animator's `Cleaning`) and the brush spin.
+- Gib and dust ([npcs](npcs.md), `CreatureGibbing`): a gibbed bot dies, and falls apart into its parts and sparks at its
+  next step, as any destroyed bot; a dusted one despawns at once, leaving ash and no parts.
+- **The engineering borg** (catalog `borg`, [ai-cyborgs.md](../../design/ai-cyborgs.md) deferred) is a body for a player,
+  not a bot with a job: `BorgMind` stands it still with nobody in it, registers itself as an `IAirLockPasser` with every
+  access bit (/tg/'s silicons open every door) while a player drives it, sparks when hurt and drops two robot arms when
+  destroyed. `BorgLook` sets the Animator's `Power` (Off, Idle, Walk) while a player is in it. Its prefab is hand-made,
+  not a recipe's.
 - Doors: the mind's `OpensDoor` lets `TileNavGrid` path through a shut door, `NpcMover` waits at it, and `AirLockProximityService` opens it for an `IAirLockPasser` whose `AccessMask` the gate allows.
 - Building: one `Nearby` assembly step on the bucket (`AssemblyBuildCleanbot`): `AssemblyNearby` finds the sensor and the arm in a hand, carried or lying within 2 m, `AssemblyOutcomeKind.BecomeThing` hands the bucket's place to whatever registered the name in `AssemblySpawns` (`BotSpawns` registers the Cleanbot), and the parts are used up with it. No half-built item.
 
@@ -34,6 +41,7 @@ A bot is an `NpcActor` with a mind (`INpcMind`): the actor hands it thinking, hi
 | `Assets/Scripts/SS3D/Systems/Tile/SpawnPoints/PatrolBeaconRoute.cs` | how placing, renaming and removing change the route |
 | `Assets/Scripts/SS3D/Systems/Bots/BotAccess.cs` | which doors it opens, who works its controls |
 | `Assets/Scripts/SS3D/Systems/Npc/INpcMind.cs` | the seam into `NpcActor` |
+| `Assets/Scripts/SS3D/Systems/Bots/BorgMind.cs`, `BorgLook.cs` | the engineering borg's shell and look |
 | `Assets/Scripts/SS3D/Systems/Npc/Editor/CleanbotRecipe.cs` | items, the bot prefab, supply catalog |
 | `Tools/export_cleanbot.py` | the rigged FBX and its clips from SS3D-Art |
 

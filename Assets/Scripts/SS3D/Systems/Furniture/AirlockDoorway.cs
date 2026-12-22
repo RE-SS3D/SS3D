@@ -102,7 +102,7 @@ namespace SS3D.Systems.Furniture
                 for (int i = 0; i < players.Count; i++)
                 {
                     Entity entity = players[i];
-                    if (entity != null && !entity.TryGetComponent(out HumanoidGhostController _) && Contains(volume, entity.transform.position))
+                    if (entity is Human && Contains(volume, entity.transform.position))
                     {
                         AddBody(entity);
                     }

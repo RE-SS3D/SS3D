@@ -42,7 +42,7 @@ namespace SS3D.Systems.Health
                 health.ForceBrainDeath();
 
             // As a gib: a player who couldn't leave for a ghost keeps the body.
-            if (body.TryGetComponent(out Entity entity) && entity.Mind != null && entity.Mind != Mind.Empty)
+            if (body.TryGetComponent(out Entity entity) && entity.HasMind)
             {
                 refusal = "it died, but its player couldn't leave it for a ghost";
                 return false;
@@ -77,7 +77,8 @@ namespace SS3D.Systems.Health
             return DestroyAll(items);
         }
 
-        private static int DestroyCarried(GameObject body)
+        /// <summary>Server: destroys everything in <paramref name="body"/>'s containers, as <see cref="DestroyItem"/> does.</summary>
+        internal static int DestroyCarried(GameObject body)
         {
             var items = new List<Item>();
             Collect(body, items);
@@ -120,7 +121,8 @@ namespace SS3D.Systems.Health
             return destroyed;
         }
 
-        private static void LeaveAsh(Vector3 position)
+        /// <summary>Server: a pile of ash at <paramref name="position"/>.</summary>
+        internal static void LeaveAsh(Vector3 position)
         {
             if (!SubSystems.TryGet(out ItemSubSystem items) || !Assets.TryGet(AssetDatabases.Items, AshItemId, out Item ash)
                 || ash == null)

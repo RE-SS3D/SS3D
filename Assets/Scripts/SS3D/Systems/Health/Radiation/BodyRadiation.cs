@@ -200,6 +200,6 @@ namespace SS3D.Systems.Health
         }
 
         private bool IsLocalOwnerMind() =>
-            _entity != null && _entity.Mind != null && _entity.Mind != Mind.Empty && _entity.Mind.IsOwner;
+            _entity != null && _entity.HasMind && _entity.Mind.IsOwner;
     }
 }

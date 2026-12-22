@@ -42,7 +42,7 @@ namespace SS3D.Systems.Comms
         {
             Entity entity = emitter.GetComponent<Entity>();
             Mind mind = entity != null ? entity.Mind : null;
-            if (mind == null || mind == Mind.Empty)
+            if (mind == null)
             {
                 return emitter.name;
             }

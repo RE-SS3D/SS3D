@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using SS3D.Permissions;
-using SS3D.Systems.Health;
 using SS3D.Systems.StructuralDamage;
 
 namespace SS3D.Systems.IngameConsoleSystem.Commands
@@ -24,12 +23,7 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public override CommandResult Perform(CommandContext context, CommandArgs args)
         {
             CommandTarget target = args.Target();
-            if (!HealthTargets.TryGetHealth(target, out HumanHealthController health, out CommandResult error))
-            {
-                return error;
-            }
-
-            return BodyExplosion.TryServerExplode(health, out string refusal)
+            return BodyExplosion.TryServerExplode(target.Entity, out string refusal)
                 ? CommandResult.Success($"Exploded {target.DisplayName}")
                 : CommandResult.Error($"Can't explode {target.DisplayName}: {refusal}");
         }

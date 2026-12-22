@@ -38,11 +38,14 @@ namespace SS3D.Systems.Health
         private static readonly Collider[] Underfoot = new Collider[24];
 
         /// <summary>Client: a body bursting at <paramref name="at"/>.</summary>
-        public static void PlayBurst(Vector3 at)
+        public static void PlayBurst(Vector3 at, float spread = 1f)
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))
             {
-                audio.PlayAudioSourceLocal(AudioType.Sfx, Burst, at, null, false, BurstVolume, Random.Range(0.9f, 1.1f), 1f, BurstRange);
+                // A small body's burst is quieter and higher.
+                float volume = BurstVolume * Mathf.Lerp(0.4f, 1f, spread);
+                float pitch = Random.Range(0.9f, 1.1f) * Mathf.Lerp(1.4f, 1f, spread);
+                audio.PlayAudioSourceLocal(AudioType.Sfx, Burst, at, null, false, volume, pitch, 1f, BurstRange);
             }
         }
 

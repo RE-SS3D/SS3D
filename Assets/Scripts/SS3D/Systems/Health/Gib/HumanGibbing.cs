@@ -31,6 +31,9 @@ namespace SS3D.Systems.Health
         // Seconds the hidden body stays before it is despawned, so every client has hidden it first.
         private const float BodyLingers = 1.5f;
 
+        // Seconds until a body taken away without a burst despawns: a few network ticks.
+        private const float QuietlyLingers = 0.1f;
+
         private static readonly HashSet<NetworkObject> Bursting = new();
 
         // Each limb: the item it is whole, and the two it comes apart into, with the human bone each item's root bone is.
@@ -93,7 +96,7 @@ namespace SS3D.Systems.Health
 
             // Dying hands the player to a ghost. Where that failed they are still in there, and bursting the body would leave
             // them in one that is hidden and gone: it stays a plain corpse instead.
-            if (body.TryGetComponent(out Entity entity) && entity.Mind != null && entity.Mind != Mind.Empty)
+            if (body.TryGetComponent(out Entity entity) && entity.HasMind)
             {
                 Bursting.Remove(body);
                 refusal = "it died, but its player couldn't leave it for a ghost";
@@ -118,6 +121,7 @@ namespace SS3D.Systems.Health
                 Centre = whole.center,
                 Extents = whole.extents,
                 Seed = seed,
+                Share = 1f,
             });
 
             Log.Information(health, "Gibbed {body} at {position} into {pieces} pieces", Logs.ServerOnly, health.name,
@@ -129,6 +133,18 @@ namespace SS3D.Systems.Health
 
         /// <summary>Server: whether <paramref name="body"/> has burst and is only waiting, hidden, to be taken away.</summary>
         public static bool HasBurst(NetworkObject body) => body != null && Bursting.Contains(body);
+
+        /// <summary>
+        /// Server: takes a person's body away without a burst, a moment from now, for a player who was turned into something
+        /// else. What it carried is left on the floor.
+        /// </summary>
+        internal static void ServerRemoveQuietly(NetworkObject body)
+        {
+            Bursting.Add(body);
+            ReleaseCarried(body.gameObject);
+            Still(body.gameObject);
+            GibRunner.DespawnLater(body, QuietlyLingers);
+        }
 
         /// <summary>Server: takes a gibbed body away.</summary>
         internal static void ServerRemoveBody(NetworkObject body)
@@ -198,8 +214,8 @@ namespace SS3D.Systems.Health
             }
         }
 
-        // Everything worn and held comes loose and is thrown, gently, out of the burst.
-        private static void ThrowCarried(GameObject body, Bounds whole, System.Random random)
+        // Everything worn and held comes loose where it is.
+        private static List<Item> ReleaseCarried(GameObject body)
         {
             List<Item> carried = new();
             foreach (AttachedContainer container in body.GetComponentsInChildren<AttachedContainer>())
@@ -220,9 +236,15 @@ namespace SS3D.Systems.Health
                 container.ReleaseForDestruction();
             }
 
+            return carried;
+        }
+
+        // Everything worn and held comes loose and is thrown, gently, out of the burst.
+        private static void ThrowCarried(GameObject body, Bounds whole, System.Random random)
+        {
             GibVfxCatalog catalog = GibVfxCatalog.Instance;
             Vector2 speed = catalog != null ? catalog.PieceSpeed * 0.5f : new Vector2(1f, 2f);
-            foreach (Item item in carried)
+            foreach (Item item in ReleaseCarried(body))
             {
                 Throw(item, whole.center, speed, 0f, random);
             }

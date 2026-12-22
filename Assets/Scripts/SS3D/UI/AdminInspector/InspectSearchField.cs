@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using SS3D.Systems.Admin.Inspector;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Npc;
 using SS3D.Systems.IdAccess;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,13 +22,18 @@ namespace SS3D.UI.AdminInspector
 
         public static VisualElement Build(InspectRow row, IInspectRowHost host) => Build(row, host, EntriesFor(row.Hint));
 
-        /// <summary>The entries a search row's catalog names (<see cref="InspectCatalogs"/>): items, access levels, or tiles.</summary>
+        /// <summary>The entries a search row's catalog names (<see cref="InspectCatalogs"/>): items, access levels, bodies, or tiles.</summary>
         public static IReadOnlyList<InspectItemCatalog.Entry> EntriesFor(string catalog)
         {
             if (catalog == InspectCatalogs.Access)
             {
                 return AccessEntries ??= AccessLevelCatalog.AllEditableLevels
                     .Select(level => new InspectItemCatalog.Entry(level.Level.ToString(), level.DisplayName)).ToList();
+            }
+
+            if (catalog == InspectCatalogs.Bodies)
+            {
+                return EntityKinds.All().ConvertAll(kind => new InspectItemCatalog.Entry(kind.Id, kind.Name));
             }
 
             return InspectCatalogs.TryParseTiles(catalog, out _) ? InspectTileCatalog.For(catalog) : InspectItemCatalog.All;
@@ -39,6 +46,11 @@ namespace SS3D.UI.AdminInspector
             if (catalog == InspectCatalogs.Access)
             {
                 return "insp-icon--card";
+            }
+
+            if (catalog == InspectCatalogs.Bodies)
+            {
+                return "insp-icon--user";
             }
 
             return InspectCatalogs.TryParseTiles(catalog, out _) ? "insp-icon--hatch" : "insp-icon--box";
