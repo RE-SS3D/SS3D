@@ -8,6 +8,9 @@
 
 Cannot complete operation as server when server is not active
 
+# PeerGuard stopped a call on the wrong side (a client in server code, or the reverse). Harmless there, but the call is a bug.
+only runs on "?(the server|a client)"?; refused here
+
 # FishNet kicks a client whose ServerRpc throws on the server (2026-11-02: muzzle flash built a
 # Material on the shaderless dedicated server). The player gets a hard disconnect.
 will be kicked immediately
