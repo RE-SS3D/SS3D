@@ -39,7 +39,7 @@ namespace SS3D.Tests.AssetAudit
             { "SS3D0012", 131 },
             { "SS3D0013", 227 },
             { "SS3D0014", 49 },
-            { "SS3D0015", 136 },
+            { "SS3D0015", 135 },
             { "SS3D0016", 3 },
         };
 

@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.Serialization;
 using NUnit.Framework;
 using SS3D.Attributes;
 using SS3D.Core;
@@ -241,6 +243,80 @@ namespace SS3D.Tests.EditMode
 
             Assert.IsEmpty(polls, "Await SubSystems.WaitForRegistered<T>(token) (or WhenRegistered) instead of polling TryGet:\n"
                 + string.Join("\n", polls));
+        }
+
+        // The leak scenarios see a scratch buffer only when something in their own run filled it, so 17 of them failed the
+        // full nightly and passed alone (2026-12-21). This fills every declared one, then resets.
+        [Test]
+        public void ARoundReset_EmptiesEveryDeclaredBuffer_OfSceneObjects()
+        {
+            List<string> filled = new();
+            List<(string Name, IEnumerable Buffer)> buffers = new();
+            foreach (FieldInfo field in TypeCache.GetFieldsWithAttribute<RoundScopedAttribute>())
+            {
+                // An uninitialized instance stands in for a destroyed object: not null, and equal to null.
+                if (!field.IsStatic || !IsGameMember(field) || field.GetValue(null) is not IList buffer
+                    || SceneObjectType(ElementType(field.FieldType)) is not { } type)
+                {
+                    continue;
+                }
+
+                object stale = FormatterServices.GetUninitializedObject(type);
+                if (field.FieldType.IsArray)
+                {
+                    buffer[0] = stale;
+                }
+                else
+                {
+                    buffer.Add(stale);
+                }
+
+                string name = $"{field.DeclaringType?.FullName}.{field.Name}";
+                filled.Add(name);
+                buffers.Add((name, buffer));
+            }
+
+            SessionScope.EndRound();
+
+            Assert.That(filled, Has.Some.EndsWith("ItemDragPull.Nearby").And.Some.EndsWith("Pinpointer.Disks"), "arrays and lists are both filled");
+            List<string> held = buffers.Where(b => b.Buffer.Cast<object>().Any(entry => entry is not null)).Select(b => b.Name).ToList();
+            Assert.IsEmpty(held, "Still held after a round reset; clear them in the type's [SessionReset(StateScope.Round)] method:\n"
+                + string.Join("\n", held));
+        }
+
+        // SS3D0015 leaves arrays out (a fixed-size buffer doesn't grow), but one of colliders still holds a round's objects.
+        [Test]
+        public void EveryStaticArray_OfSceneObjects_DeclaresAScope_InGameCode()
+        {
+            const BindingFlags statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            List<string> undeclared = new();
+            foreach (FieldInfo field in GameTypes().SelectMany(type => type.GetFields(statics)))
+            {
+                if (field.FieldType.IsArray && typeof(UnityEngine.Component).IsAssignableFrom(field.FieldType.GetElementType())
+                    && !field.IsDefined(typeof(RoundScopedAttribute)) && !field.IsDefined(typeof(SessionScopedAttribute))
+                    && !field.IsDefined(typeof(ProcessScopedAttribute)))
+                {
+                    undeclared.Add($"{field.DeclaringType?.FullName}.{field.Name}");
+                }
+            }
+
+            Assert.IsEmpty(undeclared, "A static array of scene objects keeps the last round's alive: add [RoundScoped] and clear it in a "
+                + "[SessionReset(StateScope.Round)] method:\n" + string.Join("\n", undeclared));
+        }
+
+        private static Type ElementType(Type collection) =>
+            collection.IsArray ? collection.GetElementType() : collection.IsGenericType ? collection.GetGenericArguments()[0] : null;
+
+        /// <summary>A concrete Unity object type an element of <paramref name="element"/> can be, or null.</summary>
+        private static Type SceneObjectType(Type element)
+        {
+            if (element == null || element.IsValueType || element.IsSealed && !typeof(UnityEngine.Object).IsAssignableFrom(element))
+            {
+                return null;
+            }
+
+            return TypeCache.GetTypesDerivedFrom(element).Prepend(element)
+                .FirstOrDefault(type => typeof(UnityEngine.Object).IsAssignableFrom(type) && !type.IsAbstract && !type.ContainsGenericParameters);
         }
 
         // A Domain reset runs only on the editor's Play Mode entry, never in a build, so anything but clearing there is

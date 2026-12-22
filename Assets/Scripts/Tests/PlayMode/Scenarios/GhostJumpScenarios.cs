@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a ghost gets one ability slot, the jump picker lists its own corpse, a pick lands the ghost on it, a
+    // Guards: a ghost gets the jump on its ability bar, the jump picker lists its own corpse, a pick lands the ghost on it, a
     // despawned target is refused, an observer alone gets the empty list, and Ability 1–9 are off while typing or in the
     // map editor (observer.md §3, main-hud.md §8a; GhostJumpAbility, AbilityBarUiSubSystem) · Not cheaper because: needs
     // the ghost hand-off, the owner-only RPC round trip and the Hud layer of a live round
@@ -36,14 +36,15 @@ namespace SS3D.Tests
             yield return WaitFor(IsGhost, "the dead player becomes a ghost");
             Entity ghost = HostEntity;
             yield return WaitFor(() => ghost.IsOwner && ghost.NetworkObject.IsClientInitialized, "the host's client has the ghost");
-            yield return WaitFor(() => abilities.Slots.Count == 1, "the ghost's jump is on the bar");
-            GhostJumpAbility jump = (GhostJumpAbility)abilities.Slots.SourceAt(0);
-            Assert.AreEqual("J", abilities.KeyLabel(0), "Slot 1 is on J: 1 and 3 turn the camera");
+            yield return WaitFor(() => JumpSlot(abilities) >= 0, "the ghost's jump is on the bar");
+            GhostJumpAbility jump = (GhostJumpAbility)abilities.Slots.SourceAt(JumpSlot(abilities));
+            Assert.AreEqual("J", abilities.KeyLabel(JumpSlot(abilities)), "The jump is on J: 1 and 3 turn the camera");
 
             AbilityBarUiSubSystem bar = SubSystems.GetOrNull<AbilityBarUiSubSystem>();
             if (bar != null)
             {
-                yield return WaitFor(() => bar.View != null && bar.View.IsVisible && bar.View.SlotCount == 1, "the bar shows one slot");
+                yield return WaitFor(() => bar.View != null && bar.View.IsVisible && bar.View.SlotCount == abilities.Slots.Count,
+                    "the bar shows the ghost's slots");
                 yield return Shot("ghost-jump-bar");
                 using (SubSystems.Get<InputSubSystem>().PushContext(InputContext.Menu))
                 {
@@ -55,7 +56,7 @@ namespace SS3D.Tests
 
             Teleport(ghost, corpse.transform.position + new Vector3(30f, 0f, 30f));
             int received = GhostRosterClient.ReceivedCount;
-            Assert.IsTrue(abilities.Activate(0), "The slot is used");
+            Assert.IsTrue(abilities.Activate(JumpSlot(abilities)), "The slot is used");
             Assert.IsTrue(jump.IsActive, "Using the slot opens the picker");
             yield return WaitFor(() => GhostRosterClient.ReceivedCount > received, "the server sends the list");
             GhostRosterEntry row = jump.Roster.FirstOrDefault(e => e.ObjectId == corpse.ObjectId);
@@ -105,8 +106,8 @@ namespace SS3D.Tests
             Assert.IsTrue(entities.TryObserve(InstanceFinder.ClientManager.Connection, out string refusal), $"observe ({refusal})");
             yield return WaitFor(() => IsGhost() && HostEntity.IsOwner && HostEntity.NetworkObject.IsClientInitialized, "an owned observer ghost");
             AbilitySubSystem abilities = SubSystems.Get<AbilitySubSystem>();
-            yield return WaitFor(() => abilities.Slots.Count == 1, "the observer has the jump");
-            GhostJumpAbility jump = (GhostJumpAbility)abilities.Slots.SourceAt(0);
+            yield return WaitFor(() => JumpSlot(abilities) >= 0, "the observer has the jump");
+            GhostJumpAbility jump = (GhostJumpAbility)abilities.Slots.SourceAt(JumpSlot(abilities));
 
             int received = GhostRosterClient.ReceivedCount;
             jump.SetPickerOpen(true);
@@ -159,5 +160,17 @@ namespace SS3D.Tests
         }
 
         private bool IsGhost() => HostEntity != null && HostEntity.GetComponent<HumanoidGhostController>() != null;
+
+        /// <summary>The jump's slot, or -1: a ghost has other abilities beside it, and an admin's has one more.</summary>
+        private static int JumpSlot(AbilitySubSystem abilities)
+        {
+            for (int i = 0; i < abilities.Slots.Count; i++)
+            {
+                if (abilities.Slots.SourceAt(i) is GhostJumpAbility)
+                    return i;
+            }
+
+            return -1;
+        }
     }
 }

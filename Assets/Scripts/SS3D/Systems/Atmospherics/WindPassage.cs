@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Atmospherics
@@ -15,6 +17,7 @@ namespace SS3D.Systems.Atmospherics
         /// <summary>How near a passable collider must be to start passing it: a cell and a body's reach.</summary>
         public const float Reach = 2f;
 
+        [RoundScoped]
         private static readonly Collider[] Nearby = new Collider[64];
 
         private readonly HashSet<Collider> _ignored = new();
@@ -99,6 +102,14 @@ namespace SS3D.Systems.Atmospherics
                 if (own[i] != null)
                     Physics.IgnoreCollision(own[i], passable, ignored);
             }
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Nearby, 0, Nearby.Length);
+            return 0;
         }
     }
 }

@@ -40,7 +40,7 @@ namespace EditorTests
             Assert.That(opener.FindProperty("_closeSoundId").stringValue, Is.Empty, "closes with the normal airlock pair");
 
             Animator animator = prefab.GetComponent<Animator>();
-            Assert.That(AirLockOpener.PanelMotionTimeFor(animator.runtimeAnimatorController), Is.GreaterThan(2f),
+            Assert.That(AirlockPanelMotion.SecondsFor(animator.runtimeAnimatorController), Is.GreaterThan(2f),
                 "an off-camera door keeps animating until the sinking door is down");
         }
 

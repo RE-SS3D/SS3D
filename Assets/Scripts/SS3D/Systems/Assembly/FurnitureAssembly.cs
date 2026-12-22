@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using FishNet;
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -26,6 +27,8 @@ namespace SS3D.Systems.Assembly
     public sealed class FurnitureAssembly : MonoBehaviour, IInteractionTarget, ITileAssemblyHost, IExamineContentProvider
     {
         private static readonly List<AssemblyStepRule> StepsScratch = new(4);
+
+        [RoundScoped]
         private static readonly List<Item> SceneItemsScratch = new(32);
 
         private const float SurfacePaddingXZ = 0.04f;
@@ -386,5 +389,13 @@ namespace SS3D.Systems.Assembly
         }
 
         private static Vector3 GridWorld(PlacedTileObject placed) => new(placed.WorldOrigin.x, 0f, placed.WorldOrigin.y);
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            SceneItemsScratch.Clear();
+            return 0;
+        }
     }
 }

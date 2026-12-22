@@ -154,6 +154,7 @@ namespace SS3D.Systems.Furniture
         private Coroutine _blockedCloseTimer;
         private Coroutine _denyBlinkTimer;
         private AirlockPanelMotion _panelMotion;
+        private DoorwayHold _doorwayHold;
         private bool _animatedOpen;
 
         public ReadOnlyCollection<Renderer> MeshesToColor => _meshesToColor.AsReadOnly();
@@ -812,7 +813,7 @@ namespace SS3D.Systems.Furniture
             BasicPowerConsumer.UseEnergyOnce(_powerConsumer, asServer && IsPowered, 50f); // /tg/: 50 J to open, 50 J to close.
             UpdateAnimator();
             NotifyTileStateChanged();
-            DoorwayHold.Note(this, _isOpen.Value);
+            DoorwayHold.Note(ref _doorwayHold, this, _isOpen.Value);
         }
 
         private void UpdateAnimator()
@@ -836,9 +837,6 @@ namespace SS3D.Systems.Furniture
             _panelMotion ??= new AirlockPanelMotion(this, _animator);
             _panelMotion.Begin();
         }
-
-        /// <summary>How long a state change animates off-camera (<see cref="AirlockPanelMotion.SecondsFor"/>).</summary>
-        public static float PanelMotionTimeFor(RuntimeAnimatorController controller) => AirlockPanelMotion.SecondsFor(controller);
 
         private void NotifyTileStateChanged()
         {

@@ -53,7 +53,10 @@ namespace SS3D.Systems.Health
 
         private static readonly Vector4[] Spatters = new Vector4[MostSpatters];
         private static readonly Vector4[] CutArray = new Vector4[MostCuts];
+
+        [RoundScoped]
         private static readonly Collider[] Hits = new Collider[256];
+
         private static readonly HashSet<Transform> Owners = new();
         private static readonly HashSet<Renderer> Seen = new();
         private static readonly Dictionary<CharacterSoot, Collider> People = new();
@@ -331,6 +334,14 @@ namespace SS3D.Systems.Health
             Seen.Clear();
             Candidates.Clear();
             People.Clear();
+            return 0;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Hits, 0, Hits.Length);
             return 0;
         }
     }

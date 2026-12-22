@@ -1,7 +1,7 @@
 > Code paths: Tools/Analyzers/, Packages/com.ss3d.analyzers/, Tools/ci/growth_check.py, Assets/Scripts/SS3D/Attributes/AuthorityCheckAttribute.cs
 > Entry points: SS3D.Analyzers (Roslyn DLL), AnalyzerSuppressionRatchetTests, ServerRpcAuthorityAuditTests (G1), Tools/ci/growth_check.py
 > Status: shipped
-> Verified: 3c30d8475 — 2026-12-20
+> Verified: 78f1104f3 — 2026-12-21
 
 # Analyzer gate
 
@@ -162,7 +162,7 @@ A `static readonly` collection changed outside its initializer: a mutating call 
 `TryAdd`, `Enqueue`, …) or a write through its indexer. `readonly` stops reassignment, not mutation, so it outlives the
 session like any mutable static (contributor-scale debt E-20). Accepted: the declaring type's static constructor and
 field initializers, a `[SessionReset]` method, and a field that declares a scope. Array element writes are out of scope
-(fixed-size buffers). It misses a local alias, a helper that takes the collection, and a holder object whose fields are
+(fixed-size buffers); `SessionScopeTests` checks instead that a static array of components declares a scope. It misses a local alias, a helper that takes the collection, and a holder object whose fields are
 collections (E-22); the leak scenarios catch those at run time. 495 sites grandfathered in 146 files.
 
 #### SS3D0016
@@ -197,7 +197,7 @@ instead. 197 sites grandfathered per file. USS literals are counted by the Growt
 SS3D0012–SS3D0016 had sites when they landed, so each grandfathered file carries one pragma line (rules of one file share it),
 `#pragma warning disable SS3D00NN // Grandfathered 2026-12-20: …`, on its first line (in a type already over the class-size cap,
 on the blank line before `namespace` instead, so the type doesn't grow), and `AnalyzerSuppressionRatchetTests` counts those files
-(131, 227, 49, 136, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
+(131, 227, 49, 135, 3), which may only fall: a new file can't opt out. Inside a grandfathered file the pragma would let new sites
 in, so the **Growth** check (`Tools/ci/growth_check.py`, `.github/workflows/growth.yml`, GitHub-hosted, seconds) counts
 the sites per file on the PR's merge commit and fails when a file has more than on develop. As with the class-size check,
 develop is the baseline, not a stored list (contributor-scale debt Decision 3). It also counts, per file, USS colour

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FishNet.Object;
+using SS3D.Attributes;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -23,6 +24,7 @@ namespace SS3D.Systems.Assembly
         /// <summary>Above pickup/stack (30) and construction steps (35), below wrench/panel (45).</summary>
         public const int StepPriority = 36;
 
+        [RoundScoped]
         private static readonly List<Item> PartsScratch = new(4);
 
         private readonly IAssemblyHost _host;
@@ -419,6 +421,14 @@ namespace SS3D.Systems.Assembly
                 _item.Delete();
                 return true;
             }
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            PartsScratch.Clear();
+            return 0;
         }
     }
 }
