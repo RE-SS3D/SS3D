@@ -71,6 +71,26 @@ namespace EditorTests.Atmospherics
         }
 
         [Test]
+        public void SmallFlame_LightsPlasma_AndCarriesItsHeight()
+        {
+            using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);
+            var heights = new List<float?>();
+            void Listen(AtmosSimulation _, TileCoord __, float ___, float? height) => heights.Add(height);
+            AtmosIgnition.Exposed += Listen;
+            try
+            {
+                Assert.IsTrue(AtmosIgnition.TryExpose(AtmosTestFixtures.Ledgered(simulation), center,
+                    AtmosIgnition.OpenFlameTemperature, flameHeight: 0.9f));
+            }
+            finally
+            {
+                AtmosIgnition.Exposed -= Listen;
+            }
+
+            CollectionAssert.AreEqual(new float?[] { 0.9f }, heights, "what is not engulfed tells by the height where the flame is");
+        }
+
+        [Test]
         public void ColdSource_DoesNothing()
         {
             using AtmosSimulation simulation = PlasmaRoom(plasmaPerCell: 2f, out _, out TileCoord center);

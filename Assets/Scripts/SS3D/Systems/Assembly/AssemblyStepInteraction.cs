@@ -126,6 +126,11 @@ namespace SS3D.Systems.Assembly
             return InReach(interactionEvent);
         }
 
+        /// <summary>A step that is only offered to say why it can't go also stops once under way: the welder was put out.</summary>
+        protected override bool CanContinue(InteractionEvent interactionEvent) =>
+            CanInteract(interactionEvent)
+            && !AssemblyToolCheck.Describe(AssemblyToolCheck.GetHeldItem(interactionEvent)).SwitchedOff;
+
         protected override DelayedCancelReason ResolveCannotInteractReason(InteractionEvent interactionEvent)
         {
             if (_step.Requirement == AssemblyRequirementKind.Nearby)

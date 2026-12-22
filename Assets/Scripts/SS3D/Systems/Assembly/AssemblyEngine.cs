@@ -110,7 +110,7 @@ namespace SS3D.Systems.Assembly
             switch (step.Requirement)
             {
                 case AssemblyRequirementKind.Tool:
-                    return step.Tool != AssemblyToolKind.None && input.Tool == step.Tool;
+                    return step.Tool != AssemblyToolKind.None && input.Tool == step.Tool && !input.SwitchedOff;
 
                 case AssemblyRequirementKind.Item:
                     if (string.IsNullOrEmpty(step.ItemAssetName)
@@ -199,10 +199,16 @@ namespace SS3D.Systems.Assembly
         /// <summary>
         /// A step that is offered but can't run yet, and the warning that says why (an <c>ActionMessageKeys</c> key); null when
         /// it can run or isn't offered at all. A board that needs bolting, held at a loose wired frame, offers to go in and
-        /// says to bolt the frame down first, rather than not showing up.
+        /// says to bolt the frame down first, rather than not showing up. So does a step for a welder that is off.
         /// </summary>
         public static string BlockedWarning(IAssemblyHost host, AssemblyStepRule step, AssemblyInputInfo input)
         {
+            // A welder that is off offers what it could do lit, to say it has to be on.
+            if (input.SwitchedOff && CanRun(host, step, input.SwitchedOn(), out _))
+            {
+                return ActionMessageKeys.WelderOff;
+            }
+
             if (host == null || step == null || step.Requirement != AssemblyRequirementKind.CircuitBoard || host.Anchored
                 || !string.Equals(host.Node, step.FromNode, StringComparison.Ordinal) || input.Count < 1)
             {

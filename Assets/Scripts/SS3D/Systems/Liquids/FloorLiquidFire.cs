@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Coimbra;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Tile;
@@ -12,17 +13,17 @@ using AudioType = SS3D.Systems.Audio.AudioType;
 namespace SS3D.Systems.Liquids
 {
     /// <summary>
-    /// Burning liquid on the floor, on clients (<see cref="FloorLiquidHeat"/>): napalm's flames, smoke and embers over each
-    /// burning tile's pool (<see cref="FlameParticleStyle"/>), a flickering light over the first few, the burn's roar from the
+    /// Burning liquid on the floor, on clients (<see cref="FloorLiquidHeat"/>): one fire over all the burning pools
+    /// (<see cref="FlameBed"/>), smoke and embers from each, a flickering light over the first few, the burn's roar from the
     /// nearest. The scorch it leaves is atmos's, charred on the server, so every client sees it (<c>FloorLiquidHazards</c>).
     /// </summary>
     internal sealed class FloorLiquidFire : MonoBehaviour
     {
         private const int MostLights = 8;
 
-        // Tongues a second over a tile burning at its strongest, and at its weakest as a share of that.
-        private const float TonguesPerSecond = 70f;
-        private const float WeakTongues = 0.15f;
+        // Puffs of smoke a second over a tile burning at its strongest, and at its weakest as a share of that.
+        private const float PuffsPerSecond = 3f;
+        private const float WeakPuffs = 0.35f;
 
         [RoundScoped]
         private static readonly CellMap<Fire> Fires = new();
@@ -31,18 +32,18 @@ namespace SS3D.Systems.Liquids
         private static readonly List<TileCoord> Out = new();
 
         private static FloorLiquidFire Instance;
-        private static Material FlameMaterial;
         private static Material SmokeMaterial;
         private static Material EmberMaterial;
         private static AudioSource Roar;
 
         private readonly List<Light> _lights = new();
-        private ParticleSystem _flame;
+        private FlameBed _flame;
         private ParticleSystem _smoke;
         private ParticleSystem _embers;
 
         private sealed class Fire
         {
+            // On the liquid's surface: flames stand on it, however deep it is.
             public Vector3 Centre;
             public float Reach;
             public float Strength;
@@ -82,8 +83,9 @@ namespace SS3D.Systems.Liquids
                 float thickness = FloorLiquidLook.Of(kinds, tile.GetMix(), 0f).Thickness;
                 Vector2 entry = new(tile.EntryX / 254f, tile.EntryZ / 254f);
                 Vector2 centre = FloorLiquidMound.Centre(catalog, entry, tile.Litres, thickness, 0f);
-                fire.Centre = new Vector3(tile.Tile.Grid.x + centre.x, tile.FloorY, tile.Tile.Grid.y + centre.y);
-                fire.Reach = Mathf.Clamp(FloorLiquidMound.Reach(catalog, tile.Litres, thickness), 0.2f, 0.6f);
+                fire.Centre = new Vector3(tile.Tile.Grid.x + centre.x, tile.FloorY + FloorLiquidMound.Level(catalog, tile.Litres, thickness),
+                    tile.Tile.Grid.y + centre.y);
+                fire.Reach = Mathf.Clamp(FloorLiquidMound.Reach(catalog, tile.Litres, thickness), 0.2f, 0.7f);
                 fire.Strength = tile.Burning / 255f;
             }
 
@@ -109,19 +111,18 @@ namespace SS3D.Systems.Liquids
 
         private static bool EnsureMaterials()
         {
-            if (FlameMaterial != null)
+            if (SmokeMaterial != null)
             {
                 return true;
             }
 
-            FlameMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Tongue, 2.4f, 0.25f);
-            if (FlameMaterial == null)
+            SmokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke);
+            if (SmokeMaterial == null)
             {
                 return false;
             }
 
-            SmokeMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Smoke, 1f, 1f);
-            EmberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 4f, 0f);
+            EmberMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Ember, 3f);
             return true;
         }
 
@@ -137,17 +138,11 @@ namespace SS3D.Systems.Liquids
 
         private void Awake()
         {
-            // Tongues stay white in the vertex colour: the shader's heat ramp does the colouring and cooling.
-            _flame = FlameParticleStyle.Create(transform, "LiquidFlame", FlameMaterial, 512, FlameParticleStyle.Kind.Tongue,
-                FlameParticleStyle.Fade(Color.white, new Color(1f, 0.8f, 0.7f), 1f, 0.1f),
-                AnimationCurve.EaseInOut(0f, 0.7f, 1f, 0.35f), 0.35f);
+            _flame = FlameBed.Create(transform, "LiquidFlame", 0f);
             _smoke = FlameParticleStyle.Create(transform, "LiquidSmoke", SmokeMaterial, 128, FlameParticleStyle.Kind.Smoke,
                 FlameParticleStyle.Fade(new Color(0.09f, 0.08f, 0.07f), new Color(0.05f, 0.05f, 0.05f), 0.35f, 0.25f),
                 AnimationCurve.Linear(0f, 0.5f, 1f, 1.8f), 0.4f);
-            _embers = FlameParticleStyle.Create(transform, "LiquidEmbers", EmberMaterial, 96, FlameParticleStyle.Kind.Ember,
-                FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.05f),
-                AnimationCurve.Linear(0f, 1f, 1f, 0.4f), 1.2f);
-            _flame.Play();
+            _embers = FlameParticleStyle.CreateEmbers(transform, "LiquidEmbers", EmberMaterial, 96);
             _smoke.Play();
             _embers.Play();
         }
@@ -215,7 +210,8 @@ namespace SS3D.Systems.Liquids
                 }
             }
 
-            if (Fires.Count == 0)
+            Blaze(nearest, listener, Time.deltaTime);
+            if (Fires.Count == 0 && (_flame == null || !_flame.IsLit))
             {
                 Instance = null;
                 StopRoar();
@@ -223,51 +219,48 @@ namespace SS3D.Systems.Liquids
             }
         }
 
+        /// <summary>Hands the burning pools to the one fire drawn over them all.</summary>
+        private void Blaze(Fire nearest, Vector3 listener, float seconds)
+        {
+            Vector3 focus = AtmosRenderContext.TryGetRequest(out AtmosRenderContext.Request request)
+                ? request.GroundFocus()
+                : nearest?.Centre ?? listener;
+            if (_flame == null || !_flame.TryRestart(focus, seconds))
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<TileCoord, Fire> pair in Fires)
+            {
+                Fire fire = pair.Value;
+                _flame.Burn(fire.Centre, fire.Reach, Mathf.Lerp(0.3f, 0.8f, fire.Strength));
+            }
+
+            _flame.Show(Vector2.zero);
+        }
+
         private void Emit(Fire fire, float dt)
         {
-            fire.Credit += dt * TonguesPerSecond * Mathf.Lerp(WeakTongues, 1f, fire.Strength);
+            fire.Credit += dt * PuffsPerSecond * Mathf.Lerp(WeakPuffs, 1f, fire.Strength);
             int count = Mathf.FloorToInt(fire.Credit);
             fire.Credit -= count;
             for (int i = 0; i < count; i++)
             {
-                Vector2 disk = Random.insideUnitCircle * fire.Reach;
-
-                // Tall tongues in the middle of the pool, low licks at its rim.
-                float middle = 1f - disk.magnitude / fire.Reach;
-                Vector2 extent = new(Random.Range(0.34f, 0.55f), Random.Range(0.45f, 0.8f) * (0.55f + middle * 0.8f) * Mathf.Lerp(0.7f, 1f, fire.Strength));
+                Vector2 disk = Random.insideUnitCircle * (fire.Reach * 0.7f);
                 Vector3 baseline = fire.Centre + new Vector3(disk.x, 0.04f, disk.y);
-                _flame.Emit(new ParticleSystem.EmitParams
+                _smoke.Emit(new ParticleSystem.EmitParams
                 {
-                    position = baseline + Vector3.up * (extent.y * 0.4f),
-                    velocity = Vector3.up * Random.Range(0.6f, 1.1f),
-                    startLifetime = Random.Range(0.45f, 0.8f),
-                    startSize3D = new Vector3(extent.x, extent.y, 1f),
-                    rotation = Random.Range(-12f, 12f),
+                    position = baseline + Vector3.up * (0.5f + Random.value * 0.3f),
+                    velocity = Vector3.up * Random.Range(0.4f, 0.7f),
+                    startLifetime = Random.Range(1.2f, 1.8f),
+                    startSize = Random.Range(0.45f, 0.7f),
+                    rotation = Random.Range(0f, 360f),
                     startColor = Color.white,
                 }, 1);
-                if (Random.value < 0.1f)
-                {
-                    _smoke.Emit(new ParticleSystem.EmitParams
-                    {
-                        position = baseline + Vector3.up * (0.5f + Random.value * 0.3f),
-                        velocity = Vector3.up * Random.Range(0.4f, 0.7f),
-                        startLifetime = Random.Range(1.2f, 1.8f),
-                        startSize = Random.Range(0.45f, 0.7f),
-                        rotation = Random.Range(0f, 360f),
-                        startColor = Color.white,
-                    }, 1);
-                }
 
-                if (Random.value < 0.08f)
+                if (Random.value < 0.8f)
                 {
-                    _embers.Emit(new ParticleSystem.EmitParams
-                    {
-                        position = baseline + Vector3.up * 0.2f,
-                        velocity = Vector3.up * Random.Range(1f, 2f) + Random.insideUnitSphere * 0.4f,
-                        startLifetime = Random.Range(0.8f, 1.5f),
-                        startSize = Random.Range(0.025f, 0.05f),
-                        startColor = Color.white,
-                    }, 1);
+                    FlameParticleStyle.EmitEmber(_embers, baseline + Vector3.up * 0.2f, Vector3.zero);
                 }
             }
         }
@@ -281,7 +274,7 @@ namespace SS3D.Systems.Liquids
                 Light light = host.AddComponent<Light>();
                 light.color = new Color(1f, 0.36f, 0.06f);
                 light.shadows = LightShadows.None;
-                light.range = 2.2f;
+                light.range = 3.5f;
                 _lights.Add(light);
             }
 
@@ -305,7 +298,6 @@ namespace SS3D.Systems.Liquids
             Fires.Clear();
             Instance = null;
             Roar = null;
-            FlameMaterial = null;
             SmokeMaterial = null;
             EmberMaterial = null;
             return 0;

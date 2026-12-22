@@ -10,30 +10,25 @@ namespace SS3D.Systems.Substances
     public static class CoreReagents
     {
         private static ReagentRegistry Resolved;
-        private static ushort CachedBlood = ReagentRegistry.None;
-        private static ushort CachedWater = ReagentRegistry.None;
-        private static ushort CachedVomit = ReagentRegistry.None;
-        private static ushort CachedUrine = ReagentRegistry.None;
-        private static ushort CachedFeces = ReagentRegistry.None;
-        private static ushort CachedOxygen = ReagentRegistry.None;
-        private static ushort CachedPlasma = ReagentRegistry.None;
-        private static ushort CachedCarbonDioxide = ReagentRegistry.None;
+        private static Indices Cached;
 
-        public static ushort Blood => Resolve() ? CachedBlood : ReagentRegistry.None;
+        public static ushort Blood => Resolve() ? Cached.Blood : ReagentRegistry.None;
 
-        public static ushort Water => Resolve() ? CachedWater : ReagentRegistry.None;
+        public static ushort Water => Resolve() ? Cached.Water : ReagentRegistry.None;
 
-        public static ushort Vomit => Resolve() ? CachedVomit : ReagentRegistry.None;
+        public static ushort Vomit => Resolve() ? Cached.Vomit : ReagentRegistry.None;
 
-        public static ushort Urine => Resolve() ? CachedUrine : ReagentRegistry.None;
+        public static ushort Urine => Resolve() ? Cached.Urine : ReagentRegistry.None;
 
-        public static ushort Feces => Resolve() ? CachedFeces : ReagentRegistry.None;
+        public static ushort Feces => Resolve() ? Cached.Feces : ReagentRegistry.None;
 
-        public static ushort Oxygen => Resolve() ? CachedOxygen : ReagentRegistry.None;
+        public static ushort Oxygen => Resolve() ? Cached.Oxygen : ReagentRegistry.None;
 
-        public static ushort Plasma => Resolve() ? CachedPlasma : ReagentRegistry.None;
+        public static ushort Plasma => Resolve() ? Cached.Plasma : ReagentRegistry.None;
 
-        public static ushort CarbonDioxide => Resolve() ? CachedCarbonDioxide : ReagentRegistry.None;
+        public static ushort CarbonDioxide => Resolve() ? Cached.CarbonDioxide : ReagentRegistry.None;
+
+        public static ushort WeldingFuel => Resolve() ? Cached.WeldingFuel : ReagentRegistry.None;
 
         private static bool Resolve()
         {
@@ -45,18 +40,37 @@ namespace SS3D.Systems.Substances
 
             if (!ReferenceEquals(registry, Resolved))
             {
-                CachedBlood = registry.IndexOf(ReagentIds.Blood);
-                CachedWater = registry.IndexOf(ReagentIds.Water);
-                CachedVomit = registry.IndexOf(ReagentIds.Vomit);
-                CachedUrine = registry.IndexOf(ReagentIds.Urine);
-                CachedFeces = registry.IndexOf(ReagentIds.Feces);
-                CachedOxygen = registry.IndexOf(ReagentIds.Oxygen);
-                CachedPlasma = registry.IndexOf(ReagentIds.Plasma);
-                CachedCarbonDioxide = registry.IndexOf(ReagentIds.CarbonDioxide);
+                Cached = new Indices(registry);
                 Resolved = registry;
             }
 
             return true;
+        }
+
+        private readonly struct Indices
+        {
+            public readonly ushort Blood;
+            public readonly ushort Water;
+            public readonly ushort Vomit;
+            public readonly ushort Urine;
+            public readonly ushort Feces;
+            public readonly ushort Oxygen;
+            public readonly ushort Plasma;
+            public readonly ushort CarbonDioxide;
+            public readonly ushort WeldingFuel;
+
+            public Indices(ReagentRegistry registry)
+            {
+                Blood = registry.IndexOf(ReagentIds.Blood);
+                Water = registry.IndexOf(ReagentIds.Water);
+                Vomit = registry.IndexOf(ReagentIds.Vomit);
+                Urine = registry.IndexOf(ReagentIds.Urine);
+                Feces = registry.IndexOf(ReagentIds.Feces);
+                Oxygen = registry.IndexOf(ReagentIds.Oxygen);
+                Plasma = registry.IndexOf(ReagentIds.Plasma);
+                CarbonDioxide = registry.IndexOf(ReagentIds.CarbonDioxide);
+                WeldingFuel = registry.IndexOf(ReagentIds.WeldingFuel);
+            }
         }
     }
 }

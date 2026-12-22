@@ -7,6 +7,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -229,12 +230,13 @@ namespace SS3D.Systems.Combat.Interactions
                 return;
             }
 
+            MeleeWeaponProfile profile = ProfileAtConnect(_profile, hand, _swung);
             bool landed = false;
             if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
-                MeleeWeaponProfile creatureProfile = ResolveLivingConnect(_profile, hand, _swung, target.Creature.Root.gameObject);
+                MeleeWeaponProfile creatureProfile = ResolveLivingConnect(profile, hand, _swung, target.Creature.Root.gameObject);
                 landed = ServerApplyCreatureHit(creatureProfile, target.Creature, hand.transform.position);
-                if (landed && _profile.Unarmed)
+                if (landed && profile.Unarmed)
                 {
                     NarrateUnarmedCreatureHit(hand, target.Creature);
                 }
@@ -243,37 +245,64 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 HumanHealthController health = target.Human;
                 health.ServerNoteHitFrom(hand.transform.position);
-                MeleeWeaponProfile livingProfile = ResolveLivingConnect(_profile, hand, _swung, health.gameObject);
+                MeleeWeaponProfile livingProfile = ResolveLivingConnect(profile, hand, _swung, health.gameObject);
                 ServerApplyLivingHit(livingProfile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
                 landed = true;
             }
-            else if (_profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
+            else if (profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
             {
                 // A machine on the wall (an APC) takes the swing instead of the wall behind it.
-                landed = device.ServerApplyDamage(_profile.ResolveStructuralForce(), StructuralDamageSource.Melee,
-                    deviceHit.point, deviceHit.normal, _profile.StructuralKind);
+                landed = device.ServerApplyDamage(profile.ResolveStructuralForce(), StructuralDamageSource.Melee,
+                    deviceHit.point, deviceHit.normal, profile.StructuralKind);
+                if (profile.FlameKelvin > 0f)
+                {
+                    device.ServerTouchFlame(profile.FlameKelvin);
+                }
             }
             else if (TryResolveStructuralConnect(hand, out TileCoord structuralCoord, out RaycastHit? contact, out Vector3 aim))
             {
-                float force = _profile.ResolveStructuralForce();
+                float force = profile.ResolveStructuralForce();
                 if (force > 0f
                     && SubSystems.TryGet(out StructuralDamageSubSystem structural)
                     && structural.TryApplyStructuralDamage(structuralCoord, force, StructuralDamageSource.Melee,
-                        contact?.point ?? default, contact?.normal ?? default, _profile.StructuralKind, impactDirection: aim))
+                        contact?.point ?? default, contact?.normal ?? default, profile.StructuralKind, impactDirection: aim))
                 {
                     landed = true;
                 }
+            }
+
+            if (profile.FlameKelvin > 0f)
+            {
+                ServerSweepFlame(hand, profile.FlameKelvin);
             }
 
             combat?.ClearMeleeAimPoint();
             if (landed)
             {
                 combat?.ServerNotifyMeleeConnectHit();
+                if (_swung != null && hand.ItemInHand == _swung && _swung.TryGetComponent(out IMeleeProfileSource struckWith))
+                {
+                    struckWith.ServerHitLanded();
+                }
             }
             else
             {
                 MeleeAudio.ServerPlayMiss(hand.transform.position);
             }
+        }
+
+        /// <summary>
+        /// Server: the profile a swing has as it lands. An item that hits by its state (<see cref="IMeleeProfileSource"/>) is
+        /// asked again, so a welder put out during the windup only clubs; let go of, it lands as a plain improvised blow.
+        /// </summary>
+        internal static MeleeWeaponProfile ProfileAtConnect(MeleeWeaponProfile clicked, Hand hand, Item swung)
+        {
+            if (swung == null || !swung.TryGetComponent(out IMeleeProfileSource _))
+            {
+                return clicked;
+            }
+
+            return hand.ItemInHand == swung ? MeleeWeaponProfile.ImprovisedFor(swung) : MeleeWeaponProfile.Improvised;
         }
 
         /// <summary>
@@ -431,6 +460,41 @@ namespace SS3D.Systems.Combat.Interactions
             }
 
             return false;
+        }
+
+        // A swung flame goes where the swing is aimed, as far as the arm reaches: aimed at the floor it lights what is spilled
+        // there; aimed at a body or a wall it stays up where it struck, over any puddle. Plasma in that air catches either way.
+        private static void ServerSweepFlame(Hand hand, float kelvin)
+        {
+            Entity entity = hand.GetComponentInParent<Entity>();
+            if (entity == null || !SubSystems.TryGet(out AtmosSubSystem atmos) || !TryBuildConnectAimRay(hand, out Ray aimRay)
+                || !TryFindAimedPoint(aimRay, entity.transform, out Vector3 aimed))
+            {
+                return;
+            }
+
+            Vector3 feet = entity.transform.position;
+            Vector3 reached = Vector3.ClampMagnitude(new Vector3(aimed.x - feet.x, 0f, aimed.z - feet.z),
+                hand.GetInteractionRange().Horizontal);
+            atmos.ServerExposeHeat(new Vector3(feet.x + reached.x, aimed.y, feet.z + reached.z), kelvin, openFlame: true);
+        }
+
+        // The first surface the aim meets, past the swinger's own body, pulled a little back into the air before it.
+        private static bool TryFindAimedPoint(Ray aimRay, Transform self, out Vector3 point)
+        {
+            point = default;
+            float nearest = float.MaxValue;
+            int mask = StationBounds.WithoutCeiling(Physics.DefaultRaycastLayers);
+            foreach (RaycastHit hit in Physics.RaycastAll(aimRay, MeleeAimRayLength, mask, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.distance < nearest && !hit.collider.transform.IsChildOf(self))
+                {
+                    nearest = hit.distance;
+                    point = hit.point - (aimRay.direction * 0.05f);
+                }
+            }
+
+            return nearest < float.MaxValue;
         }
 
         private static bool TryBuildConnectAimRay(Hand hand, out Ray aimRay)

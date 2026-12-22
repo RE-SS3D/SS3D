@@ -16,12 +16,16 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>
         /// Server: true when the tile under <paramref name="feet"/> burns and they stand in its flames, no more than half a
-        /// metre over its floor.
+        /// metre over the burning surface.
         /// </summary>
-        public static bool ServerIsInFire(Vector3 feet)
+        public static bool ServerIsInFire(Vector3 feet) => ServerIsInFire(feet, out _);
+
+        /// <param name="surfaceY">Height of the burning liquid's surface, where its flames stand.</param>
+        public static bool ServerIsInFire(Vector3 feet, out float surfaceY)
         {
+            surfaceY = feet.y;
             FloorLiquidHazards hazards = FloorLiquidHazards.Server;
-            return hazards != null && hazards.IsInFire(feet);
+            return hazards != null && hazards.IsInFire(feet, out surfaceY);
         }
 
         internal static void RaiseBurning() => ServerBurning?.Invoke();

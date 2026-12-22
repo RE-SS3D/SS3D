@@ -12,7 +12,10 @@ namespace SS3D.Systems.Substances
         /// <summary>What a litre's carbon dioxide brought at a flame's 1,000 K, before the fire had an energy of its own.</summary>
         public const float JoulesPerLitre = 21500f;
 
-        // A film burns for some seconds, a deep pool for half a minute.
+        /// <summary>A pool burns at its surface: litres past these on a tile make its fire last longer, not burn faster.</summary>
+        public const float SurfaceLitres = 1f;
+
+        // A film burns for some seconds, a deep pool for minutes.
         public const float LitresPerSecond = 0.04f;
         public const float SharePerSecond = 0.06f;
 

@@ -80,6 +80,12 @@ namespace SS3D.Systems.StructuralDamage
         /// </summary>
         public event Action<BreakableDeviceHit> OnServerHitLanded;
 
+        /// <summary>
+        /// Server: a flame was put straight to the casing (a lit welder's strike), at this many kelvin, whether or not the blow
+        /// wore it. What can burst or catch listens.
+        /// </summary>
+        public event Action<float> OnServerFlameTouched;
+
         public bool IsBroken => _broken.Value;
 
         public float MaxIntegrity => _maxIntegrity;
@@ -161,6 +167,15 @@ namespace SS3D.Systems.StructuralDamage
             }
 
             return true;
+        }
+
+        /// <summary>Server / EditMode: <see cref="OnServerFlameTouched"/>.</summary>
+        public void ServerTouchFlame(float kelvin)
+        {
+            if (!_broken.Value && CanWrite())
+            {
+                OnServerFlameTouched?.Invoke(kelvin);
+            }
         }
 
         /// <summary>Server / EditMode: put the device back in working order.</summary>
