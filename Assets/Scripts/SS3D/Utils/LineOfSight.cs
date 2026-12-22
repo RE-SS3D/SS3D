@@ -109,9 +109,11 @@ namespace SS3D.Utils
         /// <summary>
         /// <see cref="HasLineOfSight(Vector3, Vector3, LayerMask, out RaycastHit, QueryTriggerInteraction)"/> between two
         /// bodies: colliders under <paramref name="ignoreA"/> or <paramref name="ignoreB"/> don't block it (a head the ray
-        /// leaves or enters when someone faces away), and neither do triggers (an airlock's opening volume).
+        /// leaves or enters when someone faces away), and neither do triggers (an airlock's opening volume). With
+        /// <paramref name="blocks"/>, only the colliders it accepts block (speech passes furniture but not walls).
         /// </summary>
-        public static bool HasLineOfSightIgnoring(Vector3 origin, Vector3 end, LayerMask mask, Transform ignoreA, Transform ignoreB)
+        public static bool HasLineOfSightIgnoring(Vector3 origin, Vector3 end, LayerMask mask, Transform ignoreA, Transform ignoreB,
+            System.Func<Collider, bool> blocks = null)
         {
             Vector3 delta = end - origin;
             float distance = delta.magnitude;
@@ -123,8 +125,10 @@ namespace SS3D.Utils
             int count = Physics.RaycastNonAlloc(origin, delta / distance, HitBuffer, distance, mask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                Transform hit = HitBuffer[i].collider.transform;
-                if ((ignoreA == null || !hit.IsChildOf(ignoreA)) && (ignoreB == null || !hit.IsChildOf(ignoreB)))
+                Collider collider = HitBuffer[i].collider;
+                Transform hit = collider.transform;
+                if ((ignoreA == null || !hit.IsChildOf(ignoreA)) && (ignoreB == null || !hit.IsChildOf(ignoreB))
+                    && (blocks == null || blocks(collider)))
                 {
                     return false;
                 }

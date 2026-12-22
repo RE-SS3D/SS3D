@@ -6,9 +6,9 @@ using UnityEngine;
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Computes a viewer's audibility tier for a speaker's local speech, per comms.md §3: distance
-    /// thresholds plus a grace-distance rule so a thin obstruction at close range degrades to
-    /// Muffled instead of cutting straight to Inaudible.
+    /// Computes a viewer's audibility tier for a speaker's local speech, per comms.md §3 and §8: each way of speaking has
+    /// its own <see cref="SpeechRange"/>, and a grace distance lets something blocking at close range garble a line
+    /// instead of cutting it. Only <see cref="SpeechBlockers"/> block.
     /// </summary>
     public class LocalSpeechListener
     {
@@ -19,30 +19,54 @@ namespace SS3D.Systems.Comms
             _config = config;
         }
 
-        public AudibilityTier ComputeTier(Entity viewer, Entity speaker)
+        public AudibilityTier ComputeTier(Entity viewer, Entity speaker, SpeechMode mode)
         {
+            SpeechRange range = _config.RangeOf(mode);
+            return TryMeasure(viewer, speaker, range.Reach, out float distance, out bool blocked)
+                ? Classify(distance, blocked, range)
+                : AudibilityTier.Inaudible;
+        }
+
+        /// <summary>
+        /// Eye-to-eye distance from <paramref name="viewer"/> to <paramref name="speaker"/>, and whether something blocks
+        /// the sound between them. False when either has no eyes or they are further apart than <paramref name="reach"/>,
+        /// which skips the ray.
+        /// </summary>
+        public bool TryMeasure(Entity viewer, Entity speaker, float reach, out float distance, out bool blocked)
+        {
+            distance = float.PositiveInfinity;
+            blocked = false;
             if (viewer == null || speaker == null || viewer.ViewPoint == null || speaker.ViewPoint == null)
             {
-                return AudibilityTier.Inaudible;
+                return false;
             }
 
             Vector3 origin = viewer.ViewPoint.transform.position;
             Vector3 target = speaker.ViewPoint.transform.position;
-            float distance = Vector3.Distance(origin, target);
+            distance = Vector3.Distance(origin, target);
+            if (distance > reach)
+            {
+                return false;
+            }
 
-            if (distance > _config.InaudibleDistance)
+            blocked = IsBlocked(origin, target, viewer, speaker);
+            return true;
+        }
+
+        /// <summary>The tier of a line said <paramref name="distance"/> away, <paramref name="blocked"/> or not.</summary>
+        public static AudibilityTier Classify(float distance, bool blocked, SpeechRange range)
+        {
+            if (distance > range.Reach)
             {
                 return AudibilityTier.Inaudible;
             }
 
-            bool blocked = IsBlocked(origin, target, viewer, speaker);
-
             if (!blocked)
             {
-                return distance <= _config.ClearDistance ? AudibilityTier.Clear : AudibilityTier.Muffled;
+                return distance <= range.Clear ? AudibilityTier.Clear : AudibilityTier.Muffled;
             }
 
-            return distance <= _config.GraceDistance ? AudibilityTier.Muffled : AudibilityTier.Inaudible;
+            return distance <= range.Grace ? AudibilityTier.Muffled : AudibilityTier.Inaudible;
         }
 
         /// <summary>
@@ -76,15 +100,14 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Raycasts from the viewer's ViewPoint toward the speaker's via shared
-        /// <see cref="LineOfSight"/>. v1 treats all solid geometry the same
-        /// (comms.md §13) — a single occlusion mask, not material-aware. Neither body blocks its own
-        /// speech or hearing (a head on the Default layer did, whenever either faced away), and
-        /// triggers don't block it (an open airlock's opening volume did).
+        /// Raycasts from the viewer's ViewPoint toward the speaker's via shared <see cref="LineOfSight"/>. Neither body
+        /// blocks its own speech or hearing (a head on the Default layer did, whenever either faced away), triggers don't
+        /// (an open airlock's opening volume did), and nothing but <see cref="SpeechBlockers"/> does (a tank did).
         /// </summary>
-        private bool IsBlocked(Vector3 origin, Vector3 target, Entity viewer, Entity speaker)
+        private static bool IsBlocked(Vector3 origin, Vector3 target, Entity viewer, Entity speaker)
         {
-            return !LineOfSight.HasLineOfSightIgnoring(origin, target, _config.OcclusionMask, viewer.transform, speaker.transform);
+            return !LineOfSight.HasLineOfSightIgnoring(origin, target, SpeechBlockers.Mask, viewer.transform, speaker.transform,
+                SpeechBlockers.Blocks);
         }
     }
 }
