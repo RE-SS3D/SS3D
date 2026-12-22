@@ -34,8 +34,10 @@ namespace SS3D.UI.MachineInterface
         public const string ApcTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ApcPowerController.uss";
 
+        // Prototype: the Ward-Takahashi terminal. The standard screen is Templates/SmesUnitInterface.uxml with
+        // SmesUnitBinder (MachineUiCatalog); point both back at it to drop the terminal.
         public const string SmesTemplate =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/SmesUnitInterface.uxml";
+            "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtSmesInterface.uxml";
 
         public const string SmesTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/SmesUnitInterface.uss";

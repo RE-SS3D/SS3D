@@ -4,7 +4,7 @@ namespace SS3D.UI.MachineInterface
     {
         public string Title { get; set; } = "SMES · ENERGY STORAGE";
 
-        public string ModelLabel { get; set; } = "SMES-02 · magnetic energy storage bank";
+        public string ModelLabel { get; set; } = "SMES-02";
 
         public string DeviceTitle { get; set; } = "SMES";
 
@@ -22,7 +22,7 @@ namespace SS3D.UI.MachineInterface
 
         public string StatusBadgeText { get; set; } = "ONLINE";
 
-        public string ExteriorStatusWord { get; set; } = "SMES Online";
+        public string ExteriorStatusWord { get; set; } = "Online";
 
         public float ChargePct { get; set; } = 1f;
 
@@ -32,7 +32,7 @@ namespace SS3D.UI.MachineInterface
 
         public string ExteriorOutputWord { get; set; } = "ACTIVE";
 
-        public string ConnectionStateText { get; set; } = "Grid link nominal — both connections healthy.";
+        public string ConnectionStateText { get; set; } = "";
 
         public float InputCurrentKw { get; set; }
 
@@ -62,7 +62,7 @@ namespace SS3D.UI.MachineInterface
             {
                 State = SmesPowerState.Nominal,
                 StatusBadgeText = "ONLINE",
-                ExteriorStatusWord = "SMES Online",
+                ExteriorStatusWord = "Online",
                 ChargePct = 0.72f,
                 ChargeTrend = SmesChargeTrend.Steady,
                 InputCurrentKw = 3.2f,
@@ -73,7 +73,7 @@ namespace SS3D.UI.MachineInterface
                 OutputEnabled = true,
                 InputActive = true,
                 OutputActive = true,
-                ConnectionStateText = "Grid link nominal — both connections healthy.",
+                ConnectionStateText = "",
             };
         }
 
@@ -92,7 +92,7 @@ namespace SS3D.UI.MachineInterface
                 OutputEnabled = true,
                 InputActive = false,
                 OutputActive = true,
-                ConnectionStateText = "Input down — serving from storage.",
+                ConnectionStateText = "Input down",
             };
         }
 
@@ -111,7 +111,7 @@ namespace SS3D.UI.MachineInterface
                 OutputEnabled = true,
                 InputActive = true,
                 OutputActive = true,
-                ConnectionStateText = "Distribution grid drawing more than input supplies.",
+                ConnectionStateText = "Draw > input",
             };
         }
 
@@ -121,7 +121,7 @@ namespace SS3D.UI.MachineInterface
             {
                 State = SmesPowerState.Fault,
                 StatusBadgeText = "FAULT",
-                ExteriorStatusWord = "SMES Offline",
+                ExteriorStatusWord = "Offline",
                 ChassisPowerOk = false,
                 ChargePct = 0.04f,
                 ChargeTrend = SmesChargeTrend.Critical,
@@ -131,7 +131,7 @@ namespace SS3D.UI.MachineInterface
                 OutputEnabled = false,
                 InputActive = false,
                 OutputActive = false,
-                ConnectionStateText = "Both links down — unit in protective shutdown.",
+                ConnectionStateText = "Shut down",
             };
         }
     }

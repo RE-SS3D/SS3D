@@ -1,100 +1,648 @@
+/*
+ * The UI bible's SMES (gameplay "SMES"), laid over the shared diegetic components. Everything here is scoped under
+ * .diegetic-device-shell--smes, so the other machine panels keep their look. Colours are ui-tokens.uss.
+ * UI Toolkit has no gap, so spacing is margins. It blends in linear space, so a white or coloured wash is written
+ * here at a much lower alpha than the bible's, to land on the bible's shade over these near-black plates.
+ */
 
-#identity {
-    margin-bottom: 14px;
+/* ── Fonts: Kode Mono for text, Disket Mono for titles ── */
+.diegetic-device-shell--smes Label,
+.diegetic-device-shell--smes Button {
+    -unity-text-generator: standard;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
 }
 
-#status-chip {
-    margin-bottom: 14px;
+.diegetic-device-shell--smes .diegetic-device-shell__model-label,
+.diegetic-device-shell--smes .connection-status-row__status,
+.diegetic-device-shell--smes .device-identity-block__title,
+.diegetic-device-shell--smes .glanceable-status-chip__headline,
+.diegetic-device-shell--smes .panel-section__header-title,
+.diegetic-device-shell--smes .smes-power-flow-row__node,
+.diegetic-device-shell--smes .rate-control__title,
+.diegetic-device-shell--smes .toggle-switch__label,
+.diegetic-device-shell--smes .diegetic-badge__label,
+.diegetic-device-shell--smes .access-gate-panel__headline,
+.diegetic-device-shell--smes .steel-button__control {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
 }
 
-.smes-access-region {
-    flex-direction: column;
+/* ── Chassis ── */
+.diegetic-device-shell.diegetic-device-shell--smes {
+    width: 580px;
+    padding: 8px;
+    background-color: var(--ui-float);
+    border-color: var(--ui-panel-edge);
+    border-top-width: 3px;
+    border-top-color: var(--ui-cat-power);
+    border-radius: var(--ui-panel-radius);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__chassis-header {
+    padding: 0 0 6px 4px;
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__model-group {
+    height: 20px;
+    padding-left: 24px;
+    background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-power);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__model-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ui-text);
+}
+
+/* The connection line is a chip in the header. */
+.diegetic-device-shell--smes .connection-status-row {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 8px;
+    margin: 0 8px 0 0;
+    border-bottom-width: 0;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.01);
+}
+
+.diegetic-device-shell--smes .connection-status-row__status {
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-text-dim);
+    margin-left: 5px;
+}
+
+.diegetic-device-shell--smes .connection-status-row__readout {
+    display: none;
+}
+
+/* Power is a lit symbol; words only when there is none. */
+.diegetic-device-shell--smes .diegetic-device-shell__power-group {
+    /* Room for "No power", so the header chip stays put. */
+    width: 62px;
+    justify-content: flex-end;
+    height: 13px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
+    background-size: 13px 13px;
+    background-position-x: right;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__power-group .status-dot,
+.diegetic-device-shell--smes .diegetic-device-shell__power-label {
+    display: none;
+}
+
+.diegetic-device-shell--smes.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
+    background-image: none;
+}
+
+.diegetic-device-shell--smes.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+    display: flex;
+    margin-left: 0;
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__close {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__bezel {
+    padding: 4px;
+    background-color: rgb(0, 0, 0);
+    border-radius: var(--ui-panel-radius);
+}
+
+.diegetic-device-shell--smes .diegetic-device-shell__screen {
+    padding: 10px 12px;
+    background-color: var(--ui-float);
+}
+
+/* ── Name and state share a line ── */
+.diegetic-device-shell--smes .smes-title-row {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+.diegetic-device-shell--smes #identity {
+    flex-shrink: 0;
+    margin: 0 8px 0 0;
+}
+
+.diegetic-device-shell--smes .device-identity-block__title {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.diegetic-device-shell--smes .device-identity-block__subtitle {
+    font-size: 13px;
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip {
     flex-grow: 1;
-    min-width: 0;
-    background-color: var(--ss3d-diegetic-panel-body);
-    border-radius: var(--ss3d-radius-md);
-    margin-bottom: 14px;
+    flex-shrink: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 6px 10px 6px 8px;
+    border-width: 0;
+    border-left-width: 2px;
+    border-radius: var(--ui-cell-radius);
 }
 
-.smes-section-title {
-    font-size: 12px;
-    letter-spacing: 2px;
-    color: var(--ss3d-text-secondary);
-    margin-bottom: 6px;
+.diegetic-device-shell--smes .glanceable-status-chip .status-badge {
+    display: none;
 }
 
-.smes-metrics-row {
+.diegetic-device-shell--smes .glanceable-status-chip__headline {
+    font-size: 13px;
+    padding: 0 0 0 22px;
+    margin: 0;
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip__right {
+    font-size: 11px;
+    color: var(--ui-text-dim);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip.tone-success {
+    background-color: var(--ui-ok-soft);
+    border-left-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip.tone-warning {
+    background-color: var(--ui-warn-soft);
+    border-left-color: var(--ui-warn);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip.tone-danger {
+    background-color: var(--ui-danger-soft);
+    border-left-color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip__headline.tone-success {
+    color: var(--ui-ok);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/CheckCircle.png");
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip__headline.tone-warning {
+    color: var(--ui-warn);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ExclamationCircle.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.diegetic-device-shell--smes .glanceable-status-chip__headline.tone-danger {
+    color: var(--ui-danger);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/XCircle.png");
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+/* ── Sections ── */
+.diegetic-device-shell--smes .panel-section {
+    margin-bottom: 8px;
+    border-width: 0;
+    background-color: rgba(255, 255, 255, 0.015);
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .panel-section__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: rgba(255, 204, 60, 0.035);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 204, 60, 0.16);
+    border-top-left-radius: var(--ui-cell-radius);
+    border-top-right-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .smes-header-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-cat-power);
+}
+
+.diegetic-device-shell--smes .smes-header-icon--storage {
+    background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
+}
+
+.diegetic-device-shell--smes .smes-header-icon--rates {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Adjustments.png");
+}
+
+.diegetic-device-shell--smes .panel-section__header-title {
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.diegetic-device-shell--smes .panel-section__content {
+    padding: 8px 10px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* ── Storage ── */
+.diegetic-device-shell--smes .smes-metrics-row {
     flex-direction: row;
     align-items: stretch;
 }
 
-.smes-storage-column {
+.diegetic-device-shell--smes .smes-storage-column {
     width: 220px;
     flex-shrink: 0;
-    margin-right: 14px;
-    flex-direction: column;
+    margin-right: 12px;
 }
 
-.smes-power-flow-column {
+.diegetic-device-shell--smes .storage-cell-row__cell {
+    height: 28px;
+    background-color: var(--ui-menu-field);
+    border-color: var(--ui-cell-edge);
+    border-radius: 3px;
+}
+
+.diegetic-device-shell--smes .storage-cell-row__cell--filled.tone-success {
+    background-color: var(--ui-ok);
+    border-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .storage-cell-row__cell--filled.tone-warning {
+    background-color: var(--ui-warn);
+    border-color: var(--ui-warn);
+}
+
+.diegetic-device-shell--smes .storage-cell-row__cell--filled.tone-danger {
+    background-color: var(--ui-danger);
+    border-color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .smes-storage-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 2px;
+}
+
+.diegetic-device-shell--smes .smes-storage-footer Label {
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+}
+
+.diegetic-device-shell--smes #charge-pct.tone-success {
+    color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes #charge-pct.tone-warning {
+    color: var(--ui-warn);
+}
+
+.diegetic-device-shell--smes #charge-pct.tone-danger {
+    color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .smes-storage-footer .smes-charge-trend {
+    padding-left: 16px;
+    color: var(--ui-text-dim);
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/MinusCircle.png");
+    background-size: 12px 12px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.diegetic-device-shell--smes .smes-storage-footer .smes-charge-trend--down {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ArrowCircleDown.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+/* ── Power flow ── */
+.diegetic-device-shell--smes .smes-power-flow-column {
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
+    justify-content: center;
+}
+
+.diegetic-device-shell--smes .panel-section__content .smes-power-flow-row__node {
+    font-size: 9px;
+    margin: 0;
+    padding: 6px 8px 6px 24px;
+    color: var(--ui-text-dim);
+    background-color: var(--ui-menu-field);
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+    background-size: 12px 12px;
+    background-position-x: left 9px;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-power);
+}
+
+.diegetic-device-shell--smes .panel-section__content .smes-power-flow-row__node--core {
+    font-size: 10px;
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.01);
+    border-width: 1px;
+    border-color: var(--ui-cell-edge);
+    background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg");
+}
+
+.diegetic-device-shell--smes .panel-section__content .smes-power-flow-row__node--grid {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/power-generator.svg");
+}
+
+.diegetic-device-shell--smes .panel-section__content .smes-power-flow-row__node--distro {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/light-bulb.svg");
+}
+
+.diegetic-device-shell--smes .smes-power-flow-row__glyph {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 14px;
+    margin: 0;
+    color: var(--ui-text-faint);
+}
+
+.diegetic-device-shell--smes .smes-power-flow-row__glyph.tone-danger {
+    color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .smes-power-flow-row__chevron {
+    display: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-color: var(--ui-ok);
+    border-right-color: var(--ui-ok);
+    rotate: 45deg;
+}
+
+.diegetic-device-shell--smes .smes-power-flow-row__glyph--flowing .smes-power-flow-row__chevron {
+    display: flex;
+}
+
+.diegetic-device-shell--smes .smes-power-flow-row__glyph.tone-warning .smes-power-flow-row__chevron {
+    border-top-color: var(--ui-warn);
+    border-right-color: var(--ui-warn);
+}
+
+/* ── Access ── */
+/* One height locked or open, so the window never changes size: the strip and the rates fill it, the gate stretches to it. */
+.diegetic-device-shell--smes .smes-access-region {
+    height: 160px;
+    flex-shrink: 0;
     flex-direction: column;
-    justify-content: flex-end;
+    min-width: 0;
+    margin: 0;
+    background-color: rgba(255, 255, 255, 0.015);
+    border-radius: var(--ui-cell-radius);
 }
 
-.smes-storage-footer {
-    flex-direction: row;
-    justify-content: space-between;
-    margin-top: 6px;
+.diegetic-device-shell--smes .smes-access-region .panel-section {
+    margin: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.diegetic-device-shell--smes .access-gate-panel {
+    flex-grow: 1;
+    padding: 14px 16px;
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .access-gate-panel.tone-danger {
+    border-color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .access-gate-panel__slot {
+    width: 39px;
+    height: 32px;
+    margin: 0 0 8px 0;
+    background-color: var(--ui-viewport);
+    border-color: var(--ui-cell-edge);
+    border-radius: 4px;
+}
+
+.diegetic-device-shell--smes .access-gate-panel__slot-line {
+    background-color: var(--ui-line-frame);
+}
+
+.diegetic-device-shell--smes .access-gate-panel__headline {
     font-size: 13px;
+    margin: 0 0 8px 0;
+    padding: 0;
+    color: var(--ui-text);
 }
 
-.smes-charge-trend {
-    color: var(--ss3d-text-tertiary);
+.diegetic-device-shell--smes .access-gate-panel__headline.tone-danger {
+    color: var(--ui-danger);
 }
 
-.smes-controls-row {
+.diegetic-device-shell--smes .access-gate-panel__sub {
+    display: none;
+}
+
+.diegetic-device-shell--smes .access-gate-panel .steel-button__control {
+    width: 180px;
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 18px;
+    font-size: 12px;
+    color: var(--ui-text-on-light);
+    background-color: var(--ui-menu-selected);
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .access-gate-panel .steel-button--danger .steel-button__control {
+    color: var(--ui-text);
+    background-color: var(--ui-danger-soft);
+    border-width: 1px;
+    border-color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .access-strip {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 8px 0;
+    padding: 4px 4px 4px 10px;
+    border-width: 0;
+    background-color: var(--ui-ok-soft);
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .access-strip .diegetic-badge {
+    padding: 1px 6px;
+    border-width: 1px;
+    border-color: var(--ui-ok);
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.diegetic-device-shell--smes .access-strip .diegetic-badge__label {
+    font-size: 9px;
+    color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .access-strip .steel-button__control {
+    width: 120px;
+    min-height: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    color: var(--ui-text);
+    background-color: rgba(255, 255, 255, 0.01);
+    border-width: 0;
+    border-radius: var(--ui-cell-radius);
+}
+
+.diegetic-device-shell--smes .access-strip .steel-button__control:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ── Rates ── */
+.diegetic-device-shell--smes .smes-controls-row {
     flex-direction: row;
 }
 
-.smes-controls-row .rate-control {
+.diegetic-device-shell--smes .rate-control {
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
-    border-top-width: 0;
     padding-top: 0;
+    border-top-width: 0;
 }
 
-#input-control {
+.diegetic-device-shell--smes #input-control {
     margin-right: 14px;
 }
 
-.smes-unit-interface .storage-cell-row__cell {
-    height: 26px;
+.diegetic-device-shell--smes .rate-control__title {
+    font-size: 9px;
+    letter-spacing: 0;
+    padding-left: 16px;
+    color: var(--ui-text-dim);
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/power-generator.svg");
+    background-size: 12px 12px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-power);
 }
 
-#storage-flow-section .panel-section__content {
-    padding-top: 14px;
+.diegetic-device-shell--smes #output-control .rate-control__title {
+    background-image: url("project://database/Assets/Art/Icons/External/lorc/light-bulb.svg");
 }
 
-#controls-section .rate-control {
-    border-top-width: 0;
-    padding-top: 0;
+.diegetic-device-shell--smes .toggle-switch__label {
+    font-size: 9px;
+    letter-spacing: 0;
+    color: var(--ui-text-dim);
 }
 
-.tone-success {
-    color: var(--ss3d-feedback-success);
+.diegetic-device-shell--smes .toggle-switch__track {
+    background-color: var(--ui-menu-field);
+    border-width: 1px;
+    border-color: var(--ui-line-frame);
+    border-radius: 4px;
 }
 
-.tone-warning {
-    color: var(--ss3d-feedback-warning);
+.diegetic-device-shell--smes .toggle-switch__thumb {
+    background-color: var(--ui-line-frame-hover);
+    border-radius: 2px;
 }
 
-.tone-danger {
-    color: var(--ss3d-feedback-danger);
+.diegetic-device-shell--smes .toggle-switch__track--on {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
 }
 
-.tone-info {
-    color: var(--ss3d-text-tertiary);
+.diegetic-device-shell--smes .toggle-switch--on .toggle-switch__thumb {
+    background-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .rate-control__bar-row,
+.diegetic-device-shell--smes .rate-control__stepper-row {
+    margin-top: 4px;
+}
+
+.diegetic-device-shell--smes .rate-control__track {
+    background-color: var(--ui-menu-field);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 3px;
+}
+
+.diegetic-device-shell--smes .rate-control__fill.tone-success {
+    background-color: var(--ui-ok);
+}
+
+.diegetic-device-shell--smes .rate-control__fill.tone-warning {
+    background-color: var(--ui-warn);
+}
+
+.diegetic-device-shell--smes .rate-control__fill.tone-danger {
+    background-color: var(--ui-danger);
+}
+
+.diegetic-device-shell--smes .rate-control__current,
+.diegetic-device-shell--smes .rate-control__max {
+    font-size: 11px;
+    color: var(--ui-text);
+}
+
+/* The reading's width doesn't move the bar beside it. */
+.diegetic-device-shell--smes .rate-control__current {
+    width: 64px;
+}
+
+.diegetic-device-shell--smes .rate-control__stepper-hint {
+    font-size: 9px;
+    color: var(--ui-text-faint);
+}
+
+.diegetic-device-shell--smes .rate-control__stepper-button {
+    border-color: var(--ui-cell-edge);
+    border-radius: var(--ui-cell-radius);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ui-text);
+}
+
+.diegetic-device-shell--smes .rate-control__stepper-button:hover {
+    border-color: var(--ui-line-frame);
 }

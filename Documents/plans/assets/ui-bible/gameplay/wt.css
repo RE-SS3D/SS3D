@@ -1,0 +1,213 @@
+/*
+ * The Ward-Takahashi SMES terminal (gameplay/wt.js): one rule for reading it. What never changes is
+ * dim green; what the machine is doing now is large and near white. Amber and red are only for trouble.
+ */
+
+.gp .diegetic-device-shell__screen.wt-host {
+    padding: 0 !important;
+    height: auto !important;
+    background: rgb(3, 14, 8) !important;
+    overflow: hidden;
+}
+
+.wt {
+    --wt: rgb(120, 255, 160);
+    --wt-bg: rgb(3, 14, 8);
+    --wt-dim: rgb(82, 150, 106);
+    --wt-line: rgba(120, 255, 160, 0.26);
+    --wt-live: rgb(228, 255, 236);
+    --tone: var(--wt);
+    position: relative;
+    width: 100%;
+    height: 520px;
+    overflow: hidden;
+    color: var(--wt);
+    font: var(--wt-s, 11px)/1.2 var(--wt-font, var(--ui-font-text)), monospace;
+    white-space: nowrap;
+}
+
+/* The bible lays everything out as UI Toolkit does, in columns (components.css): these are the rows. */
+.wt .wt-top, .wt .wt-status, .wt .wt-flow, .wt .wt-flow__run, .wt .wt-cells, .wt .wt-reading, .wt .wt-live, .wt .wt-value, .wt .wt-rate, .wt .wt-footer { flex-direction: row; }
+.wt .wt-button { align-items: center; justify-content: center; }
+.wt .wt-status__note, .wt .wt-top__unit, .wt .wt-live__state, .wt .wt-rate__max, .wt .wt-flow__end--to { align-items: flex-end; }
+.wt .wt-rate__limit { align-items: center; }
+.wt .warn { --tone: rgb(255, 188, 70); }
+.wt .danger { --tone: rgb(255, 92, 80); }
+.wt-body { padding: 12px; }
+
+.wt-top__brand, .wt-status__text, .wt-status__cursor, .wt-frame__title, .wt-value__number, .wt-live__state,
+.wt-reading__trend, .wt-rate__limit, .wt-prompt__headline, .wt-boot__brand {
+    font-family: var(--wt-head, var(--ui-font-label)), monospace;
+}
+
+.wt-button {
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--wt);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--wt) 4%, transparent);
+    color: var(--wt);
+    font: inherit;
+    cursor: pointer;
+}
+
+.wt-button:hover { background: var(--wt); color: var(--wt-bg); }
+.wt-button:active { background: var(--wt-live); }
+.wt-button:disabled { opacity: 0.5; pointer-events: none; }
+
+/* ── Title and status ── */
+.wt-top { display: flex; align-items: center; height: 24px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--wt-line); }
+.wt-top__logo { width: 18px; height: 18px; margin-right: 8px; }
+.wt-top__logo svg, .wt-boot__logo svg { display: block; width: 100%; height: 100%; }
+.wt-top__brand { margin-right: 8px; font-size: var(--wt-m, 13px); letter-spacing: 2px; }
+.wt-top__version { font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-top__unit { flex: 1; min-width: 0; margin-left: 12px; overflow: hidden; text-overflow: ellipsis; text-align: right; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+
+.wt-status { display: flex; align-items: center; height: 26px; margin-bottom: 8px; padding: 0 8px; color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, transparent); }
+.wt-status__label { margin-right: 10px; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-status__text, .wt-status__cursor { font-size: var(--wt-m, 15px); color: var(--wt-live); }
+.wt-status.warn > *, .wt-status.danger > * { color: var(--tone); }
+.wt-status__cursor { animation: wt-blink 1.06s steps(1) infinite; }
+.wt-status__note { flex: 1; text-align: right; font-size: var(--wt-m, 12px); }
+
+/* ── Cell bank, input, output: stacked ── */
+.wt-frame { position: relative; padding: 10px 10px 6px; border: 1px solid var(--wt-line); }
+.wt-frame--cells { height: 128px; margin-bottom: 10px; }
+.wt-frame--port { height: 96px; margin-bottom: 10px; }
+.wt-frame__title { position: absolute; left: 8px; top: -6px; padding: 0 4px; background: var(--wt-bg); font-size: var(--wt-s, 9px); color: var(--wt-dim); }
+
+.wt-cells { display: flex; gap: 6px; height: 73px; color: var(--tone); }
+.wt-cell { position: relative; flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; margin-top: 3px; padding: 2px 3px; border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
+.wt-cell::before { content: ""; position: absolute; left: 30%; right: 30%; top: -4px; height: 3px; background: color-mix(in srgb, var(--tone) 55%, transparent); }
+.wt-cell i { flex: 1; background: color-mix(in srgb, var(--tone) 7%, transparent); }
+.wt-cell i.on { background: var(--tone); }
+.wt-cell i.pulse { animation: wt-pulse 1s ease-in-out infinite; }
+
+.wt-reading { display: flex; align-items: center; height: 28px; margin-top: 6px; }
+.wt-reading__label { flex: 1; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-reading__trend { font-size: var(--wt-m, 13px); color: var(--wt-live); }
+.wt-reading.warn .wt-reading__trend, .wt-reading.danger .wt-reading__trend { color: var(--tone); }
+
+/* A live number and its unit. */
+.wt-value { display: flex; align-items: baseline; width: 122px; flex-shrink: 0; color: var(--wt-live); }
+.wt-value.warn, .wt-value.danger { color: var(--tone); }
+.wt-value__number { font-size: var(--wt-l, 26px); line-height: 1; }
+.wt-value__unit { margin-left: 5px; font-size: var(--wt-s, 12px); opacity: 0.7; }
+
+/* What a side is doing: how much, which way, and in a word. */
+.wt-live { display: flex; align-items: center; height: 28px; margin-bottom: 6px; }
+.wt-live__state { width: 100px; flex-shrink: 0; text-align: right; font-size: var(--wt-m, 13px); color: var(--wt-live); }
+.wt-live__state.warn, .wt-live__state.danger { color: var(--tone); }
+.wt-live__state.is-off { color: var(--wt-dim); }
+
+/* The flow: plain names, not boxes, so nothing here reads as a button. */
+.wt-flow { display: flex; flex: 1; min-width: 0; align-items: center; height: 20px; }
+.wt-flow__end { flex-shrink: 0; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-flow__run { display: flex; flex: 1; align-items: center; justify-content: space-evenly; }
+.wt-flow__run i { width: 7px; height: 7px; border-top: 2px solid var(--tone); border-right: 2px solid var(--tone); rotate: 45deg; opacity: 0.2; }
+.wt-flow.is-live i { animation: wt-chevron 1.08s linear infinite; }
+
+/* ── Console ── */
+.wt-console { height: 248px; }
+.wt-prompt { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 242px; border: 1px solid var(--wt-line); }
+.wt-prompt.danger { color: var(--tone); border-color: var(--tone); }
+.wt-prompt__headline { margin-bottom: 12px; font-size: var(--wt-m, 13px); }
+.wt-console__swipe { width: 180px; height: 28px; }
+
+.wt-rate { display: flex; align-items: center; height: 22px; margin-top: 6px; }
+.wt-rate__switch { width: 52px; background: var(--wt); color: var(--wt-bg); }
+.wt-rate__switch:hover { background: var(--wt-live); }
+.wt-rate__switch.is-off { border-color: var(--wt-dim); background: transparent; color: var(--wt-dim); }
+.wt-rate__max { flex: 1; margin-right: 8px; text-align: right; font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-rate__step { width: 22px; }
+.wt-rate__limit { width: 66px; text-align: center; font-size: var(--wt-m, 13px); color: var(--wt-live); }
+
+.wt-bar { flex: none; height: 12px; color: var(--tone); position: relative; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tone) 10%, transparent) 0 6px, transparent 6px 8px); }
+.wt-bar i { position: absolute; inset: 0 auto 0 0; width: round(up, calc(var(--fill) * 100%), 8px); max-width: 100%; background: repeating-linear-gradient(90deg, var(--tone) 0 6px, transparent 6px 8px); }
+
+.wt-footer { display: flex; align-items: center; justify-content: space-between; height: 30px; padding-top: 6px; border-top: 1px solid var(--wt-line); }
+.wt-footer__granted { font-size: var(--wt-s, 10px); color: var(--wt-dim); }
+.wt-footer__lock { width: 150px; }
+
+/* ── Start-up: 0.4 s, then gone ── */
+.wt-boot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--wt-bg); animation: wt-boot-out 0.15s 0.4s linear forwards; }
+.wt-boot__logo { width: 52px; height: 52px; margin-bottom: 8px; }
+.wt-boot__brand { margin-bottom: 12px; font-size: var(--wt-l, 20px); letter-spacing: 4px; }
+.wt-boot__line { width: 180px; margin-bottom: 3px; visibility: hidden; animation: wt-show 0s forwards; }
+.wt-boot__bar { flex: none; width: 196px; height: 8px; margin-top: 10px; }
+.wt-boot__bar i { --fill: 1; animation: wt-load 0.34s steps(24) both; }
+/* The "boot" state holds on the start-up's last frame after it has played. */
+.wt--boot-only .wt-boot { animation: none; }
+
+@keyframes wt-blink { 50% { opacity: 0; } }
+@keyframes wt-pulse { 50% { opacity: 0.3; } }
+@keyframes wt-chevron { 0% { opacity: 1; } 45%, 100% { opacity: 0.2; } }
+@keyframes wt-show { to { visibility: visible; } }
+@keyframes wt-load { from { width: 0; } }
+@keyframes wt-boot-out { to { opacity: 0; visibility: hidden; } }
+
+[data-motion="off"] .wt *, [data-motion="off"] .wt *::after { animation: none !important; }
+[data-motion="off"] .wt:not(.wt--boot-only) .wt-boot { display: none; }
+[data-motion="off"] .wt-flow.is-live i { opacity: 1; }
+[data-motion="off"] .wt-boot__line { visibility: visible; }
+
+/* ── Icons ── */
+.wt-ic { width: 13px; height: 13px; flex: none; background: currentColor; mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+.wt .wt-frame__title, .wt .wt-flow__end, .wt .wt-button, .wt .wt-rate__max, .wt .wt-reading__trend { flex-direction: row; align-items: center; gap: 5px; }
+.wt .wt-flow__end--to { justify-content: flex-end; }
+.wt .wt-rate__max { justify-content: flex-end; }
+.wt-frame__title .wt-ic { width: 11px; height: 11px; }
+.wt-status .wt-ic { width: 15px; height: 15px; margin-right: 6px; }
+.wt-prompt__icon.wt-ic { width: 40px; height: 40px; margin-bottom: 8px; }
+
+/* The two sides are told apart by their title and bar alone. */
+.wt-frame--in { --acc: rgb(112, 200, 224); }
+.wt-frame--out { --acc: rgb(184, 160, 226); }
+.wt-frame--port { --tone: var(--acc); }
+.wt-frame--port > .wt-frame__title { color: var(--acc); }
+.wt-prompt__icon { color: rgb(255, 188, 70); }
+.wt-prompt.danger .wt-prompt__icon { color: var(--tone); }
+
+/* ── A bitmap face at its own size ── */
+.wt--bitmap .wt-frame__title { top: 0; height: 12px; margin-top: -7px; line-height: 12px; }
+.wt--bitmap .wt-value { align-items: flex-end; }
+.wt--bitmap .wt-value__number { line-height: 28px; letter-spacing: 2px; }
+.wt--bitmap .wt-value__unit { line-height: 22px; }
+
+/* ── The phosphor: what is live glows, and lingers as it changes ── */
+.wt .wt-value__number, .wt .wt-live__state, .wt .wt-status__text, .wt .wt-reading__trend, .wt .wt-rate__limit { text-shadow: 0 0 3px color-mix(in srgb, var(--wt-bloom, var(--wt)) 70%, transparent), 0 0 12px color-mix(in srgb, var(--wt-bloom, var(--wt)) 60%, transparent); }
+.wt .warn { --wt-bloom: var(--tone); }
+.wt .danger { --wt-bloom: var(--tone); }
+.wt .wt-bar i, .wt .wt-cells { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 55%, transparent)); }
+.wt .wt-ghost { position: absolute; left: 0; right: 0; top: 0; z-index: -1; align-items: inherit; color: var(--wt-bloom, var(--wt)); animation: wt-linger 1.1s ease-out both; }
+@keyframes wt-linger { from { opacity: 0.75; } to { opacity: 0; filter: blur(2px); } }
+@keyframes wt-type { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px); } }
+
+/* ── Solid title bars, reversed ── */
+.wt .wt-frame { padding-top: 0; }
+.wt .wt-frame--cells { height: 142px; }
+.wt .wt-frame--port { height: 109px; }
+.wt .wt-console { height: 274px; }
+.wt .wt-prompt { height: 268px; }
+.wt .wt-frame__title { position: relative; left: 0; top: 0; height: 16px; margin: 0 -10px 5px; padding: 0 8px; line-height: 16px; background: color-mix(in srgb, var(--acc, var(--wt)) 62%, var(--wt-bg)); color: var(--wt-bg); }
+
+/* ── Double frames, as a terminal draws boxes ── */
+.wt .wt-frame, .wt .wt-prompt { border: 4px double color-mix(in srgb, var(--wt) 50%, transparent); }
+.wt .wt-top { border-bottom: 4px double color-mix(in srgb, var(--wt) 50%, transparent); }
+.wt .wt-frame { padding-left: 7px; padding-right: 7px; }
+.wt .wt-frame__title { margin-left: -7px; margin-right: -7px; }
+
+/* ── One colour: a warning is the status line reversed, only a fault is red ── */
+.wt .wt-frame--port { --acc: var(--wt); }
+.wt .warn{ --tone: var(--wt); }
+.wt .wt-value.warn, .wt .wt-live__state.warn, .wt .warn .wt-reading__trend{ color: var(--wt-live); }
+.wt .wt-status.warn{ background: var(--wt); }
+.wt .wt-status.warn > *{ color: var(--wt-bg); text-shadow: none; }
+.wt .wt-prompt__icon{ color: var(--wt); }
+
+/* ── The live numbers' boxes ── */
+/* The unit has a column of its own, so the digits above and below end on one line whatever the unit is. */
+.wt .wt-value { align-items: baseline; height: 28px; width: 122px; margin-right: 12px; padding: 1px 7px 0 0; border: 1px solid var(--wt-bloom, var(--wt)); }
+.wt .wt-value__number { flex: 1; align-items: flex-end; line-height: 26px; }
+.wt .wt-value__unit { width: 14px; margin-left: 5px; }
+.wt .wt-rate__limit { height: 22px; margin: 0 4px; line-height: 20px; border: 1px solid var(--wt); }

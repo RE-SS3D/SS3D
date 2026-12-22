@@ -25,6 +25,13 @@ namespace SS3D.UI.MachineInterface.Components
         }
 
         [UxmlAttribute]
+        public string LockText
+        {
+            get => _lockButton.Text;
+            set => _lockButton.Text = value;
+        }
+
+        [UxmlAttribute]
         public string AuthorizedText
         {
             get => _badge.Text;

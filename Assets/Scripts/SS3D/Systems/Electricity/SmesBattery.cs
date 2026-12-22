@@ -1,4 +1,5 @@
 using FishNet;
+using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Data.Persistence;
 using SS3D.Systems.Audio;
@@ -8,7 +9,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace SS3D.Systems.Electricity
 {
@@ -17,7 +17,8 @@ namespace SS3D.Systems.Electricity
     /// /tg/, a mapped one comes with five high-capacity megacells, one built from a frame runs on the megacells that went
     /// into it, and an RPED can swap them. It holds what its cells add up to, and its input and output limits grow with
     /// its capacitor's grade (/tg/ <c>smes.dm</c> <c>RefreshParts</c>: 200 kW per capacitor grade, here today's rate per
-    /// grade). The rest drives the indicators on the model.
+    /// grade). It tells clients
+    /// whether it is charging or discharging, for the lamps on the model (<see cref="SmesIndicators"/>).
     /// </summary>
     public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IPersistentSetup
     {
@@ -42,24 +43,20 @@ namespace SS3D.Systems.Electricity
 
         private IMachineParts _parts;
 
-        [FormerlySerializedAs("SmesSkinnedMesh")]
-        [SerializeField]
-        private SkinnedMeshRenderer _smesSkinnedMesh;
+        private readonly SyncVar<bool> _charging = new();
 
-        // Bunch of blend shape indexes.
-        private const int ChargeblendIndex = 0;
-        private const int OnBlendIndex = 12;
-        private const int OffBlendIndex = 13;
-        private float _previousEnergyStored;
-        private int _currentLightOutput = 0;
-        private int _lightOutputTarget = 0;
+        private readonly SyncVar<bool> _discharging = new();
 
-        /// <summary>
-        /// How much tick before updating the output lights.
-        /// </summary>
-        [SerializeField]
-        private int _updateLightPeriod = 3;
-        private int _updateCount = 0;
+        // Server: what moved since the last tick. A unit can do both in one.
+        private float _lastSeenKwh;
+        private bool _chargedThisTick;
+        private bool _dischargedThisTick;
+
+        /// <summary>Power went into its cells on the last tick (/tg/ <c>inputting</c>).</summary>
+        public bool IsCharging => _charging.Value;
+
+        /// <summary>Power came out of its cells on the last tick (/tg/ <c>outputting</c>).</summary>
+        public bool IsDischarging => _discharging.Value;
 
         /// <summary>
         /// Server: the capacitor grades its parts hold, by which its panel multiplies its input and output limits (/tg/
@@ -81,6 +78,8 @@ namespace SS3D.Systems.Electricity
         public override void OnStartServer()
         {
             base.OnStartServer();
+            _lastSeenKwh = StoredEnergyKwh;
+            SubSystems.Get<ElectricitySubSystem>().OnTick += ServerPublishFlow;
             _parts = GetComponentInChildren<IMachineParts>(true);
             if (_parts != null)
             {
@@ -91,6 +90,11 @@ namespace SS3D.Systems.Electricity
 
         public override void OnStopServer()
         {
+            if (SubSystems.TryGet(out ElectricitySubSystem electricity))
+            {
+                electricity.OnTick -= ServerPublishFlow;
+            }
+
             if (_parts != null)
             {
                 _parts.PartsChanged -= ServerRefreshParts;
@@ -105,110 +109,22 @@ namespace SS3D.Systems.Electricity
             base.OnStopServer();
         }
 
-        public override void OnStartClient()
+        // The tick has moved the power by the time this runs.
+        private void ServerPublishFlow()
         {
-            base.OnStartClient();
-            HandleSyncEnabled(false, _isOn.Value, false);
-
-            SubSystems.Get<ElectricitySubSystem>().OnTick += HandleTick;
-        }
-
-        // A client that leaves the SMES's observer range and comes back runs OnStartClient again;
-        // without this the first handler outlives the object and throws on its destroyed renderer.
-        public override void OnStopClient()
-        {
-            base.OnStopClient();
-            if (SubSystems.TryGet(out ElectricitySubSystem electricitySystem))
-            {
-                electricitySystem.OnTick -= HandleTick;
-            }
-        }
-
-        protected override void OnDestroyed()
-        {
-            base.OnDestroyed();
-
-            // Hub may already be unregistered during client disconnect teardown.
-            if (SubSystems.TryGet(out ElectricitySubSystem electricitySystem))
-            {
-                electricitySystem.OnTick -= HandleTick;
-            }
-        }
-
-        private void HandleTick()
-        {
-            AdjustBatteryLevel();
-            AdjustBatteryOutput();
-            AdjustBatteryInput();
-            _previousEnergyStored = StoredEnergyKwh;
-            _updateCount++;
-        }
-
-        /// <summary>
-        /// Adjust the battery level, the liquid thingy going up and down, depending on the amount of stored power.
-        /// </summary>
-        private void AdjustBatteryLevel()
-        {
-            float chargeLevelNormalized = StoredEnergyKwh / MaxCapacityKwh;
-            _smesSkinnedMesh.SetBlendShapeWeight(ChargeblendIndex, chargeLevelNormalized*100);
-        }
-
-        /// <summary>
-        /// Just turn on the battery input light, if power was added. Turn it off if no power added, or power removed.
-        /// </summary>
-        private void AdjustBatteryInput()
-        {
-            float energyAdded = Mathf.Max(StoredEnergyKwh - _previousEnergyStored, 0f);
-
-            if(energyAdded > 0f)
-            {
-                _smesSkinnedMesh.SetBlendShapeWeight(11, 100f);
-            }
-            else
-            {
-                _smesSkinnedMesh.SetBlendShapeWeight(11, 0f);
-            }
-        }
-
-        /// <summary>
-        /// Set the vertical line of output lights so that, at each update, the bar goes up and down toward the light it should reached.
-        /// Do nothing if the target light is reached.
-        /// </summary>
-        private void AdjustBatteryOutput()
-        {
-            ComputeLightOutputTarget();
-
-            if (_updateCount != _updateLightPeriod) return;
-
-            _updateCount = 0;
-
-            if (_currentLightOutput < _lightOutputTarget)
-            {
-                _currentLightOutput += 1;
-                _smesSkinnedMesh.SetBlendShapeWeight(_currentLightOutput, 100);
-            }
-            else if(_currentLightOutput > _lightOutputTarget)
-            {
-                _smesSkinnedMesh.SetBlendShapeWeight(_currentLightOutput, 0);
-                _currentLightOutput -= 1;
-            }      
-        }
-
-        /// <summary>
-        /// Calculate index of the light that should be turned on. Can be 0 and in that case no light should be on.
-        /// Assumes the index of blendshapes for the output lights are from 1 to 11.
-        /// </summary>
-        private void ComputeLightOutputTarget()
-        {
-            float energyRemoved = Mathf.Max(_previousEnergyStored - StoredEnergyKwh, 0f);
-            float removedKw = ElectricityUnits.KwhToKw(energyRemoved);
-            // The strip has ten output lights, and the panel can set the rating to 0.
-            _lightOutputTarget = MaxDischargeRateKw > 0f ? Mathf.Clamp((int)(10f * removedKw / MaxDischargeRateKw), 0, 10) : 0;
+            _charging.Value = _chargedThisTick;
+            _discharging.Value = _dischargedThisTick;
+            _chargedThisTick = false;
+            _dischargedThisTick = false;
         }
 
         // The charge lives in the cells, filled one after another.
         protected override void OnStoredEnergyChanged()
         {
+            _chargedThisTick |= StoredEnergyKwh > _lastSeenKwh;
+            _dischargedThisTick |= StoredEnergyKwh < _lastSeenKwh;
+            _lastSeenKwh = StoredEnergyKwh;
+
             if (_cellBank == null)
             {
                 return;
@@ -298,22 +214,6 @@ namespace SS3D.Systems.Electricity
             List<string> cells = new(setup.cells);
             cells.Sort(StringComparer.Ordinal);
             return cells;
-        }
-
-        protected override void HandleSyncEnabled(bool oldValue, bool newValue, bool asServer)
-        {
-            if (asServer) return;
-
-            if (newValue)
-            {
-                _smesSkinnedMesh.SetBlendShapeWeight(OnBlendIndex, 100);
-                _smesSkinnedMesh.SetBlendShapeWeight(OffBlendIndex, 0);
-            }
-            else
-            {
-                _smesSkinnedMesh.SetBlendShapeWeight(OnBlendIndex, 0);
-                _smesSkinnedMesh.SetBlendShapeWeight(OffBlendIndex, 100);
-            }
         }
 
         [Serializable]

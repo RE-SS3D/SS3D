@@ -33,7 +33,7 @@ namespace SS3D.UI.MachineInterface.Components
             title.AddToClassList("rate-control__title");
             title.AddToClassList("font-titling");
 
-            _toggle = new ToggleSwitch { OnLabel = "ENABLED", OffLabel = "DISABLED", Horizontal = true };
+            _toggle = new ToggleSwitch { OnLabel = "On", OffLabel = "Off", Horizontal = true };
 
             VisualElement headerRight = new();
             headerRight.AddToClassList("rate-control__header-right");
@@ -65,7 +65,7 @@ namespace SS3D.UI.MachineInterface.Components
             VisualElement stepperRow = new();
             stepperRow.AddToClassList("rate-control__stepper-row");
 
-            Label stepperHint = new("Maximum rate");
+            Label stepperHint = new("Max");
             stepperHint.AddToClassList("rate-control__stepper-hint");
             stepperHint.AddToClassList("font-body");
 

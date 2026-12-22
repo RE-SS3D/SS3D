@@ -26,7 +26,6 @@ namespace SS3D.UI.MachineInterface.Bindings
         private readonly SmesPowerFlowRow _powerFlow;
         private readonly RateControlSection _inputControl;
         private readonly RateControlSection _outputControl;
-        private readonly DeviceFooter _footer;
         private readonly AccessGatedRegion _accessRegion;
 
         public SmesUnitBinder(VisualElement root)
@@ -44,12 +43,21 @@ namespace SS3D.UI.MachineInterface.Bindings
             _powerFlow = queryRoot.Q<SmesPowerFlowRow>("power-flow");
             _inputControl = queryRoot.Q<RateControlSection>("input-control");
             _outputControl = queryRoot.Q<RateControlSection>("output-control");
-            _footer = queryRoot.Q<DeviceFooter>("footer");
 
             _accessRegion = queryRoot.Q<AccessGatedRegion>("access-region");
             AccessStrip accessStrip = queryRoot.Q<AccessStrip>("access-strip");
 
             _accessRegion?.Initialize(serverDriven: true);
+
+            // One header row for the whole machine.
+            if (_shell != null)
+            {
+                _shell.UnpoweredText = "No power";
+                if (_connectionRow != null)
+                {
+                    _shell.AddToHeader(_connectionRow);
+                }
+            }
 
             if (_accessRegion?.Gate != null)
             {
@@ -101,7 +109,7 @@ namespace SS3D.UI.MachineInterface.Bindings
 
             if (_connectionRow != null)
             {
-                _connectionRow.StatusText = model.ConnectionStatus;
+                _connectionRow.StatusText = "Power net";
                 _connectionRow.DotTone = model.ChassisPowerOk ? StatusTone.Success : StatusTone.Danger;
             }
 
@@ -130,6 +138,7 @@ namespace SS3D.UI.MachineInterface.Bindings
             if (_chargeTrendText != null)
             {
                 _chargeTrendText.text = SmesUnitBinderHelpers.GetTrendText(model.ChargeTrend);
+                _chargeTrendText.EnableInClassList("smes-charge-trend--down", model.ChargeTrend != SmesChargeTrend.Steady);
             }
 
             StatusTone inputTone = SmesUnitBinderHelpers.GetInputTone(model);
@@ -150,11 +159,6 @@ namespace SS3D.UI.MachineInterface.Bindings
                 _outputControl.CurrentKw = model.OutputCurrentKw;
                 _outputControl.MaxKw = model.OutputMaxKw;
                 _outputControl.SetAccentTone(outputTone);
-            }
-
-            if (_footer != null)
-            {
-                _footer.Text = model.FooterText;
             }
 
             _accessRegion?.ApplyAccessState(model.AccessGranted, model.AccessScanning, model.AccessDenied);
