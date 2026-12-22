@@ -70,6 +70,19 @@ A bubble means "this is happening at this physical point" — radio isn't a phys
 
 **Channel selection** happens in the compose box (§5). Which radio channels you can use depends on the headset you wear and the access it was issued for (`id-access.md`).
 
+**The headset is the radio** (issue #1913, as in /tg/station, where the headset's keys decide its channels). You hear and talk on a channel only while a headset that carries it is on your ear; one in a pocket, bag or hand does nothing. That goes for lines from station devices too, such as a cargo request.
+
+| Headset | Channels |
+|---|---|
+| Basic | General |
+| Security | General, Security |
+| Engineering | General, Engineering |
+| Command | General, Engineering, Security, Command |
+
+- **General** is the channel everyone shares, /tg/'s Common. Supply orders are heard on any headset until Cargo has its own.
+- **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
+- **Ghosts hear every channel and talk on none** (`observer.md` §2).
+
 ## 7. Non-diegetic channels
 
 OOC, LOOC, dead chat, and admin messages get **their own column on the right edge of the screen**, apart from everything in-character: OOC isn't happening in-character at all. One addition (owner, 2026-12-14): a dead chat line also floats as a bubble over the ghost who said it, for the ghosts around it. Ghosts are seen only by ghosts, so the living never see these bubbles, and the line still lands in the column. Where a line appears tells you whether it's happening in the world, before you read a word: the bottom-left feed (§6, §9), subtitles and action lines (`action-messages.md`) are in-character; the right edge never is. Typography alone, in one shared feed, was the earlier answer — space is the stronger signal, and it keeps the in-character history clean for investigation.
@@ -99,7 +112,7 @@ Shape, size, position, and icon carry the distinction between modes, not color a
 - **Whisper** — privacy-preserving, not just quieter. No muffled tier: within a tight clear range (~1.5m) the listener reads it in full, outside that range they get nothing — the whole point of whispering is that content stays private. But fully invisible communication is exploitable (two people coordinating right next to a third with zero tell), so bystanders within a slightly wider notice range see a presence-only cue — a small ellipsis-style icon over the speakers, no text, enough to know something private is being said, never what.
 - **Shout** — does double duty. Within an extended clear range, full text, same as speak but further out. Beyond that range, players still get a non-verbal directional ping (screen-edge indicator, no words) — the mechanical equivalent of hearing someone yell without catching the words, useful for calling for help across distance. Shouts also get priority in the crowd cap (§4): if the room's at capacity and someone shouts, it bumps a normal speaker rather than competing on proximity alone, since the entire point of shouting is not getting lost in noise.
 - **Radio** — screen-space chip with a consistent channel icon, regardless of which department channel.
-- **Station announcements** — a tagged line in the feed that every player receives, wherever they are, with its own sound so it's noticed. Announcements are rare enough in this pass (a nuclear device armed, `antagonist-content.md` §6; a round ending) that one treatment serves all of them: a banner at the top that looks like nothing else on the HUD, framed in amber with its title on an amber band between chevrons that chase toward it, flashing three times as it lands, the line between two amber megaphone badges whose squares glow while it shows. A long message is set a size or two smaller so even the longest stays a few lines, and the banner never grows under the OOC column (owner, 2026-12-16). A player's announcement is signed with their name and the job on the ID they present, the job in its department's colour, as /tg/station's captain announcements name their sender; whoever holds the captain's card announces as the captain. The station's own messages are unsigned (owner, 2026-12-16). Separating urgent banners from routine notices is a later pass.
+- **Station announcements** — a tagged line in the feed that reaches everyone wearing a headset, whichever it is, and every ghost, wherever they are, with its own sound so it's noticed. Needing a headset is a deliberate departure from /tg/station, where an announcement reaches the whole crew: here it is one more thing the headset brings you, so losing it matters (issue #1913). Announcements are rare enough in this pass (a nuclear device armed, `antagonist-content.md` §6; a round ending) that one treatment serves all of them: a banner at the top that looks like nothing else on the HUD, framed in amber with its title on an amber band between chevrons that chase toward it, flashing three times as it lands, the line between two amber megaphone badges whose squares glow while it shows. A long message is set a size or two smaller so even the longest stays a few lines, and the banner never grows under the OOC column (owner, 2026-12-16). A player's announcement is signed with their name and the job on the ID they present, the job in its department's colour, as /tg/station's captain announcements name their sender; whoever holds the captain's card announces as the captain. The station's own messages are unsigned (owner, 2026-12-16). For now only admins can make one, with `/announce`, and they need no headset or body for it; the crew's way is the communications console, a later pass (issue #1913). An admin without a living body, a ghost or in the lobby, signs as Central Command, as /tg/ admins' announcements do, so a dead character's name isn't put on the banner. Separating urgent banners from routine notices is a later pass.
 
 ## 9. History / log
 
@@ -118,7 +131,7 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 | Local speech, occlusion | Character positions, wall/collision geometry for the raycast |
 | Crowd cap | Same restraint pattern as the alerts stack |
 | Compose input | Intent module's modifier-chording and fading-hint pattern |
-| Radio & channels | Headset and its issued access (`id-access.md`) |
+| Radio & channels | Headset and its issued access (`id-access.md`); ghosts (`observer.md` §2) |
 | Admin help | `admin-tools.md` §3 |
 | Dead chat | `observer.md` §4 |
 | Out-of-character column placement | `main-hud.md` §4 |
@@ -152,6 +165,7 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 - Full physical speech propagation (pressure, vents, open doors modulating range) — flagged as a later hook, not v1
 - Material-aware occlusion (glass vs. metal vs. vents transmitting differently) — v1 treats all solid geometry the same
 - Lip sync, head-turning, voice portraits, or other animation-driven "who's speaking" cues
+- Announcing from a communications console (§8)
 - Separate urgent banners and routine notices for announcements (§8)
 - Comms history on the PDA (§9)
 

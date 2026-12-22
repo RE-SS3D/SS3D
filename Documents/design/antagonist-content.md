@@ -198,8 +198,9 @@ What a Nuclear Operatives round is in this pass:
   disk drops out where the slot was and stays a steal-target, as SS13 machines drop what they hold
   when they go. It never vanishes with the device or hangs in the air.
 - **Arming is announced.** The moment the device arms, a **station-wide announcement** tells
-  everyone a nuclear device is armed, and where. The crew always get a fair chance to respond. This
-  is a comms announcement (`comms.md` §8), not a HUD element.
+  everyone wearing a headset a nuclear device is armed, and where. The crew always get a fair chance
+  to respond. This is a comms announcement (`comms.md` §8), not a HUD element, so someone without a
+  headset misses it, operatives included until they have one of their own.
 - **Once armed, there is exactly one way to stop it.** The standard defuse interaction
   (`explosives-destruction.md` §6) — a tool check against a visible countdown. Pulling the disk back
   out after arming does not stop the clock.
