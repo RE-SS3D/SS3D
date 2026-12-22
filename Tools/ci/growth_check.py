@@ -249,7 +249,7 @@ COUNTERS = {
 }
 
 HOW_TO_FIX = {
-    "qol": "guard in code with IsServerInitialized / IsClientInitialized / IsOwner (SS3D0012).",
+    "qol": "guard in code with this.RefuseOnClient() / this.RefuseOffClient() (PeerGuard) or IsOwner (SS3D0012).",
     "statics": "keep the state on an instance a session owns, make it readonly, or declare its scope and reset it (SS3D0013).",
     "static-collections": "declare the collection's scope and reset it with [SessionReset], or keep it on an instance (SS3D0015).",
     "start-writes": "initialize what the public API reads in OnAwake, before the subsystem registers (SS3D0016).",

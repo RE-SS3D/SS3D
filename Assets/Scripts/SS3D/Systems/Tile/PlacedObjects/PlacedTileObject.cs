@@ -1,11 +1,11 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using Coimbra;
+﻿using Coimbra;
 using FishNet;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Persistence;
@@ -685,9 +685,9 @@ namespace SS3D.Systems.Tile
         /// <summary>
         /// Destroys itself.
         /// </summary>
-        [Server]
         public void DestroySelf()
         {
+            if (this.RefuseOnClient()) return;
             if (InstanceFinder.ServerManager != null && InstanceFinder.IsServerStarted)
                 Inventory.Items.ItemLifecycle.ServerDeleteContents(gameObject);
 

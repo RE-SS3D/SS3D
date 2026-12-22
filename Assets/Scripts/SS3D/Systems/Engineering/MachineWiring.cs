@@ -1,9 +1,9 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Collections;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Rounds;
 using UnityEngine;
@@ -205,9 +205,9 @@ namespace SS3D.Systems.Engineering
         /// Works wire <paramref name="index"/> for <paramref name="actor"/>. The caller has checked range and the tool in
         /// hand; this checks the hatch is open and the wire is in a state the verb applies to.
         /// </summary>
-        [Server]
         public WireActResult ServerAct(Entity actor, WireVerb verb, int index)
         {
+            if (this.RefuseOnClient()) return default;
             if (Panel == null || !Panel.IsOpen || index < 0 || index >= WireCount)
             {
                 return new WireActResult(false, string.Empty, ShockOutcome.None);
@@ -262,9 +262,9 @@ namespace SS3D.Systems.Engineering
         /// (<c>AirlockSetup</c>) or an admin (the admin inspector). The board tells the door like a wire change would.
         /// False when they already are.
         /// </summary>
-        [Server]
         public bool ServerSetBolted(bool bolted)
         {
+            if (this.RefuseOnClient()) return false;
             if (Board.Bolted == bolted)
             {
                 return false;

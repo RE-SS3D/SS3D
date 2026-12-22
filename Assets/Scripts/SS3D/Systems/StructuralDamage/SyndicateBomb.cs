@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -154,9 +154,9 @@ namespace SS3D.Systems.StructuralDamage
             }
         }
 
-        [Server]
         public bool ServerChangeTimer(int steps)
         {
+            if (this.RefuseOnClient()) return false;
             SyndicateBombState state = State;
             if (!state.CanSetTimer || steps == 0)
             {
@@ -173,9 +173,9 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        [Server]
         public bool ServerArm(string ckey)
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanArm)
             {
                 return false;
@@ -188,9 +188,9 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        [Server]
         public bool ServerSetAnchored(bool anchored)
         {
+            if (this.RefuseOnClient()) return false;
             SyndicateBombState state = State;
             if (anchored ? !state.CanAnchor : !state.CanUnanchor)
             {
@@ -209,9 +209,9 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        [Server]
         public bool ServerOpenPanel()
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanOpenPanel(Now))
             {
                 return false;
@@ -221,9 +221,9 @@ namespace SS3D.Systems.StructuralDamage
             return true;
         }
 
-        [Server]
         public bool ServerCutWires(string ckey)
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanCutWires(Now))
             {
                 return false;
@@ -237,9 +237,9 @@ namespace SS3D.Systems.StructuralDamage
         }
 
         /// <summary>Server entry, not a ServerRpc: see <c>Nuke.Detonate</c> for why.</summary>
-        [Server]
         public void Detonate()
         {
+            if (this.RefuseOnClient()) return;
             if (_spent.Value)
             {
                 return;

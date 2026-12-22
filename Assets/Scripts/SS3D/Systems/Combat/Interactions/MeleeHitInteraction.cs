@@ -1,6 +1,6 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -96,9 +96,9 @@ namespace SS3D.Systems.Combat.Interactions
             return GetRecoveryTracker(hand)?.IsBusy != true;
         }
 
-        [Server]
         public override bool Start(InteractionEvent interactionEvent, InteractionReference reference)
         {
+            if (PeerGuard.RefuseOnClient(this)) return false;
             CaptureStartPosition(interactionEvent);
             StartCounter();
 
@@ -116,9 +116,9 @@ namespace SS3D.Systems.Combat.Interactions
         /// lengthen with exertion (stamina.md §3, "performance degrades hard"). Returns the
         /// effective (exertion-scaled) windup seconds so callers can align connect timing.
         /// </summary>
-        [Server]
         public float ServerBeginSwing(Hand hand)
         {
+            if (PeerGuard.RefuseOnClient(this)) return 0f;
             if (hand == null)
             {
                 return _profile.WindupSeconds;
@@ -222,9 +222,9 @@ namespace SS3D.Systems.Combat.Interactions
         /// Connect-frame resolve: living zone first, else structural turf. Used by Harm primary
         /// (controller-scheduled) and by DelayedInteraction StartDelayed for discovered Hits.
         /// </summary>
-        [Server]
         public void ServerApplyConnect(Hand hand, CombatInteractionNetwork combat)
         {
+            if (PeerGuard.RefuseOnClient(this)) return;
             if (hand == null || !hand.CanUseHand)
             {
                 return;

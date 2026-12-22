@@ -1,7 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
-using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Audio;
@@ -74,9 +73,9 @@ namespace SS3D.Systems.Area
             base.OnDestroyed();
         }
 
-        [Server]
         public void Toggle()
         {
+            if (this.RefuseOnClient()) return;
             if (!IsPowered() || !_hasArea || !SubSystems.TryGet(out AreaSubSystem areaSubSystem))
             {
                 return;
@@ -89,7 +88,6 @@ namespace SS3D.Systems.Area
             }
         }
 
-        [Server]
         private void PlayClick()
         {
             if (SubSystems.TryGet(out AudioSubSystem audio))

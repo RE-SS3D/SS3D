@@ -1,5 +1,6 @@
 using System;
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Entities.Humanoid;
@@ -7,7 +8,6 @@ using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Interactions
 {
     /// <summary>
@@ -44,9 +44,9 @@ namespace SS3D.Systems.Interactions
         /// action is still in flight and this one would wait too, so the caller drops the click (revised
         /// Decision 15, Q5: one pending hand action at a time).
         /// </summary>
-        [Client]
         internal bool BeginOwnerInteraction(IInteraction interaction, InteractionEvent interactionEvent)
         {
+            if (this.RefuseOffClient()) return false;
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
             if (clip == InteractionAnimation.None && InteractionFacing.ActsOnHeldItem(interactionEvent))
             {
@@ -57,9 +57,9 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Owner: <see cref="BeginOwnerInteraction"/> for a clip chosen by the caller (drop hotkey, inventory drag).</summary>
-        [Client]
         public bool BeginOwnerHandAction(int clip, Vector3 targetPoint)
         {
+            if (this.RefuseOffClient()) return false;
             float contact = InteractionAnimation.ContactSeconds(clip);
             if (contact > 0f && !_ownerHandActions.TryBegin(contact, false))
             {
@@ -82,9 +82,9 @@ namespace SS3D.Systems.Interactions
         /// turning toward <paramref name="worldPoint"/> when it is out in the world. False when another action that cannot
         /// be replaced is in flight.
         /// </summary>
-        [Client]
         public bool BeginOwnerReplaceableAction(float contactSeconds, Vector3? worldPoint)
         {
+            if (this.RefuseOffClient()) return false;
             if (!_ownerHandActions.TryBegin(contactSeconds, true))
             {
                 return false;
@@ -102,9 +102,9 @@ namespace SS3D.Systems.Interactions
         /// Server: runs <paramref name="run"/> after <paramref name="contactSeconds"/> as the one pending hand action, which a
         /// later replaceable action may land early. False when an action that cannot be replaced is pending.
         /// </summary>
-        [Server]
         public bool ServerRunReplaceableAction(float contactSeconds, Func<bool> stillValid, Action run, Action cancelled = null)
         {
+            if (this.RefuseOnClient()) return false;
             CompleteReplaceableAction();
             if (HasPendingHandAction)
             {
@@ -116,9 +116,9 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Server: lands a pending replaceable action now, with the same checks, so what comes next builds on it.</summary>
-        [Server]
         public void CompleteReplaceableAction()
         {
+            if (this.RefuseOnClient()) return;
             if (_pendingHandAction.IsPending && _pendingHandAction.Replaceable
                 && !_pendingHandAction.CompleteNow(BodyCanAct, GetSelectedHand) && Owner != null)
             {
@@ -131,7 +131,6 @@ namespace SS3D.Systems.Interactions
         /// <paramref name="run"/> now (instant clip) or at the clip's contact frame. False when another hand action
         /// is still pending, so the caller rejects this one.
         /// </summary>
-        [Server]
         private bool ServerRunWithAnimation(IInteraction interaction, InteractionEvent interactionEvent, Action run)
         {
             int clip = ChooseInteractionClip(interaction, interactionEvent, out Vector3 targetPoint);
@@ -145,9 +144,9 @@ namespace SS3D.Systems.Interactions
         /// frame, after <paramref name="stillValid"/> and the body and hand checks pass again (at once for an
         /// instant clip). False when another hand action is pending and this one would wait too.
         /// </summary>
-        [Server]
         public bool ServerRunHandAction(int clip, Vector3 targetPoint, Func<bool> stillValid, Action run)
         {
+            if (this.RefuseOnClient()) return false;
             float contact = InteractionAnimation.ContactSeconds(clip);
             if (contact > 0f && HasPendingHandAction)
             {
@@ -170,7 +169,6 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Server, every frame: runs the pending hand action at contact unless something interrupted it.</summary>
-        [Server]
         private void TickPendingHandAction()
         {
             if (!_pendingHandAction.Tick(Time.time, BodyCanAct, GetSelectedHand) && Owner != null)
@@ -184,7 +182,6 @@ namespace SS3D.Systems.Interactions
         private Hand GetSelectedHand() => TryGetComponent(out Hands hands) ? hands.SelectedHand : null;
 
         /// <summary>Server: holds the kneel or wall-work loop while a delayed interaction that uses one runs.</summary>
-        [Server]
         private void UpdateInteractionKneel(IInteraction interaction)
         {
             // Only a delayed interaction replaces the tracked one, so only it changes the hold.
@@ -200,9 +197,9 @@ namespace SS3D.Systems.Interactions
         /// for the step's duration when its clip is the kneel, else plays the clip on the other peers. The owner
         /// plays a oneshot itself through <see cref="BeginOwnerHandAction"/>.
         /// </summary>
-        [Server]
         public void ServerBeginStepAnimation(InteractionClip stepClip, Vector3 targetPoint)
         {
+            if (this.RefuseOnClient()) return;
             int clip = InteractionAnimation.ChooseClip(stepClip);
             if (InteractionAnimation.IsHold(clip))
             {
@@ -215,11 +212,13 @@ namespace SS3D.Systems.Interactions
         }
 
         /// <summary>Server: ends what <see cref="ServerBeginStepAnimation"/> started.</summary>
-        [Server]
-        public void ServerEndStepAnimation() => SetServerHold(InteractionAnimation.None);
+        public void ServerEndStepAnimation()
+        {
+            if (this.RefuseOnClient()) return;
+            SetServerHold(InteractionAnimation.None);
+        }
 
         /// <summary>Server: shows <paramref name="clip"/>'s held loop (kneel or wall work), or none.</summary>
-        [Server]
         private void SetServerHold(int clip)
         {
             if (_serverHold == clip)
@@ -242,7 +241,6 @@ namespace SS3D.Systems.Interactions
         /// Server: the clip on the other peers, and on a dedicated server itself, whose hit tests must see the body move as
         /// players do (an observers RPC does not run there).
         /// </summary>
-        [Server]
         private void ShowToPeers(int clip, Vector3 targetPoint)
         {
             float yaw = InteractionFacing.YawToward(transform, targetPoint);

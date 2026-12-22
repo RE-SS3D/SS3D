@@ -1,9 +1,10 @@
-﻿#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+﻿#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -172,9 +173,9 @@ namespace SS3D.Systems.Furniture
         /// drops a ServerRpc invoked from server code on a dedicated server (the generated writer returns when
         /// <c>!IsClient</c>), so detonation silently did nothing there. The countdown calls it on expiry.
         /// </summary>
-        [Server]
         public void Detonate()
         {
+            if (this.RefuseOnClient()) return;
             if (_spent.Value)
             {
                 return;
@@ -194,9 +195,9 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Server: seats <paramref name="disk"/> in the slot, out of whatever hand or bag holds it.</summary>
-        [Server]
         public bool ServerLoadDisk(NukeCard disk)
         {
+            if (this.RefuseOnClient()) return false;
             if (disk == null || !State.CanLoadDisk)
             {
                 return false;
@@ -221,9 +222,9 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Server: hands the seated disk to <paramref name="hand"/> and clears the slot at once.</summary>
-        [Server]
         public bool ServerEjectDisk(Hand hand)
         {
+            if (this.RefuseOnClient()) return false;
             NukeCard disk = _disk;
             if (disk == null || hand == null || !State.CanEjectDisk)
             {
@@ -243,9 +244,9 @@ namespace SS3D.Systems.Furniture
         }
 
         /// <summary>Server: arms the device. The countdown starts and the whole station hears where it is.</summary>
-        [Server]
         public bool ServerArm(string ckey)
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanArm)
             {
                 return false;
@@ -265,9 +266,9 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        [Server]
         public bool ServerOpenPanel()
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanOpenPanel(Now))
             {
                 return false;
@@ -277,9 +278,9 @@ namespace SS3D.Systems.Furniture
             return true;
         }
 
-        [Server]
         public bool ServerCutWires(string ckey)
         {
+            if (this.RefuseOnClient()) return false;
             if (!State.CanCutWires(Now))
             {
                 return false;

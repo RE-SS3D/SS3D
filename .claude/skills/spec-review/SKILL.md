@@ -34,7 +34,7 @@ Find, in this order, and collect every one that applies:
 - `AGENTS.md`: the hard rules (design docs change with the gameplay and cite their SS13 precedent, owner-recorded decisions excepted; no mega-prefab hand edits, no new uGUI/TMP gameplay UI, no edits to condemned surfaces, no per-surface catalog MenuItems, icon placement).
 - `.editorconfig` and `Assets/Scripts/Tests/SS3DRules.ruleset` (naming such as `_camelCase` private fields, `PascalCase` events, block-scoped namespaces). Skip anything the analyzer already flags.
 - `Documents/architecture/2026-07_agent-first-composition.md` and `2026-07_editor-tooling-tiers.md` when the diff adds a SubSystem, entity behaviour, UI surface, prefab wiring, or editor tooling.
-- The **Pitfalls** section of each system map whose code the diff touches.
+- The **Pitfalls** section of each system map whose code the diff touches, and for networked code the "server derives it, peers read it" rule in `Documents/architecture/systems/networking-session.md`: a value that decides an outcome, computed on a client from its own inputs, is a hard violation.
 - Docs hygiene, when the diff touches `Documents/`: headers, section order, and link direction per `Documents/SKILL.md`; a shipped feature with no system map / INDEX / plan update is a finding (`update-system-docs` not run).
 
 On top of these, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3). Two rules bind it:

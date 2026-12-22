@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -86,9 +85,9 @@ namespace SS3D.Systems.Inventory.Items
         /// Spawns an Item lying at its rest pose (<see cref="ItemPlacement"/>), turned <paramref name="yawDegrees"/>.
         /// Use this for anything put down on the floor; <see cref="SpawnItem"/> takes a raw world rotation.
         /// </summary>
-        [Server]
         public Item SpawnItemAtRest(string id, Vector3 position, float yawDegrees = 0f, bool isLogged = true)
         {
+            if (this.RefuseOnClient()) return null;
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
             Quaternion rotation = itemPrefab != null
                 ? ItemPlacement.WorldRotation(itemPrefab, yawDegrees)
@@ -107,9 +106,9 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="rotation">The world rotation to apply.</param>
         /// <param name="isLogged">False when the caller logs what it spawns itself, several items in one line: in a build too,
         /// a line takes as long as the spawn.</param>
-        [Server]
         public Item SpawnItem(string id, Vector3 position, Quaternion rotation, bool isLogged = true)
         {
+            if (this.RefuseOnClient()) return null;
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
             Item itemInstance = Instantiate(itemPrefab, position, rotation);
             ServerManager.Spawn(itemInstance.GameObject);
@@ -152,9 +151,9 @@ namespace SS3D.Systems.Inventory.Items
         /// </summary>
         /// <param name="id">The item ID to spawn.</param>
         /// <param name="container">The container to spawn into.</param>
-        [Server]
         public Item SpawnItemInContainer(string id, AttachedContainer attachedContainer)
         {
+            if (this.RefuseOnClient()) return null;
             Item itemPrefab = Assets.Get<Item>(AssetDatabases.Items, id);
 
             if (attachedContainer is not null && itemPrefab is not null)
@@ -176,9 +175,9 @@ namespace SS3D.Systems.Inventory.Items
         /// <param name="container">The container to spawn into.</param>
         /// <param name="logSpawn">False for a caller that logs one line for a batch, such as a paper bin filling up.</param>
         /// <returns>The spawned item, or null when the container refused it (the item is despawned).</returns>
-        [Server]
         public Item SpawnItemInContainer(GameObject item, AttachedContainer attachedContainer, bool logSpawn = true)
         {
+            if (this.RefuseOnClient()) return null;
             // At the container, not the world origin: a client that never hears of the container still has it nearby.
             Transform at = attachedContainer.transform;
             Item itemInstance = Instantiate(item, at.position, at.rotation).GetComponent<Item>();

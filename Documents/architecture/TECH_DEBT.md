@@ -1,6 +1,6 @@
 # Technical debt tracker
 
-**Last updated:** 2026-12-20 (§1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
+**Last updated:** 2026-12-21 (§1.42: rule, guards and parity checks landed; 2026-12-20: §1.43 resolved by typed interaction ids; earlier the same day, re-audit for bug classes and bloat: §1.42–§1.46 new; §1.5, §1.24, §1.29, §1.34, §1.39, §1.40 and §4 refreshed)
 
 Re-audited against `f4f13891` (734 commits since `06316a98`, the ~180 bug fixes among them, and the open
 issues). §1.33–§1.39 are new from that audit; §1.9, §1.10, §1.14, §1.15, §1.19–§1.21, §1.24 and §1.31 were
@@ -799,9 +799,10 @@ attributes, and the audit found an in-code guard after about 13. The code reads 
 `ca004bc2`). AGENTS.md states the rule; nothing enforces it.
 
 **Fix** ([contributor-scale debt](2026-12_contributor-scale-debt.md) Phase L): the rule "the server derives it, peers read it",
-stated once in the networking map and blocking in review; an analyzer error on `[Server]` and `[Client]` in SS3D code, with the
-sites converted to `IsServerInitialized` / `IsClientInitialized` guards folder by folder; a parity check in the PR's PlayMode
-set where a remote client reads the value the server computed.
+stated once in the networking map and blocking in review (*done*); an analyzer error on `[Server]` and `[Client]` in SS3D code, with the
+sites converted to in-code guards (*done*: `PeerGuard`, SS3D0012 with no grandfathered file); a parity check in the PR's PlayMode
+set where a remote client reads the value the server computed (*done* for the five cited: `mppm:peer-parity`,
+`mppm:wind-door-lag`). **Still open:** no check finds a new rule of this kind; review does.
 
 ### 1.43 Interactions are identified by name strings — resolved 2026-12-20
 

@@ -1,6 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Substances;
@@ -60,9 +59,11 @@ namespace SS3D.Systems.Atmospherics.Pipes
             };
         }
 
-        [Server]
-        public void ServerSetTargetTemperature(float kelvin) =>
+        public void ServerSetTargetTemperature(float kelvin)
+        {
+            if (this.RefuseOnClient()) return;
             _targetTemperature.Value = AtmosThermomachine.ClampTarget(kelvin);
+        }
 
         [Serializable]
         private sealed class ThermomachineSetup : PortSetup

@@ -1,6 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
-using FishNet.Object;
 using System;
 using UnityEngine;
 
@@ -55,15 +54,15 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return Mathf.Max(0f, moles);
         }
 
-        [Server]
         public void ServerSetInlet1Percent(int percent)
         {
+            if (this.RefuseOnClient()) return;
             _inlet1Percent = Mathf.Clamp(percent, 0, 100);
         }
 
-        [Server]
         public void ServerSetTargetOutletPressureKpa(int targetKpa)
         {
+            if (this.RefuseOnClient()) return;
             _targetOutletPressureKpa = Mathf.Clamp(targetKpa, 0, AtmosPortConstants.MaxTargetPressureKpa);
         }
 

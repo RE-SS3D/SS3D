@@ -9,7 +9,7 @@
 
 Networked positional SFX/music playback, split out of [chat-audio-screens](chat-audio-screens.md)
 once Phase 1 of [audio-foundation](../2026-07_audio-foundation.md) shipped client-local occlusion.
-`AudioSubSystem` owns a per-client pool of `AudioSource`s; the server calls `[Server] PlayAudioSource`,
+`AudioSubSystem` owns a per-client pool of `AudioSource`s; the server calls `PlayAudioSource` (server only),
 which fans out via `[ObserversRpc]` so each client plays its own pooled source at the given world
 position with Unity's own distance falloff (`minDistance`/`maxDistance`). The server itself runs no
 pool (`#if !UNITY_SERVER` — playback is observer-only). Per [audio.md](../../design/audio.md) §1,
@@ -62,7 +62,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 - **A prefab recipe save bakes `[RequireComponent]` into the prefab.** `SaveAsPrefabAsset` added `PlacedTileObject` and `AuthLogDeviceBehaviour`, both `NetworkBehaviour`s, to GasPump, AirAlarm and APC when `SetupMachineLoops` first ran, and refreshed stale fields. The machine loops went in by text to keep those out. Read the prefab diff after any recipe run.
 - **Missing atmos data is not vacuum.** A pure client's atlas holds only chunks that changed since it joined, so `MaskEmpty` or a tile outside the atlas means unknown. Reading it as 0 kPa silences every late joiner with no error. `AudioAirState.ResolveAir` calls it air unless the server's `IsFloating` says open space, so a late joiner who missed a settled breach hears air there until [atmos client sync](../2026-07_atmos-client-visualization-sync.md) Phase 2 sends a late-join bootstrap. Designed around 2026-11-05.
 - **`AudioSourceOcclusion` can be asked to play where `Awake` never ran.** EditMode tests drive `StructuralIntegrityPresenter`, so `AddComponent` then `PrepareForPlayback` must work with no `Awake`; it caches its components itself. Hit 2026-11-05.
-- **Occlusion is client-local — do not gate it behind `[Server]`/RPC.** The listener position only
+- **Occlusion is client-local — do not gate it behind a server guard or an RPC.** The listener position only
   exists on each client; baking a muffled/clear decision into the server RPC would require per-observer
   variants of every play call. `AudioSourceOcclusion.Update()` runs unconditionally on whichever machine
   owns the `AudioSource` instance (clients only, since the server never builds a pool).

@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
@@ -137,9 +137,9 @@ namespace SS3D.UI.MachineInterface
         /// printed with, plus a bonus when its recipient signed it; the result is a ledger line, and the slip is
         /// taken. An unstamped slip is handed back with a reminder.
         /// </summary>
-        [Server]
         public bool ServerReturnPaperwork(Hand hand, Item slip)
         {
+            if (this.RefuseOnClient()) return false;
             NetworkConnection conn = hand != null && hand.HandsController != null ? hand.HandsController.Owner : null;
             if (!IsPowered)
             {
@@ -216,9 +216,9 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>Server: orders catalog pack <paramref name="packIndex"/> for whoever is at the console.</summary>
-        [Server]
         public CargoRefusal ServerOrder(int packIndex, NetworkConnection buyer)
         {
+            if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = Ledger;
             CurrentRound(out int seconds);
             ledger.Tick(seconds);
@@ -251,9 +251,9 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>Server: approves (or denies) pending order <paramref name="orderId"/>, checking the actor's ID.</summary>
-        [Server]
         public CargoRefusal ServerDecide(int orderId, bool approve, NetworkConnection approver)
         {
+            if (this.RefuseOnClient()) return CargoRefusal.NoAuthority;
             CargoLedger ledger = Ledger;
             CurrentRound(out int seconds);
             ledger.Tick(seconds);
@@ -281,7 +281,6 @@ namespace SS3D.UI.MachineInterface
         }
 
         /// <summary>Server: stands <paramref name="order"/>'s crate on the nearest free cargo pad (else in front of the console).</summary>
-        [Server]
         private bool ServerDeliver(CargoOrder order)
         {
             SupplyPack pack = _catalog != null ? _catalog.At(_catalog.IndexOf(order.PackId)) : null;

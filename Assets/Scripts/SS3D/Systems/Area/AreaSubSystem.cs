@@ -11,7 +11,6 @@ using SS3D.Systems.Electricity;
 using SS3D.Systems.Atmospherics;
 using System.Linq;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Area
 {
     /// <summary>
@@ -151,9 +150,9 @@ namespace SS3D.Systems.Area
         /// Re-derives Normal/Emergency/Dark from APC channels and stats immediately (server).
         /// Use after APC channel toggles instead of waiting for the next electricity tick.
         /// </summary>
-        [Server]
         public void RefreshAreaLightingStates()
         {
+            if (this.RefuseOnClient()) return;
             UpdateAreaLightingStates();
         }
 
@@ -189,9 +188,9 @@ namespace SS3D.Systems.Area
             return false;
         }
 
-        [Server]
         public bool ToggleAreaLightingSwitch(AreaId areaId)
         {
+            if (this.RefuseOnClient()) return false;
             if (!_registry.TryGet(areaId, out AreaRecord record))
             {
                 return false;
@@ -384,9 +383,9 @@ namespace SS3D.Systems.Area
         /// Suppress flood-fill while the station template is still placing tiles. Call
         /// <see cref="EndDeferredAreaFlood"/> after load/restore completes.
         /// </summary>
-        [Server]
         public void BeginDeferredAreaFlood()
         {
+            if (this.RefuseOnClient()) return;
             _deferAreaFlood = true;
         }
 
@@ -395,9 +394,9 @@ namespace SS3D.Systems.Area
         /// Preserves existing <see cref="AreaRecord"/> metadata (names, tags, tints, access, switches).
         /// Always notifies world readiness (including no-op / early-out paths).
         /// </summary>
-        [Server]
         public void EndDeferredAreaFlood()
         {
+            if (this.RefuseOnClient()) return;
             if (_deferAreaFlood)
             {
                 _deferAreaFlood = false;
@@ -459,9 +458,9 @@ namespace SS3D.Systems.Area
             }
         }
 
-        [Server]
         public void RegisterApc(IAreaApcOrigin apc)
         {
+            if (this.RefuseOnClient()) return;
             if (apc == null || _registeredApcs.Contains(apc))
                 return;
 
@@ -504,7 +503,7 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        [Server]
+        // No RefuseOnClient: OnStopServer and scene teardown call this after the server side is gone.
         public void UnregisterApc(IAreaApcOrigin apc)
         {
             if (apc == null || !_registeredApcs.Remove(apc))
@@ -531,9 +530,9 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        [Server]
         public void RebuildAllAreasFromApcs()
         {
+            if (this.RefuseOnClient()) return;
             if (HasAuthoredAreas) { _painting.NotifyChanged(); return; }
             _map.ClearAllAreaIds();
             _registry.Clear();
@@ -561,35 +560,12 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        [Server]
-        public void RebuildAreaFromApc(IAreaApcOrigin apc)
-        {
-            if (HasAuthoredAreas) { _painting.NotifyChanged(); return; }
-            if (apc == null)
-                return;
-
-            if (_registry.TryGetApcArea(apc, out AreaId existingArea))
-            {
-                _floodFill.ClearAreaTiles(existingArea);
-                _registry.Unregister(existingArea);
-            }
-
-            AreaId areaId = RegisterStartingArea(apc);
-
-            var claimedTiles = BuildClaimedTilesExcluding(areaId);
-            _floodFill.FloodFromApc(apc, areaId, claimedTiles);
-            _floodFill.AssignDoorTileAreas();
-            UpdateOverlapWarnings();
-            InvalidateAreaMembershipIndexes();
-            NotifyAreaVisualsChanged();
-        }
-
         /// <summary>
         /// Clears tile area ids and floods again from registered APCs, keeping existing AreaRecords.
         /// </summary>
-        [Server]
         public void RefloodAllAreaTilesPreservingMetadata()
         {
+            if (this.RefuseOnClient()) return;
             if (HasAuthoredAreas) { _painting.NotifyChanged(); return; }
             if (_floodFill == null || _map == null)
             {
@@ -638,9 +614,9 @@ namespace SS3D.Systems.Area
             return areaId;
         }
 
-        [Server]
         public void RenameArea(AreaId areaId, string displayName)
         {
+            if (this.RefuseOnClient()) return;
             if (!_registry.TryGet(areaId, out AreaRecord record))
                 return;
 
@@ -648,9 +624,9 @@ namespace SS3D.Systems.Area
             SyncAreaNames();
         }
 
-        [Server]
         public void SetParentTag(AreaId areaId, string tag)
         {
+            if (this.RefuseOnClient()) return;
             if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
@@ -658,21 +634,10 @@ namespace SS3D.Systems.Area
             SyncAreaProfiles();
         }
 
-        [Server]
-        public void SetDepartmentalLightTint(AreaId areaId, Color tint)
-        {
-            if (!_registry.TryGet(areaId, out AreaRecord record))
-                return;
-
-            record.HasDepartmentalLightTint = true;
-            record.DepartmentalLightTint = tint;
-            NotifyAreaVisualsChanged();
-        }
-
         /// <summary>Authors the area's ambience override (audio.md §2). Empty goes back to the department.</summary>
-        [Server]
         public void SetAreaAmbienceProfileId(AreaId areaId, string profileId)
         {
+            if (this.RefuseOnClient()) return;
             if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
@@ -684,9 +649,9 @@ namespace SS3D.Systems.Area
         private bool TryGetAuthoredRoom(AreaId areaId, out AreaRecord record) => _registry.TryGet(areaId, out record) && !IsClientOnlyInitialized;
 
         /// <summary>Authors the room's light profile override. Empty or unknown goes back to the department.</summary>
-        [Server]
         public void SetAreaLightProfileId(AreaId areaId, string profileId)
         {
+            if (this.RefuseOnClient()) return;
             if (!TryGetAuthoredRoom(areaId, out AreaRecord record))
                 return;
 
@@ -694,9 +659,9 @@ namespace SS3D.Systems.Area
             SyncAreaProfiles();
         }
 
-        [Server]
         public void SetDefaultRequiredAccess(AreaId areaId, IdAccess.AccessMask requiredAccess)
         {
+            if (this.RefuseOnClient()) return;
             if (!_registry.TryGet(areaId, out AreaRecord record))
             {
                 return;
@@ -792,9 +757,9 @@ namespace SS3D.Systems.Area
         /// <summary>
         /// Phase 1: full reflood preserving AreaRecord metadata. True local-region flood is a follow-up.
         /// </summary>
-        [Server]
         public void RequestLiveBoundaryRecompute()
         {
+            if (this.RefuseOnClient()) return;
             if (_deferAreaFlood || _floodFill == null || _map == null)
                 return;
 
@@ -814,9 +779,9 @@ namespace SS3D.Systems.Area
                 || placed.GenericType == TileObjectGenericType.Door;
         }
 
-        [Server]
         public void BeginTemplateRestore(IReadOnlyList<SavedAreaRecord> savedAreas)
         {
+            if (this.RefuseOnClient()) return;
             _templateRestoreActive = true;
             _pendingSavedByApcPosition = new Dictionary<Vector3, SavedAreaRecord>();
 
@@ -831,9 +796,9 @@ namespace SS3D.Systems.Area
             }
         }
 
-        [Server]
         public void RestoreFromSave(IReadOnlyList<SavedAreaRecord> savedAreas, bool authored = false)
         {
+            if (this.RefuseOnClient()) return;
             if ((savedAreas == null || savedAreas.Count == 0) && !authored)
             {
                 return;
@@ -846,9 +811,9 @@ namespace SS3D.Systems.Area
             NotifyAreaVisualsChanged();
         }
 
-        [Server]
         public void EndTemplateRestore()
         {
+            if (this.RefuseOnClient()) return;
             _templateRestoreActive = false;
             _pendingSavedByApcPosition = null;
         }
@@ -1090,9 +1055,9 @@ namespace SS3D.Systems.Area
             return true;
         }
 
-        [Server]
         private void PushLightingSnapshotToObservers()
         {
+            if (this.RefuseOnClient()) return;
             var areaIds = new HashSet<AreaId>(_lightingStates.Keys);
             foreach (AreaId switchAreaId in _lightingSwitchOn.Keys)
             {
@@ -1198,9 +1163,9 @@ namespace SS3D.Systems.Area
             }
         }
 
-        [Server]
         private void NotifyAreaVisualsChanged()
         {
+            if (this.RefuseOnClient()) return;
             if (_map == null)
                 return;
 
@@ -1257,9 +1222,9 @@ namespace SS3D.Systems.Area
         /// tagging a room doesn't resend the floor snapshot. Clients get resolved ids and no department data.
         /// Fixture on/off stays on <c>LightPower</c>'s own SyncVar; this only carries colour.
         /// </summary>
-        [Server]
         private void SyncAreaProfiles()
         {
+            if (this.RefuseOnClient()) return;
             if (_map == null)
                 return;
 
@@ -1283,9 +1248,9 @@ namespace SS3D.Systems.Area
             AreaProfilesChanged?.Invoke();
         }
 
-        [Server]
         private void SyncAreaNames()
         {
+            if (this.RefuseOnClient()) return;
             HashSet<ushort> spatial = AreaBoundaryEvaluator.CollectWalkableAreaIds(_map, _query);
             var records = _registry.GetAllAreas().Where(room => spatial.Contains(room.Id.Value)).ToArray();
             ushort[] ids = new ushort[records.Length];

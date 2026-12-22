@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -144,9 +144,9 @@ namespace SS3D.Systems.Supermatter
             _interactions ??= new IInteraction[] { new LockInteraction(this, true), new LockInteraction(this, false) };
 
         /// <summary>Server: locks or unlocks the switch for someone carrying Engineering access. False when refused.</summary>
-        [Server]
         public bool ServerTrySetLocked(HumanInventory inventory, bool locked)
         {
+            if (this.RefuseOnClient()) return false;
             if (_locked.Value == locked || !HasAccess(inventory))
                 return false;
 

@@ -1,6 +1,6 @@
 using FishNet.Object;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
+using SS3D.Core.Behaviours;
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
@@ -24,9 +24,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Floors the body for at least <paramref name="knockdownSeconds"/>. It spasms stiff for
         /// <paramref name="stiffSeconds"/>, and twitches or shakes, fading, until <paramref name="jitterSeconds"/>.
         /// </summary>
-        [Server]
         public void ServerShock(float knockdownSeconds, float stiffSeconds, float jitterSeconds)
         {
+            if (this.RefuseOnClient()) return;
             if (_deathRagdoll)
             {
                 return;

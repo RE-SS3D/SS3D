@@ -26,7 +26,6 @@ using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
 using UnityEngine;
 using Random = UnityEngine.Random;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities
 {
     /// <summary>
@@ -159,7 +158,6 @@ namespace SS3D.Systems.Entities
         /// Keeps the sender's latest lobby character per ckey for this server session; applied at
         /// their next spawn, never to a body that already exists.
         /// </summary>
-        [Server]
         private void HandleCharacterAppearance(NetworkConnection sender, CharacterAppearanceMessage message, Channel channel)
         {
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(sender);
@@ -233,9 +231,9 @@ namespace SS3D.Systems.Entities
         /// in the world. This re-links it to the new connection instead of leaving it stranded and the
         /// reconnecting player stuck without a controllable entity.
         /// </summary>
-        [Server]
         public bool TryReclaimEntity(Player player, NetworkConnection conn)
         {
+            if (this.RefuseOnClient()) return false;
             Entity entity = _spawnedPlayers.Find(e => e != null && e.Mind?.player.Value == player);
             if (entity == null)
             {
@@ -254,16 +252,17 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>Spawns a combat dummy that is the same every time (<see cref="CombatDummySpawner.Spawn"/>).</summary>
-        [Server]
         public Entity ServerSpawnCombatDummy(Vector3 position, Quaternion rotation)
         {
+            if (this.RefuseOnClient()) return null;
             return CombatDummySpawner.Spawn(this, _humanPrefab, position, rotation);
         }
 
         /// <summary>Spawns a combat dummy that looks like a random crew member (<see cref="CombatDummySpawner.SpawnRandom"/>).</summary>
-        [Server]
         public Entity ServerSpawnRandomDummy(Vector3 position, Quaternion rotation, out string job)
         {
+            job = default;
+            if (this.RefuseOnClient()) return null;
             return CombatDummySpawner.SpawnRandom(this, _humanPrefab, position, rotation, out job);
         }
 
@@ -273,7 +272,6 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="player">The latejoiner.</param>
         /// <param name="pickedJob">The job picked on the Join screen; null resolves the character's priorities.</param>
-        [Server]
         private void SpawnLatePlayer(Player player, string pickedJob = null)
         {
             if (SubSystems.Get<RoundSubSystem>().CurrentRoundState != RoundState.Ongoing
@@ -314,9 +312,9 @@ namespace SS3D.Systems.Entities
         /// </summary>
         /// <param name="playerUnique user object</param>
         /// <param name="existingMind">A respawning player's mind, moved from their ghost; null creates one.</param>
-        [Server]
         private Entity SpawnPlayer(Player player, Mind existingMind = null)
         {
+            if (this.RefuseOnClient()) return null;
             MindSubSystem minds = SubSystems.Get<MindSubSystem>();
             Mind createdMind = existingMind != null ? existingMind : minds.ServerCreateMind(player);
             return ServerSpawnPerson(createdMind, ResolveSpawnPosition(player), Quaternion.identity);
@@ -328,6 +326,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         internal Entity ServerSpawnPerson(Mind mind, Vector3 position, Quaternion rotation)
         {
+            if (this.RefuseOnClient()) return null;
             Player player = mind.player.Value;
             NetworkConnection owner = player.Owner.IsValid ? player.Owner : null;
             Entity entity = Instantiate(_humanPrefab[Random.Range(0, _humanPrefab.Count)], position, rotation);
@@ -458,7 +457,6 @@ namespace SS3D.Systems.Entities
         /// <see cref="RoundStartSpawnQueue{TPlayer}"/>. Players who observed during the warmup already have their ghost and
         /// are left out by <see cref="ReadyPlayersSubSystem"/>.
         /// </summary>
-        [Server]
         private void SpawnReadyPlayers(List<Player> players)
         {
             if (_hasSpawnedInitialPlayers.Value || _roundStartSpawns.Running) return;
@@ -482,9 +480,9 @@ namespace SS3D.Systems.Entities
         private bool CanSpawnAtRoundStart(Player player) =>
             player != null && player.Owner is { IsActive: true } && !IsPlayerSpawned(player) && !IsObserver(player);
 
-        [Server]
         private void FinishRoundStartSpawns()
         {
+            if (this.RefuseOnClient()) return;
             _hasSpawnedInitialPlayers.Value = true;
             new InitialPlayersSpawned(new List<Entity>(_spawnedPlayers)).Invoke(this);
         }
@@ -492,7 +490,6 @@ namespace SS3D.Systems.Entities
         /// <summary>
         /// Destroys all spawned players
         /// </summary>
-        [Server]
         private void DestroySpawnedPlayers()
         {
             var snapshot = new List<Entity>(_spawnedPlayers);
@@ -521,7 +518,6 @@ namespace SS3D.Systems.Entities
             DespawnCorpses();
         }
 
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             RoundState roundState = e.RoundState;
@@ -534,7 +530,6 @@ namespace SS3D.Systems.Entities
             DestroySpawnedPlayers();
         }
 
-        [Server]
         private void HandleSpawnReadyPlayers(ref EventContext context, in SpawnReadyPlayersEvent e)
         {
             SpawnReadyPlayers(e.ReadyPlayers);

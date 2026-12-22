@@ -1,9 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using SS3D.Data.Persistence;
 using FishNet.Object.Synchronizing;
-using FishNet.Object;
 using System;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Tile;
 using UnityEngine;
@@ -89,29 +88,29 @@ namespace SS3D.Systems.Atmospherics.Pipes
             return ClampPressureKpa(((steps > 0 ? Mathf.FloorToInt(from) : Mathf.CeilToInt(from)) + steps) * AtmosPortConstants.VentStepKpa);
         }
 
-        [Server]
         public void ServerSetTargetPressureKpa(int targetKpa)
         {
+            if (this.RefuseOnClient()) return;
             _targetPressureKpa.Value = ClampPressureKpa(targetKpa);
         }
 
-        [Server]
         public void ServerSetLineMinimumKpa(int minimumKpa)
         {
+            if (this.RefuseOnClient()) return;
             _lineMinimumKpa = ClampPressureKpa(minimumKpa);
         }
 
         /// <summary>Everything an air alarm's mode sets but the switch.</summary>
-        [Server]
         public void ServerApplyOrder(VentOrder order)
         {
+            if (this.RefuseOnClient()) return;
             ServerSetTargetPressureKpa(order.TargetKpa);
             ServerSetChecks(room: true, line: false);
         }
 
-        [Server]
         public void ServerSetChecks(bool room, bool line)
         {
+            if (this.RefuseOnClient()) return;
             _checksRoom = room;
             _checksLine = line;
         }

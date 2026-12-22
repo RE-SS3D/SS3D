@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -167,9 +166,9 @@ namespace SS3D.Systems.Construction
         /// Primary click with a ghost up. <see cref="InteractionController"/> asks first, before any target
         /// interaction; the ghost is hidden while the hovered target has one. Returns true when the click is used.
         /// </summary>
-        [Client]
         public bool TryHandlePrimaryClick()
         {
+            if (this.RefuseOffClient()) return false;
             if (_ghostRule == null)
             {
                 return false;
@@ -205,9 +204,9 @@ namespace SS3D.Systems.Construction
         }
 
         /// <summary>The Cancel key. Returns true when a cell action was running.</summary>
-        [Client]
         public bool TryCancelLocal()
         {
+            if (this.RefuseOffClient()) return false;
             if (!HasLocalAction)
             {
                 return false;
@@ -219,7 +218,6 @@ namespace SS3D.Systems.Construction
             return true;
         }
 
-        [Client]
         private void UpdateGhost()
         {
             if (!TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid))
@@ -241,7 +239,6 @@ namespace SS3D.Systems.Construction
             _ghost.Show(result, grid, message, valid, ResolveCamera());
         }
 
-        [Client]
         private bool TryResolveGhost(out AssemblyStepRule rule, out Vector3 grid, out TileObjectSo result, out string message, out bool valid)
         {
             rule = null;
@@ -310,7 +307,6 @@ namespace SS3D.Systems.Construction
             return false;
         }
 
-        [Client]
         private void HideGhost()
         {
             _ghostRule = null;
@@ -330,7 +326,6 @@ namespace SS3D.Systems.Construction
             return _camera;
         }
 
-        [Client]
         private static bool TryGetLocalHand(out Hands hands, out Hand hand, out Item item)
         {
             hands = null;
@@ -472,7 +467,6 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        [Server]
         private void UpdateServerActions()
         {
             if (_pending.Count == 0)
@@ -564,7 +558,6 @@ namespace SS3D.Systems.Construction
             return failure == NotEnoughMessage(action.Rule) ? DelayedCancelReason.MissingMaterials : DelayedCancelReason.Interrupted;
         }
 
-        [Server]
         private void EndAction(PendingCellAction action, bool completed, DelayedCancelReason reason)
         {
             ReleaseDamage(action);
@@ -590,7 +583,6 @@ namespace SS3D.Systems.Construction
             }
         }
 
-        [Server]
         private string ServerValidate(AssemblyStepRule rule, Vector3 grid, Hands hands, Item item, out TileObjectSo result)
         {
             result = null;
@@ -610,7 +602,6 @@ namespace SS3D.Systems.Construction
                 ?? CheckHolder(rule, hands, item, grid);
         }
 
-        [Server]
         private static bool TryResolveConnectionHand(NetworkConnection conn, out Hands hands, out Hand hand, out Item item)
         {
             hands = conn.FirstObject != null ? conn.FirstObject.GetComponentInChildren<Hands>() : null;

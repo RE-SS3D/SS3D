@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using System.Collections.Generic;
 using FishNet.Connection;
@@ -129,10 +128,10 @@ namespace SS3D.Systems.ActionMessages
         /// characters (or objects) involved, <paramref name="item"/> what was used; any may be null. A line that says how much
         /// moved takes it as <paramref name="amountMl"/> ({3}); NaN for none.
         /// </summary>
-        [Server]
         public void Narrate(string key, NetworkObject actor, NetworkObject target, NetworkObject item, ActionVisibility level,
             float amountMl = float.NaN)
         {
+            if (this.RefuseOnClient()) return;
             if (string.IsNullOrEmpty(key))
             {
                 return;
@@ -163,9 +162,9 @@ namespace SS3D.Systems.ActionMessages
         /// Server: a line to <paramref name="actor"/> alone with a word no networked object carries (the filter a tagger
         /// set), as <c>{0}</c>.
         /// </summary>
-        [Server]
         public void Tell(string key, NetworkObject actor, string word)
         {
+            if (this.RefuseOnClient()) return;
             if (!string.IsNullOrEmpty(key) && actor != null && actor.Owner != null && actor.Owner.IsActive)
             {
                 TargetWord(actor.Owner, key, actor, word);
@@ -177,9 +176,9 @@ namespace SS3D.Systems.ActionMessages
         /// over a head, where it is easily missed. The template takes <paramref name="word"/> as <c>{0}</c> and the item's name
         /// as <c>{2}</c>.
         /// </summary>
-        [Server]
         public void Warn(string key, NetworkObject actor, string word = null, NetworkObject item = null)
         {
+            if (this.RefuseOnClient()) return;
             if (!string.IsNullOrEmpty(key) && actor != null && actor.Owner != null && actor.Owner.IsActive)
             {
                 TargetWarning(actor.Owner, key, word, item);
@@ -202,9 +201,9 @@ namespace SS3D.Systems.ActionMessages
         /// Client: the local player began holding examine on <paramref name="target"/> (examine.md §4).
         /// The server decides whether they were close enough to be noticed.
         /// </summary>
-        [Client]
         public void RequestExamineCue(NetworkObject target)
         {
+            if (this.RefuseOffClient()) return;
             if (target != null)
             {
                 CmdExamineCue(target);
@@ -244,7 +243,6 @@ namespace SS3D.Systems.ActionMessages
         /// (it would also tell a cheater what stands where they point), so a point the owner's client can already see the
         /// target of is raised here, the same way <see cref="TargetLine"/> would for everyone else.
         /// </summary>
-        [Client]
         private void ShowOwnLine(string key, NetworkObject actor, NetworkObject target)
         {
             if (!string.IsNullOrEmpty(key) && actor != null)

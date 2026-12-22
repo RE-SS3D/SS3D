@@ -1,8 +1,6 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using Coimbra;
 using FishNet.Connection;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Attributes;
 using SS3D.Core;
@@ -216,6 +214,7 @@ namespace SS3D.Systems.Entities
         /// <summary>Server, for <see cref="MindSubSystem"/>: the mind in this body, null for none, and with it who owns it.</summary>
         internal void ServerSetMind(Mind mind)
         {
+            if (this.RefuseOnClient()) return;
             _mind.Value = mind;
             // An empty body has no owner, or a dead player still gets their corpse's TargetRpcs (hit flash). Nor has one whose
             // player is away: they get it back when they reconnect (EntitySubSystem.TryReclaimEntity).

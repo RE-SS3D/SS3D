@@ -1,5 +1,4 @@
 #pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Coimbra;
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
@@ -199,25 +198,9 @@ namespace SS3D.Systems.Tile
         [ServerOrClient]
         public GenericObjectSo GetAssetById(string id) => Loader?.GetAssetById(id);
 
-        [Server]
-        private bool PlaceObject(GenericObjectSo genericObjectSo, Vector3 placePosition, Direction dir, bool replaceExisting,
-            bool skipBuildCheck = false)
-        {
-	        switch (genericObjectSo)
-	        {
-		        case TileObjectSo so:
-			        return _constructionService.TryPlaceTile(so, placePosition, dir, replaceExisting, skipBuildCheck).Success;
-		        case ItemObjectSo so:
-			        return _constructionService.TryPlaceItem(so, placePosition,
-                        SS3D.Systems.Inventory.Items.ItemPlacement.WorldRotation(so, TileHelper.GetRotationAngle(dir))).Success;
-	        }
-
-	        return false;
-        }
-
-        [Server]
         public void SyncFloorDecalsToClients()
         {
+            if (this.RefuseOnClient()) return;
             if (_currentMap == null)
                 return;
 
@@ -247,9 +230,9 @@ namespace SS3D.Systems.Tile
         /// Sends floor decals and paint once, at the end of this frame: a map editor stroke changes many tiles in one
         /// gesture, and each change asks for a sync.
         /// </summary>
-        [Server]
         public void RequestFloorVisualsSync()
         {
+            if (this.RefuseOnClient()) return;
             if (_floorVisualsSyncQueued)
                 return;
 
@@ -265,9 +248,9 @@ namespace SS3D.Systems.Tile
                 SyncFloorDecalsToClients();
         }
 
-        [Server]
         private void SyncFloorPaintToClients()
         {
+            if (this.RefuseOnClient()) return;
             var chunks = new List<SyncedFloorPaintChunk>();
             foreach (TileChunk chunk in _currentMap.GetAllChunks())
             {
@@ -325,9 +308,9 @@ namespace SS3D.Systems.Tile
         /// Server notice sent before a blast resolves, so the breaks that follow know where it came from and throw their
         /// debris outward (<see cref="BlastDebrisPush"/>). One-shot — do not BufferLast.
         /// </summary>
-        [Server]
         public void ServerNotifyBlastStarted(Vector3 worldPosition, float reach)
         {
+            if (this.RefuseOnClient()) return;
             RpcBlastStarted(worldPosition, reach);
         }
 
@@ -343,10 +326,10 @@ namespace SS3D.Systems.Tile
         /// it reached (<see cref="BlastFlameTiles.Pack"/>); <paramref name="reach"/> how many tiles it reaches, which sets
         /// how far away it is felt. One-shot — do not BufferLast.
         /// </summary>
-        [Server]
         public void ServerNotifyBlastDetonated(Vector3 worldPosition, float yield, float reach, bool smallSound = false,
             byte[] flameTiles = null)
         {
+            if (this.RefuseOnClient()) return;
             RpcBlastDetonated(worldPosition, yield, reach, smallSound, flameTiles ?? Array.Empty<byte>());
         }
 
@@ -363,10 +346,10 @@ namespace SS3D.Systems.Tile
                 _structuralAudio.OnBlast(worldPosition, yield, reach, smallSound);
         }
 
-        [Server]
         public void ServerNotifyStructuralImpact(Vector3 point, Vector3 normal, StructuralMaterial material,
             StructuralImpactCue cue, bool mechanism = false)
         {
+            if (this.RefuseOnClient()) return;
             RpcStructuralImpact(point, normal, material, cue, mechanism);
         }
 
@@ -396,15 +379,15 @@ namespace SS3D.Systems.Tile
             public ushort[] floorDecalIds;
         }
 
-        [Server]
         public bool CanBuild(TileObjectSo tileObjectSo, Vector3 placePosition, Direction dir, bool replaceExisting)
         {
+            if (this.RefuseOnClient()) return false;
             return _constructionService.TryPreviewTile(tileObjectSo, placePosition, dir, replaceExisting).CanBuild;
         }
 
-        [Server]
         public void Save(string mapName, bool overwrite)
         {
+            if (this.RefuseOnClient()) return;
 			Log.Debug(this, $"Saving station template {mapName}");
 
             if (SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
@@ -417,15 +400,15 @@ namespace SS3D.Systems.Tile
             LocalStorage.SaveObject(legacySavePath + "/" + mapName, mapSave, overwrite);
         }
 
-        [Server]
         public void Load()
         {
+            if (this.RefuseOnClient()) return;
             LoadAsync().Forget();
         }
 
-        [Server]
         public async UniTask LoadAsync()
         {
+            if (this.RefuseOnClient()) return;
             string editorTemplate = UnityEngine.Application.isEditor
                 ? ScriptableSettings.GetOrFind<ApplicationSettings>().EditorStationTemplate?.Trim()
                 : null;
@@ -460,15 +443,15 @@ namespace SS3D.Systems.Tile
             SyncFloorDecalsToClients();
         }
 
-        [Server]
         public void Load(string mapName)
         {
+            if (this.RefuseOnClient()) return;
             LoadAsync(mapName).Forget();
         }
 
-        [Server]
         public async UniTask LoadAsync(string mapName)
         {
+            if (this.RefuseOnClient()) return;
             Log.Debug(this, $"Loading station template {mapName}");
 
             if (SubSystems.TryGet(out PersistenceSubSystem persistenceSubSystem))
@@ -560,15 +543,6 @@ namespace SS3D.Systems.Tile
             {
                 readiness.NotifyLegacyMapLoadComplete();
             }
-        }
-
-        [Server]
-        public void ResetSave()
-        {
-            _currentMap.Clear();
-            _spawnPoints.Clear();
-            Save("UnnamedMap", true);
-            Log.Warning(this, "Tilemap resetted. Existing savefile has been wiped");
         }
 
         /// <summary>

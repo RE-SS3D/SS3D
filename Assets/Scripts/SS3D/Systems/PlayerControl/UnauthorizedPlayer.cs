@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using SS3D.Core.Settings;
 using SS3D.Logging;
@@ -18,11 +17,9 @@ namespace SS3D.Systems.PlayerControl
             Setup();
         }
 
-        [Client(RequireOwnership = true)]
         private void Setup()
         {
-            // DISABLE_QOL_ATTRIBUTES turns the attribute above into a label, and every client sees each
-            // newcomer's UnauthorizedPlayer spawn: without this check they all log in again.
+            // Every client sees each newcomer's UnauthorizedPlayer spawn: without this check they all log in again.
             if (!IsOwner)
             {
                 return;

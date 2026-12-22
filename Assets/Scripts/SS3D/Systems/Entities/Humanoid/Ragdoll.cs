@@ -1,4 +1,5 @@
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid.Body;
 using FishNet.Object;
@@ -6,7 +7,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
-#pragma warning disable SS3D0012, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 namespace SS3D.Systems.Entities.Humanoid
 {
     /// <summary>
@@ -236,9 +237,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Server write of presentation authority. Dead is sticky. Do not gate on <c>enabled</c> —
         /// Human.prefab ships this component disabled until collapse needs Update/AlignToHips.
         /// </summary>
-        [Server]
         public void ServerSetPresentation(BodyPresentationState state, bool timed = false, float addSeconds = 0f)
         {
+            if (this.RefuseOnClient()) return;
             if (_presentation == BodyPresentationState.Dead && state != BodyPresentationState.Dead)
             {
                 return;
@@ -336,9 +337,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Permanent knockdown for death. Thin wrapper over <see cref="ServerSetPresentation"/>. A standing body killed by a hit
         /// from <paramref name="hitFrom"/> is thrown away from it, as a knockdown is.
         /// </summary>
-        [Server]
         public void ServerDeathRagdoll(Vector3? hitFrom = null, HumanBodyBones? hitBone = null)
         {
+            if (this.RefuseOnClient()) return;
             if (_presentation == BodyPresentationState.Locomotion)
             {
                 NotePush(hitFrom, hitBone, brace: false);
@@ -351,16 +352,16 @@ namespace SS3D.Systems.Entities.Humanoid
         /// Knockdown that does not expire until Recover(). Safe to call from server code
         /// (admin). Clients can't request a knockdown (networking §2).
         /// </summary>
-        [Server]
         public void ServerKnockdownTimeless()
         {
+            if (this.RefuseOnClient()) return;
             ServerSetPresentation(BodyPresentationState.Collapsed);
         }
 
         /// <summary>Knockdown the character for some time.</summary>
-        [Server]
         public void ServerKnockdown(float seconds)
         {
+            if (this.RefuseOnClient()) return;
             ServerSetPresentation(BodyPresentationState.Collapsed, timed: true, addSeconds: seconds);
         }
 
@@ -373,9 +374,9 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <param name="brace">
         /// A shove: a conscious body standing on its feet throws its arms out toward the fall. Never for a body already down.
         /// </param>
-        [Server]
         public void ServerKnockdownAtLeast(float seconds, Vector3? hitFrom = null, HumanBodyBones? hitBone = null, bool brace = false)
         {
+            if (this.RefuseOnClient()) return;
             if (!IsKnockedDown || IsRagdollingIntoDowned)
             {
                 NotePush(hitFrom, hitBone, brace && _presentation == BodyPresentationState.Locomotion && _currentState == RagdollState.Walking);
@@ -763,9 +764,9 @@ namespace SS3D.Systems.Entities.Humanoid
             _recoveryDrift = Vector3.zero;
         }
 
-        [Server]
         public void ServerRecover()
         {
+            if (this.RefuseOnClient()) return;
             ServerSetPresentation(BodyPresentationState.Locomotion);
         }
         

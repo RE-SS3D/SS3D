@@ -27,7 +27,11 @@ namespace SS3D.Systems.Entities
         /// <summary>The name shown in-world: the character name, else the ckey.</summary>
         public string DisplayName => !string.IsNullOrEmpty(CharacterName.Value) ? CharacterName.Value : player.Value?.Ckey;
 
-        internal void ServerSetPlayer(Player newPlayer) => player.Value = newPlayer;
+        internal void ServerSetPlayer(Player newPlayer)
+        {
+            if (this.RefuseOnClient()) return;
+            player.Value = newPlayer;
+        }
 
         internal void ServerSetBody(Entity body) => Body = body;
 

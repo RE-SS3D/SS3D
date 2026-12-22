@@ -1,7 +1,6 @@
-using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Inventory.Containers
 {
     /// <summary>A container's contents as authored setup; the work is in <see cref="ContainerContentsSetup"/>.</summary>
@@ -16,7 +15,10 @@ namespace SS3D.Systems.Inventory.Containers
 
         public string CaptureSetup() => ContainerContentsSetup.Capture(this);
 
-        [Server]
-        public void RestoreSetup(string json) => ContainerContentsSetup.Restore(this, json);
+        public void RestoreSetup(string json)
+        {
+            if (this.RefuseOnClient()) return;
+            ContainerContentsSetup.Restore(this, json);
+        }
     }
 }

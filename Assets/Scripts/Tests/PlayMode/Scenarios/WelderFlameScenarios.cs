@@ -48,6 +48,8 @@ namespace SS3D.Tests
             HumanInventory inventory = Body.GetComponent<HumanInventory>();
             Hand hand = SelectedHand();
             AttachedContainer pocket = inventory.Containers.First(c => c.ContainerType == ContainerType.Pocket);
+            // The body spawns as this machine's saved character: an Engineer's kit fills the pocket.
+            pocket.Purge();
             TileCoord own = TileAt(Body.transform.position);
 
             Item welder = SpawnWelder(Body.transform.position);

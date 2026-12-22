@@ -36,7 +36,7 @@ using UnityEngine.UIElements;
 using UserPermissionsChangedEvent = SS3D.Permissions.Events.UserPermissionsChangedEvent;
 using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 using InputSubSystem = SS3D.Systems.Inputs.InputSubSystem;
-#pragma warning disable SS3D0012, SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E-23)
+#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
 namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
@@ -228,9 +228,9 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Forgets the template identity and edit history once the station they belong to is gone
         /// (round stop unloads it), so the next round's map doesn't inherit stale unsaved changes.
         /// </summary>
-        [Server]
         public void ResetAuthoringState()
         {
+            if (this.RefuseOnClient()) return;
             EditingTemplateName = null;
             _commandService.ClearHistory();
             _inspectedRooms.Clear();
@@ -1678,7 +1678,6 @@ namespace SS3D.Systems.Tile.MapEditor
             SendMapValidation(conn);
         }
 
-        [Server]
         private void SendMapValidation(NetworkConnection conn, bool resetDismissed = false)
         {
             string mode = SubSystems.Get<ServerSettingsService>().Current.Mode;
@@ -1751,7 +1750,6 @@ namespace SS3D.Systems.Tile.MapEditor
         private void TargetRefreshMapList(NetworkConnection conn) => RefreshMapList();
 
         /// <summary>True (and the player told why) when map persistence is off on this server.</summary>
-        [Server]
         private bool RefusePersistence(NetworkConnection conn)
         {
             if (MapEditorPermissions.TryAllowPersistence(out string refusal))
@@ -1765,7 +1763,6 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Drops what a sandbox player may not build (<see cref="MapEditorSandboxRules"/>) and tells them once.
         /// Admins and the host keep everything.
         /// </summary>
-        [Server]
         private MapEditorCommandDto[] FilterDeniedCommands(MapEditorCommandDto[] commands, NetworkConnection conn)
         {
             if (!MapEditorPermissions.IsSandboxPlayer(conn) || !commands.Any(MapEditorSandboxRules.IsDenied))

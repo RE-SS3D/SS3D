@@ -1,5 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Assembly;
 using UnityEngine;
 
@@ -15,7 +15,6 @@ namespace SS3D.Systems.Construction
         private readonly ConstructionWorkCuePlayer _workCues = new();
         private int _nextCueId = 1;
 
-        [Server]
         private int HandleBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool,
             AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds) =>
             ServerBeginWorkCue(point, worker, tool, vfx, hiddenItem, seconds);
@@ -24,17 +23,20 @@ namespace SS3D.Systems.Construction
         /// Starts the work cue for a timed step at <paramref name="point"/> facing <paramref name="worker"/>.
         /// Returns an id for <see cref="ServerEndWorkCue"/>, or 0 when nothing would play or hide.
         /// </summary>
-        [Server]
-        public int ServerBeginWorkCue(Vector3 point, Vector3 worker, ConstructionInput input, float seconds) =>
-            ServerBeginWorkCue(point, worker, ToolFor(input), AssemblyWorkVfxKind.None, null, seconds);
+        public int ServerBeginWorkCue(Vector3 point, Vector3 worker, ConstructionInput input, float seconds)
+        {
+            if (this.RefuseOnClient()) return 0;
+            return ServerBeginWorkCue(point, worker, ToolFor(input), AssemblyWorkVfxKind.None, null, seconds);
+        }
 
         /// <inheritdoc cref="ServerBeginWorkCue(Vector3, Vector3, ConstructionInput, float)"/>
-        [Server]
         public int ServerBeginWorkCue(Vector3 point, Vector3 worker, ConstructionInput input,
-            AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds) =>
-            ServerBeginWorkCue(point, worker, ToolFor(input), vfx, hiddenItem, seconds);
+            AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds)
+        {
+            if (this.RefuseOnClient()) return 0;
+            return ServerBeginWorkCue(point, worker, ToolFor(input), vfx, hiddenItem, seconds);
+        }
 
-        [Server]
         private int ServerBeginWorkCue(Vector3 point, Vector3 worker, AssemblyToolKind tool,
             AssemblyWorkVfxKind vfx, NetworkObject hiddenItem, float seconds)
         {
@@ -56,18 +58,18 @@ namespace SS3D.Systems.Construction
             _ => AssemblyToolKind.None,
         };
 
-        [Server]
         public void ServerEndWorkCue(int id)
         {
+            if (this.RefuseOnClient()) return;
             if (IsServerInitialized && id > 0)
             {
                 RpcEndWorkCue(id);
             }
         }
 
-        [Server]
         public void ServerPlayCompleteBurst(Vector3 point, Vector3 worker, AssemblyWorkVfxKind vfx)
         {
+            if (this.RefuseOnClient()) return;
             if (IsServerInitialized && vfx != AssemblyWorkVfxKind.None)
             {
                 RpcPlayCompleteBurst(point, HorizontalNormal(point, worker), (byte)vfx);
