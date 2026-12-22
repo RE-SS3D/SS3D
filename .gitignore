@@ -34,6 +34,8 @@ mono_crash.*
 # Map editor sharing output (Save & Export, imported zips)
 /[Bb]uilds/Game/[Dd]ata/[Ee]xports/
 /[Bb]uilds/Game/[Dd]ata/[Ss]tation[Tt]emplates/[Ii]mported[Zz]ips/
+# Maps saved in the Unity Editor that aren't official (PersistencePaths.UserMaps); official maps stay in StationTemplates/
+/[Bb]uilds/Game/[Dd]ata/[Uu]ser[Mm]aps/
 
 
 /[Ll]ogs/

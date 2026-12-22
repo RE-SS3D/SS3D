@@ -195,15 +195,12 @@ jobs:
           exit $missing
       - name: Run tests
         id: run-tests
-        uses: game-ci/unity-test-runner@v4
+        uses: ./.github/actions/unity-editmode
         with:
-          testMode: editmode
-          unityVersion: 6000.3.28f1
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          unity-license: ${{ secrets.UNITY_LICENSE }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          unity-serial: ${{ secrets.UNITY_SERIAL }}
       - name: Produce summary output
         uses: ./.github/actions/interpret-test-results
         if: success() || failure()
@@ -265,28 +262,18 @@ jobs:
       - name: Keep the Unity package cache between jobs
         if: needs.prepare.outputs.self_hosted == 'true'
         uses: ./.github/actions/persistent-upm-cache
-      - name: Pre-create game-ci license dir as the runner user
-        # game-ci's entrypoint mkdirs $GITHUB_WORKSPACE/_activate-license~ as root, then su's to the
-        # host user (runAsHostUser), which cannot write UnityLicenseFile.ulf into it ("Permission
-        # denied"). mkdir -p keeps an existing dir, so creating it here gives the host user ownership.
-        if: needs.prepare.outputs.self_hosted == 'true'
-        run: rm -rf "$GITHUB_WORKSPACE/_activate-license~" && mkdir -p "$GITHUB_WORKSPACE/_activate-license~"
       - name: Build dedicated server and client
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        uses: ./.github/actions/unity-build
         with:
-          buildName: SS3D-Client
-          buildsPath: build/Game
-          targetPlatform: StandaloneLinux64
-          buildMethod: SS3D.Editor.ClientAndServerBuildScript.BuildBothForCi
-          versioning: None
-          customParameters: -ss3dVersion ${{ needs.prepare.outputs.version }}
-          unityVersion: 6000.3.28f1
-          runAsHostUser: ${{ needs.prepare.outputs.self_hosted == 'true' }}
+          build-name: SS3D-Client
+          target-platform: StandaloneLinux64
+          build-method: SS3D.Editor.ClientAndServerBuildScript.BuildBothForCi
+          custom-parameters: -ss3dVersion ${{ needs.prepare.outputs.version }}
+          self-hosted: ${{ needs.prepare.outputs.self_hosted }}
+          unity-license: ${{ secrets.UNITY_LICENSE }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          unity-serial: ${{ secrets.UNITY_SERIAL }}
       - name: Verify lobby change log was generated
         run: |
           set -euo pipefail
@@ -409,27 +396,17 @@ jobs:
       - name: Keep the Unity package cache between jobs
         if: needs.prepare.outputs.self_hosted == 'true'
         uses: ./.github/actions/persistent-upm-cache
-      - name: Pre-create game-ci license dir as the runner user
-        # game-ci's entrypoint mkdirs $GITHUB_WORKSPACE/_activate-license~ as root, then su's to the
-        # host user (runAsHostUser), which cannot write UnityLicenseFile.ulf into it ("Permission
-        # denied"). mkdir -p keeps an existing dir, so creating it here gives the host user ownership.
-        if: needs.prepare.outputs.self_hosted == 'true'
-        run: rm -rf "$GITHUB_WORKSPACE/_activate-license~" && mkdir -p "$GITHUB_WORKSPACE/_activate-license~"
       - name: Build Windows client
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        uses: ./.github/actions/unity-build
         with:
-          buildName: SS3D
-          buildsPath: build/Game
-          targetPlatform: StandaloneWindows64
-          versioning: None
-          customParameters: -ss3dVersion ${{ needs.prepare.outputs.version }}
-          unityVersion: 6000.3.28f1
-          runAsHostUser: ${{ needs.prepare.outputs.self_hosted == 'true' }}
+          build-name: SS3D
+          target-platform: StandaloneWindows64
+          custom-parameters: -ss3dVersion ${{ needs.prepare.outputs.version }}
+          self-hosted: ${{ needs.prepare.outputs.self_hosted }}
+          unity-license: ${{ secrets.UNITY_LICENSE }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          unity-serial: ${{ secrets.UNITY_SERIAL }}
       - name: Verify lobby change log was generated
         run: |
           set -euo pipefail
@@ -509,6 +486,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: false
+          # manifest.py package lists every revision of each official map in official.json, so it needs the history.
+          # Commits and trees only; the map blobs it hashes are fetched on demand.
+          fetch-depth: 0
+          filter: blob:none
           sparse-checkout: |
             Builds
             Tools/maps
@@ -561,8 +542,10 @@ jobs:
 
           # Paths.cs resolves Config/ and Data/ beside the player binary. Unity player builds do
           # not include those trees — seed the git-tracked fixtures from Builds/Game.
-          # Never copy Data/ServerMeta (runtime state). Maps ship by maps.json: its stations and dev maps, never
-          # retired names or unlisted files (Tools/maps/manifest.py refuses a folder that disagrees with the list).
+          # Never copy Data/ServerMeta (runtime state). Maps ship by maps.json into Data/Maps/Official/ with official.json
+          # (their hashes and every earlier revision's): its stations and dev maps, never retired names or unlisted
+          # files (Tools/maps/manifest.py refuses a folder that disagrees with the list). Data/StationTemplates/ is the
+          # player's own maps folder.
           seed_cwd_data() {
             local dest="$1"
             test -f Builds/Game/Config/permissions.default.txt
@@ -573,6 +556,7 @@ jobs:
             # because updaters already in testers' hands require Game/Config/permissions.txt in the zip.
             cp Builds/Game/Config/permissions.default.txt "${dest}/Config/permissions.txt"
             python3 -I -B Tools/maps/manifest.py package "${dest}/Data"
+            test -f "${dest}/Data/Maps/Official/official.json"
             # Installed updaters refuse a release without this file (manifest.py UPDATER_PLACEHOLDER).
             test -f "${dest}/Data/StationTemplates/ministation.json"
           }

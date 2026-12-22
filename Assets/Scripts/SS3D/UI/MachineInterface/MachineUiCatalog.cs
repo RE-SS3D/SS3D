@@ -276,6 +276,16 @@ namespace SS3D.UI.MachineInterface
                 CreateBinder = root => new HealthScanBinder(root),
             });
 
+            MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+            {
+                InterfaceId = MachineInterfaceIds.StasisBed,
+                Template = assets.HealthScannerTemplate,
+                TemplateStyle = assets.HealthScannerTemplateStyle,
+                ComponentStyles = assets.HealthScannerComponentStyles,
+                ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                CreateBinder = root => new HealthScanBinder(root),
+            });
+
             if (assets.CargoConsoleTemplate != null)
             {
                 MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration

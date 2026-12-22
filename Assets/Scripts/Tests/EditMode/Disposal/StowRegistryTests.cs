@@ -14,6 +14,12 @@ namespace EditorTests.Disposal
         {
             public bool InPipe => false;
 
+            public bool InTheOpen { get; set; }
+
+            public bool Stasis { get; set; }
+
+            public bool UnderCover { get; set; }
+
             public Vector3 Position => Vector3.zero;
 
             public void OwnerInput(bool moving, bool runHeld, float deltaTime)
@@ -56,6 +62,34 @@ namespace EditorTests.Disposal
             Assert.That(collider.enabled, Is.True);
             Assert.That(off.enabled, Is.False, "What was off before stays off.");
             Assert.That(light.enabled, Is.True);
+        }
+
+        // A stasis bed's patient stays in sight and in reach, so they can be treated with the cover open.
+        [Test]
+        public void HeldInTheOpen_StaysDrawnAndTouchable_AndIsInStasisOnlyWhileTheHolderSays()
+        {
+            MeshRenderer renderer = Child<MeshRenderer>();
+            BoxCollider collider = Child<BoxCollider>();
+            Light light = Child<Light>();
+            Holder bed = new() { InTheOpen = true };
+
+            StowRegistry.Set(_body, bed);
+            StowRegistry.Refresh(_body);
+
+            Assert.That(StowRegistry.IsStowed(_body), Is.True);
+            Assert.That(RendererHiding.IsHidden(renderer, RendererHiding.Reason.Stowed), Is.False);
+            Assert.That(collider.enabled, Is.True);
+            Assert.That(light.enabled, Is.True);
+            Assert.That(StowRegistry.IsInStasis(_body), Is.False);
+
+            Assert.That(StowRegistry.IsUnderCover(_body), Is.False, "on an open bed the hands are free");
+            bed.UnderCover = true;
+            Assert.That(StowRegistry.IsUnderCover(_body), Is.True);
+            bed.Stasis = true;
+            Assert.That(StowRegistry.IsInStasis(_body), Is.True);
+
+            StowRegistry.Clear(_body);
+            Assert.That(StowRegistry.IsInStasis(_body), Is.False);
         }
 
         [Test]

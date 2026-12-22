@@ -4,11 +4,7 @@ using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
-using SS3D.Systems.Entities;
-using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
-using SS3D.Systems.Inventory.Containers;
-using SS3D.Systems.Substances;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -153,41 +149,13 @@ namespace SS3D.UI.MachineInterface
 
         private HealthScanSnapshot BuildSnapshot(HumanHealthController patient, bool live)
         {
-            float[] organs = new float[HealthScanSnapshotBuilder.OrganCount];
-            for (int i = 0; i < organs.Length; i++)
-            {
-                organs[i] = patient.GetStoredOrganFunction((OrganType)i);
-            }
-
-            HealthScanSnapshot snapshot = HealthScanSnapshotBuilder.Build(
-                patient.Snapshot,
-                patient.DebugDetail,
-                organs,
-                ResolveSubjectName(patient));
+            HealthScanSnapshot snapshot = HealthScanSnapshotBuilder.Read(patient);
             snapshot.MachineObjectId = NetworkObject != null ? NetworkObject.ObjectId : 0;
             snapshot.InterfaceId = InterfaceId;
             snapshot.ModelLabel = _modelLabel;
             snapshot.DeviceTitle = _deviceTitle;
             snapshot.Live = live;
-            snapshot.Irradiated = patient.TryGetComponent(out BodyRadiation radiation) && radiation.IsIrradiated;
-
-            if (patient.TryGetComponent(out BodyReagents body))
-            {
-                ReagentRegistry registry = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
-                HealthScanSnapshotBuilder.SetBloodstream(ref snapshot, body.Blood, registry);
-            }
-
             return snapshot;
-        }
-
-        /// <summary>The name the patient presents (their worn ID), as examine names them.</summary>
-        private static string ResolveSubjectName(HumanHealthController patient)
-        {
-            Entity entity = patient.GetComponentInParent<Entity>();
-            HumanInventory inventory = entity != null
-                ? entity.GetComponentInChildren<HumanInventory>()
-                : patient.GetComponent<HumanInventory>();
-            return inventory != null ? PresentedIdentity.DisplayName(inventory) : string.Empty;
         }
     }
 }

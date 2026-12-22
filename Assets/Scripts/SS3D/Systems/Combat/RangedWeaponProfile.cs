@@ -129,6 +129,12 @@ namespace SS3D.Systems.Combat
         /// </summary>
         public bool HasAutoFire;
 
+        /// <summary>
+        /// An electric stun: a hit that knocks the target down also shocks it (<c>Ragdoll.ServerShock</c>), as the taser's
+        /// electrode does. A hardsuit that stops the stun stops the shock.
+        /// </summary>
+        public bool ShocksOnStun;
+
         public MeleeDamagePacket ToDamagePacket(HitSide side = HitSide.Center) => new(BruteDamage, BurnDamage, BruteType, side);
 
         /// <summary>What a hit does to a structure's resistance: bullets pierce, energy and flame burn.</summary>
@@ -291,6 +297,7 @@ namespace SS3D.Systems.Combat
             {
                 RangedWeaponProfile profile = Energy(RangedVisualStyle.Taser, 0f, 6.5f, 3, 0.75f, 12f);
                 profile.KnockdownSeconds = TaserKnockdownSeconds;
+                profile.ShocksOnStun = true;
                 profile.ReloadSeconds = TaserRechargeSeconds;
                 return profile;
             }

@@ -112,7 +112,7 @@ holding the real ID, exactly as it would expose the objectives tab — a deliber
 **Telecrystals are a real, logged currency**, spent at the uplink and nowhere else. Every purchase
 itemizes on the tab's own transaction list — the same "real, inspectable ledger" discipline
 `cargo.md` §4 already runs for its budget, just scoped to one antagonist's own private shop instead
-of a shared station budget. Starting balance is a content/balancing number (§11).
+of the Cargo budget. Starting balance is a content/balancing number (§11).
 
 **Purchases materialize the item directly** — the one deliberate, bounded exception §1 already
 flags. No further mechanic needed: this isn't a delivery system to build, it's a single, contained

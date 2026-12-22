@@ -12,6 +12,7 @@ using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Stamina;
 using SS3D.Systems.StructuralDamage;
 using SS3D.Systems.Tile;
@@ -26,6 +27,9 @@ namespace SS3D.Systems.Combat.Interactions
     public sealed class MeleeHitInteraction : DelayedInteraction, IInteractionTierProvider, ITargetedInteraction, IIntentRestrictedInteraction
     {
         private readonly MeleeWeaponProfile _profile;
+
+        /// <summary>What the hand held when the swing began (<see cref="ServerBeginSwing"/>); null for a fist.</summary>
+        private Item _swung;
 
         public MeleeHitInteraction(MeleeWeaponProfile profile)
         {
@@ -119,6 +123,7 @@ namespace SS3D.Systems.Combat.Interactions
                 return _profile.WindupSeconds;
             }
 
+            _swung = hand.ItemInHand;
             StaminaController stamina = hand.GetComponentInParent<StaminaController>();
             TryConsumeSwingStamina(stamina);
 
@@ -227,7 +232,8 @@ namespace SS3D.Systems.Combat.Interactions
             bool landed = false;
             if (TryResolveConnectHit(hand, out LivingTarget target) && target.Creature != null)
             {
-                landed = ServerApplyCreatureHit(_profile, target.Creature, hand.transform.position);
+                MeleeWeaponProfile creatureProfile = ResolveLivingConnect(_profile, hand, _swung, target.Creature.Root.gameObject);
+                landed = ServerApplyCreatureHit(creatureProfile, target.Creature, hand.transform.position);
                 if (landed && _profile.Unarmed)
                 {
                     NarrateUnarmedCreatureHit(hand, target.Creature);
@@ -237,7 +243,8 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 HumanHealthController health = target.Human;
                 health.ServerNoteHitFrom(hand.transform.position);
-                ServerApplyLivingHit(_profile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
+                MeleeWeaponProfile livingProfile = ResolveLivingConnect(_profile, hand, _swung, health.gameObject);
+                ServerApplyLivingHit(livingProfile, health, target.Zone, ZoneTargetResolver.LateralSide(health, target.HitPoint));
                 landed = true;
             }
             else if (_profile.ResolveStructuralForce() > 0f && TryResolveDeviceConnect(hand, out BreakableDevice device, out RaycastHit deviceHit))
@@ -267,6 +274,28 @@ namespace SS3D.Systems.Combat.Interactions
             {
                 MeleeAudio.ServerPlayMiss(hand.transform.position);
             }
+        }
+
+        /// <summary>
+        /// Server: the profile a swing lands with on something alive. The weapon the swing began with may decide it now
+        /// (<see cref="IMeleeConnectModifier"/>: the stun baton spends a charge or lands as a club), if it is still in the hand;
+        /// let go of, it lands without it. Otherwise it is the <paramref name="profile"/> taken at the click, whatever the hand
+        /// picked up since.
+        /// </summary>
+        internal static MeleeWeaponProfile ResolveLivingConnect(MeleeWeaponProfile profile, Hand hand, Item swung, GameObject target)
+        {
+            if (swung == null || !swung.TryGetComponent(out IMeleeConnectModifier modifier))
+            {
+                return profile;
+            }
+
+            if (hand.ItemInHand != swung)
+            {
+                return modifier.LetGoBeforeConnect(profile);
+            }
+
+            Entity attacker = hand.GetComponentInParent<Entity>();
+            return modifier.ServerOnLivingConnect(profile, attacker != null ? attacker.gameObject : hand.gameObject, target);
         }
 
         protected override void StartDelayed(InteractionEvent interactionEvent, InteractionReference reference)

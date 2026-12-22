@@ -1,4 +1,5 @@
 using SS3D.Systems.IdAccess;
+using System;
 using System.Collections.Generic;
 
 namespace SS3D.UI.MachineInterface
@@ -22,28 +23,28 @@ namespace SS3D.UI.MachineInterface
                     : snapshot.VendingProductIndex,
             };
 
-            int productCount = snapshot.ProductCount;
-            if (productCount > VendingInterfaceSnapshot.MaxProducts)
-            {
-                productCount = VendingInterfaceSnapshot.MaxProducts;
-            }
+            model.Balance = snapshot.Balance;
 
             bool anyVending = model.VendingProductIndex >= 0;
             bool locked = !model.Unlocked;
-            for (int i = 0; i < productCount; i++)
+            foreach (VendingProductSnapshot product in snapshot.Products ?? Array.Empty<VendingProductSnapshot>())
             {
-                VendingProductSnapshot product = GetProduct(snapshot, i);
+                bool affordable = snapshot.Balance == VendingInterfaceSnapshot.NoBalance || product.Price <= snapshot.Balance;
                 bool canSelect = snapshot.PowerOk
                     && product.Stock > 0
                     && !locked
-                    && (!anyVending || model.VendingProductIndex == i);
+                    && affordable
+                    && (!anyVending || model.VendingProductIndex == product.Index);
 
                 model.Products.Add(new VendingProductViewData
                 {
-                    Index = i,
+                    Index = product.Index,
                     Name = product.Name,
                     ItemId = product.ItemId,
                     Stock = product.Stock,
+                    Price = product.Price,
+                    Tier = product.Tier,
+                    Affordable = affordable,
                     Locked = locked,
                     CanSelect = canSelect,
                 });
@@ -95,26 +96,6 @@ namespace SS3D.UI.MachineInterface
             }
 
             return names.Count == 0 ? "Needs a crew ID" : $"Needs a {string.Join(" + ", names)} ID";
-        }
-
-        private static VendingProductSnapshot GetProduct(VendingInterfaceSnapshot snapshot, int index)
-        {
-            return index switch
-            {
-                0 => snapshot.Product0,
-                1 => snapshot.Product1,
-                2 => snapshot.Product2,
-                3 => snapshot.Product3,
-                4 => snapshot.Product4,
-                5 => snapshot.Product5,
-                6 => snapshot.Product6,
-                7 => snapshot.Product7,
-                8 => snapshot.Product8,
-                9 => snapshot.Product9,
-                10 => snapshot.Product10,
-                11 => snapshot.Product11,
-                _ => default,
-            };
         }
 
         private static VendingTrayItemSnapshot GetTrayItem(VendingInterfaceSnapshot snapshot, int index)

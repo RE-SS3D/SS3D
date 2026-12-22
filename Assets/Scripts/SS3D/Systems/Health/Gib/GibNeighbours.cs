@@ -1,5 +1,7 @@
 #pragma warning disable SS3D0013, SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
+using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Health
@@ -24,7 +26,9 @@ namespace SS3D.Systems.Health
         private const float Touching = 0.12f;
         private const float Apart = 0.3f;
 
+        [RoundScoped]
         private static readonly Collider[] Found = new Collider[64];
+
         private static readonly List<Collider> Own = new();
         private static int PeopleLayer = -1;
         private static int Mask;
@@ -107,5 +111,13 @@ namespace SS3D.Systems.Health
         }
 
         private static bool IsOn(Collider collider) => collider != null && collider.enabled && collider.gameObject.activeInHierarchy;
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Found, 0, Found.Length);
+            return 0;
+        }
     }
 }

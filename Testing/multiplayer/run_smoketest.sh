@@ -115,14 +115,14 @@ echo "Staging isolated build trees (hardlink when possible)..."
 stage_build "$SERVER_BUILD_DIR" "$RUN_DIR/server" || exit 1
 chmod +x "$RUN_DIR/server/$SERVER_BIN_NAME"
 
-# Round start loads Data/StationTemplates/<map> (default classic-ministation) and refuses a map that fails
+# Round start loads the official Data/Maps/Official/<map> (default classic-ministation) and refuses a map that fails
 # Map Check (missing job/antag spawns). Always overwrite with the committed templates: a GameServer
 # tree can carry a stale copy from before the spawn markers were authored, and the round then
 # drops from Preparing straight back to Stopped.
 STATION_FIXTURES="${SS3D_STATION_FIXTURES:-$REPO_ROOT/Builds/Game/Data/StationTemplates}"
 if [[ -d "$STATION_FIXTURES" ]]; then
-    mkdir -p "$RUN_DIR/server/Data/StationTemplates"
-    cp -a "$STATION_FIXTURES"/. "$RUN_DIR/server/Data/StationTemplates/"
+    mkdir -p "$RUN_DIR/server/Data/Maps/Official"
+    cp -a "$STATION_FIXTURES"/. "$RUN_DIR/server/Data/Maps/Official/"
 else
     echo "warning: no station template fixtures at $STATION_FIXTURES — round start will fail" >&2
 fi

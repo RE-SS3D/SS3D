@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using SS3D.Attributes;
 using UnityEngine;
 
 namespace SS3D.Systems.Assembly
@@ -23,7 +25,10 @@ namespace SS3D.Systems.Assembly
         private static readonly float[] Columns = { -0.5f, 0.5f, -1.5f, 1.5f };
         // Up to where a drop is let go of (AssemblyItemSpawner lifts it 0.15 m), so one still falling counts.
         private static readonly Vector3 ProbeHalfExtents = new(0.1f, 0.15f, 0.1f);
+
+        [RoundScoped]
         private static readonly Collider[] Overlaps = new Collider[16];
+
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static readonly Vector3[] Sides = new Vector3[4];
 
@@ -177,5 +182,13 @@ namespace SS3D.Systems.Assembly
         }
 
         private bool IsSource(Collider collider) => _source != null && collider.transform.IsChildOf(_source);
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Array.Clear(Overlaps, 0, Overlaps.Length);
+            return 0;
+        }
     }
 }

@@ -103,11 +103,16 @@ namespace SS3D.Tests
             }
         }
 
+        /// <summary>Whether <paramref name="ckey"/> has logged in to the server and is still connected.</summary>
+        public static bool IsOnline(string ckey) =>
+            SubSystems.TryGet(out PlayerSubSystem playerSystem) && playerSystem.OnlinePlayers.Any(player => player.Ckey == ckey);
+
         public static void SetPlayerReadiness(string Ckey, bool readiness)
         {
             PlayerSubSystem playerSystem = SubSystems.Get<PlayerSubSystem>();
             ReadyPlayersSubSystem readyPlayersSystem = SubSystems.Get<ReadyPlayersSubSystem>();
             Player player = playerSystem.OnlinePlayers.ToList().Find(soul => soul.Ckey == Ckey);
+            Assert.IsNotNull(player, $"{Ckey} is not online, so can't be readied");
             ChangePlayerReadyMessage msg = new ChangePlayerReadyMessage(Ckey, readiness);
             readyPlayersSystem.ChangePlayerReadyMessageStubBroadcast(player.LocalConnection, msg);
         }

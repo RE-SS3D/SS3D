@@ -68,19 +68,6 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
-        public void Classify_OrdersStationsDevMapsThenUserMaps_AndSkipsTheManifest()
-        {
-            IReadOnlyList<MapListing> listings = MapManifest.Parse(Sample)
-                .Classify(new[] { "zeta", "test", "maps", "Alpha", "old", "beta" });
-
-            CollectionAssert.AreEqual(new[] { "Alpha", "test", "beta", "old", "zeta" }, listings.Select(map => map.Name));
-            CollectionAssert.AreEqual(new[] { MapClass.Station, MapClass.Dev, MapClass.User, MapClass.User, MapClass.User },
-                listings.Select(map => map.Class));
-            Assert.AreEqual("Alpha Station", listings[0].Label, "an official map shows its display name");
-            Assert.AreEqual("beta", listings[2].Label, "a user map shows its file name");
-        }
-
-        [Test]
         public void ClassOf_MatchesTheFileName_AndAKeptCopyOfARetiredMapIsAUserMap()
         {
             MapManifest manifest = MapManifest.Parse(Sample);

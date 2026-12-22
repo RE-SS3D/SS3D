@@ -96,7 +96,8 @@ namespace SS3D.Tests
             // Opening the Map Editor makes the builder invincible for the rest of the session; a scenario that
             // follows one must still take damage, and the next opening must protect its builder again.
             EntityInvincibility.ResetAll();
-            if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture)
+            if (!RoomReady || !RoundRunning() || BootedMode != Mode || BootedStation != StationFixture
+                || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
             {
                 Stopwatch boot = Stopwatch.StartNew();
                 yield return BootIntoRoom();
@@ -188,8 +189,10 @@ namespace SS3D.Tests
 
         private IEnumerator BootIntoRoom()
         {
+            // A session whose host lost its own client (kicked, or dropped) can't run a scenario: boot a new one rather than
+            // fail every scenario after it.
             if (!SubSystems.TryGet(out RoundSubSystem _) || InstanceFinder.NetworkManager == null
-                || !InstanceFinder.ServerManager.Started)
+                || !InstanceFinder.ServerManager.Started || !ServerHelpers.IsOnline(ServerHelpers.LocalCkey))
             {
                 yield return LoadAndSetInLobby(NetworkType.Host);
             }
@@ -214,6 +217,8 @@ namespace SS3D.Tests
             service.ApplyServerSettingsForTesting(settings);
 
             BeforeRoundStart();
+            // The lobby scene loads before the host's login reaches the server; on a busy runner by more than a second.
+            yield return WaitFor(() => ServerHelpers.IsOnline(ServerHelpers.LocalCkey), "the host's player is online", 30f);
             ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
             BootedMode = Mode;
             BootedStation = StationFixture;

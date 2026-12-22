@@ -66,6 +66,8 @@ namespace SS3D.Tests.EditMode
             RangedWeaponProfile prefab = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/Taser.prefab")
                 .GetComponent<RangedWeaponItemExtension>().Profile;
             Assert.AreEqual(code.KnockdownSeconds, prefab.KnockdownSeconds);
+            Assert.IsTrue(prefab.ShocksOnStun, "its stun shocks (combat.md §5)");
+            Assert.IsFalse(RangedWeaponProfile.LaserRifle.ShocksOnStun);
             Assert.AreEqual(code.MagazineSize, prefab.MagazineSize);
             Assert.AreEqual(code.ReloadSeconds, prefab.ReloadSeconds);
             Assert.That(code.ReloadSeconds, Is.GreaterThan(RangedWeaponProfile.LaserRifle.ReloadSeconds), "The taser recharges slowly");

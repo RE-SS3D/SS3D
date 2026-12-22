@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Gamemodes/, Assets/Scripts/SS3D/Systems/Roles/, Assets/Scripts/SS3D/Systems/Traits/
 > Entry points: GamemodeSubSystem, RoleSubSystem
 > Status: partial
-> Verified: ac68ca76e — 2026-12-10
+> Verified: 07120be5b — 2026-12-21
 
 # Gamemodes / roles / traits
 
@@ -19,6 +19,7 @@ Round objectives, job roles/loadouts, and character traits (e.g. ID permissions)
 - `Assets/Scripts/SS3D/Systems/Roles/AntagonistCategories.cs` — lobby antagonist opt-in keys (Nuclear Operative only). `IsOptedIn(optIns, optOuts, category, default)`: an explicit choice wins; a category the character never set takes `ServerSettings.AntagonistOptInDefault`, off (lobby.md §4) except on the `-nukeops` profile ([lobby effort](../../archive/architecture/2026-11_lobby-character-window.md) deviation)
 - `Assets/Scripts/SS3D/Systems/Roles/JobFallback.cs` — per-character no-job fallback (Assistant or return to the lobby); `JobResolver` leaves return-to-lobby players out, `RoleSubSystem.ResolveRoundStartRoles` returns them and `TryAssignLateJoinRole` refuses them, so `EntitySubSystem` doesn't spawn them
 - `RoleData.Description` — job description for the lobby (lobby.md §2), read client-side through `RoleSubSystem.DescriptionOf`
+- `RoleData.PayGrade` / `PayDepartment` — who pays the job and how much; `RoleSubSystem` opens the account beside the crew record ([economy](economy.md))
 - `Assets/Scripts/SS3D/Systems/Roles/SquadDraw.cs` — pure Nuke Ops squad draw; `RoleSubSystem.DrawSquad` runs it before `JobResolver` and calls `RoundSubSystem.FallBackToExtended` on too few opt-ins, or when Secret has fewer than `MinimumReadyForNukeOps` ready players (`HasEnoughReady`, Decision 23, default 4; Nuclear Emergency is not gated)
 - `Assets/Scripts/SS3D/Systems/Gamemodes/Modes/NukeGamemode.cs` — one shared team objective for the squad, resolved at the round-end trigger; `OperativeBriefing` is the spawn briefing, sent by `GamemodeSubSystem` to each operative alone through `CommsSubSystem.SendPrivateFeed` ([chat](chat-audio-screens.md))
 - `Assets/Scripts/SS3D/Systems/Gamemodes/NukeOpsRules.cs` — pure §6 win/lose table ([round-end loop](../../archive/architecture/2026-11_round-end-loop.md) P3): crew win when the squad is out, timer/admin end resolved by who holds the disk, container-tree walk; `NukeOpsRulesTests`
@@ -63,7 +64,7 @@ Uplink design deviations: the design puts the uplink on a PDA tab (§4), but the
 - Active gamemode name: `GamemodeSubSystem.CurrentGamemodeName` (used by round-history persistence).
 - Device tuning: step timers are the `Nuke.*Seconds` constants; defuse tools are matched by item id (`Items.ScrewdriverBlue`, `Items.Wirecutters`), so a new screwdriver variant must be added to `Nuke.IsTool` callers. Scenarios shorten the countdown with `Nuke.SetCountdownSecondsForTesting`.
 - Mode win rules: override `Gamemode.ResolveEnd` (gives a timer or admin end its winner, called from `RoundSubSystem.BuildOutcome`) and `Gamemode.TryGetEndCondition` (checked on every `EntitySubSystem.ServerSpawnedPlayersChanged` while Ongoing). Keep the rules pure, as `NukeOpsRules` is.
-- New job: add a `RoleData` to `StartingRoles.asset` and map its department in `IdAccessSubSystem.DepartmentForRole`. Map Check refuses a round on a map without a marker for every offered job, so add the job's spawn marker to the shipped templates (`Builds/Game/Data/StationTemplates/`) and the test fixtures (`Testing/fixtures/stations/`), and list the job in `MapEditorSpawnCatalog.DefaultJobNames`. Put a `SurvivalBox` in its loadout's backpack. The lobby job icon is `Assets/Art/Icons/Lobby/Jobs/<Name>.png` (`CharacterJobsTab.IconAliases` maps a job whose name differs); without one the row shows its department symbol. Add the job to `JobRoster` too, or it trails its department's roster jobs with no description.
+- New job: add a `RoleData` to `StartingRoles.asset`, set its pay grade and paying department, and map its department in `IdAccessSubSystem.DepartmentForRole`. Map Check refuses a round on a map without a marker for every offered job, so add the job's spawn marker to the shipped templates (`Builds/Game/Data/StationTemplates/`) and the test fixtures (`Testing/fixtures/stations/`), and list the job in `MapEditorSpawnCatalog.DefaultJobNames`. Put a `SurvivalBox` in its loadout's backpack. The lobby job icon is `Assets/Art/Icons/Lobby/Jobs/<Name>.png` (`CharacterJobsTab.IconAliases` maps a job whose name differs); without one the row shows its department symbol. Add the job to `JobRoster` too, or it trails its department's roster jobs with no description.
 - Filled containers: put the holder in `EquipmentAssets` (or a hand) and its contents in `EquipmentContents` (or `HandLeftContents`/`HandRightContents`). Contents spawn after all worn items.
 - Uplink content: a new item listed in the catalog also needs its `ItemSizeWeightTable` row, its `AudioContentPrefabRecipes` collision material and a map-editor catalog regeneration (EditMode tests check all three). Prices, stock, text and listings are edited in the Inspector on `OperativeUplinkCatalog.asset`, with no code change: add a listing, pick its items' `ObjectAssetReference`s and a category from the catalog's list (`OperativeUplinkTests` runs `UplinkCatalog.Validate` and checks each item is a registered item). Squad stock -1 is unlimited. Listing ids are stable keys, and listings go over the network by index, so a server and client must ship the same asset. A different uplink (e.g. a traitor's) gets its own catalog asset on its own device prefab. The device prefab is rebuilt by `OperativeUplinkPrefabSetup` on the **Structural Damage → Run Content Prefab Recipes** aggregator (it is cut from the beacon), and the operative loadout carries it in the bag.
 - New antagonist role: a `RoleData` with `_antagonistCategory` set, listed in `StartingRoles.asset`; it never appears in the job list. `RoleSubSystem.Operatives` / `IsOperative` expose the drawn squad (server).
@@ -98,7 +99,7 @@ Uplink design deviations: the design puts the uplink on a PDA tab (§4), but the
 
 ## Depends on / Used by
 
-- **Depends on:** [rounds-lobby](rounds-lobby.md), [entities](entities.md), [id-access](id-access.md) (crew records at spawn), [chat](chat-audio-screens.md) (briefing feed line)
+- **Depends on:** [rounds-lobby](rounds-lobby.md), [entities](entities.md), [id-access](id-access.md) (crew records at spawn), [economy](economy.md) (bank accounts at spawn), [chat](chat-audio-screens.md) (briefing feed line)
 - **Used by:** [persistence](persistence.md) (round-end history entry)
 
 ## Related docs

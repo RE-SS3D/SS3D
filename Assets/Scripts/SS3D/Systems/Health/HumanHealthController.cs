@@ -765,7 +765,7 @@ namespace SS3D.Systems.Health
 
         private void HandleHealthTick()
         {
-            if (!IsServerInitialized || _deathTriggered)
+            if (!IsServerInitialized || _deathTriggered || StowRegistry.IsInStasis(gameObject)) // stasis bed, health.md §6
             {
                 return;
             }

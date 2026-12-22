@@ -52,6 +52,8 @@ namespace SS3D.Tests
             // The blow throws the body about 30 cm for most of a second; a click on the arm then would land on the chest.
             yield return Hold(1.2f);
 
+            Assert.IsNotNull(interactions.RunInteractionForTesting(Body.gameObject, ZoneCentre(zone), "SplintInteraction", IntentType.Help),
+                "An arm that isn't broken has nothing to splint, so a click can't spend the patch on it");
             string refusal = interactions.RunInteractionForTesting(Body.gameObject, ZoneCentre(zone), "Apply brute patch", IntentType.Help);
             Assert.IsNull(refusal, refusal);
 

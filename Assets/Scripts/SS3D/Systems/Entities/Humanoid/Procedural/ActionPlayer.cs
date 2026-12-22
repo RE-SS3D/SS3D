@@ -47,6 +47,9 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         private bool _actionIsPunch;
         private PunchVariation _punchVariation = PunchVariation.None;
         private float _actionWeight;
+
+        /// <summary>How much of its arc the action makes over the stance: 1, or less for a light swing.</summary>
+        private float _actionAmplitude = 1f;
         private float _actionSnapshotWeight;
         private float _actionOwnershipAtStart;
         private float _swingAimAside;
@@ -444,6 +447,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             // A swing moves only the arm that swings it (the owner, 2026-12-08: "make it so it moves the arm it is using only").
             _actionArmOnly = swing && !prepared.WholeBody;
             _actionIsPunch = swing && source.Name == MeleeSwingAnimation.Punch.StateName;
+            // A light swing (the stun baton's Help stun) makes part of the chop's arc: a tap, not a blow.
+            _actionAmplitude = swing && frame.Combat.ActionVariant == MeleeSwingAnimation.LightSwingVariant
+                ? MeleeSwingAnimation.LightSwingAmplitude
+                : 1f;
             _punchVariation = _actionIsPunch
                 ? PunchVariation.For(frame.Combat.ActionSequence ^ frame.Root.GetInstanceID(), frame.Body.PunchVariety)
                 : PunchVariation.None;
@@ -539,9 +546,10 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
                     rotation = Quaternion.Slerp(rotation, _actionSnapshot[b], _actionSnapshotWeight);
                 }
 
-                if (_actionWeight < 1f)
+                float reach = _actionWeight * _actionAmplitude;
+                if (reach < 1f)
                 {
-                    rotation = Quaternion.Slerp(stance, rotation, _actionWeight);
+                    rotation = Quaternion.Slerp(stance, rotation, reach);
                 }
 
                 bone.localRotation = rotation;
@@ -614,6 +622,13 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         internal void ApplyWholeBody(ProceduralFrame frame, bool reach)
         {
             float floor = frame.Blends.FloorY - frame.Root.position.y;
+            // Seated, the legs are the seat's: a floor bend, a kneel and wall work don't play, and an arm's action still reaches.
+            bool seated = frame.State.Seated;
+            if (seated && _action != null && _action.WholeBody)
+            {
+                return;
+            }
+
             if (_action != null && _action.WholeBody)
             {
                 _action.Curve.Evaluate(_actionTime, _action.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
@@ -628,7 +643,7 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
             }
 
             PreparedAction loop = Loop.Current;
-            if (loop != null && Loop.Weight > 0f)
+            if (loop != null && Loop.Weight > 0f && !seated)
             {
                 loop.Curve.Evaluate(Loop.Clock, loop.Scratch, out Vector3 hipsPosition, out Quaternion hipsRotation);
                 hipsPosition *= frame.Rig.BodyScale;

@@ -2,13 +2,16 @@ namespace SS3D.UI.MachineInterface
 {
     public struct VendingInterfaceSnapshot
     {
-        public const int MaxProducts = 12;
+        public const int MaxProducts = 24;
 
         public const int MaxTrayItems = 4;
 
         public const int MaxLogEntries = 4;
 
         public const byte NoVendingProduct = 255;
+
+        /// <summary><see cref="Balance"/> when the viewer's ID isn't read or has no account.</summary>
+        public const int NoBalance = -1;
 
         public int MachineObjectId;
 
@@ -34,31 +37,11 @@ namespace SS3D.UI.MachineInterface
 
         public byte VendingProductIndex;
 
-        public byte ProductCount;
+        /// <summary>The account balance behind the viewer's ID, or <see cref="NoBalance"/>.</summary>
+        public int Balance;
 
-        public VendingProductSnapshot Product0;
-
-        public VendingProductSnapshot Product1;
-
-        public VendingProductSnapshot Product2;
-
-        public VendingProductSnapshot Product3;
-
-        public VendingProductSnapshot Product4;
-
-        public VendingProductSnapshot Product5;
-
-        public VendingProductSnapshot Product6;
-
-        public VendingProductSnapshot Product7;
-
-        public VendingProductSnapshot Product8;
-
-        public VendingProductSnapshot Product9;
-
-        public VendingProductSnapshot Product10;
-
-        public VendingProductSnapshot Product11;
+        /// <summary>What is on the menu now, at this viewer's prices.</summary>
+        public VendingProductSnapshot[] Products;
 
         public byte TrayItemCount;
 

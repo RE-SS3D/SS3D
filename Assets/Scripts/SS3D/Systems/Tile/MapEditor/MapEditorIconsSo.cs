@@ -44,6 +44,7 @@ namespace SS3D.Systems.Tile.MapEditor
             public const string ModeLower = Root + "chevronDown.svg";
             public const string ModeItems = Root + "box.svg";
             public const string ModeScripting = Root + "script.svg";
+            public const string ModeSubstances = External + "lorc/erlenmeyer.svg";
 
             // Spawn Points library slots (game-icons.net glyphs, tinted per spawn kind in USS).
             private const string External = "Assets/Art/Icons/External/";
@@ -83,6 +84,7 @@ namespace SS3D.Systems.Tile.MapEditor
         [SerializeField] private VectorImage _modeLower;
         [SerializeField] private VectorImage _modeItems;
         [SerializeField] private VectorImage _modeScripting;
+        [SerializeField] private VectorImage _modeSubstances;
         /// <summary>One per distinct <see cref="MapEditorSubTab.IconPath"/>; the baker fills it from the sub-tab table.</summary>
         [SerializeField] private List<BakedIcon> _subTabIcons = new();
         [SerializeField] private VectorImage _spawnAssistant;
@@ -111,6 +113,7 @@ namespace SS3D.Systems.Tile.MapEditor
                 MapEditorMode.Lower => Resolve(_modeLower, Paths.ModeLower),
                 MapEditorMode.Items => Resolve(_modeItems, Paths.ModeItems),
                 MapEditorMode.Scripting => Resolve(_modeScripting, Paths.ModeScripting),
+                MapEditorMode.Substances => Resolve(_modeSubstances, Paths.ModeSubstances),
                 _ => null,
             };
 

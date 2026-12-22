@@ -5,6 +5,7 @@ using SS3D.Core.Behaviours;
 using SS3D.Data.Generated;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Economy;
 using SS3D.Systems.Furniture;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.IngameConsoleSystem;
@@ -28,7 +29,8 @@ namespace SS3D.UI.MachineInterface
 {
     /// <summary>
     /// A vending machine. Each viewer has their ID read before they can vend or take from the tray, and the ID needs
-    /// this machine's access; both are checked again on every purchase, against the ID presented then.
+    /// this machine's access; both are checked again on every purchase, against the ID presented then. Choosing an item
+    /// charges the account behind that ID (economy.md §5).
     /// </summary>
     [RequireComponent(typeof(Selectable))]
     [RequireComponent(typeof(MachinePowerConsumer))]
@@ -79,6 +81,20 @@ namespace SS3D.UI.MachineInterface
         private ulong _requiredAccessBits;
 
         [SerializeField]
+        [Tooltip("The department whose budget this vendor earns for, and whose staff buy cheaply here (economy.md §5).")]
+        private Department _department;
+
+        [SerializeField]
+        [Min(0)]
+        [Tooltip("What a standard item costs here unless it has a price of its own. 0: free.")]
+        private int _price;
+
+        [SerializeField]
+        [Min(0)]
+        [Tooltip("What premium and contraband goods cost here, before an item's own price.")]
+        private int _premiumPrice;
+
+        [SerializeField]
         private Transform _dispensingTransform;
 
         [SerializeField]
@@ -114,6 +130,10 @@ namespace SS3D.UI.MachineInterface
 
         /// <summary>The ID-check wire cut (or pulsed off) lets anyone buy (/tg/ WIRE_IDSCAN).</summary>
         private bool ChecksId => Wiring == null || Wiring.IdScanEnabled;
+
+        /// <summary>Contraband is on the menu only once the Stock wire is pulsed (/tg/ WIRE_CONTRABAND).</summary>
+        private bool IsOnSale(VendingMachineProductStock stock) =>
+            stock.Tier != VendorTier.Contraband || (Wiring != null && Wiring.ExtraStockShown);
 
         /// <summary>Server: what <paramref name="viewer"/> may do here right now, as their screen shows it.</summary>
         public VendingIdState ServerIdStateFor(NetworkConnection viewer)
@@ -151,7 +171,8 @@ namespace SS3D.UI.MachineInterface
             List<int> stocked = new();
             for (int i = 0; i < _productsToDispense.Length; i++)
             {
-                if (_productsToDispense[i].Product != null && _productsToDispense[i].Stock > 0)
+                VendingMachineProductStock candidate = _productsToDispense[i];
+                if (candidate.Product != null && candidate.Stock > 0 && candidate.Tier == VendorTier.Standard)
                 {
                     stocked.Add(i);
                 }
@@ -257,84 +278,6 @@ namespace SS3D.UI.MachineInterface
                 default:
                 {
                     return false;
-                }
-            }
-        }
-
-        private static void SetProduct(ref VendingInterfaceSnapshot snapshot, int index, VendingProductSnapshot product)
-        {
-            switch (index)
-            {
-                case 0:
-                {
-                    snapshot.Product0 = product;
-                    break;
-                }
-
-                case 1:
-                {
-                    snapshot.Product1 = product;
-                    break;
-                }
-
-                case 2:
-                {
-                    snapshot.Product2 = product;
-                    break;
-                }
-
-                case 3:
-                {
-                    snapshot.Product3 = product;
-                    break;
-                }
-
-                case 4:
-                {
-                    snapshot.Product4 = product;
-                    break;
-                }
-
-                case 5:
-                {
-                    snapshot.Product5 = product;
-                    break;
-                }
-
-                case 6:
-                {
-                    snapshot.Product6 = product;
-                    break;
-                }
-
-                case 7:
-                {
-                    snapshot.Product7 = product;
-                    break;
-                }
-
-                case 8:
-                {
-                    snapshot.Product8 = product;
-                    break;
-                }
-
-                case 9:
-                {
-                    snapshot.Product9 = product;
-                    break;
-                }
-
-                case 10:
-                {
-                    snapshot.Product10 = product;
-                    break;
-                }
-
-                case 11:
-                {
-                    snapshot.Product11 = product;
-                    break;
                 }
             }
         }
@@ -561,9 +504,19 @@ namespace SS3D.UI.MachineInterface
             }
 
             VendingMachineProductStock productStock = _productsToDispense[productIndex];
+            if (!IsOnSale(productStock))
+            {
+                return false;
+            }
+
             if (productStock.Product == null || productStock.Stock <= 0)
             {
                 PlayOutOfStockSound();
+                return false;
+            }
+
+            if (!TryCharge(buyer, productStock))
+            {
                 return false;
             }
 
@@ -578,6 +531,44 @@ namespace SS3D.UI.MachineInterface
             _vendCoroutine = StartCoroutine(CompleteVend(productIndex));
             return true;
         }
+
+        /// <summary>
+        /// The price is taken as the item is chosen, so what waits in the tray is paid for. An admin vending past the
+        /// lock isn't buying.
+        /// </summary>
+        private bool TryCharge(NetworkConnection conn, VendingMachineProductStock stock)
+        {
+            int listPrice = ListPrice(stock);
+            if (listPrice <= 0 || ViewerBypassesLocks(conn))
+            {
+                return true;
+            }
+
+            if (!VendingBuyer.TryResolve(conn, out VendingBuyer buyer))
+            {
+                Decline("No bank account on the presented ID");
+                return false;
+            }
+
+            int price = buyer.PriceFor(listPrice, stock.Tier, _department);
+            if (!buyer.Economy.ServerTryCharge(buyer.Account.Holder, price, _department, DisplayName(stock)))
+            {
+                Decline($"Not enough money: {price} cr needed");
+                return false;
+            }
+
+            return true;
+        }
+
+        private void Decline(string reason)
+        {
+            PushLog(reason);
+            ConsoleAudio.ServerPlay(ConsoleAudio.DeniedBeep, Position);
+            RefreshAllViewers();
+        }
+
+        private int ListPrice(VendingMachineProductStock stock) =>
+            VendorPricing.ListPrice(stock.Tier, stock.Price, stock.PremiumPrice, _price, _premiumPrice);
 
         private IEnumerator CompleteVend(int productIndex)
         {
@@ -672,13 +663,37 @@ namespace SS3D.UI.MachineInterface
 
         private VendingInterfaceSnapshot BuildSnapshot(NetworkConnection viewer)
         {
+            // Prices and the balance are this viewer's own once their ID has been read; the shelf prices until then.
+            VendingIdState idState = ServerIdStateFor(viewer);
+            VendingBuyer buyer = default;
+            bool hasAccount = idState is VendingIdState.Granted or VendingIdState.CheckOff
+                && VendingBuyer.TryResolve(viewer, out buyer);
+
             int inStockCount = 0;
-            for (int i = 0; i < _productsToDispense.Length; i++)
+            List<VendingProductSnapshot> products = new(_productsToDispense.Length);
+            for (int i = 0; i < _productsToDispense.Length && products.Count < VendingInterfaceSnapshot.MaxProducts; i++)
             {
-                if (_productsToDispense[i].Stock > 0)
+                VendingMachineProductStock stock = _productsToDispense[i];
+                if (!IsOnSale(stock))
+                {
+                    continue;
+                }
+
+                if (stock.Stock > 0)
                 {
                     inStockCount++;
                 }
+
+                int listPrice = ListPrice(stock);
+                products.Add(new VendingProductSnapshot
+                {
+                    Index = (byte)i,
+                    Name = DisplayName(stock),
+                    ItemId = ItemId(stock),
+                    Stock = stock.Stock,
+                    Price = hasAccount ? buyer.PriceFor(listPrice, stock.Tier, _department) : listPrice,
+                    Tier = stock.Tier,
+                });
             }
 
             VendingInterfaceSnapshot snapshot = new()
@@ -689,28 +704,18 @@ namespace SS3D.UI.MachineInterface
                 Subtitle = MachineAreaLabel.ComposeForDevice(this, _deviceKind),
                 ModelLabel = _modelLabel,
                 ConnectionStatus = MachineStatusLine.Power(IsPowered()),
-                StockedReadout = $"{inStockCount}/{_productsToDispense.Length}",
+                StockedReadout = $"{inStockCount}/{products.Count}",
                 PowerOk = IsPowered(),
-                IdState = ServerIdStateFor(viewer),
+                IdState = idState,
+                Balance = hasAccount ? buyer.Account.Balance : VendingInterfaceSnapshot.NoBalance,
                 RequiredAccess = _requiredAccessBits,
                 VendingProductIndex = _vendingProductIndex < 0
                     ? VendingInterfaceSnapshot.NoVendingProduct
                     : (byte)_vendingProductIndex,
-                ProductCount = (byte)Mathf.Min(_productsToDispense.Length, VendingInterfaceSnapshot.MaxProducts),
+                Products = products.ToArray(),
                 TrayItemCount = (byte)Mathf.Min(_trayItems.Count, MaxTrayItems),
                 LogEntryCount = (byte)Mathf.Min(_actionLog.Count, VendingInterfaceSnapshot.MaxLogEntries),
             };
-
-            for (int i = 0; i < snapshot.ProductCount; i++)
-            {
-                VendingMachineProductStock stock = _productsToDispense[i];
-                SetProduct(ref snapshot, i, new VendingProductSnapshot
-                {
-                    Name = DisplayName(stock),
-                    ItemId = ItemId(stock),
-                    Stock = stock.Stock,
-                });
-            }
 
             for (int i = 0; i < snapshot.TrayItemCount; i++)
             {

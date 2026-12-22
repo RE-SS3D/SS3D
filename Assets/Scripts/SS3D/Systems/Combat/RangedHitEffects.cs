@@ -59,6 +59,11 @@ namespace SS3D.Systems.Combat
             if (profile.KnockdownSeconds > 0f && !stunBlocked)
             {
                 targetRagdoll.ServerKnockdownAtLeast(profile.KnockdownSeconds, health.NotedHitFrom, health.NotedHitBone);
+                if (profile.ShocksOnStun)
+                {
+                    // The prongs' jolt, as a baton's: locked stiff under yellow arcs, then a shiver (Ragdoll.ServerShock).
+                    targetRagdoll.ServerShock(profile.KnockdownSeconds, StunBatonRules.ShockStiffSeconds, StunBatonRules.ShockJitterSeconds);
+                }
             }
 
             HitKnockback.ServerApply(targetRagdoll, health.NotedHitFrom, HitPushShoveShare);

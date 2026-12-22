@@ -253,7 +253,7 @@ namespace EditorTests
             {
                 Ledger = new[]
                 {
-                    new CargoLedgerSnapshot { Number = 1, RoundSeconds = 872, Kind = (byte)CargoLedgerKind.Stipend, Delta = 250, BalanceAfter = 1250 },
+                    new CargoLedgerSnapshot { Number = 1, RoundSeconds = 872, Kind = (byte)CargoLedgerKind.Grant, Delta = 250, BalanceAfter = 1250 },
                     new CargoLedgerSnapshot { Number = 2, RoundSeconds = 65, Kind = (byte)CargoLedgerKind.Approved, Delta = -300, BalanceAfter = 950 },
                     new CargoLedgerSnapshot { Number = 3, RoundSeconds = 7, Kind = (byte)CargoLedgerKind.Order, Delta = 0, BalanceAfter = 950 },
                 },

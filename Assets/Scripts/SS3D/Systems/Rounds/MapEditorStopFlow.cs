@@ -1,3 +1,4 @@
+using SS3D.Data.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -151,7 +152,7 @@ namespace SS3D.Systems.Rounds
 
         private void AutosaveMapEdits(MapEditorSubSystem editor)
         {
-            string baseName = string.IsNullOrEmpty(editor.EditingTemplateName) ? "Untitled Map" : editor.EditingTemplateName;
+            string baseName = string.IsNullOrEmpty(editor.EditingTemplateName) ? "Untitled Map" : StationMaps.NameOf(editor.EditingTemplateName);
             string name = baseName.EndsWith(AutosaveSuffix, StringComparison.Ordinal) ? baseName : baseName + AutosaveSuffix;
             bool saved;
             try { saved = SubSystems.Get<PersistenceSubSystem>().SaveStationTemplate(name, overwrite: true); }

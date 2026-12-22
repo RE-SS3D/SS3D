@@ -25,6 +25,10 @@ namespace SS3D.Systems.Inventory.Items.Generic
 
         private readonly SyncVar<Department> _department = new();
 
+        private readonly SyncVar<Department> _payDepartment = new();
+
+        private readonly SyncVar<int> _accountBalance = new();
+
         public CrewRecordId BoundRecordId => new(_boundRecordId.Value);
 
         public string OwnerName => _ownerName.Value;
@@ -32,6 +36,12 @@ namespace SS3D.Systems.Inventory.Items.Generic
         public string RoleName => _roleName.Value;
 
         public Department Department => _department.Value;
+
+        /// <summary>The department that pays the account behind the card (economy.md §2); None without an account.</summary>
+        public Department PayDepartment => _payDepartment.Value;
+
+        /// <summary>The balance of the account behind the card. Meaningless without one.</summary>
+        public int AccountBalance => _accountBalance.Value;
 
         public bool HasPermission(IDPermission permission)
         {
@@ -74,6 +84,18 @@ namespace SS3D.Systems.Inventory.Items.Generic
             _ownerName.Value = record.Name;
             _roleName.Value = record.JobName;
             _department.Value = record.Department;
+        }
+
+        /// <summary>Server: what examining the card says about its account.</summary>
+        public void ServerShowAccount(Department payDepartment, int balance)
+        {
+            if (!IsServerInitialized)
+            {
+                return;
+            }
+
+            _payDepartment.Value = payDepartment;
+            _accountBalance.Value = balance;
         }
 
         public override IInteraction[] CreateTargetInteractions(InteractionEvent interactionEvent)

@@ -12,18 +12,24 @@ namespace SS3D.Systems.Comms
     [CreateAssetMenu(fileName = "New Local Speech Config", menuName = "SS3D/UI/Comms/Local Speech Config")]
     public class LocalSpeechConfig : ScriptableObject
     {
-        [Header("Distance / occlusion tiers - comms.md §3")]
-        [Tooltip("Within this distance, unobstructed, speech renders as Clear.")]
-        public float ClearDistance = 5f;
+        [Header("Distance / occlusion tiers - comms.md §3, §8")]
+        [Tooltip("Normal speech (and emotes). Its Reach is also how far the typing dots show.")]
+        public SpeechRange Speak = new(10f, 15f, 5f);
 
-        [Tooltip("Beyond this distance, speech is Inaudible regardless of occlusion.")]
-        public float InaudibleDistance = 10f;
+        public SpeechRange Shout = new(20f, 30f, 10f);
 
-        [Tooltip("If blocked by solid geometry but within this distance, speech degrades to Muffled instead of Inaudible.")]
-        public float GraceDistance = 5f;
+        [Tooltip("No garbled tier: past Clear, bystanders within Reach see only '…'. Nothing through a wall.")]
+        public SpeechRange Whisper = new(1.5f, 3f, 0f);
 
-        [Tooltip("Layer mask used for the occlusion raycast between viewer and speaker. Should contain solid geometry (walls) only.")]
-        public LayerMask OcclusionMask = 1; // Default layer, matching DropInteraction's line-of-sight check.
+        public SpeechRange RangeOf(SpeechMode mode) => mode switch
+        {
+            SpeechMode.Shout => Shout,
+            SpeechMode.Whisper => Whisper,
+            _ => Speak,
+        };
+
+        /// <summary>The furthest any way of speaking carries.</summary>
+        public float MaxReach => Mathf.Max(Speak.Reach, Mathf.Max(Shout.Reach, Whisper.Reach));
 
         [Header("Crowd cap - comms.md §4")]
         [Tooltip("Maximum number of speakers shown at once to a single viewer. The rest compress into an overflow chip.")]

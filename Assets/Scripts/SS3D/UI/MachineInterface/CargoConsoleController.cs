@@ -9,6 +9,7 @@ using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.Cargo;
+using SS3D.Systems.Economy;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
@@ -23,10 +24,10 @@ namespace SS3D.UI.MachineInterface
 {
     /// <summary>
     /// The supply ordering console in the cargo bay (cargo.md §2–§4, first pass). Lists the catalog, places
-    /// orders against the shared station budget (<see cref="CargoLedger.Shared"/>), approves or denies pending
+    /// orders against the Cargo budget (<see cref="CargoLedger.Shared"/>), approves or denies pending
     /// ones for an ID with the approval access, and shows the ledger. Approved orders arrive after the
     /// catalog's delivery delay as a crate on the nearest <see cref="CargoPad"/>. A pending order is announced
-    /// on the Supply radio channel. The server drives stipends and deliveries from this console's Update, so the
+    /// on the Supply radio channel. The server drives deliveries from this console's Update, so the
     /// first pass needs no new subsystem. A stamped packing slip is handed back by clicking the console with it: it's
     /// graded on the spot (<see cref="PackingSlipAudit"/>), the result goes on the ledger, and the player hears and
     /// reads the verdict.
@@ -78,7 +79,10 @@ namespace SS3D.UI.MachineInterface
         {
             get
             {
-                CargoLedger.Shared.Sync(CurrentRound(out _), _catalog);
+                DepartmentBudget budget = SubSystems.TryGet(out EconomySubSystem economy)
+                    ? economy.Bank.BudgetOf(Department.Cargo)
+                    : null;
+                CargoLedger.Shared.Sync(CurrentRound(out _), _catalog, budget);
                 return CargoLedger.Shared;
             }
         }

@@ -105,6 +105,7 @@ namespace SS3D.Editor.MapEditor
             ("_modeLower", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeLower),
             ("_modeItems", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeItems),
             ("_modeScripting", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeScripting),
+            ("_modeSubstances", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.ModeSubstances),
             ("_spawnAssistant", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnAssistant),
             ("_spawnSecurity", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnSecurity),
             ("_spawnTraitor", Systems.Tile.MapEditor.MapEditorIconsSo.Paths.SpawnTraitor),

@@ -11,7 +11,8 @@ namespace SS3D.UI.MachineInterface.Components
         public event Action<int> ProductSelected;
 
         private readonly VisualElement _grid;
-        private readonly List<(int Index, string Name, int Stock, bool Locked, bool CanSelect)> _lastSignature = new();
+        private readonly List<(int Index, string Name, int Stock, int Price, bool Affordable, bool Locked, bool CanSelect)>
+            _lastSignature = new();
         private bool _hasRendered;
         private int _lastVendingProductIndex = -1;
 
@@ -64,13 +65,7 @@ namespace SS3D.UI.MachineInterface.Components
             for (int i = 0; i < count; i++)
             {
                 VendingProductViewData product = products[i];
-                (int Index, string Name, int Stock, bool Locked, bool CanSelect) previous = _lastSignature[i];
-
-                if (previous.Index != product.Index
-                    || previous.Name != product.Name
-                    || previous.Stock != product.Stock
-                    || previous.Locked != product.Locked
-                    || previous.CanSelect != product.CanSelect)
+                if (_lastSignature[i] != Signature(product))
                 {
                     return true;
                 }
@@ -91,9 +86,13 @@ namespace SS3D.UI.MachineInterface.Components
 
             for (int i = 0; i < products.Count; i++)
             {
-                VendingProductViewData product = products[i];
-                _lastSignature.Add((product.Index, product.Name, product.Stock, product.Locked, product.CanSelect));
+                _lastSignature.Add(Signature(products[i]));
             }
         }
+
+        /// <summary>Everything a card shows: a change to any of it redraws the grid.</summary>
+        private static (int Index, string Name, int Stock, int Price, bool Affordable, bool Locked, bool CanSelect) Signature(
+            VendingProductViewData product) =>
+            (product.Index, product.Name, product.Stock, product.Price, product.Affordable, product.Locked, product.CanSelect);
     }
 }

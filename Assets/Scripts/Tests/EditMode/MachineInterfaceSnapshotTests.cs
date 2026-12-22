@@ -1,6 +1,7 @@
 using FishNet.Serializing;
 using NUnit.Framework;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
 using SS3D.Tests;
 using SS3D.UI.MachineInterface;
@@ -135,10 +136,8 @@ namespace EditorTests
             Assert.AreEqual(original.Title, roundTripped.Title);
             Assert.AreEqual(original.IdState, roundTripped.IdState);
             Assert.AreEqual(original.RequiredAccess, roundTripped.RequiredAccess);
-            Assert.AreEqual(original.ProductCount, roundTripped.ProductCount);
-            Assert.AreEqual(original.Product0.Name, roundTripped.Product0.Name);
-            Assert.AreEqual(original.Product0.Stock, roundTripped.Product0.Stock);
-            Assert.AreEqual(original.Product1.ItemId, roundTripped.Product1.ItemId);
+            Assert.AreEqual(original.Balance, roundTripped.Balance);
+            Assert.AreEqual(original.Products, roundTripped.Products);
             Assert.AreEqual(original.TrayItemCount, roundTripped.TrayItemCount);
             Assert.AreEqual(original.Tray0.Name, roundTripped.Tray0.Name);
             Assert.AreEqual(original.Tray0.ItemId, roundTripped.Tray0.ItemId);
@@ -178,6 +177,25 @@ namespace EditorTests
             Assert.AreEqual(!unlocked, model.Products[0].Locked);
             Assert.AreEqual(unlocked, model.Products[0].CanSelect);
             Assert.AreEqual(!unlocked, model.TrayItems[0].Locked);
+        }
+
+        [Test]
+        public void VendingSnapshotMapper_BlocksOnlyWhatAKnownBalanceCantPayFor()
+        {
+            VendingInterfaceSnapshot snapshot = CreateVendingSnapshot();
+            snapshot.Balance = 30;
+            snapshot.Products[1].Stock = 4;
+            snapshot.VendingProductIndex = VendingInterfaceSnapshot.NoVendingProduct;
+
+            VendingInterfaceViewModel model = VendingInterfaceSnapshotMapper.ToViewModel(snapshot);
+            Assert.IsTrue(model.Products[0].CanSelect, "25 of 30");
+            Assert.IsFalse(model.Products[1].CanSelect, "50 of 30");
+            Assert.IsFalse(model.Products[1].Affordable);
+            Assert.AreEqual(3, model.Products[1].Index, "Buying names the product's place in the stock, not on the menu");
+
+            snapshot.Balance = VendingInterfaceSnapshot.NoBalance;
+            Assert.IsTrue(VendingInterfaceSnapshotMapper.ToViewModel(snapshot).Products[1].CanSelect,
+                "With no account known, the server is the one to say no");
         }
 
         [TestCase(AccessLevel.None, "Needs a crew ID")]
@@ -627,9 +645,16 @@ namespace EditorTests
                 PowerOk = true,
                 IdState = VendingIdState.Granted,
                 RequiredAccess = (ulong)AccessLevel.Security,
-                ProductCount = 2,
-                Product0 = new VendingProductSnapshot { Name = "Ration Bar", ItemId = "Items:RationBar", Stock = 4 },
-                Product1 = new VendingProductSnapshot { Name = "Water Pouch", ItemId = "Items:WaterPouch", Stock = 0 },
+                Balance = 275,
+                Products = new[]
+                {
+                    new VendingProductSnapshot { Index = 0, Name = "Ration Bar", ItemId = "Items:RationBar", Stock = 4, Price = 25 },
+                    new VendingProductSnapshot
+                    {
+                        Index = 3, Name = "Water Pouch", ItemId = "Items:WaterPouch", Stock = 0, Price = 50,
+                        Tier = VendorTier.Premium,
+                    },
+                },
                 TrayItemCount = 1,
                 Tray0 = new VendingTrayItemSnapshot { Name = "Space Cola", ItemId = "Items:SpaceCola" },
                 LogEntryCount = 1,

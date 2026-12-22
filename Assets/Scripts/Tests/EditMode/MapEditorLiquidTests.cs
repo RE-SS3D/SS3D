@@ -293,7 +293,7 @@ namespace EditorTests
             MapEditorCatalog catalog = new();
             catalog.Build(Array.Empty<GenericObjectSo>(), null);
 
-            string[] labels = catalog.Query(MapEditorMode.Upper, MapEditorSubcategory.Liquids, null)
+            string[] labels = catalog.Query(MapEditorMode.Substances, MapEditorSubcategory.Liquids, null)
                 .Select(MapEditorCatalog.DisplayLabel).ToArray();
             CollectionAssert.AreEqual(new[] { "Water", "Blood" }, labels);
             Assert.IsTrue(MapEditorCatalog.IsVirtualKey(MapEditorLiquidCatalog.Encode("water")));

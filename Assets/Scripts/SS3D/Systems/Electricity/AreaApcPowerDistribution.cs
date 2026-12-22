@@ -1,3 +1,4 @@
+using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Systems.Area;
 using System;
@@ -16,8 +17,13 @@ namespace SS3D.Systems.Electricity
         // exactly fits: without this slack a 10 W idle charger reads unpowered.
         private const float GridRoundingKw = 0.0001f;
 
+        [RoundScoped]
         private static readonly List<IPowerConsumer> RegularScratch = new();
+
+        [RoundScoped]
         private static readonly List<IPowerConsumer> GridOnlyScratch = new();
+
+        [RoundScoped]
         private static readonly List<IPowerConsumer> FundedScratch = new();
 
         public static bool IsAreaScopedConsumer(IPowerConsumer consumer)
@@ -333,6 +339,16 @@ namespace SS3D.Systems.Electricity
             }
 
             return sum;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            RegularScratch.Clear();
+            GridOnlyScratch.Clear();
+            FundedScratch.Clear();
+            return 0;
         }
     }
 }

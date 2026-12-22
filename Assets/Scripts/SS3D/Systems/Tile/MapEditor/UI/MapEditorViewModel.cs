@@ -1,4 +1,5 @@
 using SS3D.Systems.Tile.GasMarkers;
+using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.MapEditor.SystemsView;
@@ -20,7 +21,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
     /// <summary>
     /// View-model state for the map editor UI.
     /// </summary>
-    public sealed class MapEditorViewModel
+    public sealed class MapEditorViewModel : IMapEditorAmounts
     {
         public string AreaRoomName { get; set; } = "New room";
         public ushort AreaRoomId { get; set; }
@@ -163,6 +164,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         public MapEditorToastKind ToastKind { get; private set; }
         public string OpenPopover { get; set; }
 
+        /// <summary>The sub-tab the Substances amount popover was last built for: Liquids or Gases (<see cref="MapEditorSubstanceForm"/>).</summary>
+        public MapEditorSubcategory SubstancePopoverFor { get; set; } = MapEditorSubcategory.Liquids;
+
         /// <summary>The select tool's grid selection, for its hint.</summary>
         public int SelectedTileCount { get; set; }
 
@@ -215,6 +219,25 @@ namespace SS3D.Systems.Tile.MapEditor.UI
         }
 
         public event Action LiquidLitresChanged;
+
+        private float _gasMoles = MapEditorGases.DefaultMoles;
+
+        /// <summary>Moles in the cloud of gas a click places.</summary>
+        public float GasMoles
+        {
+            get => _gasMoles;
+            set
+            {
+                float moles = UnityEngine.Mathf.Clamp(value, MapEditorSubstances.LeastAmount, MapEditorSubstances.MostAmount);
+                if (moles == _gasMoles)
+                    return;
+
+                _gasMoles = moles;
+                GasMolesChanged?.Invoke();
+            }
+        }
+
+        public event Action GasMolesChanged;
 
         public string SaveMapName { get; set; } = "Untitled Map";
         public Direction CurrentRotation { get; set; } = Direction.North;
@@ -365,7 +388,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             MapEditorSubTab first = FirstShownSubTab(mode);
             if (first != null)
                 CurrentSubcategory = first.Id;
-            _layerCategoryVisibility[TileLayerCategory.Scripts] = mode == MapEditorMode.Scripting;
             UpdateCategoryTool();
             UpdateHint();
             NotifyChanged();
@@ -387,7 +409,6 @@ namespace SS3D.Systems.Tile.MapEditor.UI
 
             CurrentMode = row.Mode;
             CurrentSubcategory = subcategory;
-            _layerCategoryVisibility[TileLayerCategory.Scripts] = row.Mode == MapEditorMode.Scripting;
             UpdateCategoryTool();
             UpdateHint();
             NotifyChanged();
@@ -421,6 +442,9 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             bool rooms = IsRoomCategory;
             if (CurrentTool == MapEditorTool.Area) CurrentTool = MapEditorTool.Edit;
             _layerCategoryVisibility[TileLayerCategory.Areas] = rooms;
+            // Markers show on Scripts, and on Substances › Starting Air, whose gas markers they are.
+            _layerCategoryVisibility[TileLayerCategory.Scripts] =
+                CurrentMode == MapEditorMode.Scripting || CurrentSubcategory == MapEditorSubcategory.StartingAir;
             if (_systemsViewDeclinedOn != CurrentSubcategory)
                 _systemsViewDeclinedOn = null;
             UpdateAutoHiddenLayers();
@@ -643,7 +667,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
                 return;
             }
 
-            if (CurrentTool == MapEditorTool.Edit && MapEditorLiquidCatalog.TryDecode(SelectedEntry?.AssetName, out _))
+            if (CurrentTool == MapEditorTool.Edit && MapEditorSubstances.IsSubstance(SelectedEntry?.AssetName))
             {
                 SelectedObjectHint = "Click a tile — it floats there until you close the editor — right-click deletes";
                 return;

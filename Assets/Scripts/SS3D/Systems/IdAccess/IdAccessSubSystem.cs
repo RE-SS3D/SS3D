@@ -86,6 +86,10 @@ namespace SS3D.Systems.IdAccess
             return true;
         }
 
+        /// <summary>Server: the cards bound to a record, for what is shown on them.</summary>
+        public IReadOnlyCollection<IDCard> CardsBoundTo(CrewRecordId recordId) =>
+            _cardsByRecord.TryGetValue(recordId, out HashSet<IDCard> cards) ? cards : System.Array.Empty<IDCard>();
+
         public bool TryGetRecordView(CrewRecordId recordId, out CrewRecord record)
         {
             return _records.TryGetValue(recordId, out record);

@@ -140,7 +140,7 @@ namespace EditorTests
         {
             var catalog = new MapEditorCatalog();
             catalog.Build(new GenericObjectSo[0], null);
-            Assert.AreEqual(3, catalog.Query(MapEditorMode.Scripting, MapEditorSubcategory.StartingAir, null).Count());
+            Assert.AreEqual(3, catalog.Query(MapEditorMode.Substances, MapEditorSubcategory.StartingAir, null).Count());
             Assert.IsTrue(catalog.IsShown(MapEditorSubTabs.Get(MapEditorSubcategory.StartingAir), restrictedPalette: true));
         }
 
@@ -237,7 +237,7 @@ namespace EditorTests
 
         private static void OpenStartingAir(MapEditorViewModel model)
         {
-            model.SetMode(MapEditorMode.Scripting);
+            model.SetMode(MapEditorMode.Substances);
             model.SetSubcategory(MapEditorSubcategory.StartingAir);
         }
 

@@ -1,11 +1,16 @@
 using System.Collections.Generic;
+using SS3D.Core;
+using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Examine;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Substances;
 
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>
-    /// Reads a patient's health state into a <see cref="HealthScanSnapshot"/>. Pure, so the scan
+    /// Reads a patient's health state into a <see cref="HealthScanSnapshot"/>. <see cref="Build"/> is pure, so the scan
     /// can be checked in EditMode without a networked body.
     /// </summary>
     public static class HealthScanSnapshotBuilder
@@ -81,6 +86,40 @@ namespace SS3D.UI.MachineInterface
             }
 
             return snapshot;
+        }
+
+        /// <summary>
+        /// What a device reads off a live <paramref name="patient"/> on the server: vitals, organs, the name they present, the
+        /// radiation, stasis and the bloodstream. The device adds its own labels.
+        /// </summary>
+        public static HealthScanSnapshot Read(HumanHealthController patient)
+        {
+            float[] organs = new float[OrganCount];
+            for (int i = 0; i < organs.Length; i++)
+            {
+                organs[i] = patient.GetStoredOrganFunction((OrganType)i);
+            }
+
+            HealthScanSnapshot snapshot = Build(patient.Snapshot, patient.DebugDetail, organs, ResolveSubjectName(patient));
+            snapshot.Irradiated = patient.TryGetComponent(out BodyRadiation radiation) && radiation.IsIrradiated;
+            snapshot.InStasis = StowRegistry.IsInStasis(patient.gameObject);
+            if (patient.TryGetComponent(out BodyReagents body))
+            {
+                ReagentRegistry registry = SubSystems.TryGet(out SubstancesSubSystem substances) ? substances.Registry : null;
+                SetBloodstream(ref snapshot, body.Blood, registry);
+            }
+
+            return snapshot;
+        }
+
+        /// <summary>The name the patient presents (their worn ID), as examine names them.</summary>
+        private static string ResolveSubjectName(HumanHealthController patient)
+        {
+            Entity entity = patient.GetComponentInParent<Entity>();
+            HumanInventory inventory = entity != null
+                ? entity.GetComponentInChildren<HumanInventory>()
+                : patient.GetComponent<HumanInventory>();
+            return inventory != null ? PresentedIdentity.DisplayName(inventory) : string.Empty;
         }
 
         /// <summary>

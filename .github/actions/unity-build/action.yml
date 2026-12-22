@@ -1,0 +1,131 @@
+name: Unity player build
+description: >
+  Runs game-ci's unity-builder and tries again, up to 3 times, when Unity got no license. The builder already retries
+  the activation for about 12 minutes; Unity's license server has been down longer than that (2026-12-22). A build
+  that got as far as opening the project is not tried again (attempt.sh).
+inputs:
+  self-hosted:
+    description: "'true' on the self-hosted runner: the container then runs as the host user."
+    default: 'false'
+  build-name:
+    description: unity-builder's buildName.
+    required: true
+  target-platform:
+    description: unity-builder's targetPlatform.
+    required: true
+  build-method:
+    description: unity-builder's buildMethod; empty = its default.
+    default: ''
+  custom-parameters:
+    description: Extra Unity command-line parameters.
+    default: ''
+  unity-license:
+    description: The UNITY_LICENSE secret.
+    default: ''
+  unity-email:
+    description: The UNITY_EMAIL secret.
+    default: ''
+  unity-password:
+    description: The UNITY_PASSWORD secret.
+    default: ''
+  unity-serial:
+    description: The UNITY_SERIAL secret.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Prepare attempt 1
+      id: prepare-1
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-build/attempt.sh prepare 1
+    - name: Attempt 1
+      id: run-1
+      continue-on-error: true
+      uses: game-ci/unity-builder@v4
+      with:
+        buildName: ${{ inputs.build-name }}
+        buildsPath: build/Game
+        targetPlatform: ${{ inputs.target-platform }}
+        buildMethod: ${{ inputs.build-method }}
+        versioning: None
+        customParameters: ${{ inputs.custom-parameters }}
+        unityVersion: 6000.3.28f1
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 1
+      id: check-1
+      if: steps.run-1.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-build/attempt.sh check 1 3
+    - name: Prepare attempt 2
+      id: prepare-2
+      if: steps.check-1.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-build/attempt.sh prepare 2
+    - name: Attempt 2
+      id: run-2
+      if: steps.check-1.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-builder@v4
+      with:
+        buildName: ${{ inputs.build-name }}
+        buildsPath: build/Game
+        targetPlatform: ${{ inputs.target-platform }}
+        buildMethod: ${{ inputs.build-method }}
+        versioning: None
+        customParameters: ${{ inputs.custom-parameters }}
+        unityVersion: 6000.3.28f1
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 2
+      id: check-2
+      if: steps.run-2.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-build/attempt.sh check 2 3
+    - name: Prepare attempt 3
+      id: prepare-3
+      if: steps.check-2.outputs.retry == 'true'
+      shell: bash
+      env:
+        SELF_HOSTED: ${{ inputs.self-hosted }}
+      run: bash .github/actions/unity-build/attempt.sh prepare 3
+    - name: Attempt 3
+      id: run-3
+      if: steps.check-2.outputs.retry == 'true'
+      continue-on-error: true
+      uses: game-ci/unity-builder@v4
+      with:
+        buildName: ${{ inputs.build-name }}
+        buildsPath: build/Game
+        targetPlatform: ${{ inputs.target-platform }}
+        buildMethod: ${{ inputs.build-method }}
+        versioning: None
+        customParameters: ${{ inputs.custom-parameters }}
+        unityVersion: 6000.3.28f1
+        runAsHostUser: ${{ inputs.self-hosted }}
+      env:
+        UNITY_LICENSE: ${{ inputs.unity-license }}
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        UNITY_SERIAL: ${{ inputs.unity-serial }}
+    - name: Check attempt 3
+      id: check-3
+      if: steps.run-3.outcome == 'failure'
+      shell: bash
+      run: bash .github/actions/unity-build/attempt.sh check 3 3
+    - name: Fail unless an attempt passed
+      # The attempts continue on error so the next one can run; this step is the action's real outcome.
+      shell: bash
+      run: '[[ "${{ steps.run-1.outcome }}" == success || "${{ steps.run-2.outcome }}" == success || "${{ steps.run-3.outcome }}" == success ]]'

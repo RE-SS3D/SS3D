@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Attributes;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Core;
@@ -35,7 +36,9 @@ namespace SS3D.Systems.Gamemodes
         public const string AssetId = "c59a799e3a7795440a35af8c11404df2";
 
         // Server scratch, reused across ticks and pinpointers (main thread only).
+        [RoundScoped]
         private static readonly List<NukeCard> Disks = new();
+
         private static readonly List<Vector3> DiskPositions = new();
 
         private Item _item;
@@ -194,6 +197,14 @@ namespace SS3D.Systems.Gamemodes
 
             _clientSession = session;
             _clientReading = PinpointerReading.Unknown;
+        }
+
+        /// <summary>Scratch of the last query, so what it holds is no leak: dropped here, or it keeps a round's objects alive.</summary>
+        [SessionReset(StateScope.Round)]
+        private static int ForgetRound()
+        {
+            Disks.Clear();
+            return 0;
         }
     }
 }

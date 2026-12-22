@@ -300,13 +300,20 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1871071288925904272}
   _powerConsumer: {fileID: 4707002213235673783}
   _productsToDispense:
-  - Product: {fileID: 11400000, guid: ecb1cb0479842954a925e9013baf95f6, type: 2}
-    Stock: 5
-  - Product: {fileID: 11400000, guid: 3e3beac0c217b7c4492869d62e50a5b8, type: 2}
-    Stock: 5
-  - Product: {fileID: 11400000, guid: 4bcd6acfd41dbc6488bab0122875300d, type: 2}
-    Stock: 5
+  - Product: {fileID: 11400000, guid: 1ce8541d2e7778648a82eec04a2e19ac, type: 2}
+    Stock: 4
+    Tier: 0
+    Price: 0
+    PremiumPrice: 0
+  - Product: {fileID: 11400000, guid: 39b3b1c024fe71a418aa2a40b2253f15, type: 2}
+    Stock: 2
+    Tier: 2
+    Price: 0
+    PremiumPrice: 0
   _requiredAccessBits: 2
+  _department: 2
+  _price: 50
+  _premiumPrice: 150
   _dispensingTransform: {fileID: 5160227759105755511}
   _title: SECTECH VENDOMAT
   _deviceKind: Security Equipment Dispenser

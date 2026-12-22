@@ -12,7 +12,6 @@ using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.GasMarkers;
-using SS3D.Systems.Tile.MapEditor.Liquids;
 using SS3D.Systems.Tile.SpawnPoints;
 using SS3D.Utils;
 using System;
@@ -799,7 +798,7 @@ namespace SS3D.Systems.Tile.TileMapCreator
 
         public ConstructionHologram CreateMarkerHologram(Vector3 position, bool addToActive = true)
         {
-            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName, _mapEditor.LiquidLitres);
+            GameObject root = ConstructionMarkerGhost.Create(position, _selectedMarkerAssetName, _mapEditor.Amounts);
             ConstructionHologram hologram = new(root, position, _lastRegisteredDirection, 0f);
             if (addToActive)
                 _holograms.Add(hologram);
@@ -977,11 +976,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                         return;
                     }
 
-                    if (MapEditorLiquidCatalog.TryDecode(_selectedMarkerAssetName, out _))
-                    {
-                        commands.Add(MapEditorLiquidCatalog.Place(_selectedMarkerAssetName, position, _mapEditor.LiquidLitres));
+                    if (MapEditorSubstances.TryPlace(_selectedMarkerAssetName, position, _mapEditor.Amounts, commands))
                         return;
-                    }
 
                     commands.Add(new MapEditorCommandDto
                     {
@@ -1147,8 +1143,8 @@ namespace SS3D.Systems.Tile.TileMapCreator
                 return true;
             }
 
-            if (scope == MapEditorDeleteScope.Liquid)
-                return MapEditorLiquidCatalog.TryClear(position, _mapEditor.LiquidLitres, into);
+            if (MapEditorSubstances.Clears(scope))
+                return MapEditorSubstances.TryClear(scope, position, _mapEditor.Amounts, into);
 
             if (!map.TryGetTileLocations(position, out ITileLocation[] locations))
                 return false;
@@ -1342,10 +1338,10 @@ namespace SS3D.Systems.Tile.TileMapCreator
                     hintAsset = "spawn-point";
                 }
             }
-            else if (map != null && scope == MapEditorDeleteScope.Liquid)
+            else if (map != null && MapEditorSubstances.Clears(scope))
             {
-                // The flat marker a decal's delete shows, on the floor under the ball.
-                if (MapEditorLiquidCatalog.HasLiquidAt(position))
+                // The flat marker a decal's delete shows, on the floor under the ball or cloud.
+                if (MapEditorSubstances.HasAt(scope, position))
                 {
                     _deleteTargets.Add(MapEditorDeleteTarget.FloorDecal);
                     hintAsset = "floor-decal";
