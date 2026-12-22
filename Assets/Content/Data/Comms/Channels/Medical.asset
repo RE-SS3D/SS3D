@@ -15,8 +15,9 @@ MonoBehaviour:
   Abbreviation: MED
   DisplaySuffix: OPEN
   DisplayTitle: 
-  Color: {r: 0.2, g: 0.44705883, b: 0.6431373, a: 1}
+  Color: {r: 0.47058824, g: 0.8039216, b: 1, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
+  AvailableInCompose: 1
   RoleRequiredToUse: 0
-  RequiredTraitInHeadset: {fileID: 11400000, guid: fb93106681974e74d8c3f654af725c05, type: 2}
+  RequiredTraitInHeadset: {fileID: 11400000, guid: 8c0d3c3e5e534814aa447291f761c0aa, type: 2}

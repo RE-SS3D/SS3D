@@ -39,6 +39,9 @@ namespace SS3D.Systems.Comms
         [Tooltip("If true, Tab-compose can select this radio channel. Keep the Tab list short for now.")]
         public bool AvailableInCompose;
 
+        [Tooltip("Place in the Tab list, lowest first, after local speech: General opens it and Command ends it. Channels with the same number go by name.")]
+        public int ComposeOrder = 50;
+
         [Tooltip(
             "Slash token for T-compose (e.g. announce → /announce). Empty: Radio uses lowercased Abbreviation (ENG → /eng); Announcement requires an explicit value.")]
         public string ComposePrefix;
@@ -51,6 +54,13 @@ namespace SS3D.Systems.Comms
 
         /// <summary>Stable registry key — Unity asset name.</summary>
         public string Id => name;
+
+        /// <summary>The Tab list's order: <see cref="ComposeOrder"/>, then name.</summary>
+        public static int CompareInCompose(CommsChannel a, CommsChannel b)
+        {
+            int order = a.ComposeOrder.CompareTo(b.ComposeOrder);
+            return order != 0 ? order : string.CompareOrdinal(a.name, b.name);
+        }
 
         public string ResolveAbbreviation()
         {

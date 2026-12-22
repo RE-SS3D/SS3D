@@ -24,7 +24,8 @@ namespace EditorTests
         [TestCase("Headset", "Public")]
         [TestCase("HeadsetSecurity", "Public", "Security")]
         [TestCase("HeadsetEngineering", "Public", "Engineering")]
-        [TestCase("HeadsetCommand", "Public", "Engineering", "Security", "Command")]
+        [TestCase("HeadsetMedical", "Public", "Medical")]
+        [TestCase("HeadsetCommand", "Public", "Engineering", "Medical", "Security", "Command")]
         public void Headset_HasExactlyItsChannels(string headset, params string[] expected)
         {
             SerializedProperty traits = new SerializedObject(Load<GameObject>(Clothing + headset + ".prefab").GetComponent<Item>())
@@ -38,7 +39,7 @@ namespace EditorTests
             CollectionAssert.AllItemsAreNotNull(owned);
 
             List<string> carried = new();
-            foreach (string channel in new[] { "Public", "Engineering", "Security", "Command" })
+            foreach (string channel in new[] { "Public", "Engineering", "Medical", "Security", "Command" })
             {
                 CommsChannel asset = Load<CommsChannel>(Channels + channel + ".asset");
                 Assert.IsNotNull(asset.RequiredTraitInHeadset, channel);
@@ -52,8 +53,28 @@ namespace EditorTests
             CollectionAssert.AreEquivalent(expected, carried);
         }
 
+        [Test]
+        public void TabList_OpensWithGeneral_AndEndsWithCommand()
+        {
+            List<CommsChannel> channels = new();
+            foreach (string channel in new[] { "Command", "Security", "Medical", "Public", "Engineering" })
+            {
+                channels.Add(Load<CommsChannel>(Channels + channel + ".asset"));
+            }
+
+            // A channel nobody has placed goes in the middle.
+            CommsChannel added = ScriptableObject.CreateInstance<CommsChannel>();
+            added.name = "Added";
+            channels.Add(added);
+            channels.Sort(CommsChannel.CompareInCompose);
+
+            CollectionAssert.AreEqual(new[] { "Public", "Added", "Engineering", "Medical", "Security", "Command" },
+                channels.ConvertAll(channel => channel.name));
+            Object.DestroyImmediate(added);
+        }
+
         [TestCase("Assistant", "Headset")]
-        [TestCase("Doctor", "Headset")]
+        [TestCase("Doctor", "HeadsetMedical")]
         [TestCase("Security", "HeadsetSecurity")]
         [TestCase("Engineer", "HeadsetEngineering")]
         [TestCase("Captain", "HeadsetCommand")]

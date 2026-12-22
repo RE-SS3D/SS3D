@@ -112,12 +112,16 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   [Sound ATTRIBUTIONS](../../../Assets/Art/Sound/ATTRIBUTIONS.md).
 - **A channel with no `RequiredTraitInHeadset` is heard only by ghosts**, announcements included: no headset
   can carry it. The announcement channel names General, which every headset has. Tab also needs
-  `AvailableInCompose` (General, Engineering, Security and Command; not Supply or Medical).
+  `AvailableInCompose` (General, Engineering, Medical, Security and Command; not Supply). `ComposeOrder` places a
+  channel in the Tab list: General 0, Command 100, everything else 50, then by name.
 - **`Public` is General.** The asset keeps its name because it is the channel id (`SendDeviceRadio("Public", …)`, the
   supermatter); players see GEN and the slash word is `/gen`.
 - **The Tab list isn't refreshed while compose is open**, and an unusable radio word still routes to the radio.
   Falling back to local speech would say a private line out loud; the server refuses it with a notice instead
   (`HeadsetRadio.RefusalNotice`).
+- **An announcement at round start misses players.** Round-start spawns are spread over frames
+  (`RoundStartSpawnQueue`), and a player with no body yet wears no headset. Send it once they have all
+  spawned, on `InitialPlayersSpawned`, as `CommsSubSystem.Welcome` does, not when the round turns Ongoing. Two-player check: `mppm:round-welcome`.
 - **A ghost still has its character's mind:** check `GhostObserverCondition.ConnectionIsGhost` before signing
   anything with `Mind.DisplayName`.
 - **Radio feed:** middle-left stack (`justify-content: center`); top row is radio-tower icon +

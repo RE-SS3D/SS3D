@@ -23,6 +23,7 @@ namespace EditorTests
 
         [TestCase("Headset")]
         [TestCase("HeadsetEngineering")]
+        [TestCase("HeadsetMedical")]
         [TestCase("HeadsetCommand")]
         [TestCase("HeadsetSecurity")]
         public void Headset_ShowsOnLeftEarOnly(string item)

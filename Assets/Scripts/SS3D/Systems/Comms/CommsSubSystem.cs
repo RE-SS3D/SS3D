@@ -55,6 +55,7 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.RegisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
             RegisterOocBroadcasts();
             RegisterStationCueBroadcast();
+            ListenForRoundStartSpawns();
             InstanceFinder.ServerManager.RegisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
         }
 
@@ -153,7 +154,7 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            result.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            result.Sort(CommsChannel.CompareInCompose);
             return result;
         }
 

@@ -441,7 +441,7 @@
             "NameKey": "items.clothing.headset_command.name",
             "DescriptionKey": "items.clothing.headset_command.desc",
             "EnName": "Command Headset",
-            "EnDescription": "A headset for listening to Command, Engineering and Security comms."
+            "EnDescription": "A headset for listening to Command, Engineering, Medical and Security comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetEngineering.asset",
@@ -449,6 +449,13 @@
             "DescriptionKey": "items.clothing.headset_engineering.desc",
             "EnName": "Engineering Headset",
             "EnDescription": "A headset for listening to Engineering's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetMedical.asset",
+            "NameKey": "items.clothing.headset_medical.name",
+            "DescriptionKey": "items.clothing.headset_medical.desc",
+            "EnName": "Medical Headset",
+            "EnDescription": "A headset for listening to Medical's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",

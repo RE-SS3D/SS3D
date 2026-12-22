@@ -5787,6 +5787,14 @@ MonoBehaviour:
     m_Key: items.clothing.headset_command.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 312467792917790741
+    m_Key: items.clothing.headset_medical.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790742
+    m_Key: items.clothing.headset_medical.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

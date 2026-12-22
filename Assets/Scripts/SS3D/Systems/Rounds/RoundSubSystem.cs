@@ -223,9 +223,6 @@ namespace SS3D.Systems.Rounds
             ClockHeld = false;
             RoundState = RoundState.Ongoing;
             Log.Information(this, "Round {roundId} started", Logs.ServerOnly, _roundId.Value);
-            SubSystems.GetOrNull<CommsSubSystem>()?.SendAnnouncement(
-                "Welcome to the station crew, enjoy your stay.",
-                CommsAudioTrackIds.StationWelcome);
             if (SubSystems.TryGet(out CommsSubSystem comms)) comms.PostOocSystem(OocChannel.Ooc, "The round has started.");
             AnnounceRestartIfLastRound();
 

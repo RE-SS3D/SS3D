@@ -22,7 +22,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 613dc071b935445486262f414acdffcf, type: 2}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _startingTraits.Array.size
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: '_startingTraits.Array.data[2]'
@@ -40,6 +40,10 @@ PrefabInstance:
       propertyPath: '_startingTraits.Array.data[5]'
       value: 
       objectReference: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[6]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 8c0d3c3e5e534814aa447291f761c0aa, type: 2}
     - target: {fileID: 3346295071430447723, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
       value: 11794522376222478613

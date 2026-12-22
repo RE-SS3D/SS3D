@@ -5961,7 +5961,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790740
-    m_Localized: A headset for listening to Command, Engineering and Security comms.
+    m_Localized: A headset for listening to Command, Engineering, Medical and Security comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790741
+    m_Localized: Medical Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790742
+    m_Localized: A headset for listening to Medical's comms.
     m_Metadata:
       m_Items: []
   references:

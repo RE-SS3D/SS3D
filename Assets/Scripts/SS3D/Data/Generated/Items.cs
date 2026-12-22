@@ -196,6 +196,7 @@ namespace SS3D.Data.Generated
         public const string Headset = "db15899bc1eb2794fb2b24129852a209";
         public const string HeadsetCommand = "6b58578bf5b943eeaef221371f344d05";
         public const string HeadsetEngineering = "63e569519b9247fcbde912cb9a9acb18";
+        public const string HeadsetMedical = "b7792f7b5f6440c6b1ba74a08de34ff7";
         public const string HeadsetSecurity = "a38ee818c953a404787757d8d20d2851";
         public const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
         public const string HelmetSecurity = "4baa61d370aaa060fa3a225b10e0fa46";

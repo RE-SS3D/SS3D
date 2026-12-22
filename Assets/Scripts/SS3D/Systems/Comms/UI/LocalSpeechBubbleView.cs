@@ -267,15 +267,8 @@ namespace SS3D.Systems.Comms.UI
                 ApplyDraftModeClass(effectiveMode);
             }
 
-            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement);
-            ApplyDraftOocChrome(ooc, oocHeader, oocMuted);
-            if (radioColour.HasValue && !ooc.HasValue)
-            {
-                // Last: the out-of-character pass clears the edge's inline colour when it doesn't apply.
-                _draftName.style.color = radioColour.Value;
-                _draftChip.style.borderLeftColor = radioColour.Value;
-            }
-
+            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement, radioColour);
+            ApplyDraftOocChrome(ooc, oocHeader, oocMuted, radioColour);
             FitDraftChipWidth();
         }
 
@@ -362,7 +355,7 @@ namespace SS3D.Systems.Comms.UI
         /// mistake worth designing against. The colours are the OOC column's and the lobby Chat tab's. The tag leads the
         /// text on one row (the bible's n-oocdraft), with the channel's icon.
         /// </summary>
-        private void ApplyDraftOocChrome(OocChannel? ooc, string oocHeader, bool muted)
+        private void ApplyDraftOocChrome(OocChannel? ooc, string oocHeader, bool muted, Color? radioColour)
         {
             for (int i = 0; i < OocChannels.Length; i++)
             {
@@ -373,7 +366,7 @@ namespace SS3D.Systems.Comms.UI
             _draftIcon.style.display = ooc.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (!ooc.HasValue)
             {
-                _draftChip.style.borderLeftColor = StyleKeyword.Null;
+                _draftChip.style.borderLeftColor = radioColour.HasValue ? new StyleColor(radioColour.Value) : new StyleColor(StyleKeyword.Null);
                 _draftChip.style.borderRightColor = StyleKeyword.Null;
                 _draftChip.style.borderTopColor = StyleKeyword.Null;
                 _draftChip.style.borderBottomColor = StyleKeyword.Null;
@@ -426,7 +419,7 @@ namespace SS3D.Systems.Comms.UI
         /// Force channel header styles in code — USS alone is easy to lose under
         /// TextField defaults, and the field's negative margin used to cover the name.
         /// </summary>
-        private void ApplyDraftChannelChrome(string header, bool isRadio, bool isAnnouncement)
+        private void ApplyDraftChannelChrome(string header, bool isRadio, bool isAnnouncement, Color? radioColour)
         {
             if (_draftName == null)
             {
@@ -450,11 +443,11 @@ namespace SS3D.Systems.Comms.UI
                 ? TextAnchor.MiddleLeft
                 : TextAnchor.MiddleCenter;
 
-            // The tokens: --ui-warn for an announcement, --ui-info for a radio, --ui-text-dim for local.
+            // The tokens: --ui-warn for an announcement, --ui-text-dim for local; a radio has its channel's colour (else --ui-info).
             _draftName.style.color = isAnnouncement
                 ? new Color(1f, 188f / 255f, 64f / 255f, 1f)
                 : isRadio
-                    ? new Color(86f / 255f, 178f / 255f, 1f, 1f)
+                    ? radioColour ?? new Color(86f / 255f, 178f / 255f, 1f, 1f)
                     : new Color(1f, 1f, 1f, 0.55f);
 
             _draftName.EnableInClassList("comms-draft__name--radio", isRadio);
