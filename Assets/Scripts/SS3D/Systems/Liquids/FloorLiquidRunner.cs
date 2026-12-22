@@ -19,10 +19,14 @@ namespace SS3D.Systems.Liquids
         /// <summary>The marker on a frame's easing and drawing, read by the performance run (Testing/performance/).</summary>
         internal const string FrameMarkerName = "SS3D.Liquid.Frame";
 
+        /// <summary>A hovering pool's shadow and underside, and its drops (liquids-zero-g.md), inside the frame's marker.</summary>
+        internal const string FloatMarkerName = "FloorLiquidFloat.Draw";
+
         private static readonly ProfilerMarker FrameMarker = new(ProfilerCategory.Scripts, FrameMarkerName);
         private static readonly ProfilerMarker StirMarker = new("FloorLiquidStir.Tick");
         private static readonly ProfilerMarker AudioMarker = new("FloorLiquidAudio.Tick");
         private static readonly ProfilerMarker MarksMarker = new("FloorMarkView.Draw");
+        private static readonly ProfilerMarker FloatMarker = new(FloatMarkerName);
 
         private static FloorLiquidRunner Running;
 
@@ -56,7 +60,11 @@ namespace SS3D.Systems.Liquids
             }
 
             _float.Tick(Time.deltaTime);
-            _float.Draw();
+            using (FloatMarker.Auto())
+            {
+                _float.Draw();
+            }
+
             FloorLiquidView.Draw(_float.Lift > 0f ? FloorLiquidFloat.Headroom : 0f);
             using (MarksMarker.Auto())
             {

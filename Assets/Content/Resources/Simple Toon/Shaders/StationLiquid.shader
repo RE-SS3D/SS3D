@@ -845,6 +845,9 @@ Shader "SS3D/Station Liquid"
                 float wobble = Liquid_Noise(p) * 0.65 + Liquid_Noise(p * 2.7 + 17.0) * 0.35;
                 float edge = _EdgeDepth * (1.0 + _EdgeNoise * (wobble * 2.0 - 1.0));
                 float floating = saturate(input.lifted.x);
+                // Fully lifted (a settled lift is a hair under 1): what only lying liquid shows, a film's gaps and foam, is
+                // left out. Hovering is the only thing that skips work here, so lying liquid draws as it always has.
+                bool hovering = floating > 0.999;
                 float2 rest = input.lifted.yz;
                 // Its outline is its depth's lying and its mounds' lifted off: the same line on the floor, as a level only
                 // rises inside the edge.
@@ -875,8 +878,12 @@ Shader "SS3D/Station Liquid"
                     * (1.0 - floating);
                 float gaps = film * (_BreakShare + (0.8 - _BreakShare) * saturate(1.0 - input.surface.w * 0.5));
                 float2 at = input.positionWS.xz * _BreakScale;
-                float patch = Liquid_Noise(at) * 0.7 + Liquid_Noise(at * 2.3 + 41.0) * 0.3 + (wobble - 0.5) * 0.15;
-                coverage = min(coverage, saturate((patch - gaps) / max(fwidth(patch), 1e-4) + 0.5));
+                float patch = 1.0;
+                [branch] if (!hovering)
+                {
+                    patch = Liquid_Noise(at) * 0.7 + Liquid_Noise(at * 2.3 + 41.0) * 0.3 + (wobble - 0.5) * 0.15;
+                    coverage = min(coverage, saturate((patch - gaps) / max(fwidth(patch), 1e-4) + 0.5));
+                }
 
                 // Spatter: droplets just past the edge, where the mounds have thinned under it toward nothing.
                 float spatter = input.marks.z / max(input.surface.w, 1e-4) * (1.0 - floating);
@@ -900,6 +907,11 @@ Shader "SS3D/Station Liquid"
                     return half4(0.0, 0.0, 0.0, shade * coverage);
                 }
 
+                // The underside is drawn dark under the top, seen through it and round its rim: it leaves out what wouldn't
+                // show there (its ripples and wobble's tilt, highlights, crests, the floor bent through it and its caustics),
+                // which made it cost most of a hovering pool's GPU time (liquids-zero-g.md, Pitfalls).
+                bool underside = _FloatLayer > 0.5;
+
                 input.liquid.x = lerp(input.liquid.x, swollen, floating);
 
                 // What lies here, and x: its shine, y: its lumps, z: its glow.
@@ -919,9 +931,17 @@ Shader "SS3D/Station Liquid"
                 float deepness = saturate((input.liquid.x - _DeepFrom) / _DeepFrom);
                 float moving = deepness * (1.0 - frozen);
                 float surfaceEye = -TransformWorldToView(input.positionWS).z;
-                float below = max(Liquid_SceneEyeDepth(GetNormalizedScreenSpaceUV(input.positionCS)) - surfaceEye, 0.0);
-                // Hovering, the eye looks through the lens, not through all the air under it.
-                below = lerp(below, min(below, swollen / max(viewDirWS.y, 0.3)), floating);
+                float below;
+                [branch] if (underside && hovering)
+                {
+                    below = swollen / max(viewDirWS.y, 0.3);
+                }
+                else
+                {
+                    below = max(Liquid_SceneEyeDepth(GetNormalizedScreenSpaceUV(input.positionCS)) - surfaceEye, 0.0);
+                    // Hovering, the eye looks through the lens, not through all the air under it.
+                    below = lerp(below, min(below, swollen / max(viewDirWS.y, 0.3)), floating);
+                }
 
                 // Over the void (a sheet running off into space) nothing lies under it for metres: it is taken to stand
                 // over its own depth, not metres of murk, and is drawn more solid (below), so it is seen going.
@@ -958,10 +978,16 @@ Shader "SS3D/Station Liquid"
                 // liquid doesn't foam all over where its floor is near.
                 float floorBelow = input.liquid.x / max(viewDirWS.y, 0.2);
                 float raised = saturate((floorBelow * 0.7 - below) / max(fwidth(below), 1e-4) + 0.5);
-                float foam = Liquid_Froth(input.positionWS.xz, foamNear * foamNear * 1.3) * gate * raised
-                    * (_FoamWidth > 0.0 ? 1.0 : 0.0);
-                foam *= (1.0 - frozen) * (1.0 - floating);
-                float foamShade = 0.72 + 0.28 * Liquid_Noise(input.positionWS.xz * 31.0 + 2.2);
+                float foam = 0.0;
+                float foamShade = 1.0;
+                [branch] if (!hovering)
+                {
+                    foam = Liquid_Froth(input.positionWS.xz, foamNear * foamNear * 1.3) * gate * raised
+                        * (_FoamWidth > 0.0 ? 1.0 : 0.0);
+                    foam *= (1.0 - frozen) * (1.0 - floating);
+                    foamShade = 0.72 + 0.28 * Liquid_Noise(input.positionWS.xz * 31.0 + 2.2);
+                }
+
                 body.rgb = lerp(body.rgb, lerp(body.rgb, 1.0, _FoamLight * foamShade), foam);
                 body.a = lerp(body.a, 1.0, foam);
 
@@ -1015,12 +1041,17 @@ Shader "SS3D/Station Liquid"
                 {
                     const float reach = 0.05;
                     float2 here = rest;
-                    float2 slope = float2(
-                        Liquid_FloatWobble(here + float2(reach, 0.0)) - Liquid_FloatWobble(here - float2(reach, 0.0)),
-                        Liquid_FloatWobble(here + float2(0.0, reach)) - Liquid_FloatWobble(here - float2(0.0, reach)))
-                        * (swollen * _FloatWobble / (2.0 * reach));
-                    slope += (float2(Liquid_FloatThickness(Liquid_FloatDepth(lay, full, here + float2(reach, 0.0)), full, edge),
-                        Liquid_FloatThickness(Liquid_FloatDepth(lay, full, here + float2(0.0, reach)), full, edge)) - shell) * (0.6 / reach);
+                    float2 slope = 0.0;
+                    [branch] if (!underside)
+                    {
+                        slope = float2(
+                            Liquid_FloatWobble(here + float2(reach, 0.0)) - Liquid_FloatWobble(here - float2(reach, 0.0)),
+                            Liquid_FloatWobble(here + float2(0.0, reach)) - Liquid_FloatWobble(here - float2(0.0, reach)))
+                            * (swollen * _FloatWobble / (2.0 * reach));
+                        slope += (float2(Liquid_FloatThickness(Liquid_FloatDepth(lay, full, here + float2(reach, 0.0)), full, edge),
+                            Liquid_FloatThickness(Liquid_FloatDepth(lay, full, here + float2(0.0, reach)), full, edge)) - shell) * (0.6 / reach);
+                    }
+
                     float2 round = normalWS.xz * 2.5 - slope;
                     normalWS = normalize(lerp(normalWS, float3(round.x, normalWS.y, round.y), floating));
                 }
@@ -1043,11 +1074,16 @@ Shader "SS3D/Station Liquid"
                 // The ripples fade out as it gets deep: over a deep pool they read as a tiled normal map, bending the floor
                 // under it and breaking its light into a haze (owner, 2026-12-13). Its waves and the wind's chop stay.
                 float rippling = moving * lerp(1.0, 0.15, smoothstep(0.12, 0.5, input.liquid.x) * (1.0 - floating));
-                float2 tilt = Liquid_Ripples(input.positionWS.xz, run, 1.0, 0.0) * (_RippleStrength * rippling);
-                #if defined(_LIQUID_DETAIL)
-                    // Finer ripples over them, three times smaller, so the glints come in many small pieces.
-                    tilt += Liquid_Ripples(input.positionWS.xz, run, 3.3, 11.0) * (_RippleStrength * _FineRipples * rippling);
-                #endif
+                float2 tilt = 0.0;
+                [branch] if (!underside)
+                {
+                    tilt = Liquid_Ripples(input.positionWS.xz, run, 1.0, 0.0) * (_RippleStrength * rippling);
+                    #if defined(_LIQUID_DETAIL)
+                        // Finer ripples over them, three times smaller, so the glints come in many small pieces.
+                        tilt += Liquid_Ripples(input.positionWS.xz, run, 3.3, 11.0) * (_RippleStrength * _FineRipples * rippling);
+                    #endif
+                }
+
                 normalWS = normalize(normalWS - float3(tilt.x, 0.0, tilt.y));
 
                 if (look.y > 0.01)
@@ -1111,12 +1147,15 @@ Shader "SS3D/Station Liquid"
                 #if defined(_LIQUID_DETAIL)
                     // Froth on the crests the waves stand up to, thicker the higher they stand, in clumps (it was the faces
                     // turned toward the eye lit flat, which slid about as the camera turned).
-                    float crestHeight = _LiquidWavesArea.w > 0.5 ? Liquid_Wave(input.positionWS.xz) : 0.0;
-                    float crestDensity = saturate((crestHeight - _CrestFrom * 0.25) / (_CrestFrom * 0.5)) * moving;
-                    float crest = Liquid_Froth(input.positionWS.xz * 2.4 + 3.7, crestDensity * 0.55);
-                    float crestShade = 0.7 + 0.3 * Liquid_Noise(input.positionWS.xz * 27.0 + 6.1);
-                    body.rgb = lerp(body.rgb, lerp(thin.rgb, 1.0, 0.8 * crestShade), crest * saturate(_CrestLight * 3.0));
-                    body.a = lerp(body.a, 1.0, crest * 0.8);
+                    [branch] if (!underside)
+                    {
+                        float crestHeight = _LiquidWavesArea.w > 0.5 ? Liquid_Wave(input.positionWS.xz) : 0.0;
+                        float crestDensity = saturate((crestHeight - _CrestFrom * 0.25) / (_CrestFrom * 0.5)) * moving;
+                        float crest = Liquid_Froth(input.positionWS.xz * 2.4 + 3.7, crestDensity * 0.55);
+                        float crestShade = 0.7 + 0.3 * Liquid_Noise(input.positionWS.xz * 27.0 + 6.1);
+                        body.rgb = lerp(body.rgb, lerp(thin.rgb, 1.0, 0.8 * crestShade), crest * saturate(_CrestLight * 3.0));
+                        body.a = lerp(body.a, 1.0, crest * 0.8);
+                    }
                 #endif
 
                 // Hovering, its rounded side catches the light: paler and more solid where it turns away from the eye.
@@ -1157,12 +1196,22 @@ Shader "SS3D/Station Liquid"
                 surface.receiveOcclusion = false;
 
                 // The highlight, cut hard: where the lights' gloss passes the cut, a flat patch in their colour.
-                half3 specular;
-                #if defined(_LIQUID_DETAIL)
-                    half3 colour = Station_ShadeSpecular(surface, _GlintPower, specular);
-                #else
-                    half3 colour = Station_ShadeSpecular(surface, _GlossPower, specular);
-                #endif
+                half3 specular = 0.0;
+                half3 colour;
+                [branch] if (underside)
+                {
+                    // No light of its own (look.x is 0): its highlights would only be thrown away.
+                    colour = Station_Shade(surface);
+                }
+                else
+                {
+                    #if defined(_LIQUID_DETAIL)
+                        colour = Station_ShadeSpecular(surface, _GlintPower, specular);
+                    #else
+                        colour = Station_ShadeSpecular(surface, _GlossPower, specular);
+                    #endif
+                }
+
                 half3 lit = colour;
                 half level = max(specular.r, max(specular.g, specular.b));
                 half cut = smoothstep(_HighlightCut, _HighlightCut + max(fwidth(level), 0.01), level);
@@ -1182,6 +1231,12 @@ Shader "SS3D/Station Liquid"
                     // Added as the change from the straight view, so what was drawn on the floor before it still shows.
                     float wet = saturate(_WetDarken * (1.0 + _Variation * (drift - 0.5) * 2.0));
                     float through = (1.0 - hide) * (1.0 - wet);
+                    [branch] if (underside)
+                    {
+                        // The top over it bends the floor and lays its caustics on it; the underside only darkens it.
+                        return half4(colour * hide * coverage, (1.0 - through) * coverage);
+                    }
+
                     float path = max(below, input.liquid.x / max(viewDirWS.y, 0.2));
                     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
                     float3 bend = TransformWorldToViewDir(float3(normalWS.x, 0.0, normalWS.z), false);

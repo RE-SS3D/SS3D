@@ -30,6 +30,8 @@ MIX_SCRIPTS_BUDGET_MS = 2.0      # the liquid's own scripts a frame, settled, wi
 MIX_SPREADING_BUDGET_MS = 3.0    # the same while they spread and mix
 MIX_OVERHEAD_BUDGET_MS = 0.5     # what the most kinds add to the liquid's scripts over one kind, settled
 MIX_POUR_BUDGET_MS = 50.0        # pouring every kind on every tile, in one frame
+FLIP_HITCH_BUDGET_MS = 50.0      # gravity switching over the flooded floor: the worst frame after, over the frames before
+FLIP_SCRIPTS_BUDGET_MS = 3.0     # the liquid's own scripts a frame while it lifts or drops
 CHURN_WARMUP_CYCLES = 3
 MEMORY_GROWTH_MB_PER_CYCLE = 0.25
 # The liquid's own scripts: the client's frame (view, stirring, drawing) and the server's step.
@@ -38,7 +40,7 @@ SCRIPT_MARKERS = ["SS3D.Liquid.Frame", "SS3D.Liquid.Step"]
 # The floor liquids the look sheet shows by default, a row each.
 LOOK_LIQUIDS = ["water", "vomit", "blood", "oil", "welding_fuel", "lube", "urine", "feces", "space_cola"]
 # Shown beside them: parts of the client's frame.
-VIEW_MARKERS = ["FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes"]
+VIEW_MARKERS = ["FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes", "FloorLiquidFloat.Draw"]
 BREAKDOWN_MARKERS = 45           # how many markers the breakdown lists
 SNAPSHOT_BYTES = 32              # a wet tile's snapshot on the wire, about (FloorLiquidTileSnapshot's fields)
 
@@ -46,6 +48,9 @@ SNAPSHOT_BYTES = 32              # a wet tile's snapshot on the wire, about (Flo
 def scenario(result, args):
     lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", "ready", "start_round", "wait_round Ongoing",
              "embark", "wait_seconds 15", f"liquid_output {result.as_posix()}"]
+    if args.gravity == "off":
+        # The gravity command answers later, on the server: give the liquid time to lift before anything is measured.
+        lines += ["console gravity off", "wait_seconds 3"]
     if args.steady:
         lines.append(f"liquid_steady {args.warmup} {args.seconds} {args.litres} {' '.join(map(str, args.steady))}")
     if args.floods > 0:
@@ -54,6 +59,8 @@ def scenario(result, args):
         lines.append(f"liquid_wade {args.wade_warmup} {args.seconds} {args.wade_litres} {' '.join(map(str, args.wade))}")
     if args.mix:
         lines.append(f"liquid_mix {args.warmup} {args.seconds} {args.mix_litres} {args.mix_tiles} {' '.join(map(str, args.mix))}")
+    if args.flips > 0:
+        lines.append(f"liquid_flip {args.warmup} {args.flip_seconds} {args.litres} {args.flip_tiles} {args.flips}")
     if args.churn > 0:
         lines.append(f"liquid_churn {args.churn} {args.churn_tiles} {args.litres}")
     return "\n".join(lines) + "\n"
@@ -72,7 +79,8 @@ def run(args):
 
     expected = (len(args.steady or []) * (1 + args.warmup + args.seconds + 6) + args.floods * (3 + args.after) + 6
                 + len(args.wade or []) * (1.5 + args.wade_warmup + args.seconds) + 4
-                + len(args.mix or []) * (2 + args.warmup + 2 * args.seconds) + args.churn * 6 + 120)
+                + len(args.mix or []) * (2 + args.warmup + 2 * args.seconds) + args.churn * 6 + 120
+                + (args.warmup + args.flips * (3 + args.flip_seconds) + 6 if args.flips > 0 else 0))
     print(f"Running the host (about {expected / 60:.0f} min); log: {log}")
     log.unlink(missing_ok=True)
     result.unlink(missing_ok=True)
@@ -91,7 +99,7 @@ def looks(args):
     sheet, script, log = out / "looks.png", out / "host.txt", out / "host.log"
     liquids = args.reagents or LOOK_LIQUIDS
     lines = ["wait_timeout 300", "wait_connected", "wait_seconds 5", "ready", "start_round", "wait_round Ongoing",
-             "embark", "wait_seconds 12",
+             "embark", "wait_seconds 12"] + (["console gravity off", "wait_seconds 3"] if args.gravity == "off" else []) + [
              f"liquid_deep {sheet.as_posix()} {args.deep}" if args.deep else f"liquid_looks {sheet.as_posix()} {' '.join(liquids)}"]
     script.write_text("\n".join(lines) + "\n", encoding="utf-8")
     command = [str(exe), f"-testscript={script.as_posix()}", "-skipintro", "-logFile", str(log), "-host", "-port=1179",
@@ -130,7 +138,8 @@ def window_cells(window, development):
 def window_heads(development):
     heads = ["Frame mean (ms)", "p95", "Worst", "Main thread"]
     if development:
-        heads += [name.replace("SS3D.Liquid.", "").replace("FloorLiquidView.", "") for name in SCRIPT_MARKERS + VIEW_MARKERS]
+        heads += [name.replace("SS3D.Liquid.", "").replace("FloorLiquidView.", "").replace("FloorLiquidFloat.Draw", "Hover")
+                  for name in SCRIPT_MARKERS + VIEW_MARKERS]
         heads += ["Frame worst", "Step worst"]
     return heads + ["Allocated a frame (B, p50)", "Collections"]
 
@@ -158,7 +167,10 @@ def report(data):
              f"{data['cpu']}, {data['gpu']}, {data['screen']}. The host is a client and the server in one.", "",
              "Marker times are the mean a frame, Step averaged over every frame (the server steps 5 times a second). "
              "Frame is the client's: the view, stirring and drawing; Sample and BuildMeshes are parts of it. Sent a second is "
-             f"wet tiles sent to each client, about {SNAPSHOT_BYTES} bytes each.", ""]
+             f"wet tiles sent to each client, about {SNAPSHOT_BYTES} bytes each. Hover is the part of Frame that draws a "
+             "weightless pool's shadow and underside, and its drops.", ""]
+    if not data.get("gravity", True):
+        lines += ["**Gravity was off for the whole run:** every pool hovers (liquids-zero-g.md).", ""]
     checks = []
     messages = []
 
@@ -265,6 +277,39 @@ def report(data):
         checks.append((errors == 0, f"{errors} errors logged with liquids mixing"))
         messages += [m.splitlines()[0] for p in mix for m in p.get("errorSamples") or []]
 
+    flips = data.get("flips") or []
+    if flips:
+        lines += ["", "## Gravity switching over a flooded floor", "",
+                  f"The nearest {flips[0]['tiles']} floor tiles are flooded, then gravity is switched again and again: off, the "
+                  "liquid lifts and hovers; on, it drops back. Worst over before is the worst frame after a switch over the mean "
+                  "frame before it; what is loaded is counted after each.", ""]
+        heads = ["Switch", "Gravity", "Wet tiles", "Frame before (ms)", "Worst over before"] + window_heads(development) \
+            + ["GameObjects", "Meshes", "Materials", "Errors"]
+        rows = [[str(s["flip"]), "on" if s["gravity"] else "off", str(s["wetTiles"]), f"{s['before']['frameMs']['mean']:.2f}",
+                 f"{s['after']['frameMs']['max'] - s['before']['frameMs']['mean']:.1f}"] + window_cells(s["after"], development)
+                + [str(s["gameObjects"]), str(s["meshes"]), str(s["materials"]), str(s["errors"])] for s in flips]
+        lines += table(heads, rows)
+        for direction in (False, True):
+            these = [s for s in flips if s["gravity"] == direction]
+            if not these:
+                continue
+            word = "on" if direction else "off"
+            hitch = max(s["after"]["frameMs"]["max"] - s["before"]["frameMs"]["mean"] for s in these)
+            checks.append((hitch <= FLIP_HITCH_BUDGET_MS,
+                           f"gravity going {word} over {these[0]['tiles']} flooded tiles: worst frame {hitch:.1f} ms over the frames before (budget {FLIP_HITCH_BUDGET_MS} ms)"))
+            if development:
+                cost = max(scripts(s["after"]) for s in these)
+                checks.append((cost <= FLIP_SCRIPTS_BUDGET_MS,
+                               f"while the liquid {'drops' if direction else 'lifts'} it takes {cost:.3f} ms a frame (budget {FLIP_SCRIPTS_BUDGET_MS} ms)"))
+            if len(these) > 1:
+                first, last = these[0], these[-1]
+                for key, what in (("gameObjects", "GameObjects"), ("meshes", "meshes"), ("materials", "materials")):
+                    checks.append((last[key] <= first[key],
+                                   f"{what} after the last switch {word}: {last[key]} (after the first: {first[key]})"))
+        errors = flips[-1]["errors"]
+        checks.append((errors == 0, f"{errors} errors logged while gravity switched"))
+        messages += [m.splitlines()[0] for m in flips[-1].get("errorSamples") or []]
+
     churn = data.get("churn") or []
     if churn:
         lines += ["", f"## Flooding and clearing {len(churn) - 1} times", "",
@@ -331,6 +376,10 @@ def main():
     runner.add_argument("--mix", nargs="*", type=int, default=[1, 3, 6, 9], help="kinds of liquid on every tile at each mixing measurement")
     runner.add_argument("--mix-tiles", type=int, default=300, help="floor tiles the mixed liquids are poured on")
     runner.add_argument("--mix-litres", type=float, default=30, help="litres poured on each of them, split over the kinds")
+    runner.add_argument("--gravity", choices=["on", "off"], default="on", help="gravity for the whole run (off: every pool hovers)")
+    runner.add_argument("--flips", type=int, default=4, help="gravity switches over a flooded floor (0: none)")
+    runner.add_argument("--flip-tiles", type=int, default=800, help="floor tiles flooded for the gravity switches")
+    runner.add_argument("--flip-seconds", type=float, default=4, help="seconds measured after each gravity switch")
     runner.add_argument("--churn", type=int, default=10, help="flood-and-clear cycles (0: none; at least 6 to be judged)")
     runner.add_argument("--churn-tiles", type=int, default=200)
     reporter = commands.add_parser("report", help="write the report again from a results folder")
@@ -338,6 +387,7 @@ def main():
     shooter = commands.add_parser("looks", help="shoot the floor liquids' look sheet")
     shooter.add_argument("reagents", nargs="*", help=f"reagent ids, a row each (default: {' '.join(LOOK_LIQUIDS)})")
     shooter.add_argument("--release", action="store_true")
+    shooter.add_argument("--gravity", choices=["on", "off"], default="on", help="off: every pool hovers")
     shooter.add_argument("--exe", help="a player to run instead of the one the build step made")
     shooter.add_argument("--out", help="folder for the sheet (default Logs/perf/liquid/looks_<time>)")
     shooter.add_argument("--deep", type=float, help="instead, a deep flood of this many litres, still and stirred")

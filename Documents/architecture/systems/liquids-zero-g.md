@@ -91,10 +91,20 @@ With gravity on, `_LiquidFloat.x` is 0, and neither the extra layers nor the dro
 - **The mesh's cells are 9 cm.** Fine shapes belong in the pixels' normals or in the drops; a fat, small pool shows the cells
   as facets on its sides, which is why it thins toward its rim.
 - **Footprints and drips stay on the floor.** They are `FloorMarks`, a separate draw.
+- **The underside is drawn lean, or it costs more than the rest.** It runs the liquid's fragment a second time. Whole,
+  it was 3 of the 3.3 ms of GPU a frame that 514 hovering tiles added (2026-12-22, development build, RTX 5070 Ti laptop,
+  2560×1600; the shadow was 0.3, the drops nothing). So the underside (`underside` in `LiquidFrag`) leaves out its
+  ripples, the wobble's tilt, highlights, crests, and the floor bent through it with its caustics; and a fully lifted
+  pool (`hovering`: a lift over 0.999, as a settled one is a hair under 1) leaves out a film's gaps and foam. Lying
+  liquid takes none of those branches. Now 514 hovering tiles take 7.2 ms of GPU against 5.7 lying, and add 2.6 ms to
+  the frame over a dry floor (budget 4 ms; 3.9 before, 2.1 lying). Look detail added to the fragment runs for the
+  underside too unless it sits behind `!underside`. The scripts cost less than lying (0.39 against 0.57 ms), as nothing
+  spreads; `FloorLiquidFloat.Draw` (shadow, underside and drops) is 0.3 ms of CPU.
 
 ## Tests
 
-None yet.
+None yet. `Testing/performance/liquid_perf.py run --gravity off` measures it in a build, and every run switches gravity over
+a flooded floor (`liquid_flip`): see [the perf runbook](../../../Testing/performance/README.md), Floor liquids.
 
 ## Depends on / Used by
 

@@ -70,7 +70,11 @@ and through gravity coming back: 0 audit errors, 0 exceptions.
 ## Still to check
 
 - **The tests** (todo `tests`): none written or run.
-- **Frame cost in a build.** Only measured in the Editor, and before the splash and the edges were done.
+- **Frame cost on a slower GPU.** Measured in a development build on 2026-12-22 (`liquid_perf.py`, RTX 5070 Ti laptop
+  at 2560×1600): no errors, leaks or hitches, and the scripts cost less than lying liquid. The GPU pays, mostly for the
+  underside, which was then drawn leaner with no change to the look sheets (`looks --gravity off`): 514 hovering tiles
+  now add 2.6 ms to the frame over a dry floor (budget 4 ms; 3.9 before, 2.1 lying). Not yet run on a weaker GPU or a
+  release build, and the underside's rim not yet seen from low at the side.
 - **Raised flames on hovering fuel.** The code raises them (`FloorLiquidFire`), but nobody has seen it in play.
 - **A second player.** Every look so far was in the Editor's Quickplay, never on another client.
 - **A film's thin necks up close.** For a moment, as a small pool stretches, they can look angular: they're finer than the

@@ -141,13 +141,16 @@ python Testing/performance/liquid_perf.py run
 - `run` takes about 8 minutes and writes `Logs/perf/liquid/<time>/` with `report.md`, `host.json` and the player's log.
   It exits non-zero when a check fails. Leave the window visible, as for the procedural run.
 - `report <folder>` rewrites the report from a folder's JSON. `--release` gives frame times only.
-- `run --steady 0 100 --floods 1 --wade 0 10 --mix 1 9 --churn 6 --churn-tiles 50` is a three-minute spot check.
+- `run --steady 0 100 --floods 1 --wade 0 10 --mix 1 9 --flips 2 --churn 6 --churn-tiles 50` is a three-minute spot check.
+- `run --gravity off` runs it all with gravity off, so every pool hovers ([liquids-zero-g](../../Documents/architecture/systems/liquids-zero-g.md)).
+  To see what hovering costs, compare its report with a run with gravity on, as two builds are compared below.
 - `looks [reagent ...]` shoots the look sheet instead (`liquid_looks`, `LiquidLookAutomation`), in about 25 s a liquid:
   each one poured on the nearest open floor to the host as a 0.4 L splash and a 2.5 L pool, the pool aged half and fully
   dry, and every moment shot from above at the camera's turn and turned 90°. `Logs/perf/liquid/looks_<time>/looks.png`
   has a row a liquid, and `looks_<reagent>.png` each row on its own. It measures nothing: check a look change on it by
   eye, the two turns alike. `looks --deep <litres>` shoots a deep flood instead (`liquid_deep`): water poured over the
   3 × 3 tiles round the spot, shot far while it runs out and near once it stands, then stirred by a wade across it and shot near and close.
+  `looks --gravity off` shoots either with gravity off, so every pool hovers: shoot it before and after a change to the hovering look.
 
 ### What it measures
 
@@ -169,6 +172,10 @@ on the host, round its own body. Rooms are shut, so a flood stays in the rooms i
   own place in that list, so the tiles beside hold other mixes and mix again as they run together. The pour is timed, the
   6 s from it are measured while the liquids spread, and 6 s more after 8 s, settled. A development player writes
   `mix_9.raw` at the end. `--mix`, `--mix-tiles` and `--mix-litres` change it; `--mix` with nothing after it skips it.
+- **Gravity switching:** the nearest 800 floor tiles are flooded with 30 L each and left 8 s, then gravity is switched 4
+  times, from on in a normal run and from off in a `--gravity off` one. The 1.5 s before each switch and the 4 s after it,
+  while the liquid lifts or drops, are measured, and GameObjects, meshes and materials are counted after each. A development
+  player then switches once more and writes `flip.raw`. `--flips`, `--flip-tiles` and `--flip-seconds` change it.
 - **Flood and clear:** 10 times, 200 tiles are flooded and cleared 3 s later. Memory, GameObjects, meshes, wet tiles and
   liquid meshes are counted after each.
 
@@ -177,8 +184,8 @@ starts dry: runs before `2026-12-11_2027` waited 1 s, so their spills' frames be
 the last flood drying.
 
 The liquid's own time comes from its markers: `SS3D.Liquid.Frame`, the client's frame (the view, stirring and drawing,
-with `FloorLiquidView.Ease`, `FloorLiquidView.Sample`, `FloorLiquidView.BuildMeshes` and `FloorLiquidView.Draw` inside
-it; a mesh build is scheduled one frame and finished the next, and `BuildMeshes` counts both), and `SS3D.Liquid.Step`,
+with `FloorLiquidView.Ease`, `FloorLiquidView.Sample`, `FloorLiquidView.BuildMeshes`, `FloorLiquidView.Draw` and
+`FloorLiquidFloat.Draw` (Hover: a weightless pool's shadow, underside and drops) inside it; a mesh build is scheduled one frame and finished the next, and `BuildMeshes` counts both), and `SS3D.Liquid.Step`,
 the server's step, 5 times a second. Each table also gives the wet tiles sent to each client a second (`FloorLiquidSubSystem.SentTiles`),
 about 32 bytes each.
 
@@ -195,6 +202,9 @@ about 32 bytes each.
 | The liquid's scripts a frame with the most kinds on every tile, settled / while they spread | 2 ms / 3 ms |
 | What the most kinds add to the liquid's scripts over one kind, settled | 0.5 ms |
 | Bodies standing in the water, with the most people wading | at least three in four |
+| Gravity switching over the flooded floor, each way: the worst frame after over the mean frame before | 50 ms |
+| The liquid's scripts a frame while it lifts or drops | 3 ms |
+| GameObjects, meshes and materials after the last switch each way | none gained over the first |
 | Wet tiles after the last clear | none |
 | GameObjects, meshes and liquid meshes after the last cycle | none gained over cycle 1 |
 | Managed memory over the churn, after the first 3 cycles | at most 0.25 MB a cycle |
