@@ -60,35 +60,31 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
-        public void APremixPouredAtOnce_IsJudgedAsOneMixture()
+        public void APourOffTheRatio_ReactsWithoutAHazard_AndKeepsTheRest()
         {
-            // Heat precursor and water make heat product only above 350 K: on their own and cold, a near miss. With product C
-            // beside them the recipe can't run, and their exact ratio is no near miss: the whole mix is idle.
-            SubstanceContainer premix = Vessel(500f);
-            using (premix.BatchPut())
-            {
-                Fill(premix, "heat_precursor", 50f);
-                Fill(premix, "water", 50f);
-                Fill(premix, "product_c", 10f);
-            }
-
-            Assert.IsEmpty(_hazards, "seeded in one batch, the premix is judged whole");
-
             SubstanceContainer glass = Vessel(500f);
-            Assert.AreEqual(110f, premix.TransferVolume(glass, 500f), 0.01f);
-            Assert.IsEmpty(_hazards, "poured, it lands whole: no share of it is judged alone");
-            Assert.AreEqual(50f, glass.GetVolume(Index("heat_precursor")), 0.01f);
+            Fill(glass, "precursor_a", 50f);
+            Fill(glass, "blood", 10f);
+            Fill(glass, "precursor_b", 20f);
+
+            Assert.IsEmpty(_hazards);
+            Assert.AreEqual(40f, glass.GetVolume(Index("product_c")), 0.01f);
+            Assert.AreEqual(30f, glass.GetVolume(Index("precursor_a")), 0.01f);
+            Assert.AreEqual(10f, glass.GetVolume(Index("blood")), 0.01f);
         }
 
         [Test]
-        public void ThePremixPutOneReagentAtATime_NearMisses()
+        public void ABatch_IsJudgedOnceItIsAllIn()
         {
-            // The control: what the batch is for.
-            SubstanceContainer premix = Vessel(500f);
-            Fill(premix, "heat_precursor", 50f);
-            Fill(premix, "water", 50f);
-            Fill(premix, "product_c", 10f);
-            Assert.IsNotEmpty(_hazards);
+            SubstanceContainer glass = Vessel(500f);
+            using (glass.BatchPut())
+            {
+                Fill(glass, "precursor_a", 50f);
+                Fill(glass, "precursor_b", 50f);
+                Assert.AreEqual(50f, glass.GetVolume(Index("precursor_a")), 0.01f, "nothing reacts while the pour is coming in");
+            }
+
+            Assert.AreEqual(100f, glass.GetVolume(Index("product_c")), 0.01f);
         }
 
         [Test]
@@ -153,8 +149,8 @@ namespace SS3D.Tests.EditMode.Matter
         [Test]
         public void AnInjection_GoesToTheBloodThroughTheLedger()
         {
-            SubstanceContainer syringe = Vessel(1000f);
-            Fill(syringe, "space_cola", 600f);
+            SubstanceContainer syringe = Vessel(1200f);
+            Fill(syringe, "space_cola", 1100f);
             var body = new GameObject("Body");
             _objects.Add(body);
             // Blood takes reagents only in a living body: one with health, which Awake finds.
@@ -168,11 +164,11 @@ namespace SS3D.Tests.EditMode.Matter
             float room = blood.BloodRoomMl;
 
             Assert.AreEqual(15f, blood.ServerInjectFrom(syringe, 15f), 0.01f);
-            Assert.AreEqual(585f, syringe.CurrentVolumeMl, 0.01f);
+            Assert.AreEqual(1085f, syringe.CurrentVolumeMl, 0.01f);
             Assert.AreEqual(15f, reagents.Blood.Count > 0 ? MixtureOperations.TotalVolumeMl(reagents.Blood) : 0f, 0.01f, "it's in the blood");
             Assert.AreEqual(census, _substances.Ledger.Census(cola), 1e-4d, "no cola made or lost");
 
-            Assert.AreEqual(room - 15f, blood.ServerInjectFrom(syringe, 1000f), 0.01f, "no more than the blood has room for");
+            Assert.AreEqual(room - 15f, blood.ServerInjectFrom(syringe, 1100f), 0.01f, "no more than the blood has room for");
             Assert.AreEqual(0f, blood.BloodRoomMl, 0.01f);
         }
 

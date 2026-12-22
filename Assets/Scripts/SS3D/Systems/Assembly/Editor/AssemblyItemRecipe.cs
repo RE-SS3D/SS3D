@@ -42,7 +42,7 @@ namespace SS3D.Systems.Assembly.Editor
         public const string CapacitorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Capacitor.prefab";
         public const string ManipulatorPrefab = "Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/Manipulator.prefab";
 
-        private const string CircuitBoardsFolder = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/";
+        internal const string CircuitBoardsFolder = "Assets/Content/WorldObjects/Items/Functional/Parts/CircuitBoards/";
 
         /// <summary>
         /// The item side of every machine board, keyed by board: its display name, examine keys and meshes. The boards
@@ -76,6 +76,8 @@ namespace SS3D.Systems.Assembly.Editor
                     AssemblyExamineKeys.BlenderBoardDescKey, new string[] { "Stdmod", "BlankMod", "Motherboard" }),
                 [AssemblyNames.BoozeDispenserBoard] = (AssemblyExamineKeys.BoozeDispenserBoardName, AssemblyExamineKeys.BoozeDispenserBoardNameKey,
                     AssemblyExamineKeys.BoozeDispenserBoardDescKey, new string[] { "Stdmod", "CardMod", "Motherboard" }),
+                [AssemblyNames.SodaDispenserBoard] = (AssemblyExamineKeys.SodaDispenserBoardName, AssemblyExamineKeys.SodaDispenserBoardNameKey,
+                    AssemblyExamineKeys.SodaDispenserBoardDescKey, new string[] { "Stdmod", "CardMod", "Motherboard" }),
                 [AssemblyNames.ChemicalDispenserBoard] = (AssemblyExamineKeys.ChemicalDispenserBoardName, AssemblyExamineKeys.ChemicalDispenserBoardNameKey,
                     AssemblyExamineKeys.ChemicalDispenserBoardDescKey, new string[] { "Cpu", "Stdmod", "Motherboard" }),
                 [AssemblyNames.CryotubeBoard] = (AssemblyExamineKeys.CryotubeBoardName, AssemblyExamineKeys.CryotubeBoardNameKey,
@@ -343,7 +345,7 @@ namespace SS3D.Systems.Assembly.Editor
             }
         }
 
-        private static int SetupBoard(string prefabPath, string assetName, string displayName,
+        public static int SetupBoard(string prefabPath, string assetName, string displayName,
             string nameKey, string descKey, string[] meshCandidates)
         {
             AssemblyPrefabHelper.EnsureCopiedPrefab(MicroLaserPrefab, prefabPath);
@@ -366,6 +368,12 @@ namespace SS3D.Systems.Assembly.Editor
                 root.name = assetName;
                 ApplyItemBasics(root, itemSo.PrefabAsset, displayName, examine,
                     "Functional/Parts/CircuitBoards/" + assetName, ItemCollisionMaterial.Plastic);
+
+                // The template is a micro laser; a board isn't one.
+                if (root.TryGetComponent(out SS3D.Systems.Inventory.Containers.StockPart templatePart))
+                {
+                    Object.DestroyImmediate(templatePart);
+                }
 
                 AssemblyCircuitBoard board = AssemblyPrefabHelper.GetOrAdd<AssemblyCircuitBoard>(root);
                 SerializedObject boardSo = new(board);

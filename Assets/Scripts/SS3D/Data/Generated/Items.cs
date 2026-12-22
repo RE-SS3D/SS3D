@@ -100,6 +100,7 @@ namespace SS3D.Data.Generated
         public const string CircuitBoardPacManGenerator = "4aebb4e6068b33645befea729a781a82";
         public const string CircuitBoardSleeper = "af9e58dfcf671fe40952f7e17e8547d0";
         public const string CircuitBoardSMES = "adcfbe4f439ebe64686a9de40f79ba07";
+        public const string CircuitBoardSodaDispenser = "505e43a6d836c98d79d5cc4b845030b9";
         public const string CircuitBoardTeslaCoil = "1cefc738484c39a4484c316611bf70d9";
         public const string CivillianAirlock = "84a5596b28f449e49bb34741abf89d30";
         public const string CivillianAirlockDouble = "96f34e849ae8c5640a9343b5ef370179";
@@ -537,6 +538,7 @@ namespace SS3D.Data.Generated
         public const string TableFrameWood = "672b544ba53de0144aab307a16b085cb";
         public const string TableGlass = "4d48472d06930bd42a15897e6a1794ac";
         public const string TablePoker = "ebddb1721dcbe36499e4d093e5a7ff09";
+        public const string TableSodaDispenser = "cfea75270494b938598ea4cb96848030";
         public const string TableSteel = "6caa99f8281726e40a793826d5c047db";
         public const string TableWood = "5e8a02c5ce0073644ac01bdb55d72a70";
         public const string Taser = "b35a2498ed516c0ad8a703bd70069a85";

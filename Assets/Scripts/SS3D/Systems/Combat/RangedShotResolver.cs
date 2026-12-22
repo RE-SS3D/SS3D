@@ -115,8 +115,8 @@ namespace SS3D.Systems.Combat
                 aimDistance = aimHit.distance;
             }
 
-            float spread = (weapon.CurrentSpreadDegrees(shooter.HorizontalSpeed, aimDistance, shooter.ExertionPenalty)
-                * DownedFireRules.SpreadMultiplier(shooter.HealthState)) + extraSpreadDegrees;
+            float spread = DownedFireRules.Spread(weapon.CurrentSpreadDegrees(shooter.HorizontalSpeed, aimDistance, shooter.ExertionPenalty),
+                shooter.HealthState) + extraSpreadDegrees;
             var rng = new System.Random(unchecked(Environment.TickCount ^ shooter.Seed ^ weapon.RoundsRemaining));
 
             bool resolved = RangedHitscanResolver.TryResolveShot(

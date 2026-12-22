@@ -5775,6 +5775,46 @@ MonoBehaviour:
     m_Key: action.welder_off
     m_Metadata:
       m_Items: []
+  - m_Id: 313222705833025536
+    m_Key: furniture.machines.kitchen.table_soda_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222705853997056
+    m_Key: furniture.machines.kitchen.table_soda_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879744
+    m_Key: items.parts.circuit_boards.soda_dispenser.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879745
+    m_Key: items.parts.circuit_boards.soda_dispenser.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315200
+    m_Key: examine.health.flushed.self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315201
+    m_Key: examine.health.flushed.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315202
+    m_Key: examine.health.drunk.self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315203
+    m_Key: examine.health.drunk.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315204
+    m_Key: examine.health.wasted.self
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315205
+    m_Key: examine.health.wasted.other
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

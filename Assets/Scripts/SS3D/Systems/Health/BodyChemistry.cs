@@ -29,7 +29,13 @@ namespace SS3D.Systems.Health
         public const float StomachCapacityMl = 1000f;
 
         /// <summary>The most reagent, all kinds together, the blood carries besides blood itself, in mL; more is refused.</summary>
-        public const float BloodReagentCapacityMl = 500f;
+        public const float BloodReagentCapacityMl = 1000f;
+
+        /// <summary>
+        /// What the stomach leaves free of that, in mL: drink stays in the blood for minutes, and a drunk must still be able to
+        /// take an injection.
+        /// </summary>
+        public const float BloodKeptForInjectionsMl = 100f;
 
         /// <summary>
         /// Moves <paramref name="seconds"/> of absorption from <paramref name="stomach"/> to <paramref name="blood"/>: a
@@ -44,7 +50,7 @@ namespace SS3D.Systems.Health
                 MixtureEntry entry = stomach[i];
                 float want = Math.Min(entry.VolumeMl,
                     Math.Max(entry.VolumeMl * StomachAbsorbedPerSecond, StomachAbsorbedMinMlPerSecond) * seconds);
-                float room = BloodReagentCapacityMl - MixtureOperations.TotalVolumeMl(blood);
+                float room = Math.Max(0f, BloodReagentCapacityMl - BloodKeptForInjectionsMl - MixtureOperations.TotalVolumeMl(blood));
                 float taken = MixtureOperations.Add(blood, entry.Reagent, want, room);
                 MixtureOperations.Remove(stomach, entry.Reagent, taken);
                 moved += taken;

@@ -109,28 +109,71 @@ public class SubstanceContainerTests
     }
 
     [Test]
-    public void HeatGatedRecipeNearMissesWhenCold()
+    public void AHeatGatedRecipe_WaitsWhileCold_WithoutAHazard()
     {
-        ReagentRegistry registry = _reagents.Registry;
         RecipeDefinition recipe = CreateRecipe(
             "heat_product",
             new[] { Comp("heat_precursor", 1f), Comp("water", 1f) },
             new[] { Comp("heat_product", 1f) },
             tMin: 350f,
-            joulesPerBatch: 300f,
-            nearMiss: HazardKind.GasRelease);
+            joulesPerBatch: 300f);
 
-        var resolver = new ReactionResolver(registry, new[] { recipe });
-        var mixture = new List<MixtureEntry>
-        {
-            _reagents.Entry("heat_precursor", 10f),
-            _reagents.Entry("water", 10f),
-        };
+        var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
+        var mixture = new List<MixtureEntry> { _reagents.Entry("heat_precursor", 10f), _reagents.Entry("water", 10f) };
 
         ReactionResult result = resolver.Resolve(mixture, temperatureKelvin: 293f);
-        Assert.AreEqual(ReactionOutcome.NearMiss, result.Outcome);
-        Assert.AreEqual(HazardKind.GasRelease, result.Hazard);
-        Assert.IsTrue(result.AwaitsTemperature, "the ratio is right: warming it still sets it off");
+        Assert.AreEqual(ReactionOutcome.Idle, result.Outcome);
+        Assert.AreEqual(HazardKind.None, result.Hazard);
+        Assert.IsTrue(result.AwaitsTemperature, "everything is there: warming it still sets it off");
+        Object.DestroyImmediate(recipe);
+    }
+
+    // /tg/'s rule (chemistry.md §4, owner 2026-12-22): no ratio is wrong, and what the recipe doesn't use stays.
+    [Test]
+    public void AWrongRatio_ReactsUntilOneIngredientIsGone_AndLeavesTheRest()
+    {
+        RecipeDefinition recipe = CreateRecipe(
+            "product_c",
+            new[] { Comp("precursor_a", 1f), Comp("precursor_b", 2f) },
+            new[] { Comp("product_c", 3f) },
+            tMin: float.NegativeInfinity,
+            joulesPerBatch: 0f);
+        var resolver = new ReactionResolver(_reagents.Registry, new[] { recipe });
+        var mixture = new List<MixtureEntry>
+        {
+            _reagents.Entry("precursor_a", 30f),
+            _reagents.Entry("precursor_b", 20f),
+            _reagents.Entry("water", 5f),
+        };
+
+        ReactionResult result = resolver.Resolve(mixture, 293f);
+        Assert.AreEqual(ReactionOutcome.Success, result.Outcome);
+        Assert.AreEqual(HazardKind.None, result.Hazard);
+        Assert.AreEqual(20f, MixtureOperations.GetVolume(mixture, _reagents["precursor_a"]), 1e-3f);
+        Assert.AreEqual(0f, MixtureOperations.GetVolume(mixture, _reagents["precursor_b"]), 1e-3f);
+        Assert.AreEqual(30f, MixtureOperations.GetVolume(mixture, _reagents["product_c"]), 1e-3f);
+        Assert.AreEqual(5f, MixtureOperations.GetVolume(mixture, _reagents["water"]), 1e-3f);
+        Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(mixture, 293f).Outcome, "spent");
+        Object.DestroyImmediate(recipe);
+    }
+
+    [Test]
+    public void TheRecipeWithMoreIngredients_GoesFirst()
+    {
+        RecipeDefinition two = CreateRecipe("two", new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f) },
+            new[] { Comp("product_c", 1f) }, float.NegativeInfinity, 0f);
+        RecipeDefinition three = CreateRecipe("three",
+            new[] { Comp("precursor_a", 1f), Comp("precursor_b", 1f), Comp("water", 1f) },
+            new[] { Comp("heat_product", 1f) }, float.NegativeInfinity, 0f);
+        var resolver = new ReactionResolver(_reagents.Registry, new[] { two, three });
+        var mixture = new List<MixtureEntry>
+        {
+            _reagents.Entry("precursor_a", 10f), _reagents.Entry("precursor_b", 10f), _reagents.Entry("water", 10f),
+        };
+
+        Assert.AreEqual("three", resolver.Resolve(mixture, 293f).RecipeId);
+        Object.DestroyImmediate(two);
+        Object.DestroyImmediate(three);
     }
 
     [Test]
@@ -176,8 +219,8 @@ public class SubstanceContainerTests
         var bystander = new List<MixtureEntry>(with) { _reagents.Entry("volatile_x", 3f) };
 
         Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(without, 293f).Outcome);
-        Assert.AreEqual(ReactionOutcome.Idle, resolver.Resolve(bystander, 293f).Outcome);
         Assert.AreEqual(ReactionOutcome.Success, resolver.Resolve(with, 293f).Outcome);
+        Assert.AreEqual(ReactionOutcome.Success, resolver.Resolve(bystander, 293f).Outcome, "what the recipe doesn't name is ignored");
         Assert.AreEqual(3f, MixtureOperations.GetVolume(with, _reagents["water"]), 1e-4f);
         Assert.AreEqual(20f, MixtureOperations.GetVolume(with, _reagents["product_c"]), 1e-3f);
         Object.DestroyImmediate(recipe);
@@ -191,8 +234,7 @@ public class SubstanceContainerTests
         RecipeDefinition.RecipeComponent[] ingredients,
         RecipeDefinition.RecipeComponent[] results,
         float tMin,
-        float joulesPerBatch,
-        HazardKind nearMiss = HazardKind.Foam)
+        float joulesPerBatch)
     {
         RecipeDefinition recipe = ScriptableObject.CreateInstance<RecipeDefinition>();
         SetField(recipe, "_id", id);
@@ -201,7 +243,6 @@ public class SubstanceContainerTests
         SetField(recipe, "_minimumTemperatureKelvin", tMin);
         SetField(recipe, "_maximumTemperatureKelvin", float.PositiveInfinity);
         SetField(recipe, "_joulesPerBatch", joulesPerBatch);
-        SetField(recipe, "_nearMissHazard", nearMiss);
         return recipe;
     }
 
