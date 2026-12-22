@@ -149,7 +149,7 @@ Items, containers, hands, identification cards (`IDCard`, `PDA`), on-demand stor
   | Huge | rides in suit storage or a hand | 5 and up | full gas tanks |
 
   Loads are sized against the stamina cap of 40: everyday kit about 10%, EVA kit 40-50%, only deliberate hauling near 100%. Stack caps are not set here (weight is per unit).
-- **New carried light:** give the item a model child, a lens renderer and a spot `Light`, then add it to `HandheldLightPrefabSetup` and run **Run Content Prefab Recipes**. The recipe owns the light's values and the lens materials (edit it, not the prefab); the curves, lens glow, volumes, press and aim tuning on `HandheldLightVisuals` are the prefab's.
+- **New carried light:** give the item a model child, a lens renderer and a spot `Light`, then add it to `HandheldLightPrefabSetup` and run **Run Content Prefab Recipes**. The recipe owns the light's values and the lens materials (edit it, not the prefab); the curves, lens glow, volumes, press and aim tuning on `HandheldLightVisuals` are the prefab's. Code that switches a light a body can hold goes through `BodyLight.Of(light).Switch`, or it shines while its holder is in a disposal unit.
 - Structural destruction calls `AttachedContainer.ReleaseForDestruction()` before clearing supported furniture: close viewers and release items despite removal locks. Do not apply it recursively to containers owned by stored items.
 
 - **New container-opening entry point:** `ContainerViewer.ShowContainerUI(container)` on the server (interactions), `ContainerViewer.CmdShowContainerUI(container)` from client UI (HUD open buttons, pocket hotkey, nested panels). Do not invent a third open path.

@@ -4,6 +4,7 @@ using Coimbra;
 using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using Unity.Profiling;
 using UnityEngine;
@@ -164,13 +165,7 @@ namespace SS3D.Systems.Health
                 }
             }
 
-            foreach (Collider collider in body.GetComponentsInChildren<Collider>())
-            {
-                if (collider.GetComponentInParent<Item>() == null)
-                {
-                    collider.enabled = false;
-                }
-            }
+            BodyPhysics.Of(body).Gib();
         }
 
         /// <summary>Play keeps no remains from the last session.</summary>

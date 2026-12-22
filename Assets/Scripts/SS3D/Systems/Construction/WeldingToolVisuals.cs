@@ -2,8 +2,8 @@ using SS3D.Core;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Audio;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
-using SS3D.Systems.Inventory.Items.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using AudioType = SS3D.Systems.Audio.AudioType;
@@ -85,7 +85,7 @@ namespace SS3D.Systems.Construction
 
             _stateSeen = true;
             _shownLit = lit;
-            if (lit && !_headless && !HandheldLightVisuals.IsOutOfView(_item, _body))
+            if (lit && !_headless && !IsOutOfView())
             {
                 Burn();
             }
@@ -100,6 +100,10 @@ namespace SS3D.Systems.Construction
             _stateSeen = false;
             Douse();
         }
+
+        /// <summary>Stored where no one sees it, or held by a stowed body, whose stow hides the body mesh and not the flame's.</summary>
+        private bool IsOutOfView() =>
+            (_item != null && !_item.IsShown) || (_body != null && RendererHiding.IsHidden(_body, RendererHiding.Reason.Stowed));
 
         private void Burn()
         {
@@ -144,7 +148,7 @@ namespace SS3D.Systems.Construction
         {
             _flame.gameObject.SetActive(burning);
             _halo.gameObject.SetActive(burning);
-            _glow.enabled = burning;
+            BodyLight.Of(_glow).Switch(burning);
         }
 
         private void PlayClick(bool lit)

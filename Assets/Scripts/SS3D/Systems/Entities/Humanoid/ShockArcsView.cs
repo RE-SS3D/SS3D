@@ -1,3 +1,4 @@
+using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -281,7 +282,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             _light.transform.position = _chest != null ? _chest.position : _hips.position;
             _light.intensity = _lightLevel;
-            _light.enabled = _lightLevel > 0.01f;
+            BodyLight.Of(_light).Switch(_lightLevel > 0.01f);
         }
 
         /// <summary>
@@ -409,7 +410,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _light.color = LightColour;
             _light.range = LightRange;
             _light.shadows = LightShadows.None;
-            _light.enabled = false;
+            BodyLight.Of(_light).Switch(false);
 
             _sparks = MakeSparks();
             return _hips != null && _chains.Length > 0;
@@ -482,7 +483,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_light != null)
             {
-                _light.enabled = false;
+                BodyLight.Of(_light).Switch(false);
             }
         }
 

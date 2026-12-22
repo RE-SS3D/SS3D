@@ -259,7 +259,7 @@ namespace SS3D.Systems.Entities.Humanoid
             _glow.transform.localPosition = ((left + right) * 0.5f) + ((leftAxis + rightAxis).normalized * (_flameLength * BoneMetre()));
             _glow.color = _glowColor;
             _glow.intensity = _glowIntensity * Mathf.Lerp(0.15f, 1f, _burn) * flicker;
-            _glow.enabled = true;
+            BodyLight.Of(_glow).Switch(true);
         }
 
         /// <summary>Lights one of the four flame meshes on a thruster; <paramref name="core"/> 1 burns white at the heart.</summary>
@@ -305,7 +305,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (_glow != null)
             {
-                _glow.enabled = false;
+                BodyLight.Of(_glow).Switch(false);
             }
         }
     }

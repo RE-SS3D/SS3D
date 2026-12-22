@@ -23,11 +23,18 @@ namespace SS3D.Analyzers
     /// anywhere else is a hand-rolled release and is flagged (D-13). Placing a new item from an asset, as the map editor
     /// does, passes none.
     /// </para>
+    /// <para>
+    /// A body's colliders and the lights it wears or holds go on and off only through <c>BodyPhysics</c> and
+    /// <c>BodyLight</c>, which share them between reasons (contributor-scale debt K1, K3). Furniture and effects switch
+    /// their own, so <see cref="AnalyzeBodyState"/> looks only at code that belongs to the body.
+    /// </para>
     /// </summary>
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class SingleWriterAnalyzer : DiagnosticAnalyzer
     {
         private const string AttributeName = "SS3D.Attributes.SingleWriterAttribute";
+
+        private const string BodyPhysicsType = "SS3D.Systems.Entities.Humanoid.Body.BodyPhysics";
 
         /// <summary>Calls that change the SyncType or collection they are called on.</summary>
         private static readonly ImmutableHashSet<string> Mutators = ImmutableHashSet.Create(
@@ -78,24 +85,31 @@ namespace SS3D.Analyzers
             "SS3D.Systems.Health.Editor.BodyPartBakeRecipe",
             "SS3D.Systems.Inventory.Containers.Editor.JanitorPrefabSetup");
 
-        /// <summary>Who sets a body bone, item or other rigidbody kinematic. Today's writers, frozen (K4); <c>BodyPhysics</c> (K1) and <c>ItemPhysics</c> take them over.</summary>
+        /// <summary>Who sets a body bone, item or other rigidbody kinematic. A body's bones have one writer, <c>BodyPhysics</c> (K1); <c>ItemPhysics</c> takes over the items'.</summary>
         private static readonly ImmutableArray<string> Kinematic = ImmutableArray.Create(
-            "SS3D.Systems.Entities.Humanoid.Ragdoll",
-            "SS3D.Systems.Entities.Humanoid.RagdollMuscles",
-            "SS3D.Systems.Health.AnatomyNode",
-            "SS3D.Systems.Health.HumanGibbing",
+            BodyPhysicsType,
             "SS3D.Systems.Inventory.Items.Item",
             "SS3D.Systems.Inventory.Items.ItemPhysics",
             "SS3D.Systems.Entities.Character.OfflineHumanoid",
-            "SS3D.Systems.Combat.CombatDummyBootstrap",
             "SS3D.Systems.Npc.NpcMover",
             "SS3D.Systems.Tile.TileMapCreator.ConstructionHologram",
-            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll",
             "SS3D.Editor.HumanoidClipBakeUtility",
             "SS3D.Systems.Cargo.Editor.SupplyCrateSetup",
             "SS3D.Systems.Inventory.Containers.Editor.FurnitureDragPrefabSetup",
             "SS3D.Systems.Npc.Editor.NpcPrefabBuilder");
 
+        /// <summary>Who switches a body's collider: the owner, and the animation viewer's twin, whose hit volumes are its own.</summary>
+        private static readonly ImmutableArray<string> BodyColliders = ImmutableArray.Create(
+            BodyPhysicsType,
+            "SS3D.Systems.Entities.Humanoid.Procedural.Viewer.ViewerTwinRagdoll");
+
+        /// <summary>Items with a light of their own, dark while their holder is stowed. A new one is added here.</summary>
+        private static readonly ImmutableArray<string> HeldLights = ImmutableArray.Create(
+            "SS3D.Systems.Inventory.Items.Generic.HandheldLightVisuals",
+            "SS3D.Systems.Construction.WeldingToolVisuals",
+            "SS3D.Systems.Combat.StunBatonVisuals");
+
+        private static readonly ImmutableArray<string> BodyLights = ImmutableArray.Create("SS3D.Systems.Entities.Humanoid.Body.BodyLight");
 
         /// <summary>Who switches a body's Animator on or off. Today's writers, frozen (K4); <c>AnimationOrchestrator</c> becomes the only one (F4).</summary>
         private static readonly ImmutableArray<string> AnimatorEnabled = ImmutableArray.Create(
@@ -135,10 +149,9 @@ namespace SS3D.Analyzers
                 ("UnityEngine.Renderer", "forceRenderingOff", RenderingOff),
                 ("UnityEngine.Renderer", "enabled", RendererEnabled),
                 // The body's and items' local state (K4): kinematic bones and the Animator. A table entry can't see
-                // whether a component is under a body or item root, so each list freezes every writer SS3D has today, and
-                // K1 and F4 shrink it to one owner. Collider.enabled and Light.enabled wait for K1's BodyPhysics and K3's
-                // light owner: today their writers are mostly furniture and effects no K phase takes over, so a list
-                // would only grow. Animator.enabled is Behaviour.enabled, matched by the type it is reached through.
+                // whether a component is under a body or item root, so each list holds every writer SS3D has, and F4
+                // shrinks the Animator's to one. Most writers of Collider.enabled and Light.enabled are furniture and
+                // effects, so the body's are checked by where the writing code lives (AnalyzeBodyState). Animator.enabled is Behaviour.enabled, matched by the type it is reached through.
                 ("UnityEngine.Rigidbody", "isKinematic", Kinematic),
                 ("UnityEngine.Animator", "enabled", AnimatorEnabled),
                 ("UnityEngine.Animator", "SetLayerWeight", LayerWeights));
@@ -225,6 +238,11 @@ namespace SS3D.Analyzers
                 return;
             }
 
+            if (AnalyzeBodyState(context, member, ReceiverOf(target)))
+            {
+                return;
+            }
+
             // A SyncType's own members (`_holder.Value = …`) and an array's elements (`_moles[i] = …`) belong to the field
             // that holds them.
             ISymbol holder = target switch
@@ -239,6 +257,41 @@ namespace SS3D.Analyzers
                 Check(context, owned, writers);
             }
         }
+
+        /// <summary>A body's collider or light switched by the body's own code; the CharacterController is its movement's.</summary>
+        private static bool AnalyzeBodyState(OperationAnalysisContext context, ISymbol member, ITypeSymbol receiver)
+        {
+            if (member?.Name != "enabled" || receiver == null || !IsBodyCode(WriterOf(context)))
+            {
+                return false;
+            }
+
+            if (DerivesFrom(receiver, "UnityEngine.Light"))
+            {
+                CheckWriter(context, BodyLights, "Light.enabled", "BodyLight.Switch");
+                return true;
+            }
+
+            if (DerivesFrom(receiver, "UnityEngine.Collider") && !DerivesFrom(receiver, "UnityEngine.CharacterController"))
+            {
+                CheckWriter(context, BodyColliders, "Collider.enabled", "BodyPhysics");
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The humanoid, its health, and the items it holds that shine.</summary>
+        private static bool IsBodyCode(INamedTypeSymbol writer)
+        {
+            string name = writer?.ToDisplayString(FullName) ?? string.Empty;
+            return name.StartsWith("SS3D.Systems.Entities.Humanoid.", System.StringComparison.Ordinal)
+                || name.StartsWith("SS3D.Systems.Health.", System.StringComparison.Ordinal)
+                || HeldLights.Contains(name);
+        }
+
+        private static INamedTypeSymbol WriterOf(OperationAnalysisContext context) =>
+            context.ContainingSymbol as INamedTypeSymbol ?? context.ContainingSymbol?.ContainingType;
 
         private static bool IsFishNet(INamedTypeSymbol type) =>
             type != null && type.ToDisplayString(FullName).StartsWith("FishNet.", System.StringComparison.Ordinal);
@@ -299,7 +352,7 @@ namespace SS3D.Analyzers
                 return;
             }
 
-            INamedTypeSymbol writer = context.ContainingSymbol as INamedTypeSymbol ?? context.ContainingSymbol?.ContainingType;
+            INamedTypeSymbol writer = WriterOf(context);
             for (INamedTypeSymbol type = writer; type != null; type = type.ContainingType)
             {
                 if (writers.Contains(type.ToDisplayString(FullName)))
