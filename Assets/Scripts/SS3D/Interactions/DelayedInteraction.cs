@@ -76,6 +76,12 @@ namespace SS3D.Interactions
         public abstract bool CanInteract(InteractionEvent interactionEvent);
 
         /// <summary>
+        /// Whether a step under way may go on and complete: <see cref="CanInteract"/> unless an interaction is also offered
+        /// in a state it can't run in, to say why (a welder that is off).
+        /// </summary>
+        protected virtual bool CanContinue(InteractionEvent interactionEvent) => CanInteract(interactionEvent);
+
+        /// <summary>
         /// Sets up the delay
         /// </summary>
         /// <param name="interactionEvent">The interaction event</param>
@@ -117,7 +123,7 @@ namespace SS3D.Interactions
                     return CancelWith(interactionEvent, reference, DelayedCancelReason.KnockedDown);
                 }
 
-                if (!CanInteract(interactionEvent))
+                if (!CanContinue(interactionEvent))
                 {
                     return CancelWith(interactionEvent, reference, ResolveCannotInteractReason(interactionEvent));
                 }
@@ -127,7 +133,7 @@ namespace SS3D.Interactions
 
             if (_startTime + Delay < Time.time && HasStarted)
             {
-                if (CanInteract(interactionEvent))
+                if (CanContinue(interactionEvent))
                 {
                     ReleaseCancelHooks();
                     StartDelayed(interactionEvent, reference);

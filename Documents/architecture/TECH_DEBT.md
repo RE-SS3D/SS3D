@@ -686,7 +686,7 @@ Patterns that were copied instead of shared, each the template the next feature 
   where `AssemblyToolKind` has 1), `HeldItems.Holds`, three copies reading `e.Source` (`Nuke.cs:387`, `SyndicateBomb.cs:302`,
   `MaintenancePanel.cs:102`; they miss the HUD radial, the bug `AssemblyToolCheck` was written for), and inline asset-id
   compares. About 17 tool interactions (wrench ×5, pry ×5, cut and screw ×4) are each their own `DelayedInteraction` class
-  with its own delay, sound and narration. Fix: one `ToolKind` resolver and a data-driven "tool step on target" interaction, as
+  with its own delay, sound and narration; the four welder jobs share `WelderInteraction` (2026-12-22). Fix: one `ToolKind` resolver and a data-driven "tool step on target" interaction, as
   Assembly steps already are.
 - **Cloning a live object for display, five times,** each copy forgetting a different strip step (`MagazineDrop.cs:61`,
   `SupplyCrateContentsPreview`, `Item.cs:773`, `OfflineHumanoid`, `ConstructionGhostPresenter.cs:89`): `5b00b4d8`, `8154bbe5`,

@@ -497,7 +497,7 @@ namespace EditorTests.Atmospherics
             Assert.IsTrue(tiles.Pour(dilutedTile, Vector2.zero, 0f, diluted));
 
             int atmosExposures = 0;
-            void CountAtmos(AtmosSimulation _, TileCoord __, float ___) => atmosExposures++;
+            void CountAtmos(AtmosSimulation _, TileCoord __, float ___, float? ____) => atmosExposures++;
             AtmosIgnition.Exposed += CountAtmos;
             try
             {

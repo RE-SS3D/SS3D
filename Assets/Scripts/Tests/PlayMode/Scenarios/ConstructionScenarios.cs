@@ -6,6 +6,7 @@ using SS3D.Core;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
+using SS3D.Systems.Combat;
 using SS3D.Systems.Construction;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
@@ -47,7 +48,7 @@ namespace SS3D.Tests
 
         private static TileSubSystem Tiles => SubSystems.Get<TileSubSystem>();
 
-        // Guards: the welder offers Repair on cracked plating under a stripped floor, and "Lay floor tile" on the plating relays it (S2) · Not cheaper because: object steps dispatch through the plating's Selectable and the client interaction path
+        // Guards: the welder offers Repair on cracked plating under a stripped floor, does nothing until lit, and "Lay floor tile" on the plating relays it (S2) · Not cheaper because: object steps dispatch through the plating's Selectable and the client interaction path
         [UnityTest]
         public IEnumerator CrackedPlating_WeldedBackToIntact_ThenRetiled()
         {
@@ -65,7 +66,17 @@ namespace SS3D.Tests
 
                 yield return StandBeside(Epicenter);
                 Hand hand = HoldNew(Welder);
+                WeldingTool welder = hand.ItemInHand.GetComponent<WeldingTool>();
+                welder.Toggle();
                 yield return Hold(0.3f);
+                Assert.AreEqual(0f, MeleeWeaponProfile.ImprovisedFor(hand.ItemInHand).BurnDamage, "A welder that is off only clubs");
+                yield return RunObjectStep(plating.gameObject, "ConstructionRepairPlating");
+                yield return Hold(ConstructionRecipes.Get(ConstructionStep.RepairPlating).Seconds + 1f);
+                Assert.AreEqual(StructuralIntegrityStage.Cracked, plating.IntegrityStage, "A welder that is off repairs nothing");
+
+                Assert.IsTrue(Body.GetComponent<InteractionController>().TryUseHeldItem(), "Use switches the welder on");
+                yield return WaitFor(() => welder.IsSwitchedOn, "the welder lights");
+                Assert.Greater(MeleeWeaponProfile.ImprovisedFor(hand.ItemInHand).BurnDamage, 0f, "A lit welder burns");
                 yield return RunObjectStep(plating.gameObject, "ConstructionRepairPlating");
                 yield return WaitFor(() => Plenum(Epicenter).IntegrityStage == StructuralIntegrityStage.Intact,
                     "the welder repairs the plating", ConstructionRecipes.Get(ConstructionStep.RepairPlating).Seconds + 3f);
@@ -306,6 +317,7 @@ namespace SS3D.Tests
             Hand hand = hands.SelectedHand;
             Item item = SubSystems.Get<ItemSubSystem>().SpawnItem(itemId, Body.transform.position, Quaternion.identity);
             Assert.IsTrue(hand.Container.AddItem(item), $"{item.name} goes in the hand");
+            LightIfWelder(item);
             return hand;
         }
 

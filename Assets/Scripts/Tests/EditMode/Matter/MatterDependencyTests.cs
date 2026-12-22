@@ -67,6 +67,8 @@ namespace SS3D.Tests.EditMode.Matter
             "Atmospherics/AtmosIgnition.cs", "Health/GasTankItemExtension.cs",
             // Fuel a blast burns at once, and the water an extinguisher spends on a fire.
             "StructuralDamage/LiquidContainerDamageLink.cs", "Firefighting/FireExtinguisher.cs",
+            // Fuel a welder takes on: a count, as an extinguisher's water is, that its flame burns.
+            "Construction/WeldingTool.cs",
             // Bodies: the breath's swap, what the blood clears, and what a body makes to bleed and excrete.
             "Health/HealthEnvironmentExposure.cs", "Health/BodyReagents.cs", "Health/Gib/GibPools.cs", "Health/Gib/HumanGibbing.cs",
             "Cleaning/BodyWaste.cs",

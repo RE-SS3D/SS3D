@@ -95,6 +95,10 @@ namespace SS3D.Systems.ActionMessages
         public const string DisposalBusy = "action.disposal_busy";
         public const string DisposalNotWelded = "action.disposal_not_welded";
         public const string AssemblyBoltFrameFirst = "action.assembly_bolt_frame_first";
+        public const string WelderOff = "action.welder_off";
+        public const string WelderNoFuel = "action.welder_no_fuel";
+        public const string WelderRefuelled = "action.welder_refuelled";
+        public const string WelderRefuelledLit = "action.welder_refuelled_lit";
         public const string AssemblyPartsReplaced = "action.assembly_parts_replaced";
         public const string AssemblyPartsInstalled = "action.assembly_parts_installed";
         public const string AssemblyPartsListed = "action.assembly_parts_listed";
@@ -237,6 +241,10 @@ namespace SS3D.Systems.ActionMessages
             { DisposalBusy, "It won't open while it pumps, holds pressure or flushes." },
             { DisposalNotWelded, "It isn't welded in place yet." },
             { AssemblyBoltFrameFirst, "Bolt the frame down with a wrench before that board goes in." },
+            { WelderOff, "The welder has to be on for that." },
+            { WelderNoFuel, "The {2} is out of fuel." },
+            { WelderRefuelled, "You refill the {2}." },
+            { WelderRefuelledLit, "{0} catastrophically fails at refilling the {2}!" },
             { AssemblyPartsReplaced, "The RPED swaps in {0} better parts." },
             { AssemblyPartsInstalled, "The RPED installs {0} parts." },
             { AssemblyPartsListed, "It contains {0}. Open its panel to swap parts." },

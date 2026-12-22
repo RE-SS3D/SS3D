@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Combat;
+using SS3D.Systems.StructuralDamage;
 
 namespace EditorTests
 {
@@ -19,6 +20,17 @@ namespace EditorTests
         public void Crowbar_HitsHarderThanFists()
         {
             Assert.Greater(MeleeWeaponProfile.Crowbar.StructuralForce, MeleeWeaponProfile.Fists.StructuralForce);
+        }
+
+        [Test]
+        public void LitWelder_BitesAMetalCasing_AndLeavesASteelWall()
+        {
+            MeleeWeaponProfile welder = MeleeWeaponProfile.LitWelder;
+            float Landed(StructuralResistance resistance) => StructuralIntegrityRules.ResolveLandedForce(resistance,
+                welder.ResolveStructuralForce(), StructuralDamageSource.Melee, welder.StructuralKind);
+
+            Assert.Greater(Landed(StructuralIntegrityRules.Steel), 0f, "enough to hole a tank and let its gas at the flame");
+            Assert.AreEqual(0f, Landed(StructuralIntegrityRules.SteelStatic), "as in SS14, not a wall or an airlock");
         }
 
         [Test]

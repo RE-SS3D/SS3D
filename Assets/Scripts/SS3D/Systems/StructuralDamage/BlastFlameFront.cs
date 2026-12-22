@@ -2,6 +2,7 @@
 using Coimbra;
 using System.Collections;
 using System.Collections.Generic;
+using SS3D.Rendering.URP;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -55,34 +56,14 @@ namespace SS3D.Systems.StructuralDamage
 
             var colour = _particles.colorOverLifetime;
             colour.enabled = true;
-            Color core = BlastVfxCatalog.FireCoreColor;
-            Gradient gradient = new();
-            gradient.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(1f, 0.95f, 0.8f), 0f),
-                    new GradientColorKey(core, 0.3f),
-                    new GradientColorKey(new Color(core.r * 0.5f, core.g * 0.2f, core.b * 0.08f), 1f),
-                },
-                new[]
-                {
-                    new GradientAlphaKey(0f, 0f),
-                    new GradientAlphaKey(0.9f, 0.08f),
-                    new GradientAlphaKey(0.7f, 0.5f),
-                    new GradientAlphaKey(0f, 1f),
-                });
-            colour.color = gradient;
+            colour.color = FlameParticleStyle.Fade(Color.white, Color.white, 1f, 0.08f, 0.5f);
 
             var size = _particles.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f,
                 new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.25f, 1f), new Keyframe(1f, 1.25f)));
 
-            var renderer = GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = SharedMaterial;
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            FlameParticleStyle.Paint(GetComponent<ParticleSystemRenderer>(), SharedMaterial, FlameParticleStyle.Kind.Jet);
 
             _particles.Play();
             StartCoroutine(Ignite(epicenter, flames));
@@ -118,8 +99,7 @@ namespace SS3D.Systems.StructuralDamage
                     velocity = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.6f, 1.6f), Random.Range(-0.3f, 0.3f)),
                     startSize = Mathf.Lerp(0.55f, 1.35f, strength) * Random.Range(0.8f, 1.15f),
                     startLifetime = Mathf.Lerp(MinLifetime, MaxLifetime, strength) * Random.Range(0.85f, 1.1f),
-                    // Additive and overlapping: three per tile on hundreds of tiles would wash out to white.
-                    startColor = new Color(1f, 1f, 1f, 0.45f),
+                    startColor = Color.white,
                     rotation = Random.Range(0f, 360f),
                 };
                 _particles.Emit(emit, 1);
@@ -133,12 +113,8 @@ namespace SS3D.Systems.StructuralDamage
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 return false;
 
-            Shader fire = Resources.Load<Shader>("StructuralDamage/BlastFire");
-            if (fire == null || !fire.isSupported)
-                return false;
-
-            SharedMaterial = new Material(fire) { name = "Blast flame front", hideFlags = HideFlags.HideAndDontSave };
-            return true;
+            SharedMaterial = FlameParticleStyle.CreateMaterial(FlameParticleStyle.Kind.Jet, 0.8f);
+            return SharedMaterial != null;
         }
     }
 }

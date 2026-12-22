@@ -142,12 +142,20 @@ namespace SS3D.Systems.Liquids
         }
 
         // A spark, flame or blast on a tile of the server's air (atmos's heat entry point, AtmosSubSystem.ServerExposeHeat).
-        private void OnHeatExposed(AtmosSimulation air, TileCoord coord, float temperature)
+        private void OnHeatExposed(AtmosSimulation air, TileCoord coord, float temperature, float? flameHeight)
         {
-            if (SubSystems.TryGet(out AtmosSubSystem atmos) && air != null && air == atmos.Simulation)
+            if (SubSystems.TryGet(out AtmosSubSystem atmos) && air != null && air == atmos.Simulation
+                && (!flameHeight.HasValue || FlameReachesPool(coord, flameHeight.Value)))
             {
                 _heat.Expose(coord, temperature);
             }
+        }
+
+        private bool FlameReachesPool(TileCoord coord, float flameHeight)
+        {
+            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
+            return catalog != null && _tiles.TryGetPool(coord, out FloorLiquidPool pool)
+                && FloorLiquidHeat.FlameReaches(flameHeight, pool.FloorY + FloorLiquidMound.Level(catalog, pool.Litres, pool.Thickness));
         }
 
         // A damaging projectile hitting a surface (/tg/ fuel_pool/bullet_act): lights spilled fuel or oil
@@ -172,15 +180,24 @@ namespace SS3D.Systems.Liquids
             && _heat.IsBurning(tiles.QueryService.WorldToTile(point));
 
         /// <summary>True when the tile under <paramref name="feet"/> burns and they stand in its flames, not over them.</summary>
-        public bool IsInFire(Vector3 feet)
+        /// <param name="surfaceY">Height of the burning liquid's surface.</param>
+        public bool IsInFire(Vector3 feet, out float surfaceY)
         {
+            surfaceY = feet.y;
             if (_heat.Burning == 0 || !SubSystems.TryGet(out TileSubSystem tiles) || tiles.QueryService == null)
             {
                 return false;
             }
 
             TileCoord tile = tiles.QueryService.WorldToTile(feet);
-            return _heat.IsBurning(tile) && _tiles.TryGetPool(tile, out FloorLiquidPool pool) && feet.y - pool.FloorY <= InFire;
+            FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
+            if (catalog == null || !_heat.IsBurning(tile) || !_tiles.TryGetPool(tile, out FloorLiquidPool pool))
+            {
+                return false;
+            }
+
+            surfaceY = pool.FloorY + FloorLiquidMound.Level(catalog, pool.Litres, pool.Thickness);
+            return feet.y - surfaceY <= InFire;
         }
 
         // A floor drain takes what lies wet on its tile: through the ledger to the supply where one is bound.

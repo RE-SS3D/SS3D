@@ -45,6 +45,20 @@ namespace SS3D.Tests.EditMode
             HeldItemPlacementTests.AssertBarrelFollowsTheGrip(DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/" + name + ".prefab"));
 
         [Test]
+        public void FlamethrowerMuzzle_SitsOnTheNozzlesTip()
+        {
+            GameObject prefab = DB.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Weapons/Flamethrower.prefab");
+            Vector3 muzzle = prefab.GetComponent<RangedWeaponItemExtension>().Muzzle.localPosition;
+            float nearest = float.MaxValue;
+            foreach (Vector3 vertex in prefab.GetComponent<MeshFilter>().sharedMesh.vertices)
+            {
+                nearest = Mathf.Min(nearest, Vector3.Distance(vertex, muzzle));
+            }
+
+            Assert.Less(nearest, 0.01f, "The fire starts at the muzzle: off the tip, it hangs in the air");
+        }
+
+        [Test]
         public void Taser_IsStaminaOnlyAndCannotDamageStructures()
         {
             RangedWeaponProfile profile = RangedWeaponProfile.Taser;

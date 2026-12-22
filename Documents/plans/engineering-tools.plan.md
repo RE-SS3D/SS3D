@@ -6,7 +6,7 @@ todos:
     content: "PR 1: finish the wire panel on feature/engineering (airlock and vendor wires, maintenance panels, bolts, airlock weld, forced-open sound) and close its open items"
     status: in_progress
   - id: tool-kinds
-    content: "PR 2: one ToolKind on every tool item (screwdriver, wrench, crowbar, wirecutters, welder, multitool), a tool use sound each, welder fuel and lit state"
+    content: "PR 2: one ToolKind on every tool item (screwdriver, wrench, crowbar, wirecutters, welder, multitool), a tool use sound each (welder fuel and lit state are done, in the welder flame PR)"
     status: pending
   - id: cable
     content: "PR 3: lay cable from a coil, cut it with wirecutters (shock when live), the multitool reads power off a cable or machine"
@@ -41,7 +41,7 @@ The order comes from a survey of /tg/ (below). The tool work that matters most t
 | Crowbar | Pries an unpowered airlock (instant, /tg/'s forced sound); construction steps; crates; wall panels |
 | Wirecutters | Cuts and mends airlock and vendor wires (wire panel); the nuke; the Syndicate bomb |
 | Multitool | Pulses airlock and vendor wires |
-| Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut (this branch). No fuel, no lit state |
+| Welder | Construction (seal, cut, repair walls, windows and plating); welds airlocks shut (this branch). Works only while lit, burns fuel and refills at a welding fuel tank (`WeldingTool`) |
 
 Cable exists as map-authored tile objects on `TileLayer.Wire` (`ElectricCableConnectivity`), but no player can lay or cut it. The `Cables` and `ElectricalCable` items exist but nothing uses them.
 
@@ -64,7 +64,7 @@ PRs 2–4 are covered by the design. PR 1 went past it in two places, both the o
 
 **Tool sounds (PR 2).** Each kind gets one use sound, played by whatever starts a tool interaction. /tg/'s are `Screwdriver.ogg`, `Ratchet.ogg`, `Crowbar.ogg`, `wirecutter.ogg` and `welder.ogg` (CC-BY-SA 3.0). Downloading them needs the owner's OK, and they go in `ATTRIBUTIONS.md`.
 
-**Welder fuel and lit state (PR 2).** The welder is off until you light it (use it in hand), holds `WelderFuelMax` fuel, and each finished weld step uses some. A welder that is out of fuel or not lit offers no weld steps. The radial shows why ("Light the welder", "Out of fuel"). It refills from a fuel tank (SS3D has none yet), so the engineering closet gets spare welders. Eye damage from welding is out for now; health has no eye damage.
+**Welder fuel and lit state: built** ahead of PR 2, in [the welder flame PR](https://github.com/RE-SS3D/SS3D/pull/1957) (owner, 2026-12-22); the rules are in `Documents/design/construction.md` §2. It differs from what was planned here: an unlit or empty welder still offers its work and says why it won't start, and fuel goes by time lit and by hits, not by finished step, as in /tg/. Eye damage from welding is out for now; health has no eye damage.
 
 **Cable (PR 3).** `electricity.md` §3, §6 and §7.
 - **Laying:** a cable coil uses the construction placement ghost on a floor tile whose floor tile is up (plating). It places a cable on `TileLayer.Wire`, joins its neighbours, uses one length from the stack, and rebuilds the electric graph.

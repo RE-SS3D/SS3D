@@ -2,9 +2,12 @@ using System.Collections;
 using FishNet;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Combat;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Health;
+using SS3D.Systems.Liquids;
+using SS3D.Systems.Substances;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -117,6 +120,47 @@ namespace SS3D.Tests
                     Assert.IsFalse(view.IsBodyFire, "Body flames disappear; surface scorch remains.");
             }
             finally { napalm.ClearFuel(); }
+        }
+
+        // Guards: whoever stands in burning fuel catches fire, and a flooded room burns on instead of choking within seconds.
+        // Not cheaper because: the floor's fire, the room's air, the ledger and the body's health only meet in a running round.
+        [UnityTest]
+        public IEnumerator BurningFuel_SetsWhoeverStandsInItAlight([Values(2f, 12f)] float litres)
+        {
+            ChangesRoom = true;
+            NapalmSubSystem napalm = SubSystems.Get<NapalmSubSystem>();
+            FloorLiquidSubSystem liquids = SubSystems.Get<FloorLiquidSubSystem>();
+            HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            EntityInvincibility.ClearServer(InstanceFinder.ClientManager.Connection.ClientId);
+            EntityInvincibility.LocalPlayerInvincible = false;
+            Vector3 feet = Body.transform.position;
+            float before = health.Snapshot.WorstZoneBurn;
+            try
+            {
+                foreach (Vector2Int cell in ScenarioAtmos.MainRoom.allPositionsWithin)
+                {
+                    liquids.Moves.Pour(new Vector3(cell.x, 0.05f, cell.y), MatterSite.External(MatterAccount.Admin),
+                        SubstancesSubSystem.IndexOf(ReagentIds.WeldingFuel), litres);
+                }
+
+                yield return Hold(0.5f);
+                Assert.IsTrue(SubSystems.Get<AtmosSubSystem>().ServerExposeHeat(feet, 1500f) || FloorLiquidFlames.ServerIsInFire(feet),
+                    "the fuel at the body's feet burns");
+                yield return WaitFor(() => health.Snapshot.WorstZoneBurn > before, "standing in burning fuel burns the body", 4f);
+                yield return WaitFor(() =>
+                {
+                    foreach (NapalmSurfaceVfx view in Object.FindObjectsByType<NapalmSurfaceVfx>(FindObjectsSortMode.None))
+                        if (view.IsBodyFire && view.transform.position.y > Body.transform.position.y + 0.2f) return true;
+                    return false;
+                }, "flames climb the body, off the floor's own", 3f);
+                yield return Hold(8f);
+                Assert.IsTrue(FloorLiquidFlames.ServerIsInFire(feet), "the pool still burns after eight seconds");
+            }
+            finally
+            {
+                liquids.ServerClear();
+                napalm.ClearFuel();
+            }
         }
     }
 }

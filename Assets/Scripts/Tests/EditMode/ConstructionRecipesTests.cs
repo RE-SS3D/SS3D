@@ -127,5 +127,16 @@ namespace EditorTests
                 Assert.IsTrue(ConstructionTool.Is(prefab.GetComponent<Item>(), kind), $"{path} is not a {kind}");
             }
         }
+
+        [Test]
+        public void WelderPrefab_HasItsSwitchAndFlameWired()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ConstructionItemRecipe.WelderPath);
+            Assert.IsTrue(prefab.TryGetComponent(out WeldingTool _), "no switch");
+            Assert.IsTrue(prefab.TryGetComponent(out WeldingToolVisuals visuals), "no flame");
+            SerializedObject serialized = new(visuals);
+            Assert.IsNotNull(serialized.FindProperty("_nozzle").objectReferenceValue, "nozzle");
+            Assert.IsNotNull(serialized.FindProperty("_body").objectReferenceValue, "body");
+        }
     }
 }

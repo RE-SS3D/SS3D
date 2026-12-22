@@ -108,7 +108,7 @@ namespace SS3D.Systems.Liquids
                 float batchLitres = fire.Ingredients[0].Millilitres * 0.001f;
                 if (float.IsNaN(share))
                 {
-                    share = fire.Rate.Batches(fuel / batchLitres, 0f, seconds) * batchLitres / burnable;
+                    share = fire.Rate.Batches(Mathf.Min(fuel, FuelFire.SurfaceLitres) / batchLitres, 0f, seconds) * batchLitres / burnable;
                 }
 
                 burnt += _ledger.React(MatterSite.Floor(cell), air, fire, mix.Litres[slot] * share / batchLitres) * batchLitres;
