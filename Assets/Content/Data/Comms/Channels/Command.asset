@@ -15,7 +15,7 @@ MonoBehaviour:
   Abbreviation: CMD
   DisplaySuffix: OPEN
   DisplayTitle: 
-  Color: {r: 0.5803922, g: 0.56078434, b: 0.101960786, a: 1}
+  Color: {r: 0.4392157, g: 0.627451, b: 1, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1

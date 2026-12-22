@@ -538,20 +538,7 @@
 .comms-draft__tag-icon--pm { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
 .comms-draft__tag-icon--muted { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Ban.png"); }
 
-/* The key hints under the box: a key cap, what it does, a key cap, what it does; 6 px between each (a left margin). The
-   row spans the box and centres its items, so a hint wider than a short draft spills evenly on both sides. */
-.comms-draft__hint {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    margin-top: 6px;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-}
-
+/* A key cap; the voice typing chip's Tab wears it. */
 .comms-draft__key {
     flex-shrink: 0;
     margin: 0 0 0 6px;
@@ -564,16 +551,6 @@
     border-color: var(--ui-line-frame);
     border-radius: 4px;
     overflow: visible;
-}
-
-.comms-draft__hint-text {
-    flex-shrink: 0;
-    margin: 0 0 0 6px;
-    padding: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 12px;
-    color: var(--ui-text-dim);
-    white-space: nowrap;
 }
 
 /* ── Voice typing ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -618,8 +595,6 @@
     margin: 0 0 0 6px;
     min-height: 0;
 }
-
-.comms-voice__channel--radio { color: var(--ui-info); }
 
 /* Too late to pick once the key is up. */
 .comms-voice--thinking .comms-voice__key { display: none; }

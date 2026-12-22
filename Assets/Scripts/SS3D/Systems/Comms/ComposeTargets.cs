@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Where the compose box sends a line (comms.md §5, §7). Tab cycles local speech (if the body can speak), then its
-    /// writable radios, then the out-of-character channels this player may use (AHELP for players, ADMIN for admins).
+    /// Where the compose box sends a line (comms.md §5, §7). Two lists, in character and out: Tab steps through
+    /// local speech (if the body can speak) and its writable radios, Shift+Tab through the out-of-character channels
+    /// this player may use (AHELP for players, ADMIN for admins).
     /// A slash word beats the Tab selection for one message: an out-of-character word (/ooc, /looc, /dead, /admin,
     /// /ahelp, or an admin's /pm ckey) first, then a radio word. The draft's
     /// frame and the send both ask <see cref="Route"/>, so the box always shows where the line will go.
@@ -79,12 +80,22 @@ namespace SS3D.Systems.Comms
             Index = i >= 0 ? OocStart + i : 0;
         }
 
-        public void Cycle(int delta)
+        /// <summary>
+        /// The next channel of one list, wrapping within it; coming from the other list, its first. Without a voice there
+        /// is nothing in character to pick, so both keys step through the out-of-character channels.
+        /// </summary>
+        public void Cycle(bool outOfCharacter)
         {
-            if (Count > 1)
+            bool ooc = outOfCharacter || OocStart == 0;
+            int start = ooc ? OocStart : 0;
+            int count = ooc ? _ooc.Count : OocStart;
+            if (count == 0)
             {
-                Index = ((Index + delta) % Count + Count) % Count;
+                return;
             }
+
+            bool inList = Index >= start && Index < start + count;
+            Index = inList ? start + ((Index - start + 1) % count) : start;
         }
 
         public void Reset()

@@ -153,7 +153,7 @@ namespace SS3D.Systems.Comms.Voice
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || keyboard.altKey.isPressed || Bubbles == null) return;
 
-            Bubbles.CycleVoiceChannel(keyboard.shiftKey.isPressed ? -1 : 1);
+            Bubbles.CycleVoiceChannel(outOfCharacter: keyboard.shiftKey.isPressed);
         }
 
         private void StopRecording()
