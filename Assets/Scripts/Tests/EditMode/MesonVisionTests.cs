@@ -117,5 +117,16 @@ namespace SS3D.Tests.EditMode
                 Object.DestroyImmediate(material);
             }
         }
+
+        [TestCase(VisionRendererFeature.MesonMaterialPath, "Vision/VisionMeson")]
+        [TestCase(VisionRendererFeature.TRayMaterialPath, "Vision/VisionTRay")]
+        public void PassMaterials_AreSavedWithInstancing_SoPlayerBuildsKeepTheVariant(string path, string shader)
+        {
+            var material = Resources.Load<Material>(path);
+
+            Assert.IsNotNull(material, $"No saved material at Resources/{path}: the pass never draws.");
+            Assert.AreEqual(shader, material.shader.name);
+            Assert.IsTrue(material.enableInstancing, $"{path} needs GPU Instancing on, or player builds strip the variant it draws with.");
+        }
     }
 }
