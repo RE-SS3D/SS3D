@@ -8,6 +8,7 @@ using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.UI.Shell;
 using System;
 using System.Collections.Generic;
@@ -246,7 +247,7 @@ namespace SS3D.Systems.Comms
             bool canSpeak = _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter _);
             bool ghost = _localViewer != null && _localViewer.TryGetComponent(out HumanoidGhostController _);
             _composeTargets.Rebuild(canSpeak, ghost, LocalChatRole.IsAdmin(),
-                comms != null ? comms.GetWritableRadioChannels() : null);
+                comms != null && canSpeak ? HeadsetRadio.CarriedOf(_localViewer.GetComponent<HumanInventory>(), comms.GetWritableRadioChannels()) : null);
         }
 
         private CommsChannel ResolveRadioWord(string token)

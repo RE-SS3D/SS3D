@@ -101,6 +101,28 @@ namespace EditorTests
         }
 
         [Test]
+        public void CarriedOf_KeepsOnlyTheHeadsetsChannelsInOrder()
+        {
+            CommsChannel[] all = { _generalChannel, _securityChannel };
+            HumanInventory basic = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
+            HumanInventory security = InventoryWith(ContainerType.EarLeft, CreateHeadset(_security, _general));
+
+            CollectionAssert.AreEqual(new[] { _generalChannel }, HeadsetRadio.CarriedOf(basic, all));
+            CollectionAssert.AreEqual(all, HeadsetRadio.CarriedOf(security, all));
+            CollectionAssert.IsEmpty(HeadsetRadio.CarriedOf(null, all), "no headset");
+        }
+
+        // Guards: a client's copy of an item's traits is made from their names (TraitSerializer), not the shared assets · Not cheaper because: already pure
+        [Test]
+        public void TraitCopiedByName_StillCarriesItsChannel()
+        {
+            HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(CreateTrait("General")));
+
+            Assert.IsTrue(HeadsetRadio.Carries(inventory, _generalChannel));
+            Assert.IsFalse(HeadsetRadio.Carries(inventory, _securityChannel));
+        }
+
+        [Test]
         public void Living_HearOnlyWhatTheirHeadsetCarries()
         {
             HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));

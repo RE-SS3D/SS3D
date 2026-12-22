@@ -277,17 +277,18 @@ namespace SS3D.Systems.Comms
             }
 
             Entity entity = emitter.GetComponent<Entity>();
-            if (!HeadsetRadio.Carries(entity, channel))
-            {
-                return;
-            }
-
             if (entity == null || entity.Mind == null || entity.Mind == Mind.Empty || entity.Mind.player.Value == null)
             {
                 return;
             }
 
             Player player = entity.Mind.player.Value;
+            if (!HeadsetRadio.Carries(entity, channel))
+            {
+                SendOocNoticeTo(player.Owner, HeadsetRadio.RefusalNotice(channel));
+                return;
+            }
+
             if (channel.RoleRequiredToUse != ServerRoleTypes.None)
             {
                 PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();

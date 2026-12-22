@@ -80,9 +80,19 @@ namespace SS3D.Tests
                 if (message.Text.StartsWith(Probe)) heard.Add(message.Text.Substring(Probe.Length + 1));
             }
 
+            List<string> notices = new();
+            void Notice(OocChatMessage message)
+            {
+                if (message.IsSystem && message.Text.StartsWith("You need a headset")) notices.Add(message.Text);
+            }
+
+            string Refusal(string channel) =>
+                HeadsetRadio.RefusalNotice(comms.ChannelSettings.AllChannels.Single(candidate => candidate.name == channel));
+
             void SendAll()
             {
                 heard.Clear();
+                notices.Clear();
                 foreach (string channel in new[] { "Public", "Security", "Engineering" })
                 {
                     comms.HandleRadioRequest(emitter, channel, $"{Probe} crew {channel}");
@@ -91,6 +101,7 @@ namespace SS3D.Tests
             }
 
             comms.OnCommsMessageReceived += Hear;
+            comms.OocMessageReceived += Notice;
             try
             {
                 List<AttachedContainer> ears = Body.GetComponent<HumanInventory>().Containers
@@ -100,6 +111,7 @@ namespace SS3D.Tests
                 SendAll();
                 yield return Hold(1f);
                 CollectionAssert.IsEmpty(heard, "No headset, no radio");
+                CollectionAssert.AreEquivalent(new[] { Refusal("Public"), Refusal("Security"), Refusal("Engineering") }, notices, "Each refused line gets a notice");
 
                 AttachedContainer left = ears.Single(ear => ear.ContainerType == ContainerType.EarLeft);
                 SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.HeadsetSecurity, left);
@@ -108,6 +120,7 @@ namespace SS3D.Tests
                 yield return Hold(1f);
                 CollectionAssert.AreEquivalent(
                     new[] { "crew Public", "device Public", "crew Security", "device Security" }, heard, "The security headset's channels only");
+                CollectionAssert.AreEquivalent(new[] { Refusal("Engineering") }, notices, "Only the channel it lacks is refused");
 
                 yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
                 yield return WaitFor(() => HostEntity != null && HostEntity != Body, "the player is a ghost");
@@ -119,6 +132,7 @@ namespace SS3D.Tests
             finally
             {
                 comms.OnCommsMessageReceived -= Hear;
+                comms.OocMessageReceived -= Notice;
             }
         }
 
