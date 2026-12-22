@@ -82,9 +82,15 @@ namespace SS3D.Systems.Entities.Humanoid.Procedural
         /// <summary>
         /// Levels the head over the posed spine, nods it with the torso, and faces it into the turn; a whole-body action or
         /// loop holding <paramref name="wholeBodyWeight"/> of the body keeps its own head (a floor bend looks down at the floor).
+        /// Seated, the seat's pose says how the head sits.
         /// </summary>
         public void StabilizeHead(ProceduralFrame frame, float wholeBodyWeight, float combatBlend)
         {
+            if (frame.State.Seated)
+            {
+                return;
+            }
+
             ProceduralBodySettings body = frame.Body;
             Transform head = frame.Rig.Head;
             Transform root = frame.Root;
