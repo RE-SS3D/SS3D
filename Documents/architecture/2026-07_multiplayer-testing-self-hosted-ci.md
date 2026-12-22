@@ -216,14 +216,19 @@ try/catch turns into a `ScriptFailed` the harness already fails on — no new DS
   secrets ([2026-07_ci-develop-release-pipeline.md](2026-07_ci-develop-release-pipeline.md)
   Pitfalls) — a self-hosted runner does not change that a job without `environment: unity_tests`
   sees empty `UNITY_LICENSE`/`UNITY_SERIAL`.
-- **All Unity jobs share one Personal seat.** Every game-ci container reports the same Unity
-  Machine Id (`D7nTUnjNAmtsUMcnoyrqkgIbYdM=`), on GitHub-hosted runners and on TomNAS alike, and
-  `UNITY_LICENSE`'s `.ulf` fails its machine binding everywhere, so each Unity step activates a
-  Personal seat with `UNITY_EMAIL`/`UNITY_PASSWORD` and returns it when it ends. A job that returns
-  the seat while another activates leaves the other with "assigned no seat" or "No valid Unity
-  Editor license found" (four EditMode runs on 2026-12-21, during a burst of dispatches).
-  `editmodetestrunner.yml` retries a Unity step once after a random 60–180 s wait when it fails
-  that way, and pins `cliVersion` so game-ci's licensing changes land on purpose.
+- **Unity's license server sometimes times out.** It assigns the seat, then the license file download fails
+  ("Failed to update license file. Status: 408"). game-ci's test runner counts that as activated, so the editor
+  starts without a license: "No valid Unity Editor license found". It first showed on 2026-12-21, with and without
+  other jobs running. `.github/actions/unity-editmode` tries again up to 5 times over about 13 minutes, and
+  `.github/actions/unity-build` up to 3 times (the builder itself retries the activation for about 12 minutes each
+  time). Neither retries a compile error, a failed test or a build that opened the project. Every CI Unity
+  step goes through one of the two; `cliVersion` is pinned there so game-ci's licensing changes land on purpose.
+- **EditMode and test runs share one Personal seat.** Every game-ci test container reports the same Unity Machine Id
+  (`D7nTUnjNAmtsUMcnoyrqkgIbYdM=`), and `UNITY_LICENSE`'s `.ulf` fails its machine binding everywhere, so each step
+  activates a seat with `UNITY_EMAIL`/`UNITY_PASSWORD` and returns it when it ends. Two jobs at once can leave one
+  with "assigned no seat"; the same retries cover it.
+- **A fork PR's green EditMode doesn't test a change to the workflow.** The dispatched run uses develop's workflow file,
+  so #1952 passed and then broke every PR. Open such a PR from a branch in RE-SS3D/SS3D itself.
 - **A job pinned to the self-hosted runner queues until it is back online** (`timeout-minutes`
   starts after assign). `pick_runner` cannot probe the runner (`github.token` gets HTTP 403 listing
   runners), so dispatch `runner=github` to run without it. If GitHub marks the runner offline while

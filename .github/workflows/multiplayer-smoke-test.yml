@@ -460,29 +460,19 @@ jobs:
       - name: Keep the Unity package cache between jobs
         if: inputs.build_run == ''
         uses: ./.github/actions/persistent-upm-cache
-      - name: Pre-create game-ci license dir as the runner user
-        if: inputs.build_run == ''
-        # game-ci's entrypoint mkdirs $GITHUB_WORKSPACE/_activate-license~ as root, then su's to the
-        # host user (runAsHostUser), which cannot write UnityLicenseFile.ulf into it ("Permission
-        # denied"). mkdir -p keeps an existing dir, so creating it here gives the host user ownership.
-        run: rm -rf "$GITHUB_WORKSPACE/_activate-license~" && mkdir -p "$GITHUB_WORKSPACE/_activate-license~"
       - name: Build dedicated server and client
         if: inputs.build_run == ''
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        uses: ./.github/actions/unity-build
         with:
           # Primary output for game-ci's existence check = client; BuildBothForCi also writes the server.
-          buildName: SS3D-Client
-          buildsPath: build/Game
-          targetPlatform: StandaloneLinux64
-          buildMethod: SS3D.Editor.ClientAndServerBuildScript.BuildBothForCi
-          versioning: None
-          unityVersion: 6000.3.28f1
-          runAsHostUser: true
+          build-name: SS3D-Client
+          target-platform: StandaloneLinux64
+          build-method: SS3D.Editor.ClientAndServerBuildScript.BuildBothForCi
+          self-hosted: 'true'
+          unity-license: ${{ secrets.UNITY_LICENSE }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          unity-serial: ${{ secrets.UNITY_SERIAL }}
       - name: Download the release run's Linux builds
         if: inputs.build_run != ''
         uses: actions/download-artifact@v4
