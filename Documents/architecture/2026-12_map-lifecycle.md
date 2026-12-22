@@ -168,7 +168,7 @@ This also fixes the most frequent case, which has nothing to do with the mapper:
 Mappers share maps as zips on Discord, and many have no GitHub account. So the mapper's side ends at posting the zip, and a developer puts it in:
 
 1. The mapper clicks **Save & Export** and posts the zip. It carries the lineage chunk.
-2. A developer drops the zip on **SS3D > Maps > Update Map From Zip** in Unity, or runs `Tools/maps/applymap.py <zip>`.
+2. A developer drops the zip on **SS3D > Maps > Update Map From Zip** in Unity, or runs `Tools/maps/applymap.py <zip>`. Handing the zip to Claude works too: the `apply-map-zip` skill covers the run, the spots and the checks.
 3. The tool finds what the copy started from, merges the mapper's changes onto the map in the checkout, and writes the file. The developer looks at it in the game and commits it like any other change. The PR's map comment (Phase 3) shows the changelog.
 4. Where the mapper and someone else changed the same spot, nothing is written yet. The developer picks a side per spot, or sends the mapper the merged zip with a ready-made message. Map Check lists the spots in that map; the mapper fixes them and posts it again.
 
