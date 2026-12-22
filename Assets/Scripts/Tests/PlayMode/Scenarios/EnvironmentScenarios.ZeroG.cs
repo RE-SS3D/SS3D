@@ -83,7 +83,7 @@ namespace SS3D.Tests
             Assert.That(controller.CoastVelocity.x, Is.GreaterThan(0.5f), "It keeps drifting once the gust passes");
         }
 
-        // Guards: a floating body within reach of a structure pushes off with low traction, crosses back onto the deck and stops floating; letting go of the keys there brakes (R4, Decision 8; ZeroGravityRules.TractionStep, ZeroGravityReach) · Not cheaper because: only real key input through the living controller's float branch and the tile colliders show it
+        // Guards: a floating body within reach of a structure pushes off with low traction, crosses back onto the deck and stops floating; a drift within reach carries on with no keys held, and keys held against it stop it (R4, Decision 8; no friction in zero-g, owner 2026-12-20; ZeroGravityRules.TractionStep, ZeroGravityReach) · Not cheaper because: only real key input through the living controller's float branch and the tile colliders show it
         [UnityTest]
         public IEnumerator FloatingBody_PushesOffAStructure_BackOntoTheDeck()
         {
@@ -118,12 +118,24 @@ namespace SS3D.Tests
                 // Let the walk ease to rest: a body put out over space mid-walk coasts on with it (BodyPushStep.SetFloating).
                 yield return Hold(0.5f);
 
-                // Back over open space, coasting: no keys within reach brakes it to a stop.
+                // Back over open space, coasting slowly enough to stay within reach of the island throughout.
                 yield return FloatAt(island - forward * 1.3f);
-                controller.ServerAddCoastImpulse(-forward * 1f);
+                controller.ServerAddCoastImpulse(-forward * 0.5f);
                 yield return Hold(0.1f);
-                Assert.That(controller.CoastVelocity.magnitude, Is.GreaterThan(0.2f), "The body coasts away from the island");
-                yield return WaitFor(() => controller.CoastVelocity.sqrMagnitude < 0.0001f, "letting go of the keys in reach brakes it", 2f);
+                Vector3 drift = controller.CoastVelocity;
+                Assert.That(Vector3.Dot(drift, -forward), Is.GreaterThan(0.2f), "The body coasts away from the island");
+                yield return Hold(0.3f);
+                Assert.That((controller.CoastVelocity - drift).magnitude, Is.LessThan(0.02f), "With no keys held nothing slows the drift, reach or not");
+
+                elapsed = 0f;
+                while (Vector3.Dot(controller.CoastVelocity, -forward) > 0f && elapsed < 1f)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    elapsed += Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.That(Vector3.Dot(controller.CoastVelocity, -forward), Is.LessThanOrEqualTo(0f), "Keys held against the drift, in reach, stop it");
             }
             finally
             {

@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Gravity/, Assets/Scripts/SS3D/UI/MachineInterface/GravityGenerator*
 > Entry points: GravityGenerator, GravitySubSystem, StationGravity, GravityGeneratorRules, GravityGeneratorInterfaceController
 > Status: partial
-> Verified: 3c30d8475 — 2026-12-20
+> Verified: a9dd34512 — 2026-12-22
 
 # Gravity
 
@@ -11,7 +11,7 @@ Station gravity and the gravity generator ([gravity.md](../../design/gravity.md)
 
 `GravityGeneratorRules` is pure: the state struct, `SetPower`/`SetBreaker`, `Step` (one 2 s /tg/ `process()`), the core stage, the pulse roll, `StationHasGravity` and the field's numbers. `GravityGenerator` (server) steps it on the `gravity-generator` `SimulationClock` channel, reads power from its `BasicPowerConsumer` (environment channel; 3 kW while on, 0 otherwise), syncs on/breaker/charging/charge, crushes `HumanHealthController`s in the field, and asks `GravitySubSystem` to recount when it turns on or off, spawns or goes. `GravitySubSystem` (on the `NetworkSystemsHub`) syncs one bool, the station's gravity, and on a change sends `GravityShiftPresentation` (camera impulse and `alert.ogg` at the camera) to every client.
 
-Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupportAt` and `GetSupportFor` turn deck into `Unsupported` while it's off, unless `GetSupportFor` is told the body's magboots are anchored or finds it in a seat (`SeatRegistry`). `GetDeckAt` is the gravity-free probe; health's vacuum exposure uses it. `HumanoidLivingController.HeavyGravitySpeedFactor` multiplies the walk speed and foot playback by `StationGravity.SpeedFactorAt`. `StationGravity.InHeavyField` is the field test both use; `ScreenEffectsSubSystem` reads it at the local living body for the screen warp.
+Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupportAt` and `GetSupportFor` turn deck into `Unsupported` while it's off, unless `GetSupportFor` is told the body's magboots grip (`EvaGearController.MagbootsGrip`) or finds it in a seat (`SeatRegistry`). `GetDeckAt` is the gravity-free probe; health's vacuum exposure uses it. `HumanoidLivingController.HeavyGravitySpeedFactor` multiplies the walk speed and foot playback by `StationGravity.SpeedFactorAt`. `StationGravity.InHeavyField` is the field test both use; `ScreenEffectsSubSystem` reads it at the local living body for the screen warp.
 
 ## Start here
 
@@ -33,12 +33,14 @@ Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupport
 - **Blackout event / admin kickstart:** a server method on `GravityGenerator` that writes the state and calls `GravitySubSystem.ServerRefresh(true)`.
 - **Mapping one:** place `GravityGenerator` from the Map Editor (Engineering) in a room with an APC. The footprint runs toward the anchor's local -X and -Z, so the anchor is a corner tile.
 
-**The `gravity` command** (`IngameConsoleSystem/Commands/GravityCommand.cs`, Admin) calls `GravitySubSystem.ServerSetGravity`. That forces every generator with `GravityGenerator.ServerForce` (`GravityGeneratorRules.Forced`: `Running` or `Off`, then `SetPower`, so an unpowered generator forced on runs down). It also sets `_gravityWithoutGenerators`, the answer `StationHasGravity` gives for a map with no generator. `GravityGeneratorView` snaps to a charge jump of more than 10, so the core appears or vanishes at once.
+**The `gravity` command** (`IngameConsoleSystem/Commands/GravityCommand.cs`, Admin) calls `GravitySubSystem.ServerSetGravity`. That forces every generator with `GravityGenerator.ServerForce` (`GravityGeneratorRules.Forced`: `Running` or `Off`, then `SetPower`, so an unpowered generator forced on runs down). It also sets `_gravityWithoutGenerators`, the answer `StationHasGravity` gives for a map with no generator. The hub outlives a round, so `GravitySubSystem` sets it back when the round stops. `GravityGeneratorView` snaps to a charge jump of more than 10, so the core appears or vanishes at once.
 
 **Floating** is drawn by `Entities/Humanoid/FloatBob.cs`, which `HumanoidLivingController` adds at runtime. The Animator's Floating state holds the hand-keyed idle. FloatBob lifts the hips 0.03–0.17 m over a 2 s sine and rolls and rocks them a few degrees. The upper arms hang 9° out and sway, and the forearms trail them, the right arm out of step with the left. All of it eases in and out over 0.6 s, and each bone starts again from the Animator's pose on a frame the Animator skips. It runs from the synced `IsFloating`, so every peer sees it, and stops while the body is ragdolled.
 
 ## Pitfalls
 
+- **Magboots must be asked whether they grip, not whether they hold.** `EvaGearController.MagbootsAnchored` is false while the body floats, so handing it to `GetSupportFor` kept a floating body afloat however long its boots were on (review, 2026-12-22). `MagbootsGrip` leaves floating out; open space still floats it, as there's no deck to catch.
+- **A panel keeps its viewers until something closes it.** The base class checks reach only when a panel opens. `GravityGeneratorInterfaceController` drops whoever is out of reach on each tick and refuses their breaker press, as this switch reaches the whole station.
 - **Gravity off must not mean vacuum:** `HumanoidSpaceSupport.GetSupportAt` now folds in station gravity. Anything that asks "is this open space" for air, exposure or ambience must call `GetDeckAt`, or a station that loses gravity also suffocates. `HumanHealthController`'s environment check is the one caller that does today.
 - **A weightless ragdoll keeps its root on the deck:** `Ragdoll.AlignToHips` puts the root on the floor under the hips wherever there's a deck (`GetDeckAt`), gravity or not, as `GetSupportAt` reads gravity off as open space. Under the hips' height, a body that got up from under the ceiling stood with its capsule through it (2026-12-20).
 - **Invincible bodies float too:** `HumanoidSpaceSupport.GetSupportFor` treats an `EntityInvincibility` body as standing on deck wherever it is (it walks over open space), then applies gravity, so it floats when the station's gravity is off (owner, 2026-12-20). The rule is `HumanoidSpaceSupport.SupportFor`, tested in `GravitySupportTests`.
@@ -48,12 +50,13 @@ Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupport
 
 ## Tests
 
-- EditMode: `Tests/EditMode/Gravity/GravityGeneratorRulesTests.cs` (spin-up and run-down timing, breaker, power back mid-run-down, the core's level and ring fill, pulse, the no-generator rule and the command's override of it, forced on and off, field brute and reach) and `GravityGeneratorPanelTests.cs` (snapshot round-trip, Charge Mode text and tones, the time to full or empty, the chip, room power apart from the breaker, bar tones, locked switch).
-- Not covered: a PlayMode scenario that places a generator, cuts its APC and checks bodies float and magboots hold.
+- EditMode: `Tests/EditMode/Gravity/GravityGeneratorRulesTests.cs` (spin-up and run-down timing, breaker, power back mid-run-down, the core's level and ring fill, pulse, the no-generator rule and the command's override of it, forced on and off, field brute and reach), `GravityRecountTests.cs` (the recount as generators turn off, leave or are destroyed), `GravitySupportTests.cs` (who floats, and boots switched on while floating) and `GravityGeneratorPanelTests.cs` (snapshot round-trip, Charge Mode text and tones, the time to full or empty, the chip, room power apart from the breaker, bar tones, locked switch).
+- PlayMode: `EvaGearScenarios.Magboots_SwitchedOnWhileFloating_PutTheBodyBackOnTheDeck`, with the station's gravity off.
+- Not covered: a PlayMode scenario that places a generator and cuts its APC.
 
 ## Depends on / Used by
 
-- Depends on: Electricity (`BasicPowerConsumer`, area APC power), Health (`HumanHealthController.ApplyDamage`), Audio (`AudioSubSystem` clips by id), Screens (`CameraFollow.AddImpulse`), Core (`SimulationClock`, `SceneRegistry`).
+- Depends on: Electricity (`BasicPowerConsumer`, area APC power), Health (`HumanHealthController.ApplyDamage`), Audio (`AudioSubSystem` clips by id), Screens (`CameraFollow.AddImpulse`), Core (`SimulationClock`, `SceneRegistry`), Rounds (`RoundStateUpdated`).
 - Used by: Entities (`HumanoidSpaceSupport`, `HumanoidLivingController`), and through `GetSupportAt` the ragdoll, item physics, slip launch and dragging. Gravity never uses Entities.
 
 ## Related docs

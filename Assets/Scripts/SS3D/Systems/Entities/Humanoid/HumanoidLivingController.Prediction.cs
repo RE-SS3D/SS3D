@@ -406,7 +406,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
                 {
-                    bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position, _evaGear != null && _evaGear.MagbootsAnchored) == HumanoidSupportState.Unsupported;
+                    bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position, _evaGear != null && _evaGear.MagbootsGrip) == HumanoidSupportState.Unsupported;
                     BodyPushStep.SetFloating(ref _move, floating, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
                     BodyStateMachine?.SetFloating(_move.Floating, _move.Floating && JetpackThrusts);
                 }

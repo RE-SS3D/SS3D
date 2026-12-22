@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Systems.Gravity;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 
 namespace SS3D.UI.MachineInterface
@@ -9,11 +11,12 @@ namespace SS3D.UI.MachineInterface
     /// The gravity generator's panel (/tg/ <c>GravityGenerator.jsx</c>, design gravity.md §3; the UI bible's "Gravity
     /// generator" page): the breaker, the gravity charge and its Charge Mode, and the room's power. It opens without
     /// power, as /tg/'s does (<c>INTERACT_MACHINE_OFFLINE</c>), so a crew can see why gravity is going and turn the
-    /// breaker back on; it has no ID gate.
+    /// breaker back on; it has no ID gate. It closes when its viewer can no longer reach it.
     /// </summary>
     [RequireComponent(typeof(GravityGenerator))]
     public sealed class GravityGeneratorInterfaceController : MachineInterfaceBehaviour
     {
+        private readonly List<NetworkConnection> _viewerScratch = new();
         private GravityGenerator _generator;
 
         private GravityGenerator Generator => _generator != null ? _generator : _generator = GetComponent<GravityGenerator>();
@@ -22,9 +25,23 @@ namespace SS3D.UI.MachineInterface
 
         public override bool ScreenPowered => true;
 
+        /// <summary>Whoever walked, or drifted, out of reach loses the panel: its breaker drops the whole station.</summary>
+        protected override void OnInterfaceTick()
+        {
+            _viewerScratch.Clear();
+            _viewerScratch.AddRange(Viewers);
+            foreach (NetworkConnection conn in _viewerScratch)
+            {
+                if (!InReach(conn))
+                    ServerCloseForViewer(conn);
+            }
+
+            base.OnInterfaceTick();
+        }
+
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Gravity.Breaker || !Generator.Operational)
+            if (controlId != MachineInterfaceControlIds.Gravity.Breaker || !Generator.Operational || !InReach(LastControlConnection))
                 return false;
 
             // The wanted state, not a toggle: two viewers pressing at once agree.
@@ -44,6 +61,12 @@ namespace SS3D.UI.MachineInterface
         [TargetRpc(RunLocally = true)]
         private void TargetRefreshInterface(NetworkConnection conn, GravityGeneratorInterfaceSnapshot snapshot) =>
             DispatchClientRefresh(conn, snapshot);
+
+        private bool InReach(NetworkConnection conn) =>
+            MachineInterfaceOperatorResolver.TryResolveInventory(conn, out HumanInventory inventory)
+            && inventory.Hands != null
+            && inventory.Hands.SelectedHand != null
+            && inventory.Hands.SelectedHand.CanInteract(gameObject);
 
         private GravityGeneratorInterfaceSnapshot BuildSnapshot()
         {

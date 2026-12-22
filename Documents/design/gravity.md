@@ -44,22 +44,22 @@ With gravity off:
 
 - **Bodies float over the deck as they do in open space**, under the same zero-g movement as open space: you push off walls, drift, throw to move, or fly a jetpack ([armor](armor.md) §3).
 - **A floating body bobs.** /tg/ bobs a floating mob's sprite up and down, a second up and a second down, standing as it is with its arms down. SS3D does the same in 3D: the body stands, arms down, a little off the deck, and bobs and wobbles like a cartoon ghost, its arms swaying a little. It turns to face where it drifts, as it turns to where it walks on the deck. It isn't meant to look real (owner, 2026-12-20).
-- **Nothing slows a drift.** There's no friction without gravity (owner, 2026-12-20). A body keeps drifting until it hits something: head on it stops, at an angle it slides along. Next to a wall you can push off it, and pushing against your drift slows you. A jetpack's stabilizers still bring you to a stop.
+- **Nothing slows a drift.** There's no friction without gravity (owner, 2026-12-20). A body keeps drifting until it hits something: head on it stops, at an angle it slides along. Next to a wall you can push off it, and pushing against your drift slows you. A jetpack's stabilizers still bring you to a stop. /tg/ has no friction either, but it halts a drift as soon as a wall, a lattice or another dense object is on a neighbouring tile (`drift_handler` `after_move()`, `Process_Spacemove()`); here you drift on past it.
 - **Everything that pushes back moves you.** A fire extinguisher's spray and a throw push you the opposite way. So does every gunshot (/tg/ `fire_casing()`), and a shotgun pushes 1.25 times harder.
 - **A seated body stays put.** In /tg/ a body buckled into a chair doesn't drift or bob. Here the seat holds you like magboots do, so you don't float out of it. Spraying an extinguisher from a chair on wheels still rolls the chair, gravity or not, as in /tg/.
-- **Magboots hold you to the deck** (/tg/ `negates_gravity`). They don't help over open space, where there's no deck to hold.
+- **Magboots hold you to the deck** (/tg/ `negates_gravity`). Switched on while you float over it, they put you back on your feet. They don't help over open space, where there's no deck to hold.
 - **An invulnerable player floats too.** Invulnerability (the map editor's Player Invincible, the editor toolbar's Invulnerable, the `invulnerable` command) lets a builder walk over open space, but it doesn't hold them down when the gravity goes (owner, 2026-12-20).
 - **Loose items float** and dropped ones drift.
 - **Liquid hovers.** /tg/ has nothing here: its puddles land with gravity or without. In SS3D a pool lifts about half a metre off the floor where it lies and hangs there as if in stasis, stretching, wobbling and tearing into holes, with drops and specks loose round it and its shadow on the floor. It is only a look (owner, 2026-12-21: "some faked stasis liquid that just floats a bit instead of being super interactable"): the liquid stays on its tile, doesn't spread, and isn't pushed about by bodies. A new spill flies out in beads that slow down and hang where its pool hovers, over the floor under it. Drains stop, as nothing runs down one. A dried stain and ice stay down. When gravity comes back it all drops into the same puddles. Water looks like glass, and blood and oil are solid colour ([plan](../plans/zero-g-liquid.plan.md)).
 - **Air is unaffected.** Losing gravity doesn't mean losing air: a body over the deck breathes the room's air as before.
 
-An admin can turn the station's gravity on or off at once with the `gravity` command. Every generator is set to match: running at full charge, or empty with its breaker down. On a map with no generator, the command alone decides.
+An admin can turn the station's gravity on or off at once with the `gravity` command. Every generator is set to match: running at full charge, or empty with its breaker down. On a map with no generator, the command alone decides, until the round ends.
 
 When the station's gravity comes on or goes off, everyone on the station feels a short screen shake and hears the alert (/tg/ `shake_everyone()`: `shake_camera(15, 1)` and `alert.ogg`). This doesn't happen when a generator spawns with the map or is removed with it.
 
 ## 3. The control panel
 
-Opened by clicking the machine. It opens without power, as /tg/'s does (`INTERACT_MACHINE_OFFLINE`), so a crew can see why gravity is going. It has no ID lock: anyone who can reach it can use it. The UI bible draws it (gameplay, "Gravity generator") in power's colour.
+Opened by clicking the machine. It opens without power, as /tg/'s does (`INTERACT_MACHINE_OFFLINE`), so a crew can see why gravity is going. It has no ID lock: anyone who can reach it can use it, and it closes on anyone who moves out of reach. The UI bible draws it (gameplay, "Gravity generator") in power's colour.
 
 | Part | Shows |
 |---|---|

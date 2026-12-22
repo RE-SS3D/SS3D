@@ -181,7 +181,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot, _evaGear != null && _evaGear.MagbootsAnchored);
+            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot, _evaGear != null && _evaGear.MagbootsGrip);
             if (support == HumanoidSupportState.Unknown)
             {
                 // Map/AOI not authoritative yet — never leave a stale Floating SyncVar packed.

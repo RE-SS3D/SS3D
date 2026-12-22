@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using Coimbra.Services.Events;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
+using SS3D.Systems.Rounds;
+using RoundStateUpdated = SS3D.Systems.Rounds.Events.RoundStateUpdated;
 
 namespace SS3D.Systems.Gravity
 {
@@ -16,10 +19,19 @@ namespace SS3D.Systems.Gravity
     {
         private readonly SyncVar<bool> _stationGravity = new(true);
 
-        /// <summary>Server: whether a map with no generator has gravity. Only the <c>gravity</c> command turns it off.</summary>
+        /// <summary>
+        /// Server: whether a map with no generator has gravity. Only the <c>gravity</c> command turns it off, for the round:
+        /// the hub outlives it, so the end of the round turns it back on.
+        /// </summary>
         private bool _gravityWithoutGenerators = true;
 
         public bool StationHasGravity => _stationGravity.Value;
+
+        protected override void OnStart()
+        {
+            base.OnStart();
+            AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
+        }
 
         /// <summary>
         /// Server, the <c>gravity</c> command: turns the station's gravity on or off at once. Every generator is forced to
@@ -56,9 +68,23 @@ namespace SS3D.Systems.Gravity
             if (!IsServerInitialized)
                 return;
 
+            bool hasGravity = Recount(SceneRegistry<GravityGenerator>.All, leaving, _gravityWithoutGenerators);
+            if (hasGravity == _stationGravity.Value)
+                return;
+
+            _stationGravity.Value = hasGravity;
+            if (announce)
+                RpcGravityShifted();
+        }
+
+        /// <summary>
+        /// The station's gravity from the generators in <paramref name="all"/>, without the one that is
+        /// <paramref name="leaving"/> (<see cref="GravityGeneratorRules.StationHasGravity"/>).
+        /// </summary>
+        internal static bool Recount(IReadOnlyList<GravityGenerator> all, GravityGenerator leaving, bool withoutGenerators)
+        {
             int generators = 0;
             int producing = 0;
-            IReadOnlyList<GravityGenerator> all = SceneRegistry<GravityGenerator>.All;
             for (int i = 0; i < all.Count; i++)
             {
                 GravityGenerator generator = all[i];
@@ -70,13 +96,17 @@ namespace SS3D.Systems.Gravity
                     producing++;
             }
 
-            bool hasGravity = GravityGeneratorRules.StationHasGravity(generators, producing, _gravityWithoutGenerators);
-            if (hasGravity == _stationGravity.Value)
+            return GravityGeneratorRules.StationHasGravity(generators, producing, withoutGenerators);
+        }
+
+        private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
+        {
+            // Back to the lobby: an admin's `gravity off` was for the round that ended.
+            if (e.RoundState != RoundState.Stopped || !IsServerInitialized)
                 return;
 
-            _stationGravity.Value = hasGravity;
-            if (announce)
-                RpcGravityShifted();
+            _gravityWithoutGenerators = true;
+            ServerRefresh(false);
         }
 
         /// <summary>Clients only (host included): a dedicated server has nothing to show.</summary>

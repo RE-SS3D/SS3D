@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Health;
 
 namespace EditorTests.Gravity
 {
@@ -18,6 +19,18 @@ namespace EditorTests.Gravity
         {
             Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: true), Is.EqualTo(HumanoidSupportState.Supported));
             Assert.That(Support(HumanoidSupportState.Unsupported, gravityOn: false, magboots: true), Is.EqualTo(HumanoidSupportState.Unsupported));
+        }
+
+        /// <summary>
+        /// Everyone floats when the gravity goes, so boots switched on afterwards must catch the deck: what they hand the
+        /// rule can't depend on the body floating.
+        /// </summary>
+        [Test]
+        public void MagbootsSwitchedOnWhileFloating_CatchTheDeck_UnlessKnockedDown()
+        {
+            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(true, false)), Is.EqualTo(HumanoidSupportState.Supported));
+            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(true, true)), Is.EqualTo(HumanoidSupportState.Unsupported));
+            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(false, false)), Is.EqualTo(HumanoidSupportState.Unsupported));
         }
 
         [Test]

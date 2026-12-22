@@ -76,28 +76,29 @@ namespace SS3D.Systems.Entities.Humanoid.Body
         /// <summary>
         /// Support for a specific entity, by <see cref="SupportFor"/>: an <see cref="EntityInvincibility"/> walker stands
         /// on open space as on the deck (movement also skips gravity for it when no floor collider is underfoot), but
-        /// floats with everyone else when the station's gravity is off. Anchored magboots keep a body on the deck when
-        /// the station's gravity is off (/tg/ <c>negates_gravity</c>), not over open space. A body in a seat is held the same
+        /// floats with everyone else when the station's gravity is off. Magboots that grip hold a body to the deck when
+        /// the station's gravity is off (/tg/ <c>negates_gravity</c>), one already floating over it included, but not over
+        /// open space: pass <c>EvaGearController.MagbootsGrip</c>, not whether they hold now. A body in a seat is held the same
         /// way: /tg/'s <c>Process_Spacemove</c> lets a buckled mob stay put, and buckling stops its floating bob.
         /// </summary>
-        public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition, bool magbootsAnchored = false)
+        public static HumanoidSupportState GetSupportFor(Component entity, Vector3 worldPosition, bool magbootsGrip = false)
         {
             // An invincible walker stands anywhere, so its deck needn't be looked up.
             bool invincible = EntityInvincibility.IsInvincible(entity);
             HumanoidSupportState deck = invincible ? HumanoidSupportState.Supported : GetDeckAt(worldPosition);
-            bool held = magbootsAnchored || SeatRegistry.TryGetSeatOf(entity.gameObject, out _);
+            bool held = magbootsGrip || SeatRegistry.TryGetSeatOf(entity.gameObject, out _);
             return SupportFor(deck, invincible, held, StationGravity.IsOn);
         }
 
         /// <summary>
         /// The rule behind <see cref="GetSupportFor"/>: invincible counts as deck underfoot wherever it is; then, with the
-        /// station's gravity off, a body over the deck floats unless magboots anchor it (gravity.md §2).
+        /// station's gravity off, a body over the deck floats unless something holds it, magboots or a seat (gravity.md §2).
         /// </summary>
-        public static HumanoidSupportState SupportFor(HumanoidSupportState deck, bool invincible, bool magbootsAnchored, bool gravityOn) =>
-            WithGravity(invincible ? HumanoidSupportState.Supported : deck, magbootsAnchored, gravityOn);
+        public static HumanoidSupportState SupportFor(HumanoidSupportState deck, bool invincible, bool held, bool gravityOn) =>
+            WithGravity(invincible ? HumanoidSupportState.Supported : deck, held, gravityOn);
 
-        private static HumanoidSupportState WithGravity(HumanoidSupportState deck, bool anchored, bool gravityOn) =>
-            deck == HumanoidSupportState.Supported && !anchored && !gravityOn ? HumanoidSupportState.Unsupported : deck;
+        private static HumanoidSupportState WithGravity(HumanoidSupportState deck, bool held, bool gravityOn) =>
+            deck == HumanoidSupportState.Supported && !held && !gravityOn ? HumanoidSupportState.Unsupported : deck;
 
         public static bool IsUnsupportedAt(Vector3 worldPosition) =>
             GetSupportAt(worldPosition) == HumanoidSupportState.Unsupported;
