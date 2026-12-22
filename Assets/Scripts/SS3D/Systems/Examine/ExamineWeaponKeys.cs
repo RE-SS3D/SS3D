@@ -26,12 +26,24 @@ namespace SS3D.Systems.Examine
         public const string BrokenOpen = "examine.weapon.broken_open";
         public const string BrokenOpenFallback = "Broken <k=warn>open</k>.";
 
+        /// <summary>The stun baton (<c>StunBaton</c>, combat.md §5): switched on or off, and its cell's charge.</summary>
+        public const string BatonOn = "examine.weapon.baton_on";
+        public const string BatonOnFallback = "It is <k=warn>switched on</k>.";
+        public const string BatonOff = "examine.weapon.baton_off";
+        public const string BatonOffFallback = "It is switched off.";
+        public const string BatonCharge = "examine.weapon.baton_charge";
+        public const string BatonChargeFallback = "It is {0}% charged.";
+        public const string BatonNoCell = "examine.weapon.baton_no_cell";
+        public const string BatonNoCellFallback = "It has <k=warn>no power cell</k>.";
+
         public static readonly (string Key, string English)[] All =
         {
             (Rounds, RoundsFallback), (RoundsEmpty, RoundsEmptyFallback),
             (Charge, ChargeFallback), (ChargeEmpty, ChargeEmptyFallback), (Fuel, FuelFallback),
             (FireSemi, FireSemiFallback), (FireAuto, FireAutoFallback),
             (Shells, ShellsFallback), (BrokenOpen, BrokenOpenFallback),
+            (BatonOn, BatonOnFallback), (BatonOff, BatonOffFallback),
+            (BatonCharge, BatonChargeFallback), (BatonNoCell, BatonNoCellFallback),
         };
     }
 }

@@ -44,7 +44,7 @@ namespace SS3D.Systems.Combat
         /// <summary>Server-scheduled Harm primary connect (bypasses DelayedInteraction.Update).</summary>
         private float _pendingMeleeConnectAt = -1f;
         private Hand _pendingMeleeHand;
-        private MeleeWeaponProfile _pendingMeleeProfile;
+        private MeleeHitInteraction _pendingMeleeHit;
         private int _meleeSwingSerial;
 
         protected override void OnAwake()
@@ -620,7 +620,7 @@ namespace SS3D.Systems.Combat
             }
 
             float effectiveWindupSeconds = hit.ServerBeginSwing(hand);
-            ServerScheduleMeleeConnect(hand, hit.Profile, effectiveWindupSeconds);
+            ServerScheduleMeleeConnect(hand, hit, effectiveWindupSeconds);
 
             _meleeSwingSerial++;
             if (Owner.IsValid)
@@ -648,10 +648,10 @@ namespace SS3D.Systems.Combat
         }
 
         [Server]
-        private void ServerScheduleMeleeConnect(Hand hand, MeleeWeaponProfile profile, float windupSeconds)
+        private void ServerScheduleMeleeConnect(Hand hand, MeleeHitInteraction hit, float windupSeconds)
         {
             _pendingMeleeHand = hand;
-            _pendingMeleeProfile = profile;
+            _pendingMeleeHit = hit;
             _pendingMeleeConnectAt = Time.time + Mathf.Max(0.01f, windupSeconds);
         }
 
@@ -660,7 +660,7 @@ namespace SS3D.Systems.Combat
         {
             _pendingMeleeConnectAt = -1f;
             _pendingMeleeHand = null;
-            _pendingMeleeProfile = default;
+            _pendingMeleeHit = null;
         }
 
         private void HandleServerMeleeConnectUpdate(ref EventContext context, in UpdateEvent updateEvent)
@@ -671,7 +671,7 @@ namespace SS3D.Systems.Combat
             }
 
             Hand hand = _pendingMeleeHand;
-            MeleeWeaponProfile profile = _pendingMeleeProfile;
+            MeleeHitInteraction hit = _pendingMeleeHit;
             ClearPendingMeleeConnect();
 
             if (_interactionController.CurrentIntent != IntentType.Harm)
@@ -680,12 +680,11 @@ namespace SS3D.Systems.Combat
                 return;
             }
 
-            if (hand == null || !hand.CanUseHand)
+            if (hand == null || !hand.CanUseHand || hit == null)
             {
                 return;
             }
 
-            var hit = new MeleeHitInteraction(profile);
             hit.ServerApplyConnect(hand, this);
         }
 

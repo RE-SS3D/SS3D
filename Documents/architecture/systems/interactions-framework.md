@@ -47,6 +47,7 @@ RPCs identify interactions with `InteractionIdentifier` (`InteractionId` + `targ
 - Implement `IInteraction` (or subclass `DelayedInteraction`) on a `NetworkBehaviour` for new interaction types.
 - Add `InteractionTargetBehaviour` (or `InteractionTargetNetworkBehaviour`) to world objects that should receive interactions.
 - **Gesture:** declare `IInteraction.Clip` (an `InteractionClip`); the default, `None`, plays nothing. A new gesture is a new `InteractionClip` value plus its take in `InteractionAnimation.ChooseClip`, the one place clips map to takes; never branch on the interaction's type or name there.
+- **A switch that needs to know who flipped it** (to refuse and tell them why, as the stun baton does without a cell): set `ToggleInteraction.ToggleCallback`. It gets the event, and the device's own `IToggleable.Toggle` isn't called.
 - Implement `IInteractionTierProvider` to control radial menu tier (instant vs armed targeted).
 - Implement `IRadialCategoryProvider` to group related verbs into nested radial menu categories without adding a dependency on `Systems/Interactions/UI`.
 - Use `Requirement` and `IInteractionRangeLimit` / `RangeLimit` for gating.

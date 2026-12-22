@@ -8,38 +8,17 @@ namespace SS3D.Systems.Entities.Humanoid
     /// straight and every limb kicking, for the stiff part (/tg/'s two seconds of stun before the floor); then the limbs
     /// let go and it keeps twitching, fading, until it gets up; and once up it keeps shaking, fading out, until the whole
     /// jitter runs out (/tg/'s 20 s <c>adjust_jitter</c>). The server tells every peer when it started: the server moves the
-    /// bones while the body is down (every client sees them in the pose), and every peer shakes its own animated body once it's up.
+    /// bones while the body is down (<see cref="ShockSpasm"/>; every client sees them in the pose), and every peer shakes its
+    /// own animated body once it's up (<see cref="ShockJitterView"/>) and draws the arcs (<see cref="ShockArcsView"/>).
     /// </summary>
     public partial class Ragdoll
     {
-        /// <summary>Elbows and knees are held within this many degrees of straight while stiff.</summary>
-        private const float ShockLockDegrees = 3f;
-
-        /// <summary>Random spin per physics step on each limb while stiff (rad/s, velocity change).</summary>
-        private const float ShockJitterSpin = 2.6f;
-
-        /// <summary>Random shove per physics step on each limb while stiff (m/s, velocity change).</summary>
-        private const float ShockJitterShove = 0.35f;
-
-        /// <summary>How much of the stiff spasm's kick is left when the limbs let go; it fades from there to nothing.</summary>
-        private const float ShockTwitchShare = 0.45f;
-
-        private static readonly HumanBodyBones[] ShockLockedBones =
-        {
-            HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm,
-            HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg,
-        };
-
-        private ConfigurableJoint[] _shockJoints;
-        private SoftJointLimit[] _shockSavedLimits;
-        private bool _shockLimbsLocked;
-        private float _shockStart = -1f;
-        private float _shockStiffSeconds;
-        private float _shockJitterSeconds;
+        private readonly ShockSpasm _shock = new();
         private ShockJitterView _shockView;
+        private ShockArcsView _shockArcs;
 
         /// <summary>True while any part of the shock (spasm, twitch or shake) still runs on this peer.</summary>
-        public bool IsShockJittering => _shockStart >= 0f;
+        public bool IsShockJittering => _shock.IsRunning;
 
         /// <summary>
         /// Floors the body for at least <paramref name="knockdownSeconds"/>. It spasms stiff for
@@ -57,7 +36,7 @@ namespace SS3D.Systems.Entities.Humanoid
             RpcShock(stiffSeconds, jitterSeconds);
         }
 
-        // RunLocally: the server moves the bones. On a host the call can arrive twice; FeelShock ignores the repeat.
+        // RunLocally: the server moves the bones. On a host the call can arrive twice; the spasm ignores the repeat.
         [ObserversRpc(RunLocally = true)]
         private void RpcShock(float stiffSeconds, float jitterSeconds)
         {
@@ -69,17 +48,14 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private void FeelShock(float stiffSeconds, float jitterSeconds)
         {
-            if (_shockStart >= 0f && Time.time - _shockStart < 0.05f)
+            if (!_shock.TryBegin(stiffSeconds, jitterSeconds, Time.time))
             {
                 return;
             }
 
             // Human.prefab ships this component disabled until something needs its updates.
             enabled = true;
-            _shockStart = Time.time;
-            _shockStiffSeconds = Mathf.Max(0.1f, stiffSeconds);
-            _shockJitterSeconds = Mathf.Max(_shockStiffSeconds + 0.1f, jitterSeconds);
-            // The standing shake is only something to look at: a dedicated server has nobody to show it to.
+            // The rest is only something to look at: a dedicated server has nobody to show it to.
             if (!IsClientInitialized)
             {
                 return;
@@ -90,132 +66,33 @@ namespace SS3D.Systems.Entities.Humanoid
                 _shockView = gameObject.AddComponent<ShockJitterView>();
             }
 
+            if (_shockArcs == null && !TryGetComponent(out _shockArcs))
+            {
+                _shockArcs = gameObject.AddComponent<ShockArcsView>();
+            }
+
             EnsureAnimatorCached();
             _shockView.Begin(this, _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Hips) : _hips);
+            _shockArcs.Begin(_animator, _shock.StiffSeconds);
         }
 
         /// <summary>0–1 how hard the shock still shakes the body: full while stiff, then fading to nothing.</summary>
-        internal float ShockStrength(out bool stiff)
-        {
-            stiff = false;
-            if (_shockStart < 0f)
-            {
-                return 0f;
-            }
-
-            float elapsed = Time.time - _shockStart;
-            if (elapsed >= _shockJitterSeconds)
-            {
-                _shockStart = -1f;
-                return 0f;
-            }
-
-            if (elapsed < _shockStiffSeconds)
-            {
-                stiff = true;
-                return 1f;
-            }
-
-            return 1f - ((elapsed - _shockStiffSeconds) / (_shockJitterSeconds - _shockStiffSeconds));
-        }
+        internal float ShockStrength(out bool stiff) => _shock.Strength(Time.time, out stiff);
 
         /// <summary>True while the animator drives the bones (standing, or crawling Downed): the shake is a visual offset then.</summary>
         internal bool IsAnimatorPosed => _currentState == RagdollState.Walking;
 
-        /// <summary>Physics step: the spasm and twitch, on the server while the body is down.</summary>
+        /// <summary>Physics step: the convulsion, on the server while the body is down.</summary>
         private void TickShockSpasm()
         {
-            float strength = ShockStrength(out bool stiff);
             bool down = _currentState == RagdollState.Ragdoll && IsRagdollPhysicsAuthority();
-            SetShockLimbsLocked(stiff && down);
-            if (strength <= 0f || !down)
+            if (down && _shock.Strength(Time.time, out _) > 0f)
             {
-                return;
+                EnsureAnimatorCached();
+                ServerWakeRagdoll();
             }
 
-            float kick = stiff ? 1f : ShockTwitchShare * strength;
-            ServerWakeRagdoll();
-            foreach (Transform part in _ragdollParts)
-            {
-                Rigidbody body = part.GetComponent<Rigidbody>();
-                if (body == null || body.isKinematic)
-                {
-                    continue;
-                }
-
-                // A fresh random kick every physics step: it mostly cancels out, so the body shakes in place.
-                // The heavy hips and spine get less, so it's the limbs that thrash.
-                float share = body.mass >= 10f ? 0.35f : 1f;
-                body.AddTorque(Random.onUnitSphere * (ShockJitterSpin * kick * share), ForceMode.VelocityChange);
-                body.AddForce(Random.onUnitSphere * (ShockJitterShove * kick * share), ForceMode.VelocityChange);
-            }
-        }
-
-        /// <summary>Locks the elbows and knees straight, or gives them their normal range back.</summary>
-        private void SetShockLimbsLocked(bool locked)
-        {
-            if (locked == _shockLimbsLocked || (locked && !CacheShockJoints()))
-            {
-                return;
-            }
-
-            _shockLimbsLocked = locked;
-            for (int i = 0; i < _shockJoints.Length; i++)
-            {
-                ConfigurableJoint joint = _shockJoints[i];
-                if (joint == null)
-                {
-                    continue;
-                }
-
-                if (locked)
-                {
-                    _shockSavedLimits[i * 3] = joint.lowAngularXLimit;
-                    _shockSavedLimits[(i * 3) + 1] = joint.highAngularXLimit;
-                    _shockSavedLimits[(i * 3) + 2] = joint.angularYLimit;
-                    joint.lowAngularXLimit = WithAngle(joint.lowAngularXLimit, -ShockLockDegrees);
-                    joint.highAngularXLimit = WithAngle(joint.highAngularXLimit, ShockLockDegrees);
-                    joint.angularYLimit = WithAngle(joint.angularYLimit, ShockLockDegrees);
-                }
-                else
-                {
-                    joint.lowAngularXLimit = _shockSavedLimits[i * 3];
-                    joint.highAngularXLimit = _shockSavedLimits[(i * 3) + 1];
-                    joint.angularYLimit = _shockSavedLimits[(i * 3) + 2];
-                }
-            }
-        }
-
-        private bool CacheShockJoints()
-        {
-            if (_shockJoints != null)
-            {
-                return _shockJoints.Length > 0;
-            }
-
-            EnsureAnimatorCached();
-            System.Collections.Generic.List<ConfigurableJoint> joints = new();
-            if (_animator != null && _animator.isHuman)
-            {
-                foreach (HumanBodyBones bone in ShockLockedBones)
-                {
-                    Transform boneTransform = _animator.GetBoneTransform(bone);
-                    if (boneTransform != null && boneTransform.TryGetComponent(out ConfigurableJoint joint))
-                    {
-                        joints.Add(joint);
-                    }
-                }
-            }
-
-            _shockJoints = joints.ToArray();
-            _shockSavedLimits = new SoftJointLimit[_shockJoints.Length * 3];
-            return _shockJoints.Length > 0;
-        }
-
-        private static SoftJointLimit WithAngle(SoftJointLimit limit, float degrees)
-        {
-            limit.limit = degrees;
-            return limit;
+            _shock.Tick(Time.time, down, _muscles, _animator, _ragdollParts);
         }
     }
 }

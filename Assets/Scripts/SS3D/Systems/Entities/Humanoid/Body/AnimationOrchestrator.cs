@@ -855,7 +855,7 @@ namespace SS3D.Systems.Entities.Humanoid
 
             if (trigger == AnimationTriggerId.AttackSwing)
             {
-                _animator.SetInteger(Animations.Humanoid.AttackVariant, attackVariant & 0x3);
+                _animator.SetInteger(Animations.Humanoid.AttackVariant, MeleeSwingAnimation.ClipVariant(attackVariant & 0x3));
                 BeginSwingTempo(attackVariant & 0x3, attackWindup);
             }
             else if (trigger == AnimationTriggerId.Throw)

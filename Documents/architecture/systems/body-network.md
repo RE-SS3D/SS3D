@@ -36,6 +36,12 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   Every peer swaps the prefab's `CharacterJoint`s for soft `ConfigurableJoint`s at Awake (`RagdollMuscles`), but only the
   server's joints act: the posture drive, the brace, the rest (kinematic bones once still) and every push and wake are
   server-side, and nothing about them is on the wire. Clients see their result in the pose stream.
+- **Shocks.** `Ragdoll.ServerShock(knockdown, stiff, jitter)` floors the body and tells every peer when the shock began.
+  Cables, doors and machines (`Electrocution`), the stun baton and the taser (a profile with `ShocksOnStun`) all use it;
+  the last two pass `StunBatonRules`' 0.8 s stiff and 8 s jitter. While the body is down the server convulses it
+  (`ShockSpasm`: a clench through `RagdollMuscles.SetShockClench`, limb locks and random kicks, all scaled by its `Scale`)
+  and clients see that in the pose stream. The arcs (`ShockArcsView`) and the shake once it stands (`ShockJitterView`) are
+  drawn by each peer itself.
 - **The timeline.** `BodyTimeline` is the one component that replicates a body's state: tick-stamped events (presentation,
   one-shots with hit direction, drag, packed animation state, injury weights) and continuous streams (motion, pose).
 

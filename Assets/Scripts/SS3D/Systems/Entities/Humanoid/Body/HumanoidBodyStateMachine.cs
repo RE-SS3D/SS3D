@@ -625,6 +625,26 @@ namespace SS3D.Systems.Entities.Humanoid.Body
             BumpTrigger(trigger, variant, windup, HitDirectionCode.Unknown, ownerAction: true);
         }
 
+        /// <summary>
+        /// Server: the body swings its held item lightly (<see cref="MeleeSwingAnimation.LightSwingVariant"/>), as a Help-intent
+        /// tap does (the stun baton's Help stun). Not predicted: every peer, the owner too, plays it when it arrives, with the
+        /// hit it shows.
+        /// </summary>
+        public void ServerPlayLightSwing()
+        {
+            if (!IsServerInitialized || !CanPerformAction())
+            {
+                return;
+            }
+
+            byte windup = MeleeSwingAnimation.QuantizeWindup(MeleeSwingAnimation.LightSwingWindupSeconds);
+            _snapshot.ActiveTrigger = AnimationTriggerId.AttackSwing;
+            _snapshot.AttackVariant = MeleeSwingAnimation.LightSwingVariant;
+            _snapshot.AttackWindup = windup;
+            ApplyLocalSnapshot();
+            BumpTrigger(AnimationTriggerId.AttackSwing, MeleeSwingAnimation.LightSwingVariant, windup, HitDirectionCode.Unknown);
+        }
+
         [TargetRpc]
         private void TargetDropPredictedTrigger(NetworkConnection conn)
         {
