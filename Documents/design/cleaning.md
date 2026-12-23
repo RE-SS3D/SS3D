@@ -1,6 +1,6 @@
 # Cleaning & Slipping — design document
 
-> Status: draft
+> Status: active
 
 Gives the station a mess that stays where it was made, and a Janitor whose work changes the station for everyone. Several docs already make mess without saying what happens to it: wounds bleed (`health.md` §5), a blast or a gunfight breaks windows and bulbs (`explosives-destruction.md` §3), and a spilled container has to land somewhere (`chemistry.md` §3). This doc says what that mess is, who sees it, how it's cleaned up, and the hazards it brings with it: a wet floor you can slip on, ice, and fuel that burns.
 
@@ -40,7 +40,7 @@ Two kinds of mess, cleaned two ways:
 
     **Cold freezes it.** A liquid lying in still air colder than its own freezing point freezes over some seconds, faster the colder the air: a puddle in a chilly room takes ten seconds or so, and one in deep cold a few. **Wind keeps it running:** in a draught it freezes more slowly, and in a gale not at all, and thin air carries little of the cold to it, a vacuum none. So a breach pulls liquid out into space rather than freezing it where it lies, and a vented room doesn't freeze what's left (owner, 2026-12-12: "I don't want an airlock breach to freeze everything, it should pull the liquid out"). That departs from /tg/, where a wet floor freezes whenever its turf's air is under 0 °C; there liquid doesn't run, so nothing could carry it off first. Frozen, it stops running, can't be scooped up, and slips whoever runs onto it, galoshes or not (§3). That's /tg/'s ice: water on a floor below 0 °C turns to ice, which slides you whatever your shoes (`code/datums/components/wet_floor.dm`, `TURF_WET_ICE`). Ice looks it: pale and nearly solid, frosted where it is thin, crazed with cracks, and still tinted by what froze, so frozen blood is a pink frost that still reads as blood. Warm the air and it thaws and runs on. In /tg/ only water freezes; here every liquid freezes at its own point, so one rule covers blood in a vented room and fuel in deep cold.
 
-    **Its own temperature counts.** A liquid on the floor has a temperature of its own, which comes to the air's within a second or so for a puddle and more slowly for a deep pool: hot coffee spilled in a cold room runs a moment before it freezes, and a hot spill warms the room as it cools while a cold one chills it. Freezing, boiling and drying faster in the warm go by it; catching fire goes by the air and the flame, as /tg/'s fuel pool does (matter model, Decisions 53–55).
+    **Its own temperature counts.** A liquid on the floor has a temperature of its own, which comes to the air's within a second or so for a puddle and more slowly for a deep pool: hot coffee spilled in a cold room runs a moment before it freezes, and a hot spill warms the room as it cools while a cold one chills it. Freezing, boiling and drying faster in the warm go by it; catching fire goes by the air and the flame, as /tg/'s fuel pool does.
 
     **Heat boils it.** Past its boiling point a liquid boils away as fast as the heat to boil it reaches it, into the air as its vapour: a pool in hot air steams off over a minute or so, a pool in a fire goes far quicker. What dries goes into the air too, where it has a gas form. Short of that, warm air only dries water faster, as /tg/'s wet floors dry faster the hotter it is (`wet_floor.dm`).
 
@@ -50,7 +50,7 @@ Two kinds of mess, cleaned two ways:
   - **Bodies make a mess of their own.** Feces and urine aren't in /tg/; they're here because the station is a sim, and a sim's mess can be disgusting (owner, 2026-12-11). Everyone sees the liquid leave the body and hears it land.
     - **Throwing up.** A body with enough poison in its blood to feel nauseous (toxin, `health.md` §2) throws up every so often: "*Name* throws up!", a wet splat, and a splash of vomit on the floor in front of it, as in /tg/ (`code/modules/mob/living/carbon/carbon.dm` `vomit()`). Unlike /tg/'s, it doesn't stun or purge any toxin: here it's a sign that someone is poisoned, which everyone nearby can read, and what the poison does stays with health.
     - **Pee and Poop** are aimed: press **M** (Metabolism, rebindable) over the floor within reach, or over an open container such as a bucket, and a menu with the two opens there. Nothing else offers them: no click and no right-click menu, and never on a body (owner, 2026-12-11: "pissing in a bucket sounds fun", and M with a click was confusing). What's in your hand doesn't matter. A pee is a short unbroken stream that arcs to where you pointed and leaves a yellow puddle there, and moving stops it. A poop lands there in one go. Into a container, each fills it with urine or feces, and what doesn't fit runs over onto the floor. Each tells everyone nearby ("*Name* pees in the bucket."). A body fills up slowly and unseen. With nothing to go it says "You don't need to go.", and nothing happens to a body that never goes: there's no meter to watch.
-  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full glass or beaker broken, a damaged or open-tap liquid tank, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). It reads footprints and drips too. Blood, vomit, urine, feces, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out. **Scoop up** is the other way: click a puddle with an open container in hand (a bucket, a beaker, a mug) and it takes up as much as it can hold of what's still wet on that tile, mixed as it lies, as a cup scoops up a puddle in /tg/ (`code/game/objects/effects/decals/cleanable.dm` `item_interaction`). A dried stain stays, as in /tg/, where it "isn't thick enough to scoop up". On a puddle that click scoops rather than putting the container down in it; Drop and Pour out are still in its menu.
+  - **Puddles** come from liquid that lands on the floor: a container poured out onto it, a full drinking glass broken, a beaker knocked over, a damaged or open-tap liquid tank, or **froth** spilled from backed-up scrubbers (`round-config.md` §8). A puddle holds what was spilled, so examine reads its colour and roughly what it is (`examine.md` §5), the same as a container's contents before analysis (`chemistry.md` §7). It reads footprints and drips too. Blood, vomit, urine, feces, oil and welding fuel are named outright, as anyone knows them by sight. **Pour out** empties the whole container at the point you clicked; a container that is shut, such as a gas tank, can't be poured out. **Scoop up** is the other way: click a puddle with an open container in hand (a bucket, a beaker, a mug) and it takes up as much as it can hold of what's still wet on that tile, mixed as it lies, as a cup scoops up a puddle in /tg/ (`code/game/objects/effects/decals/cleanable.dm` `item_interaction`). A dried stain stays, as in /tg/, where it "isn't thick enough to scoop up". On a puddle that click scoops rather than putting the container down in it; Drop and Pour out are still in its menu.
   - **Liquid storage tanks** (water tanks, welding fuel tanks and future chemical tanks) follow /tg/'s `reagent_dispenser.dm`: turning the tap with a wrench opens or closes continuous liquid flow, and dragging a tank with an open tap or active leaks leaves a real trail across the tiles it crosses. As an intentional 3D extension beyond /tg/ taking advantage of SS3D's floor liquid simulation, piercing hits puncture a tank at the actual impact point, spraying a continuous liquid stream into real spreading puddles whose leak rate worsens with additional punctures and structural damage until empty, repaired or destroyed; complete destruction splashes all remaining contents onto the surrounding floor while conserving exact reagent composition and volume. Welding fuel tanks preserve /tg/'s immediate detonation when hit by damaging projectiles, fire, sparks or blasts, with blast yield scaled by remaining fuel (`explosives-destruction.md` §2); cold melee strikes puncture and leak flammable fuel onto the floor without self-igniting, where it interacts naturally with floor fire mechanics, and empty or water-diluted tanks never explode.
 - **Debris** is small loose items lying on a tile: **glass shards** from a broken window, bulb or glass, plus anything else dropped and left behind. Debris is ordinary items (`inventory-storage.md` §9): picked up by hand or swept into a trash bag (§5).
 
@@ -90,7 +90,7 @@ Two kinds of mess, cleaned two ways:
 - **The skid is a 3D addition.** In /tg/ the peel stays on its tile. In 3D the peel shooting out from under the foot is part of what makes the fall read as a slip, the same as the feet-first launch. The cost is that the trap moves: a peel set in a doorway ends up a few metres past it, and the Clown has to set it again.
 - **A skidding peel slips nobody.** It squishes under whoever it passes, but only a body that walks onto a peel slips on it.
 - **Held or bagged, it's harmless.** A peel in a hand or a container slips nobody.
-- **Where peels come from.** Eating a banana leaves its peel in /tg/; eating isn't built yet, so for now bananas and peels are placed from the map editor or spawned.
+- **Where peels come from.** Eating a banana leaves its peel, as in /tg/.
 
 **The wet floor sign** is an item you set down on the floor. It does nothing mechanical. It's a warning that reads from across a corridor, and examine names it. Putting one out is the Janitor's courtesy, and walking past one at a run is the runner's choice.
 
@@ -121,7 +121,7 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 
 | Step | What happens | Mess state |
 |---|---|---|
-| 1 | A beaker of water is dropped and breaks in the medbay doorway | A water puddle and glass shards on the tile; the puddle is slippery |
+| 1 | A glass of water is dropped and breaks in the medbay doorway | A water puddle and glass shards on the tile; the puddle is slippery |
 | 2 | Doctors walk around it; a medic runs in dragging a patient | The medic slips and goes down for a moment |
 | 3 | The Janitor mops it | The puddle is gone; the tile is wet for a little while, then dry |
 
@@ -160,13 +160,13 @@ A wheeled cart that holds the Janitor's kit in fixed places: the mop bucket, a m
 ## 8. Out of scope for this pass
 
 - **Soap** — the rest of the Clown's slipping kit. Banana peels and lube are in §3.
-- **Drag smears** — a body dragged through blood leaves no streak behind it yet.
-- **Eating a banana** to leave its peel — eating isn't built.
+- **Drag smears** — a body dragged through blood leaves no streak behind it.
+- **Eating itself** — this doc only covers the peel it leaves (§3).
 - **Space cleaner spray** — cleaning a tile from a distance; it needs chemistry to refill it.
 - **Holographic wet floor signs** — a projector that puts up signs from range.
 - **Shards that cut** someone who steps on them barefoot.
-- **Food waste and litter** — nothing produces them yet.
-- **Other causes of throwing up** (drink, disgust, a punch to the gut), and anything that comes of never going to the toilet. Toilets are not built.
+- **Food waste and litter.**
+- **Other causes of throwing up** (drink, disgust, a punch to the gut), and anything that comes of never going to the toilet. Toilets are out of scope too.
 - **Bullet holes and scorch marks on walls** — wall damage (`explosives-destruction.md` §3), not mess, so a mop doesn't take them.
 - **A mop or bucket that gets dirty from the work**, and cleaning shoes at a sink.
 - **Mess that outlives the round** — every round starts from a clean station.

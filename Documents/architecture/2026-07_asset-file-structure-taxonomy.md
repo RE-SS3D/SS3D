@@ -16,7 +16,7 @@ fixes ordered by risk (docs first, safe renames next, reference-sensitive moves 
 
 **This doc is the plan and progress tracker.** Phase 0 and Phase 1 icon consolidation have shipped;
 remaining Phase 1 leftovers and Phase 2+ are separate, reviewable changes. Phase 2+ moves touch
-GUID/path references in a Unity project with no CLI build/test flow (`CLAUDE.md`), so each needs an
+GUID/path references, so each needs a targeted `Testing/ui/validate.sh` run and an
 Editor Play Mode smoke check before merging — don't batch phases together to save review passes.
 
 ## Current inventory (audit @ `b329ad1a`, 2026-07-22)
@@ -163,7 +163,7 @@ not just a file move — enumerate call sites before each move in this phase.
 - [x] `Content/Systems/UI/MainHud/Icons/AlertStack/` → `Art/Icons/Alerts/`, fix the handful of UXML/code refs.
 - [ ] Flatten `Content/Systems/UI/Systems/` → `Content/Systems/UI/Crafting/` + `Content/Systems/UI/Interactions/`
       (removes the redundant nesting from §6).
-- [ ] Delete the orphaned `Scripts/External/FishNet/` meta-only stubs after confirming no real files remain.
+- [x] Delete the orphaned `Scripts/External/FishNet/` meta-only stubs (gone, checked 2026-12-23).
 - [ ] Disposition remaining Misc folders: `Art/Animations/Misc`, `Art/Animations/Probably Not/Misc`,
       `Content/Localization/Table Collections/Misc` (`Graphics/Misc` and `Graphics/UI/Misc` done with icon moves).
 - [ ] Move `Content/WorldObjects/World/VFX/Health/splatter.png` → `Art/Textures/World/` (or the relevant
@@ -188,9 +188,9 @@ not just a file move — enumerate call sites before each move in this phase.
 
 ## Out of scope for this pass
 
-- Completing remaining Phase 1 leftovers (Systems flatten, FishNet stubs, animation/localization Misc,
+- Completing remaining Phase 1 leftovers (Systems flatten, animation/localization Misc,
   splatter) and Phase 2+ — separate, reviewable PRs; each needs an Editor Play Mode smoke check before
-  merge since there's no CLI build/test flow for this project.
+  merge.
 - Re-litigating the Art/Content split itself — the concept is sound; the problem audited here is inconsistent
   adherence, not the taxonomy's design.
 - The upstream `RE-SS3D/SS3D-Art` repo's own internal organization.

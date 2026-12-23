@@ -22,18 +22,21 @@ A **Server Settings** screen, open to Administrators (`admin-tools.md` §2), hol
   - **A named mode** (e.g. Nuclear Emergency) — that mode, announced openly.
 - **Map** — which station the next round loads.
 - **Round length** — the hard time limit for a round (`round-end.md` §2). A server setting, the same for every mode in this pass; a gamemode may override it in a later pass.
+- **Round start** — whether rounds start on their own, how many players must be connected before the countdown runs, and how long it is (`lobby.md` §7).
+- **Minimum operatives** — the fewest operatives a Nuclear Operatives round will run with (§3).
 - **Player cap** — how many players can be connected at once (`networking.md` §5).
 - **Latejoin** — on or off (`lobby.md` §7).
 - **OOC chat** — on by default; an admin can mute global OOC mid-round, without a restart (`comms.md` §7). LOOC, dead chat and admin messages are unaffected.
 - **Automatic evacuation** — the share of the crew left alive at which the evac shuttle is called on its own, unrecallable (`round-end.md` §3); off is allowed.
 - **Respawn** — off by default; when on, a ghost may latejoin as a new character after a cooldown (`death-cloning-respawn.md` §6).
 - **Random events** — on or off, how often they come, and which events are enabled (§8).
+- **Server name and message of the day** — what players see about the server (`lobby.md` §2). Unlike the rest, these can be edited at any time, since they don't shape a round.
 
 ## 3. Choosing the mode at round start
 
 The mode is settled **as the lobby countdown ends**, before job resolution (`lobby.md` §5):
 
-- **Secret** draws one of the enabled antagonist modes.
+- **Secret** draws one of the enabled antagonist modes. It also needs **enough ready players** for the mode, a separate minimum from the opt-ins. With too few, the round runs as Extended and admins get the same notice as below. A mode an admin names directly skips this check: the admin chose it.
 - The mode then picks its antagonists **only from players who opted into its roles** (`lobby.md` §4, `antagonist-content.md` §2).
 - **Not enough opt-ins → Extended.** Every antagonist mode has a minimum (Nuclear Operatives needs enough operatives to be a team). If the opted-in players fall short, the round runs as Extended instead, and admins get a notice saying so. It's never a silent substitution, and it never forces an antagonist role on someone who didn't opt in.
 
@@ -50,6 +53,8 @@ The mode is settled **as the lobby countdown ends**, before job resolution (`lob
 The settings from §2 shown as plain, editable fields in the project's visual language. A **round history** — the last N rounds' mode, map, and whether §3 fell back to Extended — sits alongside, so an admin can see what has actually been running.
 
 **A map has to fit the mode.** Before a round can start, the chosen map is checked against the chosen mode — every job has somewhere to spawn, and the mode's own needs are on the map (Nuclear Operatives needs a nuke, a disk and an operative spawn). A failing check blocks the start and says what's missing (`creative-mode.md` §8), rather than a round failing halfway through starting.
+
+**A failing map can still be opened to fix it.** Editing happens inside a running round, so a map saved without its spawns would otherwise be stuck. When the check fails, an admin can choose to open the map anyway. The round runs as Extended, for repairing the map (owner, 2026-11-10).
 
 ## 6. What this doesn't decide
 

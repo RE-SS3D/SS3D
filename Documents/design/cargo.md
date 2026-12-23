@@ -8,7 +8,7 @@ Resolves a gap three other docs deliberately left as a black box: `shuttles.md` 
 
 The same test as everywhere else: is a piece of this genuinely good design, or a BYOND-era abstraction that survived out of habit? Two parts of SS13 cargo pass cleanly and one doesn't.
 
-- **Ordering something and physically shipping it in is good design.** A crate has to travel, land, and get pried open — that's real, legible, interruptible. Nothing here needs reinventing, just reusing the shuttle framework this project already has.
+- **Ordering something and physically shipping it in is good design.** A crate has to travel, land, and get opened — that's real, legible, interruptible. Nothing here needs reinventing, just reusing the shuttle framework this project already has.
 - **A crate as a real, physical object is good design**, for the same reason wounds and armor wear are: the world carries the information (what's inside, whether it's locked) instead of a UI popup.
 - **A silently-ticking background credit number is the one part that doesn't pass.** SS13's cargo budget usually just goes up over time whether anyone did anything or not. That's a hidden mechanism standing in for something that should be traceable — the same category of thing this project has rejected everywhere else (combat's percentage rolls, health's abstract damage bar). If credits move, there should be a real, timestamped reason on a ledger a player can actually read.
 
@@ -51,11 +51,11 @@ Every order ships in a supply crate. As in /tg/station, a crate blocks movement 
 
 **The crate's label names the pack and who ordered it**, visible via examine without opening it (`examine.md` §5, §7) — "Medical Supplies, ordered by Hector Duarte." The contents aren't on the label: they can change once the crate is open, and they're on the slip.
 
-**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper (`paper.md`): order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Opening the crate tears it off. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
+**The manifest is a packing slip taped to the crate** (the /tg/ manifest loop). Every crate ships with a printed sheet of paper: order, pack, cost, orderer, approver, a checklist of the contents, and a box to stamp. Anyone can tear it off with an empty hand, even while the crate is closed or locked, and stick it back on. The receiving tech checks the contents against it, stamps it APPROVED if they match or DENIED if they don't, and hands it back at the console (§4).
 
 **One slip in twenty is wrong**, as on /tg/: an item it lists was never packed (and really is missing from the crate), or it names a different pack or orderer than the crate's label. Catching a wrong slip earns a refund; approving one, or denying a correct one, costs (§4). Anyone can hand a slip in.
 
-**Opening is a real action** — crowbar pry for a standard crate, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). Some crates (weapons, restricted chemistry) are ID-locked instead: present an ID with the right access to open one (`id-access.md` §3, §6), the same lock as any locker (`inventory-storage.md` §8).
+**How a crate opens depends on the crate**, as on /tg/. An ordinary lid comes off by hand and can be put back. A wooden crate is nailed shut and takes a crowbar, matching the tool-possession-as-gate convention already used everywhere (`surgery.md` §7). A secure crate (weapons, restricted chemistry) is ID-locked (`id-access.md` §3, §6): it opens for the ID of whoever ordered it, or for one with the access its pack asks for. Its lights show red while locked and green once unlocked.
 
 ## 6. The cargo shuttle
 
@@ -98,7 +98,7 @@ No new permanent chrome.
 - The console is the only screen — diegetic, on-demand, per §2.
 - Crate contents render via examine, not a panel (§5).
 - No persistent HUD readout, consistent with main HUD's minimal-chrome rule: the budget total shows at the console, and on the ID card of someone Cargo pays (`economy.md` §2).
-- Pending-approval orders produce a momentary PDA chip, not a standing icon (§3).
+- A new request is a line on the cargo radio channel, and later a momentary PDA chip, not a standing icon (§3).
 
 ## 10. Integration notes
 
@@ -109,10 +109,10 @@ No new permanent chrome.
 | Order approval gate | ID/access check (`id-access.md` §6) |
 | Approval-pending notification | Cargo radio channel (`comms.md` §6); later a PDA chip (`pda.md`) |
 | Budget ledger | Same real-inspectable-transaction discipline as round config's admin log (`round-config.md` §5) and the AI's audit trail (`ai-cyborgs.md` §4) |
-| Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying (`surgery.md` §7) |
+| Crate as physical object | Existing heavy-object move convention; tool-possession-as-gate for prying a wooden crate (`surgery.md` §7) |
 | Crate label | Examine system (`examine.md` §5, §7): pack and orderer |
-| Packing slip | Paper (`paper.md`): printed, stamped, signed, handed back at the console |
-| ID-locked crate | ID/access check (`id-access.md` §6), same lock as lockers (`inventory-storage.md` §8) |
+| Packing slip | A sheet of paper: printed, stamped, signed, handed back at the console (§4, §5) |
+| Secure crate | The orderer's ID, or an access check (`id-access.md` §6) |
 | Cargo shuttle | Shuttle framework (`shuttles.md` §10) — new roster entry, that doc now points back here |
 | Manual shuttle hijack | Existing helm/collision model (`shuttles.md` §6, §9) |
 | Export appraisal / pricing | §7's first price table; exact values a balancing pass |
@@ -126,9 +126,9 @@ No new permanent chrome.
 | Step | What happens | Cargo state |
 |---|---|---|
 | 1 | Cargo tech browses the catalog, picks a medical resupply pack | Console shows manifest and cost before confirming |
-| 2 | Order confirmed at the console | Budget deducts immediately; ledger logs the order; crate queues for next departure |
-| 3 | Tech calls the shuttle | Shuttle undocks, autopilots to the trade dock, docks, autopilots back |
-| 4 | Shuttle returns | Crate unloads into cargo bay with its packing slip taped on; the label reads via examine |
+| 2 | Order confirmed at the console | Budget deducts immediately; ledger logs the order; the crate is on its way |
+| 3 | The crate arrives on the cargo pad | Its packing slip is taped on; the label reads via examine |
+| 4 | Later, once the cargo shuttle exists | The tech calls the shuttle, and the crate unloads from it into the cargo bay instead |
 
 **B — A crew request:**
 
@@ -137,7 +137,7 @@ No new permanent chrome.
 | 1 | An engineer files a request for a bulk armor-plate shipment at a request console, with a reason | Budget isn't touched yet; the request sits pending and the cargo channel hears about it |
 | 2 | The cargo tech weighs it against what's left in the budget, and asks the engineer over the radio whether half will do | Nothing changes until someone at the ordering console decides |
 | 3 | The tech approves it at the console | Budget deducts now; ledger logs both the request and the approval, with both names attached |
-| 4 | Shuttle runs as in example A | Crate arrives on the next trip |
+| 4 | The crate arrives as in example A | The tech takes it to Engineering, or the engineer collects it |
 
 **C — Selling salvage:**
 
@@ -152,7 +152,7 @@ No new permanent chrome.
 
 - The mining/ore-extraction system itself (§8) — a separate, larger pass
 - Exact catalog contents and prices (a balancing pass, not a design decision)
-- The export price table (same — balancing, not designed here)
+- Exact export prices, and how fast they fall and recover (same; §7 sets the goods and their rough worth)
 - Black-market or antag-specific ordering variants (a gamemode-specific extension, not a base mechanic)
 - Persistence of the budget across rounds — server meta layer (`persistence-save.md` §4)
 - Full server-side transaction logging beyond the console's own ledger tab (server logging, cross-cutting infra)

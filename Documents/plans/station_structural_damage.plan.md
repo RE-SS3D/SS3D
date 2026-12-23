@@ -18,7 +18,7 @@ todos:
     content: "Phase 4: World visuals for stages + examine; optional atmos slow-leak for Cracked"
     status: completed
   - id: phase5-items
-    content: "Phase 5: C4/X4 sticky timed charges + defuse and throwable five-second syndicate minibomb implemented; remote detonator, other grenades and proximity alert remain"
+    content: "Phase 5: C4/X4 sticky timed charges + defuse, throwable five-second syndicate minibomb and the Syndicate bomb implemented; remote detonator, other grenades and proximity alert remain"
     status: in_progress
   - id: phase6-repair
     content: "Phase 6: Welder/sheets repair Damaged/Cracked → Intact — moved to Documents/architecture/2026-11_construction-mvp1.md S3"
@@ -36,17 +36,21 @@ isProject: false
 | Spec | Role |
 |------|------|
 | [explosives-destruction.md](Documents/design/explosives-destruction.md) | Primary: Intact → Damaged → Cracked → Destroyed; blast BFS; one Apply path; atmos consequences (areas unchanged on breach) |
-| [construction.md](Documents/design/construction.md) | Repair meets damage **only at Intact/Sealed**; freeform stack is a **prerequisite for Phase 6**; full Framed/Plated ladder and deconstruction stay separate |
-| [area.md](Documents/design/area.md) §3 | Areas don't change during a round: a breach connects air, not departments (revised 2026-10; the shipped full reflood now deviates — see [REVIEW_2026-10](Documents/design/REVIEW_2026-10.md) Known delta) |
+| [construction.md](Documents/design/construction.md) | Repair meets damage **only at Intact/Sealed**; owns the build ladder, deconstruction and hull rebuilding |
+| [area.md](Documents/design/area.md) §3 | Areas don't change during a round: a breach connects air, not departments (revised 2026-10; authored maps keep their rooms, unauthored maps still reflood — see the [area map](../architecture/systems/area.md)) |
 | [combat.md](Documents/design/combat.md) / [health.md](Documents/design/health.md) | Melee as a damage *source*; blast crew damage reuses limb brute |
 
 **Scope for this effort:** Turf-layer structural objects (`TileObjectGenericType.Wall` / `Door`, including windows via existing `IsWindow`). Steel/wood/glass tables and recipe-opted-in lockers/machines additionally use this integrity/presentation path; other furniture remains out.
 
-**Explicitly deferred:** staged build ladder (Open→Framed→Plated→Sealed), deconstruction, hull rebuilding, remaining furniture, ceiling/z-level, balance numbers (except weapon-versus-wall resistance, taken from SS14 on 2026-12-03; see the [structural-destruction map](../architecture/systems/structural-destruction.md#overview)), explosive crafting recipes. Repair (Phase 6) is in-plan but **blocked** until construction/crafting freeform ships.
+**Shipped elsewhere since:** the build ladder, deconstruction, hull rebuilding and repair (Phase 6), all in [construction](../architecture/systems/construction.md).
+
+**Explicitly deferred:** remaining furniture, ceiling/z-level, balance numbers (except weapon-versus-wall resistance, taken from SS14 on 2026-12-03; see the [structural-destruction map](../architecture/systems/structural-destruction.md#overview)), explosive crafting recipes.
 
 ---
 
-## Current gaps (why this order)
+## Gaps when this plan started (why this order)
+
+History: everything below except the rest of Phase 5 has shipped.
 
 ```mermaid
 flowchart LR
@@ -166,7 +170,7 @@ Optional this phase: Effect-tier flash hook if lighting API is ready; else stub 
 
 Bodies in a blast are pushed away from the epicenter and knocked down close to it; see [explosive items](../architecture/systems/structural-destruction-explosives.md).
 
-Floor/hull blast damage now uses independent accumulated integrity (defaults 60/200) and runs after traversal; X4 combines both passes first. Hull removal releases world storage, notifies infrastructure clears and opens vacuum through the existing atmos observer. Floor presenters and sealed-plating examine strings are recipe-managed. Hull rebuilding remains deferred.
+Floor/hull blast damage now uses independent accumulated integrity (defaults 60/200) and runs after traversal; X4 combines both passes first. Hull removal releases world storage, notifies infrastructure clears and opens vacuum through the existing atmos observer. Floor presenters and sealed-plating examine strings are recipe-managed. Hull rebuilding shipped with construction.
 
 ## Phase 5 — Explosive items
 
@@ -177,6 +181,7 @@ Floor/hull blast damage now uses independent accumulated integrity (defaults 60/
 | Grenade | Syndicate minibomb implemented: arm/throw, five-second fuse, small shared blast; other grenade variants remain |
 | Breaching charge | C4/X4 wall/door attachment implemented; X4 adds a stronger blast and extra cone force behind the target |
 | Timed charge | C4/X4 implemented: 15-second physical LED countdown, a recorded full-fuse countdown, 3-second wirecutter defuse, shared blast resolver; multiplayer acceptance pending |
+| Syndicate bomb | Implemented: dragged, bolted, 90 s to 10 min timer, screwdriver and wirecutter defuse |
 | Remote detonator | Paired trigger (comms frequency reuse flagged — stub pairing if comms not ready) |
 
 Proximity alert-stack entry when armed charge nears detonation (one HUD touchpoint from design §7).
@@ -201,7 +206,6 @@ Breaching-charge / timed-charge **placement** can use a minimal place-on-tile / 
 
 ## Follow-on (not this plan)
 
-- Construction/crafting freeform foundation (blocks Phase 6) + full [construction.md](Documents/design/construction.md) ladder + deconstruction + deck plating (shares Intact state with this system).
 - Furniture/machine housing integrity.
 - Chemistry bad-mix → `BlastResolutionService` (one-line integration once Phase 3 exists).
 - Shuttle impact / electrical overload as additional sources.
@@ -228,7 +232,7 @@ Run `.cursor/skills/update-system-docs/SKILL.md`: map `structural-destruction.md
 ### Phase 1
 
 - Area live recompute is **deferred one Update tick** then full `RefloodAllAreaTilesPreservingMetadata` (not a true local-region flood). Immediate reflood inside `OnTileCleared` would still see the wall because TileMap notifies before removal.
-- Steel walls and steel tables spawn session-only procedural folded-panel wreckage with a brief collapse animation, synced for late joiners. Other materials still await wreckage. No suitable steel rubble art is indexed.
+- Steel walls and tables first left procedural folded-panel wreckage; they now leave a girder or salvage items (`construction.md` §8).
 - EditMode tests could not be batch-run while the Unity Editor held the project lock; run `./Tools/run_editmode_tests.sh --filter StructuralDamageTests` (and `ClearingDoorBetweenRooms`) after closing the Editor.
 
 ### Phase 2
@@ -246,6 +250,6 @@ Run `.cursor/skills/update-system-docs/SKILL.md`: map `structural-destruction.md
 ### Blast detonation VFX
 
 - Epicenter-only presentation after `ResolveBlast`: `TileSubSystem.RpcBlastDetonated` → `BlastVfxPresenter` (fireball wash matching atmos fire-core color, point light, optional boom clip, floor scorch DecalProjector, `CameraFollow.AddImpulse`, `TriggerBlastFlash`).
-- Does not write atmos GPU fire atlas / fake combustion. Boom clip on `BlastVfxCatalog` left null until SFX lands.
+- Does not write atmos GPU fire atlas / fake combustion.
 - EditMode: `BlastVfxFalloffTests`. Manual: `blast` in Play Mode.
 

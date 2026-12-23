@@ -35,7 +35,7 @@ Content: the stock-part grades, each a prefab carrying a `StockPart` (family, gr
 - `FrameAssembly.cs` / `AssemblyVisuals.cs` — machine frame host (`ITileAssemblyHost`), persistence (`assemblyFrame`), examine, stage visuals (`Wires`, `CircuitBoard`)
 - `MachineTeardown.cs` — finished-machine teardown host; examine lists the parts while the panel is open
 - `MachineComponentParts.cs` / `PartExchange.cs` — the parts a machine keeps, and the pure choice of which carried part replaces or fills which (`Plan`, `PlanFill`)
-- `PartReplacer.cs` — the RPED: `AssemblyExchangeParts` (list parts with the panel shut, swap with it open, fill a boarded frame) and `AssemblyStoreInReplacer` (scoop a loose part or cell); an `IAimedTool` held as a rifle (its `RangedItemExtension`, muzzle at the arms' tips, set by `AssemblyStockPartRecipe`): from the hip in one hand, at the shoulder with both; its `HeldItemPoses.asset` entries started as the pipe dispenser's
+- `PartReplacer.cs` — the RPED: `ExchangePartsInteraction` (list parts with the panel shut, swap with it open, fill a boarded frame) and `StorePartInteraction` (scoop a loose part or cell); an `IAimedTool` held as a rifle (its `RangedItemExtension`, muzzle at the arms' tips, set by `AssemblyStockPartRecipe`): from the hip in one hand, at the shoulder with both; its `HeldItemPoses.asset` entries started as the pipe dispenser's
 - `Systems/Inventory/Containers/StockPart.cs` — `StockPart`, a part prefab's family, grade, name and English description
 - `Systems/Inventory/Containers/StockParts.cs` — `StockPartCatalog` (family, grade and slot of each part by asset name, read from the `StockPart` prefabs in the item database) and `IMachineParts`
 - `ItemAssembly.cs` — item-on-item and material-stack crafting host

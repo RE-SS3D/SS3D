@@ -187,7 +187,7 @@ Built differently from the bible:
 
 ### Later (not this effort)
 
-- Kinds for APCs, SMES and other machines; until then they get Generic plus All fields.
+- Kinds for APCs and other machines (the SMES has one, `SmesInspectorKind`); until then they get Generic plus All fields.
 - Several panels pinned at once; a world mark on things an admin changed (the bible card's open questions 3 and 4).
 - The admin log persisted across rounds and browsed in the admin panel (admin-tools §6–§7).
 

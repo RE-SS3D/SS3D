@@ -2,7 +2,7 @@
 
 > Status: active
 
-Resolves the open item flagged during the light-budget system work: dynamic lighting had a distribution/culling shape (Hero/Key/Ambient/Effect tiers, room-graph culling, shadow-slot budget) before it had a visual philosophy tying it to what SS13 actually is. This doc is that philosophy, plus the post-processing and shading decisions that sit on top of it. Builds on Area's power/APC model (`area.md` §5) for where light comes from, and the shared occlusion raycast already established across comms (`comms.md` §3), the hacking interface's wireless scan (`hacking-interface.md` §2), and combat cover (`combat.md` §3) for how it's blocked.
+What the station looks like and where its light comes from: the shading style, the kinds of light, what a room looks like when its power fails, shadows, post-processing, and the sky outside. Light comes from Area's power model (`area.md` §5).
 
 ## 1. Design philosophy
 
@@ -10,7 +10,7 @@ Same test this whole project keeps applying, aimed at rendering instead of UI or
 
 That has a direct mechanical consequence this doc treats as load-bearing, not aesthetic: **light should be scarce, authored, and power-dependent**, because the game already models it that way. Area already ties lighting to its APC (`area.md` §5, extended in §4 below) — "lighting going out when an area loses power is the same event, not two." If the renderer papers over a dead APC with ambient fallback fill, that mechanical beat gets visually undercut: sabotage a breaker, and the room should actually go dark, not just dim.
 
-**Toon/half-toon shading changes what lighting needs to supply, and that's a second reason the sun-and-sky default is wrong here.** A PBR pipeline chases physically plausible response across many light sources. A toon/half-toon ramp does most of the visual work itself — banded diffuse, smoother specular/rim — off of far fewer lights. What that ramp actually needs is a clean lit/shadow split to band against, which a single authored fixture per room supplies better than a diffuse ambient wash would.
+**Flat shading is a second reason the sun-and-sky default is wrong here.** Surfaces show their own flat colour times the light that reaches them, with no gloss doing extra work (§2). What gives a room shape is then the light itself, and a few authored fixtures with falloff supply that better than a diffuse ambient wash would.
 
 Three rules fall out of this:
 
@@ -21,13 +21,13 @@ Three rules fall out of this:
 ## 2. Visual style & shading model
 
 - **Low-poly geometry, smooth-shaded** — normals smoothed rather than faceted, which is most of what gives SS3D's models their soft, near-pastel read even before color grading touches anything.
-- **Toon / half-toon shader** — banded diffuse response (a ramp texture, not a hard binary cel-cutoff) with a smoother, less-banded specular/rim pass on top. This is what "half-toon" buys over full cel-shading: enough stylization to read as toon, without the harsh graphic-novel look full cel-shading tends toward on already-low-poly geometry.
-- **An open door is an empty doorway.** An airlock's leaves are drawn only inside their doorway: once open, the door reads as an empty frame, the way an open door reads in 2D SS13, not as a slab sticking through the wall beside it or showing through a window (vision §3). What can't be seen can't be hovered or clicked either: the hover outline and the click pick end at the doorway with the leaf, and so do damage marks and bullet holes on it. Paper notes on a leaf don't yet (2026-12-07).
-- **URP, Forward+ render pipeline.** The practical payoff for this project specifically: Forward+ removes the old per-object light-count ceiling that made many-small-lights setups expensive. That's a direct fit for a station with dozens of rooms each carrying their own fixture(s) — which is exactly the light-budget/tiering system already built. Tiering still matters (see §3), but it's now primarily about shadow cost and visual priority, not a hard light-count wall.
+- **Flat-lit, not banded** (owner, 2026-11-17). A surface is its own flat colour times the fixture light on it. The light wraps softly round the shape: no cel bands, no ramp, no shine on ordinary surfaces. A lit wall reads as its palette colour, as a sprite does in 2D SS13.
+- **An open door is an empty doorway.** An airlock's leaves are drawn only inside their doorway: once open, the door reads as an empty frame, the way an open door reads in 2D SS13, not as a slab sticking through the wall beside it or showing through a window (vision §3). What can't be seen can't be hovered or clicked either: the hover outline and the click pick end at the doorway with the leaf, and so do damage marks and bullet holes on it.
+- **URP, Forward+ render pipeline.** The practical payoff for this project specifically: Forward+ removes the old per-object light-count ceiling that made many-small-lights setups expensive. That's a direct fit for a station with dozens of rooms each carrying their own fixture(s), so no light has to be switched off to make room for another.
 
 ## 3. Light sources & hierarchy
 
-Reframes the four tiers already established in the light-budget manager (Hero / Key / Ambient / Effect) around what they physically are in a station, rather than treating them as generic importance buckets:
+Four kinds of light, named for what they physically are in a station:
 
 | Tier | What it is, here | Powered? |
 |---|---|---|
@@ -36,15 +36,13 @@ Reframes the four tiers already established in the light-budget manager (Hero / 
 | **Ambient** | Bleed-through from adjacent rooms — light visible through windows, open doors, a lit room 1-2 hops away | Tied to *that* Area's APC, not the viewer's |
 | **Effect** | Hazard light — fire, sparking consoles, plasma, hull-breach arcs, explosions, muzzle flashes | Not powered by any Area; exists because something is actively wrong |
 
-**Hero tier's priority just went up.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It should keep the "never culled" treatment the light-budget system already gives it, and this doc treats that as a real gameplay necessity, not just a rendering nicety. Its shadow slot is on hold while real-time shadows are off (§7).
+**Personal light is a necessity.** In a station that can go genuinely dark rather than dimly ambient-lit, a personal light source stops being a nice-to-have and becomes the thing standing between a player and not being able to see at all. It is never dropped to save performance.
 
 **A flashlight shines where its holder looks** (owner request 2026-12-05). A lit flashlight in hand points ahead of the body, as /tg/'s lights the way its holder faces. While its holder looks at a spot (`main-hud.md` §7), it points there instead: the hand turns, not just the beam, and it never reaches back round the body. In the dark that makes the beam two kinds of information: the holder picks what to light without walking toward it, and everyone else sees what the holder is looking at.
 
 **Effect tier is often the only light in the room, deliberately.** A fire in a room whose APC was cut on purpose, with no other light source active, is a genuinely strong SS13 moment — worth protecting rather than accidentally flattening with ambient fill that would have washed it out anyway.
 
 ## 4. Area lighting states
-
-This is now a real addition to `area.md` §5's Lighting bullet, not just a rendering-layer convention layered on top of it — see the companion edit to that doc. Summarized here for this doc's own completeness:
 
 Each Area's lighting sits in one of three states, driven by its APC's power state, and by a crisis in it:
 
@@ -60,9 +58,9 @@ Each Area's lighting sits in one of three states, driven by its APC's power stat
 
 **Eyewear made for it lifts the dark for its wearer only.** Meson goggles lift a dark room a little, with a green tint, on the wearer's screen and nobody else's, as /tg/'s meson `LIGHTING_CUTOFF_REAL_LOW` does (`code/modules/mob/living/living.dm` `update_sight`; `fov.md` §6a). The room is still dark for everyone else, and still tells the wearer it is dark.
 
-## 5. Occlusion — a fourth consumer of the shared raycast
+## 5. Occlusion — walls stop light
 
-Comms occlusion, the hacking device's wireless-scan range, and combat cover already share one raycast/occlusion system rather than each maintaining its own (`combat.md` §3, `comms.md` §3). Light occlusion — what's actually lit by a given fixture versus what's in its shadow — is a natural fourth consumer of that same system rather than a separate light-occlusion query. A wall blocks a fixture's light exactly the same way it blocks a subtitle bubble or a wireless scan.
+A wall or a closed door stops a fixture's light, as it stops sight (`fov.md` §2). A lit room doesn't glow through its walls into a dark one; its light gets out only through windows and open doors. That is what lets §4's Dark be dark next to a room that still has power.
 
 ## 6. Departmental color, as an authored extension of Area
 
@@ -82,18 +80,18 @@ The profile only colours fixtures in Normal. Emergency keeps its red and Dark st
 
 **No real-time light shadows for now (owner, 2026-12-08).** Shadows are off on every quality tier, fixtures and flashlights alike: zoomed out they cost about a quarter of the frame for a difference side-by-side shots barely show, and shadows from people only (everything else not casting) still cost about a third of the frame while the player's shadow hardly showed from the gameplay camera. Low already shipped without them. The rest of this section describes the intended look if a cheaper approach brings them back.
 
-With no directional sun, shadows are primarily cast by Key-tier fixture lights (and Hero-tier personal lights), not a cascaded directional shadow map. This actually simplifies the light-budget system's existing shadow-slot budget rather than complicating it — it was already built around "which lights currently hold a shadow-casting slot," and that logic barely changes; there's just no directional-light special case to carve out.
+With no directional sun, shadows are primarily cast by Key-tier fixture lights (and Hero-tier personal lights), not a cascaded directional shadow map.
 
-**Shadow color shouldn't default to near-black.** Most toon/half-toon shaders let the shadow band be tinted rather than darkened toward black — this is a real part of getting the pastel, soft read rather than harsh dark patches on low-poly geometry, and it matters even more in genuinely dark rooms where players are relying on a flashlight cone to make out shape by contrast.
+**Shadow color shouldn't default to near-black.** Shadow is tinted rather than darkened toward black. That is a real part of getting the soft read rather than harsh dark patches on low-poly geometry, and it matters even more in genuinely dark rooms where players are relying on a flashlight cone to make out shape by contrast.
 
 ## 8. Post-processing stack
 
 - **Bloom** — the highest-value single addition, and more important than it would be in a normally-lit game specifically because of §1–4: a flashlight cone cutting through real darkness, or emergency-red bleeding into a dark corridor, both depend on bloom to read as soft light rather than a hard-edged cone.
 - **Color Adjustments** — has to work across the full range this doc now implies: a fully-lit medbay and a near-black depowered maintenance tunnel, without crushing shadow detail to pure black in the tunnel case — players still need to make out silhouettes by flashlight there.
 - **Sodium wash** — while the player stands in a Normal-lit sodium room, the whole view loses some colour (saturation −30), so maintenance reads as grimy orange instead of a cheerful one. It is screen-space, so it also greys a flashlight or a lit hallway seen through the door, and it stops at the room's edge. It goes away in Emergency and Dark. It adds to the low-oxygen and shock desaturation cues rather than replacing them.
-- **Tonemapping** — Neutral over ACES, same reasoning as before: ACES crushes toward filmic contrast, which fights a deliberately soft, authored pastel palette more than it helps it here.
+- **Tonemapping** — none. Colours read as they were authored; a filmic curve crushes contrast and fights a deliberately soft palette.
 - **Vignette** — subtle at most. Real screen-edge feedback is already doing communicative work (comms occlusion, low-oxygen desaturation, fire heat-shimmer, critical heartbeat pulse, per `main-hud.md` §5) — a strong vignette competes with those instead of sitting quietly underneath them.
-- **Ambient Occlusion** — mostly moot now rather than just de-prioritized. AO's job is softening gradient darkening in corners of an otherwise-lit scene; a lot of the station is now going to *be* dark rather than dimly gradient-shaded, so there's often no ambient light there for AO to gradient in the first place.
+- **Ambient Occlusion** — contact shading. It darkens where furniture meets the floor and where walls meet, so objects sit in the room instead of floating on it. It only takes away from light that is there, so it adds nothing to a dark room. It is the first thing the lower quality settings give up.
 - **Outlines** — a renderer feature (inverted hull or normal/depth edge detection), not strictly post-processing, but belongs in this stack. Reinforces silhouette read at low-poly, which has a real gameplay payoff beyond aesthetics: it directly helps the zone-targeting reticle system (`main-hud.md` §6) read a character's silhouette clearly, including in the darker rooms this doc now assumes exist.
 
 ## 9. Space and starlight
@@ -122,8 +120,7 @@ The sky is drawn per pixel, not from a texture, so it stays sharp at any resolut
 | Key-tier fixture lighting, Area lighting states | Area → APC power derivation (`area.md` §4, §5) |
 | Hero-tier personal lighting | Held-item/tool convention (flashlight, welding torch as equippable items) |
 | Effect-tier hazard lighting | Atmospherics (fire, plasma) — same system already driving `main-hud.md` §5's heat-shimmer feedback |
-| Light occlusion | Shared raycast/occlusion system (`comms.md` §3, `hacking-interface.md` §2, `combat.md` §3) |
-| Shadow-slot budget | Existing light-budget/tiering manager (room-graph distance, shadow-slot cap, reevaluate interval) |
+| Light occlusion | Walls and closed doors, as for sight (`fov.md` §2) |
 | Departmental color | Area's existing per-area ambience-track field (`area.md` §5), extended per §6 here |
 | Outline pass | Zone-targeting reticle legibility (`main-hud.md` §6) |
 | Space light, §9 | The tile map: which tiles are open to space (no floor, or only a lattice or catwalk), which let light through (floors, windows, glass doors) and which stop it (walls, solid doors). The round's sky comes from the round itself, with nothing extra sent to players |
@@ -134,8 +131,8 @@ The sky is drawn per pixel, not from a texture, so it stays sharp at any resolut
 |---|---|---|
 | 1 | Engineering — main bay is fully powered, normal round | Normal state: full fixture set, warm industrial color temperature per §6 |
 | 2 | A fire breaks out and damages APC-ENG-03 | APC drops offline |
-| 3 | Backup battery kicks in | Area transitions to Emergency: dim, red-tinted, reduced fixture subset — distinctly different from normal, not a red filter over it |
-| 4 | Backup battery depletes under sustained draw | Area transitions to Dark: Key-tier light drops out entirely |
+| 3 | The fixtures' own batteries take over | Area transitions to Emergency: dim, red-tinted, reduced fixture subset — distinctly different from normal, not a red filter over it |
+| 4 | The fixture batteries run out | Area transitions to Dark: Key-tier light drops out entirely |
 | 5 | Only the fire itself lights the room now | Effect-tier hazard light (fire) is the sole illumination — genuinely dark elsewhere in the bay |
 | 6 | A crew member arrives with a flashlight | Hero-tier personal light is now the only other source in the room, cutting a real cone through real darkness |
 | 7 | Power is restored | Area transitions back to Normal; fixtures return to their authored color/intensity |
@@ -144,7 +141,7 @@ The sky is drawn per pixel, not from a texture, so it stays sharp at any resolut
 
 - Exact numeric light intensities, color values, and shadow-tint values (a lighting/tuning pass, not a design decision)
 - Global illumination / lightmapping strategy for static geometry (§9's space light is a stand-in, not GI)
-- Volumetric fog parameters for gas/smoke interaction with dynamic lights (flagged as worth it in earlier light-budget discussion, not detailed here)
+- Volumetric fog parameters for gas/smoke interaction with dynamic lights
 - Any planetside/exterior station variant that would reintroduce a real directional sun — this doc assumes a space station interior throughout
 - Weather, and exterior lighting beyond §9's space light: no day and night, no body moving across the sky during a round, no eclipses
 

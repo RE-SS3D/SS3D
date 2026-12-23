@@ -167,7 +167,7 @@ This also fixes the most frequent case, which has nothing to do with the mapper:
 
 1. In the editor, the mapper clicks **Export** (`MapFileSharing`, which exists today). The zip now carries the lineage chunk.
 2. The mapper attaches the zip to a GitHub issue form, **Map submission**, which asks which official map it builds on (a dropdown of `station` and `dev` ids, or "new map") and what changed.
-3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. A workflow runs it automatically in Phase 5. It:
+3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. It:
    1. reads the lineage, or infers the base
    2. checks out the base revision
    3. runs the three-way merge against `develop`'s official file

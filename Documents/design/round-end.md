@@ -54,18 +54,21 @@ A round ends when one canonical thing becomes true, mirroring the single-trigger
   This is the primary, designed ending; the specific condition belongs to each gamemode, not here
   (Nuclear Operatives: `antagonist-content.md` §6).
 - **The round timer elapses** — every round has one, set by the server's round length
-  (`round-config.md` §2). A bounded fallback so a stalled round still concludes; the gamemode
+  (`round-config.md` §2). Everyone is warned at five minutes and one minute left, and an admin can add
+  time (`admin-tools.md` §6). A bounded fallback so a stalled round still concludes; the gamemode
   decides what a timeout means for its outcome. A gamemode may set its own length in a later pass.
 - **An admin ends it** — an out-of-band manual end, always available, invoked through `admin-tools.md` §6.
-- **The evacuation shuttle completes its journey** — arrives at CentCom
-  — the common path for any gamemode that resolves through evacuating rather than a bespoke win
-  check, **once shuttles exist** (`shuttles.md`). §3 defines the full call/countdown/arrival
-  sequence this trigger runs on. Until then, rounds end on the first three triggers.
+- **The evacuation shuttle completes its journey** — arrives at CentCom (`shuttles.md`). This is the
+  common path for any gamemode that resolves through evacuating rather than a bespoke win check. §3
+  defines the full call/countdown/arrival sequence this trigger runs on.
 
 The first three fire once, from an instantaneous check. The fourth is deliberately the odd one out
 — a real sequence with its own duration, not a snapshot. Whichever ultimately fires, the outcome is
 fixed at that instant from the facts already on record (objectives, deaths, antagonist status).
 Nothing is rolled after the trigger.
+
+**A nuclear detonation is felt by everyone.** It is announced station-wide and every player's view
+whites out before the summary appears, wherever they are.
 
 ## 3. The evacuation shuttle — call, two countdowns, point of no return
 
@@ -123,16 +126,22 @@ protect; revealing it now is the reward for it having held.
 
 ## 5. The summary screen
 
-Painted over every player's screen, living or ghost (`observer.md` §2), the summary reports the round's ledger:
+Painted over every connected player's screen — living, ghost (`observer.md` §2) or still in the lobby
+— the summary reports the round's ledger. It doesn't take control away: players can collapse it and keep
+playing or watching until the round is gone.
+
+- **The result** — who won and what ended the round.
 
 - **Gamemode, revealed** — the true gamemode identity from §4.
 - **Objective outcomes** — per antagonist (or team), each objective shown met or failed, as a real
   read of tracked state, not a computed grade. Same "real values, visible failure" discipline the
   fabricator and hacking screens follow. An escape objective (`objectives.md` §7) resolves by §3's
   rule.
+- **The roster** — the antagonists and the crew, each with name, job and whether they lived. The
+  player's own row is marked.
 - **Notable fates** — who died and the cause, drawn from the same wound/organ state a corpse already
-  carries (`death-cloning-respawn.md` §2); who survived; who was cloned back (`death-cloning-respawn.md`
-  §5); who missed the evac shuttle, or was lost aboard it (§3). The player's own fate is legible
+  carries (`death-cloning-respawn.md` §2); who survived; who missed the evac
+  shuttle, or was lost aboard it (§3). The player's own fate is legible
   without spoilers about others beyond what the reveal grants.
 
 The screen is diegetic-adjacent but sits in the same deferred-UI carve-out the observer experience
@@ -142,8 +151,10 @@ does (`main-hud.md` §13) — it is a summary surface, not a redesign of the HUD
 
 From the ended state, control returns to the pre-round flow **automatically**:
 
-- The summary stays up for a short, fixed beat so everyone can read it.
-- Every player returns to the lobby. Readiness resets; each saved character keeps its job preferences
+- The summary stays up for a short, fixed beat so everyone can read it. An admin can hold it for
+  longer.
+- Every player returns to the lobby. The summary stays readable there as **Last Round** until the
+  next round ends. Readiness resets; each saved character keeps its job preferences
   and antagonist opt-ins (`lobby.md` §3, §6).
 - The next round uses the server's current settings (`round-config.md` §2), with the same secrecy
   re-established (`round-config.md` §4).
@@ -165,9 +176,9 @@ that the seam exists and in what order it runs.
 ## 7. Worked examples
 
 **Antagonist wins on objectives.** The gamemode's end condition fires when its antagonist completes
-their last objective. Outcome fixes at that instant. Everyone drops into observer spectator state;
-the summary reveals the gamemode and the antagonist, shows all objectives met, lists who died. After
-a beat, the transition draws the next round's config and returns players to the lobby.
+their last objective. Outcome fixes at that instant. The summary appears over everyone's screen. It reveals
+the gamemode and the antagonist, shows all objectives met, lists who died. After
+a beat, players return to the lobby for the next round.
 
 **Timer elapses with objectives unmet.** No side met its condition before the round timer ran out.
 The outcome fixes on the tracked state: objectives shown failed, survivors listed, the gamemode and
@@ -196,7 +207,7 @@ returns to the lobby.
 | Round timer | `round-config.md` §2 |
 | Secret gamemode identity, now revealed | `round-config.md` §4 (secrecy) + §3 (next round's mode) |
 | Objective tracking | The active gamemode's own objective state (read, not re-adjudicated) |
-| Death/clone fates in the summary | `death-cloning-respawn.md` §2, §5 |
+| Death fates in the summary | `death-cloning-respawn.md` §2 |
 | Return to pre-round flow | `lobby.md` §3, §7 |
 | Admin manual end | `admin-tools.md` §6 (invocation point; this doc defines the trigger's effect) |
 | Evac call and recall | The communications console, gated on Command access (`id-access.md` §5–6) |

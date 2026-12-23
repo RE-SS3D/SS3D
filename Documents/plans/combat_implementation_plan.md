@@ -1,6 +1,6 @@
 ---
 name: Combat Implementation Plan
-overview: Clean-slate combat build-out per combat.md. Phase 0–1 melee, Phase 3 ranged hitscan, Phase 4 combat stamina drains (swing/fire; block deferred), and Phase 5 combat armor absorption shipped. Later phases: disarm/grab, optional blocking, hardening.
+overview: Clean-slate combat build-out per combat.md. Phase 0–1 melee, Phase 3 ranged hitscan, Phase 4 combat stamina drains (swing/fire; block deferred), and Phase 5 combat armor absorption shipped. The shove and dragging replaced disarm and grab. Left: optional blocking, PlayMode hardening.
 todos:
   - id: phase0-purge
     content: "Phase 0: Purge Assets/Scripts/SS3D/Systems/Combat/, weapon MeleeWeaponItemExtension prefab wiring, InteractionController melee-stance LMB intercept, orphaned IntentController; leave HumanoidCombatController + stance packs; compile-clean"
@@ -9,8 +9,8 @@ todos:
     content: "Phase 1: Unified melee MVP — Harm click → windup/recovery + RequestAttack + zone ApplyDamage; fists + improvised any-held-item + dedicated tool profiles; Help does not swing"
     status: completed
   - id: phase2-disarm-grab
-    content: "Phase 2: disarm and grab per main-hud.md §7; the shove and the drag have shipped since, so check what they leave open first"
-    status: pending
+    content: "Phase 2: disarm and grab. Overtaken: the shove (F) is the disarm, dragging (Ctrl+click) moves people, and main-hud.md §7 has no grab; handcuffs do the holding and are their own item"
+    status: cancelled
   - id: phase3-ranged
     content: "Phase 3: Ranged vertical slice — weapon accuracy cone, hitscan default, reload/cooldown, shared LOS occlusion helper (no parallel raycast)"
     status: completed
@@ -18,13 +18,13 @@ todos:
     content: "Phase 4: Combat stamina drains (swing/fire/block) via StaminaController; push-past-empty already → ApplyOxyDebt"
     status: completed
   - id: phase5-armor
-    content: "Phase 5: Per-zone armor absorption before limb damage + seal breach per armor.md; retune combat damage numbers"
+    content: "Phase 5: Per-zone armor absorption before limb damage (seal breach shipped later) per armor.md; retune combat damage numbers"
     status: completed
   - id: phase6-blocking
     content: "Phase 6 (optional for MVP): Equipment-tied timed blocking (riot shield)"
     status: pending
   - id: phase7-hardening
-    content: "Phase 7: EditMode/PlayMode tests; update-system-docs (combat map condemned → partial/shipped); INDEX sync"
+    content: "Phase 7: PlayMode melee/ranged skirmish test (combat.md §9). EditMode suites, baton, taser and aimed-gun scenarios, and the system map are done"
     status: pending
 isProject: false
 ---
@@ -39,10 +39,10 @@ redesigned:
 | Spec | Role |
 |------|------|
 | [main-hud.md](../design/main-hud.md) §6 | Zone targeting — raycast aim, seven zones, reticle confirm |
-| [main-hud.md](../design/main-hud.md) §7 | Intent / combat-verb chording — help/harm, Ctrl disarm, Alt grab |
+| [main-hud.md](../design/main-hud.md) §7 | Intent / combat-verb chording — help/harm, shove, drag, aim hold |
 | [health.md](../design/health.md) | Per-limb brute/burn/oxy model damage feeds into |
 | [stamina.md](../design/stamina.md) | Stamina drain on combat actions; push-past-empty → oxy debt |
-| [armor.md](../design/armor.md) | Per-zone absorption before limb damage (Phase 5 shipped; environmental seal deferred) |
+| [armor.md](../design/armor.md) | Per-zone absorption before limb damage (shipped, environmental seal included) |
 | [death-cloning-respawn.md](../design/death-cloning-respawn.md) | What a lethal hit resolves into (round-end/observer) |
 
 ## Strategic shift: clean-slate (condemned prototype)
@@ -62,7 +62,7 @@ obsolete**. It is a disconnected prototype, not a foundation to extend:
 written fresh against the keep-list below. Do not slim, bridge, or run old
 `MeleeHitInteraction` alongside a replacement.
 
-See system map: [systems/combat.md](../architecture/systems/combat.md) (`Status: condemned`).
+The rewrite replaced it. See the system map: [systems/combat.md](../architecture/systems/combat.md).
 
 ### Keep (do not purge)
 
@@ -127,6 +127,8 @@ Single primary path per [combat.md](../design/combat.md) §2:
 
 ### Phase 2 — Disarm and grab
 
+**Cancelled 2026-12.** The shove on `F` is the disarm, `Ctrl`+click drags, and [main-hud.md](../design/main-hud.md) §7 has no grab: handcuffs hold people. The original scope, for reference:
+
 - `Ctrl`-disarm and `Alt`-grab as modifier+click interactions ([main-hud.md](../design/main-hud.md)
   §7).
 - Disarm: server force-strip from target's hands (inventory primitives exist; no combat verb
@@ -135,7 +137,7 @@ Single primary path per [combat.md](../design/combat.md) §2:
 
 ### Phase 3 — Ranged
 
-Current energy content: ion rifle, laser rifle and taser share the hitscan/refill path with their own models, effects and SS14 audio. The taser drains available stamina; forced knockdown, EMP and removable cells remain unimplemented. Content recipes and current tuning: [combat map](../architecture/systems/combat.md).
+Current energy content: ion rifle, laser rifle and taser share the hitscan/refill path with their own models, effects and SS14 audio. The taser drains stamina and knocks down; EMP and removable cells remain unimplemented. Content recipes and current tuning: [combat map](../architecture/systems/combat.md).
 
 - Weapon-intrinsic **accuracy cone** ([combat.md](../design/combat.md) §3): base spread,
   recoil climb, movement bloom, range falloff; narrow when still/braced. Readable via recoil
@@ -158,10 +160,8 @@ Current energy content: ion rifle, laser rifle and taser share the hitscan/refil
 
 - Per-zone flat absorption before limb damage, shipped ([armor.md](../design/armor.md) §2).
 - Binary seal breach and environmental protective gear ([armor.md](../design/armor.md) §3) —
-  **deferred**: no environment→health exposure pipeline exists yet to punch a hole in
-  (atmospherics client sync and the remaining health systemic-pool wiring are both still open
-  per `INDEX.md`); building the seal now means inventing that pipeline too, outside combat's
-  scope. Revisit once atmos exposure lands.
+  shipped later with environmental exposure, outside this plan. See
+  [health](../architecture/systems/health.md).
 - Retune combat damage numbers once mitigation exists ([armor.md](../design/armor.md) §2) —
   only new armor absorption defaults were picked (interim, same spirit as existing weapon
   numbers); no rebalance of shipped weapon damage this pass.
@@ -173,9 +173,8 @@ Current energy content: ion rifle, laser rifle and taser share the hitscan/refil
 
 ### Phase 7 — Hardening
 
-- EditMode tests for damage-into-health and (later) accuracy cone; PlayMode for melee
-  skirmish and disarm when those phases land ([combat.md](../design/combat.md) §9).
-- Run `update-system-docs`: combat map condemned → partial/shipped; INDEX coverage sync.
+- EditMode tests for damage-into-health and the accuracy cone: done.
+- PlayMode melee and ranged skirmish, shove included ([combat.md](../design/combat.md) §9): open.
 
 ## Explicitly out of Phase 0–1
 

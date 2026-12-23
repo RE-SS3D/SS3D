@@ -13,7 +13,7 @@ set up lives in the linked doc.
 
 | Role | What it does | Run by | Without it |
 |---|---|---|---|
-| **Self-hosted runner** (labels `self-hosted, linux, x64, unity`; Intel N100, Docker, user systemd) | Nightly EditMode and EditMode on PRs from branches of this repository (never fork PRs), `develop-release.yml` builds with a warm `Library`, the multiplayer smoke set, the weekly graphical pilots. Setup: [2026-07_multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) § Ops | Maintainer (BroodjeKipcorn) | EditMode and releases still run GitHub-hosted with `runner: github` (cold `Library`, slower). Smoke (`multiplayer-smoke-test.yml`) and `weekly-graphical.yml` do not run at all: both need the runner's host editor and real input. |
+| **Self-hosted runner** (labels `self-hosted, linux, x64, unity`; Docker, user systemd) | Nightly EditMode and branch dispatches (EditMode on PRs runs GitHub-hosted), `develop-release.yml` builds with a warm `Library`, the multiplayer smoke set, the weekly graphical pilots. Setup: [2026-07_multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) § Ops | Maintainer (BroodjeKipcorn) | EditMode and releases still run GitHub-hosted with `runner: github` (cold `Library`, slower). Smoke (`multiplayer-smoke-test.yml`) and `weekly-graphical.yml` do not run at all: both need the runner's host editor and real input. |
 | **Nightly release dispatcher** | Dispatches `develop-release.yml` with `tag_suffix=nightly` at 04:00 UTC (which then starts the nightly PlayMode and smoke run), skipping a day that already has one ([2026-07_ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md) § Triggers). Runs on the runner host with a GitHub token that can dispatch workflows on this repository | Maintainer | No `develop-nightly` prerelease; run `gh workflow run develop-release.yml --ref develop -f tag_suffix=nightly` by hand. |
 | **Project test servers** | The sandbox server ([2026-11_sandbox-server](2026-11_sandbox-server.md)) and the 24/7 Nuke Ops server ([playing-together](../milestones/playing-together.md) T3): Docker containers next to the runner, deployed from release builds outside this repository | Maintainer | No public place to play between playtests; T3 regresses. |
 | **Unity license secrets** (`UNITY_LICENSE`, `UNITY_SERIAL`, `UNITY_EMAIL`, `UNITY_PASSWORD`, `unity_tests` environment) | Activate Unity in every CI job that opens the editor. A Unity Personal license (`.ulf` with `LicenseVersion 6.x`) plus the account's email and password, in the `unity_tests` environment | Maintainer (BroodjeKipcorn's Unity account) | Every Unity job fails at activation; the preflight step says which secret is missing. |
@@ -95,10 +95,10 @@ If the repository itself moves, as it did in 2026 ([merge effort](../archive/arc
 
 Steps left open when the merge effort was archived (2026-11-16):
 
-- [ ] Cut v0.17.2 on this repository (`version_bump: patch`, or `auto`). The central team then points ss3d.space at
-  this repository's releases page.
-- [ ] Protect `develop` with the EditMode run as a required check: now with **Independent review** too, tracked in [independent review](2026-11_independent-review.md) Phase 3 (decision 29).
-- [ ] Give the nightly release dispatcher a token for this repository.
+- [x] Cut v0.17.2 on this repository.
+- [ ] The central team points ss3d.space at this repository's releases page.
+- [x] Protect `develop` with the EditMode run as a required check: now with **Independent review** too, tracked in [independent review](2026-11_independent-review.md) Phase 3 (decision 29).
+- [x] Give the nightly release dispatcher a token for this repository.
 - [ ] Old fork: disable Actions, Issues and Discussions. The scheduled workflows are already off.
 - [ ] Decide what happens to the bounties on issues the merge completed (#1464, #1394, #1377, #1373, #1333,
   #1283, #1280, #1258, #1246, #1184).

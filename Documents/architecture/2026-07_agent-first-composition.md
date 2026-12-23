@@ -80,7 +80,7 @@ Named only — separate architecture efforts when scheduled:
 |---|---|
 | (a) Subsystem bootstrap + `NetworkSystemsHub` | **Shipped:** [2026-07_session-world-lifecycle.md](../archive/architecture/2026-07_session-world-lifecycle.md) — Boot/Game emptied of SubSystem GOs; `SystemsBootstrap` + hub prefab |
 | (b) UiShell + path catalog | **Wedges shipped:** MI ([mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md)), Main HUD (`MainHudAssetCatalog` — see [inventory](systems/inventory.md)), and shared scaffolding + radial/armed migration ([ui-shell-consolidation](2026-07_ui-shell-consolidation.md)). **Still deferred:** migrating MI/Main HUD/Storage Panel onto the shared `UiShellSubSystem` + `UiAssetCatalogBase` ([ui-shell-consolidation](2026-07_ui-shell-consolidation.md) § Explicit non-goals) |
-| (c) Main-HUD UITK slice | **Partial:** player overlay (`MainHudSubSystem` — hands, gear, equipment, intent) + `MainHudAssetCatalog` Resources load; alert stack, self-examine and uGUI purge shipped; vitals cluster remains open — see [inventory](systems/inventory.md) |
+| (c) Main-HUD UITK slice | **Partial:** player overlay (`MainHudSubSystem` — hands, gear, equipment, intent) + `MainHudAssetCatalog` Resources load; alert stack, self-examine and uGUI purge shipped; vitals cluster shipped too (`UI/MainHud/Vitals/`) — see [inventory](systems/inventory.md) |
 | (d) Entity prefab setup / recipes | [Entity prefab recipes](systems/entities-prefab-recipes.md) define the current aggregator and integrity contracts; remaining root-composition debt is tracked in [TECH_DEBT §1.1](TECH_DEBT.md#11-humanprefab-mega-prefab) |
 
 ## Related docs

@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`Documents/milestones/`, `.claude/skills/`), CI (`.github/workflows/`), the test harness (`Testing/ui/`)
 > Status: in-progress
 
-**Progress:** stages 1, 2 and 5 built: the catalog, `autoplan` and `independent-review` (a go, owner, 2026-11-18). Stage 3 ran its first trial on M15 (drag and zero-g), built on a second editor machine and hand-tested; that code lands as its own PR. EditMode for fork PRs merged in RE-SS3D/SS3D#1542.
+**Progress:** stages 1, 2 and 5 built: the catalog, `autoplan` and `independent-review` (a go, owner, 2026-11-18). Stage 3 ran its first trial on M15 (drag and zero-g), built on a second editor machine and hand-tested; that code merged as RE-SS3D/SS3D#1568. EditMode for fork PRs merged in RE-SS3D/SS3D#1542.
 
 # Autonomous development loop (Nov 2026)
 
@@ -43,6 +43,6 @@ The owner was the bottleneck at every step: deciding what to work on, specifying
 
 - Catalog: [Documents/milestones/expected-content.md](../milestones/expected-content.md)
 - Planning skill: [.claude/skills/autoplan/](../../.claude/skills/autoplan/SKILL.md), with its questioner brief and plan template
-- First plans: drag and zero-g (ships with its code on `feature/m13-drag-zero-g`) and the disk pinpointer (its own PR); both were split out of the loop PR so a plan gets a gameplay review and a rule gets a process review
+- First plans: drag and zero-g (merged with its code, RE-SS3D/SS3D#1568) and the disk pinpointer (RE-SS3D/SS3D#1582); both were split out of the loop PR so a plan gets a gameplay review and a rule gets a process review
 - Review gate: [.claude/skills/independent-review/](../../.claude/skills/independent-review/SKILL.md), [effort](2026-11_independent-review.md)
 - CI for fork PRs: RE-SS3D/SS3D#1542 (merged)

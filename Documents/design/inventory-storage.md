@@ -2,7 +2,7 @@
 
 > Status: active
 
-Resolves a gap this project has been quietly assuming shut for a while: main HUD's gear strip (`main-hud.md` §8) reserves belt/ID/pocket/back slots and explicitly defers "the full inventory/backpack screen" to later (§13); armor's equip-slot UI points at that same deferred screen (`armor.md` §5); crafting and cargo both talk about being "wired to real inventory" as if the wiring already exists (`crafting.md` §9, `cargo.md` §11). This doc is that wiring.
+Defines what a character can carry and wear, and everything items are kept in: hands, worn slots, bags, lockers and crates. It is the system behind the HUD's gear strip (`main-hud.md` §8), armor's equip slots (`armor.md` §5) and cargo's crates (`cargo.md` §5).
 
 ## 1. Design philosophy
 
@@ -21,7 +21,7 @@ Two rules fall out:
 
 One shared shape underneath every place that can hold items:
 
-- **Capacity** — a slot count, and a single max size-class the container accepts (§4). A satchel might be 6 slots, small-max; a supply crate might be 20 slots, bulky-max.
+- **Capacity** — a slot count, and a single max size-class the container accepts (§4). A backpack has twelve slots and takes items up to normal; a locker has sixteen and takes anything.
 - **Contents** — a list of item references. Identical stackable items collapse into one slot entry with a count (§5).
 - **Weight** — the sum of every contained item's own weight, including everything inside nested containers (§7). Always the true total. Weight never decides what fits (§4); its job is stamina (§10).
 - **Lock** — optional. When present, reuses the ID/access check (§8), same as a cargo crate.
@@ -36,25 +36,23 @@ Two different things, easy to conflate:
 - **Equip slots** — fixed, named mounts on the character, one item each: head, mask, eyes, ears, uniform, suit (outerwear/armor), suit storage, gloves, shoes, back, belt, ID, plus two always-present pocket slots. **The two pockets are /tg/'s left and right pockets:** each holds one small item (or smaller), shown in its slot like any other worn item, with no panel to open (owner, 2026-12-16; /tg/'s `POCKET_WEIGHT_CLASS`). **Suit storage exists only while a suit is worn** and holds a full gas tank, so a suited player keeps their backpack (`armor.md` §3). **The belt needs a uniform under it.** Nothing worn stops a garment coming off: taking off the uniform drops the belt at your feet, and taking off the suit drops what's in suit storage, whether you take it off yourself or someone strips you (owner, 2026-12-15; /tg/'s `doUnEquip` does the same, and also drops the ID and pockets, which this pass keeps independent of the uniform). **The ID slot holds a bare ID card or a PDA** (with a card inside it, `id-access.md` §3) — there's no separate PDA slot. Each slot only accepts items tagged for its category. Most render visibly on the character model the moment they're worn — a helmet, gloves, a jumpsuit are visible the same way armor's wear already is (`armor.md` §6), because the model is the doll now, per main HUD §1.
 - **Containers** — the multi-item holding capacity from §2. Several equip slots exist specifically to hold one: **back** holds a backpack, **belt** can hold a tool belt (itself a small Container), but the two **pocket** slots are not: each is a slot for one small item, built into the body, that exists regardless of what's worn — no uniform-specific pocket variance modeled this pass (§13).
 
-Quick-access subset: hands, belt, ID, both pockets, and back stay visible as gear-strip icons (`main-hud.md` §8). The rest (head, mask, eyes, ears, uniform, suit, suit storage, gloves, shoes) don't get gear-strip icons — they're equipped and removed through the storage panel (§6).
+Quick-access subset: hands, belt, ID, both pockets, and back stay visible as gear-strip icons (`main-hud.md` §8). The rest (head, mask, eyes, ears, uniform, suit, suit storage, gloves, shoes) don't get gear-strip icons — they're equipped and removed in the worn-gear grid beside it (`main-hud.md` §8).
 
 ## 4. Size class & fit
 
-This doc is the natural home for a size-class taxonomy other docs have already assumed without defining. Disposal's chute keys its accept check off "physical size" / "collider class" without naming tiers (`disposal.md` §2). This doc names them, and disposal should read this same field once both are implemented — one property on an item, two consumers, not a redefinition per system.
+Every item has one size class. Storage and disposal's chute (`disposal.md` §2) read the same one, so an item is never big in one system and small in another.
 
-**Five tiers:** tiny (a pen, a coin), small (a multitool, a flashlight, an emergency gas tank), normal (most handheld tools and weapons), bulky (a fire extinguisher, a toolbox), huge (a full oxygen tank, a stretcher).
+**Five tiers:** tiny (a pen, a coin), small (a multitool, a flashlight, an emergency gas tank), normal (most handheld tools and weapons), bulky (a fire extinguisher, a toolbox, a backpack), huge (a full oxygen tank, a stretcher).
 
-**Fit check:** a container declares the largest size class it accepts and a number of slots. An item fits if its size class is at or below that ceiling **and** there's a free slot — flat, binary, no partial-fit fuzziness, and no weight limit. A satchel capped at small can't take a fire extinguisher no matter how many empty slots it has; the extinguisher goes in a hand or on the back instead. Same "physical logic over hidden math" instinct armor's absorption values already run on.
+**Fit check:** a container declares the largest size class it accepts and a number of slots. An item fits if its size class is at or below that ceiling **and** there's a free slot — flat, binary, no partial-fit fuzziness, and no weight limit. A backpack capped at normal can't take a fire extinguisher no matter how many empty slots it has; the extinguisher goes in a hand instead. Same "physical logic over hidden math" instinct armor's absorption values already run on.
 
 **A container can also take only certain kinds of item.** SS13's tool belt holds tools and nothing else, the crowbar among them, and the engineer's belt spawns with one (/tg/ `code/datums/storage/subtypes/belts.dm` `/datum/storage/utility_belt`; `code/game/objects/items/storage/belt.dm` `/obj/item/storage/belt/utility/full/engi`). So the tool belt's ceiling is normal, which a crowbar needs, and a kind filter keeps out everything that is no tool: a medkit is normal-sized and does not fit, nor does a small item that is no tool. The doctor has a belt of their own, as in SS13: it takes the health scanner and the patches and nothing else, and no tools (/tg/ `datum/storage/medical_belt`, `obj/item/storage/belt/medical`). It keeps the five small slots the doctor's kit had. The pockets have no filter and stay at small, so a crowbar never fits one.
-
-`disposal.md` §2 reads this same five-tier field for its chute accept-check.
 
 ## 5. Stacking
 
 Identical stackable items (metal sheets, ammunition, medication) collapse into a single slot entry with a count, the same counted-unit treatment cargo's manifests already use — *"5× Advanced Medkit"* (`cargo.md` §5). A stack still contributes its full combined weight. Splitting or combining stacks is an ordinary drag, not a separate stack-management widget. In the world and on the hand slots, clicking a matching stack with a stack in hand adds it to that one, ahead of anything else the click could mean. Taking a stack while another hand already holds the same adds it to that one too, when all of it fits, rather than filling a second hand; dragging a stack onto a particular hand still puts it there.
 
-## 6. Storage UI — the deferred panel
+## 6. Storage UI — the panel
 
 **Toolboxes and medkits.** As with /tg/station toolboxes and first-aid kits, one click opens the grid. A second click closes your panel. The lid stays open while anyone is looking inside and shuts when the last viewer leaves, so one player can finish without interrupting another.
 
@@ -66,7 +64,7 @@ Identical stackable items (metal sheets, ammunition, medication) collapse into a
 
 **Opening a second container opens a second panel alongside the first**, not a replacement — this is what actually makes looting and transferring work. Rummaging a locker while your own backpack is open shows both panels side by side; dragging an item from one panel to the other moves it, the same way dragging onto a hand or a gear-strip icon does (`main-hud.md` §8). No hard cap on panels open at once, but in practice most interactions only ever need two.
 
-**Click to take, click to put, hold to drag.** A plain click on an item in a panel takes it into the active hand, if that hand is empty. With something held, a click on an empty slot puts the held item there, if it fits. Anything else does nothing: a click with a full hand never swaps. This is what a click on a HUD slot already does. Pressing and moving the pointer is a drag, as above. A double-click on a container item opens it (§7); its single click waits a moment for that second click before taking it.
+**Click to take, click to put, hold to drag.** A plain click on an item in a panel takes it into the active hand, if that hand is empty. With something held, a click on an empty slot puts the held item there, and a click on a container item stores it inside, if it fits. Anything else does nothing: a click with a full hand never swaps. This is what a click on a HUD slot already does. Pressing and moving the pointer is a drag, as above. A container item carries a small open button on its slot, which opens it (§7). It replaced a double-click, so a plain click takes at once instead of waiting for a second one (owner, 2026-11-14).
 
 **Header by default; compact is a HUD setting** (owner, 2026-12-14, changed 2026-12-16). A panel shows a header line with the container's icon, name, weight bar and ×. Compact storage panels, a project-wide HUD setting (off by default, no longer a player option), leaves the grid alone: no name, weight readout or close button, since the open button on the slot it came from opens and closes it. An unanchored world container (a toolbox, medkit or locker), which has no HUD slot to toggle it, keeps its header even in compact mode, so its close button stays reachable. A tether runs from the slot to the panel; dragging the panel (by its header, or with none by its rim or an empty cell) leaves the tether's point on the slot and stretches it. Unanchored world panels open near the container on screen, falling back to a cascade when it is off screen. A panel never covers the HUD's fixed parts or another panel: one that lands on the worn gear, the vitals, the ability bar, the OOC tab or an earlier panel moves up off it, or down when there's no room above (owner, 2026-12-16; other panels, 2026-12-17). The panel being dragged goes where the player puts it, and the others move off it. The look is in the UI bible's `#gameplay/storage`.
 
@@ -78,7 +76,7 @@ Full recursive nesting: a box can sit inside a backpack, and another box can sit
 
 - **Weight is always the true total.** A backpack's weight is its own empty weight plus everything inside it, however deeply nested.
 - **Capacity is per-container, not shared down the chain.** A backpack with 6 slots and a box with 4 slots inside it still only costs the backpack one slot — the box itself. The box's own 4 slots are separate capacity, not borrowed from the backpack. This is what makes nesting a real packing strategy instead of a no-op.
-- **Opening is sequential, not X-ray.** Opening a backpack shows a nested box as a single icon; you have to open the box (double-click it, and another panel opens alongside, per §6) to see what's inside it. No panel ever shows contents more than one level deep at once — keeps §6's UI legible instead of becoming a nested tree view.
+- **Opening is sequential, not X-ray.** Opening a backpack shows a nested box as a single icon; you have to open the box (with its open button, and another panel opens alongside, per §6) to see what's inside it. No panel ever shows contents more than one level deep at once — keeps §6's UI legible instead of becoming a nested tree view.
 - **Locking is independent of depth.** A locked evidence box can nest inside an unlocked bag and vice versa — the lock is a per-container property (§8), not inherited or required up or down the chain.
 
 **Fit still gates by size and slots**, same as anywhere else (§4): a box goes into a bag only if the box's own size class fits. Its contents' weight adds to what the carrier hauls (§10), not to whether it fits.
@@ -93,7 +91,7 @@ Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass
 
 **World items** are picked up into the active hand with a plain click, same as the existing two-hand system (`main-hud.md` §2) — no separate "loot" verb. A hand reaches from its arm's shoulder to the near edge of what it reaches for (owner, 2026-12-05). The shoulder stays with the body, so a reach is as long whatever the arm is doing. Every hand verb shares one reach, 1.5 m (owner, 2026-12-05): picking an item up, opening a door or a container, starting a drag, swinging (`combat.md` §2), building (`construction.md` §3), and keeping a machine's wire panel open, which closes once your hand can no longer reach the machine. /tg/ keeps its wire window open, read-only, out to five tiles. Picking up reached half as far as the other verbs from 2026-12-05, because the pickup animation can't reach a full tile away; the owner unified it with them on 2026-12-10, as SS13 uses one tile of adjacency for every hand verb. The arm still stops short of an item near the end of that reach, and the item jumps the rest of the way to the hand. A click on a loose item in reach picks it up rather than run its other verbs (arming a charge, switching a flashlight), which stay in the interaction menu.
 
-**Dropping** places an item at the character's feet as a real world object; dropping onto an open container's panel (§6) inserts it there instead. The drop key works in help and harm alike (owner request 2026-12-08), as SS13's drop key has no combat-mode check; a click in harm still attacks and never drops.
+**Dropping** lets go of the item as a real world object: it falls beside the body, just out from the hand that held it (owner, 2026-11-29 and 2026-11-30). Holding the drop key aims the drop instead, and letting go lobs the item up to 1.6 m to that spot, on a counter as well as the floor (owner, 2026-11-30). The radial menu's Drop and dragging an item into the world place it where you point; dragging it onto an open container's panel (§6) puts it in there. The drop key works in help and harm alike (owner request 2026-12-08), as SS13's drop key has no combat-mode check; a click in harm still attacks and never drops.
 
 **Taking from another character** works on **anyone** you can reach, as in SS13 — a corpse, an unconscious crew member, someone restrained, or someone standing in front of you. You open their **Search** view (`examine.md` §4), which lays out what they visibly wear and hold, and pick a slot to take from:
 
@@ -122,7 +120,7 @@ No new permanent chrome — same discipline as every doc in this project.
 
 | Step | What happens | Storage state |
 |---|---|---|
-| 1 | Engineer opens their backpack from the gear strip | Panel opens: 6 slots, small-max, currently empty |
+| 1 | Engineer opens their backpack from the gear strip | Panel opens: twelve slots, up to normal-sized items, currently empty |
 | 2 | Drags a toolbox (bulky) toward the bag | Highlight shows an invalid target — exceeds the bag's size ceiling; toolbox has to go in a hand instead |
 | 3 | Drags a spare O2 tank (huge) the same way | Same rejection — a full tank rides in suit storage or a hand, not the bag |
 | 4 | Packs six small tools instead | All six fit; weight readout climbs, still under their stamina-affecting threshold |

@@ -84,7 +84,7 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (`TileMap` area-id storage, `ITileQueryService`), [persistence](persistence.md) (area contributor chunk, `OnAfterRestore` lifecycle)
-- **Used by:** [machine-interface](machine-interface.md) (APC overlap diagnostic); [electricity](electricity.md) (area→APC resolver, `LightPower` fixture visuals, `LightSwitchController` consumer); [persistence](persistence.md) (area metadata capture/restore); [audio](audio.md) (`AmbienceSubSystem` per-area crossfade via `TryResolveAreaIdForWorldPosition` / `TryGetAmbienceTrackId`)
+- **Used by:** [machine-interface](machine-interface.md) (APC overlap diagnostic); [electricity](electricity.md) (area→APC resolver, `LightPower` fixture visuals, `LightSwitchController` consumer); [persistence](persistence.md) (area metadata capture/restore); [audio](audio.md) (`AmbienceSubSystem` per-area crossfade via `TryResolveAreaIdForWorldPosition` / `TryGetAmbienceProfileId`)
 
 ## Related docs
 

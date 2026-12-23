@@ -256,7 +256,7 @@ names what allocates: look under the `SS3D.Clock.*` markers.
 ### Checks
 
 The report lists each sample over Decision 58: the floor liquid's step at most 1 ms p95 a tick in the normal sample, 1.0 ms
-with the room's flood and breach, 0.5 ms with a station flood (`--room 0`), and no bytes allocated a tick. Phase 4's
+with the room's flood and breach, 0.5 ms with a station flood (`--room 0`), and no bytes allocated a tick.
 The matter model's phases 4–6 only hold a run to no worse than the last recorded one; its phase 7 makes the budgets
 checks (Decision 59). The exchange and the reactions join the step in phases 5 and 6, within the other 1 ms of Decision
 18's 2. Keep each recorded run's `report.md` numbers in the effort doc, so a later run has something to compare with.

@@ -131,7 +131,7 @@ No new permanent chrome — same discipline as everything else in this project.
 | 4 | Player retreats to a sealed room and changes into an intact suit | Environmental exposure stops the moment a seal is restored (repair mechanics not detailed here) |
 | 5 | Same player, fully armored, sprints to help a friend | Stamina cap is lower and regen slower than an unarmored character's would be, per §4 |
 
-## 8. Out of scope for this pass
+## 8. Out of scope
 
 - Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics

@@ -7,7 +7,9 @@
 
 ## Overview
 
-What feet do on a dirty floor ([cleaning.md](../../design/cleaning.md) §2, §3): they carry liquid off and print it, get dirty, and slip. And what takes it away: the mop, its bucket and the sink. And what puts it there that isn't a wound: a bucket knocked over, and a body throwing up, peeing or pooping. The liquid itself is [liquids](liquids.md). The banana peel slips too. The janitorial cart, trash bags and wet floor signs are not built.
+What feet do on a dirty floor ([cleaning.md](../../design/cleaning.md) §2, §3): they carry liquid off and print it, get dirty, and slip. And what takes it away: the mop, its bucket and the sink. And what puts it there that isn't a wound: a bucket knocked over, and a body throwing up, peeing or pooping. The liquid itself is [liquids](liquids.md). The banana peel slips too. Trash bags belong to [disposal](disposal.md).
+
+**Designed, not built:** the janitorial cart, wet floor signs, and water from a fire extinguisher wetting the floor (cleaning.md §3; `Systems/Firefighting/ExtinguisherSpray.cs` leaves nothing on the tile).
 
 **Mopping.** A `Mop` holds its liquid in an ordinary `SubstanceContainer` (500 ml) with `PoursByHand` off, so it takes no Pour or Transfer. `MopFloorInteraction` ("Mop", 1.5 s) is offered on any floor, dirty or not, above Drop; with a dry mop it narrates `action.mop_is_dry` and ends. It takes 100 ml out of the mop and hands that mix to `FloorLiquidSubSystem.ServerMop`, which clears the tile and lays a film of it. It also takes up any `FloorLitter` on that tile: flat rubbish that is no item (a torn-open parcel's shreds), one to a tile, each a spawned network object with nothing but a mesh and an examine line. `WetMopInteraction` ("Wet mop") fills the mop from a container with `MopBucket` on it, or at a `Sink` rinses it and fills it with water. A `Sink` also fills and empties the held container ("Fill with water", "Empty"): `OpenVessel` says which, anything with `PourOutExtension` that is open and isn't locked. Fill with water needs it refillable and stops at its pour amount ([substances](substances.md)). `CleaningSounds` plays /tg/'s slosh and tap.
 

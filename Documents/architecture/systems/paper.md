@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Paper/, Assets/Content/WorldObjects/Items/Functional/Generic/Paper/ and /Stamps/, Assets/Art/Font/Fonts/Paper/, Assets/Art/Textures/Items/Paper/Stamps/
 > Entry points: NetworkedCanvas, Paper (Read / Write, Crumple, Fold, Put together), PaperForm, PaperStack, PaperEditorController, PaperPrefabSetup.SetupAll (editor recipe)
 > Status: partial
-> Verified: feature/paper — 2026-11-30
+> Verified: 10db04bb3 — 2026-12-23
 
 # Paper and networked canvases
 

@@ -33,7 +33,7 @@ todos:
     content: "rig — scenarios:GhostJump beside RespawnScenarios: kill → ghost → roster has target → jump lands within 1.5 m; ghostjump from a living body errors; stale (despawned) id refused; warmup observer gets the empty roster"
     status: completed
   - id: mppm
-    content: "rig — mppm:ghost-jump: remote client dies, requests roster ×3, jumps to the host's body, position holds 2 s on owner and server; living client's GhostRosterClient.ReceivedCount == 0; log hitch telemetry of the jump"
+    content: "rig — mppm:ghost-jump: remote client dies, requests roster ×3, jumps to the host's body, position holds 2 s on owner and server; living client's GhostRosterClient.ReceivedCount == 0; log hitch telemetry of the jump. The blocker, RE-SS3D/SS3D#1669, was closed 2026-12-14; the step needs a rerun"
     status: in_progress
   - id: visual-and-docs
     content: "rig — validate.sh visual for the bar + picker; bible card status → built, PENDING card removed; update-system-docs (U37 SS3D column, maps Verified)"
@@ -131,6 +131,9 @@ Answered by the owner on 2026-12-07:
 - Blind lane done 2026-12-07. One change from the todos: sources register themselves with `AbilitySubSystem` while their client owns them, instead of the subsystem gathering them from the local entity, so `Systems/Abilities` doesn't depend on `Systems/Entities` (G4). The bar still follows death, respawn and round end. Player corpses are found through `CorpseOwner` (added at death) because `EntitySubSystem` is over the class-size cap. See [abilities](../architecture/systems/abilities.md).
 - Rig lane 2026-12-07: recipe run, bar and picker ported (owner approved the cards), `scenarios:GhostJump` 3/3 with screenshots. `mppm:ghost-jump`'s own checks pass, but the step fails on two `MissingReferenceException`s a remote client logs when it dies (FishNet reconcile on the destroyed `HumanoidLivingController`, `Human.RpcDestroyComponents`), a pre-existing death bug no other scenario hit, filed as RE-SS3D/SS3D#1669 (owner chose not to fix it on this branch). The `visual` step's pilots don't show the bar, so the scenario's screenshots stand in for it.
 - The bible card's open questions (slot size, the respawn prompt under an open picker, an operative's job while respawn is on, body and ghost as two rows) are on `#pending/ability-bar`.
+
+- Since then: the bar sits at the top left (owner, 2026-12-16), which replaces decision 5's placement. Ghost follow shipped in RE-SS3D/SS3D#1931, so decision 2's later pass is done. Internals and magboots are ability slots (owner question 4).
+- #1669 was closed 2026-12-14, so `mppm:ghost-jump` is unblocked and needs a rerun.
 
 ## Phases
 

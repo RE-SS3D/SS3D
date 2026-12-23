@@ -11,7 +11,7 @@ The F12 dev/admin console. `CommandRegistry` (plain C#) discovers every `Command
 
 Commands are grouped by `CommandCategory` (Admin, Debug, Session, Test). The category only affects how `help` groups and hides commands; `AccessLevel` decides who may run them. `help` lists what your role can run, `help test` and `help all` widen it, and `help (command)` shows signatures, value lists and an example. Targets are `me`, a ckey (case-sensitive), `nearest` (closest body with health within 5 m, so combat dummies are reachable), `#<network object id>`, or a creature's name (`carp`: the closest one within 20 m). In the editor and development builds, holding the middle mouse button still on a body opens `EntityDebugMenu`, which runs `heal`, `down`, `ragdoll`, `kill` or `control` on it. The rework that produced this shape: [2026-11_console-commands](../../archive/architecture/2026-11_console-commands.md).
 
-**Gaps against [admin-tools.md](../../design/admin-tools.md):** `round hold` holds the end screen (`RoundAdminAction.HoldEnd`), not the countdown that §6 describes; nothing pauses the countdown yet. The round's admin log (`AdminActionLog`) is in memory and readable only per target from the inspector so far; the admin panel's round log (§6–§7) reads the same store later.
+**Gaps against [admin-tools.md](../../design/admin-tools.md):** `round hold` holds the end screen (`RoundAdminAction.HoldEnd`), not the countdown that §6 describes; nothing pauses the countdown yet. `round extend` (`RoundAdminActions`) only lengthens the countdown, while §6's Extend adds time to the running round. The round's admin log (`AdminActionLog`) is in memory and readable only per target from the inspector so far; the admin panel's round log (§6–§7) reads the same store later.
 
 **Condemned UI:** console panel uGUI — do not extend; move to UITK debug layer when UiShell lands ([agent-first composition](../2026-07_agent-first-composition.md)). Command dispatch is **not** condemned.
 
@@ -65,7 +65,6 @@ Commands are grouped by `CommandCategory` (Admin, Debug, Session, Test). The cat
 ## Related docs
 
 - Effort: [2026-11_console-commands](../../archive/architecture/2026-11_console-commands.md) — shipped
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: admin-tools (action logging, two-way Admin help)
 - Design (read-only): [admin-tools.md](../../design/admin-tools.md) — permission tiers, ahelp, stealth observation, world intervention, moderation this system will eventually need to expose
 - [id-access](id-access.md)
 - [screen-effects](screen-effects.md)

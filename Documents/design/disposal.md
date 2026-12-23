@@ -123,30 +123,13 @@ People fit in a unit and travel the pipes, as in /tg/ (owner, 2026-12-16). Nothi
 
 No new permanent chrome.
 
-- Dropping an item in is a standard Tier 3 combine interaction, same as everywhere else.
+- Dropping an item in is a plain drag or use-on (§2).
 - The unit's window is an ordinary machine screen (`main-hud.md` §4), opened with an empty hand (§2). The destination tagger's is the same kind of screen, opened by using it in hand (§4).
 - Wrapping, tagging and unwrapping are ordinary interactions.
 - Climbing in and putting someone in are ordinary timed interactions (§8).
 - A parcel's destination reads via examine (§4), same as a crate's manifest.
 
-## 10. Integration notes
-
-| Disposal element | Touches existing / needed system |
-|---|---|
-| Building and breaking pipes | Wrench and welder work, structural damage; Map Editor placement (`creative-mode.md` §4) |
-| Chute drop-in interaction | Plain drag or use-on (§2) |
-| Unit window and lamps | Machine screens; dark without power (`electricity.md` §4) |
-| Junctions and sorting | Physical connectivity, like the cable network (`electricity.md` §3) |
-| Parcel and destination tag | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
-| Parcel size | The item size classes (`inventory-storage.md` §4) |
-| Outlet in the cargo bay | Hand-carried to Cargo's exporting loop (`cargo.md` §7) |
-| Mid-transit interception / sabotage | Same cable-cut detection pattern (`electricity.md` §6) |
-| Riding the pipes | Getting in and out like a seat (`main-hud.md` §7); shoving (§8) |
-| Ejection into space | Existing vacuum-exposure hazard, reused not redesigned |
-| Pipe segment placement/authoring | Creative mode's utility-routing tool (`creative-mode.md` §4) |
-| Testing a change | `disposaltest.json`, a station with every piece, written by `Tools/generate_disposal_test_station.py` |
-
-## 11. Worked examples
+## 10. Worked examples
 
 **A — Routine trash:**
 
@@ -173,6 +156,22 @@ No new permanent chrome.
 | 1 | An antagonist stuffs stolen goods into a chute and pulls the handle | The unit flushes; the goods enter the pipes |
 | 2 | A suspicious security officer knows they won't beat it to the outlet | In transit |
 | 3 | They cut open a pipe along the likely route | If the load hasn't passed that point yet, it spills out right there — a real, physically-located find, not a lucky roll |
+
+## 11. Integration notes
+
+| Disposal element | Touches existing / needed system |
+|---|---|
+| Building and breaking pipes | Wrench and welder work, structural damage; Map Editor placement (`creative-mode.md` §4) |
+| Chute drop-in interaction | Plain drag or use-on (§2) |
+| Unit window and lamps | Machine screens; dark without power (`electricity.md` §4) |
+| Junctions and sorting | Physical connectivity, like the cable network (`electricity.md` §3) |
+| Parcel and destination tag | Examine system (`examine.md` §5, §7); manifest-as-physical-property precedent (`cargo.md` §5) |
+| Parcel size | The item size classes (`inventory-storage.md` §4) |
+| Outlet in the cargo bay | Hand-carried to Cargo's exporting loop (`cargo.md` §7) |
+| Mid-transit interception / sabotage | Same cable-cut detection pattern (`electricity.md` §6) |
+| Riding the pipes | Getting in and out like a seat (`main-hud.md` §7); shoving (§8) |
+| Ejection into space | Existing vacuum-exposure hazard, reused not redesigned |
+| Pipe segment placement/authoring | Creative mode's utility-routing tool (`creative-mode.md` §4) |
 
 ## 12. Out of scope for this pass
 

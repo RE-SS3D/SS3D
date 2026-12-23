@@ -27,7 +27,7 @@ todos:
     content: "Stacking: blank sheets come from a paper bin (the SS3D-Art tray, 15 sheets), and sheets put together make a paper bundle (ordered sheets, top sheet shown, take from the top). See D3."
     status: completed
   - id: p5-art
-    content: "Import Paper, Pens, Stamps (with Approve, Deny and department stamp textures) and Clipboard from SS3D-Art, with size and weight rows, collision audio and map-editor catalog entries."
+    content: "Import Paper, Pens, Stamps (with Approve, Deny and department stamp textures) and Clipboard from SS3D-Art, with size and weight rows, collision audio and map-editor catalog entries. Paper, pens and stamps are in; clipboards and folders are left."
     status: pending
   - id: p6-cargo-slips
     content: "After the cargo first pass merges, each supply crate spawns a packing slip. Done as the /tg/ manifest loop: some slips are wrong on purpose; stamp APPROVED or DENIED and hand it in at the cargo console for credits (a bonus when the orderer signed it, a penalty for a bad stamp job)."
@@ -36,8 +36,8 @@ todos:
     content: "Later: camera photos on the same canvas core (an Image op carrying JPEG bytes on the front, and writing on the back)."
     status: pending
   - id: docs
-    content: "Add a paper system map, register it in INDEX, and note the canvas in rendering and networking. Add the inventory and throwing pitfalls."
-    status: pending
+    content: "Add a paper system map, register it in INDEX, and note the canvas in rendering and networking. Add the inventory and throwing pitfalls. The map and INDEX row exist; the note in the rendering map is left."
+    status: in_progress
 isProject: false
 ---
 

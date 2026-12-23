@@ -1,13 +1,13 @@
 > Parent map: [rendering.md](rendering.md)
 > Code paths: Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs, Assets/Settings/URP/, Assets/Content/Resources/CORTAO/
 > Status: shipped
-> Verified: cb16be8b6 — 2026-12-08
+> Verified: 10db04bb3 — 2026-12-23
 
 # Rendering quality tiers
 
 ## Overview
 
-The station look is lit only by wall fixtures (one spot each, 6.12 m range). CORTAO ambient occlusion is the
+The station look is lit only by wall fixtures (one spot each, about 6.2 m range). CORTAO ambient occlusion is the
 cost each quality tier trades, set in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all
 tiers, so the feature picks its entry by `QualitySettings` level). Fixture spot shadows are **off on every tier**
 since 2026-12-08 (`m_AdditionalLightShadowsSupported: 0` in each URP asset): on Firststation zoomed out they cost
@@ -172,4 +172,4 @@ shadows, retune `StationShading`.
 ## Related docs
 
 - Parent: [rendering](rendering.md)
-- Design: [rendering-lighting §8](../../design/rendering-lighting.md#8-post-processing-stack) (AO deprioritized; this keeps it off on Low)
+- Design: [rendering-lighting §8](../../design/rendering-lighting.md#8-post-processing-stack) (AO is contact shading, and the first thing the lower tiers give up)

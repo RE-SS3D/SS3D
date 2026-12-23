@@ -108,7 +108,7 @@ The Editor scripts that took the captures and dumps were one-off and are not in 
 
 ## Phase 2: the in-game port (pending)
 
-In the game so far (2026-12-14): the radial menu (2026-12-08), the speech bubbles (2026-12-06) and the held item menu, the radial unrolled over any inventory slot (2026-12-14, `HeldItemMenuView`). Not started in the bible: the gas canister panel, the disk pinpointer chip and the paper window, which the game gained after the first pass.
+In the game so far (`GAMEPLAY_SURFACES`, 2026-12-23): the hands strip, EVA switches, equipment grid, intent module, zone reticle, storage panel, vitals column, held item menu, radial menu, speech bubbles, comms feed, vending machine, wire panel, the SMES as the Ward-Takahashi terminal, and the new screens marked built in Phase 3. The other machine panels, the alert stack, examine, the progress ring, respawn, round end and the bug report are redrawn but not ported. Not started in the bible: the gas canister panel and the disk pinpointer chip. The paper window is captured only.
 
 After the owner approves the cards. Per surface: rewrite its USS from the redraw's stylesheets, make `dress.js`'s changes in UXML and C# (icons as elements, the radial's new layout, the scanner's painters), write the motion with UiMotion and transitions with a reduced-motion setting, give labels explicit heights where the font asset's line box differs (UI Toolkit sizes them from the font), replace what USS can't say (`web-only` lines, `:last-child`, `:has`), move colours set in C# into classes, capture it in game, mark it ported then verified. Details are written when Phase 1 is approved.
 
@@ -132,7 +132,7 @@ Not a port: each needs its system or part of it. A screen is built from its card
 | Defibrillator readout | Chest-zone defibrillation | Can start now |
 | Antagonist briefing and notes | Objectives; the briefing is a feed message | Can start now |
 | Area name | Areas | Can start now |
-| Ghost screen | The ghost (lobby Observe); dead chat in the OOC column; the ability bar | Free camera and nearby count now; follow-lock is a later pass |
+| Ghost screen | The ghost (lobby Observe); dead chat in the OOC column; the ability bar | Follow is built (2026-12); the nearby count can start now |
 | Admin help, admin tools | A first pass of admin help in the OOC column; console commands, admin round settings in the lobby | When [admin-tools.md](../design/admin-tools.md) is scheduled |
 | Chem dispenser, grinder, pill press | Substances and reactions | With the chemistry machines |
 | Planned alerts, surgery step | The alert stack, armed cursor and progress ring | With each alert's system; surgery |

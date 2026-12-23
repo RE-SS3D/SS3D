@@ -29,7 +29,7 @@ Each is real disk state; none of them is the diegetic crew record or ID card dat
 
 ## 3. Station templates
 
-**What's captured:** everything the Map Editor's save writes (`creative-mode.md` §9) — tiles, Areas, placed objects and items, pipes and cables, spawn points and starting air — plus each object's **authored setup**, exactly as authored and nothing round-specific. This layer's job stops at what a map looks like before anyone's touched it, applied here to the pre-round baseline specifically. Character positions and anything a round has done to the station don't belong here.
+**What's captured:** everything the Map Editor's save writes (`creative-mode.md` §9) — tiles, Areas, placed objects and items, pipes and cables, spawn points, creatures, patrol beacons, starting air, placed liquids and gas clouds — plus each object's **authored setup**, exactly as authored and nothing round-specific. This layer's job stops at what a map looks like before anyone's touched it, applied here to the pre-round baseline specifically. Character positions and anything a round has done to the station don't belong here.
 
 **Authored setup is what a builder chose, never what the simulation accumulated.** A builder sets an object up through its own interface, the way a player would (`creative-mode.md` §3), and the template keeps the result:
 
@@ -39,7 +39,7 @@ Each is real disk state; none of them is the diegetic crew record or ID card dat
 
 Three kinds of state stay out even though they live on the same objects:
 
-- **Stored resources** — charge, fuel, the gas in a canister or tank. A device starts in its default state so a newly built section stays honest about what it needs to come online (`creative-mode.md` §3).
+- **Stored resources** — charge, fuel, the gas in a canister or tank. A device starts in its default state so a newly built section stays honest about what it needs to come online. The exception is a starting value the author sets on purpose in the Settings panel, such as an SMES's starting charge or whether a fuel generator starts running (`creative-mode.md` §3).
 - **Damage and wear** — a playtest's broken window is not part of the map.
 - **Live simulation** — gas in pipes, power flowing, running timers. Room air at round start is authored separately, as starting air (`creative-mode.md` §9).
 

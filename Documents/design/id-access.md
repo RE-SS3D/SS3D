@@ -58,7 +58,7 @@ The exact enumerated list — every level that will ever exist and which device 
 
 ## 5. Job → access resolution
 
-Each job record (`lobby.md` §2) resolves to a starting access-level set the moment lobby assigns it — this doc supplies the table lobby reads from, — lobby doesn't invent it, it reads it. A representative slice, not exhaustive:
+Each job record (`lobby.md` §2) resolves to a starting access-level set the moment lobby assigns it — this doc supplies the table lobby reads from. A representative slice, not exhaustive:
 
 | Job | Access-level set |
 |---|---|
@@ -77,13 +77,13 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Bartender / Chef | Service |
 | Assistant | Civilian |
 
-Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This follows the distinction between ordinary and access-controlled closets in [expected content U12](../milestones/expected-content.md) and /tg/'s `code/game/objects/structures/crates_lockers/closets/secure/`.
+Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This is /tg/'s split between ordinary closets and access-controlled ones (`code/game/objects/structures/crates_lockers/closets/secure/`).
 
 **Armory is a command-chain level.** Only the Warden, the Head of Security and the Captain carry it. An officer draws standard gear from the security lockers; the armory's heavier weapons are issued by whoever holds the key, so opening it is a decision someone answers for, and a round with no Warden or Head of Security leaves that decision with the Captain. That's SS13's rule: an officer's card never opens the armory, however small the crew.
 
 Even the Captain's set is enumerated, not a hardcoded bypass flag — a compromised or subverted Captain's ID is a real set of bits, and revoking it at the console (§7) actually removes something rather than fighting a special case that ignores the check entirely.
 
-**Gamemode-specific deltas** (a Head Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective) are explicitly not this doc's business — the same disclaimer `round-config.md` §6 already gives its own per-gamemode antag logic. Traitor's "nothing extra" is now confirmed explicitly in `antagonist-content.md` §3; Revolution itself remains undesigned (`antagonist-content.md` §6).
+**Gamemode-specific deltas** (a Head Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective) are explicitly not this doc's business — the same disclaimer `round-config.md` §6 already gives its own per-gamemode antag logic. Traitor's "nothing extra" is now confirmed explicitly in `antagonist-content.md` §3; Revolution itself remains undesigned (`antagonist-content.md` §7).
 
 ## 6. The access check — one shared function
 
@@ -137,8 +137,8 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Step | What happens | State |
 |---|---|---|
 | 1 | Engineer walks up to AIRLOCK-ENG-03 | Door reads Area's default requirement: Engineering |
-| 2 | Engineer's ID (in ID slot) carries Engineering | §6 check passes; door opens; auth log gets a pass entry |
-| 3 | An Assistant tries the same door later | Their ID carries only Civilian; check fails; door stays shut; auth log gets a fail entry, visible to anyone running engineer-tier diagnostics on the device |
+| 2 | Engineer's ID (in ID slot) carries Engineering | §6 check passes; door opens |
+| 3 | An Assistant tries the same door later | Their ID carries only Civilian; check fails; door stays shut. Nothing is logged: this is an ordinary door. The armory's or the vault's would keep both tries in its auth log (§6) |
 
 **B — HR grants access to a newly promoted engineer:**
 
@@ -195,7 +195,7 @@ Lobby reads each job's access from this doc's §5 table (`lobby.md` §2). Everyw
 - A standalone, console-independent forging tool ("agent card" or similar) — designed as a Traitor uplink item in `antagonist-content.md` §4
 - Photo ID or any biometric verification beyond the printed name/job/department
 - Forgery and spoofing through the hacking interface (§8) — waits on `hacking-interface.md`
-- Per-gamemode access deltas beyond Traitor's (Head Revolutionary and other undesigned roster entries) — that gamemode's own business, per `antagonist-content.md` §6
+- Per-gamemode access deltas beyond Traitor's (Head Revolutionary and other undesigned roster entries) — that gamemode's own business, per `antagonist-content.md` §7
 - Console siting, count, and station layout (a map-authoring question)
 - Exact wording/UX of the "report lost" social flow — it's a comms conversation, not a system
 

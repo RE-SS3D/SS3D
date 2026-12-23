@@ -13,9 +13,7 @@ A destroyed floor reveals the existing underfloor plating, cables and pipes. Dam
 
 Floor removal happens after blast traversal. The traversal records the strongest visit at each tile, so its new holes cannot cut off its own remaining hops. X4 resolves both its radial and directional passes before applying their combined force to the floor/hull. One C4 strips a wider ring and cracks the plating at its epicenter, but a second blast on that tile is needed to space it. X4 breaches fresh hull at its target and two tiles further through it, while the room side keeps its plating. The minibomb only dents plating. Values remain provisional balance tuning.
 
-**Divergence from design:** [explosives-destruction.md §8 example E](../../design/explosives-destruction.md#8-worked-examples) has a charge set on a corridor floor breaching the plating. X4 can only be armed on a wall or door, so the only charge that can sit on a floor is C4, and that no longer breaches undamaged hull. This was the owner's balance call on 2026-11-06, in line with C4 in SS13 and SS14.
-
-Hull repair/rebuilding remains the construction milestone's separate work. Damage uses the existing replicated integrity fields and tile despawns; no new protocol or persistence fields were added.
+Hull repair and rebuilding are in [construction](construction.md). Damage uses the existing replicated integrity fields and tile despawns; no new protocol or persistence fields were added.
 
 ## Start here
 

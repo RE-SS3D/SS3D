@@ -43,7 +43,7 @@ todos:
     status: pending
   - id: update-docs
     content: "rig — update-system-docs: maps Verified, ENG15 and ENG19 done, plan todos, slice status"
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -119,7 +119,7 @@ Answered by the owner on 2026-12-19:
 | 20 | Cut: engineering scanner goggles, night mesons, borg meson, welding eye cover, lens glow, examine through mesons, persistence of switches | owner + taste | owner 2026-12-19; scope |
 | 21 | ENG19 added, tier `expected`; ENG15 built here | owner | owner 2026-12-19 |
 | 22 | `MesonGoggles` is a plain marker; `TRayScanner` is a NetworkBehaviour with a SyncVar; other clients render nothing from it; Protocol-Bump | SS3D | AGENTS.md networking |
-| 23 | `CarriedAbilities` NetworkBehaviour on the Human root over hands, pockets, belt and clothing (not nested storage): per-frame ownership and lock poll, rebuild on container change, owner-only `CmdSetCarriedSwitch`, server bounds and checks; in `OfflineHumanoid.StripNetworking` | SS3D | abilities.md item seam and Pitfalls; `EvaGearController` ServerRpc shape |
+| 23 | `CarriedAbilities` NetworkBehaviour on the Human root over hands, pockets, belt and clothing (not nested storage): per-frame ownership and lock poll, rebuild on container change, owner-only `CmdSetCarriedSwitch` (built as `CmdToggle`), server bounds and checks; in `OfflineHumanoid.StripNetworking` | SS3D | abilities.md item seam and Pitfalls; `EvaGearController` ServerRpc shape |
 | 24 | `MesonStructureSet`: 15 × 15 tiles, Turf else Plenum, Wall types whole, `MesonFloorPart` floors; rebuilt on a tile step or change | tg + SS3D | `TileLayer.cs`; tile.md airlock floor halves |
 | 25 | `TRayRevealSet`: 7 × 7 tiles, underfloor layers read from MeshFilters, so neither FishNet's host hiding nor the cover hide needs to change | adaptation + SS3D | tile.md Pitfalls (`UnderfloorCoverCondition`, `forceRenderingOff`) |
 | 26 | `VisionMesonPass` into an R8 + D16 transient, blended by the composite; `VisionTRayPass` into camera colour before the composite, so sight still applies | adaptation + SS3D | systems/fov.md; rendering.md GPU Resident Drawer |

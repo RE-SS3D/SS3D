@@ -5,11 +5,11 @@
 
 Covers what an engineer does with a toolbelt and a stack of sheets: re-lay a floor, patch a hull hole, weld a cracked wall back to whole, rebuild a wall or window a charge took out, put up a barricade, and take one down again. It is the constructive half of the structure explosives already breaks (`explosives-destruction.md` §3). It also covers building a machine from a frame (§9a). Fabricators, doors and new deck into space are not part of this pass (§14).
 
-The first round this serves is Nuclear Operatives: operatives blow walls, floors and the hull open, and this doc is how the crew answers.
+Operatives blow walls, floors and the hull open; this doc is how the crew answers.
 
 ## 1. Design philosophy
 
-The native-vs-leftover test, aimed at construction: SS13's build order (wrench the girder, secure the plating, weld it, wire it) is a memorized tool sequence whose order mostly exists to slow you down. Two things in it are real and worth keeping: a wall visibly passes through states you can tell apart, and a few real physical dependencies (you can't plate a girder that isn't there, can't stand a girder in wreckage). The rest is order as a puzzle, and it goes.
+The native-vs-leftover test, aimed at construction: SS13's build order (wrench the girder, secure the plating, weld it, wire it) is a memorized tool sequence whose order mostly exists to slow you down. Two things in it are real and worth keeping: a wall visibly passes through states you can tell apart, and a few real physical dependencies (you can't plate a girder that isn't there, can't lay a floor tile where there is no plating). The rest is order as a puzzle, and it goes.
 
 Four decisions fall out of that:
 
@@ -23,11 +23,11 @@ Four decisions fall out of that:
 | Item | What it does here |
 |---|---|
 | **Welder** | Repairs damaged walls, windows and plating; seals a plated wall; cuts a finished wall's seams and a bare girder apart |
-| **Crowbar** | Pries floor tiles up; clears wreckage; pulls a cut plate off a girder |
+| **Crowbar** | Pries floor tiles up; pulls a cut plate off a girder; lifts a window pane out |
 | **Steel sheets** | Hull plating, girders, wall plates, frames, chairs, lockers |
 | **Steel rods** | Steel table frames (crafted from steel sheets or welded back into sheets) |
 | **Glass sheets** | Window panes, glass tabletops |
-| **Floor tiles** | The walkable surface over plating (including red carpet tiles pried from `FancyCarpetRed` for poker tables) |
+| **Floor tiles** | The walkable surface over plating (including red carpet tiles, pried up from a red carpet, for poker tables) |
 | **Wrench** | Secures furniture to the floor and frees it; takes pipes out of their line and fits them back (`atmospherics.md` §8) |
 
 Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls, floors and windows have no screwdriver or rod step; machine frames use a screwdriver and wirecutters (§9a).
@@ -40,12 +40,7 @@ Sheets and tiles are real, countable stacks (`inventory-storage.md` §5). Walls,
 
 **Refuelling.** Click a welding fuel tank with the welder off, and it fills up from what the tank holds. Do it with the flame lit and the tank goes up instead (`reagent_dispenser.dm`: "That was stupid of you").
 
-Not done yet:
-
-- **Eye damage.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so welding blinds nobody; it comes with those, along with the welding mask and goggles that prevent it.
-- **People doused in fuel.** /tg/'s lit welder also sets alight someone already covered in fuel. SS3D doesn't put fuel on people yet.
-
-**Securing furniture.** A wrench bolts furniture to the floor tile it stands on, or undoes the bolts, in 2 seconds with a ratchet sound (/tg/'s `default_unfasten_wrench`; owner, 2026-12-10). Bolted furniture can't be dragged. Loose furniture can, and a loose machine has no power and a loose generator makes none and won't start. Vending machines, the jukebox, the water cooler and the portable generator start bolted; lockers start loose. A running generator can't be unbolted. Bolting down needs a floor tile with no other furniture on it. What the wrench does differently in /tg/ waits: canisters connect to a pipe port, tanks open their tap, chairs come apart.
+**Securing furniture.** A wrench bolts furniture to the floor tile it stands on, or undoes the bolts, in 2 seconds with a ratchet sound (/tg/'s `default_unfasten_wrench`; owner, 2026-12-10). Bolted furniture can't be dragged. Loose furniture can, and a loose machine has no power and a loose generator makes none and won't start. Vending machines, the jukebox, the water cooler and the portable generator start bolted; lockers start loose. A running generator can't be unbolted. Bolting down needs a floor tile with no other furniture on it. A wrench also fastens a canister to a connector port (`atmospherics.md` §6) and takes chairs and tables apart (§9b).
 
 **Carrying a machine (owner, 2026-12-17).** A microwave, blender, cell charger or booze dispenser starts bolted, to its table or to the floor. Unbolted, it has no power, and someone with both hands empty can pick it up. They hold it in front of them, whatever is in it included, and until they put it down their hands do nothing else and they can't sprint. A click puts it on a table or on a free floor tile next to them with no wall between, still loose (a window or a shut door counts as a wall, and so does a diagonal squeezed between two, as /tg/'s `Adjacent` refuses it); the drop key uses the tile in front of them. Bolting it down where it stands makes it work again, so one built from a machine frame on the floor can be moved to a table. On the floor, it has the tile to itself: no locker, table or other machine is built there. Knocked down, hurt in either arm, or gone, the carrier drops it on the nearest free tile on their side of any wall. When its table is destroyed, it ends up on the floor, loose. /tg/ has these machines dragged and slid onto the table instead; carrying one in both hands reads better in 3D.
 
@@ -53,9 +48,9 @@ Not done yet:
 
 ## 3. How a player builds
 
-Everything in this doc is one action: **use the item in your active hand on a target in the world.** Sheets on a hull hole, a welder on a cracked wall, a crowbar on wreckage. It is the same "use item on item" action crafting needs (`crafting.md`'s 2026-10 note), not a new grammar.
+Everything in this doc is one action: **use the item in your active hand on a target in the world.** Sheets on a hull hole, a welder on a cracked wall, a crowbar on a floor tile. Hand crafting uses the same action on items (`crafting.md` §2).
 
-**A placement ghost shows where a placeable item will go.** While the item in your active hand can be placed (sheets over a hull hole or over open floor, floor tiles over bare plating), the hovered tile shows a ghost of the result: green where it can go, red with a short reason where it can't ("Clear the wreckage first", "Needs plating underneath"), and what it will use against what you hold ("2 / 14 steel sheets"). Steps on something already there, like plating a girder or welding a wall, need no ghost: you use the tool on the object.
+**A placement ghost shows where plating will go.** A hull hole has nothing in it to point at, so with steel sheets in your active hand the hovered hole shows a ghost of the plating: green where it can go, red with a short reason where it can't, and what it will use against what you hold ("2 / 14 steel sheets"). Nothing else needs a ghost, because there is always something to point at: floor tiles go on the bare plating, a girder or a frame on the floor, plates on the girder.
 
 **You build within your hand's reach:** 1.5 m from your arm's shoulder to the tile's near edge, the reach of every hand verb (`inventory-storage.md` §9; owner, 2026-12-05). That covers the tile you stand on and its eight neighbours, and the next tile along a line when you stand toward it. In SS13 you build on a turf next to you, the same one-tile adjacency as any click (`code/_onclick/click.dm`).
 
@@ -103,6 +98,8 @@ Without this, patching a hull hole would save nobody without a suit for the rest
 
 **Sealed is Intact.** A wall the crew built is a wall like any other: it takes damage, cracks and breaks exactly as `explosives-destruction.md` §3 describes.
 
+**Wall panels are decoration.** A floor tile used on a side of a plain wall or window that faces a room covers that side with a panel in the tile's colour or wood. It changes nothing about the wall's strength or seal. Reinforced walls take no panels. Panels come off before the wall does (§9).
+
 **Build anywhere on existing floor.** A girder can go on any clear floor tile, not only where a wall used to be. Crews can barricade a corridor, close off a breach route or wall in a choke point. Build time, not a placement rule, keeps the crew from turning the vault into a fortress before the operatives arrive (§10). Requiring "a wall used to be here" would need a hidden memory of the map, which breaks "the object is the readout".
 
 **Areas never change.** A new wall separates the air on its two sides, but both sides keep their area, power, access and cameras (`area.md` §3). Construction never re-zones the station, the same rule explosives follows for breaches (`explosives-destruction.md` §4).
@@ -115,13 +112,13 @@ A window blocks movement and air and lets light and sight through. Plain glass o
 
 **A broken dual-grid window leaves its frame** (owner, 2026-12-05; maps tagged for the experimental dual-grid walls only). Its glass and its frame take damage separately, by where a hit lands (`explosives-destruction.md` §3). When the glass breaks, the empty frame stays: it still blocks movement, but air passes, so the room vents through it. This is SS13's broken window that leaves its grille behind. Glass sheets on a plain frame glaze it again, the girder's step at the girder's cost. A reinforced frame can't be glazed, since nothing builds a reinforced window; it is cut away instead (§9). On classic maps a window still breaks whole.
 
-## 8. Wreckage and salvage
+## 8. Salvage
 
-Destroyed structures drop real, pickupable salvage rather than procedural rubble (`explosives-destruction.md` §3):
+Destroyed structures drop real salvage you can pick up (`explosives-destruction.md` §3):
 
-- **Non-devastating hits strip steel walls to a standing girder** and drop their degraded plating (`1 SteelSheet`, or `1 SteelReinforcedSheet` for reinforced walls), matching `/tg/station`'s `dismantle_wall`. Engineers can plate and weld the standing girder straight back into a wall (§6), or cut it apart for steel sheets (§9).
-- **Devastating blasts** (`>= 1.5x` max integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
-- **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into `GlassShard`; violent machine destruction loses circuit boards and delicate stock parts).
+- **Non-devastating hits strip steel walls to a standing girder** and drop their degraded plating (one steel sheet, or one reinforced steel sheet for reinforced walls), matching `/tg/station`'s `dismantle_wall`. Engineers can plate and weld the standing girder straight back into a wall (§6), or cut it apart for steel sheets (§9).
+- **Devastating blasts** (at least 1.5 times the wall's full integrity) obliterate the girder too and vaporize epicenter salvage; moderate blasts on other structures stay bounded to a single primary salvage item (up to 24 salvage spawns per blast wave) and strip floor tiles to bare plating without dropping loose floor tiles.
+- **Non-blast destruction** of girders, window frames, doors, firelocks, grilles, furniture, and machines drops degraded salvage (half clean dismantling yield rounded down, minimum 1; glass sheets shatter into shards; violent machine destruction loses circuit boards and delicate stock parts).
 
 Materials are finite: a loadout's stacks plus a stocked engineering closet. Salvage is the only other source, so an operative breach feeds the crew's repairs, and "do we fix the vault wall or the corridor floor first?" is a real choice.
 
@@ -145,9 +142,9 @@ Deconstruction takes clearly longer than building, and it makes no debris. Anyon
 
 **Reinforced walls can be repaired, not deconstructed or built.** The vault and other reinforced walls still need explosives to open, so the vault stays the operatives' C4 problem.
 
-**One exception: a reinforced window's empty frame** (owner, 2026-12-06). Once its glass is shot out it is wreckage, not a reinforced wall, and nothing else would seal the breach. A welder cuts it away, about twice as long as a plain frame, and the engineer builds a plain window from a girder in its place. In SS13 the grille a broken reinforced window leaves is cut away too, with wirecutters there; here the frame is steel, so it takes the welder like every other steel step.
+**One exception: a reinforced window's empty frame** (owner, 2026-12-06). Once its glass is shot out it is a bare frame, not a reinforced wall, and nothing else would seal the breach. A welder cuts it away, about twice as long as a plain frame, and the engineer builds a plain window from a girder in its place. In SS13 the grille a broken reinforced window leaves is cut away too, with wirecutters there; here the frame is steel, so it takes the welder like every other steel step.
 
-**The contrast is the point.** Deconstruction is slow, quiet, tool-gated and gives material back. A breach is instant, loud, and leaves only wreckage. Same structure, two exits.
+**The contrast is the point.** Deconstruction is slow, quiet, tool-gated and gives material back. A breach is instant, loud, and leaves salvage at best. Same structure, two exits.
 
 ## 9a. Machine frames
 
@@ -161,7 +158,7 @@ A machine is built from a frame, in /tg/'s order (`/obj/structure/frame/machine`
 | Boarded frame | Each part the board lists | The part goes into the frame |
 | Boarded frame with every part | Screwdriver | The board's machine, facing as the frame did |
 
-Sheets on a clear floor now offer two things: the girder stays the plain click, and the frame is the second choice on the radial.
+Sheets on a clear floor offer two things: the girder stays the plain click, and the frame is the second choice on the radial.
 
 **Backwards, each step returns what it took.** A crowbar pulls the board and parts out; wirecutters take the cable; a welder cuts apart an empty, unbolted frame for its sheets (/tg/ `code/game/machinery/constructable_frame.dm`). On a finished machine, a screwdriver opens the maintenance panel and a crowbar then takes it back to a wired frame, bolted if the machine was, dropping the board, the parts and anything it held (/tg/ `default_deconstruction_crowbar`, `code/game/machinery/_machinery.dm`). What comes out lands on the side facing whoever took it apart, just clear of the frame and side by side, never inside or under it; a wall, a hole or a neighbouring machine on that side sends it round to the next side. /tg/ drops it all on the machine's own tile, where a sprite can't hide it; a 3D frame can. Machines already on the map come apart the same way. One standing on a table (a microwave, a cell charger) leaves no frame, because a frame doesn't fit on a table: it drops the frame's steel and cable with the rest, a departure from /tg/, where the frame lands on the table's tile. Cutting a frame apart takes about as long as building it, an exception to §9: it is /tg/'s 2 seconds.
 
@@ -169,30 +166,30 @@ Sheets on a clear floor now offer two things: the girder stays the plain click, 
 - **A machine keeps its board and parts.** They stay inside it as the real items (/tg/'s `component_parts`), so taking it apart drops the very parts that went in, at the grade and charge they were, never new, full ones. A built machine comes without the stock a mapped one starts with. An SMES runs on the five megacells put into its frame, charged as they were, the way /tg/'s SMES takes its capacity from its batteries, and the chem and booze dispensers hold the power cell put into theirs. A machine already on the map starts with the basic parts its board lists; a mapped SMES starts with five high-capacity megacells (/tg/'s `smes/full`). A saved station keeps which parts a machine holds, but, like every stored resource, not a cell's charge (persistence-save.md §3).
 - **Nothing is lost quietly.** What went into a frame is inside it: blow the frame apart and it drops. A destroyed finished machine stays destroyed (`explosives-destruction.md` §9).
 - **A new frame is loose.** Pull it where it belongs and wrench it down (§2). Most boards need it bolted before they go in, and keep it bolted while they are in. The boards /tg/ marks `needs_anchored = FALSE` go into a loose frame and finish it there, and the machine comes out loose, unpowered until it is bolted down: the cell charger, microwave, PACMAN, emitter, tesla coil, grounding rod, blender and booze dispenser. /tg/'s gibber and chem dispenser are on that list too, but ours have no floor bolts yet, so they need a bolted frame. Holding one of the others at a loose wired frame still offers to put it in, and says to bolt the frame down first, rather than offering nothing. A loose frame finishes on the tile it was pulled to.
-- **Every frame on a map works.** The stations used to place an inert machine-frame prop that took no boards; it is gone from the build menu, and maps and saves that place it get the working frame, loose and empty.
+- **Every frame on a map works.** A frame placed by a map is a working one, loose and empty.
 - **Anyone can build** (§2), and the steps are timed and interruptible like every other (§3).
-- **Supported machines.** Every part list is /tg/'s `req_components` (`code/game/objects/items/circuitboards/machines/machine_circuitboards.dm`), except the jukebox and cargo pad, which have no /tg/ board. /tg/ renamed the manipulator to the servo; SS3D keeps the manipulator (`MicroManipulator` in the art).
+- **Supported machines.** Every part list is /tg/'s `req_components` (`code/game/objects/items/circuitboards/machines/machine_circuitboards.dm`), except the jukebox and cargo pad, which have no /tg/ board. /tg/ renamed the manipulator to the servo; SS3D keeps the manipulator.
 
   | Machine | Parts | /tg/ board |
   |---|---|---|
   | Cell charger | 1 capacitor | `cell_charger` |
   | Microwave | 1 micro laser, 1 matter bin, 1 capacitor, 2 cable, 2 glass sheets | `microwave` |
-  | P.A.C.M.A.N. generator (`PacManGenerator`) | 5 cable, 5 steel sheets. Must be switched off before crowbar teardown | `pacman` |
+  | P.A.C.M.A.N. generator | 5 cable, 5 steel sheets. Must be switched off before crowbar teardown | `pacman` |
   | Emitter | 1 micro laser, 1 manipulator | `emitter` |
   | SMES | 5 cable, 5 megacells, 1 capacitor | `smes` |
   | Tesla coil | 1 capacitor | `tesla_coil` |
   | Grounding rod | 1 capacitor | `grounding_rod` |
   | Gibber | 1 matter bin, 1 manipulator | `gibber` |
   | Blender | 1 manipulator, 1 matter bin | `reagentgrinder` (the All-In-One Grinder) |
-  | Booze dispenser (`TableBoozeDispenser`) | 2 matter bins, 1 capacitor, 1 manipulator, 1 glass sheet, 1 power cell | `chem_dispenser/drinks/beer` (inherits the chem dispenser's list) |
+  | Booze dispenser | 2 matter bins, 1 capacitor, 1 manipulator, 1 glass sheet, 1 power cell | `chem_dispenser/drinks/beer` (inherits the chem dispenser's list) |
   | Chem dispenser | 2 matter bins, 1 capacitor, 1 manipulator, 1 glass sheet, 1 power cell | `chem_dispenser` |
   | Cryotube | 1 matter bin, 1 cable, 4 glass sheets | `cryo_tube` |
-  | Sleeper (`SleeperBed`) | 1 matter bin, 1 manipulator, 1 cable, 2 glass sheets | `sleeper` |
-  | Jukebox (`JukeboxBlueGreen`) | 1 capacitor, 1 micro laser, 2 cable, 1 glass sheet | none: SS3D recipe in line with comparable machines, unchanged from the game before; this doc used to say 2 glass sheets, which the game never used |
-  | Cargo pad (`CargoPad`) | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks; unchanged from the game before, where this doc used to say 2 capacitors and no micro laser |
+  | Sleeper | 1 matter bin, 1 manipulator, 1 cable, 2 glass sheets | `sleeper` |
+  | Jukebox | 1 capacitor, 1 micro laser, 2 cable, 1 glass sheet | none: an SS3D recipe in line with comparable machines |
+  | Cargo pad | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks |
 
   - **Any grade fills a slot.** A board names a basic part, and any grade of that part takes the slot, as /tg/'s `req_components` do: a super capacitor where a capacitor is listed, a bluespace megacell in an SMES, any power cell in a dispenser. A megacell is not a power cell, nor the other way round.
-  - **The gibber, blender and cryotube have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places. Whether they should be buildable before they work is open for the owner ([expected-content.md](../milestones/expected-content.md#decisions-for-the-owner), item 8).
+  - **The gibber, blender and cryotube have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places.
 - **Boards and parts** are placed by the maps until there is a fabricator. Upgraded parts come from mappers now and from cargo later (owner, 2026-12-18).
 
 ### Upgrading a machine
@@ -240,27 +237,27 @@ Freestanding furniture reuses the same physical assembly graph and tile placemen
 
 | Object / stage | Build input & time | Next stage / swap | Deconstruction tool, gates & return | /tg/ precedent |
 |---|---|---|---|---|
-| Steel table frame (`TableFrameSteel`) | 2 steel rods on clear floor (2 s) | +1 steel sheet (2 s) → `TableSteel`; +1 glass sheet (2 s) → `TableGlass` | Wrench (3 s, clear surface) → 2 steel rods | `table_frames.dm` |
-| Steel table (`TableSteel`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 steel sheet | Wrench (4 s, clear surface) → 1 steel sheet + 2 steel rods | `tables_racks.dm` |
-| Glass table (`TableGlass`) | From steel frame | Screwdriver (2 s, clear surface) → `TableFrameSteel` + 1 glass sheet | Wrench (4 s, clear surface) → 1 glass sheet + 2 steel rods | `tables_racks.dm` |
-| Wooden table frame (`TableFrameWood`) | 2 wood planks on clear floor (1.5 s) | +1 wood plank (2 s) → `TableWood`; +1 red carpet tile (2 s) → `TablePoker` | Wrench (3 s, clear surface) → 2 wood planks | `sheet_types.dm` / `table_frames.dm` |
-| Wooden table (`TableWood`) | From wood frame | Screwdriver (2 s, clear surface) → `TableFrameWood` + 1 wood plank | Wrench (4 s, clear surface) → 3 wood planks | `tables_racks.dm` |
-| Poker table (`TablePoker`) | From wood frame (`+1 FloorTileCarpet`) | Screwdriver (2 s, clear surface) → `TableFrameWood` + 1 red carpet tile | Wrench (4 s, clear surface) → 1 red carpet tile + 2 wood planks | `table_frames.dm` (`/obj/item/stack/tile/carpet`) |
-| Office chairs (`OfficeChair`, `OfficeChairBlue`, `OfficeChairGrey`) | 5 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 5 steel sheets | `sheet_types.dm` + `chair.dm` (`buildstackamount = 5`) |
-| Dinner booth (`DinnerBooth`) | 2 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 2 steel sheets | SS3D seat furniture |
-| Ordinary, wardrobe & non-secure utility lockers (19 variants: `Locker`, 10 `LockerWardrobe*`, `LockerBiohazard`, `LockerFire`, `LockerOxygen`, `LockerRadiation`, `LockerTools`, `LockerFreezer`, `LockerClown`, `LockerMime`) | 2 steel sheets on clear floor (1.5 s); starts empty | — | Welder (4 s; requires open, unlocked, empty, unbolted) → 2 steel sheets | `closets.dm` |
-| Lockable, secure, departmental, reinforced & syndicate lockers (29 variants, deconstruct-only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for `LockerReinforced` / `LockerFreezerReinforced`; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
+| Steel table frame | 2 steel rods on clear floor (2 s) | +1 steel sheet (2 s) → steel table; +1 glass sheet (2 s) → glass table | Wrench (3 s, clear surface) → 2 steel rods | `table_frames.dm` |
+| Steel table | From steel frame | Screwdriver (2 s, clear surface) → steel table frame + 1 steel sheet | Wrench (4 s, clear surface) → 1 steel sheet + 2 steel rods | `tables_racks.dm` |
+| Glass table | From steel frame | Screwdriver (2 s, clear surface) → steel table frame + 1 glass sheet | Wrench (4 s, clear surface) → 1 glass sheet + 2 steel rods | `tables_racks.dm` |
+| Wooden table frame | 2 wood planks on clear floor (1.5 s) | +1 wood plank (2 s) → wooden table; +1 red carpet tile (2 s) → poker table | Wrench (3 s, clear surface) → 2 wood planks | `sheet_types.dm` / `table_frames.dm` |
+| Wooden table | From wood frame | Screwdriver (2 s, clear surface) → wooden table frame + 1 wood plank | Wrench (4 s, clear surface) → 3 wood planks | `tables_racks.dm` |
+| Poker table | From wood frame | Screwdriver (2 s, clear surface) → wooden table frame + 1 red carpet tile | Wrench (4 s, clear surface) → 1 red carpet tile + 2 wood planks | `table_frames.dm` (`/obj/item/stack/tile/carpet`) |
+| Office chairs, every colour | 5 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 5 steel sheets | `sheet_types.dm` + `chair.dm` (`buildstackamount = 5`) |
+| Dinner booth | 2 steel sheets on clear floor (2 s) | — | Wrench (2 s) → 2 steel sheets | SS3D seat furniture |
+| Ordinary, wardrobe and utility lockers with no lock (biohazard, fire, oxygen, radiation, tools, freezer, clown, mime) | 2 steel sheets on clear floor (1.5 s); starts empty | — | Welder (4 s; requires open, unlocked, empty, unbolted) → 2 steel sheets | `closets.dm` |
+| Lockers with a lock: secure, departmental, reinforced and syndicate (taken apart only) | Not craftable (see exclusions below) | — | Welder (4 s → 2 steel sheets; 6 s → 2 reinforced steel sheets for the reinforced ones; requires open, unlocked, empty, unbolted) | `closets.dm` / `secure_closets.dm` |
 
 **Intentional deviations & exclusions:**
 - **Surface clutter guard (3D safety):** tables refuse tabletop removal and wrench dismantling while loose items or a machine rest on their surface so items do not fall unexpectedly or clip through a replaced tile.
-- **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of physics items into walls or floor seams; if an owner wants spill-on-weld later, `RequiresEmptyStorage` is a single declarative flag on `AssemblyFurnitureFamilies`.
-- **No free stock or privileged access:** only non-lockable, zero-stock lockers (standard `Locker`, the 10 colored wardrobes, and 8 non-secure utility closets) are craftable from steel sheets. The 29 lockable, access-controlled, reinforced, or syndicate lockers are **deconstruct-only** until electronic lock/access assembly exists; reinforced variants return 2 `SteelReinforcedSheet`.
-- **Carpet tile reuse:** `FancyCarpetRed` is pryable with a crowbar into a stackable `FloorTileCarpet` item (reusing `CarpetFancyRedO` geometry and `Palette05` material) so `TablePoker` uses a real physical carpet ingredient matching `/tg/`.
-- **Excluded existing furniture:** `PlasticChair` / `PlasticChairBlue` / `PlasticChairGrey` (no plastic sheet material in SS3D — steel is not substituted — and prefabs currently lack sitting behaviour), `TableBoozeDispenser` (decorative-only prop without dispenser logic), `RoundLock` (sub-model lock attachment, not standalone furniture), `SupplyCrate` (Cargo-managed, with manifest/order/lock state), `PaperBin` (spawns 30 free paper sheets on start).
+- **Empty-locker welder gate (3D safety):** SS3D requires lockers to be emptied before welding them apart (rather than `/tg/`'s spill-on-deconstruct) so players cannot accidentally weld apart a stocked locker and scatter dozens of items into walls or floor seams.
+- **No free stock or privileged access:** only lockers with no lock and no stock can be built from steel sheets. Those with a lock can only be **taken apart** until locks and access can be assembled.
+- **Carpet tile reuse:** a crowbar pries a red carpet up into stackable carpet tiles, so a poker table uses real carpet, as in /tg/.
+- **Excluded existing furniture:** plastic chairs (SS3D has no plastic sheets, and steel is not substituted), supply crates (Cargo's, with a manifest and a lock), and paper bins (building one would give 30 free sheets of paper).
 
 ## 9c. Posters
 
-A poster is something anyone can put up and anyone can take down, as in /tg/ (`code/game/objects/effects/posters/poster.dm`). Added 2026-12-19 by the poster plan ([poster-hanging](../archive/plans/poster-hanging.plan.md)). The owner tried it in game the same day and set two rules (hanging is silent; a rip leaves a ripped poster); the rest are the plan's and not yet confirmed.
+A poster is something anyone can put up and anyone can take down, as in /tg/ (`code/game/objects/effects/posters/poster.dm`). Two rules are the owner's (2026-12-19): hanging is silent, and a rip leaves a ripped poster.
 
 - **One rolled poster item for every kind.** It remembers which poster it holds, and all kinds look the same in the hand: a rolled poster, as /tg/'s shared `rolled_poster` icon (`contraband.dm`). Its name says which one: "rolled poster - Lusty Xenomorph".
 - **Hanging.** Use the poster on a finished wall (plain, reinforced or dual-grid, panelled or not) while standing on the floor cell directly in front of the face. Standing diagonally is refused ("Stand in line with the wall"), as is a window, a door or a girder ("Needs a finished wall"; /tg/ needs a closed turf). Hanging takes 3.7 s (/tg/ `PLACE_SPEED`) and makes no sound: /tg/'s mechanical whir doesn't fit paper (owner, 2026-12-19). The poster stays in your hand until the wall takes it. If you move, get hurt or cancel, nothing changes.
@@ -269,8 +266,6 @@ A poster is something anyone can put up and anyone can take down, as in /tg/ (`c
 - **Ripping it.** A plain click with an empty hand rips it down at once, and anyone in sight sees it (/tg/ `attack_hand`, `tear_poster`). A stray click is easier in 3D than in /tg/: if players rip posters by accident, ripping moves to the radial menu only. Its torn edges stay on the wall as a ripped poster (/tg/ `/obj/structure/sign/poster/ripped`), shaped like the poster (portrait or landscape) and still showing its print. It can't be ripped again or taken down whole, and it keeps the face, so nothing new hangs there until wirecutters clear it, which leaves nothing.
 - **From the front only.** Hanging, cutting, ripping and clearing all happen from the floor cell in front of the face, the cell the poster belongs to for sight ([fov.md](fov.md)).
 - **When the wall goes, the poster goes with it**, like every wall mount. /tg/ drops a sign backing that can't be hung again.
-
-Not in this pass: the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing posters, and burning them.
 
 ## 10. Feel targets
 
@@ -307,7 +302,7 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 | Step | What happens | System state |
 |---|---|---|
-| 1 | A charge on a wall next to the corridor blows the floor through to space (`explosives-destruction.md` §8 E) | Hull hole; the corridor vents; wind pulls toward the hole |
+| 1 | A bomb blows the corridor floor through to space (`explosives-destruction.md` §8 E) | Hull hole; the corridor vents; wind pulls toward the hole |
 | 2 | An engineer in a suit and magboots holds steel sheets over the hole | Green ghost, "1 / 20 steel sheets" |
 | 3 | The wind knocks them down halfway through | Step cancelled, "Knocked down"; no sheets spent |
 | 4 | They brace and patch it in ~3 s | Plating; the hole is sealed |
@@ -318,11 +313,10 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 | Step | What happens | System state |
 |---|---|---|
-| 1 | The wall the charge took out is wreckage | Open to the next room; no girder can go here |
-| 2 | Crowbar on the wreckage | Cleared; a few steel sheets recovered |
-| 3 | Steel sheets on the tile | Girder: blocks movement; air and sight pass |
-| 4 | Steel sheets on the girder | Plated: blocks sight; air still passes |
-| 5 | Welder on the plate | Sealed: an Intact wall; the two rooms' air is separate again; both keep their areas |
+| 1 | The charge took the wall out, girder and all | Open to the next room. A weaker hit would have left the girder standing (§8), and the rebuild would start with plating it |
+| 2 | Steel sheets on the tile | Girder: blocks movement; air and sight pass |
+| 3 | Steel sheets on the girder | Plated: blocks sight; air still passes |
+| 4 | Welder on the plate | Sealed: an Intact wall; the two rooms' air is separate again; both keep their areas |
 
 **C — A barricade, and an operative's answer:**
 
@@ -337,10 +331,11 @@ A paper engineering quick reference in the engineering closet is a possible late
 
 | Construction element | Touches |
 |---|---|
-| Floor tile and plating layers, hull holes, wreckage | `explosives-destruction.md` §3 |
+| Floor tile and plating layers, hull holes, salvage | `explosives-destruction.md` §3 |
 | Sealed = Intact; damage on built walls; repair to Intact | `explosives-destruction.md` §3 |
 | No re-zoning when walls go up or come down | `area.md` §3, `explosives-destruction.md` §4 |
 | Refill after a patch | `atmospherics.md` §4 (vents, air alarm presets) |
+| Canisters on connector ports; pipes taken out and fitted | `atmospherics.md` §6, §8 |
 | Working in vacuum and wind | `armor.md` §3 (suit seal, magboots), `atmospherics.md` |
 | Stacks of sheets and tiles | `inventory-storage.md` §5 |
 | Use-item-on-target action | shared with `crafting.md` |
@@ -351,7 +346,11 @@ A paper engineering quick reference in the engineering closet is a possible late
 ## 14. Out of scope for this pass
 
 - **Doors.** Rebuilding or building a door needs electronics and access, which machine frames (§9a) don't cover. A destroyed door stays destroyed this pass
-- **Fabricators, and repairing machines and furniture**: nothing prints boards or parts, and broken tables and machines stay broken (`explosives-destruction.md` §9)
+- **Fabricators**: nothing prints boards or parts
+- **Repairing broken machines and furniture**: a broken one is built again (§9a, §9b)
+- **Eye damage from welding.** /tg/ hurts the eyes of anyone welding without protection (`tool_flash`). SS3D has no eye damage or blindness, so it waits for those, along with the welding mask and goggles that prevent it
+- **People doused in fuel**, whom /tg/'s lit welder sets alight. SS3D doesn't put fuel on people
+- **Posters:** the glass-shard booby-trap, mood and beauty, holiday and random posters, contraband as a trait, printing them and burning them (§9c)
 - **Computer consoles**, which need /tg/'s computer frame
 - **The bluespace RPED**, and better parts' effects on the machines that have no gameplay for them yet (§9a)
 - **New deck into space**: lattice, catwalks, plating beyond the station's existing floor, hull extensions

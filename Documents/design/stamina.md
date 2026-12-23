@@ -8,11 +8,11 @@ Resolves the exertion question `combat.md` §4 raises and builds directly on `he
 
 Most games give stamina its own meter, disconnected from anything else the character tracks. That's a parallel model this project has been avoiding since the hacking interface doc — "no parallel permission model to maintain" was the rule there for ID/access; the same move applies here. Real exertion depletion is physiologically an oxygen-debt phenomenon, and the health doc already built a real oxy-debt system with real organs regulating it. Stamina should be the everyday, harmless front end of that system, not a second one sitting next to it.
 
-The two have to stay genuinely separate, though. Oxy debt in the health doc means something is actually wrong — it feeds the "Bleeding"-style alert treatment and the critical/death thresholds. Jogging down a corridor is not that, and shouldn't trip the same feedback. So: normal exertion drains a fast, harmless stamina pool. Only *pushing past* that pool — continuing to sprint, swing, block, or fire after it's empty — is what starts drawing real oxy debt. One mechanism connects the two tiers, the same shape as bleeding connecting brute damage to blood volume in the health doc, not a second parallel resource.
+The two have to stay genuinely separate, though. Oxy debt in the health doc means something is actually wrong — it feeds the "Bleeding"-style alert treatment and the critical/death thresholds. Jogging down a corridor is not that, and shouldn't trip the same feedback. So: normal exertion drains a fast, harmless stamina pool. Only *pushing past* that pool — continuing to sprint, swing, or fire after it's empty — is what starts drawing real oxy debt. One mechanism connects the two tiers, the same shape as bleeding connecting brute damage to blood volume in the health doc, not a second parallel resource.
 
 ## 2. The stamina pool
 
-- Fast-draining, fast-recovering. Depletes over seconds of exertion, refills over seconds of rest — this is the layer that makes momentary sprints, swings, and blocks feel weighty without being a health mechanic.
+- Fast-draining, fast-recovering. Depletes over seconds of exertion, refills over seconds of rest — this is the layer that makes momentary sprints and swings feel weighty without being a health mechanic.
 - **Regeneration rate is modulated by heart/lung function and blood volume**, per the health doc's organ model. This isn't a new rule — it's the existing organ system doing more work. The direct consequence: a character who's already bleeding from an earlier hit tires out faster for the rest of a fight, entirely as a result of systems already defined, no extra bookkeeping required.
 - **Posture changes regen.** Lying Downed recovers fastest, standing still next, moving slowest: catching your breath is something you do by stopping. A timed knockdown (a stun, `combat.md` §5) doesn't count as resting, so it doesn't refill the stamina its attacker is about to exploit.
 - **Shock lowers the cap** (`health.md` §4). A badly hurt body tires faster and can't sprint as long, which is part of why a target who has been shot can't simply outrun the shooter.
@@ -21,7 +21,7 @@ The two have to stay genuinely separate, though. Oxy debt in the health doc mean
   - Sprinting — continuous drain while moving above walking speed
   - Melee swings — each swing costs stamina on top of the existing windup/recovery timing (`combat.md` §2), discouraging spam-clicking beyond what the timing gate alone does
   - Sustained ranged fire — an additional modifier on top of the existing recoil-climb mechanic (`combat.md` §3): firing while winded widens the accuracy cone further than recoil alone would
-  - Blocking with equipment returns with blocking itself in a later combat pass (`combat.md` §11)
+  - Blocking would drain it too if equipment blocking returns (`combat.md` §11)
 
 ## 3. Pushing past empty
 
@@ -65,7 +65,7 @@ Same rule as vitals (`main-hud.md` §5): minimal permanent chrome, diegetic feed
 | 5 | Player wins, disengages, stops moving | Stamina begins refilling; refill rate is slower than normal, because the fight left an untreated wound draining blood volume |
 | 6 | Player treats the wound | Blood volume stabilizes, organ perfusion improves, stamina regen returns to normal rate |
 
-## 7. Out of scope for this pass
+## 7. Out of scope
 
 - Exact numeric drain/regen rates per action (a balancing pass, not a design decision)
 - Stamina effects on non-combat actions (climbing, heavy lifting, etc.) — plausible future hook, not designed here
