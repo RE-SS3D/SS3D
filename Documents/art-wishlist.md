@@ -24,7 +24,6 @@ Every station job doing what an SS13 player expects of it.
 | # | Art to make | What it's for |
 |---|---|---|
 | 1 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
-| 2 | Light replacer | Janitor: light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs (JAN17) |
 
 ## MVP3: departments
 
@@ -32,13 +31,13 @@ Heads of staff and the second job in each department.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 3 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
-| 4 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
-| 5 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 6 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 7 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
-| 8 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
-| 9 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
+| 2 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
+| 3 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
+| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
+| 5 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
+| 6 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
+| 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
 
@@ -46,7 +45,7 @@ Nice to have.
 
 | # | Art to make | What it's for |
 |---|---|---|
-| 10 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
+| 9 | War declarator (a handheld Syndicate device) | declare war (+40 TC, crew warned, departure delayed) (N13) |
 
 ## Recolours
 
@@ -78,13 +77,10 @@ Importing is developer work, not art work; it's listed here so nobody models the
 | `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
-| `Janitor Jumpsuit.fbx` | *old Google Drive* | Janitor: join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map (JAN1) |
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
 | `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
-| `janitorialcart` | SS3D-Art | Janitor: janitorial cart: carries the bucket, mop, bag and signs; drag it around (JAN6) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
 | `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
 | `TRayScanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
-| `wetfloorsign` | SS3D-Art | Janitor: wet floor sign: put one down to warn people (JAN9) |

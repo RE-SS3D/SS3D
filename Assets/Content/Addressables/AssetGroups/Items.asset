@@ -1635,6 +1635,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8800981c09c39c740baf128ceae18e07
+    m_Address: Assets/Content/WorldObjects/Furniture/Generic/JanitorialCart.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 88058088d9cb61c4e81a571fa0a0ec8a
     m_Address: SpaceCleaner
     m_ReadOnly: 0

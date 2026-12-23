@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-19T22:00:27.017877+00:00",
   "purpose": "Game-ready SS3D-Art assets not yet imported into Assets/Art/.",
-  "count": 1899,
+  "count": 1898,
   "assets": [
     {
       "name": "HumanAnimRig.ma",
@@ -7967,15 +7967,6 @@
       "ss3d_art_path": "Assets/Models/Furniture/Storage/ItemRack.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Storage/ItemRack.fbx",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/ItemRack.blend"
-    },
-    {
-      "name": "JanitorialCart.blend",
-      "stem": "janitorialcart",
-      "extension": "blend",
-      "category": "Models/Furniture/Storage",
-      "ss3d_art_path": "Assets/Models/Furniture/Storage/JanitorialCart.blend",
-      "import_target_path": "Assets/Art/Models/Furniture/Storage/JanitorialCart.fbx",
-      "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/JanitorialCart.blend"
     },
     {
       "name": "OreCrate.blend",

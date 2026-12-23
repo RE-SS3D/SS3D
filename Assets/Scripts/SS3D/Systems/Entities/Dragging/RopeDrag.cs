@@ -50,9 +50,9 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>
         /// Starts a drag of <paramref name="target"/> by <paramref name="dragger"/>: takes the rope's length from how far
         /// apart they are and the sweep box from the target's colliders. The target is at rest here, so those colliders'
-        /// bounds are in step with its transform.
+        /// bounds are in step with its transform. With <paramref name="turns"/> it swings its nearer end toward the pull.
         /// </summary>
-        public void Begin(Transform target, Transform dragger)
+        public void Begin(Transform target, Transform dragger, bool turns = false)
         {
             _breakOverSeconds = 0f;
             Vector3 apart = target.position - dragger.position;
@@ -68,7 +68,7 @@ namespace SS3D.Systems.Entities.Dragging
             }
             else
             {
-                _sweep.Capture(target);
+                _sweep.Capture(target, turns);
             }
         }
 
@@ -144,7 +144,7 @@ namespace SS3D.Systems.Entities.Dragging
             // Reeled in until it follows close behind; never shorter than that, or the dragger would stand inside it. A placed
             // one stays where it was put until the dragger walks off.
             _holdLength &= !_pace.WalkingOff;
-            float hold = DragRules.FurnitureHoldDistance(_sweep.Reach(dragger.position - target.position));
+            float hold = DragRules.FurnitureHoldDistance(_sweep.Reach(target, dragger.position - target.position));
             if (!_holdLength)
             {
                 _restDistance = DragRules.ReelIn(_restDistance, hold, seconds);
@@ -158,6 +158,10 @@ namespace SS3D.Systems.Entities.Dragging
             {
                 // Slides along a wall it is pulled into at an angle, so a door frame doesn't catch it and snag the drag.
                 _sweep.Slide(target, delta);
+                if (_sweep.Turns)
+                {
+                    target.rotation = DragRules.TurnToPull(target.rotation, dragger.position - target.position, seconds);
+                }
             }
 
             return DragEndReason.None;

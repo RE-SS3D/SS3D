@@ -493,6 +493,24 @@ namespace EditorTests
             }
         }
 
+        [TestCase(0f, 20f, 20f)]
+        [TestCase(0f, 160f, -20f)]
+        [TestCase(90f, 180f, 180f)]
+        [TestCase(10f, -100f, 80f)]
+        public void LongPiece_SwingsItsNearerEndTowardThePull(float yaw, float pull, float settled)
+        {
+            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 toward = Quaternion.Euler(0f, pull, 0f) * Vector3.forward;
+            Quaternion step = DragRules.TurnToPull(facing, toward, 0.01f);
+            Assert.LessOrEqual(Quaternion.Angle(facing, step), (DragRules.TurnDegreesPerSecond * 0.01f) + 0.05f, "It turns, it doesn't jump");
+            for (int i = 0; i < 100; i++)
+            {
+                facing = DragRules.TurnToPull(facing, toward, 0.02f);
+            }
+
+            Assert.Less(Quaternion.Angle(facing, Quaternion.Euler(0f, settled, 0f)) % 180f, 0.1f);
+        }
+
         [Test]
         public void Registry_ListsWhatIsBeingDragged()
         {

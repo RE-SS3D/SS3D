@@ -19,6 +19,8 @@ namespace SS3D.Systems.Examine
         public const string CellChargerCharge = "examine.cellcharger.charge";
         public const string CellChargerChargeFallback = "Current charge: {0}%.";
 
+        public const string JanitorialCart = "examine.device.janitorial_cart";
+        public const string JanitorialCartFallback = "It is carrying: {0}.";
         public const string LightReplacer = "examine.device.light_replacer";
         public const string LightReplacerFallback = "It has {0} lights remaining (plus {1}/{2} fragments).";
         public const string SpraySpray = "examine.device.spray_nozzle_spray";
@@ -36,6 +38,7 @@ namespace SS3D.Systems.Examine
             (ApcCoverState, ApcCoverStateFallback),
             (PowerCellCharge, PowerCellChargeFallback),
             (CellChargerCharge, CellChargerChargeFallback),
+            (JanitorialCart, JanitorialCartFallback),
             (LightReplacer, LightReplacerFallback),
             (GrenadeFuse, GrenadeFuseFallback), (GrenadePrimed, GrenadePrimedFallback),
             (SpraySpray, SpraySprayFallback), (SprayStream, SprayStreamFallback),

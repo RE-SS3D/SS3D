@@ -84,6 +84,25 @@ namespace SS3D.Systems.Inventory.Containers
                 _packed.Value = packed;
         }
 
+        /// <summary>Server: washes the soot off (cleaner foam).</summary>
+        public void ServerWash()
+        {
+            if (_serverLevels != null)
+                System.Array.Clear(_serverLevels, 0, _serverLevels.Length);
+
+            ServerPublish(0UL);
+        }
+
+        /// <summary>
+        /// Client: forgets the gib blood on it. What the folded garment shows is in its renderers' property blocks, which
+        /// GibSpatter washes as any item's.
+        /// </summary>
+        public void ClientForgetBlood()
+        {
+            _blood = null;
+            _foldedBlood = 0f;
+        }
+
         /// <summary>
         /// Client: the gib blood this garment caught while worn, for each of the wearer's bone capsules (bursts in the
         /// capsule's bone frame, the layout of <c>_SS3DCharacterBlood</c>); null while it has none.

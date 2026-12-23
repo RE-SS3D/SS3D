@@ -16,10 +16,10 @@
     "in_game_files": 6053,
     "ss3d_art_files": 2517,
     "unique_assets": 8177,
-    "imported": 393,
+    "imported": 394,
     "in_game_only": 5670,
-    "ss3d_art_only": 2114,
-    "available_for_import": 1899,
+    "ss3d_art_only": 2113,
+    "available_for_import": 1898,
     "artwork_only": 215
   },
   "categories": [
@@ -73024,15 +73024,15 @@
       "status": "ss3d_art_only"
     },
     {
-      "name": "JanitorialCart.blend",
+      "name": "JanitorialCart.fbx",
       "stem": "janitorialcart",
-      "extension": "blend",
+      "extension": "fbx",
       "category": "Models/Furniture/Storage",
-      "in_game_path": null,
+      "in_game_path": "Assets/Art/Models/Furniture/Storage/JanitorialCart.fbx",
       "ss3d_art_path": "Assets/Models/Furniture/Storage/JanitorialCart.blend",
       "github_url": "https://github.com/RE-SS3D/SS3D-Art/blob/main/Assets/Models/Furniture/Storage/JanitorialCart.blend",
       "import_target_path": "Assets/Art/Models/Furniture/Storage/JanitorialCart.fbx",
-      "status": "ss3d_art_only"
+      "status": "imported"
     },
     {
       "name": "Lockers.fbx",

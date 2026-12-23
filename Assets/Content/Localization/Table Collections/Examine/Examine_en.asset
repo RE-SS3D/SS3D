@@ -6238,7 +6238,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 313451600000000001
-    m_Localized: Hold the right button to aim the light replacer, then click the light.
+    m_Localized: Hold the right button to aim the light replacer, then click the
+      light.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313531455544066048
+    m_Localized: Janitorial Cart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313531455606980608
+    m_Localized: This is the alpha and omega of sanitation.
     m_Metadata:
       m_Items: []
   references:

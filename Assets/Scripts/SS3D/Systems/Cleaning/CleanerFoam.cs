@@ -10,7 +10,7 @@ namespace SS3D.Systems.Cleaning
 {
     /// <summary>
     /// Server: one burst of cleaner foam spreading (cleaning.md §3). Each tile it reaches is cleaned as a mop cleans it,
-    /// but left dry, and is slippery until the foam goes. The clients draw it with <see cref="CleanerFoamView"/>.
+    /// but left dry, and is slippery until the foam goes; who and what stands in it is washed (<see cref="FoamBath"/>). The clients draw it with <see cref="CleanerFoamView"/>.
     /// </summary>
     public sealed class CleanerFoam : MonoBehaviour
     {
@@ -25,6 +25,7 @@ namespace SS3D.Systems.Cleaning
         private float _floor;
         private float _began;
         private int _next;
+        private float _washAt;
 
         /// <summary>Server: whether <paramref name="feet"/> stand in foam.</summary>
         public static bool Covers(Vector3 feet) =>
@@ -93,7 +94,23 @@ namespace SS3D.Systems.Cleaning
                 _next++;
             }
 
-            if (_next >= _tiles.Count)
+            if (Time.time < _washAt)
+            {
+                return;
+            }
+
+            _washAt = Time.time + FoamBath.Every;
+            bool lies = _next < _tiles.Count;
+            for (int i = 0; i < _next; i++)
+            {
+                if (age < (_tiles[i].Step * CleanerFoamRules.SecondsPerTile) + CleanerFoamRules.LifeSeconds)
+                {
+                    FoamBath.ServerWash(_tiles[i].Tile.Grid, _floor);
+                    lies = true;
+                }
+            }
+
+            if (!lies)
             {
                 gameObject.Dispose(true);
             }

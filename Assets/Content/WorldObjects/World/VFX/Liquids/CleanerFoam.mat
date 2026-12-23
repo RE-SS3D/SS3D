@@ -25,13 +25,14 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Glint: 0.25
-    - _Soft: 0.5
+    - _Crease: 0.2
+    - _Glint: 0.15
+    - _Soft: 0.85
     - _Stir: 0.9
-    - _Tall: 0.4
+    - _Tall: 0.8
     - _Uneven: 0.1
     m_Colors:
     - _High: {r: 0.76, g: 1, b: 0.7, a: 1}
-    - _Low: {r: 0.42, g: 0.78, b: 0.42, a: 1}
+    - _Low: {r: 0.62, g: 0.92, b: 0.6, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

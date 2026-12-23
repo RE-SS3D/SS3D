@@ -1,6 +1,7 @@
 // The heaps of a cleaner grenade's foam (CleanerFoamHeaps.cs): each lump a smooth round puff drawn many at a time, bulging
 // unevenly and stirring slowly. Clean flat colour as the rest of the station, green low down and pale on top, and lit softly,
-// as light goes through foam. It is in the depth and normals, so the ambient occlusion darkens where puffs meet.
+// as light goes through foam. It is in the depth and normals, so the ambient occlusion can darken where puffs meet, but only by
+// _Crease: at the strength solid things get, the puffs looked like balls.
 Shader "SS3D/Station Foam"
 {
     Properties
@@ -10,6 +11,7 @@ Shader "SS3D/Station Foam"
         _High ("On Top", Color) = (0.76, 1, 0.7, 1)
         _Tall ("Metres Up to It", Range(0.05, 1)) = 0.4
         _Soft ("Light Let Through (turns its shading to the ceiling)", Range(0, 1)) = 0.5
+        _Crease ("Dark Where Puffs Meet", Range(0, 1)) = 0.2
         _Glint ("Shine", Range(0, 1)) = 0.25
 
         [Header(Lumps)][Space(5)]
@@ -35,6 +37,7 @@ Shader "SS3D/Station Foam"
             half4 _High;
             float _Tall;
             float _Soft;
+            float _Crease;
             float _Glint;
             float _Uneven;
             float _Stir;
@@ -126,8 +129,10 @@ Shader "SS3D/Station Foam"
                 surface.positionWS = input.positionWS;
                 surface.viewDirWS = viewDirWS;
                 surface.positionCS = input.positionCS;
-                surface.receiveOcclusion = true;
+                surface.receiveOcclusion = false;
                 half3 colour = Station_Shade(surface);
+                colour *= lerp(1.0, SAMPLE_TEXTURE2D(_SS3DOcclusionTexture, sampler_LinearClamp,
+                    GetNormalizedScreenSpaceUV(input.positionCS)).r, _Crease);
 
                 // A soft wet glint, up and to the left as the camera sees it, as strong as the light on it.
                 float spot = dot(normalWS, normalize(viewDirWS - UNITY_MATRIX_V[0].xyz * 0.45 + UNITY_MATRIX_V[1].xyz * 0.6));

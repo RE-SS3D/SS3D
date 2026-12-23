@@ -93,13 +93,18 @@ ITEMS = {
 }
 
 # Exported once per state, each the main object with that shape-key mix under its own name: a trash bag's fill, the
-# /tg/ icon's steps. The knot (the top) stays where the main state's is, so a held bag doesn't jump as it fills.
+# /tg/ icon's steps, and a wet floor sign folded up as it hangs on the janitorial cart. The top (a bag's knot) stays where
+# the main state's is, so a held bag doesn't jump as it fills.
 STATES = {
     'TrashBag': {
         'TrashBagEmpty': {'Empty': 1, 'Flat Bottom': 1},
         'TrashBag': {'Flat Bottom': 1},
         'TrashBagHalf': {'Full': 0.5, 'Flat Bottom': 1},
         'TrashBagFull': {'Full': 1, 'Flat Bottom': 1},
+    },
+    'WetFloorSign': {
+        'WetFloorSign': {},
+        'WetFloorSignFolded': {'Close': 1},
     },
 }
 

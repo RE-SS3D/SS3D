@@ -221,6 +221,18 @@ MonoBehaviour:
     _lockAccessBits: 0
     _crateStyle: 0
     _secure: 0
+  - _id: supplies-janitorial-cart
+    _category: Supplies
+    _name: Janitorial cart and galoshes
+    _cost: 400
+    _description: A cart for the Janitor's kit, with a pair of galoshes. The cart
+      is delivered beside its crate.
+    _contents:
+    - {fileID: 11400000, guid: c59558041816c1d40bdda92c5d334187, type: 2}
+    - {fileID: 11400000, guid: 7d828a1de714df549aa3a90cedb80fa9, type: 2}
+    _lockAccessBits: 0
+    _crateStyle: 0
+    _secure: 0
   - _id: supplies-cleanbot
     _category: Supplies
     _name: Cleanbot parts

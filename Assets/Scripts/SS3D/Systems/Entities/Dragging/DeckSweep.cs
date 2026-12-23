@@ -15,6 +15,9 @@ namespace SS3D.Systems.Entities.Dragging
     {
         private const float FloorClearance = 0.06f;
 
+        /// <summary>Half of a tile, less a little to pass between two walls.</summary>
+        private const float HalfTile = 0.42f;
+
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static int Mask = -1;
 
@@ -22,26 +25,41 @@ namespace SS3D.Systems.Entities.Dragging
         private Vector3 _centreOffset;
         private Vector3 _extents;
 
+        /// <summary>The box that is cast: <see cref="_extents"/>, or no longer than a tile for a piece that turns.</summary>
+        private Vector3 _castExtents;
+
         public bool HasBox { get; private set; }
+
+        /// <summary>
+        /// The box turns with the object: a long piece on wheels, which swings its end toward the pull
+        /// (<see cref="DragRules.TurnToPull"/>). It is cast no longer than a tile, so it goes wherever any other piece does; its
+        /// ends may brush a door frame on the way round.
+        /// </summary>
+        public bool Turns { get; private set; }
 
         /// <summary>
         /// Takes the box from <paramref name="target"/>'s solid colliders. Call it with the object at rest, so those
         /// colliders' bounds are in step with its transform.
         /// </summary>
-        public void Capture(Transform target)
+        public void Capture(Transform target, bool turns = false)
         {
-            HasBox = TryGetSolidBounds(target, out Bounds solid);
+            Turns = turns;
+            HasBox = TryGetSolidBounds(target, turns, out Bounds solid);
             if (HasBox)
             {
-                _centreOffset = solid.center - target.position;
+                _centreOffset = turns ? solid.center : solid.center - target.position;
                 _extents = solid.extents;
+                _castExtents = turns ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfTile)) : _extents;
             }
         }
 
         public void Clear() => HasBox = false;
 
         /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
-        public float Reach(Vector3 toward) => HasBox ? DragRules.BoxReach(_centreOffset, _extents, toward) : 0f;
+        public float Reach(Transform target, Vector3 toward) =>
+            HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
+
+        private Quaternion Facing(Transform target) => Turns ? Quaternion.Euler(0f, target.eulerAngles.y, 0f) : Quaternion.identity;
 
         /// <summary>Moves <paramref name="target"/> by <paramref name="delta"/>, stopping short of the first hit; true when it hit.</summary>
         public bool Move(Transform target, Vector3 delta)
@@ -95,7 +113,8 @@ namespace SS3D.Systems.Entities.Dragging
             // From the transform, not the colliders' bounds: with auto sync transforms off, a collider only catches up
             // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, where a
             // cast has no distance to stop at (owner hand test 2026-11-20: a locker walked through a wall).
-            Bounds bounds = new(target.position + _centreOffset, _extents * 2f);
+            Quaternion facing = Facing(target);
+            Bounds bounds = new(target.position + (facing * _centreOffset), _castExtents * 2f);
 
             if (Mask == -1)
             {
@@ -105,7 +124,7 @@ namespace SS3D.Systems.Entities.Dragging
             Vector3 extents = bounds.extents;
             extents.y = Mathf.Max(0.01f, extents.y - FloorClearance);
             Vector3 centre = bounds.center + (Vector3.up * FloorClearance);
-            int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, Hits, Quaternion.identity, distance,
+            int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, Hits, facing, distance,
                 Mask, QueryTriggerInteraction.Ignore);
 
             bool hit = false;
@@ -150,7 +169,8 @@ namespace SS3D.Systems.Entities.Dragging
             return away.sqrMagnitude > 1e-8f ? away : centre - other.bounds.center;
         }
 
-        private static bool TryGetSolidBounds(Transform target, out Bounds bounds)
+        // In the world, or relative to the target and its turn.
+        private static bool TryGetSolidBounds(Transform target, bool local, out Bounds bounds)
         {
             bounds = default;
             bool any = false;
@@ -161,19 +181,36 @@ namespace SS3D.Systems.Entities.Dragging
                     continue;
                 }
 
+                Bounds box = local ? LocalBounds(target, solid) : solid.bounds;
                 if (any)
                 {
-                    bounds.Encapsulate(solid.bounds);
+                    bounds.Encapsulate(box);
                 }
                 else
                 {
-                    bounds = solid.bounds;
+                    bounds = box;
                 }
 
                 any = true;
             }
 
             return any;
+        }
+
+        private static Bounds LocalBounds(Transform target, Collider solid)
+        {
+            BoxCollider box = solid as BoxCollider;
+            Vector3 centre = box != null ? box.center : solid.bounds.center;
+            Vector3 half = box != null ? box.size / 2f : solid.bounds.extents;
+            Matrix4x4 toTarget = box != null ? target.worldToLocalMatrix * solid.transform.localToWorldMatrix : target.worldToLocalMatrix;
+            Bounds bounds = new(toTarget.MultiplyPoint3x4(centre), Vector3.zero);
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 side = new((corner & 1) == 0 ? -half.x : half.x, (corner & 2) == 0 ? -half.y : half.y, (corner & 4) == 0 ? -half.z : half.z);
+                bounds.Encapsulate(toTarget.MultiplyPoint3x4(centre + side));
+            }
+
+            return bounds;
         }
     }
 }

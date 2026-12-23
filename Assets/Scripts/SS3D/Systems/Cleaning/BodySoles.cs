@@ -265,6 +265,29 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
+        /// <summary>Server: washes the bare feet, if they are bare; shoes are washed as what they are (<see cref="ServerWashShoes"/>).</summary>
+        internal void ServerWash()
+        {
+            if (ServerFootwear(true) == null && ServerFootwear(false) == null)
+            {
+                _feet[true] = default;
+                _feet[false] = default;
+                _feetDirt.Value = 0UL;
+            }
+        }
+
+        /// <summary>Server: the soles of <paramref name="shoes"/> print nothing more and lose their dirt.</summary>
+        internal static void ServerWashShoes(ClothSoot shoes)
+        {
+            if (Shoes.TryGetValue(shoes, out SolePair soles))
+            {
+                soles[true] = default;
+                soles[false] = default;
+            }
+
+            shoes.ServerPublishSoles(0UL);
+        }
+
         /// <summary>Galoshes hold on water, foam and peels, not on lube or ice (cleaning.md §3).</summary>
         internal bool WearsGaloshes()
         {

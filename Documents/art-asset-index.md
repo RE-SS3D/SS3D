@@ -41,12 +41,12 @@ grep -i "airlock" Documents/art-available-for-import.json
 
 ## Available for import
 
-**1899** game-ready assets in SS3D-Art not yet in `Assets/Art/`:
+**1898** game-ready assets in SS3D-Art not yet in `Assets/Art/`:
 
 | Category | Available |
 |----------|----------:|
 | Graphics | 654 |
-| Models | 634 |
+| Models | 633 |
 | Textures | 420 |
 | Sound | 163 |
 | Animations | 18 |
@@ -58,9 +58,9 @@ Full list: [`art-available-for-import.json`](art-available-for-import.json)
 
 | Metric | Count |
 |--------|------:|
-| Already imported (in-game + SS3D-Art) | 393 |
+| Already imported (in-game + SS3D-Art) | 394 |
 | In-game only | 5670 |
-| Available for import | 1899 |
+| Available for import | 1898 |
 | Promotional artwork (not game-ready) | 215 |
 
 Complete data with import status: [`art-asset-index.json`](art-asset-index.json)

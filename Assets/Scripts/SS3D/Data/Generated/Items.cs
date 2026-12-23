@@ -235,6 +235,7 @@ namespace SS3D.Data.Generated
         public const string IDCard = "d8b0c8d1ddcdeb24d9763054c103c9fe";
         public const string IonRifle = "4099749ffee23ec59ab069d60911690f";
         public const string Janibelt = "c71be2e1ee61bd041b09ccd18bcc25af";
+        public const string JanitorialCart = "8800981c09c39c740baf128ceae18e07";
         public const string JukeboxBlueGreen = "8dc5399c58290d54f9a6cc2f6c1c9d9f";
         public const string JumpsuitBotany = "be3fcf1a74268ad49bfedb1edd9f5318";
         public const string JumpsuitCaptain = "1280f63d3bc15a00fb767152d31a1084";

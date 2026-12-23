@@ -157,6 +157,7 @@ namespace SS3D.Systems.ActionMessages
         public const string LightReplacerFull = "action.light_replacer_full";
         public const string LightReplacerNothing = "action.light_replacer_nothing";
         public const string LightReplacerStatus = "action.light_replacer_status";
+        public const string CartAlreadyHas = "action.cart_already_has";
         public const string SprayNotEnough = "action.spray_not_enough";
 
         private static readonly Dictionary<string, string> English = new()
@@ -190,6 +191,7 @@ namespace SS3D.Systems.ActionMessages
             { LightAlreadyInstalled, "There is already a working light there." },
             { LightReplacerAim, "Hold the right button to aim the light replacer, then click the light." },
             { LightReplacerEmpty, "Your light replacer is empty." },
+            { CartAlreadyHas, "There is no room for another {2} on the cart." },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
             { LightReplacerNothing, "Your light replacer can use nothing in that." },

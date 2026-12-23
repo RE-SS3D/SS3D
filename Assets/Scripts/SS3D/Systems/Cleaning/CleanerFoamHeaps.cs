@@ -6,22 +6,22 @@ using UnityEngine.Rendering;
 namespace SS3D.Systems.Cleaning
 {
     /// <summary>
-    /// The body of a burst of cleaner foam (<see cref="CleanerFoamView"/>): heaps of smooth puffs from the ankle to the knee, each
+    /// The body of a burst of cleaner foam (<see cref="CleanerFoamView"/>): heaps of smooth puffs from the knee to the hip, each
     /// a few big ones with little ones over them. They puff up as the foam reaches their tile, and slump into the sheet under them
     /// before that goes. Drawn many at a time with <c>SS3D/Station Foam</c>.
     /// </summary>
     internal sealed class CleanerFoamHeaps
     {
         /// <summary>Metres a heap stands at its lowest and its highest, and the share of that left where the foam ends on open floor.</summary>
-        internal const float Lowest = 0.16f;
-        internal const float Highest = 0.5f;
+        internal const float Lowest = 0.35f;
+        internal const float Highest = 0.95f;
         private const float AtEdge = 0.3f;
 
         // Lumps along a tile's side, and their radii (m).
         private const int BigAlong = 3;
-        private const int SmallAlong = 4;
-        private static readonly Vector2 BigRadius = new(0.24f, 0.38f);
-        private static readonly Vector2 SmallRadius = new(0.05f, 0.16f);
+        private const int SmallAlong = 5;
+        private static readonly Vector2 BigRadius = new(0.32f, 0.46f);
+        private static readonly Vector2 SmallRadius = new(0.07f, 0.25f);
 
         // Metres from a tile's middle a lump's side may reach: a wall's drawn face, and where the foam ends on open floor.
         private const float ToWall = 0.78f;
@@ -112,7 +112,7 @@ namespace SS3D.Systems.Cleaning
                     float radius = Mathf.Lerp(BigRadius.x, BigRadius.y, Hash(tiles[i], n, 2));
                     Vector2 at = Place(tiles[i], n, BigAlong, radius, walled[i], foaming, out float inside);
                     float top = Mathf.Lerp(Lowest, Highest, Mounds(at)) * Mathf.Lerp(AtEdge, 1f, inside);
-                    float half = Mathf.Max(Mathf.Min(radius * 0.8f, top), top * 0.6f);
+                    float half = Mathf.Max(Mathf.Min(radius * 0.8f, top), top * 0.55f);
                     big.Add(Made(at, top - half, new Vector3(radius, half, radius), steps[i], Hash(tiles[i], n, 3), 0f));
                 }
             }

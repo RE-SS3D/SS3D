@@ -80,6 +80,8 @@ namespace SS3D.Systems.Cleaning
         private float _grown;
         private float _age;
         private float _built = float.NegativeInfinity;
+        private Vector2Int[] _tiles;
+        private float _washAt;
 
         /// <summary>A corner of the mesh, and the foaming tiles that reach it.</summary>
         private struct Point
@@ -113,6 +115,7 @@ namespace SS3D.Systems.Cleaning
         private void Lay(Material material, float floor, Vector2Int[] tiles, byte[] steps, byte[] walled)
         {
             _floor = floor;
+            _tiles = tiles;
             _starts = new float[tiles.Length];
             _left = new float[tiles.Length];
             HashSet<Vector2Int> foaming = new(tiles);
@@ -177,6 +180,8 @@ namespace SS3D.Systems.Cleaning
                 return;
             }
 
+            WashOffBlood();
+
             // It lies still between running out and the first of it going.
             bool moves = _built < _grown || _age > CleanerFoamRules.LifeSeconds - FadeSeconds;
             if (moves && _age - _built >= RebuildSeconds)
@@ -186,6 +191,23 @@ namespace SS3D.Systems.Cleaning
 
             Graphics.RenderMesh(_render, _mesh, 0, Matrix4x4.identity);
             _heaps?.Draw(_age);
+        }
+
+        private void WashOffBlood()
+        {
+            if (_age < _washAt)
+            {
+                return;
+            }
+
+            _washAt = _age + FoamBath.Every;
+            for (int i = 0; i < _tiles.Length; i++)
+            {
+                if (_age >= _starts[i] && _age < _starts[i] + CleanerFoamRules.LifeSeconds)
+                {
+                    FoamBath.ClientWash(_tiles[i], _floor);
+                }
+            }
         }
 
         private void OnDestroy()

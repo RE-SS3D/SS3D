@@ -1748,6 +1748,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: JanitorialCart
+    Mode: 0
+    Subcategory: 104
+    Heading: General
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - furniture
   - AssetName: JukeboxBlueGreen
     Mode: 0
     Subcategory: 104

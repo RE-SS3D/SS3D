@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.Tile;
 using Unity.Profiling;
@@ -26,7 +27,7 @@ namespace SS3D.Systems.Health
     /// capsules (<see cref="CharacterSoot.AddBlood"/>), drawn the way their soot is, so it stays on the side of each limb
     /// that faced it as they move.</item>
     /// </list>
-    /// Mopping takes it off what stays put (<see cref="GibSpatterWash"/>). A wall or table between the burst and a thing shields it. Body parts are left out, being bloody already. Only the
+    /// Mopping takes it off what stays put (<see cref="GibSpatterWash"/>), and cleaner foam off people and items too (<see cref="WashItem"/>). A wall or table between the burst and a thing shields it. Body parts are left out, being bloody already. Only the
     /// look: a player who joins later sees none of it.
     /// </summary>
     internal static class GibSpatter
@@ -145,6 +146,47 @@ namespace SS3D.Systems.Health
             SpatterCount = 0;
             NextSpatter = 0;
             Shader.SetGlobalFloat(SpatterCountId, 0f);
+        }
+
+        /// <summary>
+        /// Washes the spray off <paramref name="item"/>, and off a garment what it caught while worn. A cut-off body part and
+        /// what comes out of one stay as bloody as they are made.
+        /// </summary>
+        internal static void WashItem(Item item)
+        {
+            if (item.TryGetComponent(out ClothSoot cloth))
+            {
+                cloth.ClientForgetBlood();
+            }
+
+            if (item.TryGetComponent(out BodyPartLook _) || item.TryGetComponent(out GutRope _))
+            {
+                return;
+            }
+
+            Block ??= new MaterialPropertyBlock();
+            item.GetComponentsInChildren(true, Renderers);
+            foreach (Renderer renderer in Renderers)
+            {
+                if (renderer.GetComponentInParent<Item>(true) != item)
+                {
+                    continue;
+                }
+
+                renderer.GetSharedMaterials(Materials);
+                for (int slot = 0; slot < Materials.Count; slot++)
+                {
+                    renderer.GetPropertyBlock(Block, slot);
+                    if (Block.HasVector(BloodId) && Block.GetVector(BloodId) != Vector4.zero)
+                    {
+                        Block.SetVector(BloodId, Vector4.zero);
+                        renderer.SetPropertyBlock(Block, slot);
+                    }
+                }
+            }
+
+            Renderers.Clear();
+            Materials.Clear();
         }
 
         private static void Setup()

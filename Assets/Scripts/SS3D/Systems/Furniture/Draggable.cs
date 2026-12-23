@@ -29,6 +29,10 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
     [SerializeField]
     private Transform _dragger;
 
+    [SerializeField]
+    [Tooltip("A long piece on wheels: it swings its nearer end toward the pull, as /tg/ turns what is pulled, instead of keeping its facing.")]
+    private bool _turnsToPull;
+
     /// <summary>The dragging body. Replicated so every peer's <see cref="DragRegistry"/> knows who drags what.</summary>
     private readonly SyncVar<NetworkObject> _draggerObject = new();
 
@@ -248,6 +252,6 @@ public class Draggable : NetworkActor, IInteractionTarget, IGameObjectProvider, 
             return;
         }
 
-        _rope.Begin(transform, _dragger);
+        _rope.Begin(transform, _dragger, _turnsToPull);
     }
 }
