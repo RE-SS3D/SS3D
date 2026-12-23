@@ -20,15 +20,34 @@ namespace SS3D.Systems.StructuralDamage
             // Damage Plenum before Turf so RemoveDestroyedFloor knows whether hull plating survives.
             DamageFloorLayer(coord, TileLayer.Plenum, force);
             float through = DamageFloorLayer(coord, TileLayer.Turf, force);
-            if (through > 0f) DamagePipeUnderFloor(coord, through);
+            if (through <= 0f) through = ForceThroughDestroyedTurf(coord, force);
+            if (through > 0f) DamageUnderTurf(coord, force, through);
         }
 
-        /// <summary>The floor over a disposal pipe went in this blast: the pipe takes the force the floor didn't.</summary>
-        private void DamagePipeUnderFloor(TileCoord coord, float force)
+        /// <summary>
+        /// What gets past an airlock, window or wall this blast destroyed and that is still waiting to come off the map.
+        /// 0 where something stays over the plating: the girder a wall strips to, or the frame of a window that lost its glass.
+        /// </summary>
+        private float ForceThroughDestroyedTurf(TileCoord coord, float force)
         {
+            if (!_query.TryGetOccupant(coord, TileLayer.Turf, Direction.North, out ITileOccupant occupant)
+                || occupant is not PlacedTileObject turf
+                || !_pendingByPlaced.TryGetValue(turf, out PendingDemolition queued) || queued.Kind != DemolitionKind.Structure
+                || StructuralSalvageRules.ShouldDowngradeWallToGirder(turf.tileObjectSO, queued.Source, queued.Force)) return 0f;
+            return Mathf.Max(0f, force - StructuralIntegrityRules.ResolveMaxIntegrity(turf.tileObjectSO));
+        }
+
+        /// <summary>
+        /// The turf went in this blast. An open firelock is part of that doorway, so it takes the whole force as a shut one
+        /// does; a disposal pipe takes what the turf didn't.
+        /// </summary>
+        private void DamageUnderTurf(TileCoord coord, float force, float through)
+        {
+            if (StructuralHitResolver.TryGetFirelock(_query, coord, open: true, out PlacedTileObject firelock))
+                TryApplyStructuralDamage(new StructuralHitTarget(firelock, StructuralPiece.Whole), coord, force, StructuralDamageSource.Blast);
             if (_query.TryGetOccupant(coord, TileLayer.Disposal, Direction.North, out ITileOccupant below)
                 && below is PlacedTileObject pipe && StructuralIntegrityRules.IsStructural(pipe))
-                TryApplyStructuralDamage(new StructuralHitTarget(pipe, StructuralPiece.Whole), coord, force, StructuralDamageSource.Blast);
+                TryApplyStructuralDamage(new StructuralHitTarget(pipe, StructuralPiece.Whole), coord, through, StructuralDamageSource.Blast);
         }
 
         /// <summary>Tears up the floor tile at <paramref name="coord"/>, with its debris and sound; the plating under it stays.</summary>

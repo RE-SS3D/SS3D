@@ -233,11 +233,58 @@ namespace EditorTests
             Assert.True(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _));
         }
 
-        private void PlaceShutFirelock(TileMapTestUtilities.MapContext context, int x)
+        [TestCase("TestDoor", TileObjectGenericType.Door, 130f, false, TestName = "Under a door that went, the pipe goes")]
+        [TestCase("TestDoor", TileObjectGenericType.Door, 90f, true, TestName = "Little gets past the door, so the pipe stands")]
+        [TestCase("TestDoor", TileObjectGenericType.Door, 60f, true, TestName = "Under a door that stands, the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 140f, true, TestName = "Under the girder a wall leaves, the pipe stands")]
+        [TestCase("SteelWall", TileObjectGenericType.Wall, 160f, false, TestName = "Under a wall that went with its girder, the pipe goes")]
+        public void PipeUnderDestroyedTurf(string turfName, TileObjectGenericType type, float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            TileObjectSo turf = TileMapTestUtilities.CreateTileSo(TileLayer.Turf, turfName);
+            turf.genericType = type;
+            Vector3 position = new(2, 0, 0);
+            Assert.True(context.Map.PlaceTileObject(turf, position, Direction.North, true, false, false, out _));
+            context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Disposal, "TestDisposalPipe"), position,
+                Direction.North, true, false, false, out _);
+
+            Hit(service, Tile(context, 2), force);
+
+            Assert.That(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Disposal, Direction.North, out _), Is.EqualTo(survives));
+        }
+
+        [TestCase(true, 90f, false)]
+        [TestCase(true, 50f, true)]
+        [TestCase(false, 90f, false)]
+        public void OpenFirelock_GoesWithTheTurfOverIt(bool floored, float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            if (floored)
+                context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Turf, "TestFloor"), new Vector3(2, 0, 0),
+                    Direction.North, true, false, false, out _);
+            PlaceFirelock<OpenShutter>(context, 2);
+
+            Hit(service, Tile(context, 2), force);
+
+            Assert.That(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _), Is.EqualTo(survives));
+        }
+
+        /// <summary>What a blast does to one tile: its structures as the wave passes, then its floor.</summary>
+        private static void Hit(StructuralDamageService service, TileCoord tile, float force)
+        {
+            service.TryApplyStructuralDamage(tile, force, StructuralDamageSource.Blast);
+            service.ApplyBlastFloorDamage(tile, force);
+            service.FlushDemolition();
+        }
+
+        private void PlaceShutFirelock(TileMapTestUtilities.MapContext context, int x) => PlaceFirelock<ShutShutter>(context, x);
+
+        private void PlaceFirelock<TShutter>(TileMapTestUtilities.MapContext context, int x)
+            where TShutter : MonoBehaviour
         {
             GameObject prefab = new("BlastFirelock");
             prefab.AddComponent<PlacedTileObject>();
-            prefab.AddComponent<ShutShutter>();
+            prefab.AddComponent<TShutter>();
             _objects.Add(prefab);
             TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Firelock, "TestFirelock", prefab, "blast-firelock");
             so.genericType = TileObjectGenericType.Door;
@@ -247,6 +294,11 @@ namespace EditorTests
         private sealed class ShutShutter : MonoBehaviour, IDynamicTileOccupant
         {
             public bool IsOpen => false;
+        }
+
+        private sealed class OpenShutter : MonoBehaviour, IDynamicTileOccupant
+        {
+            public bool IsOpen => true;
         }
 
         /// <summary>Plenum from x 0 to 4 in a row, and a deferring service over it.</summary>

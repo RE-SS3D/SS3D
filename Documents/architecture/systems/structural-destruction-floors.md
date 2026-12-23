@@ -17,7 +17,7 @@ Floor removal happens after blast traversal. The traversal records the strongest
 
 Hull repair/rebuilding remains the construction milestone's separate work. Damage uses the existing replicated integrity fields and tile despawns; no new protocol or persistence fields were added.
 
-**Under and on the floor:** the force left once the floor tile is destroyed goes on to a disposal pipe under it (`DamagePipeUnderFloor`). `ReleaseUnsupportedContents` empties storage through `BlastLooseItems.Empty`, so a force that destroys loose items destroys released contents too ([explosives](structural-destruction-explosives.md)).
+**Under and on the floor:** `DamageUnderTurf` runs once the turf is destroyed. A disposal pipe takes the force left over. An airlock, window or wall counts as well as a floor (`ForceThroughDestroyedTurf`, read from the demolition queue), unless a girder or empty frame stays over the plating. An open firelock takes the whole force, as a shut one does in the spread. `ReleaseUnsupportedContents` empties storage through `BlastLooseItems.Empty`, so a force that destroys loose items destroys released contents too ([explosives](structural-destruction-explosives.md)).
 
 ## Start here
 

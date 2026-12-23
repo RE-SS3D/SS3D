@@ -24,7 +24,7 @@ An explosive event is: an epicenter tile, a yield (starting force), and a fallof
 
 **What force does on arrival at a tile:**
 - A structural object present (wall, door, window) takes structural damage per §3.
-- The floor of that tile takes damage per §3 (Floors). Force left over once the floor tile is gone reaches a disposal pipe under it.
+- The floor of that tile takes damage per §3 (Floors). Force left over once the floor tile, or the door, window or wall standing in its place, is gone reaches a disposal pipe under it; a girder or an empty window frame left standing still covers it. An open firelock goes with the doorway: once the floor or door over it is destroyed it takes the blast as a shut one does.
 - Furniture and machines on that tile take damage per §3 (Furniture and machines).
 - A character present takes brute damage per §5.
 - Loose items on that tile are destroyed by a strong blast (§3, Loose items).
