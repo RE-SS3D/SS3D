@@ -28,14 +28,10 @@
    2026-12-15; a bit stronger the same day, then a third lighter on 2026-12-16). InventorySlot keeps each on the well's or
    the icon's box; SlotLineShadow and SlotItemShadow draw them. No filter: blur() here: it is blurred again every frame.
    Hosts may soften or drop them. */
-.inventory-slot__line-shadow {
-    position: absolute;
-    color: rgba(0, 0, 0, 0.6);
-}
-
+.inventory-slot__line-shadow,
 .inventory-slot__item-shadow {
     position: absolute;
-    color: rgba(0, 0, 0, 0.65);
+    color: rgba(0, 0, 0, 0.6);
 }
 
 /* The selected look's outer ring, just outside the line; hosts show and place it (MainHud.uss: the selected hand). */
