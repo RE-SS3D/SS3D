@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -6344899436166818615, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4386387988925076424, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: -662551539427050504, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: key
       value: 
@@ -40,6 +44,14 @@ PrefabInstance:
       propertyPath: <AssetPathHash>k__BackingField
       value: 16205654900237482997
       objectReference: {fileID: 0}
+    - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: -601881899473227921, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[1]._value
+      value: 
+      objectReference: {fileID: 4386387988925076424, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_RootOrder
       value: 0
@@ -84,6 +96,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8587914983834338332, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4386387988925076424, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
     - target: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: m_Name
       value: HeadsetChiefMedicalOfficer
