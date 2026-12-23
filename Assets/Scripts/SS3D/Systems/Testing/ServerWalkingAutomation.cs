@@ -452,6 +452,12 @@ namespace SS3D.Systems.Testing
             yield return new WaitForSeconds(0.5f);
             if (expect == "reach")
             {
+                // A job can spawn with something in hand, and a full hand has no pickup to refuse.
+                foreach (Item held in body.GetComponent<Hands>().HandContainers.SelectMany(hand => hand.Items).ToList())
+                {
+                    held.Delete();
+                }
+
                 yield return CheckReach(label, spot, yaw, start, timeoutSeconds);
                 yield break;
             }

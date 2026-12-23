@@ -31,6 +31,20 @@ namespace SS3D.Editor.Automation
         public static string ResultDirectory => Path.Combine(Directory.GetCurrentDirectory(), "Temp", "mppm-automation");
 
         /// <summary>
+        /// A scripted clone renders at 1080p whatever size its window opened with: at 875x88 the HUD covered the whole view,
+        /// so every scripted click landed on it (<c>mppm:peer-parity</c>, 2026-12-23).
+        /// </summary>
+        [InitializeOnLoadMethod]
+        private static void PinScriptedCloneView() => EditorApplication.playModeStateChanged += state =>
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode && !Unity.Multiplayer.PlayMode.CurrentPlayer.IsMainEditor
+                && Unity.Multiplayer.PlayMode.CurrentPlayer.Tags.Any(tag => tag.StartsWith(TagPrefix, StringComparison.Ordinal)))
+            {
+                AutomationGameView.Select1080p();
+            }
+        };
+
+        /// <summary>
         /// Tags the main editor with <paramref name="hostScript"/> and one clone per client script,
         /// activates those clones and deactivates the rest. Returns an error, or empty.
         /// </summary>

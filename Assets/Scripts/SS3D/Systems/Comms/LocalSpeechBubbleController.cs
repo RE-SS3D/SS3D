@@ -6,9 +6,11 @@ using SS3D.Systems.Comms.UI;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Entities.Observing;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Settings;
 using SS3D.UI.Shell;
 using System;
 using System.Collections.Generic;
@@ -91,7 +93,6 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed += HandleOpenCompose;
-                _inputSubSystem.TalkOoc.performed += HandleTalkOoc;
             }
 
             EnsureOverlay();
@@ -111,7 +112,6 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed -= HandleOpenCompose;
-                _inputSubSystem.TalkOoc.performed -= HandleTalkOoc;
             }
 
             if (_actionMessages != null)
@@ -148,17 +148,6 @@ namespace SS3D.Systems.Comms
             }
 
             BeginCompose(null);
-        }
-
-        /// <summary>The "talk OOC" key: the compose box opens already on OOC (comms.md §7).</summary>
-        private void HandleTalkOoc(InputAction.CallbackContext context)
-        {
-            if (!context.performed || _isComposing)
-            {
-                return;
-            }
-
-            BeginCompose(OocChannel.Ooc);
         }
 
         /// <summary>
@@ -663,7 +652,7 @@ namespace SS3D.Systems.Comms
             foreach (KeyValuePair<Entity, List<ActiveSpeech>> pair in _activeSpeeches)
             {
                 Entity speaker = pair.Key;
-                if (speaker == null)
+                if (speaker == null || GhostHideAbility.IsHidden(speaker))
                 {
                     continue;
                 }
@@ -742,7 +731,7 @@ namespace SS3D.Systems.Comms
                 for (int i = 0; i < _shownSpeakers.Count; i++)
                 {
                     Entity speaker = _shownSpeakers[i];
-                    if (speaker == null || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
+                    if (speaker == null || GhostHideAbility.IsHidden(speaker) || !_activeSpeeches.TryGetValue(speaker, out List<ActiveSpeech> stack)
                         || !LocalSpeechAnchor.TryGetHostPoint(camera, speaker, _layerHost, out Vector2 headPoint))
                     {
                         continue;
@@ -802,6 +791,7 @@ namespace SS3D.Systems.Comms
             {
                 ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
                     out OocChannel? draftOoc, out string draftOocHeader, out Color? radioColour);
+                _view.SetHintShown(!SubSystems.TryGet(out PlayerSettingsSubSystem settings) || settings.Settings.Display.ShowChatHints);
                 _view.ShowDraft(
                     localDraftPoint.Value.x,
                     localDraftPoint.Value.y,

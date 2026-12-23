@@ -135,6 +135,12 @@ namespace SS3D.Tests
             yield return AssertHipsHold("A corpse in space stays near deck height");
 
             Body.transform.position = deck;
+            foreach (RagdollPart part in Body.GetComponentsInChildren<RagdollPart>(true))
+            {
+                // An interpolated bone moved only through its Transform can snap back to space (as Ragdoll.MoveBonesTo).
+                part.GetComponent<Rigidbody>().position = part.transform.position;
+            }
+
             yield return Hold(0.5f);
             AssertRagdollGravity(Body, true, "A corpse back on the deck falls with gravity");
         }

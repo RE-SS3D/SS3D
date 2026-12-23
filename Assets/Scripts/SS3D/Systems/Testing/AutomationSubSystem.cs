@@ -251,6 +251,9 @@ namespace SS3D.Systems.Testing
                 yield break;
             }
 
+            // With VSync on, a locked or covered screen draws a player at 5 to 15 fps, and what it measures is that (2026-12-23).
+            QualitySettings.vSyncCount = 0;
+
             foreach (AutomationInstruction instruction in instructions)
             {
                 // Drive nested enumerators ourselves, at any depth (an assert's WaitUntil sits two
@@ -543,12 +546,6 @@ namespace SS3D.Systems.Testing
                     yield return RemoteProofAutomation.Run(step, instruction.Args, _waitTimeoutSeconds);
                     break;
 
-                // Host: the next round loads this map and mode. Map names may not contain spaces here.
-                case "use_station":
-                    UseStation(instruction.Args[0], instruction.Args[1]);
-                    yield return new WaitForSeconds(1);
-                    break;
-
                 // The performance runs (Testing/performance/, PerfAutomation).
                 case var perfStep when PerfAutomation.Handles(perfStep):
                     yield return PerfAutomation.Run(this, instruction);
@@ -713,16 +710,6 @@ namespace SS3D.Systems.Testing
 
             string ckey = players.GetCkey(InstanceFinder.ClientManager.Connection);
             return Array.Exists(rounds.LastOutcome.Players, p => p.Ckey == ckey && (!antagonist || p.Antagonist));
-        }
-
-        private static void UseStation(string map, string mode)
-        {
-            ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
-            ServerSettings settings = service.Current;
-            settings.Map = map;
-            settings.Mode = mode;
-            service.CmdUpdateServerSetting(ServerSetting.Map, settings);
-            service.CmdUpdateServerSetting(ServerSetting.Mode, settings);
         }
 
         private bool IsEmbarked()

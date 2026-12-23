@@ -74,7 +74,7 @@ and stay in force. Code, CI and `AGENTS.md` cite them by number.
 | # | Contract |
 |---|----------|
 | D1 | Tier 2 scenarios are NUnit PlayMode tests: one boot per fixture into a test room, one `[UnityTest]` per scenario, selected by NUnit category (`validate.sh --steps scenarios:<category>`, batchmode `-runTests` nightly). |
-| D2 | The world is the checked-in `scenario-testroom` fixture. The host spawns straight into a body: no lobby, no ready. |
+| D2 | The world is the checked-in `scenario-testroom` fixture. The host spawns straight into a body: no lobby, no ready. Multiplayer Play Mode and smoke scenarios also name a map from `Testing/fixtures/stations/`; a shipped map is loaded only by a check about that map (owner, 2026-12-23). |
 | D3 | Isolation: a fresh body per scenario and tracked cleanup of everything it spawned; room reset only for scenarios that change the room. A scenario that only passes after another one has a cleanup bug. |
 | D4 | Scenarios drive their steps through the console helper so they stay portable to the DSL. Any logged error fails a scenario; intended ones are declared with `LogAssert.Expect`. |
 | D5 | The multiplayer smoke set is curated in one file, `Testing/multiplayer/smoke-set.txt`, and runs against the real dedicated-server build. |

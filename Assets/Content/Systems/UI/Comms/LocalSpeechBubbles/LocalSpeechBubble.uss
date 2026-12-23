@@ -536,6 +536,39 @@
 .comms-draft__tag-icon--pm { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/PaperAirplane.png"); rotate: 90deg; }
 .comms-draft__tag-icon--muted { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Ban.png"); }
 
+/* The key hints under the box: a key cap, what it does, a key cap, what it does; 6 px between each (a left margin). The
+   row is centred on the box with a width of its own: a label is never measured wider than its row, and an empty
+   in-character box is narrower than "Shift+Tab". */
+.comms-draft__hint {
+    position: absolute;
+    left: 50%;
+    width: 360px;
+    margin-left: -181.5px;
+    top: 100%;
+    margin-top: 4px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Placed inside the box's edges, which differ: 3 px on the left in character, 2 px all round out of it. The margins make
+   up for that, so the hint stays put when the channel changes. */
+.comms-draft--ooc .comms-draft__hint {
+    margin-left: -180px;
+    margin-top: 6px;
+}
+
+.comms-draft__hint-text {
+    flex-shrink: 0;
+    margin: 0 0 0 6px;
+    padding: 0;
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+    font-size: var(--ui-type-body);
+    color: var(--ui-text-dim);
+    white-space: nowrap;
+}
+
 /* A key cap; the voice typing chip's Tab wears it. */
 .comms-draft__key {
     flex-shrink: 0;
@@ -550,6 +583,9 @@
     border-radius: 4px;
     overflow: visible;
 }
+
+/* The row's outer edge carries no gap. */
+.comms-draft__key--first { margin-left: 0; }
 
 /* ── Voice typing ────────────────────────────────────────────────────────────────────────────────────────────────
    The chip over your own head while you hold the voice typing key: a microphone and three dots, in the compose box's

@@ -252,6 +252,14 @@ namespace SS3D.Systems.Settings
             Changed?.Invoke();
         }
 
+        /// <summary>The key hints under the chat box, on or off; LocalSpeechBubbleController reads it while composing.</summary>
+        public void SetShowChatHints(bool on)
+        {
+            Settings.Display.ShowChatHints = on;
+            ScheduleSave();
+            Changed?.Invoke();
+        }
+
         /// <summary>Filters <paramref name="channel"/> out of the OOC column, or back in; OocColumnController reads it each frame.</summary>
         public void SetOocColumnHidden(OocColumnFilter channel, bool hidden)
         {
