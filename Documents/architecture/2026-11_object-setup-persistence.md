@@ -1,8 +1,8 @@
 > Implements: Documents/design/creative-mode.md §3, §9; Documents/design/persistence-save.md §3; Documents/design/inventory-storage.md §7, §8
 > Touches systems: persistence, tile, map-editor-creative-hooks, atmospherics, inventory, interactions, furniture
-> Status: in-progress
+> Status: shipped
 
-**Progress:** Slices 1 and 2 built in one PR; EditMode, MapEditor and Atmos scenarios pass; owner hand test pending. Advances [map-authoring.md](../milestones/map-authoring.md) A9.
+**Progress:** Slices 1 and 2 built in one PR; EditMode, MapEditor and Atmos scenarios pass; hand-tested by the owner 2026-11-16. Serves [playing-together.md](../milestones/playing-together.md) T6.
 
 # Object setup persistence (Nov 2026)
 
@@ -40,12 +40,12 @@ A mapper sets up an object in the Map Editor, for example opening a valve or fil
 | # | Decision |
 |---|---|
 | Q1 | **Save what you see.** A mapper sets an object up through its own in-world interface, as a player would ([creative-mode.md](../design/creative-mode.md) §3), and saving records it. Objects with no in-world interface get editor fields instead, as areas and spawn points already do. Palette variants ("Valve (open)") are rejected: they multiply with every setting and can't express contents. |
-| Q2 | **Saved:** device settings (valve, pump target, vent and scrubber mode, air alarm preset), locks and open state, container contents. **Never saved:** stored resources (SMES or cell charge, fuel, canister and tank gas; [creative-mode.md](../design/creative-mode.md) §3 "devices start in their default state"), damage and wear (the milestone's "no battle damage"), live simulation (gas in pipes, power flow, timers). |
+| Q2 | **Saved:** device settings (valve, pump target, vent and scrubber mode, air alarm preset), locks and open state, container contents. **Never saved:** stored resources (SMES or cell charge, fuel, canister and tank gas; [creative-mode.md](../design/creative-mode.md) §3 "devices start in their default state"), damage and wear (the milestone's "no battle damage"), live simulation (gas in pipes, power flow, timers). Since 2026-12-13 an SMES's starting charge and a generator's running state are authored in the Settings panel, and those are saved. |
 | Q3 | Device settings first, then contents. |
 | Q4 | A setup change made by someone with the editor open becomes an undo step owned by that user and marks the map unsaved. Changes made while playtesting aren't tracked, but a later save captures them, the same as moved items. |
 | Q5 | Dropper and copy carry setup and contents. Placing from the palette always gives the default object. |
 | Q6 | Contents are saved recursively, as deep as the storage rules allow ([inventory-storage.md](../design/inventory-storage.md) §7). |
-| Q7 | Editor users can lock and unlock a locker without an ID. Who has access stays whatever the prefab or room says; per-door access stays deferred ([map-authoring.md](../milestones/map-authoring.md)). |
+| Q7 | Editor users can lock and unlock a locker without an ID. Who has access stays whatever the prefab or room says; per-door access stays deferred. |
 | Q8 | Saved setup is exact. Randomised contents (SS13 loot spawners) is a separate later design. |
 | Q9 | The owner revises [persistence-save.md](../design/persistence-save.md) §3 to say templates hold each object's authored setup, and [inventory-storage.md](../design/inventory-storage.md) §14 to point at it. [creative-mode.md](../design/creative-mode.md) stays unchanged. |
 
@@ -148,7 +148,6 @@ Where the build diverged from the decisions above:
 ## Follow-ups
 
 - **In-editor Use tool:** interact with objects from the editor camera, so Q7 and Q14 fire during authoring. Partly met 2026-12-13 by the Select tool's Settings panel ([map-editor-creative-hooks](systems/map-editor-creative-hooks.md)), which edits `IEditableSetup` fields without the object's own interface; since 2026-12-20 the same panel lists and edits a storage's contents too, nested bags included (`ObjectContents`).
-
 - **SS13 DMM var-edits (Q21):** map `open` (valves) and `locked` (lockers) through `Tools/map_import/ss13_type_map.yaml` into setup entries.
 - **Randomised contents (Q8):** needs its own design first.
 - **Round snapshots (Q22):** a separate capture path under the persistence plan's Phase 2.

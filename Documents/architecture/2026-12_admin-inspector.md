@@ -1,6 +1,6 @@
 > Implements: Documents/design/admin-tools.md §1 (every action logged), §2 (Administrator gate), §4 (omniscient examine), §5 (world intervention, the inspector)
 > Touches systems: ingame-console, permissions, inputs, selection, interactions-runtime, ui-shell, machine-interface, health, inventory, roles, furniture, tile, area, atmospherics, electricity, networking
-> Status: in progress
+> Status: in-progress
 
 **Progress:** Drawn and reviewed in the UI bible (`#gameplay/inspect`, 2026-12-11). Phases 1–6 and the bible pass are built, landed as three PRs: the server core (Phase 1, RE-SS3D/SS3D#1768), the client panel (Phase 2 and every row type's drawing, RE-SS3D/SS3D#1776), and the screens (Phases 3–6: Character, Container, Tile, Door). Left open: Freeze and Revive (Phase 3, their own steps) and the items under Later. Map [admin-inspector](systems/admin-inspector.md). Phase order and the three decisions below are the owner's (2026-12-11).
 
@@ -187,7 +187,7 @@ Built differently from the bible:
 
 ### Later (not this effort)
 
-- Kinds for APCs, SMES and other machines; until then they get Generic plus All fields.
+- Kinds for APCs and other machines (the SMES has one, `SmesInspectorKind`); until then they get Generic plus All fields.
 - Several panels pinned at once; a world mark on things an admin changed (the bible card's open questions 3 and 4).
 - The admin log persisted across rounds and browsed in the admin panel (admin-tools §6–§7).
 

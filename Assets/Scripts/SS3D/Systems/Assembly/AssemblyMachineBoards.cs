@@ -47,7 +47,7 @@ namespace SS3D.Systems.Assembly
             LooseBoard(AssemblyNames.GroundingRodBoard, AssemblyNames.GroundingRod, "grounding rod",
                 (AssemblyNames.Capacitor, 1)),
 
-            // Service: /tg/'s All-In-One Grinder is our blender; the booze dispenser shares the chem dispenser's parts.
+            // Service: /tg/'s All-In-One Grinder is our blender; the booze and soda dispensers share the chem dispenser's parts.
             Board(AssemblyNames.GibberBoard, AssemblyNames.Gibber, "gibber",
                 (AssemblyNames.MatterBin, 1),
                 (AssemblyNames.Manipulator, 1)),
@@ -55,6 +55,12 @@ namespace SS3D.Systems.Assembly
                 (AssemblyNames.Manipulator, 1),
                 (AssemblyNames.MatterBin, 1)),
             LooseBoard(AssemblyNames.BoozeDispenserBoard, AssemblyNames.BoozeDispenser, "booze dispenser",
+                (AssemblyNames.MatterBin, 2),
+                (AssemblyNames.Capacitor, 1),
+                (AssemblyNames.Manipulator, 1),
+                (AssemblyNames.GlassSheet, 1),
+                (AssemblyNames.PowerCell, 1)),
+            LooseBoard(AssemblyNames.SodaDispenserBoard, AssemblyNames.SodaDispenser, "soda dispenser",
                 (AssemblyNames.MatterBin, 2),
                 (AssemblyNames.Capacitor, 1),
                 (AssemblyNames.Manipulator, 1),

@@ -34,7 +34,7 @@ The tilemap is **server-authoritative**, **world-absolute**, and **single-instan
 - Grid lookups (`[TileQueryService](Assets/Scripts/SS3D/Systems/Tile/TileQueryService.cs)`, `[TileMap.GetKey](Assets/Scripts/SS3D/Systems/Tile/TileMap.cs)`) convert `TileCoord.Grid` ↔ world XZ with **no transform offset**; chunk keys are derived from absolute world position.
 - `[SavedTileMap](Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedTileMap.cs)` can serialize any tile region — ideal shuttle blueprint format.
 - `[AreaBoundaryEvaluator](Assets/Scripts/SS3D/Systems/Area/AreaBoundaryEvaluator.cs)` already treats cross-`MapId` as a hard boundary (relevant later, not Phase 1).
-- **No shuttle/docking code or design spec exists.**
+- **No shuttle/docking code exists.** The design is [shuttles.md](../design/shuttles.md), written after this plan. Where they differ the design wins: the first pass is a scripted evacuation route, with no 90° steps and no area or atmos merging at the dock.
 
 ```mermaid
 flowchart TB
@@ -324,7 +324,7 @@ Register on scene actor alongside `TileSubSystem`. Does **not** implement `ITile
 
 ## Documented deviations / open questions
 
-- **Design spec location**: No `Documents/design/shuttle.md` yet (read-only to agents). This plan lives in `Documents/plans/`; owner should promote to design spec when approved.
+- **Design**: this plan predates [shuttles.md](../design/shuttles.md) and needs a pass against it before any todo starts.
 - **Round config integration**: `[round-config.md](Documents/design/round-config.md)` covers map pool only today — shuttle spawn list is a new pool shape (same weight/precondition model could apply later).
 - **Rotation**: SS13 shuttles rotate in 90° steps. `TileMapFrame.Facing` handles this; adjacency direction math must account for frame rotation (Phase 2).
 - **Multi-shuttle MapId allocation**: Server assigns sequentially; persisted in round state, not save file.

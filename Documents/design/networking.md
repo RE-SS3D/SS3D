@@ -10,8 +10,9 @@ connected across rounds, dropping out mid-round, and coming back. What a disconn
 
 **This isn't fixing a BYOND artifact — it's formalizing decisions that have only lived in code.**
 Unlike most of what this project resolves, SS13's own client-server model isn't the thing to test
-against; this project already runs on a real client-server architecture, with one dedicated server
-players connect to directly.
+against; this project already runs on a real client-server architecture, and players
+connect directly to a server: a dedicated one, or one a player hosts from the main menu
+(`main-menu.md`).
 
 **A disconnected character is a real, visible fact, not a silent vanishing or a suspended
 non-entity.** The same "let the world carry the information" discipline that puts wounds on a body
@@ -51,6 +52,9 @@ screen, no latejoin interface — the same player, the same character, wherever 
 now. The tell from §2 clears the instant control resumes. If the character died in the meantime,
 the player comes back as its ghost (`observer.md` §2).
 
+**A second login takes over the first.** Logging in as a player who is still connected, for example
+after a client froze, takes over that player and their character. It works on a full server too.
+
 **Moving a long-gone player's body somewhere safe** — a cryostorage pod that stores the character and
 frees their job slot — is `cryogenics.md`'s job, deferred. Until it exists, the body simply stays.
 
@@ -64,7 +68,8 @@ character (§3) never touches that interface at all.
 
 **A matching game version.** A client running a different build from the server is turned away at
 the door with a message saying both versions, so the player knows to update rather than seeing an
-unexplained failure or a broken session.
+unexplained failure or a broken session. The same goes for a client whose game content differs from
+the server's although the version matches.
 
 **A real player cap.** A server has a fixed maximum connected-player count, set by its admins
 (`round-config.md` §2). A connection attempt beyond that is rejected with **a clear reason** — "the
@@ -75,7 +80,8 @@ own UX (position, estimated wait, cancel) that this pass doesn't need.
 
 If the client loses its connection to the server — the server restarts, or the network goes — the
 player sees a clear message and a choice: **retry** the connection, or **quit** to the main menu.
-Retrying into the same round lands them back in their character per §3.
+Retrying into the same round lands them back in their character per §3. When the server itself ends
+the connection, because it is restarting or an admin removed the player, the message says so.
 
 ## 7. HUD & touchpoints
 
@@ -129,8 +135,8 @@ No new permanent chrome.
 - **Netcode-level concerns** — prediction, rollback, lag compensation, interpolation. These are
   implementation, not a gameplay decision this doc is positioned to make.
 - **Voice chat networking** — `comms.md` §10's own territory, unextended here.
-- **Server browser, matchmaking, or cross-server features** — this project targets direct-connect to
-  a single dedicated server.
+- **Matchmaking or cross-server features** — players pick a server and connect to it directly. Finding
+  one is `main-menu.md`'s job.
 - **A connection queue for a full server** — reject is the whole mechanic this pass commits to (§5).
 - **Who a player is** — identity and authentication are `player-accounts.md`'s job.
 - **Anti-cheat specifics** — every other doc in this project already assumes server authority over

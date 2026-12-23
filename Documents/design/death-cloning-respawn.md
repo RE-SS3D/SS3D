@@ -2,17 +2,13 @@
 
 > Status: active
 
-Defines what comes after death: field revival, cloning, and respawn. Builds on the single death trigger and revival window already defined in `health.md` (§4, §6), and reuses the per-zone armor coverage from `armor.md` §2 and Area's power derivation from `area.md` §5.
+Defines what comes after death: field revival, the later revival paths, and respawn. Builds on the single death trigger and revival window already defined in `health.md` (§4, §6), and reuses the per-zone armor coverage from `armor.md` §2 and Area's power derivation from `area.md` §5.
 
 ## 1. Design philosophy
 
-Three reuses do most of the work in this doc:
+**Defibrillation reuses combat's zone/armor model.** Pad placement targets the chest zone like any other hit; armor covering that zone blocks contact the same way it blocks incoming damage. One coverage check, two consumers, not a device-specific special case.
 
-- **A cloning pod is an ordinary machine** (superseded with §5). A material and power check before a job starts, a visible running state, and a visible stall on interruption — printing a body from a DNA record. When a fabricator exists (`crafting.md`, deferred), it shares the same shape; cloning doesn't wait for it.
-- **Defibrillation reuses combat's zone/armor model.** Pad placement targets the chest zone like any other hit; armor covering that zone blocks contact the same way it blocks incoming damage. One coverage check, two consumers, not a device-specific special case.
-- **A DNA record is an identity record**, so it rides the same ID/access rail everything else already keys off, rather than becoming a second, parallel genetic database — the same "no parallel model" move Area made for permissions and the hacking interface made for ID/access.
-
-This doc also draws a symmetric line to health's. Health defined the one canonical trigger that ends a life: brain function reaching zero. This doc defines the one canonical state that ends a *story* — no valid DNA record and no usable remains. Everything between those two points is real, playable recovery, not a percentage roll standing in for one.
+This doc also draws a symmetric line to health's. Health defined the one canonical trigger that ends a life: brain function reaching zero. This doc defines the one canonical state that ends a *story*: no brain left to bring back (§6). Everything between those two points is real, playable recovery, not a percentage roll standing in for one.
 
 ## 2. What death is, and isn't
 
@@ -20,11 +16,11 @@ Not redefined here — brain function reaching zero remains the sole trigger (`h
 
 - The body becomes a corpse: a physical object in the world, carrying whatever wound and organ state it had at the moment of death, same rendering rules as a living character's damage (§5 of the main HUD doc).
 - The player's consciousness detaches and they become a ghost where the body fell (`observer.md` §2).
-- Death is not automatically permanent. Cardiac arrest is the fast track toward it, not the event itself (health §4) — that's the real physical window defibrillation interrupts (§3). Separately, cloning offers a path back even after brain death has fully finalized (§5), as long as the state in §6 hasn't been reached.
+- Death is not automatically permanent. Cardiac arrest is the fast track toward it, not the event itself (health §4) — that's the real physical window defibrillation interrupts (§3). Revival surgery and cyborg conversion offer a path back even after brain death has fully finalized (§5), as long as the state in §6 hasn't been reached.
 
 ## 3. Defibrillation — field revival
 
-**The window:** unchanged from `health.md` §4 — cardiac arrest cuts brain oxygen and brain function starts dropping quickly, but doesn't reach zero instantly. Defib restarts the heart inside that window. Past it (brain function already at zero), defib does nothing — no exception, no partial effect, matching health's rule that there's exactly one death trigger and no backdoor around it.
+**The window:** unchanged from `health.md` §4 — cardiac arrest cuts brain oxygen and brain function starts dropping quickly, but doesn't reach zero instantly. Defib restarts the heart inside that window. Past it (brain function already at zero), defib does nothing until revival surgery has repaired the brain (`surgery.md` §3) — no exception, no partial effect, matching health's rule that there's exactly one death trigger and no backdoor around it.
 
 **Pad placement:** targets the chest zone specifically, reusing the existing seven-zone system (`main-hud.md` §6) rather than a bespoke hit-check.
 
@@ -40,28 +36,19 @@ Not redefined here — brain function reaching zero remains the sole trigger (`h
 
 ## 4. DNA records
 
-Tied to the same crew identity record the ID/access system already maintains — not a standalone genetics database. Two ways to capture one:
+> **Superseded 2026-12-01.** DNA records existed to feed cloning, which is dropped (§5). Nothing here needs a genetic record any more.
 
-- **Proactive:** a routine medical body scan while alive — fast, reliable, the kind of thing a standard medbay checkup already implies.
-- **Reactive:** extracted from a corpse after death, provided the remains are intact enough. A husked or sufficiently destroyed body can't be sourced this way — a real, visible, physical reason (nothing left to extract), not a percentage roll. **A recovered head or brain counts as remains** — decapitation is death (`health.md` §4), but the brain is still a source of DNA, and that's the revival path health promises.
-
-Records live on the genetics console / crew records as a real, breakable database — destructible in an explosion or sabotage like any other physical station system, not an always-available save file sitting outside the simulation. That's a deliberate stake, not an oversight: protecting the records matters precisely because they're physical.
+What still holds is how crew records behave, because other docs build on it: they live on the station's records consoles as a real, breakable database, destructible in an explosion or by sabotage like any other physical station system. They last for the round and are never a save file sitting outside the simulation. Protecting the records matters precisely because they're physical.
 
 ## 5. Cloning
 
-> **Superseded 2026-12-01.** Cloning is dropped, following SS13 as /tg/station plays it today, which removed it. After death, revival comes from the defibrillator (§3), and later from revival surgery (`surgery.md`) and cyborg conversion (`ai-cyborgs.md` §7). The text below is kept for reference; other docs that mention cloning or the clone-ready prompt read as referring to those paths until they're next revised.
+> **Superseded 2026-12-01.** Cloning is dropped, following SS13 as /tg/station plays it today, which removed it. After death, revival comes from the defibrillator (§3), and later from revival surgery (`surgery.md`) and cyborg conversion (`ai-cyborgs.md` §7). Other docs that mention cloning or the clone-ready prompt read as referring to those paths until they're next revised.
 
-**The pod is a machine that grows a body.** It needs a valid DNA record and enough **biomass** — a stock loaded into the pod — plus power from its Area's APC. It does **not** need the actual corpse; once a record exists, the pod grows an entirely new body from biomass. The corpse (or a recovered head or brain) only matters upstream, as a source for a record (§4).
-
-**Running the job:** biomass and power are checked before it starts, the body visibly grows in the pod over a real build time, and the job stalls (visibly, not silently) if power cuts or biomass runs out, resuming from where it stalled once restored.
-
-**A real, visible cost to the process itself:** a cloned body wakes with brain function starting at a fixed, reduced value rather than the character's prior full state — a deterministic fidelity loss from the printing process, noticeable in how the character feels (`health.md` §7), recoverable through normal treatment. Not a hidden penalty; the number is just lower and the player can see why.
-
-**On completion:** the pod opens with the finished body, and the waiting ghost gets a prompt — "Clone ready — enter?" — the reserved possession prompt `observer.md` §5 defines.
+**What the later paths have in common.** Both are for after the defibrillator's window has closed. Revival surgery brings back the same body: a short repair of the brain, then the defibrillator (`surgery.md` §3). Cyborg conversion puts the character's brain in a machine. Both need that brain, so neither goes past §6 (owner, 2026-12-23). The player waiting as a ghost is asked before they are put back into a body: the possession prompt `observer.md` §5 defines.
 
 ## 6. Permanent death & respawn
 
-**The one canonical unrecoverable state**, symmetric to health's single death trigger: no valid DNA record **and** no remains usable for reactive extraction — husked, destroyed, or missing entirely. Both halves are physical and inspectable; a husked corpse looks husked, the same "let the world carry the information" rule already governing everything else in this project. There's no ambiguity to roll against.
+**The one canonical unrecoverable state**, symmetric to health's single death trigger: the brain is gone. A corpse keeps its brain, so do a severed head and a gibbed body's remains (`health.md` §4), and any of them leaves something to work from. A body turned to ash leaves nothing. The state is physical and inspectable, the same "let the world carry the information" rule already governing everything else in this project. There's no ambiguity to roll against.
 
 **Respawn is a session mechanic, not a physical one, and this doc says so plainly** — the same honesty the comms doc already applies to OOC (§7): it's not happening in-fiction. **It's a server setting** (`round-config.md` §2), **off by default** as in SS13: a dead player watches the rest of the round as a ghost. A test server turns it on. When it's on, a ghost may, after a cooldown, **latejoin as a new character** through the lobby's ordinary latejoin (`lobby.md` §7).
 
@@ -73,8 +60,7 @@ Records live on the genetics console / crew records as a real, breakable databas
 
 - **Critical/dying feedback** (heartbeat audio + synced pulse, `main-hud.md` §5) is unchanged and unextended here. The moment brain function hits zero, that feedback simply stops — the absence of the heartbeat is the tell, not a separate "you died" overlay stacked on top of it.
 - **Defib use:** a real diegetic shock effect, and the heartbeat audio (personal tier, `audio.md` §4) picking back up on success — or the clean "no response" readout on the unit (§3) if not.
-- **Cloning pod:** a machine screen (`main-hud.md` §4) — record status, biomass/power check, running/stalled/complete states.
-- **Clone-ready prompt:** the single narrow exception to the deferred ghost/observer UI, per §5.
+- **Being brought back:** a ghost whose body is revived after brain death gets `observer.md` §5's possession prompt.
 
 ## 8. Integration notes
 
@@ -85,10 +71,9 @@ Records live on the genetics console / crew records as a real, breakable databas
 | Defib pad placement | Seven-zone system (`main-hud.md` §6) |
 | Defib blocked by armor | Per-zone coverage (`armor.md` §2) |
 | Defib charge/recharge | Area → APC derivation (`area.md` §5) |
-| DNA records | Existing ID/access identity rail (reused, not a parallel database) |
-| Cloning pod | Biomass stock, Area → APC power |
-| Cloning fidelity-loss penalty | Organ function readout (`health.md` §7) |
-| Clone-ready prompt | Reserved possession prompt (`observer.md` §5) |
+| Revival surgery | `surgery.md` |
+| Cyborg conversion | `ai-cyborgs.md` §7 |
+| Return prompt | Reserved possession prompt (`observer.md` §5) |
 | Critical/dying feedback | Unchanged (`main-hud.md` §5) |
 
 ## 9. Worked examples
@@ -102,30 +87,20 @@ Records live on the genetics console / crew records as a real, breakable databas
 | 3 | Defib has charge, pads placed on the chest zone | Shock delivered |
 | 4 | Heart restarts before brain function reaches zero | Heartbeat audio resumes; patient is stable but still whatever caused the arrest — bleeding still needs a bandage, blood volume still needs a transfusion |
 
-**B — Full cloning after brain death:**
+**B — Permanent death → respawn:**
 
 | Step | What happens | State |
 |---|---|---|
-| 1 | A character dies with brain function already at zero — defib's window has passed | Corpse persists in the world; consciousness detaches to observer |
-| 2 | A prior medical scan already recorded their DNA | Reactive extraction isn't even needed |
-| 3 | Medbay staff start a cloning job at the pod | Record + biomass + Area power all check out; job starts, visible build time begins |
-| 4 | Pod finishes | Body ejects; brain function starts at a reduced but visible value |
-| 5 | Observer gets the clone-ready prompt, accepts | Player wakes in the new body |
+| 1 | A character touches the supermatter and turns to ash | No body and no brain: the state in §6 |
+| 2 | The player watches as a ghost | On a server with respawn off, for the rest of the round |
+| 3 | On a server with respawn on, the cooldown passes | They may latejoin as a new character, a session mechanic, not an in-fiction event (§6) |
 
-**C — Permanent death → respawn:**
-
-| Step | What happens | State |
-|---|---|---|
-| 1 | A character dies in a fire with no prior DNA scan on file | Corpse is husked — reactive extraction isn't possible |
-| 2 | No valid record exists anywhere | Cloning isn't an option — a physical reason, visible on inspection, not a roll |
-| 3 | Round-time threshold passes with no revival | Player is offered respawn as a new crew member — a session mechanic, not an in-fiction event (§6) |
-
-## 10. Out of scope for this pass
+## 10. Out of scope
 
 - The ghost experience itself (`observer.md`)
-- Exact numeric values — biomass cost, pod build time, defib charge capacity/recharge rate, cloning fidelity-loss amount, respawn time threshold (a balancing pass, not a design decision)
+- Exact numeric values — defib charge capacity and recharge rate, respawn cooldown (a balancing pass, not a design decision)
 - Antagonist- or gamemode-specific permadeath rules (server/gamemode policy, not a base mechanic)
-- Corpse decomposition over time (not modeled; husk/destruction is the only disqualifying condition, not elapsed time)
+- Corpse decomposition over time (not modeled; only losing the brain disqualifies, not elapsed time)
 - Cryostorage as a holding state for logged-off characters — designed in `cryogenics.md`, a genuinely separate "pause" mechanic, not a revival path
-- Cybernetic revival paths beyond what `health.md` §9 already covers
+- Cybernetic revival paths beyond cyborg conversion
 

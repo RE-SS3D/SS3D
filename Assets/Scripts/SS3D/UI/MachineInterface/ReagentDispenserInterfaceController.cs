@@ -27,6 +27,9 @@ namespace SS3D.UI.MachineInterface
         [Tooltip("The bar's drinks dispenser: its model, colour and words.")]
         private bool _drinks;
 
+        [SerializeField, Tooltip("Which drinks dispenser this is, as its panel heads it.")]
+        private string _drinksTitle;
+
         private readonly List<NetworkConnection> _viewerScratch = new();
         private ReagentDispenser _dispenser;
 
@@ -183,6 +186,7 @@ namespace SS3D.UI.MachineInterface
             string kind = _drinks ? ReagentDispenserInterfaceViewModel.DrinksDeviceKind : ReagentDispenserInterfaceViewModel.ChemDeviceKind;
             ReagentDispenserInterfaceSnapshot snapshot = Snapshot(Dispenser, _drinks, MachineAreaLabel.ComposeForDevice(this, kind),
                 showPour ? _pouredTap : -1, showPour ? _pouredMl : 0f);
+            snapshot.Title = _drinksTitle;
             snapshot.MachineObjectId = NetworkObject != null ? NetworkObject.ObjectId : 0;
             return snapshot;
         }

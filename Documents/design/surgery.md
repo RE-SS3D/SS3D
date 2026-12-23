@@ -1,15 +1,10 @@
 # Surgery — design document
 
-> Status: deferred
+> Status: draft
 
-**Changed by the 2026-10 review.** This doc is deferred and its body predates the review. These points no longer hold or have moved; read them before building on anything below:
+Defines the procedure behind `health.md` §6's surgical treatment: that doc says what surgery *accomplishes*, and this one says how it is done. It doesn't introduce a new interaction system. It assembles one from pieces this project already has: the seven-zone targeting system (`main-hud.md` §6), using a held tool on a zone, the interruptible timed step (`crafting.md` §2), and health's own bleeding and blood-volume model.
 
-- Organ transplants, cybernetics, prosthetics and limb reattachment are out of scope (`health.md` §6, §9), which removes two of §3's three procedures.
-- Decapitation is death, and the brain can be recovered afterwards (`health.md` §4).
-- The radial Tier 2/3 grammar is gone.
-- **Believable first pass:** Incise → Clamp → Repair → Close, for internal bleeding only.
-
-Resolves the deferred procedure flagged in `health.md` (§6, §9): that doc defined what surgery *accomplishes* — internal repair, organ repair/replacement, limb reattachment/prosthetics — without designing the mechanic itself. This doc is the mechanic. It doesn't introduce a new interaction system; it assembles one from pieces this project has already built: the seven-zone targeting system (`main-hud.md` §6), the Tier 2/Tier 3 radial grammar (targeted tool actions and combine/use-with), the interruptible-timed-step pattern from freeform crafting (`crafting.md` §2), and health's own bleeding/blood-volume model.
+Two uses are in scope: stopping **internal bleeding**, which a bandage can't reach, and **revival surgery** after brain death (accepted by the owner, 2026-12-01). Organ transplants, prosthetics and limb reattachment are not (§11).
 
 ## 1. Design philosophy
 
@@ -17,31 +12,33 @@ Classic SS13 surgery is a long, fairly granular tool-chain (incise → clamp →
 
 The resolution is the same one main HUD's zone system already used: trim to what carries real decisions, keep the physical stakes. Four stages, not seven:
 
-**Incise → Clamp → Operate → Close**
+**Incise → Clamp → Repair → Close**
 
 Clamp is the one stage that's skippable by choice, not by accident — and skipping it has a real, visible, already-modeled consequence rather than a new failure roll (§5). Everything else about *why* a step succeeds or fails traces to physical state — right tool, right zone condition, patient not thrashing — the same "physical, not RNG" rule every other doc in this project follows.
 
 ## 2. Access — incise and clamp
 
-**Incise:** scalpel on the target zone, a standard Tier 2 targeted action (tool in hand, click the zone, reticle confirms per the existing zone-targeting hover-and-confirm behavior). Opens the zone surgically. An open incision is, physically, an open wound — it bleeds exactly like any other open wound in `health.md` §5, no new mechanic needed, and it renders on the model the same way (visible open site, same "body is the doll" rule as everything else, `main-hud.md` §5).
+**Incise:** scalpel on the target zone, used like any held tool: click the zone, with the aimed zone shown before you commit. Opens the zone surgically. An open incision is, physically, an open wound — it bleeds exactly like any other open wound in `health.md` §5, no new mechanic needed, and it renders on the model the same way (visible open site, same "body is the doll" rule as everything else, `main-hud.md` §5).
 
 **Clamp:** hemostat on the open zone. Stops the surgical bleeding. **Not mandatory to progress** — Close can be attempted straight after Incise — but it's the one deliberate risk in the sequence (§5).
 
-**Zone mapping for organs:** the seven-zone system doesn't subdivide the torso into an abdomen, so all internally-housed organs (heart, lungs, liver, kidneys) are surgically accessed via the chest zone; the brain is accessed via the head zone. Same reasoning main HUD §6 already used to justify seven zones instead of SS13's eleven — this doesn't need finer subdivision any more than combat did.
+**Zone mapping for organs:** the seven-zone system doesn't subdivide the torso into an abdomen, so every organ in the torso is reached through the chest zone, and the brain through the head zone. Same reasoning main HUD §6 already used to justify seven zones instead of SS13's eleven — this doesn't need finer subdivision any more than combat did.
 
-## 3. Operate — one slot, three procedures
+## 3. Repair
 
-This is the only stage that varies by what's actually being done. All three share the same shell (open zone in, tool or item applied, zone left open for Close) rather than being three separate systems:
+**Direct repair:** hemostat or cautery on the open zone. It reduces the zone's wound severity directly (per the tiers in `health.md` §5) or stops an internal bleed that a bandage can't reach. This is the surgical-grade version of what field treatment already does, for damage past what field treatment alone resolves.
 
-- **Direct repair** — hemostat or cautery on the open zone, a Tier 2 action. Reduces the zone's wound severity directly (per the tiers in `health.md` §5) or resolves an internal bleeding source a bandage can't reach. This is the surgical-grade version of what field treatment already does, for damage past what field treatment alone resolves.
-- **Organ exchange** — two steps, both existing grammar: **extract** (hemostat on the open zone, Tier 2) removes the failing organ, and it becomes a real, holdable item — same "everything maps to something physical" rule the hacking interface established, and yes, it's examinable (`examine.md` §7). **Install** (the replacement organ used on the open zone, Tier 3 combine/use-with) puts the new one in. Replacement organs come from transplant stock or a fabricator print (`crafting.md` §3) — not designed here, just the natural source.
-- **Limb attach** — the severed limb or a fabricated prosthetic, used on the stump zone, Tier 3 combine/use-with. No extraction needed; the severance already did that. No saw needed either, for the same reason.
+**Revival surgery** brings back a body whose brain has died, once the defibrillator's window has closed (`death-cloning-respawn.md` §5). It works on the brain, through the head zone, with the same open-and-close shell around it. It is one short step followed by the defibrillator (owner, 2026-12-23):
 
-Nothing here invents a new targeting or combine behavior — organ install and limb attach are literally the Tier 3 grammar's original use case, applied to a body instead of a machine.
+1. **Repair the brain.** With the head zone open, a hemostat on the brain restores a little brain function: enough that the brain is no longer dead, not enough to make the patient well.
+2. **Close**, as in §4.
+3. **Shock the heart.** The defibrillator now works as it does inside its window (`death-cloning-respawn.md` §3).
+
+The repair wakes nobody by itself. Whatever killed the patient still has to be treated, or the heart stops again. It needs the brain in the body: a headless body can't be revived this way.
 
 ## 4. Close
 
-Cautery or suture on the open zone, a Tier 2 action, seals the site. Two real tools with a real trade-off, the same kind of material-logic choice armor's absorption types already established: **cautery** is faster but leaves minor burn damage on the zone; **suture** is slower with no side effect. Neither is strictly better — it's a speed-versus-cleanliness call the player makes in the moment, not a hidden stat difference.
+Cautery or suture on the open zone seals the site. Two real tools with a real trade-off, the same kind of material-logic choice armor's absorption types already established: **cautery** is faster but leaves minor burn damage on the zone; **suture** is slower with no side effect. Neither is strictly better — it's a speed-versus-cleanliness call the player makes in the moment, not a hidden stat difference.
 
 ## 5. What skipping Clamp actually costs
 
@@ -63,45 +60,41 @@ Scalpel, hemostat, cautery, suture — four dedicated tools, no kit or bespoke c
 
 No new permanent chrome.
 
-- Each step is a standard Tier 2 armed-cursor action — reticle, HUD chip showing the pending step ("Incise — Scalpel →"), same visual language already established for weld/pry/splice.
-- Procedure state renders on the patient's model — open incision, exposed organ, attached-but-unclosed limb — same "let the world carry the information" rule wounds and armor wear already follow. No separate surgery panel.
+- Each step is an ordinary use of the held tool on a zone, named before you commit ("Incise"), as welding and prying are.
+- Procedure state renders on the patient's model — an open incision, a clamped one — same "let the world carry the information" rule wounds and armor wear already follow. No separate surgery panel.
 - Step timers render as a small progress indicator anchored to the patient, same convention as crafting's build/action timers (`crafting.md` §6).
 
 ## 9. Integration notes
 
 | Surgery element | Touches existing / needed system |
 |---|---|
-| Incise, Clamp, direct repair, Close | Tier 2 targeted-action grammar (radial menu), seven-zone system (`main-hud.md` §6) |
-| Organ install, limb attach | Tier 3 combine/use-with grammar (radial menu) |
+| Incise, Clamp, Repair, Close | Held tool on a zone, seven-zone system (`main-hud.md` §6) |
+| Revival surgery | Brain function (`health.md` §4), then the defibrillator (`death-cloning-respawn.md` §3, §5) |
 | Open-site bleeding | Existing bleeding/blood-volume model (`health.md` §2, §5) |
 | Unclamped-close → internal bleeding | Same systemic blood volume pool, no new mechanic |
 | Interrupted steps | Freeform crafting's interruptible-timed-step pattern (`crafting.md` §2) |
 | Patient restraint (no table) | Handcuffs (`main-hud.md` §7) |
-| Replacement organs / prosthetics | Fabricator output (`crafting.md` §3) — sourced from, not redesigned here |
-| Extracted organ as item | Examine system (`examine.md` §7) |
 | Anesthesia/sedation | Assumed to exist (chemistry or equivalent), not redesigned here |
 
 ## 10. Worked examples
 
-**A — Organ transplant:**
+**A — Internal bleeding, treated:**
 
 | Step | What happens | Surgical state |
 |---|---|---|
-| 1 | Patient's kidney is at critical function; a fresh kidney is on hand | Surgeon incises the chest zone with a scalpel |
+| 1 | A patient loses blood with no wound to see | Surgeon incises the chest zone with a scalpel |
 | 2 | Open site bleeds like any open wound | Surgeon clamps with a hemostat |
-| 3 | Extract | Failing kidney removed, becomes a holdable item |
-| 4 | Install | Fresh kidney used on the open zone (Tier 3) |
-| 5 | Close, cautery chosen for speed | Site seals; minor burn damage left as the trade-off; kidney function restored, tracked via the existing organ model |
+| 3 | Repair | The internal bleed is stopped |
+| 4 | Close, cautery chosen for speed | Site seals; minor burn damage left as the trade-off |
 
-**B — Emergency field reattachment, no table:**
+**B — In the field, no table:**
 
 | Step | What happens | Surgical state |
 |---|---|---|
-| 1 | A severed arm needs reattaching mid-crisis, no table available | Patient handcuffed instead |
-| 2 | Surgeon incises the stump to prepare it | Bleeding begins at the site |
-| 3 | Attach | Severed arm used on the stump zone (Tier 3) |
-| 4 | A stray hit interrupts the close step | Step cancels; site stays open and unsealed, nothing else lost |
-| 5 | Surgeon resumes, closes with suture | No burn side effect, slower than cautery would've been |
+| 1 | The same patient, conscious, far from medbay | Patient handcuffed so they hold still |
+| 2 | Surgeon incises, clamps and repairs | Site is open but no longer bleeding |
+| 3 | A stray hit interrupts the close step | Step cancels; site stays open and unsealed, nothing else lost |
+| 4 | Surgeon resumes, closes with suture | No burn side effect, slower than cautery would've been |
 
 **C — Skipped clamp, paid for later:**
 
@@ -111,8 +104,18 @@ No new permanent chrome.
 | 2 | Externally, everything looks fine | Internal bleeding drains blood volume with no visible wound |
 | 3 | Patient's condition worsens without explanation | Site has to be reopened to find and fix the unclamped bleeder |
 
-## 11. Out of scope for this pass
+**D — Too late for the defibrillator:**
 
+| Step | What happens | Surgical state |
+|---|---|---|
+| 1 | A body is brought in long after the heart stopped; the defibrillator shows no response | Brain function is at zero |
+| 2 | Surgeon incises the head zone, clamps, and repairs the brain | A little brain function is back; the heart is still stopped |
+| 3 | Close, and treat the wounds that killed the patient | Site is sealed |
+| 4 | The ghost accepts the prompt and the defibrillator is used | The heart restarts; the patient is alive and still needs care |
+
+## 11. Out of scope
+
+- Organ transplants, cybernetics, prosthetics and limb reattachment (`health.md` §9)
 - The anesthesia/sedation/chemistry system itself (assumed to exist, not designed here)
 - Exact numeric values — step timers, cautery burn amount, complication severity (a balancing pass, not a design decision)
 - Improvised surgical tools (a kitchen knife standing in for a scalpel) — plausible future hook in the same spirit as armor's improvised protection, not detailed here

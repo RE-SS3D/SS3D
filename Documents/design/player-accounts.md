@@ -1,6 +1,6 @@
 # Player Accounts — design document
 
-> Status: active
+> Status: deferred
 
 Resolves the black box five other docs have all been reading from without anyone supplying it.
 `persistence-save.md` §5 treats "a stable per-player key exists" as an assumed dependency, explicitly
@@ -14,9 +14,10 @@ per-player identity" the same way. This doc is what supplies that key.
 **SS13's own identity model — a real, external, pre-verified account — is already good design.**
 BYOND's ckey isn't an artifact to fix; it's a genuinely reasonable idea: identity comes from an
 account system that already exists and already handles its own security, not something the game
-itself has to build and defend. What actually needs fixing on this fork specifically is narrower and
+itself has to build and defend. What actually needs fixing in this project is narrower and
 less flattering: today's stand-in is client-trusted — a connecting player's claimed identity is
-simply believed, not verified against anything. The idea survives the native-vs-leftover test; the
+simply believed, not verified against anything. (Admin names are the exception: they
+need a token, `admin-tools.md` §2.) The idea survives the native-vs-leftover test; the
 implementation doesn't yet.
 
 **Delegate identity, don't rebuild it.** The same "no parallel model" instinct this project runs for
@@ -41,13 +42,13 @@ doc existed to back it up.
 
 **An external, already-verified platform identity supplies the account.** No self-built
 registration, login, or credential-recovery system exists on this project's side — deliberately, to
-avoid owning a large, security-sensitive subsystem this fork has no particular advantage building or
+avoid owning a large, security-sensitive subsystem this project has no particular advantage building or
 maintaining. A platform identity (Steam or an equivalent distribution platform) already solved this
 problem at a scale and security bar this project doesn't need to re-attempt.
 
 **The provider is a swappable dependency, not a hard-coded name.** The same "named list, growable as
 content demands" treatment `id-access.md` §4 gives its own cross-cutting access levels applies here:
-if this fork ever ships somewhere without the assumed platform, a different verified-identity source
+if this project ever ships somewhere without the assumed platform, a different verified-identity source
 slots into the same verification step (§3) without changing anything downstream that reads the
 resulting key.
 

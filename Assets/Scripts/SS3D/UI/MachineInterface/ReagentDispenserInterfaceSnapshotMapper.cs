@@ -27,7 +27,7 @@ namespace SS3D.UI.MachineInterface
             var model = new ReagentDispenserInterfaceViewModel
             {
                 Drinks = drinks,
-                Title = drinks ? "Drinks dispenser" : "Chem dispenser",
+                Title = !drinks ? "Chem dispenser" : string.IsNullOrEmpty(snapshot.Title) ? "Drinks dispenser" : snapshot.Title,
                 ModelLabel = drinks ? "BD-1 · drinks dispenser" : "CD-2 · chemical dispenser",
                 Subtitle = snapshot.Subtitle,
                 Taps = snapshot.Taps ?? Array.Empty<DispenserReagentRow>(),

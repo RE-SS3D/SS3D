@@ -47,7 +47,7 @@ todos:
 
 ## 1. Implements
 
-- Milestone: linked from the **Janitor** slice ([mvp2-full-shift.md](../milestones/mvp2-full-shift.md) JAN), whose trash bag (JAN4) empties into this unit. The unit has no catalog row or slice of its own; no status or gate changes.
+- Milestone: [working-station.md](../milestones/working-station.md) W11. The Janitor's trash bag (JAN4) empties into this unit.
 - Design: [disposal.md](../design/disposal.md) §2 to §9; [cleaning.md](../design/cleaning.md) §5; [electricity.md](../design/electricity.md) §4; [inventory-storage.md](../design/inventory-storage.md) §4, §8; [action-messages.md](../design/action-messages.md) §2 to §4; [main-hud.md](../design/main-hud.md) §4, §7; [vision.md](../design/vision.md) §3.
 - Deviations from design: none.
 

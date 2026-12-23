@@ -15,44 +15,45 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | Domain | Design | Architecture | System map |
 |---|---|---|---|
 | action-messages | [action-messages](../design/action-messages.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [action-messages](systems/action-messages.md) — partial |
-| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
+| admin-tools | [admin-tools](../design/admin-tools.md) | [admin-inspector](2026-12_admin-inspector.md) — in-progress | [admin-inspector](systems/admin-inspector.md) — partial, [ingame-console](systems/ingame-console.md) — partial |
 | ai-cyborgs | [ai-cyborgs](../design/ai-cyborgs.md) | none yet | none yet |
 | antagonist-content | [antagonist-content](../design/antagonist-content.md) | [round-end-loop](../archive/architecture/2026-11_round-end-loop.md) — shipped | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) — partial |
 | area | [area](../design/area.md) | [area-foundation](../archive/architecture/2026-07_area-foundation.md) — shipped | [area](systems/area.md) — partial |
-| armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../plans/eva-gear.plan.md) — in-progress; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
-| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — in-progress; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [firelocks plan](../plans/firelocks.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
+| armor | [armor](../design/armor.md) | [combat plan](../plans/combat_implementation_plan.md) Phase 5 — in-progress; [EVA gear plan](../archive/plans/eva-gear.plan.md) — shipped; [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (zero-g movement, §8 deviation) — shipped | [combat](systems/combat.md) — partial; [entities](systems/entities.md) (zero-g movement) — partial |
+| atmospherics | [atmospherics](../design/atmospherics.md) | [atmos-ecs-foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md) — shipped; [atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) — in-progress; [atmos-edge-flow](2026-11_atmos-edge-flow.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [pipe-wrenching](../plans/pipe-wrenching.plan.md) — in-progress; [firelocks](../archive/plans/firelocks.plan.md), [atmos-machinery](../archive/plans/atmos-machinery.plan.md), [gas-canisters](../archive/plans/gas-canisters.plan.md), [overpressure](../archive/plans/overpressure.plan.md), [plasma-ignition](../archive/plans/plasma-ignition.plan.md), [fire-extinguisher](../archive/plans/fire-extinguisher.plan.md) — shipped; [metastation-scale-perf](../archive/architecture/2026-07_metastation-scale-perf.md) — shipped | [atmospherics](systems/atmospherics.md) — partial |
 | audio | [audio](../design/audio.md) | [audio-foundation](2026-07_audio-foundation.md) — in-progress; [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md) — shipped | [audio](systems/audio.md) — partial |
 | bots | [bots](../design/bots.md) | [cleanbot plan](../plans/cleanbot.plan.md) — in-progress | [bots](systems/bots.md) — partial |
 | cargo | [cargo](../design/cargo.md) | [cargo-first-pass](2026-11_cargo-first-pass.md) — in-progress | [cargo](systems/cargo.md) — partial |
-| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
-| cleaning | [cleaning](../design/cleaning.md) | none yet | [cleaning](systems/cleaning.md) — partial |
-| combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — in-progress; [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
-| comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../plans/ooc-column.plan.md) — planned | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
-| construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — in-progress; [poster-hanging](../archive/plans/poster-hanging.plan.md) — shipped | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
-| crafting | [crafting](../design/crafting.md) | [assembly-crafting plan](../plans/assembly-crafting.plan.md) — in-progress | [crafting](systems/crafting.md) — stub; [assembly](systems/assembly.md) — partial |
-| creative-mode | [creative-mode](../design/creative-mode.md) | [map-editor-replacement](../archive/architecture/2026-07_map-editor-replacement.md), [spawn-point-authoring](../archive/architecture/2026-07_spawn-point-authoring.md), [ss13-map-import](../archive/architecture/2026-07_ss13-map-import.md), [ss13-map-import-infrastructure](../archive/architecture/2026-07_ss13-map-import-infrastructure.md) — shipped ; [map-editor-palette-layout](../archive/architecture/2026-11_map-editor-palette-layout.md) — shipped; [map-editor-systems-views](../archive/architecture/2026-11_map-editor-systems-views.md) — shipped; [map-lifecycle](2026-12_map-lifecycle.md) — planned | [tile](systems/tile.md) — partial; [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) — partial; [map-editor-systems-views](systems/map-editor-systems-views.md) — shipped; [map-editor-substances](systems/map-editor-substances.md) — partial |
+| chemistry | [chemistry](../design/chemistry.md) | [substances-foundation](../archive/architecture/2026-07_substances-foundation.md) — shipped; [liquid-transfer-foundation](../archive/plans/liquid-transfer-foundation.plan.md) — shipped; [matter-model](2026-12_matter-model.md) — in-progress | [substances](systems/substances.md) — partial; [chemistry](systems/chemistry.md) — partial |
+| paper | [paper](../design/paper.md) | [paper plan](../plans/paper.plan.md) — in-progress | [paper](systems/paper.md) — partial |
+| cleaning | [cleaning](../design/cleaning.md) | [floor-liquid-looks plan](../plans/floor-liquid-looks.plan.md) — in-progress | [cleaning](systems/cleaning.md) — partial |
+| combat | [combat](../design/combat.md) | [combat plan](../plans/combat_implementation_plan.md) — in-progress; [player-body-animation](../archive/architecture/2026-07_player-body-animation.md), [animation-polish](../archive/architecture/2026-07_animation-polish.md) — shipped; [humanoid-animation-pass](2026-11_humanoid-animation-pass.md) — shipped (reference); [procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) — in-progress | [combat](systems/combat.md) — partial |
+| comms | [comms](../design/comms.md) | [comms-non-diegetic-feed](../archive/architecture/2026-07_comms-non-diegetic-feed.md) — shipped; [OOC column plan](../archive/plans/ooc-column.plan.md) — shipped | [chat-audio-screens](systems/chat-audio-screens.md) — partial |
+| construction | [construction](../design/construction.md) | [construction-mvp1](2026-11_construction-mvp1.md) — in-progress; [assembly-crafting plan](../plans/assembly-crafting.plan.md) — shipped (reference); [poster-hanging](../archive/plans/poster-hanging.plan.md) — shipped | [construction](systems/construction.md) — partial; [assembly](systems/assembly.md) — partial |
+| crafting | [crafting](../design/crafting.md) | [assembly-crafting plan](../plans/assembly-crafting.plan.md) — shipped (reference) | [crafting](systems/crafting.md) — stub; [assembly](systems/assembly.md) — partial |
+| creative-mode | [creative-mode](../design/creative-mode.md) | [map-editor-replacement](../archive/architecture/2026-07_map-editor-replacement.md), [spawn-point-authoring](../archive/architecture/2026-07_spawn-point-authoring.md), [ss13-map-import](../archive/architecture/2026-07_ss13-map-import.md), [ss13-map-import-infrastructure](../archive/architecture/2026-07_ss13-map-import-infrastructure.md) — shipped; [map-editor-palette-layout](../archive/architecture/2026-11_map-editor-palette-layout.md) — shipped; [map-editor-systems-views](../archive/architecture/2026-11_map-editor-systems-views.md) — shipped; [map-lifecycle](2026-12_map-lifecycle.md) — in-progress | [tile](systems/tile.md) — partial; [map-editor-creative-hooks](systems/map-editor-creative-hooks.md) — partial; [map-editor-systems-views](systems/map-editor-systems-views.md) — shipped; [map-editor-substances](systems/map-editor-substances.md) — partial |
 | cryogenics | [cryogenics](../design/cryogenics.md) | none yet | none yet |
 | death-cloning-respawn | [death-cloning-respawn](../design/death-cloning-respawn.md) | none yet | none yet |
-| disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped | [disposal](systems/disposal.md) — partial |
-| economy | [economy](../design/economy.md) — draft | none yet | [economy](systems/economy.md) — partial |
-| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering tools plan](../plans/engineering-tools.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
+| disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
+| economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
+| electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
-| hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering tools plan](../plans/engineering-tools.plan.md) | [machine-interface](systems/machine-interface.md) |
-| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
+| hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering-tools](../plans/engineering-tools.plan.md) — in-progress | [machine-interface](systems/machine-interface.md) — partial |
+| health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [shock-and-downed](../plans/shock-and-downed.plan.md) — shipped (reference); [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
 | inventory-storage | [inventory-storage](../design/inventory-storage.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped | [inventory](systems/inventory.md) — partial |
-| lobby | [lobby](../design/lobby.md) | [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
-| main-menu | [main-menu](../design/main-menu.md) | none yet | none yet (dev Launcher scene: [networking-session](systems/networking-session.md)) |
-| main-hud | [main-hud](../design/main-hud.md) | [machine-interface phase 1](../archive/architecture/2026-07_machine-interface-phase1-foundation.md), [2](../archive/architecture/2026-07_machine-interface-phase2-apc-networking.md), [3](../archive/architecture/2026-07_machine-interface-phase3-smes-generalization.md), [diegetic-screen-ui-framework](../archive/architecture/2026-07_diegetic-screen-ui-framework.md), [mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md), [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) — shipped; [ui-shell-consolidation](2026-07_ui-shell-consolidation.md) — shipped | [inventory](systems/inventory.md), [machine-interface](systems/machine-interface.md), [screen-effects](systems/screen-effects.md), [ui-shell](systems/ui-shell.md), [abilities](systems/abilities.md) |
+| lobby | [lobby](../design/lobby.md) | [lobby-restyle](../plans/lobby-restyle.plan.md) — in-progress; [lobby-character-window](../archive/architecture/2026-11_lobby-character-window.md) — shipped; [lobby-uitk-redesign](../archive/architecture/2026-08_lobby-uitk-redesign.md) — shipped | [rounds-lobby](systems/rounds-lobby.md) — partial |
+| main-menu | [main-menu](../design/main-menu.md) | [main-menu-restyle](../plans/main-menu-restyle.plan.md) — in-progress | [ui-shell-main-menu](systems/ui-shell-main-menu.md) — partial |
+| main-hud | [main-hud](../design/main-hud.md) | [machine-interface phase 1](../archive/architecture/2026-07_machine-interface-phase1-foundation.md), [2](../archive/architecture/2026-07_machine-interface-phase2-apc-networking.md), [3](../archive/architecture/2026-07_machine-interface-phase3-smes-generalization.md), [diegetic-screen-ui-framework](../archive/architecture/2026-07_diegetic-screen-ui-framework.md), [mi-path-catalog](../archive/architecture/2026-07_mi-path-catalog.md), [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) — shipped; [ui-shell-consolidation](2026-07_ui-shell-consolidation.md) — shipped (reference); [gameplay-ui-restyle](../plans/gameplay-ui-restyle.plan.md) — in-progress | [inventory](systems/inventory.md), [machine-interface](systems/machine-interface.md), [screen-effects](systems/screen-effects.md), [ui-shell](systems/ui-shell.md), [abilities](systems/abilities.md) |
 | networking | [networking](../design/networking.md) | [headless-dedicated-server](../archive/architecture/2026-07_headless-dedicated-server.md), [session-world-lifecycle](../archive/architecture/2026-07_session-world-lifecycle.md), [multiplayer-test-harness](../archive/architecture/2026-07_multiplayer-test-harness.md), [ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md), [game-versioning](2026-10_game-versioning.md), [test-harness-rework](../archive/architecture/2026-11_test-harness-rework.md) — shipped; [multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) — in-progress; [body-network-state](../archive/architecture/2026-12_body-network-state.md) — shipped | [networking-session](systems/networking-session.md) — partial |
-| npcs | [npcs](../design/npcs.md) | [npc-ian-rats plan](../plans/npc-ian-rats.plan.md) — active; [npc-foundation-carp plan](../archive/plans/npc-foundation-carp.plan.md) — archived | [npcs](systems/npcs.md) — partial |
+| npcs | [npcs](../design/npcs.md) | [npc-ian-rats plan](../plans/npc-ian-rats.plan.md) — in-progress; [npc-foundation-carp plan](../archive/plans/npc-foundation-carp.plan.md) — shipped | [npcs](systems/npcs.md) — partial |
 | objectives | [objectives](../design/objectives.md) | none yet | none yet |
-| observer | [observer](../design/observer.md) | [entity-control plan](../plans/entity-control.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
+| observer | [observer](../design/observer.md) | [entity-control plan](../archive/plans/entity-control.plan.md) — shipped; [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
 | onboarding-tutorial | none yet | none yet | none yet |
 | pda | [pda](../design/pda.md) | none yet | [inventory](systems/inventory.md) — partial |
-| persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — in-progress | [persistence](systems/persistence.md) — partial |
+| persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — shipped | [persistence](systems/persistence.md) — partial |
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
 | rendering-lighting | [rendering-lighting](../design/rendering-lighting.md) | [srp-batcher-gpu-instancing](2026-07_srp-batcher-gpu-instancing.md) — shipped; [urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) — in-progress | [rendering](systems/rendering.md) — partial |
@@ -61,10 +62,10 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle plan](../plans/shuttle_system_design_a3dd2e04.plan.md) — planned | none yet |
 | stamina | [stamina](../design/stamina.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture) — shipped | [stamina](systems/stamina.md) — partial |
-| surgery | [surgery](../design/surgery.md) | none yet | none yet |
+| surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
 
-Every design doc is `Status: active` unless its own header says otherwise. Deferred (design stands, no milestone up to MVP2 needs it): ai-cyborgs, crafting, cryogenics, hacking-interface, pda, surgery, virology. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
+Every design doc is `Status: active` unless its own header says otherwise. Deferred (the design stands, no slice needs it whole yet): ai-cyborgs, cryogenics, pda, player-accounts, virology. Surgery is a draft. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
 
 ## System maps
 
@@ -83,10 +84,10 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [chemistry](systems/chemistry.md) | partial | Reagent dispensers (chem, drinks): a vessel slot, taps from the supply, an energy store |
 | [cleaning](systems/cleaning.md) | partial | Mop, bucket and sink, galoshes, dirty soles and footprints, slipping on wet floors, slippery items (banana peel), the feet-first slip launch |
 | [chat-audio-screens](systems/chat-audio-screens.md) | partial | Comms hub: local speech, radio/announce feed, compose |
-| [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm |
+| [combat](systems/combat.md) | partial | Melee, ranged hitscan, armor absorption, combat feel, ion/laser/taser content; flamethrower fan and persistent napalm ([napalm](systems/combat-napalm.md)) |
 | [construction](systems/construction.md) | partial | Crew repair and rebuild: rule table, Construct X interactions, hull-hole ghost, floor tile kinds |
 | [core-subsystems](systems/core-subsystems.md) | partial | `SubSystems.Get<T>()`, bootstrap, world-readiness graph |
-| [crafting](systems/crafting.md) | stub | Nothing live; awaits redesign |
+| [crafting](systems/crafting.md) | stub | No system of its own; hand recipes live in [assembly](systems/assembly.md) |
 | [data-codegen](systems/data-codegen.md) | partial | Asset databases, generated refs, Addressables |
 | [cargo](systems/cargo.md) | partial | Supply ordering console, Cargo budget ledger, approval gating, supply crates, cargo pad |
 | [disposal](systems/disposal.md) | partial | Disposal units, delivery chutes, pipes and their building, outlets and parcels |
@@ -99,7 +100,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [admin-inspector](systems/admin-inspector.md) | partial | Ctrl+Shift+click panel to see and edit any character, container, door, tile, item or other spawned thing: server-described snapshots, All fields by reflection, the round's admin log with undo; also the `inspect` command |
 | [action-messages](systems/action-messages.md) | partial | Narrated action lines: server recipient split, chips on the speech controller, examine cue |
 | [examine](systems/examine.md) | partial | Hover/detailed examine, Search paperdoll |
-| [furniture](systems/furniture.md) | partial | Airlocks, lockers, vendors, jukebox; material-specific table, locker, machine and airlock damage |
+| [furniture](systems/furniture.md) | partial | Airlocks, lockers, seats, vendors, jukebox; material-specific table, locker, machine and airlock damage |
 | [gamemodes-roles-traits](systems/gamemodes-roles-traits.md) | partial | Gamemodes, objectives, jobs, traits |
 | [health](systems/health.md) | partial | Body parts, damage, vitals, collapse; child maps [health-anatomy-map](systems/health-anatomy-map.md) and [health-gib](systems/health-gib.md) (gibbing: organ and limb items, server blood pools, client splats and rope guts) |
 | [id-access](systems/id-access.md) | partial | Crew records, credentials, access gates |
@@ -128,7 +129,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [screen-effects](systems/screen-effects.md) | partial | URP Volume overlays driven by health/atmos |
 | [selection](systems/selection.md) | shipped | Shader-ID mesh picking, pick-grid index |
 | [stamina](systems/stamina.md) | partial | Regen, encumbrance, sprint, exertion |
-| [structural-destruction](systems/structural-destruction.md) | partial | Turf/table/opt-in furniture integrity, wall/table/airlock damage visuals, steel wall/table breakup and wreckage, structural force, blast floor/plenum damage, C4/X4 and syndicate minibomb ([explosive items](systems/structural-destruction-explosives.md)) |
+| [structural-destruction](systems/structural-destruction.md) | partial | Turf/table/opt-in furniture integrity, wall/table/airlock damage visuals, steel wall/table breakup and wreckage, structural force, blast floor/plenum damage, C4/X4 and syndicate minibomb ([explosive items](systems/structural-destruction-explosives.md), [floors](systems/structural-destruction-floors.md)) |
 | [substances](systems/substances.md) | partial | Networked containers, reactions, heat |
 | [tile](systems/tile.md) | partial | Tilemap, adjacency, Map Editor with persistent Map Check, SS13 DMM import |
 | [ui-shell](systems/ui-shell.md) | partial | UITK composition root, shared catalog/binder, HUD settings (element scales, overlap push incl. storage panels, Preview HUD window), bug report dialog (F8) on the Modal layer; [main menu](systems/ui-shell-main-menu.md) (join/host/status/update); F1 debug host still separate |
@@ -142,7 +143,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_addressables-expansion-migration](2026-07_addressables-expansion-migration.md) | in-progress |
 | [2026-07_agent-first-composition](2026-07_agent-first-composition.md) | shipped (standing policy) |
 | [2026-07_asset-file-structure-taxonomy](2026-07_asset-file-structure-taxonomy.md) | in-progress |
-| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | in-progress (Phase 3 wire format built; Phase 2 AOI next) |
+| [2026-07_atmos-client-visualization-sync](2026-07_atmos-client-visualization-sync.md) | in-progress |
 | [2026-07_audio-foundation](2026-07_audio-foundation.md) | in-progress |
 | [2026-07_camera-ownership](2026-07_camera-ownership.md) | planned |
 | [2026-07_ci-develop-release-pipeline](2026-07_ci-develop-release-pipeline.md) | shipped (reference) |
@@ -150,7 +151,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-07_multiplayer-testing-self-hosted-ci](2026-07_multiplayer-testing-self-hosted-ci.md) | in-progress |
 | [2026-07_srp-batcher-gpu-instancing](2026-07_srp-batcher-gpu-instancing.md) | shipped (reference) |
 | [2026-07_structural-destruction](2026-07_structural-destruction.md) | in-progress |
-| [2026-07_ui-shell-consolidation](2026-07_ui-shell-consolidation.md) | shipped (cited by code) |
+| [2026-07_ui-shell-consolidation](2026-07_ui-shell-consolidation.md) | shipped (reference) |
 | [2026-07_unity-framedebug-ai-tooling](2026-07_unity-framedebug-ai-tooling.md) | shipped (reference) |
 | [2026-07_unity-perf-ai-tooling](2026-07_unity-perf-ai-tooling.md) | shipped (reference) |
 | [2026-07_urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) | in-progress |
@@ -159,36 +160,48 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_cargo-first-pass](2026-11_cargo-first-pass.md) | in-progress |
 | [2026-11_sandbox-server](2026-11_sandbox-server.md) | in-progress |
 | [2026-11_atmos-edge-flow](2026-11_atmos-edge-flow.md) | in-progress |
-| [2026-11_humanoid-animation-pass](2026-11_humanoid-animation-pass.md) | shipped |
+| [2026-11_humanoid-animation-pass](2026-11_humanoid-animation-pass.md) | shipped (reference) |
 | [2026-11_procedural-humanoid-animation](2026-11_procedural-humanoid-animation.md) | in-progress |
 | [2026-11_construction-mvp1](2026-11_construction-mvp1.md) | in-progress |
-| [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md) | in-progress (phases 1–4 built, 5–6 partly) |
+| [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md) | in-progress |
 | [2026-11_testing-philosophy](2026-11_testing-philosophy.md) | shipped (standing policy) |
-| [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress (both slices built; owner hand test pending) |
-| [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress (Phases 0–3 and 6 shipped; Phase 4, P7.8, P8.1, P8.5 moved to contributor-scale debt; 5 and 7 deferred) |
-| [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress (A1 done: the review blocks bundled deliveries; A2 done: class size measured against develop; K1 and K3 built: one owner for the body's bones and lights) |
-| [2026-12_admin-inspector](2026-12_admin-inspector.md) | in progress |
+| [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | shipped (reference) |
+| [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress |
+| [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress |
+| [2026-12_admin-inspector](2026-12_admin-inspector.md) | in-progress |
 | [2026-12_matter-model](2026-12_matter-model.md) | in-progress |
-| [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | planned |
+| [2026-12_map-lifecycle](2026-12_map-lifecycle.md) | in-progress |
 | [2026-11_project-infrastructure](2026-11_project-infrastructure.md) | shipped (reference) |
 | [2026-11_autonomous-dev-loop](2026-11_autonomous-dev-loop.md) | in-progress |
-| [2026-11_independent-review](2026-11_independent-review.md) | in-progress (go 2026-11-18; takes a stand and blocks bundled deliveries since 2026-12-04; design docs follow the gameplay (decision 36); Phase 3 CI next) |
+| [2026-11_independent-review](2026-11_independent-review.md) | in-progress |
 | [agent_validation_loop.plan](../plans/agent_validation_loop.plan.md) | shipped (reference) |
-| [assembly-crafting.plan](../plans/assembly-crafting.plan.md) | in-progress |
+| [assembly-crafting.plan](../plans/assembly-crafting.plan.md) | shipped (reference) |
 | [cleanbot.plan](../plans/cleanbot.plan.md) | in-progress |
-| [entity-control.plan](../plans/entity-control.plan.md) | in-progress (built and tested in batchmode; the MPPM run waits for the Editor) |
-| [eva-gear.plan](../plans/eva-gear.plan.md) | in-progress |
-| [ooc-column.plan](../plans/ooc-column.plan.md) | planned |
 | [examine-feedback-visual-brief](../plans/examine-feedback-visual-brief.md) | Claude Design brief |
 | [combat_implementation_plan](../plans/combat_implementation_plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
-| [radial_menu_implementation_5a83bdf9.plan](../plans/radial_menu_implementation_5a83bdf9.plan.md) | in-progress |
-| [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | planned |
-| [engineering-tools.plan](../plans/engineering-tools.plan.md) | planned (PR 1 in progress on `feature/engineering`) |
+| [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | shipped (reference) |
+| [engineering-tools.plan](../plans/engineering-tools.plan.md) | in-progress |
 | [shuttle_system_design_a3dd2e04.plan](../plans/shuttle_system_design_a3dd2e04.plan.md) | planned |
 | [station_structural_damage.plan](../plans/station_structural_damage.plan.md) | in-progress |
-| [urp_lighting_look_plan_d42c32f5.plan](../plans/urp_lighting_look_plan_d42c32f5.plan.md) | planned |
+| [urp_lighting_look_plan_d42c32f5.plan](../plans/urp_lighting_look_plan_d42c32f5.plan.md) | in-progress |
+| [action-clip-editor.plan](../plans/action-clip-editor.plan.md) | in-progress |
+| [disposal-parity.plan](../plans/disposal-parity.plan.md) | in-progress |
+| [disposal-unit.plan](../plans/disposal-unit.plan.md) | in-progress |
+| [floor-liquid-looks.plan](../plans/floor-liquid-looks.plan.md) | in-progress |
+| [gameplay-ui-restyle.plan](../plans/gameplay-ui-restyle.plan.md) | in-progress |
+| [ghost-jump-ability-bar.plan](../plans/ghost-jump-ability-bar.plan.md) | in-progress |
+| [lobby-restyle.plan](../plans/lobby-restyle.plan.md) | in-progress |
+| [main-menu-restyle.plan](../plans/main-menu-restyle.plan.md) | in-progress |
+| [meson-vision.plan](../plans/meson-vision.plan.md) | in-progress |
+| [npc-ian-rats.plan](../plans/npc-ian-rats.plan.md) | in-progress |
+| [paper.plan](../plans/paper.plan.md) | in-progress |
+| [pipe-wrenching.plan](../plans/pipe-wrenching.plan.md) | in-progress |
+| [power-cells.plan](../plans/power-cells.plan.md) | in-progress |
+| [sitting.plan](../plans/sitting.plan.md) | in-progress |
+| [power-tg-parity.plan](../plans/power-tg-parity.plan.md) | planned |
+| [item-size-weight-balance.plan](../plans/item-size-weight-balance.plan.md) | shipped (reference) |
 
 ## Player settings and developer tools
 

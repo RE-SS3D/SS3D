@@ -119,7 +119,7 @@ No new permanent chrome — same discipline as everything else in this project.
 - **On-demand detail** — examining a piece shows its integrity, and for sealed gear its seal status and remaining resource (`examine.md` §5: externally readable state).
 - **Two new alert-stack entries**, following the existing hidden-until-relevant pattern: a low-resource warning (tank running low) and a breach warning (seal just failed) — both acute and actionable, same job the "Bleeding" chip already does.
 - **Gear switches are abilities.** Internals, magboots, the integrated suit helmet, the suit's jetpack and the helmet's lamp are each a slot on the ability bar (`main-hud.md` §8a), there only while the gear that gives the switch is worn: a tank with a mask or sealed helmet, a pair of magboots, a suit with a built-in helmet, a suit with a jetpack, a helmet with a lamp. A slot is green while its switch is on and faded while the body can't work it, and using it toggles the switch. Internals and magboots also have rebindable keys of their own, and the vitals column's internals icon toggles internals too. Deploying a helmet onto a covered head is refused with a notice. /tg/station gives gear switches action buttons on its one button row (`code/datums/actions/item_action.dm`).
-- **Sound carries the rest.** You hear your own breathing while internals are on. Magboots clunk when toggled and change your footsteps while active. The jetpack makes no sound, as /tg/'s, and the helmet lamp clicks like a flashlight.
+- **Sound carries the rest.** Switching internals on or off clicks, and your calm breathing goes quiet while the tank feeds you (`audio.md` §4). Magboots clunk when toggled and change your footsteps while active. The jetpack makes no sound, as /tg/'s, and the helmet lamp clicks like a flashlight.
 
 ## 7. Worked example
 
@@ -131,7 +131,7 @@ No new permanent chrome — same discipline as everything else in this project.
 | 4 | Player retreats to a sealed room and changes into an intact suit | Environmental exposure stops the moment a seal is restored (repair mechanics not detailed here) |
 | 5 | Same player, fully armored, sprints to help a friend | Stamina cap is lower and regen slower than an unarmored character's would be, per §4 |
 
-## 8. Out of scope for this pass
+## 8. Out of scope
 
 - Exact numeric absorption, weight, tank-capacity and breach values (balancing, not design)
 - Repair and resource-refill mechanics

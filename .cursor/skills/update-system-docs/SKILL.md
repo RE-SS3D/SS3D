@@ -99,11 +99,12 @@ If the shipped work advances a slice under [Documents/milestones/](../../../Docu
 (see [Documents/SKILL.md](../../../Documents/SKILL.md) Milestones section):
 
 1. Bump that slice’s **Status** (and child effort/plan link) in the owning gate doc
-   (e.g. `mvp1-nuke-ops.md`)
+   (e.g. `working-station.md`)
 2. Update the gate header `> Current focus:` to the deepest unfinished critical leaves
 3. Mirror **Current focus** on [Documents/milestones/INDEX.md](../../../Documents/milestones/INDEX.md)
-4. When the gate's first slice ships, set its header `Status: in-progress`; when the whole gate ships, set `Status: shipped` and retarget hub focus to the next gate
-5. Update the slice's **Player view** so it matches the new status (what now works goes in parentheses), then run `python3 Tools/generate_roadmap.py` to regenerate `ROADMAP.md` and the README block. Done when `python3 Tools/generate_roadmap.py --check` passes
+4. When the gate's first slice ships, set its header `Status: in-progress`; when the whole gate ships, set `Status: shipped` and drop it from the hub's focus
+5. Update the catalog rows the work changed ([expected-content.md](../../../Documents/milestones/expected-content.md), [expected-content-station.md](../../../Documents/milestones/expected-content-station.md)), including their Art cell, and run `python3 Tools/generate_art_wishlist.py`
+6. Update the slice's **Player view** so it matches the new status (what now works goes in parentheses), then run `python3 Tools/generate_roadmap.py` to regenerate `ROADMAP.md` and the README block. Done when `python3 Tools/generate_roadmap.py --check` passes
 
 Do not restate design rules or implementation HOW in milestone docs — cite only.
 

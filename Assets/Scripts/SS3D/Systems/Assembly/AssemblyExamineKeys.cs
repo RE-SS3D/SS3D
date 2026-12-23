@@ -148,6 +148,11 @@ namespace SS3D.Systems.Assembly
         public const string BoozeDispenserBoardDescKey = "items.parts.circuit_boards.booze_dispenser.desc";
         public const string BoozeDispenserBoardDesc = "A machine circuit board for building a booze dispenser.";
 
+        public const string SodaDispenserBoardNameKey = "items.parts.circuit_boards.soda_dispenser.name";
+        public const string SodaDispenserBoardName = "Soda dispenser circuit board";
+        public const string SodaDispenserBoardDescKey = "items.parts.circuit_boards.soda_dispenser.desc";
+        public const string SodaDispenserBoardDesc = "A machine circuit board for building a soda dispenser.";
+
         public const string ChemicalDispenserBoardNameKey = "items.parts.circuit_boards.chemical_dispenser.name";
         public const string ChemicalDispenserBoardName = "Chem dispenser circuit board";
         public const string ChemicalDispenserBoardDescKey = "items.parts.circuit_boards.chemical_dispenser.desc";
@@ -235,6 +240,8 @@ namespace SS3D.Systems.Assembly
             (BlenderBoardDescKey, BlenderBoardDesc),
             (BoozeDispenserBoardNameKey, BoozeDispenserBoardName),
             (BoozeDispenserBoardDescKey, BoozeDispenserBoardDesc),
+            (SodaDispenserBoardNameKey, SodaDispenserBoardName),
+            (SodaDispenserBoardDescKey, SodaDispenserBoardDesc),
             (ChemicalDispenserBoardNameKey, ChemicalDispenserBoardName),
             (ChemicalDispenserBoardDescKey, ChemicalDispenserBoardDesc),
             (CryotubeBoardNameKey, CryotubeBoardName),

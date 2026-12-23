@@ -2,7 +2,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/SpaceSky/, Assets/Content/Resources/SpaceSky/, Assets/Content/Resources/Simple Toon/Shaders/StationFlatLighting.hlsl
 > Entry points: SpaceSkySubSystem, SpaceSkyRecipe, SpaceExposureBuilder
 > Status: partial
-> Verified: 4c1b9e21a — 2026-12-14
+> Verified: 10db04bb3 — 2026-12-23
 
 # Rendering: space sky and starlight
 
@@ -40,6 +40,8 @@ Not built: the lobby and other scenes keep Unity's default skybox; no performanc
 
 ## Pitfalls
 
+- **Starlight reaches one tile in, not two (deviation from design §9):** the settings asset has `SpillRange: 1`, while the code default and /tg/'s range are 2.
+- **A scalar inside a `float3` built from a `float2` can fail on Vulkan only:** `float3(u * w, _SkySeed, c)` compiled on D3D11, but HLSLcc's output was rejected for Vulkan, so the sky was missing there. The ring adds the seed as its own vector. Hit 2026-12-15.
 - **Stars hashed on a 3D grid of directions draw rings:** looking along an axis (straight down from the station camera) the grid's cells line up into concentric circles of stars. Stars sit on a cube-face grid instead, one jittered star per cell, kept a quarter-cell from the cell edge so none is cut off, with the chance scaled by the face's solid-angle stretch so the corners don't crowd. Hit 2026-12-14.
 - **Forcing a body must not skip its draw:** `Roll(seed, tuning, forced)` still runs `PickBody` and then overrides the kind. Skipping the draw shifted the body's direction, so `sky body gas` moved the body to another side than the round's. `ForcingTheBodyKeepsTheRoundsNebulaAndSide` guards it.
 - **Off the field counts as open space:** `SpaceExposureField.LightAt` returns 1 outside the field, which is right past the station's edge but wrong in a test field: a one-row test corridor took starlight from the rows above and below it. The tests wall their corridor in.

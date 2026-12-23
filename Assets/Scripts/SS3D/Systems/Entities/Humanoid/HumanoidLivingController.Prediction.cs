@@ -280,7 +280,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.Flags |= BodyMoveFlags.FacesAim;
             }
 
-            input.Intent = InputToWorld(Input);
+            // A drunk's path strays from where they steer: in the input, so the owner and the server step the same walk.
+            float drunk = floating || _healthController == null ? 0f : _healthController.Snapshot.Drunk;
+            input.Intent = Drunkenness.Stray(InputToWorld(Input), drunk, Time.time);
         }
 
         /// <summary>
