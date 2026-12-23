@@ -97,7 +97,7 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 
 ## Pitfalls
 
-- **A plain scrubber leaves plasma in the room (design delta):** `ScrubberController._filterCo2` is the only filter on by default, while [atmospherics.md](../../design/atmospherics.md) §4 has scrubbers pull CO₂ and anything toxic. Until one of the two changes, Toxins has to be switched on by hand or by an air alarm mode.
+- **A plain scrubber leaves plasma in the room, on purpose:** `ScrubberController._filterCo2` is the only filter on by default, as in /tg/ ([atmospherics.md](../../design/atmospherics.md) §4). Toxins is switched on by hand or by the air alarm's Contaminated mode.
 - **Pipe removals rebuild at most once per 5 ticks during a burst:** a blast's demolition clears pipes over seconds, and each rebuild re-floods every network it touches (~15 ms on Firststation's distro loop), so `AtmosPipeObserver.FlushPendingRebuilds` batches the cleared coords into one `GasPipeNetworkRegistry.RebuildAround` and waits `RemovalRebuildIntervalTicks` after the last one. A lone cut still rebuilds on the next tick and the Map Editor's `FlushTopology` forces it; anything else that needs fresh topology at once must force it too.
 - **A cut link is any value below 0, not -1:** `AtmosNeighbours` uses -2 for a link the cell's own edge cuts (a closed door). Test `< 0`.
 - **The scorch view acts only on `Complete` and `Clear`:** `_scorchCells` is a `SyncDictionary` and its per-key `Add`/`Set`/`Remove` callbacks are ignored; `AtmosScorchView.Apply` redraws from the whole dictionary once per batch. A handler that reacts to the per-key operations would redraw for every cell.
