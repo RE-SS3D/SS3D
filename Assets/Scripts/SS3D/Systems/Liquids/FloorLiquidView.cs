@@ -60,7 +60,7 @@ namespace SS3D.Systems.Liquids
         internal static int ChunkCount => FloorLiquidMeshes.Count;
 
         /// <summary>Every wet tile as drawn now.</summary>
-        internal static Dictionary<Vector2Int, Wet>.ValueCollection Wets => Tiles.Values;
+        internal static Dictionary<TileCoord, Wet>.ValueCollection Wets => Tiles.Values;
 
         internal sealed class Wet
         {

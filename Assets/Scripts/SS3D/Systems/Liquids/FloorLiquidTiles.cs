@@ -89,7 +89,6 @@ namespace SS3D.Systems.Liquids
         public IFloorLiquidHeat Heat { get; set; }
 
         public bool IsSettled => _store.Awake.Length == 0;
-
         public bool Weightless { get; set; } // No gravity: nothing spreads (FloorLiquidStepJob.Weightless).
 
         /// <summary>Litres the deepest wet tile held over its film after the last step (<see cref="FloorLiquidSurge"/>).</summary>

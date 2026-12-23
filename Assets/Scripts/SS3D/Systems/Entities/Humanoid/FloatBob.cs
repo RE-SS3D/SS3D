@@ -62,6 +62,15 @@ namespace SS3D.Systems.Entities.Humanoid
         private float _phase;
         private float _weight;
 
+        /// <summary>Gives <paramref name="body"/> its bob, once. A presentation, so no prefab needs to carry it.</summary>
+        public static void AddTo(GameObject body)
+        {
+            if (!body.TryGetComponent(out FloatBob _))
+            {
+                body.AddComponent<FloatBob>();
+            }
+        }
+
         private void Awake()
         {
             _headless = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null;

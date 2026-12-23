@@ -41,8 +41,7 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             base.OnStopClient();
             // A client that leaves must not carry its mirror into the next server it joins.
-            EntityInvincibility.LocalPlayerInvincible = false;
-            EntityInvincibility.EditorSettingSent = false;
+            EntityInvincibility.ForgetLocal();
         }
 
         private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
@@ -56,36 +55,22 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        /// <summary>
-        /// Invincible defaults on; push it the first time the editor opens this session, unless the toolbar or the
-        /// console has already set it.
-        /// </summary>
+        /// <summary>Invincible defaults on; push it the first time the editor opens this session, unless it was set already.</summary>
         private void ApplySessionSettingsOnOpen()
         {
-            if (EntityInvincibility.EditorSettingSent)
-                return;
-
-            EntityInvincibility.EditorSettingSent = true;
-            RpcSetInvincible(_viewModel.Invincible, LocalConnection);
+            if (!EntityInvincibility.EditorSettingSent)
+                RequestInvincible(_viewModel.Invincible);
         }
 
-        /// <summary>
-        /// Client: ask the server to make this player invincible or not, as the Player Invincible setting does. It
-        /// counts as this session's setting, so opening the editor later doesn't push its default over it.
-        /// </summary>
+        /// <summary>Client: ask the server to make this player invincible or not; opening the editor later leaves it so.</summary>
         public void RequestInvincible(bool enabled)
         {
             EntityInvincibility.EditorSettingSent = true;
-            _viewModel.Invincible = enabled;
             RpcSetInvincible(enabled, LocalConnection);
         }
 
-        /// <summary>Server: make <paramref name="conn"/>'s player invincible or not, and tell its client.</summary>
         public void ServerSetInvincible(NetworkConnection conn, bool enabled)
         {
-            if (conn == null)
-                return;
-
             EntityInvincibility.SetServer(conn.ClientId, enabled);
             TargetSetInvincible(conn, enabled);
         }
@@ -94,12 +79,6 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             _viewModel.AlwaysPowerLights = value;
             RpcSetAlwaysPowerLights(value, LocalConnection);
-        }
-
-        private void OnInvincibleChanged(bool value)
-        {
-            _viewModel.Invincible = value;
-            RpcSetInvincible(value, LocalConnection);
         }
 
         [AuthorityCheck(AuthorityKind.MapEditorPermission)]
@@ -120,23 +99,14 @@ namespace SS3D.Systems.Tile.MapEditor
             if (conn == null || !MapEditorPermissions.TryAuthorize(conn))
                 return;
 
-            if (!MapEditorPermissions.MayToggleInvincibility(conn))
-            {
-                // Sandbox players stay vulnerable while editing; correct the client's mirror.
-                EntityInvincibility.SetServer(conn.ClientId, false);
-                TargetSetInvincible(conn, false);
-                return;
-            }
-
-            ServerSetInvincible(conn, enabled);
+            // Sandbox players stay vulnerable while editing; the answer corrects the client's mirror.
+            ServerSetInvincible(conn, enabled && MapEditorPermissions.MayToggleInvincibility(conn));
         }
 
-        /// <summary>The client's mirror, and the editor's switch with it, whichever way it was set.</summary>
         [TargetRpc]
         private void TargetSetInvincible(NetworkConnection conn, bool enabled)
         {
-            EntityInvincibility.LocalPlayerInvincible = enabled;
-            EntityInvincibility.EditorSettingSent = true;
+            EntityInvincibility.MirrorServer(enabled);
             _viewModel.Invincible = enabled;
         }
     }

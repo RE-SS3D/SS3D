@@ -49,7 +49,7 @@
 }
 
 .gravity-interface .diegetic-device-shell__model-label {
-    font-size: 9px;
+    font-size: var(--ui-type-tag);
     letter-spacing: 1px;
     color: var(--ui-text);
 }
@@ -76,7 +76,7 @@
 .gravity-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
     display: flex;
     margin-left: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-tag);
     letter-spacing: 0;
     color: var(--ui-danger);
 }
@@ -91,7 +91,7 @@
 
 .gravity-interface .diegetic-device-shell__bezel {
     padding: 4px;
-    background-color: rgb(0, 0, 0);
+    background-color: var(--ui-viewport);
     border-radius: var(--ui-panel-radius);
 }
 
@@ -114,7 +114,7 @@
 }
 
 .gravity-interface .device-identity-block__title {
-    font-size: 20px;
+    font-size: var(--ui-type-name);
     letter-spacing: 0.5px;
     color: var(--ui-text);
     margin: 0;
@@ -122,7 +122,7 @@
 }
 
 .gravity-interface .device-identity-block__subtitle {
-    font-size: 13px;
+    font-size: var(--ui-type-state);
     color: var(--ui-text-dim);
     margin: 2px 0 0 0;
     padding: 0;
@@ -147,7 +147,7 @@
 }
 
 .gravity-interface .glanceable-status-chip__headline {
-    font-size: 13px;
+    font-size: var(--ui-type-state);
     letter-spacing: 0.5px;
     margin: 0;
     padding: 0 0 0 25px;
@@ -170,7 +170,7 @@
 }
 
 .gravity-interface .glanceable-status-chip__right {
-    font-size: 10px;
+    font-size: var(--ui-type-note);
     margin: 1px 0 0 25px;
     padding: 0;
     color: var(--ui-text-dim);
@@ -209,7 +209,7 @@
 .gravity-interface .panel-section {
     margin: 0 0 8px 0;
     border-width: 0;
-    background-color: rgba(255, 255, 255, 0.015);
+    background-color: var(--ui-section-faint);
     border-radius: var(--ui-cell-radius);
 }
 
@@ -221,15 +221,15 @@
     flex-direction: row;
     align-items: center;
     padding: 5px 10px;
-    background-color: rgba(255, 204, 60, 0.035);
+    background-color: var(--ui-cat-power-soft);
     border-bottom-width: 1px;
-    border-bottom-color: rgba(255, 204, 60, 0.16);
+    border-bottom-color: var(--ui-cat-power-line);
     border-top-left-radius: var(--ui-cell-radius);
     border-top-right-radius: var(--ui-cell-radius);
 }
 
 .gravity-interface .panel-section__header-title {
-    font-size: 9px;
+    font-size: var(--ui-type-tag);
     letter-spacing: 1px;
     color: var(--ui-text);
     margin: 0;
@@ -238,7 +238,7 @@
 
 .gravity-interface .panel-section__content {
     padding: 8px 10px;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: transparent;
 }
 
 .gravity-interface .gravity-icon {
@@ -276,14 +276,14 @@
 }
 
 .gravity-interface .gravity-big {
-    font-size: 30px;
+    font-size: var(--ui-type-reading);
     color: var(--ui-text);
     margin: 0 4px 0 0;
     padding: 0;
 }
 
 .gravity-interface .gravity-big__unit {
-    font-size: 11px;
+    font-size: var(--ui-type-label);
     color: var(--ui-text-dim);
     align-self: flex-end;
     margin: 0 0 6px 0;
@@ -323,7 +323,7 @@
 }
 
 .gravity-interface .gravity-tag__text {
-    font-size: 9px;
+    font-size: var(--ui-type-tag);
     margin: 0;
     padding: 0;
 }
@@ -390,7 +390,7 @@
 }
 
 .gravity-interface .gravity-hint {
-    font-size: 10px;
+    font-size: var(--ui-type-note);
     color: var(--ui-text-faint);
     margin: 5px 0 0 0;
     padding: 0;
@@ -413,7 +413,7 @@
 }
 
 .gravity-interface .gravity-breaker__name {
-    font-size: 11px;
+    font-size: var(--ui-type-label);
     color: var(--ui-text);
     margin: 0;
     padding: 0;
@@ -421,7 +421,7 @@
 
 /* The switch: the map editor's, a track in the slot outline; on is the ok state. */
 .gravity-interface .toggle-switch__label {
-    font-size: 9px;
+    font-size: var(--ui-type-tag);
     letter-spacing: 1px;
     color: var(--ui-text-dim);
 }
@@ -469,7 +469,7 @@
 }
 
 .gravity-interface .gravity-room__text {
-    font-size: 11px;
+    font-size: var(--ui-type-label);
     color: var(--ui-text-dim);
     margin: 0;
     padding: 0;
@@ -490,7 +490,7 @@
     justify-content: center;
     padding: 22px 10px;
     border-radius: var(--ui-cell-radius);
-    background-color: rgba(255, 255, 255, 0.02);
+    background-color: var(--ui-section-faint);
 }
 
 .gravity-interface .gravity-gate.gravity-hidden {
@@ -507,14 +507,14 @@
 }
 
 .gravity-interface .gravity-gate__title {
-    font-size: 13px;
+    font-size: var(--ui-type-state);
     color: var(--ui-text);
     margin: 0 0 4px 0;
     padding: 0;
 }
 
 .gravity-interface .gravity-gate__note {
-    font-size: 10px;
+    font-size: var(--ui-type-note);
     color: var(--ui-text-faint);
     margin: 0;
     padding: 0;

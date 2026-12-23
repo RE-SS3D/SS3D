@@ -48,7 +48,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>Exhausted, wading and crushed bodies move slower; feet slow by the same factor (synced state, so remotes match).</summary>
-        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * HeavyGravitySpeedFactor * (_staminaController != null
+        public override float LocomotionPlaybackRate => GearSpeedFactor * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * (_staminaController != null
             ? SprintExertion.MovementSpeedFactor(_staminaController.StepExertionPenalty)
             : 1f);
 
@@ -67,9 +67,6 @@ namespace SS3D.Systems.Entities.Humanoid
 
         /// <summary>World speed scale from deep liquid the body wades through: the server's liquid there, a client's as drawn.</summary>
         public float WadeSpeedFactor => Liquids.FloorLiquidWading.SpeedFactor(transform.position, IsServerInitialized);
-
-        /// <summary>World speed scale in a running gravity generator's heavy field (gravity.md §4), from its synced state.</summary>
-        public float HeavyGravitySpeedFactor => StationGravity.SpeedFactorAt(transform.position);
 
         /// <summary>
         /// What the movement step carries from tick to tick (<see cref="BodyMoveStep"/>), the coast while floating included.
@@ -111,9 +108,6 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Server: a blast's shove on the upright body, taken by its next step and dying away there (P4.4).</summary>
         public void ServerShove(Vector3 velocity) => _serverPushes.Shove(velocity);
 
-        private bool HasStructureInReach() => ZeroGravityReach.IsStructureInReach(
-            transform.position + Vector3.up * (_characterController != null ? _characterController.height * 0.5f : 0.9f));
-
         public override void OnStartClient()
         {
             base.OnStartClient();
@@ -125,12 +119,7 @@ namespace SS3D.Systems.Entities.Humanoid
             base.OnAwake();
             _healthController = GetComponent<HumanHealthController>(); // Not OnStartClient: a dedicated server steps too.
             _evaGear = GetComponent<EvaGearController>();
-            // The cartoon bob while floating (gravity.md §2); a presentation, so no prefab needs to carry it.
-            if (!TryGetComponent(out FloatBob _))
-            {
-                gameObject.AddComponent<FloatBob>();
-            }
-
+            FloatBob.AddTo(gameObject);
             PlayerLoopHelper.AddAction(PlayerLoopTiming.PreLateUpdate, new OwnerRootDraw(this));
         }
 
@@ -181,19 +170,8 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot, _evaGear != null && _evaGear.MagbootsGrip);
-            if (support == HumanoidSupportState.Unknown)
-            {
-                // Map/AOI not authoritative yet — never leave a stale Floating SyncVar packed.
-                if (BodyStateMachine.Snapshot.IsFloating)
-                {
-                    BodyStateMachine.SetFloating(false);
-                }
-
-                return;
-            }
-
-            bool shouldFloat = support == HumanoidSupportState.Unsupported;
+            // Unknown (map/AOI not authoritative yet) doesn't float either — never leave a stale Floating SyncVar packed.
+            bool shouldFloat = HumanoidSpaceSupport.GetSupportFor(this, ServerRoot, _evaGear != null && _evaGear.MagbootsGrip) == HumanoidSupportState.Unsupported;
             if (BodyStateMachine.Snapshot.IsFloating != shouldFloat)
             {
                 BodyStateMachine.SetFloating(shouldFloat);
@@ -248,7 +226,7 @@ namespace SS3D.Systems.Entities.Humanoid
                 : 1f;
 
             return _movementSpeed * healthMultiplier * GaitSpeedFactor(facesAim, running) * exertionFactor * GearSpeedFactor
-                   * WadeSpeedFactor * HeavyGravitySpeedFactor * SeatedStep.SpeedFactor(gameObject);
+                   * WadeSpeedFactor * StationGravity.SpeedFactorAt(transform.position) * SeatedStep.SpeedFactor(gameObject);
         }
 
         /// <summary>

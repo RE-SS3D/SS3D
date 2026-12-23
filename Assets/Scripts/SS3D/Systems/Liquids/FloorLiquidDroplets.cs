@@ -125,10 +125,10 @@ namespace SS3D.Systems.Liquids
             float thickness = wet.Look.Thickness;
             float reach = FloorLiquidMound.Reach(catalog, wet.Litres, thickness);
             float2 centre = FloorLiquidMound.Centre(catalog, wet.Entry, wet.Litres, thickness, 0f);
-            float3 home = new(wet.Tile.x + centre.x, wet.FloorY, wet.Tile.y + centre.y);
+            float3 home = new(wet.Tile.Grid.x + centre.x, wet.FloorY, wet.Tile.Grid.y + centre.y);
             half4 deep = new(wet.Look.Deep);
             half4 thin = new(wet.Look.Thin);
-            Random random = new(math.hash(new int2(wet.Tile.x, wet.Tile.y)) | 1u);
+            Random random = new(math.hash(new int2(wet.Tile.Grid.x, wet.Tile.Grid.y)) | 1u);
             for (int i = 0; i < drops && _count < Most; i++)
             {
                 float2 way = random.NextFloat2Direction();

@@ -224,6 +224,12 @@
     --ui-type-mark-sheet: 10px;
     --ui-mark-top-sheet: 2.5px;
     --ui-type-body: 12px;    /* body copy, text fields, LiberationSans */
+    /* Machine panels, small to large */
+    --ui-type-tag: 9px;      /* model plate, section header, tag, switch */
+    --ui-type-note: 10px;    /* hints and small print */
+    --ui-type-state: 13px;   /* the state chip's headline */
+    --ui-type-name: 20px;    /* the machine's name */
+    --ui-type-reading: 30px; /* the one big number */
 
     /* ── Motion ──────────────────────────────────────────────────────────── */
     --ui-fast: 90ms;

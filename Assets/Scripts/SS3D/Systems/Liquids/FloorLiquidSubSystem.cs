@@ -220,18 +220,14 @@ namespace SS3D.Systems.Liquids
 
             if (share == 0)
             {
-                using (FloorLiquidMarkers.Age.Auto())
-                {
-                    _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
-                }
+                using ProfilerMarker.AutoScope age = FloorLiquidMarkers.Age.Auto();
+                _tiles.Age(RecheckEvery * FloorLiquidTiles.StepSeconds);
             }
 
-            // Spreading comes from gravity: without it puddles hold still, though the wind still drives them (zero-g-liquid.plan.md).
-            _tiles.Weightless = !StationGravity.IsOn;
+            _tiles.Weightless = !StationGravity.IsOn; // puddles hold still, though the wind still drives them (zero-g-liquid.plan.md)
             _tiles.Step();
-            if (!_tiles.Weightless)
+            using (FloorLiquidMarkers.Surge.Auto())
             {
-                using ProfilerMarker.AutoScope surge = FloorLiquidMarkers.Surge.Auto();
                 FloorLiquidSurge.Spread(_tiles);
             }
 

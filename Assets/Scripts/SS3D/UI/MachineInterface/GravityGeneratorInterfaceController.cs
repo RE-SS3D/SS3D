@@ -31,7 +31,7 @@ namespace SS3D.UI.MachineInterface
             _viewerScratch.AddRange(Viewers);
             foreach (NetworkConnection conn in _viewerScratch)
             {
-                if (!CanOperate(conn))
+                if (!IsGhostViewer(conn) && !CanOperate(conn))
                     ServerCloseForViewer(conn);
             }
 
@@ -40,7 +40,9 @@ namespace SS3D.UI.MachineInterface
 
         protected override bool ApplyControl(byte controlId, bool value)
         {
-            if (controlId != MachineInterfaceControlIds.Gravity.Breaker || !Generator.Operational || !CanOperate(LastControlConnection))
+            // An admin ghost has no hand to press with; with Admin Interact on, its screens work anyway (observer.md §3).
+            if (controlId != MachineInterfaceControlIds.Gravity.Breaker || !Generator.Operational
+                || (!ViewerBypassesLocks(LastControlConnection) && !CanOperate(LastControlConnection)))
                 return false;
 
             // The wanted state, not a toggle: two viewers pressing at once agree.
