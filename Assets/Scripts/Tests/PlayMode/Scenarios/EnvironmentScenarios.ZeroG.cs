@@ -9,6 +9,7 @@ using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -55,6 +56,36 @@ namespace SS3D.Tests
             yield return WaitFor(() => controller.CoastVelocity.x > 0.1f, "it keeps the ragdoll's drift, along the blast", 1f);
         }
 
+        // Guards: a floating body knocked down stays at the height it floated at: the bob lets go of the hips at once, as physics keeps whatever is added to them after each step (it rose 0.64 m, 2026-12-23; FloatBob, BoneSet.Release) · Not cheaper because: the lift piles up only between live physics steps on the server's ragdoll
+        [UnityTest]
+        public IEnumerator FloatingBody_KnockedDown_IsNotLiftedByItsBob()
+        {
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            Assert.IsNotNull(Body.GetComponent<FloatBob>(), "The body has its bob");
+            try
+            {
+                gravity.ServerSetGravity(false);
+                yield return WaitFor(() => state.Snapshot.IsFloating, "the body floats off the deck");
+                yield return Hold(1f);
+
+                float floating = Hips();
+                float highest = floating;
+                Body.GetComponent<Ragdoll>().ServerKnockdown(3f);
+                for (float elapsed = 0f; elapsed < 1f; elapsed += Time.deltaTime)
+                {
+                    yield return null;
+                    highest = Mathf.Max(highest, Hips());
+                }
+
+                Assert.That(highest - floating, Is.LessThan(0.1f), "Its hips rose as it was knocked down");
+            }
+            finally
+            {
+                gravity.ServerSetGravity(true);
+            }
+        }
+
         // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind → ServerWindTarget, the movement step's BodyPushStep.Float) · Not cheaper because: the wind reaches the body's coast through the server's predicted movement step
         [UnityTest]
         public IEnumerator FloatingBody_WindPushesItAlong_NeverFloorsIt()
@@ -83,7 +114,7 @@ namespace SS3D.Tests
             Assert.That(controller.CoastVelocity.x, Is.GreaterThan(0.5f), "It keeps drifting once the gust passes");
         }
 
-        // Guards: a floating body within reach of a structure pushes off with low traction, crosses back onto the deck and stops floating; letting go of the keys there brakes (R4, Decision 8; ZeroGravityRules.TractionStep, ZeroGravityReach) · Not cheaper because: only real key input through the living controller's float branch and the tile colliders show it
+        // Guards: a floating body within reach of a structure pushes off with low traction, crosses back onto the deck and stops floating; a drift within reach carries on with no keys held, and keys held against it stop it (R4, Decision 8; no friction in zero-g, owner 2026-12-20; ZeroGravityRules.TractionStep, ZeroGravityReach) · Not cheaper because: only real key input through the living controller's float branch and the tile colliders show it
         [UnityTest]
         public IEnumerator FloatingBody_PushesOffAStructure_BackOntoTheDeck()
         {
@@ -118,12 +149,24 @@ namespace SS3D.Tests
                 // Let the walk ease to rest: a body put out over space mid-walk coasts on with it (BodyPushStep.SetFloating).
                 yield return Hold(0.5f);
 
-                // Back over open space, coasting: no keys within reach brakes it to a stop.
+                // Back over open space, coasting slowly enough to stay within reach of the island throughout.
                 yield return FloatAt(island - forward * 1.3f);
-                controller.ServerAddCoastImpulse(-forward * 1f);
+                controller.ServerAddCoastImpulse(-forward * 0.5f);
                 yield return Hold(0.1f);
-                Assert.That(controller.CoastVelocity.magnitude, Is.GreaterThan(0.2f), "The body coasts away from the island");
-                yield return WaitFor(() => controller.CoastVelocity.sqrMagnitude < 0.0001f, "letting go of the keys in reach brakes it", 2f);
+                Vector3 drift = controller.CoastVelocity;
+                Assert.That(Vector3.Dot(drift, -forward), Is.GreaterThan(0.2f), "The body coasts away from the island");
+                yield return Hold(0.3f);
+                Assert.That((controller.CoastVelocity - drift).magnitude, Is.LessThan(0.02f), "With no keys held nothing slows the drift, reach or not");
+
+                elapsed = 0f;
+                while (Vector3.Dot(controller.CoastVelocity, -forward) > 0f && elapsed < 1f)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    elapsed += Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.That(Vector3.Dot(controller.CoastVelocity, -forward), Is.LessThanOrEqualTo(0f), "Keys held against the drift, in reach, stop it");
             }
             finally
             {

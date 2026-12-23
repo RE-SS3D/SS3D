@@ -147,6 +147,8 @@ namespace SS3D.Systems.Settings
         /// default, so the column is empty when nothing new is said.
         /// </summary>
         public bool OocColumnAlwaysVisible;
+        /// <summary>The key hints under the chat box (comms.md §5); on by default.</summary>
+        public bool ShowChatHints = true;
         /// <summary>
         /// Out-of-character channels this player has filtered out of the column (comms.md §7); none by default.
         /// Server notices and an admin's message to the player always show.

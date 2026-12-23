@@ -1,0 +1,12 @@
+# Client side of mppm:peer-parity, at 75 ms each way: notes whether it reads its suit as worn, aims and lets go within a round trip, holds an automatic rifle's trigger, then stands in the server's flood and notes its wading speed.
+wait_timeout 180
+wait_connected
+wait_round Ongoing
+wait_seconds 1
+ready
+embark
+assert_embarked
+walking_latency 75
+run_peer_parity
+wait_seconds 3
+disconnect

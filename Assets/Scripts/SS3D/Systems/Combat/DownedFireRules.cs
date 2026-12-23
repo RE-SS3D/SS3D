@@ -12,5 +12,9 @@ namespace SS3D.Systems.Combat
 
         public static float SpreadMultiplier(HealthSnapshot shooter) =>
             shooter.IsDowned ? HealthConstants.DownedSpreadMultiplier : 1f;
+
+        /// <summary>The cone of a shooter in this state, from the gun's own: wider from the floor, and wider still drunk.</summary>
+        public static float Spread(float weaponDegrees, HealthSnapshot shooter) =>
+            (weaponDegrees * SpreadMultiplier(shooter)) + Drunkenness.SpreadDegrees(shooter.Drunk);
     }
 }

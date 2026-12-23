@@ -1,4 +1,5 @@
 using SS3D.Rendering.URP;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 
@@ -69,7 +70,7 @@ namespace SS3D.Systems.Combat
             _shownLit = lit;
             if (_light != null)
             {
-                _light.enabled = lit;
+                BodyLight.Of(_light).Switch(lit);
             }
 
             Material head = lit ? _headOn : _headOff;

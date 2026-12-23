@@ -55,6 +55,10 @@ namespace SS3D.UI.MachineInterface
         public StyleSheet DisposalUnitTemplateStyle { get; init; }
         public StyleSheet[] DisposalUnitComponentStyles { get; init; }
 
+        public VisualTreeAsset GravityGeneratorTemplate { get; init; }
+        public StyleSheet GravityGeneratorTemplateStyle { get; init; }
+        public StyleSheet[] GravityGeneratorComponentStyles { get; init; }
+
         public VisualTreeAsset ReagentDispenserTemplate { get; init; }
         public StyleSheet ReagentDispenserTemplateStyle { get; init; }
         public StyleSheet[] ReagentDispenserComponentStyles { get; init; }
@@ -109,7 +113,7 @@ namespace SS3D.UI.MachineInterface
                 TemplateStyle = assets.SmesTemplateStyle,
                 ComponentStyles = assets.SmesComponentStyles,
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
-                CreateBinder = root => new SmesUnitBinder(root),
+                CreateBinder = root => new WardTakahashi.WtSmesBinder(root),
             });
 
             MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
@@ -211,6 +215,19 @@ namespace SS3D.UI.MachineInterface
                     ComponentStyles = assets.DisposalUnitComponentStyles,
                     ShellKind = MachineInterfaceShellKind.DiegeticDevice,
                     CreateBinder = root => new DisposalUnitBinder(root),
+                });
+            }
+
+            if (assets.GravityGeneratorTemplate != null)
+            {
+                MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration
+                {
+                    InterfaceId = MachineInterfaceIds.GravityGenerator,
+                    Template = assets.GravityGeneratorTemplate,
+                    TemplateStyle = assets.GravityGeneratorTemplateStyle,
+                    ComponentStyles = assets.GravityGeneratorComponentStyles,
+                    ShellKind = MachineInterfaceShellKind.DiegeticDevice,
+                    CreateBinder = root => new GravityGeneratorBinder(root),
                 });
             }
 

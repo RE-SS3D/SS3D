@@ -1,6 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.StructuralDamage;
 using UnityEngine;
 
@@ -40,10 +40,10 @@ namespace SS3D.Systems.Tile
             if (_wreckageView != null) _wreckageView.Reconcile(_steelWreckage);
         }
 
-        [Server]
         /// <param name="fromBlast">A blast broke it: clients hear its break as the blast's debris.</param>
         public void ServerAddSteelWreckage(SteelWreckageRecord record, bool fromBlast)
         {
+            if (this.RefuseOnClient()) return;
             RemoveWreckage(record.Coord, record.Layer);
             _steelWreckage.Add(record);
             // Host presentation must not depend on a SyncList client callback.
@@ -69,9 +69,9 @@ namespace SS3D.Systems.Tile
         }
 
         /// <summary>Crowbar "Clear wreckage" and map edits remove it; construction placement does not (D9).</summary>
-        [Server]
         public bool RemoveWreckage(TileCoord coord, TileLayer layer)
         {
+            if (this.RefuseOnClient()) return false;
             bool removed = false;
             for (int i = _steelWreckage.Count - 1; i >= 0; i--)
             {

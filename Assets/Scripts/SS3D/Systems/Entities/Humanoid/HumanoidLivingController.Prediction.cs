@@ -267,7 +267,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 }
             }
 
-            input.Facing = ResolveFacing((!floating || JetpackThrusts) && Input.magnitude != 0, out float facingYaw);
+            // A float's keys only push off: its drift moves it, so it faces that. Nobody chose the drift, so a held facing or look outlasts it.
+            bool moves = floating && !JetpackThrusts ? ZeroGravityRules.FacesDrift(_move.CoastVelocity) && !IsFacingHeld && !IsFacingLook : Input.magnitude != 0;
+            input.Facing = ResolveFacing(moves, out float facingYaw);
             input.FacingYaw = facingYaw;
             input.Flags |= BodyMoveFlags.Walks | (!floating && OwnerHasNoFloor() ? BodyMoveFlags.NoGravity : BodyMoveFlags.None);
             if (base.IsRunning)
@@ -280,7 +282,9 @@ namespace SS3D.Systems.Entities.Humanoid
                 input.Flags |= BodyMoveFlags.FacesAim;
             }
 
-            input.Intent = InputToWorld(Input);
+            // A drunk's path strays from where they steer: in the input, so the owner and the server step the same walk.
+            float drunk = floating || _healthController == null ? 0f : _healthController.Snapshot.Drunk;
+            input.Intent = Drunkenness.Stray(InputToWorld(Input), drunk, Time.time);
         }
 
         /// <summary>
@@ -398,7 +402,7 @@ namespace SS3D.Systems.Entities.Humanoid
             {
                 if (BodyRagdoll == null || !BodyRagdoll.Presentation.IsRagdolled())
                 {
-                    bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position) == HumanoidSupportState.Unsupported;
+                    bool floating = HumanoidSpaceSupport.GetSupportFor(this, transform.position, _evaGear != null && _evaGear.MagbootsGrip) == HumanoidSupportState.Unsupported;
                     BodyPushStep.SetFloating(ref _move, floating, WalkVelocity(input.Has(BodyMoveFlags.FacesAim), running));
                     BodyStateMachine?.SetFloating(_move.Floating, _move.Floating && JetpackThrusts);
                 }
@@ -411,8 +415,9 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// Floating: within reach held keys push off and none brake, the wind drags the coast along, and the body coasts. The
-        /// walk eases to rest without moving it, and it turns only to an aim. Never sprints. A jetpack flies it (<see cref="ThrustStep"/>).
+        /// Floating: within reach held keys push off, the wind drags the coast along, and the body coasts on until something
+        /// stops it (<see cref="MoveCoasting"/>). The walk eases to rest without moving it, and it turns to where it drifts, as a
+        /// walk does to where it goes, or to an aim. Never sprints. A jetpack flies it (<see cref="ThrustStep"/>).
         /// </summary>
         private float FloatStep(in BodyMoveReplicate input, bool sideEffects, float deltaTime)
         {
@@ -422,8 +427,12 @@ namespace SS3D.Systems.Entities.Humanoid
             }
             else
             {
-                MoveController(BodyPushStep.Float(ref _move, input.Intent, HasStructureInReach(), WalkSpeed, WalkAcceleration, RunSpeed, deltaTime));
+                MoveCoasting(BodyPushStep.Float(ref _move, input.Intent, ZeroGravityReach.IsStructureInReach(transform, _characterController), WalkSpeed, WalkAcceleration, RunSpeed, deltaTime));
                 RestStep(input, sideEffects, deltaTime);
+                if (ZeroGravityRules.FacesDrift(_move.CoastVelocity))
+                {
+                    JetpackFlight.Face(ref _move, transform, input.Facing, _move.CoastVelocity, _movementFeel, deltaTime);
+                }
             }
 
             if (sideEffects)
@@ -442,7 +451,7 @@ namespace SS3D.Systems.Entities.Humanoid
             Vector3 throttle = JetpackFlight.Throttle(input.Intent);
             Vector3 from = transform.position;
             float topSpeed = WorldSpeedPerGaitFor(input.Has(BodyMoveFlags.FacesAim), running) * (running ? RunAnimatorValue : WalkAnimatorValue);
-            MoveController(JetpackFlight.Thrust(ref _move, throttle, topSpeed, deltaTime));
+            MoveCoasting(JetpackFlight.Thrust(ref _move, throttle, topSpeed, deltaTime));
             if (_spendsGear && throttle != Vector3.zero && _evaGear != null)
             {
                 _evaGear.ServerJetpackFlew(JetpackFlight.Flown(from, transform.position));
@@ -465,19 +474,25 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        /// <summary>One controller move; the server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
-        private void MoveController(Vector3 motion)
+        /// <summary>A float's move; what a wall stopped, the coast loses (<see cref="ZeroGravityRules.CoastAfterBlock"/>).</summary>
+        private void MoveCoasting(Vector3 motion) =>
+            _move.CoastVelocity = ZeroGravityRules.CoastAfterBlock(_move.CoastVelocity, motion, MoveController(motion));
+
+        /// <summary>One controller move, and how far it got; the server's controller is on only for it, so it never blocks a raycast or a teleport.</summary>
+        private Vector3 MoveController(Vector3 motion)
         {
             if (motion.sqrMagnitude < 1e-10f)
             {
-                return;
+                return Vector3.zero;
             }
 
+            Vector3 from = transform.position;
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = true;
             _characterController.Move(motion);
             _characterController.enabled = wasEnabled;
             _move.Position = transform.position;
+            return _move.Position - from;
         }
 
         /// <summary>Server: the body may walk now (it isn't held, lying or ragdolled).</summary>

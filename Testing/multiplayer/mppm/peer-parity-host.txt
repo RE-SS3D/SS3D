@@ -1,0 +1,12 @@
+# Guards: a remote client reads the value the server computed, at 75 ms each way: a worn sealed suit, the stance after an aim shorter than a round trip, the held-fire rate and the wading speed (contributor-scale debt L3; the fifth, wind, is wind-door-lag's) · Not cheaper because: a host shares the server's state, so only a second process with lag can disagree with it
+# Main editor (host) side. Player2 runs peer-parity-client.txt.
+wait_timeout 180
+wait_connected
+wait_clients 1
+use_station testroom Extended
+start_round
+wait_round Ongoing
+wait_players 1
+walking_latency 75
+check_peer_parity
+wait_seconds 2

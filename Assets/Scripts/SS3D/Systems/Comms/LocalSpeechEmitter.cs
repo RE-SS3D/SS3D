@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System;
 using FishNet.Connection;
 using FishNet.Object;
@@ -43,13 +42,28 @@ namespace SS3D.Systems.Comms
         public bool IsStuttering => Time.time < _stutterUntil;
 
         /// <summary>Server: stutter for at least <paramref name="seconds"/> from now; a longer stutter already running is kept.</summary>
-        [Server]
         public void ServerStutterFor(float seconds)
         {
+            if (this.RefuseOnClient()) return;
             _stutterUntil = Mathf.Max(_stutterUntil, Time.time + seconds);
         }
 
-        /// <summary>Health gates in-character speech on the server, including radio and announcements.</summary>
+        /// <summary>
+        /// Server: the line as it comes out of this speaker: slurred when drunk, stuttered for a few seconds after a shock
+        /// (/tg/ <c>adjust_stutter</c>).
+        /// </summary>
+        internal string ServerImpair(string text, int maxLength)
+        {
+            float drunk = TryGetComponent(out HumanHealthController health) ? health.Snapshot.Drunk : 0f;
+            if (drunk >= Drunkenness.SlursFrom)
+            {
+                text = SpeechSlur.Apply(text, drunk, maxLength);
+            }
+
+            return IsStuttering ? SpeechStutter.Apply(text) : text;
+        }
+
+        /// <summary>Health gates in-character speech on the server, including radio.</summary>
         public bool CanSpeak => (!TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Dead)
             && (!TryGetComponent(out HumanHealthController health)
                 || (health.Snapshot.State is HealthState.Healthy or HealthState.Downed
@@ -115,15 +129,6 @@ namespace SS3D.Systems.Comms
         public void CmdSendRadio(string channelId, string text)
         {
             SubSystems.Get<CommsSubSystem>().HandleRadioRequest(this, channelId, text);
-        }
-
-        /// <summary>
-        /// Client -> server: station announcement (ALL-STATION banner).
-        /// </summary>
-        [ServerRpc]
-        public void CmdSendAnnouncement(string text)
-        {
-            SubSystems.Get<CommsSubSystem>().HandleAnnouncementRequest(this, text);
         }
 
         /// <summary>

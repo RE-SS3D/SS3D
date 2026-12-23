@@ -46,7 +46,7 @@ namespace SS3D.Systems.Tile.MapEditor
         /// Job tags available for authoring. Mirrors current <c>RoleData</c> names
         /// (Captain / Assistant / Security / Engineer / Doctor / Janitor); extend when new roles ship.
         /// </summary>
-        public static readonly string[] DefaultJobNames = { "Captain", "Assistant", "Security", "Engineer", "Doctor", "Janitor" };
+        public static readonly string[] DefaultJobNames = { "Captain", "Assistant", "Security", "Engineer", "Doctor", "Bartender", "Janitor" };
 
         public static string EncodeJob(string jobName) => $"{JobPrefix}{jobName}";
 

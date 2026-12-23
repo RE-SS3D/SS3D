@@ -1,10 +1,10 @@
 #pragma warning disable SS3D0015 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections;
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
@@ -158,9 +158,9 @@ namespace SS3D.Systems.Electricity
         }
 
         /// <summary>Server: shatter an intact bulb. False when there was nothing to break.</summary>
-        [Server]
         public bool ServerBreak()
         {
+            if (this.RefuseOnClient()) return false;
             if (!IsIntact)
             {
                 return false;
@@ -196,9 +196,9 @@ namespace SS3D.Systems.Electricity
         /// Server: take the bulb out into <paramref name="hand"/>. An intact bulb comes out whole, a broken one as
         /// a broken bulb.
         /// </summary>
-        [Server]
         public bool ServerRemoveInto(Hand hand)
         {
+            if (this.RefuseOnClient()) return false;
             if (_state.Value == LightBulbState.Empty || hand == null || !hand.IsEmpty())
             {
                 return false;
@@ -222,9 +222,9 @@ namespace SS3D.Systems.Electricity
         /// <summary>
         /// Server: fit <paramref name="bulb"/>. A broken bulb still in the socket drops out onto the floor.
         /// </summary>
-        [Server]
         public bool ServerInsert(Item bulb)
         {
+            if (this.RefuseOnClient()) return false;
             if (IsIntact || bulb == null)
             {
                 return false;

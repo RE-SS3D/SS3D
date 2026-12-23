@@ -38,7 +38,7 @@ UPDATING (WINDOWS)
 
 LINUX CLIENT (SS3D-Linux-Client-<version>.zip)
 
-  Game/SS3D-Client                             main menu: play locally, join, update
+  ./play_ss3d.sh                              main menu: play locally, join, update
   ./update_ss3d.sh                            update this folder to the latest stable release
   ./play_ss3d_opengl.sh                       main menu on OpenGL (faster on some machines, no decals)
 
@@ -53,10 +53,14 @@ LINUX CLIENT (SS3D-Linux-Client-<version>.zip)
   A stable release must include its Linux client zip; otherwise updating fails safely.
   No sudo, Unity, Git, curl, jq, or extra Python packages are needed.
 
-  Low frame rate on Linux? Start the game with ./play_ss3d_opengl.sh instead. It runs on
+  Start the game with ./play_ss3d.sh, not Game/SS3D-Client. On an AMD card without Resizable
+  BAR it sets RADV_PERFTEST=nosam, without which the frame rate can halve while walking; on
+  any other card it changes nothing. Turning Resizable BAR on in the BIOS helps as well.
+
+  Low frame rate all the same? Try ./play_ss3d_opengl.sh. It runs on
   OpenGL rather than Vulkan, which is much faster on some machines, but bullet holes and
   blood decals don't show (URP has no DBuffer decals on OpenGL). Join arguments such as
-  -ip=... -ckey=... work with it too. UPDATE AND RESTART starts the normal Vulkan client.
+  -ip=... -ckey=... work with both. UPDATE AND RESTART starts ./play_ss3d.sh.
 
 LINUX DEDICATED SERVER (SS3D-Linux-Server-<version>.zip)
 

@@ -27,6 +27,8 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   (`BodyStepHolds`, `DoorwayHold`). The owner runs ahead of the server by its queued inputs but sees the world where
   the server was, so this is what keeps the two on the same side of a door and a draught (`mppm:wind-door`).
   `BodyRootSmoother` draws the owner's root eased between steps.
+  A drunk's drift (`Drunkenness.Stray`, chemistry.md §8a) is turned into the owner's input before it is sent, from the
+  replicated `HealthSnapshot.Drunk`; the server steps the input as sent and doesn't re-apply it, so a modified client can walk straight.
   How the body turns is part of the input (`BodyFacing`, resolved by `HumanoidController.ResolveFacing`): `Keep`, `Movement`,
   `Aim` (a combat stance), `Throw`, `Held`, and `Look`, a standing body easing round after the cursor it looks at
   ([inventory](inventory.md) Looking).
@@ -76,6 +78,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 - `Humanoid/BodyStepHolds.cs` — world objects held solid for a remote owner's step as it saw them at `SeenTick` (`IBodyStepHold`; airlocks register theirs).
 - `Humanoid/BodyMover.cs` — `ServerTeleport`, the one way the server moves a standing body.
 - `Humanoid/StowedStep.cs` with `Body/StowRegistry.cs` — a body held inside something (`IBodyStow`: a disposal unit and its pipes, or in the open a stasis bed, [health](health.md)). The stow is a reason the step reads: it puts the root where the holder says, on the owner and on the server (an unowned body too), walks nowhere, and the walking controller stays off. Whether it is shut under a cover is the holder's say (`IBodyStow.UnderCover`): its hands are no use (`Hand.CanUseHand`) and nothing reaches it (`IOutOfReach` on `BodyDraggable`).
+- `Humanoid/Body/BodyPhysics.cs` — on each peer, the one writer of the bones' `isKinematic` and the body's `Collider.enabled`, from reasons: not simulated here, resting, stowed, severed, gibbed. Added on first use, not in the prefab. `Body/BodyLight.cs` does the same for a lamp a body wears or holds.
 - `Humanoid/BodyMotion.cs` — the motion sample and `OwnerTickOffset` (maps an owner's ticks to the server's, bounded by `MaxLeadTicks`).
 - `Humanoid/RagdollPoseSnapshot.cs`, `RagdollPoseBuffer.cs`, `RagdollPoseRig.cs`, `RagdollSmoothing.cs` — the pose stream.
 - `Humanoid/BodyNetworkCounters.cs` — the server's `BodyNet` line.
@@ -94,6 +97,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
   to `Keep`. A turn rate it carries is reset by the step, not by the owner (see the pitfall below).
 - **Moving a standing body from server code:** `BodyMover.ServerTeleport`, or a push into the step (`HumanoidLivingController.ServerShove`, `ServerAddCoastImpulse`). Never write the root.
 - **Holding a body inside something:** implement `IBodyStow` and register it with `StowRegistry`; its `Position` is where the step puts the body. Never write a stowed body's root or walking controller from outside the step.
+- **Something new that holds a body's bones still or takes its colliders off:** a new reason in `BodyPhysics`. Never write either component, or remember a value to put back.
 - **Wire changes** need `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Line caps:** `HumanoidLivingController` and `BodyTimeline` sit near the 900-line class-size cap (partials summed; the check counts `Split('\n')`, so `wc -l` + 1 per file). New helpers go in their own files (`BodyMoveServer.cs`, `BodyPushStep.cs`).
 
@@ -132,7 +136,7 @@ of its own ragdoll included, shows the body at one render tick a fixed delay beh
 
 ## Tests
 
-- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; known single-sample flake under load), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (the host doesn't ready or embark, since its body blew into the doorway and each side pushed off it where it saw it; a client running at an airlock that opens, calm, from vacuum into a draught, and through a pried firelock: no reconcile over 25 cm, no drawn frame step over 25 cm, and a runner braced into the draught gets in on its feet, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
+- `mppm:ragdoll-observer` (owner, watcher and host view every fall; reconnect), `mppm:body-timeline` (channel skew ≤ 50 ms; still flaky on aim: the walker aims by its own root, so when the server's copy gets a few centimetres off it, as in a run recorded 2026-12-23, that reads as aim skew; a stalled clone fails it too, so read the longest frame in the report), `mppm:server-walking` (agreement, cheat held, sprint drain, reach lead, range lag report), `mppm:airlock-approach` (a running client meets an airlock already open; [furniture](furniture.md)), `mppm:wind-door` and `mppm:wind-door-lag` (the host doesn't ready or embark, since its body blew into the doorway and each side pushed off it where it saw it; a client running at an airlock that opens, calm, from vacuum into a draught, and through a pried firelock: no reconcile over 25 cm, no drawn frame step over 25 cm, and a runner braced into the draught gets in on its feet, with no lag and at 75 ms each way), `mppm:running-fall` (a running owner's fall-back when the server holds it down, at 75 ms each way; 2 m guard), `mppm:client-stall` (a 500 ms client freeze mid-run never queues more than the cap), `mppm:late-join-poses`, `mppm:float`, `mppm:drag`. `mppm:blast` fails "a weak blast floored the body" since Phase 2 (unbisected).
 - EditMode: `BodyChannelPrefabTests`, `BodyEventQueueTests`, `BodyMotionBufferTests`, `BodyMoveNetTests`, `BodyInputCountersTests`, `BodyPushStepTests`, `BodyRenderClockTests`, `BodyStepDeterminismTests`, `DoorwayHoldTests`, `BodySpawnCopyTests`, `RagdollPoseSyncTests`, `PredictedExertionTests`.
 
 ## Open checks

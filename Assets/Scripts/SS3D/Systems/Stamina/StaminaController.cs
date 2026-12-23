@@ -1,7 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
@@ -131,9 +129,9 @@ namespace SS3D.Systems.Stamina
             _health?.UnregisterModifier(this);
         }
 
-        [Server]
         public void ServerDepleteStamina(float amountToDeplete)
         {
+            if (this.RefuseOnClient()) return;
             if (_stamina == null)
             {
                 return;
@@ -184,9 +182,9 @@ namespace SS3D.Systems.Stamina
         /// HumanHealthController directly, so it flows through the IHealthEffectModifier
         /// seam the health plan designates for stamina overdraw (health_implementation_plan.md).
         /// </summary>
-        [Server]
         private void ApplyOverdrawOxyDebt()
         {
+            if (this.RefuseOnClient()) return;
             float overdraw = _stamina.LastOverdraw;
             if (overdraw <= 0f || _health == null)
             {
@@ -197,9 +195,9 @@ namespace SS3D.Systems.Stamina
         }
 
         /// <inheritdoc/>
-        [Server]
         public void ApplyTick(ref SystemicPools pools, OrganState[] organs)
         {
+            if (this.RefuseOnClient()) return;
             if (_pendingOxyDebt <= 0f)
             {
                 return;
@@ -209,7 +207,6 @@ namespace SS3D.Systems.Stamina
             _pendingOxyDebt = 0f;
         }
 
-        [Server]
         private void RefreshModifiers()
         {
             if (_stamina == null)
@@ -246,9 +243,9 @@ namespace SS3D.Systems.Stamina
             _stamina.ApplyModifiers(weightMaxScale * shockCap, healthRegen * weightRegenScale * postureRegen);
         }
 
-        [Server]
         private void PublishState()
         {
+            if (this.RefuseOnClient()) return;
             _currentStamina.Value = _stamina.Current;
             _exertionPenalty.Value = _stamina.ExertionPenalty;
         }

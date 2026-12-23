@@ -1,6 +1,5 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Permissions;
 using SS3D.Systems.Entities;
 using SS3D.Systems.StructuralDamage;
@@ -31,9 +30,9 @@ namespace SS3D.Systems.IngameConsoleSystem.Commands
         public override IReadOnlyList<CommandParameter> Parameters => Declared;
         public override string Example => "100";
 
-        [Server]
         public override CommandResult Perform(CommandContext context, CommandArgs args)
         {
+            if (PeerGuard.RefuseOnClient(this)) return CommandResult.Error("only the server runs this");
             float force = args.Float("force");
 
             Entity entity = context.CallerEntity;

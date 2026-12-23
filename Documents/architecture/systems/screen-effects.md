@@ -7,7 +7,7 @@
 
 ## Overview
 
-Client-only URP Volume overlays for diegetic feedback from [main-hud](../../design/main-hud.md) §5: temperature, fire/freezing, low oxygen, dying/critical, blood-loss tunnel vision, concussion, unconsciousness, plus momentary melee hit flash, blast flash and the station-detonation white-out. Driven by intensity (0..1) via `SetEffect` / `TriggerHitFlash` / `TriggerBlastFlash` / `TriggerWhiteout`. Also hosts `SetUiBackdropBlur`, which drives Dual Kawase fullscreen blur (`UiBackdropBlurContext` → [rendering](rendering.md) `UiBackdropBlurRendererFeature`) for soft world focus behind sharp UI Toolkit overlays — separate from `ScreenEffectType` so health clears do not wipe it. Diegetic panels also paint a dark UITK scrim on the overlay root.
+Client-only URP Volume overlays for diegetic feedback from [main-hud](../../design/main-hud.md) §5: temperature, fire/freezing, low oxygen, dying/critical, blood-loss tunnel vision, concussion, unconsciousness, heavy gravity, plus momentary melee hit flash, blast flash and the station-detonation white-out. Driven by intensity (0..1) via `SetEffect` / `TriggerHitFlash` / `TriggerBlastFlash` / `TriggerWhiteout`. Also hosts `SetUiBackdropBlur`, which drives Dual Kawase fullscreen blur (`UiBackdropBlurContext` → [rendering](rendering.md) `UiBackdropBlurRendererFeature`) for soft world focus behind sharp UI Toolkit overlays — separate from `ScreenEffectType` so health clears do not wipe it. Diegetic panels also paint a dark UITK scrim on the overlay root.
 
 **Health wiring shipped:** local-owner [health](health.md) drives dying/blood-loss/oxy/concussion/unconscious via `HealthScreenEffectMapper`, and hit flash via `HumanHealthController` TargetRpc. While dying/critical is active, LowOxygen screen intensity is attenuated so the red heartbeat blink reads; unconscious uses a world-only flat blackout (no pulsed red veil). Dying pulses Dual Kawase via the same `UiBackdropBlurContext` as machine UI (max of UI vs health channels). Temperature/fire/frost are driven from synced `HealthSnapshot.Environment` via `AtmosScreenEffectMapper` (F1 → Screen Effects / `screeneffect` still for debug solos). Blast flash is fired by [structural-destruction](structural-destruction.md) `BlastVfxPresenter` (distance-gated from the controlled body). It drives a 6 EV full-frame exposure flash with a 40 ms attack and 650 ms recovery, plus a warm-white vignette; health and station white-out keep their own channels.
 
@@ -17,7 +17,11 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 **Room light (sodium):** each frame after the suppression gate, a crossfaded saturation term follows the local player object (body or ghost): `PollRoomLight` resolves its area every 0.25 s and adds `LightProfiles.ViewSaturationOffset` (the room's [area](area.md) light profile `Desaturate`, −30 for sodium) while that area's lighting state is Normal. Emergency, Dark and a switched-off room remove it. It joins the body terms' clamped sum, so a strong body effect can hide it ([plan](../../archive/plans/room-light-profiles.plan.md)).
 
+**Heavy gravity ([gravity](gravity.md) §4):** `HeavyGravity` is the one sustained effect no mapper drives. `ProbeGravity` sets it every frame from `StationGravity.InHeavyField` at the local living body (a `HumanoidLivingController` on the player object, so ghosts get nothing). It rises at 4/s and falls at 1.2/s. Its onset slam is the gap to `_gravitySettled`, as for heat. It drives the volume's `LensDistortion` (`ApplyLensDistortion`): a bulge that throbs on a 0.85 s heartbeat, x and y multipliers that squeeze in turn, and a centre pulled down. It also adds a dark green vignette, colour fringing and −35 saturation.
+
 **Shock (health.md §7):** `Shock` (grey vignette + desaturation, staged by `ShockSimulation.FeelIntensity`) and `ShockBuildUp` (a dark heartbeat pulse while pending pain will put a standing body down) come from `HealthScreenEffectMapper`; the hearing muffle is `AmbienceHandler.HealthMuffle`, set by `HealthPersonalAudioMapper` and combined with the air muffle by the lower cutoff.
+
+**Drunk (chemistry.md §8a):** `Drunk` rolls the camera slowly from side to side (`CameraFollow.Sway`, at most 3.5°); it also drives the strong Kawase blur and colour fringing, by its square, with `Concussion`'s softer blur added from level 71.
 
 ## Start here
 
@@ -58,7 +62,7 @@ Bootstraps itself with `RuntimeInitializeOnLoadMethod` (not in Boot.unity) so it
 
 ## Depends on / Used by
 
-- **Depends on:** URP Volume stack on the player camera
+- **Depends on:** URP Volume stack on the player camera; [gravity](gravity.md) `StationGravity.InHeavyField` for `HeavyGravity` (one way: gravity never reads screen effects)
 - **Used by:** [health](health.md) (local-owner snapshot + hit flash + `AtmosScreenEffectMapper` from Environment); [structural-destruction](structural-destruction.md) (blast flash); [machine-interface](machine-interface.md) (diegetic backdrop blur); [rounds-lobby](rounds-lobby.md) (`RoundSubSystem` RPC plays the detonation white-out; round-end overlay waits on it); [tile](tile.md) map editor (`SetGameplayFeedbackSuppressed`); reads [area](area.md) lighting state and light profile for the sodium term; [ingame-console](ingame-console.md) debug commands
 
 ## Related docs

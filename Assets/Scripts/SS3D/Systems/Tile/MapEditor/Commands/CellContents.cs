@@ -1,6 +1,7 @@
 using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.FloorVisuals;
 using SS3D.Data.Persistence;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -24,7 +25,7 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
         public SavedSetupEntry[] Setup { get; }
 
         public ItemRecord WithSetup(SavedSetupEntry[] setup) => new(Item, Position, Rotation, setup);
-        public ItemRecord At(Vector3 position) => new(Item, position, Rotation, Setup);
+        public ItemRecord Turned(GridTurn turn) => new(Item, turn.Position(Position), turn.Rotation(Rotation), Setup);
     }
 
     /// <summary>A cell's floor decal and floor paint.</summary>

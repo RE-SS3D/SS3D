@@ -9,6 +9,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Furniture.Disposal;
+using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Interactions;
@@ -249,6 +250,35 @@ namespace SS3D.Tests
             yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "trying gets the body out", 2f);
             Assert.IsFalse(unit.Holds(Body.gameObject));
             Assert.Less(Vector3.Distance(Body.transform.position, unit.transform.position), 2f, "Beside the unit");
+        }
+
+        [UnityTest]
+        public IEnumerator ArmCutOffInside_StaysOff_AndAHeldTorchShinesAgainOutside()
+        {
+            ChangesRoom = true;
+            DisposalUnit unit = Place(pipes: false, out Vector3 cell);
+            yield return Stand(cell);
+            yield return Console.Expect("spawn FlashlightBlue hand", "spawned in hand");
+            Item torch = Held;
+            Light lamp = torch.GetComponentInChildren<Light>(true);
+            Body.GetComponent<InteractionController>().UseHeldItem();
+            yield return WaitFor(() => lamp.enabled, "the held torch shines", 2f);
+
+            Assert.IsTrue(unit.ServerTryTakeIn(Body.gameObject));
+            yield return WaitFor(() => StowRegistry.IsStowed(Body.gameObject) && !lamp.enabled, "the torch goes dark inside", 2f);
+            BodyZone zone = Inventory.Hands.SelectedHand.Side == HandSide.Left ? BodyZone.RightArm : BodyZone.LeftArm;
+            Assert.IsTrue(Body.GetComponent<HumanHealthController>().TrySeverZone(zone, true), "The empty arm comes off");
+            yield return Hold(0.3f);
+
+            SubSystems.Get<DisposalSubSystem>().RequestRiderOut(Body.NetworkObject);
+            yield return WaitFor(() => !StowRegistry.IsStowed(Body.gameObject), "the body gets out", 2f);
+            yield return WaitFor(() => lamp.enabled, "the torch shines again outside", 1f);
+            Collider[] severed = Body.GetComponentsInChildren<AnatomyNode>(true)
+                .Where(node => node.IsSevered)
+                .SelectMany(node => node.GetComponentsInChildren<Collider>(true))
+                .ToArray();
+            Assert.IsNotEmpty(severed, "The arm has colliders");
+            Assert.IsEmpty(severed.Where(part => part.enabled), "The cut-off arm no longer collides");
         }
 
         [UnityTest]

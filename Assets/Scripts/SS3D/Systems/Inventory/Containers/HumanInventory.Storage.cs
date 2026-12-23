@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Object;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
@@ -44,7 +43,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// Server: runs <paramref name="run"/> when the hand gets there, if <paramref name="stillValid"/> then holds, and shows
         /// the reach on the other peers.
         /// </summary>
-        [Server]
         private void ServerRunStorageMove(Item item, StorageMove move, System.Func<bool> stillValid, System.Action run)
         {
             if (!TryGetComponent(out InteractionController interactions))

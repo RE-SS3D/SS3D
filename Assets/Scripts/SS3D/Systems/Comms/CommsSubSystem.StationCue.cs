@@ -18,8 +18,8 @@ namespace SS3D.Systems.Comms
     }
 
     /// <summary>
-    /// Station cues: a sound every player with a body hears wherever they are, like an announcement chime
-    /// but without text. A world object's own RPCs only reach its observers (the nuke uses a grid condition),
+    /// Station cues: a sound every player with a body hears wherever they are, with or without a headset, and
+    /// without text. A world object's own RPCs only reach its observers (the nuke uses a grid condition),
     /// so anything the whole station must hear goes through here.
     /// </summary>
     public partial class CommsSubSystem
@@ -36,7 +36,7 @@ namespace SS3D.Systems.Comms
                 InstanceFinder.ClientManager.UnregisterBroadcast<StationCueMessage>(OnClientReceiveStationCue);
         }
 
-        /// <summary>Server: plays <paramref name="soundId"/> for every player with a body, as announcements reach.</summary>
+        /// <summary>Server: plays <paramref name="soundId"/> for every player with a body.</summary>
         public void SendStationCue(string soundId)
         {
             if (!IsServerInitialized || string.IsNullOrEmpty(soundId) || !SubSystems.TryGet(out EntitySubSystem entities))

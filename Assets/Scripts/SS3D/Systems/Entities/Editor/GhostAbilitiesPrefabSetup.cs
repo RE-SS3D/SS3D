@@ -14,7 +14,8 @@ namespace SS3D.Systems.Entities.Editor
     /// ghost features of <c>observer.md</c> §3 beyond the jump. Puts on Ghost.prefab's root the follow
     /// (<see cref="GhostFollowAbility"/>, <see cref="GhostOrbit"/>), the darkness toggle
     /// (<see cref="GhostDarknessAbility"/>), the admin ghost's switch (<see cref="GhostAdminInteract"/>), the click on a
-    /// machine (<see cref="GhostMachineViewer"/>) and the point (<see cref="GhostPointing"/>), and creates the three slots'
+    /// machine (<see cref="GhostMachineViewer"/>), the point (<see cref="GhostPointing"/>) and the Hide ghosts toggle
+    /// (<see cref="GhostHideAbility"/>), and creates the four slots'
     /// <see cref="AbilityDefinition"/>s. Idempotent: a second run changes nothing.
     /// </summary>
     public static class GhostAbilitiesPrefabSetup
@@ -22,10 +23,12 @@ namespace SS3D.Systems.Entities.Editor
         public const string FollowDefinitionPath = "Assets/Content/Systems/Abilities/GhostFollow.asset";
         public const string DarknessDefinitionPath = "Assets/Content/Systems/Abilities/GhostDarkness.asset";
         public const string AdminInteractDefinitionPath = "Assets/Content/Systems/Abilities/GhostAdminInteract.asset";
+        public const string HideDefinitionPath = "Assets/Content/Systems/Abilities/GhostHide.asset";
 
         public const string FollowIconPath = "Assets/Art/Icons/External/delapouite/moon-orbit.svg";
         public const string DarknessIconPath = "Assets/Art/Icons/External/delapouite/ceiling-light.svg";
         public const string AdminInteractIconPath = "Assets/Art/Icons/External/delapouite/button-finger.svg";
+        public const string HideIconPath = "Assets/Art/Icons/External/delapouite/floating-ghost.svg";
 
         /// <summary>True when it changed a definition or the prefab.</summary>
         public static bool Wire()
@@ -39,6 +42,9 @@ namespace SS3D.Systems.Entities.Editor
             changed |= EnsureDefinition(AdminInteractDefinitionPath, "ghost-admin-interact", "Admin Interact",
                 "Admins only. While on, a machine screen you click works for you, its lock included. Logged.", AdminInteractIconPath,
                 out AbilityDefinition adminInteract);
+            changed |= EnsureDefinition(HideDefinitionPath, "ghost-hide", "Hide ghosts",
+                "Step through the ghosts you see, their bubbles and action lines too: all, only yours, none.", HideIconPath,
+                out AbilityDefinition hide);
 
             GameObject root = PrefabUtility.LoadPrefabContents(GhostJumpPrefabSetup.GhostPrefabPath);
             try
@@ -49,11 +55,12 @@ namespace SS3D.Systems.Entities.Editor
                 changed |= EnsureAbility<GhostAdminInteract>(root, adminInteract, a => a.Definition, (a, d) => a.SetDefinition(d));
                 changed |= Ensure<GhostMachineViewer>(root, out _);
                 changed |= Ensure<GhostPointing>(root, out _);
+                changed |= EnsureAbility<GhostHideAbility>(root, hide, a => a.Definition, (a, d) => a.SetDefinition(d));
 
                 if (changed)
                 {
                     PrefabUtility.SaveAsPrefabAsset(root, GhostJumpPrefabSetup.GhostPrefabPath);
-                    UnityEngine.Debug.Log("[GhostAbilitiesPrefabSetup] Ghost follow, darkness, Admin Interact, machine viewing and pointing wired on Ghost.prefab");
+                    UnityEngine.Debug.Log("[GhostAbilitiesPrefabSetup] Ghost follow, darkness, Admin Interact, machine viewing, pointing and Hide ghosts wired on Ghost.prefab");
                 }
 
                 return changed;

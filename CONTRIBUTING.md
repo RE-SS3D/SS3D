@@ -89,8 +89,7 @@ The rules agents follow apply to you as well. The ones that cost the most when b
   commit, plus a human approval. A push after the review needs a new review; another maintainer can waive one with the
   `review-waived` label, which records who did it. The **Class size** check fails a PR whose merge leaves a type over
   900 lines bigger than it is on `develop`; split the new code out, or a maintainer lets the growth through with the
-  `class-size-waived` label. The **Growth** check fails a PR that adds to debt that may only shrink (grandfathered
-  `[Server]`/`[Client]`, mutable statics, UI style literals, item recipes, interaction names); fix it as its summary
+  `class-size-waived` label. The **Growth** check fails a PR that adds to debt that may only shrink (`[Server]`/`[Client]`, mutable statics, UI style literals, item recipes, interaction names); fix it as its summary
   says, or a maintainer lets it through with the `growth-waived` label. **New static state declares a scope**
   (`[SessionScoped]`, `[RoundScoped]` or `[ProcessScoped("reason")]`, plus a `[SessionReset]` method that clears it;
   [core-subsystems](Documents/architecture/systems/core-subsystems.md)), so it can't leak into the next session or round. The advisory **PlayMode** check counts only failures that `develop`'s last nightly
@@ -122,7 +121,7 @@ block-scoped namespaces. Match the surrounding code.
 ## Playing and releases
 
 To play, download the latest [release](https://github.com/RE-SS3D/SS3D/releases/latest), unzip it and run
-`Game\SS3D.exe` (Linux: `Game/SS3D-Client`); the [testers' guide](Builds/TESTERS.md) covers map building and
+`Game\SS3D.exe` (Linux: `./play_ss3d.sh`); the [testers' guide](Builds/TESTERS.md) covers map building and
 bug reports. Maintainers publish numbered releases from `develop` with **Develop Release**
 ([release pipeline](Documents/architecture/2026-07_ci-develop-release-pipeline.md)).
 

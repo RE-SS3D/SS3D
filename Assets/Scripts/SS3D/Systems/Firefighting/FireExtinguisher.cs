@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
@@ -118,9 +118,9 @@ namespace SS3D.Systems.Firefighting
                 interactions.Add(InteractionEntry.SourceOnly(_spray ??= new ExtinguisherSprayInteraction(this)));
         }
 
-        [Server]
         public void Toggle()
         {
+            if (this.RefuseOnClient()) return;
             if (!_safetyOff.Value && !ServerTakeBothHands())
                 return;
 
@@ -129,9 +129,9 @@ namespace SS3D.Systems.Firefighting
         }
 
         /// <summary>Server: fills it from <paramref name="tank"/>. False when there was nothing to take or no room.</summary>
-        [Server]
         public bool ServerRefill(SubstanceContainer tank)
         {
+            if (this.RefuseOnClient()) return false;
             float wanted = ExtinguisherSpray.MaxWater - _water.Value;
             int taken = wanted > 0f && tank != null ? Mathf.FloorToInt(Mathf.Min(wanted, tank.GetVolume(CoreReagents.Water))) : 0;
             if (taken <= 0)
@@ -149,9 +149,9 @@ namespace SS3D.Systems.Firefighting
         }
 
         /// <summary>Server: sprays from <paramref name="user"/> toward <paramref name="point"/>. False while it isn't ready.</summary>
-        [Server]
         public bool ServerSpray(Entity user, Vector3 point)
         {
+            if (this.RefuseOnClient()) return false;
             if (user == null || !_safetyOff.Value || Time.time < _nextSprayAt)
                 return false;
 

@@ -46,6 +46,8 @@ Lower mirrors §4's three run types one for one, under the subfloor they all res
 
 **Placing works like placing anything in the game.** A selected entry follows the cursor as a preview on the tile it would occupy; rotate it, then click to place. What gets placed is the **finished object** — a sealed wall, a working door, a device in its default state — with no material cost and no build stages. Placing onto a tile resolves adjacency (wall joins, pipe connections) exactly as a normal build would.
 
+**Loose things can stand at any angle.** Dragging while placing turns loose furniture, small machines and items off the grid. Walls, doors, wall mounts, pipes and furniture that joins up keep to the four directions.
+
 **Small machines go on tables (owner, 2026-12-17).** A microwave, blender, cell charger or booze dispenser is only placed on a tile that has a table, and stands on it. If its table goes, it drops to the floor, and the map check points it out.
 
 **The eraser applies uniformly** — a tile, a device, an item or a pipe segment clears the same way, straight back to absent.
@@ -115,7 +117,7 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 - **Atmos**: pressure, temperature, gas mix and volume, and every attached device with **Locate**. Clicking a device between two networks traces both and labels which side is which.
 - **Power**: supply against demand, each generator's output, each SMES's charge and rate in and out, and each APC's charge, channels and breaker. Clicking a room shows its APC and the machines it powers.
 
-**Live, and pausable.** The views show the station as it runs, so an author can watch a room fill or a battery drain during a playtest (§9). Admins can also **pause** atmospherics, power and liquids and **step** them one tick at a time. Creatures hold still while paused (`npcs.md` §7). Open-server builders can't, because pausing stops the round for everyone else on it.
+**Live, and pausable.** Opening the editor during a running round pauses it (owner, 2026-12-02): air, power, liquids, gas clouds, creatures (`npcs.md` §7) and the round clock all stop, so nothing changes under the author's hands. The round goes on when the admin closes the editor, presses **Resume** or disconnects. **Step** runs a paused round one tick at a time. Resuming with the editor still open shows the station as it runs, so an author can watch a room fill or a battery drain. Builders on an open server never pause, because that would stop the round for everyone else on it.
 
 **Colours stay put.** Networks split and merge as you edit. When they do, the larger side keeps its colour, so the picture doesn't reshuffle every time a pipe is placed.
 
@@ -123,7 +125,6 @@ Pipes and cables are the hardest part of a map to get right, and the easiest to 
 
 - **Atmos**: an open pipe end where gas leaks out; a device on no pipe; a vent or scrubber whose network has nothing feeding it or nowhere to send gas; a powered device in a room with no power.
 - **Power**: an APC on no cable; a circuit with no generator or storage; a circuit whose demand exceeds its supply; a room with machines but no APC; an SMES not on any circuit.
-
 - **Patrol**: a beacon a bot can't walk on from; a next beacon that isn't on the map; a beacon with no next one; two beacons with the same name.
 
 These are the same findings the map check reports (§8), as warnings with Locate, so a problem is caught whether the author is looking at the view or at the check. Only certain mistakes get a marker; a guess about intent (a pump that *might* point the wrong way) stays out, because false alarms teach authors to ignore markers.
@@ -134,13 +135,18 @@ These are the same findings the map check reports (§8), as warnings with Locate
 
 - **Rectangle-fill** — for floors, walls and repeated objects. Drag a rectangle; every tile inside gets the selected entry, exactly as if placed one by one.
 - **Path draw** — for cables and pipes. Drag from a start tile to an end tile; the tool lays a straight or right-angled run between them. Nobody hand-clicks two hundred cable tiles.
+- **Room** — drag a rectangle to get a whole room: walls on its border, floor inside, and subfloor under both.
+- **Move a region** — with the Select tool, drag a box round part of the station and move it as one piece. It can be turned by quarter turns either way while it is dragged.
+- **Tile groups** (owner, 2026-12-23) — save a selection under a name and place it again anywhere, turned by quarter turns either way. Groups belong to no map: one saved on one station can be built on another.
+- **Shared walls** (owner, 2026-12-23) — when a moved or placed room's wall lands on a wall that is already there, the two become one. What the other room had on its side stays.
+- **Empty tiles** (owner, 2026-12-23) — the author chooses whether the empty tiles of a moved or placed selection clear what they land on or leave it.
 - **Copy-paste (stamp)** — select a built region (tiles, objects and areas together) and paste it elsewhere in the same session.
 
 **A bulk operation is one undo step**, not one per tile (§6).
 
 ## 6. Undo/redo
 
-**One shared history for the session.** Undo reverts the most recent edit, whoever made it; redo puts it back. A new edit after an undo clears the redo history. With one admin building, as is usual, that's simply their history. Separate per-builder histories, which only matter with several people editing at once, are a later pass (§15).
+**One shared history for the session.** Undo reverts the most recent edit, whoever made it; redo puts it back. A new edit after an undo clears the redo history. With one admin building, as is usual, that's simply their history. On an open server a player can undo only while the newest edit is their own (`sandbox-server.md` §5). Separate per-builder histories, which only matter with several people editing at once, are a later pass (§15).
 
 ## 7. Areas
 
@@ -162,7 +168,7 @@ The check runs in two places:
 
 ## 9. Saving, playtesting and promotion
 
-**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points, patrol beacons, starting air and placed liquids. Save as often as you like, under different names.
+**Saving writes the map to a station file** on the server: tiles, areas, objects, items, pipes and cables, spawn points, creatures, patrol beacons, starting air, placed liquids and gas clouds. Save as often as you like, under different names.
 
 **Official maps are never saved over in the game.** Saving an official station writes *your copy* of it under the same name, and records which official version it started from. The Load list shows both, and a copy says when the official map has changed since. Only the project changes official maps, through the repository.
 
@@ -170,13 +176,13 @@ The check runs in two places:
 
 **Promotion is a file handoff.** A map gets into everyone's game when its author hands the station file to the maintainers and it's added to the game itself. There's no in-game approval queue.
 
-**Official maps come from one list.** The game ships the maps on its official list and nothing else. Firststation and Classic MiniStation are the playable stations. Test and dev maps (the disposal test map, and RuntimeStation, a small Nuke Ops test station) ship too, but the map picker and the editor's Load list hide them until **Show dev maps** is ticked; that choice is each viewer's own and never stops a server loading a dev map. Retired maps (the old MiniStation and test station) stay on the list so their old copies can be recognised, but no longer ship. Everything else is a player's own map ([2026-12_map-lifecycle.md](../architecture/2026-12_map-lifecycle.md)).
+**Official maps come from one list.** The game ships the maps on its official list and nothing else. Firststation and Classic MiniStation are the playable stations. Test and dev maps (the disposal test map, and RuntimeStation, a small Nuke Ops test station) ship too, but the map picker and the editor's Load list hide them until **Show dev maps** is ticked; that choice is each viewer's own and never stops a server loading a dev map. Retired maps (the old MiniStation and test station) stay on the list so their old copies can be recognised, but no longer ship. Everything else is a player's own map.
 
 **Maps survive game updates.** Every station file records which version of the format it was saved in. When the game changes, older maps still load; anything that can't be carried over is **listed when the map loads** ("12 objects of a removed type were dropped") rather than silently vanishing.
 
 ## 10. Round integration
 
-The editor runs inside an ordinary session (§1), so it needs nothing from round config beyond the ability to pick a saved map for the next round. Players in the same session can play while an admin edits; what the admin changes, they see.
+The editor runs inside an ordinary session (§1), so it needs nothing from round config beyond the ability to pick a saved map for the next round. Players stay in the session while an admin edits and see what the admin changes. The round itself waits until the admin resumes it or closes the editor (§4).
 
 ## 11. Importing an SS13 map
 
@@ -229,7 +235,7 @@ The editor's palette, fields and systems views (§4) are the one deliberate depa
 | 1 | During a playtest the medbay stays at low pressure | The author opens the editor and turns on the Atmos view |
 | 2 | Medbay's vent is a different colour from the distribution line beside it | The vent sits on its own one-tile network; a marker says nothing feeds it |
 | 3 | The author clicks the distribution line to trace it | It ends one tile short of the vent; the open end has a leak marker |
-| 4 | The author places the missing pipe | The vent takes the line's colour, both markers clear, and the room fills while they watch |
+| 4 | The author places the missing pipe and presses Resume | The vent takes the line's colour, both markers clear, and the room fills while they watch |
 
 ## 14. Integration notes
 

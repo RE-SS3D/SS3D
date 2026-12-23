@@ -5,13 +5,13 @@ using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Attributes;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
 using SS3D.Systems.Rounds;
 using UnityEngine;
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 namespace SS3D.Systems.Entities
 {
     /// <summary>
@@ -88,6 +88,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public void RecordPlayerDeath(Player player, Entity corpse)
         {
+            if (this.RefuseOnClient()) return;
             if (player == null || IsObserver(player))
                 return;
 
@@ -103,9 +104,10 @@ namespace SS3D.Systems.Entities
         public void CmdRespawn(NetworkConnection conn = null) => TryRespawn(conn, out _);
 
         /// <summary>Server: replaces the caller's ghost with a fresh body; <paramref name="refusal"/> says why not.</summary>
-        [Server]
         public bool TryRespawn(NetworkConnection conn, out string refusal)
         {
+            refusal = default;
+            if (this.RefuseOnClient()) return false;
             Player player = SubSystems.Get<PlayerSubSystem>().GetPlayer(conn);
             TryGetSpawnedEntity(conn, out Entity current);
             bool isGhost = player != null && current != null && current.GetComponent<HumanoidGhostController>() != null;
@@ -159,9 +161,9 @@ namespace SS3D.Systems.Entities
         /// despawning a Human in one tick makes the host client fail its nested spawns. Also clears observer
         /// status, so a scenario that observed does not leave the next one unable to respawn.
         /// </summary>
-        [Server]
         public Mind DespawnBodyForTesting(Player player)
         {
+            if (this.RefuseOnClient()) return null;
             if (player != null)
                 _observerCkeys.Remove(player.Ckey);
 
@@ -177,12 +179,10 @@ namespace SS3D.Systems.Entities
         }
 
         /// <summary>Automation only: spawns a player's body at a job spawn with <paramref name="mind"/>.</summary>
-        [Server]
-        public Entity SpawnBodyForTesting(Player player, Mind mind) => SpawnPlayer(player, mind);
+        public Entity SpawnBodyForTesting(Player player, Mind mind) => this.RefuseOnClient() ? null : SpawnPlayer(player, mind);
 #endif
 
         /// <summary>Server, round end: despawns every body a player left that is still in the world.</summary>
-        [Server]
         private void DespawnCorpses()
         {
             foreach (Entity corpse in _emptiedBodies)

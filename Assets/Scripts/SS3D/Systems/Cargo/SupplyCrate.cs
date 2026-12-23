@@ -1,10 +1,9 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using Coimbra;
 using DG.Tweening;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -203,9 +202,9 @@ namespace SS3D.Systems.Cargo
         /// in the storage. What the grid cannot take is set down beside the crate rather than lost. A secure crate
         /// opens for <paramref name="orderer"/>'s ID as well as one with the pack's lock access.
         /// </summary>
-        [Server]
         public void ServerPack(SupplyPack pack, int orderId, string orderedBy = null, CrewRecordId orderer = default, string approvedBy = null)
         {
+            if (this.RefuseOnClient()) return;
             if (pack == null)
             {
                 return;
@@ -297,7 +296,6 @@ namespace SS3D.Systems.Cargo
         /// Server: a packing slip taped to the outside of the crate, printed with the order, the crate and what's in it (or, now
         /// and then, with a mistake). Stamped and handed back at the cargo console, it's graded (<see cref="PackingSlipReceipts"/>).
         /// </summary>
-        [Server]
         private void PackSlip(ItemSubSystem items, SupplyPack pack, int orderId, string approvedBy, ManifestError error)
         {
             if (_packingSlip == null || string.IsNullOrEmpty(_packingSlip.Id))
@@ -344,9 +342,9 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Server: takes the lid off. False when it is already open or a lock holds it.</summary>
-        [Server]
         public bool ServerOpen()
         {
+            if (this.RefuseOnClient()) return false;
             if (_open.Value || IsLocked)
             {
                 return false;
@@ -357,21 +355,30 @@ namespace SS3D.Systems.Cargo
         }
 
         /// <summary>Server: releases a secure crate's lock for <paramref name="inventory"/>'s ID. False without the right ID.</summary>
-        [Server]
-        public bool ServerTryUnlock(HumanInventory inventory) => ServerTrySetLocked(inventory, false);
+        public bool ServerTryUnlock(HumanInventory inventory)
+        {
+            if (this.RefuseOnClient()) return false;
+            return ServerTrySetLocked(inventory, false);
+        }
 
         /// <summary>Server: locks a closed secure crate again for the right ID.</summary>
-        [Server]
-        public bool ServerTryLock(HumanInventory inventory) => ServerTrySetLocked(inventory, true);
+        public bool ServerTryLock(HumanInventory inventory)
+        {
+            if (this.RefuseOnClient()) return false;
+            return ServerTrySetLocked(inventory, true);
+        }
 
         /// <summary>Server: an admin's lock or unlock, without an ID. False on an open or unsecured crate.</summary>
-        [Server]
-        public bool ServerAdminSetLocked(bool locked) => ServerTrySetLocked(null, locked, needsId: false);
+        public bool ServerAdminSetLocked(bool locked)
+        {
+            if (this.RefuseOnClient()) return false;
+            return ServerTrySetLocked(null, locked, needsId: false);
+        }
 
         /// <summary>Server: puts the lid back on, closing any storage panel showing the crate. The lock stays as it was.</summary>
-        [Server]
         public bool ServerClose()
         {
+            if (this.RefuseOnClient()) return false;
             if (!_open.Value)
             {
                 return false;
@@ -387,9 +394,9 @@ namespace SS3D.Systems.Cargo
         /// (tgstation's account-locked crates), or one with the pack's lock access (its secure crates). A crate with
         /// neither, such as one placed from the map editor, answers to any ID.
         /// </summary>
-        [Server]
         public bool ServerAcceptsId(HumanInventory inventory)
         {
+            if (this.RefuseOnClient()) return false;
             if (inventory == null)
             {
                 return false;
@@ -478,9 +485,9 @@ namespace SS3D.Systems.Cargo
                 : new ExamineSection(ExamineText.Get(ExamineCargoKeys.LockedAnyId, ExamineCargoKeys.LockedAnyIdFallback));
         }
 
-        [Server]
         private bool ServerTrySetLocked(HumanInventory inventory, bool locked, bool needsId = true)
         {
+            if (this.RefuseOnClient()) return false;
             if (!_secure.Value || _open.Value || _locked.Value == locked || (needsId && !ServerAcceptsId(inventory)))
             {
                 return false;
@@ -494,9 +501,9 @@ namespace SS3D.Systems.Cargo
         /// Server: closes the storage panel of every <see cref="ContainerViewer"/> still showing this crate's
         /// containers, so no panel outlives the lid (as <c>Locker.CloseStorageUIs</c>).
         /// </summary>
-        [Server]
         private void CloseStorageUIs()
         {
+            if (this.RefuseOnClient()) return;
             AttachedContainer[] containers = GetComponentsInChildren<AttachedContainer>();
             IReadOnlyList<ContainerViewer> viewers = SceneRegistry<ContainerViewer>.All;
             foreach (AttachedContainer container in containers)

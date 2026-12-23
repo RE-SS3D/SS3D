@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Audio/
 > Entry points: AudioSubSystem, AmbienceSubSystem, PersonalAudioSubSystem
 > Status: partial
-> Verified: 7785df8dc — 2026-11-06
+> Verified: 10db04bb3 — 2026-12-23
 
 # Audio
 
@@ -9,7 +9,7 @@
 
 Networked positional SFX/music playback, split out of [chat-audio-screens](chat-audio-screens.md)
 once Phase 1 of [audio-foundation](../2026-07_audio-foundation.md) shipped client-local occlusion.
-`AudioSubSystem` owns a per-client pool of `AudioSource`s; the server calls `[Server] PlayAudioSource`,
+`AudioSubSystem` owns a per-client pool of `AudioSource`s; the server calls `PlayAudioSource` (server only),
 which fans out via `[ObserversRpc]` so each client plays its own pooled source at the given world
 position with Unity's own distance falloff (`minDistance`/`maxDistance`). The server itself runs no
 pool (`#if !UNITY_SERVER` — playback is observer-only). Per [audio.md](../../design/audio.md) §1,
@@ -54,6 +54,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 
 ## Pitfalls
 
+- **Furniture muffles sounds (deviation from [audio.md](../../design/audio.md) §1):** `AudioSourceOcclusion` counts any solid collider on the Default layer, so a locker or a machine between you and a sound muffles it. The design wants walls and closed doors only, as speech does since 2026-12-21 (`SpeechBlockers`).
 - **A solid object muffled the sounds it makes itself:** the occlusion ray ends inside the emitter, so an airlock's own leaves and proximity trigger counted as a wall from 1.5 m out (v0.24, 2026-12-10). Occlusion asks `LineOfSight.HasLineOfSightInto`, which skips triggers and the colliders the sound lies in.
 - **Footsteps were silent from 2026-11-11 with no error.** `FootstepAudio` was added at runtime by `HumanoidPredictedMovement`, and deleting that script removed the only `AddComponent`; nothing referenced the component, so nothing failed. It is now on `Human.prefab` through a recipe, and `FootstepAudioTests.Human_HasFootstepAudio` fails if it goes. A component added from code that something else deletes leaves no trace: prefer the prefab recipe.
 - **`PrepareForPlayback` starts a sound clear and eases into the wall's muffle** over about a quarter second, so a footstep behind a wall played through it at full volume. Short one-shots on a kept source call `PrepareSettled`.
@@ -62,7 +63,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
 - **A prefab recipe save bakes `[RequireComponent]` into the prefab.** `SaveAsPrefabAsset` added `PlacedTileObject` and `AuthLogDeviceBehaviour`, both `NetworkBehaviour`s, to GasPump, AirAlarm and APC when `SetupMachineLoops` first ran, and refreshed stale fields. The machine loops went in by text to keep those out. Read the prefab diff after any recipe run.
 - **Missing atmos data is not vacuum.** A pure client's atlas holds only chunks that changed since it joined, so `MaskEmpty` or a tile outside the atlas means unknown. Reading it as 0 kPa silences every late joiner with no error. `AudioAirState.ResolveAir` calls it air unless the server's `IsFloating` says open space, so a late joiner who missed a settled breach hears air there until [atmos client sync](../2026-07_atmos-client-visualization-sync.md) Phase 2 sends a late-join bootstrap. Designed around 2026-11-05.
 - **`AudioSourceOcclusion` can be asked to play where `Awake` never ran.** EditMode tests drive `StructuralIntegrityPresenter`, so `AddComponent` then `PrepareForPlayback` must work with no `Awake`; it caches its components itself. Hit 2026-11-05.
-- **Occlusion is client-local — do not gate it behind `[Server]`/RPC.** The listener position only
+- **Occlusion is client-local — do not gate it behind a server guard or an RPC.** The listener position only
   exists on each client; baking a muffled/clear decision into the server RPC would require per-observer
   variants of every play call. `AudioSourceOcclusion.Update()` runs unconditionally on whichever machine
   owns the `AudioSource` instance (clients only, since the server never builds a pool).
@@ -81,7 +82,7 @@ sound *for a given listener*, which the server's "play clip X at position P" RPC
   overwritten by the Ambience slider at boot. Balance levels in the settings defaults, not the snapshot.
 - **`MainMixer` Master defaults to 0 dB.** The inherited snapshot had Master at ≈−20 dB (~10% linear);
   pooled SFX/Music route through it, so that alone made every diegetic sound inaudibly quiet even with
-  clear LOS. Per-category slider balancing stays Phase 5 — don't re-bury Master as a stand-in for it.
+  clear LOS. Per-category balance is a tuning pass — don't re-bury Master as a stand-in for it.
 - **Do not call `LayerMask.GetMask` / `NameToLayer` from a MonoBehaviour field initializer or static
   ctor.** Unity throws `UnityException` during `AddComponent` type init (pool create path hit this on
   `AudioSourceOcclusion`). Resolve lazily or in `Awake` — same rule `VisionSubSystem` already documents.

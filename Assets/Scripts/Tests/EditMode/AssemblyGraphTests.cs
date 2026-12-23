@@ -588,7 +588,7 @@ namespace EditorTests
             {
                 AssemblyNames.CellChargerBoard, AssemblyNames.MicrowaveBoard, AssemblyNames.PacManGeneratorBoard,
                 AssemblyNames.EmitterBoard, AssemblyNames.TeslaCoilBoard, AssemblyNames.GroundingRodBoard,
-                AssemblyNames.BlenderBoard, AssemblyNames.BoozeDispenserBoard,
+                AssemblyNames.BlenderBoard, AssemblyNames.BoozeDispenserBoard, AssemblyNames.SodaDispenserBoard,
             };
 
             foreach (AssemblyBoardRecipe board in AssemblyRecipes.Boards)

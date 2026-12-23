@@ -60,7 +60,7 @@ Every pass-1 brief carries this section word for word, plus the `AGENTS.md` hard
 
 Each kind names what makes it **confirmed**. Anything less is **suspected**: a suspected blocker becomes a request to hand-check, with its **Confirm by** step, and doesn't count toward the gate.
 
-1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced.
+1. **Server authority or ownership broken.** Confirmed when the call path from the client input to the server state is traced. A value that decides an outcome but is computed on a client from the client's own inputs, instead of on the server and replicated, is one ([networking-session](../../../Documents/architecture/systems/networking-session.md) Extension points; TECH_DEBT §1.42); predicting it from replicated state is not. Confirmed when the client-side computation and the input it reads are quoted.
 2. **A milestone gate broken:** something the current milestone's **Done when** depends on, including a **Done when** line of a gate doc the focus names. Confirmed when the gate line and the breaking code are quoted.
 3. **An `AGENTS.md` hard rule broken.** Confirmed when the rule and the diff line are quoted. Its **Scope** and **Gameplay** sections don't count here: bundling is judged by item 6 and gameplay fit is never a blocker, so a design-doc deviation or an unrecorded departure from SS13 is a noted item.
 4. **A defect players or saves will hit.** Confirmed when traced from a concrete trigger to the failure, e.g. a gas leak through a door half, or an object dropped from the next save. A wire or save change without its `Protocol-Bump: yes` trailer or schema bump is one: old clients or saves break.
@@ -142,7 +142,7 @@ Collect **paths and short facts**; pass 1 does the reading.
   - a plan or effort matching the head branch, title or domain;
   - `Documents/…` paths the PR body links, extracted without reading the prose: `… --jq .body | grep -oE 'Documents/[A-Za-z0-9_./-]+\.md(#[A-Za-z0-9_-]+)?' | sort -u`;
   - the design sections their `Implements:` lines cite, and the domain's `Documents/design/<domain>.md`.
-- **Milestone:** `Documents/milestones/INDEX.md` § Current focus, the milestone's **Done when**, and the gate docs it names. For Playtest 1 these are `mvp1-nuke-ops.md` and `test-server.md`, whose slice **Done when** lines (such as T3) count too.
+- **Milestone:** `Documents/milestones/INDEX.md` § Current focus, the milestone's **Done when**, and the gate docs it names. A slice's own "done when" line (such as T4 in `playing-together.md`) counts too.
 - **Deliveries:** over the **whole** diff, the risk route's unread files included. Group the changed files into deliveries from `git diff --stat`, the file names and the spec, not from the PR body or commit messages.
   - A delivery is a change that could ship, and be reverted, on its own.
   - For each, record its files, counted lines, the systems (maps) it touches, the spec that covers it (plan, effort, milestone slice, or "none"), and whether the main delivery needs it (calls into it, or needs it to compile or pass its tests).

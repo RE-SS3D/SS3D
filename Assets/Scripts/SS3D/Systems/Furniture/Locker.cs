@@ -1,8 +1,6 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Coimbra;
 using DG.Tweening;
 using FishNet.CodeGenerating;
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using JetBrains.Annotations;
 using SS3D.Core.Behaviours;
@@ -121,9 +119,9 @@ namespace SS3D.Systems.Furniture
                 : JsonUtility.ToJson(new LockerSetup { isOpen = IsOpen.Value, isLocked = IsLocked.Value });
 
         /// <summary>Opens or closes the door and sets the lock, as the locker's own interactions would.</summary>
-        [Server]
         public void RestoreSetup(string json)
         {
+            if (this.RefuseOnClient()) return;
             LockerSetup setup = new() { isOpen = _defaultOpen, isLocked = _defaultLocked };
             if (!string.IsNullOrEmpty(json))
                 JsonUtility.FromJsonOverwrite(json, setup);
@@ -150,9 +148,9 @@ namespace SS3D.Systems.Furniture
         /// Server: close storage UI for every <see cref="ContainerViewer"/> still showing this locker's
         /// containers. Called when the door closes so panels cannot outlive the open door.
         /// </summary>
-        [Server]
         public void CloseStorageUIs()
         {
+            if (this.RefuseOnClient()) return;
             AttachedContainer[] containers = GetComponentsInChildren<AttachedContainer>();
             if (containers.Length == 0)
             {

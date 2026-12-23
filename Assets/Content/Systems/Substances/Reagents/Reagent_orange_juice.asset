@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3126468f7044833a8d23ebf8f4e4f5c, type: 3}
+  m_Name: Reagent_orange_juice
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Substances.ReagentDefinition
+  _id: orange_juice
+  _displayName: Orange Juice
+  _category: 7
+  _color: {r: 0.90588236, g: 0.5058824, b: 0.03137255, a: 0.9}
+  _molarMass: 18
+  _millilitersPerMole: 18
+  _boilingPointKelvin: 373.15
+  _freezingPointKelvin: 273.15
+  _flashPointKelvin: Infinity
+  _metabolismRate: 0.05
+  _overdoseThresholdMl: 1000
+  _bodyEffects: []
+  _alcoholStrength: 0
+  _solidHeatCapacity: 38
+  _liquidHeatCapacity: 75.3
+  _gasHeatCapacity: 33.6
+  _latentHeatOfFusion: 6010
+  _latentHeatOfVaporisation: 40650
+  _gasForm:
+    _enabled: 0
+    _visualProfile:
+      ScatterColor: {r: 0, g: 0, b: 0, a: 0}
+      ScatterStrength: 0
+      EmissionColor: {r: 0, g: 0, b: 0, a: 0}
+      EmissionIntensity: 0
+      DistortionScale: 0
+      TurbulenceScale: 0
+      GroundPool: 0
+    _symbol: 
+    _panelColor:
+      serializedVersion: 2
+      rgba: 4287794570
+    _toxic: 0
+    _condenses: 0
+  _floor:
+    _hasColours: 0
+    _deep: {r: 0.4, g: 0.6, b: 0.9, a: 0.75}
+    _thin: {r: 0.6, g: 0.75, b: 0.95, a: 0.45}
+    _gloss: 0.6
+    _lumps: 0
+    _speckle: 0
+    _glow: 0
+    _sheen: 0
+    _fizz: 0
+    _spatter: 0
+    _ring: 0
+    _driesDarker: 0
+    _streaks: 0
+    _cohesion: 0
+    _thickness: 0.5
+    _flow: 1.3
+    _slip: 0
+    _drying: 0
+    _drySeconds: 120
+    _isKnownBySight: 0

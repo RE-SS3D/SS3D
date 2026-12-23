@@ -51,7 +51,6 @@ namespace SS3D.Systems.Inventory.Containers.Editor
                 visuals.FindProperty("_light").objectReferenceValue = light;
                 visuals.FindProperty("_model").objectReferenceValue = model;
                 visuals.FindProperty("_grip").objectReferenceValue = root.GetComponent<Item>().AttachmentPoint;
-                visuals.FindProperty("_body").objectReferenceValue = model.GetComponent<MeshRenderer>();
                 visuals.FindProperty("_lens").objectReferenceValue = lens;
                 visuals.FindProperty("_lensOff").objectReferenceValue = off;
                 visuals.FindProperty("_lensOn").objectReferenceValue = DB.LoadAssetAtPath<Material>(OnMaterialPath);

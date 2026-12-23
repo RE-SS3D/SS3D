@@ -10,4 +10,6 @@ Sound effects from [/tg/station](https://github.com/tgstation/tgstation), kept h
 
 `sound/` keeps the folder layout of an older /tg/station `sound/` folder, where clips live directly in folders such as `items/welder.ogg` and `machines/airlock.ogg`. Current /tg/ code uses deeper paths, such as `sound/items/tools/welder.ogg`. Each Sound Bible row names the path the current code uses.
 
-Only the clips a Sound Bible row names are here: 207 files, 7.5 MB out of the pack's 2,599 files and 81 MB. To add one, name it in a row in `../build_sound_bible.py` and build with `--pack` pointing at a /tg/ `sound/` folder. The build copies in any clip that's missing.
+Only the clips a Sound Bible row names are here: 212 files, 7.7 MB. All but three come from the pack (2,599 files, 81 MB). To add one, name it in a row in `../build_sound_bible.py` and build with `--pack` pointing at a /tg/ `sound/` folder. The build copies in any clip that's missing.
+
+The pack has no `machines/gravgen/` folder, so the gravity generator's three hum clips (`grav_gen_start.ogg`, `grav_gen_mid1.ogg`, `grav_gen_end.ogg`) were taken from current /tg/'s [sound/machines/gravgen](https://github.com/tgstation/tgstation/tree/master/sound/machines/gravgen), under the same licence.

@@ -1,13 +1,13 @@
 > Parent map: [rendering.md](rendering.md)
 > Code paths: Assets/Scripts/SS3D/Rendering/URP/CortaoAmbientOcclusionFeature.cs, Assets/Settings/URP/, Assets/Content/Resources/CORTAO/
 > Status: shipped
-> Verified: cb16be8b6 — 2026-12-08
+> Verified: 10db04bb3 — 2026-12-23
 
 # Rendering quality tiers
 
 ## Overview
 
-The station look is lit only by wall fixtures (one spot each, 6.12 m range). CORTAO ambient occlusion is the
+The station look is lit only by wall fixtures (one spot each, about 6.2 m range). CORTAO ambient occlusion is the
 cost each quality tier trades, set in `CortaoAmbientOcclusionFeature.QualityLevels` (one renderer is shared by all
 tiers, so the feature picks its entry by `QualitySettings` level). Fixture spot shadows are **off on every tier**
 since 2026-12-08 (`m_AdditionalLightShadowsSupported: 0` in each URP asset): on Firststation zoomed out they cost
@@ -25,8 +25,18 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
 | Medium | half resolution, 12 samples, 6 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
-| High | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
-| Ultra | as High | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| High | half resolution, 16 samples, 6 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
+| Ultra | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+
+Low also trades outside its URP asset (owner, 2026-12-23: it may look worse):
+
+- **Render scale 67 %, FSR 1 and FXAA.** Picking Low moves those three settings rows there, and picking another tier moves
+  them back, unless the player set them (`PlayerDisplayPlan.DefaultsFor`, `ChangeTier`). A settings file saved on Low before
+  this keeps its values. GPU per frame at
+  1440p on an RX 6950 XT, with bloom off too: 2.6 → 1.7 ms. At 67 %, FSR 1 with FXAA took 1.71 ms, STP 1.85 and Bilinear
+  with FXAA 1.49, but Bilinear is clearly softer.
+- **No bloom.** `PlayerDisplayApplier.ApplyBloom` adds a global volume that holds it at zero.
+- **Hover picking rests** for 0.1 s while the cursor is still ([selection](selection.md)).
 
 While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
 quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
@@ -51,7 +61,7 @@ CORTAO at full resolution:
 | Main pass, 16 / 12 / 8 samples | 0.50 / 0.41 / 0.31 | 0.60 / 0.48 / 0.36 | 1.43 / – / 0.85 |
 | CORTAO filter (off in SS3D) | 0.09 | 0.10 | – |
 | Bilateral blur, two passes, radius 6 / 3 | 0.55 / 0.34 | 0.64 / 0.38 | 1.47 / 0.90 |
-| **Total as shipped on High** | **1.15** | **1.36** | **3.14** |
+| **Total, 16 samples (Ultra)** | **1.15** | **1.36** | **3.14** |
 
 CORTAO at half resolution (blur radius 3 CORTAO pixels = 6 screen pixels):
 
@@ -62,6 +72,7 @@ CORTAO at half resolution (blur radius 3 CORTAO pixels = 6 screen pixels):
 | Bilateral blur, two passes | 0.10 | 0.12 | 0.22 |
 | Upsample | 0.12 | 0.15 | 0.30 |
 | **Total, 12 samples (Medium)** | **0.38** | **0.45** | **0.87** |
+| **Total, 16 samples (High)** | **0.41** | **0.48** | **0.94** |
 
 At 2160p the frame is GPU-bound and the sums show up whole: the camera took 13.5 ms with full-resolution AO,
 11.3 ms at half resolution and 10.7 ms with AO off. At 1080p and 1440p the Editor frame is CPU-bound and the camera
@@ -172,4 +183,4 @@ shadows, retune `StationShading`.
 ## Related docs
 
 - Parent: [rendering](rendering.md)
-- Design: [rendering-lighting §8](../../design/rendering-lighting.md#8-post-processing-stack) (AO deprioritized; this keeps it off on Low)
+- Design: [rendering-lighting §8](../../design/rendering-lighting.md#8-post-processing-stack) (AO is contact shading, and the first thing the lower tiers give up)

@@ -2,12 +2,12 @@
 
 # Art wishlist
 
-Art the game needs and doesn't have yet, in the order it's needed. It's for artists who want to help:
+Art the game needs and doesn't have yet, most needed first. It's for artists who want to help:
 pick the highest entry nobody is working on, say so on Discord, and submit the model to
 [RE-SS3D/SS3D-Art](https://github.com/RE-SS3D/SS3D-Art).
 
 The list is generated from the expected-content catalogs
-([Nuke Ops](milestones/expected-content.md), [station round](milestones/expected-content-station.md)):
+([every round](milestones/expected-content.md), [the jobs](milestones/expected-content-station.md)):
 every interaction a player should have, with a note of the art it needs. An entry leaves this list
 once its model is in SS3D-Art and the catalog row is updated. Uniforms and other clothing may already
 exist in the clothing sources outside SS3D-Art, so ask before starting one.
@@ -17,15 +17,15 @@ column names the /tg/station object to use as a visual reference. Small texture 
 the game already has are listed separately under [Recolours](#recolours), and models that exist
 but aren't in the game yet under [Already modelled](#already-modelled-waiting-for-import).
 
-## Station round: full shift
+## Needed next
 
-Every station job doing what an SS13 player expects of it.
+What an SS13 player expects of a round and of the first jobs.
 
 | # | Art to make | What it's for |
 |---|---|---|
 | 1 | Appraisal tool (handheld price scanner) | Cargo Technician: appraisal tool: read an item's sale price (CGO11) |
 
-## MVP3: departments
+## Second wave of jobs
 
 Heads of staff and the second job in each department.
 
@@ -33,10 +33,17 @@ Heads of staff and the second job in each department.
 |---|---|---|
 | 2 | Handheld crew monitor | Chief Medical Officer: track the crew's condition from a handheld crew monitor (CMO2)<br>Paramedic: locate the injured (handheld crew monitor) (PAR1) |
 | 3 | Grounding rod (a stand-in built from primitives is in game) | Chief Engineer: start and keep a main engine running (the station's long-term power) (CE2) |
-| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Command headset (HOP4) |
-| 5 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
-| 6 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
-| 7 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+| 4 | Head of Personnel uniform | Head of Personnel: spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset (HOP4) |
+| 5 | Torn heat-exchange pipe end | Atmospheric Technician: lay and re-route pipes (ATM5) |
+| 6 | Wall-mounted brig timer (SS3D-Art `timer` is a handheld assembly part) | Warden: set a sentence on the cell's brig timer; the door opens when it ends (WRD1) |
+
+## Unscheduled
+
+Wanted, but nobody has decided when.
+
+| # | Art to make | What it's for |
+|---|---|---|
+| 7 | Research Director outfit | Research Director: head role: Command plus all Research access, Command and Science channels (RD1) |
 | 8 | Xenoarchaeology artifact, anomaly and artifact analyzer | Scientist: earn research points by studying an artifact or anomaly (SCI1) |
 
 ## Later
@@ -59,28 +66,37 @@ Texture-only jobs: a new colour or pattern on a model the game already has. A go
 
 ## Already modelled, waiting for import
 
-These models exist but aren't in the game yet, and the station round or Nuke Ops needs them.
+These models exist but aren't in the game yet, and a round or one of the first jobs needs them.
 Most are in the [SS3D-Art](https://github.com/RE-SS3D/SS3D-Art) repo. Those marked *old Google Drive*
 exist only in the project's old Google Drive: they need adding to SS3D-Art first, so ask on Discord.
 Importing is developer work, not art work; it's listed here so nobody models them twice.
 
 | Model | Where | What it's for |
 |---|---|---|
-| `Officer_Pistol_Pack.blend` | *old Google Drive* | spare magazines in the kit (N2) |
+| `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8)<br>Medical Doctor: find the injured: crew monitor console reading suit sensors (DOC7)<br>Station Engineer: see which rooms lack power from a console (ENG13) |
+| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
+| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
 | `bulldogshotgun` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
+| `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `energyswords` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `fraggrenades` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
 | `l6` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
+| `Officer_Pistol_Pack.blend` | *old Google Drive* | spare magazines in the kit (N2) |
 | `riotshield` | SS3D-Art | uplink stock: firearms, ammo, explosives, melee, wearables, medicine (N14) |
-| `consoles` | SS3D-Art | Captain: call, and recall, the evacuation shuttle (CAP6)<br>Captain: make a station announcement from the communications console (CAP5)<br>Captain: grant or revoke a crew member's access at the ID console (CAP8) |
-| `cablerestraints` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `handcuffs` | SS3D-Art | security: handcuff someone (C7)<br>Security Officer: handcuff a downed or stunned suspect (SEC3) |
-| `Cargo Cap.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
-| `Cargo Technician Jumpsuit.fbx` | *old Google Drive* | Cargo Technician: join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay (CGO1) |
 | `windoor` | SS3D-Art | Security Officer: lock a prisoner in a brig cell (SEC6) |
+| `flash` | SS3D-Art | security: flash (C9)<br>Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
 | `disabler` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: ranged non-lethal: disabler, or the taser (SEC9) |
-| `flash` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9)<br>Security Officer: blind or stun with a flash (SEC8) |
+| `shuttleseat` | SS3D-Art | buckle to a chair or bed (U23)<br>call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
 | `captainslasergun` | SS3D-Art | Captain: carry a self-defence weapon: flash in the bag, disabler in the locker (CAP9) |
+| `consolecmd` | SS3D-Art | captain: station announcement from a console (C4) |
+| `Corgi-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
+| `hypospray` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
+| `operationtable` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |
+| `pills` | SS3D-Art | Medical Doctor: emergency medipen; painkiller and stimulant (DOC11) |
 | `Processed Uranium.fbx` | *old Google Drive* | Station Engineer: fuel a generator (load sheets; it runs dry) (ENG2) |
-| `trashbag` | SS3D-Art | Janitor: trash bag: scoop up small loose items, empty the bag into a disposal chute (JAN4) |
-| `TRayScanner` | SS3D-Art | Station Engineer: see underfloor cable and pipe with a T-ray scanner (ENG15) |
+| `Rat-Unity` | SS3D-Art | pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite (U41) |
+| `requestconsole` | SS3D-Art | captain: station announcement from a console (C4) |
+| `shuttle` | SS3D-Art | call the emergency shuttle and evacuate; the round ends when it leaves (U36) |
+| `stools` | SS3D-Art | buckle to a chair or bed (U23) |
+| `surgicaltools` | SS3D-Art | Medical Doctor: operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table (DOC14) |

@@ -64,8 +64,8 @@ namespace SS3D.Systems.Comms.UI
 
         private readonly VoiceTypingChip _voiceChip = new();
         private VisualElement _draftChip;
-        private VisualElement _draftIcon;
         private VisualElement _draftHint;
+        private VisualElement _draftIcon;
         private Label _draftName;
         private Label _draftMeasure;
         private TextField _draftField;
@@ -128,8 +128,8 @@ namespace SS3D.Systems.Comms.UI
             }
 
             _draftChip = null;
-            _draftIcon = null;
             _draftHint = null;
+            _draftIcon = null;
             _draftName = null;
             _draftMeasure = null;
             _draftField = null;
@@ -185,8 +185,8 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>The voice typing chip over the local player's head, tagged with where the line goes; a null level hides it.</summary>
         public void ShowVoice(Vector2? head, float? level, OocChannel? ooc, CommsChannel radio)
         {
-            _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "LOCAL",
-                ooc.HasValue ? DraftOocColour(ooc.Value) : null, radio != null);
+            _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "Local",
+                ooc.HasValue ? DraftOocColour(ooc.Value) : radio != null ? radio.Color : null);
             _voiceChip.Show(_overlayRoot, head, level);
         }
 
@@ -211,9 +211,9 @@ namespace SS3D.Systems.Comms.UI
 
         /// <summary>
         /// Positions the live draft chip at the same screen anchor a finished line would use.
-        /// Always shows channel chrome: LOCAL, radio header, ALL-STATION for announcements, or an
-        /// out-of-character tag (OOC, LOOC, DEAD, ADMIN) with the whole box in that channel's colour, and under it the
-        /// key hints (none while <paramref name="oocMuted"/>: there is nothing to send).
+        /// Always shows channel chrome: Local, radio header, ALL-STATION for announcements, or an
+        /// out-of-character tag (OOC, LOOC, DEAD, ADMIN) with the whole box in that channel's colour, dimmed while
+        /// <paramref name="oocMuted"/>. A radio's name and edge take <paramref name="radioColour"/>, the feed's colour for it.
         /// </summary>
         public void ShowDraft(
             float left,
@@ -224,7 +224,8 @@ namespace SS3D.Systems.Comms.UI
             bool isAnnouncement = false,
             OocChannel? ooc = null,
             string oocHeader = null,
-            bool oocMuted = false)
+            bool oocMuted = false,
+            Color? radioColour = null)
         {
             if (_draftChip == null)
             {
@@ -242,15 +243,15 @@ namespace SS3D.Systems.Comms.UI
             if (ooc.HasValue)
             {
                 isAnnouncement = false;
-                channelHeader = oocHeader ?? OocChatFormat.Tag(ooc.Value);
+                channelHeader = (oocHeader ?? OocChatFormat.Tag(ooc.Value)).ToUpperInvariant();
             }
 
             bool isChannelled = isAnnouncement || !string.IsNullOrEmpty(channelHeader);
             string nameText = isAnnouncement
                 ? (string.IsNullOrEmpty(channelHeader) ? "ALL-STATION" : channelHeader.ToUpperInvariant())
                 : isChannelled
-                    ? channelHeader.ToUpperInvariant()
-                    : "LOCAL";
+                    ? channelHeader
+                    : "Local";
 
             SpeechMode effectiveMode = isAnnouncement
                 ? SpeechMode.Announcement
@@ -268,9 +269,15 @@ namespace SS3D.Systems.Comms.UI
                 ApplyDraftModeClass(effectiveMode);
             }
 
-            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement);
-            ApplyDraftOocChrome(ooc, oocHeader, oocMuted);
+            ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement, radioColour);
+            ApplyDraftOocChrome(ooc, oocHeader, oocMuted, radioColour);
             FitDraftChipWidth();
+        }
+
+        /// <summary>The key hints under the compose box, shown unless the player turned them off (Settings, Display).</summary>
+        public void SetHintShown(bool shown)
+        {
+            if (_draftHint != null) _draftHint.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void HideDraft()
@@ -354,9 +361,9 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>
         /// Out of character, the whole box takes the channel's colour (comms.md §7): typing in the wrong world is the
         /// mistake worth designing against. The colours are the OOC column's and the lobby Chat tab's. The tag leads the
-        /// text on one row (the bible's n-oocdraft), with the channel's icon, and the key hints hang under it.
+        /// text on one row (the bible's n-oocdraft), with the channel's icon.
         /// </summary>
-        private void ApplyDraftOocChrome(OocChannel? ooc, string oocHeader, bool muted)
+        private void ApplyDraftOocChrome(OocChannel? ooc, string oocHeader, bool muted, Color? radioColour)
         {
             for (int i = 0; i < OocChannels.Length; i++)
             {
@@ -365,10 +372,9 @@ namespace SS3D.Systems.Comms.UI
 
             _draftChip.EnableInClassList("comms-draft--channelled", ooc.HasValue || _draftChip.ClassListContains("comms-draft--channelled"));
             _draftIcon.style.display = ooc.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
-            _draftHint.style.display = ooc.HasValue && !muted ? DisplayStyle.Flex : DisplayStyle.None;
             if (!ooc.HasValue)
             {
-                _draftChip.style.borderLeftColor = StyleKeyword.Null;
+                _draftChip.style.borderLeftColor = radioColour.HasValue ? new StyleColor(radioColour.Value) : new StyleColor(StyleKeyword.Null);
                 _draftChip.style.borderRightColor = StyleKeyword.Null;
                 _draftChip.style.borderTopColor = StyleKeyword.Null;
                 _draftChip.style.borderBottomColor = StyleKeyword.Null;
@@ -421,7 +427,7 @@ namespace SS3D.Systems.Comms.UI
         /// Force channel header styles in code — USS alone is easy to lose under
         /// TextField defaults, and the field's negative margin used to cover the name.
         /// </summary>
-        private void ApplyDraftChannelChrome(string header, bool isRadio, bool isAnnouncement)
+        private void ApplyDraftChannelChrome(string header, bool isRadio, bool isAnnouncement, Color? radioColour)
         {
             if (_draftName == null)
             {
@@ -441,15 +447,13 @@ namespace SS3D.Systems.Comms.UI
             _draftName.style.paddingBottom = 0;
             _draftName.style.fontSize = isRadio || isAnnouncement ? 11f : 12f;
             _draftName.style.letterSpacing = isAnnouncement ? 2f : 1f;
-            _draftName.style.unityTextAlign = isRadio || isAnnouncement
-                ? TextAnchor.MiddleLeft
-                : TextAnchor.MiddleCenter;
+            _draftName.style.unityTextAlign = TextAnchor.MiddleCenter;
 
-            // The tokens: --ui-warn for an announcement, --ui-info for a radio, --ui-text-dim for local.
+            // The tokens: --ui-warn for an announcement, --ui-text-dim for local; a radio has its channel's colour (else --ui-info).
             _draftName.style.color = isAnnouncement
                 ? new Color(1f, 188f / 255f, 64f / 255f, 1f)
                 : isRadio
-                    ? new Color(86f / 255f, 178f / 255f, 1f, 1f)
+                    ? radioColour ?? new Color(86f / 255f, 178f / 255f, 1f, 1f)
                     : new Color(1f, 1f, 1f, 0.55f);
 
             _draftName.EnableInClassList("comms-draft__name--radio", isRadio);
@@ -507,7 +511,7 @@ namespace SS3D.Systems.Comms.UI
             _draftIcon.style.display = DisplayStyle.None;
             tag.Add(_draftIcon);
 
-            _draftName = new Label("LOCAL") { enableRichText = false, pickingMode = PickingMode.Ignore };
+            _draftName = new Label("Local") { enableRichText = false, pickingMode = PickingMode.Ignore };
             _draftName.AddToClassList("comms-draft__name");
             tag.Add(_draftName);
             _draftChip.Add(tag);
@@ -534,7 +538,6 @@ namespace SS3D.Systems.Comms.UI
             _draftField.RegisterValueChangedCallback(OnDraftValueChanged);
             _draftField.RegisterCallback<FocusOutEvent>(HandleDraftFocusOut);
             _draftChip.Add(_draftField);
-
             _draftHint = LocalSpeechBubbleComposeHint.Build();
             _draftChip.Add(_draftHint);
 

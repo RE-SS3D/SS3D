@@ -11,6 +11,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteString(snapshot.InterfaceId);
             writer.WriteString(snapshot.Subtitle);
             writer.WriteBoolean(snapshot.Drinks);
+            writer.WriteString(snapshot.Title);
             WriteRows(writer, snapshot.Taps);
             writer.WriteSingle(snapshot.DispenseKelvin);
             writer.WriteSingle(snapshot.ChargeMl);
@@ -43,6 +44,7 @@ namespace SS3D.UI.MachineInterface
                 InterfaceId = reader.ReadStringAllocated(),
                 Subtitle = reader.ReadStringAllocated(),
                 Drinks = reader.ReadBoolean(),
+                Title = reader.ReadStringAllocated(),
                 Taps = ReadRows(reader),
                 DispenseKelvin = reader.ReadSingle(),
                 ChargeMl = reader.ReadSingle(),

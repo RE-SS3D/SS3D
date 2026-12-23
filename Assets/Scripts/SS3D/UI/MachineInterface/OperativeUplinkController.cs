@@ -1,8 +1,8 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.AssetDatabases;
 using SS3D.Interactions;
 using SS3D.Interactions.Extensions;
@@ -92,9 +92,9 @@ namespace SS3D.UI.MachineInterface
         /// Server: buys catalog listing <paramref name="listingIndex"/> for <paramref name="buyer"/>. Returns the
         /// refusal (None on success). Every viewer is refreshed either way, so a stale card corrects itself.
         /// </summary>
-        [Server]
         public UplinkRefusal ServerBuy(int listingIndex, NetworkConnection buyer)
         {
+            if (this.RefuseOnClient()) return UplinkRefusal.NotHeld;
             UplinkListing listing = _catalog != null ? _catalog.At(listingIndex) : null;
             Hand hand = HolderHand();
             bool held = hand != null && (buyer == null || hand.HandsController == null || hand.HandsController.Owner == buyer);

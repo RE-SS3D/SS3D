@@ -2,7 +2,7 @@
 > Touches systems: audio, area, electricity, health, stamina, main-hud, rounds-lobby, structural-destruction, furniture
 > Status: in-progress
 
-**Progress:** Phase 1–4 shipped; Phase 5 (lobby music bed) pending. Ambience content, power gating and object and destruction sounds moved to [2026-11_ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Phase 0 and Phase 5's volume sliders moved to [2026-10_player-settings](2026-10_player-settings.md) Phase 1, which shipped them 2026-10-31.
+**Progress:** Phases 1–5 shipped; Phase 5's menu and lobby music landed 2026-11-14 (`MenuMusicSubSystem`). Left: the cue for a new PDA notification (`audio.md` §6). Ambience content, power gating and object and destruction sounds moved to [2026-11_ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Phase 0 and Phase 5's volume sliders moved to [2026-10_player-settings](2026-10_player-settings.md) Phase 1, which shipped them 2026-10-31.
 
 # Audio foundation (Jul 2026)
 
@@ -39,7 +39,7 @@ is content, §10 / this doc's Deferred).
    authority; the muffle/attenuate and the ambience crossfade are per-client presentation, exactly
    like [screen-space-effects](../archive/architecture/2026-07_screen-space-effects.md) drives overlays from a synced
    `HealthSnapshot` client-side. The server pool guard (`#if !UNITY_SERVER`) already reflects this.
-2. **Occlusion is the seventh consumer of `SS3D.Utils.LineOfSight`** (`audio.md` §1). Reuse
+2. **Occlusion reuses `SS3D.Utils.LineOfSight`** (`audio.md` §1). Reuse
    `LineOfSight.HasLineOfSight(listener, source, occluderMask)` — the same helper Drop, combat cover,
    and comms occlusion use. Do **not** fork a private `Physics.Raycast` in audio (the
    [chat-audio-screens](systems/chat-audio-screens.md) pitfall already records this for comms).
@@ -163,7 +163,7 @@ SFX at once.
 
 ### Phase 5 — Music exception & volume settings (§5, §7)
 
-- **Lobby/menu non-diegetic bed** — the one place a 2D score is allowed (`lobby.md` §1's existing meta
+- ✅ **Lobby/menu non-diegetic bed** (`MenuMusicSubSystem`, 2026-11-14) — the one place a 2D score is allowed (`lobby.md` §1's existing meta
   carve-out): plays on lobby/menu scenes only, stops at round start. Enforce "no global in-round score" —
   in-round music is Boombox-sourced only (§5, already true).
 - ~~Bind four settings sliders to the Phase 0 mixer groups~~ — moved to
@@ -178,9 +178,3 @@ SFX at once.
 - Which specific ambience tracks are power-dependent (§2 — authored per-track).
 - Any stealth/footstep mechanic — footsteps are ordinary §3 SFX; no stealth system exists to consume them.
 - **Voice chat — explicitly out** (`comms.md` §10 territory, `audio.md` §10). Not extended here.
-
-## Companion design edits
-
-`audio.md` §9 lists design-doc cross-citations the **owner** should add (`area.md` §5, `main-hud.md` §5,
-`stamina.md` §4, `death-cloning-respawn.md` §7, `virology.md` §5 each citing `audio.md`). Not made yet; a PR that
-touches one of those docs adds its citation.

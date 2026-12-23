@@ -1,5 +1,4 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
+﻿using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Entities.Humanoid;
@@ -11,6 +10,7 @@ using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using Coimbra;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Logging;
 
 namespace SS3D.Systems.Entities
@@ -44,9 +44,9 @@ namespace SS3D.Systems.Entities
         /// Applies the player's lobby character. Server sets it once after spawn; observers apply
         /// morphs and styles locally. The server applies height too so its bone hit colliders match.
         /// </summary>
-        [Server]
         public void SetAppearance(CharacterAppearance appearance)
         {
+            if (this.RefuseOnClient()) return;
             _appearance.Value = appearance;
         }
 
@@ -140,6 +140,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public override void Kill()
         {
+            if (this.RefuseOnClient()) return;
             if (_killStarted)
             {
                 return;

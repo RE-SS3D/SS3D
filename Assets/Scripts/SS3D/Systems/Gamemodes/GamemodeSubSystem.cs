@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using SS3D.Attributes;
 using SS3D.Core.Behaviours;
@@ -65,7 +64,6 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Prepares the gamemode.
         /// </summary>
-        [Server]
         private void Setup()
         {   
             AddHandle(RoundStateUpdated.AddListener(HandleRoundStateUpdated));
@@ -76,7 +74,6 @@ namespace SS3D.Systems.Gamemodes
         /// Initializes the gamemode: the drawn squad gets its team objective and a briefing. Crew and
         /// latejoiners hold no objective (Decision 13).
         /// </summary>
-        [Server]
         private void InitializeGamemode()
         {
             if (SubSystems.Get<RoundSubSystem>().IsExtendedRound) return;
@@ -122,7 +119,6 @@ namespace SS3D.Systems.Gamemodes
         /// An entity changed (a death, a destroyed body, a join): checks the mode's end condition, e.g. the
         /// Nuke Ops crew win (Decision 17). Only while the round is Ongoing.
         /// </summary>
-        [Server]
         private void HandleSpawnedPlayersChanged()
         {
             if (_gamemode == null || !_gamemode.IsInitialized
@@ -141,9 +137,9 @@ namespace SS3D.Systems.Gamemodes
         /// Gives a timer or admin end the mode's winner at the trigger instant (Nuke Ops: the disk, Decisions
         /// 8 and 18). Unchanged in a round without a gamemode (Extended).
         /// </summary>
-        [Server]
         public RoundEndRequest ResolveEnd(RoundEndRequest request)
         {
+            if (this.RefuseOnClient()) return request;
             if (_gamemode == null || !_gamemode.IsInitialized)
             {
                 return request;
@@ -159,7 +155,6 @@ namespace SS3D.Systems.Gamemodes
         /// A private feed message to each operative naming their role, objective and squadmates
         /// (<c>objectives.md</c> §8, Decision 14).
         /// </summary>
-        [Server]
         private async UniTaskVoid SendBriefingsAsync(IReadOnlyList<Player> squad)
         {
             if (squad.Count == 0 || !SubSystems.TryGet(out EntitySubSystem entities))
@@ -205,9 +200,9 @@ namespace SS3D.Systems.Gamemodes
         /// Resolves the objectives at the round's end trigger and returns them as the summary lists them.
         /// Empty in a round without a gamemode (Extended).
         /// </summary>
-        [Server]
         public IEnumerable<RoundOutcomeObjective> ResolveObjectives(RoundEndRequest request)
         {
+            if (this.RefuseOnClient()) return Array.Empty<RoundOutcomeObjective>();
             if (_gamemode == null || !_gamemode.IsInitialized)
             {
                 return Array.Empty<RoundOutcomeObjective>();
@@ -220,7 +215,6 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Finalizes the gamemode.
         /// </summary>
-        [Server]
         private void FinalizeGamemode()
         {
             if (_gamemode == null || !_gamemode.IsInitialized)
@@ -247,13 +241,16 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// The gamemode's end condition fired (<c>round-end.md</c> §2) with no winner of its own.
         /// </summary>
-        [Server]
-        public void EndRound() => EndRound(new RoundEndRequest(RoundEndTrigger.GamemodeCondition));
+        public void EndRound()
+        {
+            if (this.RefuseOnClient()) return;
+            EndRound(new RoundEndRequest(RoundEndTrigger.GamemodeCondition));
+        }
 
         /// <summary>The gamemode's end condition fired; the request carries its winner and wording.</summary>
-        [Server]
         public void EndRound(RoundEndRequest request)
         {
+            if (this.RefuseOnClient()) return;
             SubSystems.Get<RoundSubSystem>().RequestRoundEnd(request);
         }
 
@@ -261,7 +258,6 @@ namespace SS3D.Systems.Gamemodes
         /// Sends an objective to all interested clients. Usually the owner and admins.
         /// </summary>
         /// <param name="objective">The objective to be sent via network message.</param>
-        [Server]
         private void SendObjectiveToClients(GamemodeObjective objective)
         {
             PlayerSubSystem playerSystem = SubSystems.Get<PlayerSubSystem>();
@@ -316,7 +312,6 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Called whenever the ready players are spawned at the start of the round.          
         /// </summary>
-        [Server]
         private void HandleInitialPlayersSpawned(ref EventContext context, in InitialPlayersSpawned e)
         {
             InitializeGamemode();   
@@ -325,7 +320,6 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Called whenever the round state is updated.
         /// </summary>
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             switch (e.RoundState)
@@ -340,7 +334,6 @@ namespace SS3D.Systems.Gamemodes
         /// Called once the gamemode was finished.
         /// </summary>
         /// <param name="roundObjectives">The objectives on the finished round.</param>
-        [Server]
         private void HandleGamemodeFinalized(List<GamemodeObjective> roundObjectives)
         {
              // TODO: Send clients all objectives in that round.
@@ -349,7 +342,6 @@ namespace SS3D.Systems.Gamemodes
         /// <summary>
         /// Called once the gamemode is initialized.
         /// </summary>
-        [Server]
         private void HandleGamemodeInitialized()
         {
             // Not sure yet. Probably no logic will run here.
@@ -359,7 +351,6 @@ namespace SS3D.Systems.Gamemodes
         /// Called when an objective is updated, sends it to the client.
         /// </summary>
         /// <param name="objective">The objective to be sent.</param>
-        [Server]
         private void HandleObjectiveUpdated(GamemodeObjective objective)
         {
             SendObjectiveToClients(objective);

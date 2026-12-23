@@ -55,8 +55,8 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 - Toggle area fixture lighting: `ToggleAreaLightingSwitch` via `LightSwitchController` (separate from APC lighting breaker in MI).
 - Client-safe Equipment power for presentation: `IsAreaEquipmentPowered`, carried in the lighting snapshot (`AreaLightingStateDeriver.DeriveEquipmentPowered`).
 - Subscribe to wall-switch changes: `OnAreaLightingSwitchChanged`.
-- Departmental tint API: `SetDepartmentalLightTint` / `ClearDepartmentalLightTint` (server); clients read via `TryGetDepartmentalLightTint`.
-- Room light profile: `SetAreaLightProfileId` (server; empty or unknown = department default), `TryGetLightProfileId` (registry on host, synced cache on clients), `AreaProfilesChanged` (host and clients, after each ambience + light profile snapshot). Set from the Map Editor room form's **Lighting** dropdown (undoable). A new profile is one line in `LightProfiles`. A new department adds a `DepartmentDefaults` row in `LightProfiles` (`LightProfileTests.EveryDepartmentHasAListedDefault` fails without one; it would otherwise light Neutral). The room setters (`SetParentTag`, `SetAreaAmbienceProfileId`, `SetAreaLightProfileId`) return on a client-only peer, since `[Server]` is stripped in builds.
+- Departmental tint API: `ClearDepartmentalLightTint` (server); clients read via `TryGetDepartmentalLightTint`.
+- Room light profile: `SetAreaLightProfileId` (server; empty or unknown = department default), `TryGetLightProfileId` (registry on host, synced cache on clients), `AreaProfilesChanged` (host and clients, after each ambience + light profile snapshot). Set from the Map Editor room form's **Lighting** dropdown (undoable). A new profile is one line in `LightProfiles`. A new department adds a `DepartmentDefaults` row in `LightProfiles` (`LightProfileTests.EveryDepartmentHasAListedDefault` fails without one; it would otherwise light Neutral). The room setters (`SetParentTag`, `SetAreaAmbienceProfileId`, `SetAreaLightProfileId`) refuse a remote client.
 - Ambience ([audio](audio.md)): `AreaRecord.ParentTag` holds a department from `AreaDepartments.All` or nothing (`AreaDepartments.Normalize`, on set and on load). `AmbienceProfileId` is an optional saved override, set through `SetAreaAmbienceProfileId`, the Map Editor room form or the `areaambience` console command. `TryGetAmbienceProfileId` returns the override or the lower-case department, from the live registry (host) or the synced `RpcSyncAreaProfiles` snapshot (clients, shared with light profiles), same two-tier pattern as tint.
 - Client-safe world-position → area id: `TryResolveAreaIdForWorldPosition` (live registry, else `FloorVisualCache` via the same world-grid math `ITileQueryService.WorldToTile` uses) — for presentation that tracks a moving position (e.g. ambience) rather than a fixed device tile.
 - Fixture visuals: `LightPower` + `AreaLightFixturePolicy` + `LightFixtureCapability` on prefabs.
@@ -84,11 +84,11 @@ Per-consumer power gating and **area-scoped APC cell drain** via [electricity](e
 ## Depends on / Used by
 
 - **Depends on:** [tile](tile.md) (`TileMap` area-id storage, `ITileQueryService`), [persistence](persistence.md) (area contributor chunk, `OnAfterRestore` lifecycle)
-- **Used by:** [machine-interface](machine-interface.md) (APC overlap diagnostic); [electricity](electricity.md) (area→APC resolver, `LightPower` fixture visuals, `LightSwitchController` consumer); [persistence](persistence.md) (area metadata capture/restore); [audio](audio.md) (`AmbienceSubSystem` per-area crossfade via `TryResolveAreaIdForWorldPosition` / `TryGetAmbienceTrackId`)
+- **Used by:** [machine-interface](machine-interface.md) (APC overlap diagnostic); [electricity](electricity.md) (area→APC resolver, `LightPower` fixture visuals, `LightSwitchController` consumer); [persistence](persistence.md) (area metadata capture/restore); [audio](audio.md) (`AmbienceSubSystem` per-area crossfade via `TryResolveAreaIdForWorldPosition` / `TryGetAmbienceProfileId`)
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: area (authored areas, breach reflood)
+- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: area (a map without authored areas refloods on a breach)
 - Plan: [areas_implementation_plan_c0639343.plan.md](../../archive/plans/areas_implementation_plan_c0639343.plan.md)
 - Plan: [persistence_architecture_design_2fe61864.plan.md](../../plans/persistence_architecture_design_2fe61864.plan.md)
 - Architecture effort: [2026-07_area-foundation](../../archive/architecture/2026-07_area-foundation.md)

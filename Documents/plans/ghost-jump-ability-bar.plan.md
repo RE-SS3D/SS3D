@@ -33,7 +33,7 @@ todos:
     content: "rig — scenarios:GhostJump beside RespawnScenarios: kill → ghost → roster has target → jump lands within 1.5 m; ghostjump from a living body errors; stale (despawned) id refused; warmup observer gets the empty roster"
     status: completed
   - id: mppm
-    content: "rig — mppm:ghost-jump: remote client dies, requests roster ×3, jumps to the host's body, position holds 2 s on owner and server; living client's GhostRosterClient.ReceivedCount == 0; log hitch telemetry of the jump"
+    content: "rig — mppm:ghost-jump: remote client dies, requests roster ×3, jumps to the host's body, position holds 2 s on owner and server; living client's GhostRosterClient.ReceivedCount == 0; log hitch telemetry of the jump. The blocker, RE-SS3D/SS3D#1669, was closed 2026-12-14; the step needs a rerun"
     status: in_progress
   - id: visual-and-docs
     content: "rig — validate.sh visual for the bar + picker; bible card status → built, PENDING card removed; update-system-docs (U37 SS3D column, maps Verified)"
@@ -45,11 +45,11 @@ isProject: false
 
 ## Implements
 
-- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan, Gate **After PT1**, built now on the owner's word (2026-12-07). No milestone slice.
+- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan and built on the owner's word (2026-12-07). Slice: [round-story.md](../milestones/round-story.md) R8.
 - [observer.md](../design/observer.md) §3: the new **Jump to a player** bullet and the ability bar in the ghost's permanent chrome.
 - [main-hud.md](../design/main-hud.md) §8a **Ability bar** (new) and its §4 row; §13 no longer rules the bar out.
 - Owner, 2026-12-07: "Let's work on a new feature: ghost teleport to player … any kind of ability requires some kind of re-usable ability bar and be inline with the UI bible."
-- Deviates from nothing. Follow-lock (observer.md §3, deferred by §9 and [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md)) stays deferred: this is /tg/'s one-shot `jumptomob`, not `ManualFollow`.
+- Deviates from nothing. Follow-lock (observer.md §3, deferred by §9) stays deferred: this is /tg/'s one-shot `jumptomob`, not `ManualFollow`.
 
 ## Starting state
 
@@ -63,7 +63,7 @@ isProject: false
 
 Answered by the owner on 2026-12-07:
 
-1. **Gate for U37:** "doesn't matter, we'll build it now". The row is set to *After PT1* and the work starts now.
+1. **Gate for U37:** "doesn't matter, we'll build it now". The work starts now.
 2. **Bar placement:** agreed. One row, bottom-centre, directly above the hands + gear strip; a ghost sees it at the strip's height. The bible card still gets the owner's look before `ui-port`, as the bible's pending flow requires.
 3. **Antagonists marked for ghosts only while respawn is off:** yes. Now in observer.md §3.
 4. **Internals and Magboots onto the bar:** later, in their own PR.
@@ -88,7 +88,7 @@ Answered by the owner on 2026-12-07:
 
 | # | Decision | Tag | Source |
 |---|---|---|---|
-| 1 | U37 gate After PT1; build now | SS3D | owner 2026-12-07 |
+| 1 | U37 gate: build now | SS3D | owner 2026-12-07 |
 | 2 | One-shot jump; follow-lock stays a later pass | tg | `observer.dm` `jumptomob` vs `ManualFollow` |
 | 3 | The ability bar overrides main-hud §13 and is added to observer §3 chrome | SS3D | owner 2026-12-07; /tg/ `action.dm`, `hud/ghost.dm` |
 | 4 | Ability = a verb granted by what you control or carry; this pass ships only the ghost jump | tg + taste | /tg/ `code/datums/actions/item_action.dm` |
@@ -131,6 +131,9 @@ Answered by the owner on 2026-12-07:
 - Blind lane done 2026-12-07. One change from the todos: sources register themselves with `AbilitySubSystem` while their client owns them, instead of the subsystem gathering them from the local entity, so `Systems/Abilities` doesn't depend on `Systems/Entities` (G4). The bar still follows death, respawn and round end. Player corpses are found through `CorpseOwner` (added at death) because `EntitySubSystem` is over the class-size cap. See [abilities](../architecture/systems/abilities.md).
 - Rig lane 2026-12-07: recipe run, bar and picker ported (owner approved the cards), `scenarios:GhostJump` 3/3 with screenshots. `mppm:ghost-jump`'s own checks pass, but the step fails on two `MissingReferenceException`s a remote client logs when it dies (FishNet reconcile on the destroyed `HumanoidLivingController`, `Human.RpcDestroyComponents`), a pre-existing death bug no other scenario hit, filed as RE-SS3D/SS3D#1669 (owner chose not to fix it on this branch). The `visual` step's pilots don't show the bar, so the scenario's screenshots stand in for it.
 - The bible card's open questions (slot size, the respawn prompt under an open picker, an operative's job while respawn is on, body and ghost as two rows) are on `#pending/ability-bar`.
+
+- Since then: the bar sits at the top left (owner, 2026-12-16), which replaces decision 5's placement. Ghost follow shipped in RE-SS3D/SS3D#1931, so decision 2's later pass is done. Internals and magboots are ability slots (owner question 4).
+- #1669 was closed 2026-12-14, so `mppm:ghost-jump` is unblocked and needs a rerun.
 
 ## Phases
 

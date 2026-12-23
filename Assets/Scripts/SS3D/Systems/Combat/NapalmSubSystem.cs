@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
@@ -54,9 +53,9 @@ namespace SS3D.Systems.Combat
             base.OnStopClient();
         }
 
-        [Server]
         public void Deposit(RaycastHit hit)
         {
+            if (this.RefuseOnClient()) return;
             _fuel.Deposit(hit.collider, hit.point, hit.normal);
             _dirty = true;
         }
@@ -72,9 +71,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Spray contact and walking into a pool refresh one coating per body, never stacking DPS.</summary>
-        [Server]
         public void Ignite(HumanHealthController health, BodyZone zone, Collider limb)
         {
+            if (this.RefuseOnClient()) return;
             if (health == null || !health.IsServerInitialized || EntityInvincibility.IsInvincible(health)) return;
             foreach (BurningBody burning in _burning)
             {
@@ -92,9 +91,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Coats the body at the limb closest to a burning point (blowback onto the shooter).</summary>
-        [Server]
         public void IgniteNearest(HumanHealthController health, Vector3 point)
         {
+            if (this.RefuseOnClient()) return;
             if (health == null) return;
             _limbs.Clear();
             health.GetComponentsInChildren(true, _limbs);
@@ -114,9 +113,9 @@ namespace SS3D.Systems.Combat
             if (nearest != null) Ignite(health, nearest.Zone, nearestLimb);
         }
 
-        [Server]
         public void ClearFuel()
         {
+            if (this.RefuseOnClient()) return;
             _fuel.Clear();
             _burning.Clear();
             _dirty = false;
@@ -124,9 +123,9 @@ namespace SS3D.Systems.Combat
         }
 
         /// <summary>Puts out the burning fuel and people where <paramref name="reached"/> says the water lands. Scorches stay.</summary>
-        [Server]
         public void ServerDouse(System.Predicate<Vector3> reached)
         {
+            if (this.RefuseOnClient()) return;
             foreach (NapalmPatchSet.Patch patch in _fuel.Patches)
             {
                 // Off the surface, so fuel on a wall's face counts as in the room.

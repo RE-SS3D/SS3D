@@ -281,6 +281,7 @@ GameObject:
   - component: {fileID: 5902973434577305830}
   - component: {fileID: 486967957873788824}
   - component: {fileID: 2301029183078862258}
+  - component: {fileID: 8078070372698701105}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -450,10 +451,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 3227132888119106738}
   _networkObjectCache: {fileID: 3227132888119106738}
   ViewPoint: {fileID: 2286802132471542845}
-  _mind:
-    NetworkManager: {fileID: 0}
-    NetworkBehaviour: {fileID: 0}
-    _value: {fileID: 0}
 --- !u!114 &-824690604824484445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -719,6 +716,22 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 3227132888119106738}
   _networkObjectCache: {fileID: 0}
+--- !u!114 &8078070372698701105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2798955099631966591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97afe5c964fd881418ba41a9038764db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Entities.Observing.GhostHideAbility
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3227132888119106738}
+  _networkObjectCache: {fileID: 0}
+  _definition: {fileID: 11400000, guid: 625ad2551f481154da4871dfe340aac5, type: 2}
 --- !u!1 &2858841725742773226
 GameObject:
   m_ObjectHideFlags: 0

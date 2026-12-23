@@ -1,4 +1,4 @@
-#pragma warning disable SS3D0012, SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2, E2)
+#pragma warning disable SS3D0013 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E2)
 using System;
 using System.Collections.Generic;
 using Coimbra.Services.Events;
@@ -142,9 +142,14 @@ namespace SS3D.Systems.Admin.Inspector
         // ---- Server API ----
 
         /// <summary>Server: <paramref name="target"/>'s snapshot for one tab, or false when it doesn't resolve.</summary>
-        [Server]
         public bool TryDescribe(InspectTarget target, InspectTab tab, string admin, out InspectSnapshot snapshot)
         {
+            if (this.RefuseOnClient())
+            {
+                snapshot = default;
+                return false;
+            }
+
             if (!TryResolve(target, admin, out InspectSubject subject))
             {
                 snapshot = default;
@@ -159,9 +164,14 @@ namespace SS3D.Systems.Admin.Inspector
         /// Server: the spawned object <paramref name="target"/> names, climbed to the root of a nested object (a body part to
         /// its body), or a tile of the loaded map (Decision 5's bounds check, <see cref="TileInspectorKind.IsOnMap"/>).
         /// </summary>
-        [Server]
         public bool TryResolve(InspectTarget target, string admin, out InspectSubject subject, NetworkConnection connection = null)
         {
+            if (this.RefuseOnClient())
+            {
+                subject = default;
+                return false;
+            }
+
             subject = default;
             if (target.Kind == InspectTargetKind.Tile)
             {
@@ -482,7 +492,6 @@ namespace SS3D.Systems.Admin.Inspector
             }
         }
 
-        [Server]
         private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
         {
             // Round-scoped: a new round starts with an empty log (Decision 8).

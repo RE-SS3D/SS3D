@@ -193,12 +193,12 @@
 .ooc-icon--x { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/X.png"); }
 .ooc-icon--caret { background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronUp.png"); }
 
-/* ── The open panel's top line: the write key on the inner side, the chips on the outer side, 8 px over the lines. */
+/* ── The open panel's top line: the chips on the outer side, 8 px over the lines. */
 .ooc-column__top {
     align-self: stretch;
     flex-direction: row;
     flex-shrink: 0;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     margin-bottom: 8px;
 }
@@ -208,35 +208,6 @@
     flex-wrap: wrap;
     flex-shrink: 1;
     justify-content: flex-end;
-}
-
-/* The write key: its cap, then OOC. The "Always show" chip went to Settings > Display only, and the Tab hint with the
-   words, to fit this on the chips' line (owner, 2026-12-16). */
-.ooc-column__hint {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    align-items: center;
-}
-
-.ooc-column__key {
-    margin: 0;
-    padding: 1px 6px;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 11px;
-    color: var(--ui-text);
-    border-width: 2px;
-    border-color: var(--ui-line-frame);
-    border-radius: 4px;
-    overflow: visible;
-}
-
-.ooc-column__hint-text {
-    margin: 0 0 0 6px;
-    padding: 0;
-    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
-    font-size: 12px;
-    color: var(--ui-text-dim);
 }
 
 /* ── Channel tones: the lobby Chat tab's (OOC white, LOOC info, admin warn); dead chat the ghost's access blue. A name

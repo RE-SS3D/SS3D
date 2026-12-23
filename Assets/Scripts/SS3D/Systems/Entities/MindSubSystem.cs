@@ -21,6 +21,7 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: a new mind for <paramref name="player"/>, in no body yet.</summary>
         public Mind ServerCreateMind(Player player)
         {
+            if (this.RefuseOnClient()) return null;
             Mind mind = Instantiate(_mindPrefab).GetComponent<Mind>();
             ServerManager.Spawn(mind.GameObject, player.Owner);
             mind.ServerSetPlayer(player);
@@ -100,6 +101,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public void ServerLeave(Mind mind)
         {
+            if (this.RefuseOnClient()) return;
             Entity left = mind.Body;
             Release(left);
             mind.ServerSetBody(null);
@@ -113,6 +115,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public Entity ServerGhostize(Entity body)
         {
+            if (this.RefuseOnClient()) return null;
             if (body == null || !body.HasMind)
             {
                 return null;
@@ -132,6 +135,7 @@ namespace SS3D.Systems.Entities
         /// <summary>Server: a ghost with nobody in it, for <see cref="ServerMove"/> to fill.</summary>
         public Entity ServerSpawnGhost(Vector3 position, Quaternion rotation)
         {
+            if (this.RefuseOnClient()) return null;
             GameObject prefab = Bodies.GhostPrefab;
             if (prefab == null)
             {
@@ -150,6 +154,7 @@ namespace SS3D.Systems.Entities
         /// </summary>
         public void ServerFocus(NetworkConnection player, Entity body)
         {
+            if (this.RefuseOnClient()) return;
             if (player == null || !player.IsValid)
             {
                 return;

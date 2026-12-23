@@ -106,6 +106,9 @@ namespace SS3D.Editor
             VisualTreeAsset dispenserTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.ReagentDispenserTemplate, missing);
             StyleSheet dispenserStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.ReagentDispenserTemplateStyle, missing);
             StyleSheet[] dispenserComponents = LoadStyleSheets(MachineUiAssetPaths.ReagentDispenserComponentStyles, missing);
+            VisualTreeAsset gravityTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.GravityGeneratorTemplate, missing);
+            StyleSheet gravityStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.GravityGeneratorTemplateStyle, missing);
+            StyleSheet[] gravityComponents = LoadStyleSheets(MachineUiAssetPaths.GravityGeneratorComponentStyles, missing);
             VisualTreeAsset taggerTemplate = LoadRequired<VisualTreeAsset>(MachineUiAssetPaths.DestinationTaggerTemplate, missing);
             StyleSheet taggerStyle = LoadRequired<StyleSheet>(MachineUiAssetPaths.DestinationTaggerTemplateStyle, missing);
 
@@ -217,7 +220,10 @@ namespace SS3D.Editor
                 supermatterMonitorStyle,
                 dispenserTemplate,
                 dispenserStyle,
-                dispenserComponents);
+                dispenserComponents,
+                gravityTemplate,
+                gravityStyle,
+                gravityComponents);
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

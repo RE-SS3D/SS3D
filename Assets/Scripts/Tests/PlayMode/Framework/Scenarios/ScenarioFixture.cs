@@ -40,6 +40,12 @@ namespace SS3D.Tests
         /// <summary>Checked-in station template the scenarios run in, relative to the project root.</summary>
         public const string RoomFixturePath = "Testing/fixtures/stations/testroom.json";
 
+        /// <summary>
+        /// A frozen copy of classic-ministation (2026-12-23), for scenarios that need a whole station's pipes, power and
+        /// rooms at known tiles. Edits to the shipped map don't reach it.
+        /// </summary>
+        public const string StationTestFixturePath = "Testing/fixtures/stations/stationtest.json";
+
         /// <summary>Name the room is copied under for the run; deleted again afterwards.</summary>
         public const string RoomStation = "scenario-testroom";
 

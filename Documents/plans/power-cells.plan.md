@@ -46,7 +46,7 @@ Branch: build it on its own branch from `develop`. The checkout this plan was wr
 
 ## Implements
 
-- **Slice:** ENG, Station Engineer, MVP2b. A new catalog row **ENG17** in [expected-content-station.md](../milestones/expected-content-station.md), tier `expected`, beside ENG6 (replacing a broken APC's frame or electronics, which this plan does not touch). Linked from the ENG row of [mvp2-full-shift.md](../milestones/mvp2-full-shift.md).
+- **Slice:** [working-station.md](../milestones/working-station.md) W3. A new catalog row **ENG17** in [expected-content-station.md](../milestones/expected-content-station.md), tier `expected`, beside ENG6 (replacing a broken APC's frame or electronics, which this plan does not touch).
 - **Design:** [electricity.md](../design/electricity.md) §4 (the APC's own cell, its panel), §5 row 4 (recharging), §6 (repair), §7 (hazards), §11 (handheld cells stay out); [engineering-tools.plan.md](engineering-tools.plan.md) PR 4, whose cover and cell swap this plan takes over.
 - **Deviates from electricity.md §4** ("a real panel that opens (screwdriver) to expose its breaker and cell"): the cell sits behind a crowbar-pried cover and the wire panel stays behind a screwdriver, as in /tg/ (`code/modules/power/apc/apc_tool_act.dm` `crowbar_act`, `screwdriver_act`). /tg/ backs it, so it is a revision under Design changes, not a blocking question.
 - **Out of scope:** handheld cells for the baton, taser or other tools (electricity.md §11); ENG6 frame and electronics replacement; the APC wire set and breaker reset (engineering-tools PR 4); the cover-open APC model; cell tiers.
@@ -73,7 +73,7 @@ None of these blocks the build. The build follows the recommendation until the o
 7. **Charger accepts the APC's cell.** /tg/'s charger takes only `/cell` and its APCs hold `/battery`, so the same item could not do both. We have one cell kind. **Recommend:** one kind, which makes "pull the drained cell, charge it, put it back" a real flow. Touches `charger`, `charge-store`.
 8. **Default map.** Add the charger and one spare cell to classic-ministation's Engineering room, on that room's APC. /tg/ keeps spare cells in Engineering and Tech Storage. **Recommend:** yes, in the same Map Editor edit. Touches `map-edits`.
 9. **Dual-grid copy.** `classic-ministation-dualgrid` is made from `classic-ministation` by the editor menu SS3D > Map Import > Copy Map With Dual-Grid Walls. Both templates changed together in c584c10a3, so I could not tell whether the copy holds edits of its own. **Recommend:** edit classic-ministation, re-run the copy with Replace, and edit by hand only if you know of dual-grid-only edits. Touches `map-edits`. **Update 2026-12-13:** moot. classic-ministation is now the dual-grid map itself and both `-dualgrid` copies are gone; edit `classic-ministation` and `Firststation` directly.
-10. **ENG17 tier.** A new row in the Station Engineer slice, tier `expected` like ENG6 and ENG16. **Recommend:** `expected`; raise it to `must` only if you want the swap in the MVP2 slice. Touches `docs`.
+10. **ENG17 tier.** A new row in the Station Engineer slice, tier `expected` like ENG6 and ENG16. **Recommend:** `expected`; raise it to `must` only if you want the swap sooner. Touches `docs`.
 11. **Cover-open model.** The cover state shows in the examine text and the panel, with no model change, so ENG17 lists no `none:` art item and the art wishlist is unchanged. **Recommend:** defer; add `none: APC with its cover open` to the row if you want the model on the wishlist. Touches `docs`.
 
 ## Design changes

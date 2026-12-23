@@ -1,10 +1,12 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Admin.Inspector;
 using SS3D.Systems.Bots;
 using SS3D.Systems.Combat;
+using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Health;
@@ -20,7 +22,7 @@ namespace SS3D.Tests
     // Guards: a player in a creature drives and bites with it, and its death leaves them a ghost; transform and control from
     // the console and the admin inspector carry the player's mind along, drop what the old body held and take it away; spawn
     // makes people and creatures; a beheaded player is a ghost; any body is gibbed or dusted into its own remains, a creature's
-    // blood, a bot's parts, ash; the engineering borg is a body a player walks and that breaks into its arms (observer.md §5,
+    // blood, a bot's parts, ash; the engineering borg is a body a player walks and talks with and that breaks into its arms (observer.md §5,
     // admin-tools.md §5, npcs.md §6, bots.md) · Not cheaper because: the mind, ownership, the creature's mover and bite, the
     // bots' falling apart and the despawns only meet on a running host with spawned bodies
     [Category(TestCategories.Scenarios)]
@@ -249,6 +251,7 @@ namespace SS3D.Tests
             yield return Console.Expect($"control #{borg.ObjectId}", "you control");
             yield return WaitForControl(borg);
             Assert.AreSame(mind, borg.Mind);
+            yield return TalksOnItsBuiltInRadio(borg);
             borg.CmdDrive(Vector2.right, false);
             yield return WaitFor(() => borg.transform.position.x > from.x + 1f, "it walks the way the player goes", 3f);
             borg.CmdDrive(Vector2.zero, false);
@@ -259,6 +262,42 @@ namespace SS3D.Tests
             Assert.AreSame(mind, HostEntity.Mind);
             yield return WaitFor(() => borg == null, "the dead borg falls apart", 2f);
             Assert.AreEqual(BorgMind.ArmsDropped, CountNear("RobotArm", where), "into its two arms");
+        }
+
+        // A robot needs no headset: its player talks on the station's channels and Binary, and aloud, but not on the Syndicate's (comms.md §6).
+        private static IEnumerator TalksOnItsBuiltInRadio(Entity borg)
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            CollectionAssert.AreEqual(
+                new[] { "Binary", "Public", "Command", "Engineering", "Medical", "Science", "Security", "Service", "Supply" },
+                HeadsetRadio.CarriedOf(borg.gameObject, comms.GetWritableRadioChannels()).Select(channel => channel.name), "What Tab offers it");
+
+            List<string> heard = new();
+            void HearRadio(CommsMessage message) => heard.Add(message.ChannelId + " " + message.Text);
+            void HearSpeech(Entity speaker, SpeechEvent speech)
+            {
+                if (speaker == borg) heard.Add("aloud " + speech.Text);
+            }
+
+            comms.OnCommsMessageReceived += HearRadio;
+            comms.OnLocalSpeechReceived += HearSpeech;
+            try
+            {
+                LocalSpeechEmitter voice = borg.GetComponent<LocalSpeechEmitter>();
+                Assert.IsNotNull(voice, "it has a voice");
+                voice.CmdSendRadio("Syndicate", "beep");
+                voice.CmdSendRadio("Binary", "beep");
+                voice.CmdSendRadio("Public", "beep");
+                voice.CmdSpeak("beep", SpeechMode.Speak);
+                yield return WaitFor(() => heard.Count >= 3, "its lines arrive", 3f);
+                yield return Hold(0.3f);
+                CollectionAssert.AreEquivalent(new[] { "Binary beep", "Public beep", "aloud beep" }, heard);
+            }
+            finally
+            {
+                comms.OnCommsMessageReceived -= HearRadio;
+                comms.OnLocalSpeechReceived -= HearSpeech;
+            }
         }
 
         private static IEnumerator WaitForControl(Entity body) =>

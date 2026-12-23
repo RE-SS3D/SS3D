@@ -66,5 +66,28 @@ namespace SS3D.Tests
             yield return Hold(0.5f);
             Assert.Greater(Vector3.Distance(before, hips.position), 0.2f, "The blast moved the woken body");
         }
+
+        [UnityTest]
+        public IEnumerator RestingBodyThatDies_StaysAtRest_AndABlastStillWakesIt()
+        {
+            RectInt room = ScenarioAtmos.MainRoom;
+            float floor = Body.transform.position.y;
+            Entity dummy = SubSystems.Get<EntitySubSystem>().ServerSpawnCombatDummy(new Vector3(0f, floor, room.yMin + 1f), Quaternion.identity);
+            Teleport(Body, new Vector3(room.xMax - 1f, floor, room.yMax - 1f));
+            yield return Hold(0.5f);
+            Ragdoll ragdoll = dummy.GetComponent<Ragdoll>();
+            Rigidbody hips = dummy.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips).GetComponent<Rigidbody>();
+            ragdoll.ServerKnockdownAtLeast(RestSeconds + 10f);
+            yield return WaitFor(() => ragdoll.IsResting, "the fallen body comes to rest", RestSeconds);
+
+            ragdoll.ServerSetPresentation(BodyPresentationState.Dead);
+            yield return Hold(0.3f);
+            Assert.AreEqual(ragdoll.IsResting, hips.isKinematic, "A body that says it rests is not simulated");
+            yield return WaitFor(() => ragdoll.IsResting && hips.isKinematic, "the dead body lies at rest", RestSeconds);
+
+            ragdoll.ServerApplyBlast(Vector3.right * 4f, false);
+            Assert.IsFalse(ragdoll.IsResting, "A blast wakes the dead body");
+            Assert.IsFalse(hips.isKinematic, "Its bones are simulated again");
+        }
     }
 }

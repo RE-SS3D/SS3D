@@ -13,7 +13,7 @@ namespace SS3D.Tests
 {
     /// <summary>
     /// Firststation, the second shipped map (the game server's default), next to classic-ministation's own check in
-    /// <see cref="AtmosSupplyScenarios"/>.
+    /// <see cref="ClassicMinistationPatrolScenarios"/>.
     /// </summary>
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Environment)]

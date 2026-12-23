@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using Cysharp.Threading.Tasks;
 using FishNet.Connection;
 using FishNet.Object;
@@ -504,9 +503,9 @@ namespace SS3D.Systems.Furniture.Disposal
         }
 
         /// <summary>Server: hides an item a chute holds that fits no container, until it goes down the pipes.</summary>
-        [Server]
         public void ServerHold(Item item)
         {
+            if (this.RefuseOnClient()) return;
             if (IsServerInitialized)
             {
                 item.SetHolder(ItemHolder.Transit);

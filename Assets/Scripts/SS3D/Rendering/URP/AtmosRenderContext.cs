@@ -68,8 +68,8 @@ namespace SS3D.Rendering.URP
             public int MapId;
             public bool Valid;
 
-            /// <summary>Nothing in the atlas can change a pixel, so the fullscreen passes are skipped.</summary>
-            public bool Calm;
+            /// <summary>What the atlas holds that a fullscreen pass could draw; a pass with nothing in view is skipped. Null runs them all.</summary>
+            public AtmosVisualActivity Activity;
             public float IgnitionTemperature;
             public Vector4[] GasScatter;
             public Vector4[] GasEmission;

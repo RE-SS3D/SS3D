@@ -31,13 +31,13 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `UiCancel` / `DetailedExamine` / `ToggleIntent` (2) / `Shove` (F, Gameplay only) / `OpenLocalSpeechCompose` / `ToggleDebugMenu` /
   `OpenBugReport` (F8, rebindable as "Report a Bug"; live in every context but Console, Dialog and TextEntry) /
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
-  not in the Controls tab, so Tab is reserved) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
+  not in the Controls tab, so Tab is reserved) /
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, a fixed read-only "Middle click" row under Interactions; `PointAim` polls the middle button itself and uses the action only as the context gate, see Pitfalls) /
   `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /
   `VoiceType` (*Voice Typing*: V, held; Gameplay only, polled by `VoiceTypingSubSystem`, which suppresses `ToggleRoundSummary` meanwhile because Tab picks the channel) /
   `Run` (Space, held; Gameplay and TileMenu, where Movement is live; `HumanoidController.IsRunning` polls it on the owner's body only, next to the Caps Lock `Movement/Toggle Run` toggle) / `AlternativeSnapLeft` and `AlternativeSnapRight` (1 and 3, Gameplay and TileMenu; `CameraFollow` acts on them only while the Display tab's "Alternative camera controls" is on, [chat-audio-screens](chat-audio-screens.md)) / `Metabolism` (M; Gameplay only, a rebindable Hotkeys row; `InteractionController` opens the menu of the body's own business at the cursor, Pee and Poop, [cleaning](cleaning.md). The asset's debug Swap Minds had M; it is erased at boot) / `PourAmountUp` and `PourAmountDown` (unbound; Gameplay only, rebindable Hotkeys rows; `InteractionController.TryStepHeldAmount` steps the pour amount of the vessel in the selected hand, [substances](substances.md)) actions. *Show OOC Chat* is still an unbound
-  row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../plans/ooc-column.plan.md)).
+  row in the Controls tab until the input scheme picks a key ([ooc-column plan](../../archive/plans/ooc-column.plan.md)).
 - `InputSubSystem.AbilityActions` — the `Abilities` map's *Ability 1–9* (digits, but J for Ability 1 and none for Abilities 2 and 3: 2 is the intent toggle and 1 and 3 the camera snaps), live in `Gameplay` only; `AbilitySubSystem` uses the slot of the same number ([abilities](abilities.md)).
 - `Assets/Content/Systems/Input/Controls.inputactions` — asset bindings (keep in sync with generated
   `Controls.cs` when regenerating).

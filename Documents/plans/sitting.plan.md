@@ -28,9 +28,9 @@ todos:
     status: completed
   - id: prefabs
     content: "Tier-B recipe adds SeatAnchor + sit point to office, plastic chairs and the booth (one anchor per place); registered on the furniture Run All aggregator"
-    status: in_progress
+    status: completed
   - id: tests
-    content: "EditMode: SeatRules, pose library round trip; PlayMode scenario sit / stand / scoot / drag-while-seated; mppm scenario watching a remote sitter roll"
+    content: "EditMode: SeatRules, pose library round trip; PlayMode scenario sit / stand / scoot / drag-while-seated; mppm scenario watching a remote sitter roll (removed 2026-12-19). EditMode SeatRules and pose tests exist; the PlayMode scenario doesn't"
     status: pending
   - id: docs
     content: "Design: seats section (new furniture design doc), U23 row; maps: entities-procedural-poses (Objects tab, seated layer), furniture, dragging; update-system-docs"
@@ -41,7 +41,7 @@ todos:
 
 > Status: in-progress
 
-**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop with its Roll preview and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the booth, the PlayMode and mppm scenarios, docs.
+**Progress:** first slice built on `feature/sitting` (2026-12-15): Sit and Stand up on office and plastic chairs, animated sit-down and get-up, a procedural seated pose, move keys turn the chair, holding Space stands up, knocked down falls out. The Objects tab, rolling office chairs, the flop with its Roll preview and the extinguisher's push on a rolling seat followed the same day (see below). Not yet: the PlayMode scenario and docs.
 
 **Built differently from the design below (first slice):**
 - The seat's state (sitter, phase, turn) is three SyncVars on `SeatAnchor` (`Systems/Furniture/Seats/`), not body-timeline events: it is the seat's state, and analyzer SS3D0006 keeps SyncVars out of body code. The body reaches the seat only through `ISeat` and `SeatRegistry` (Entities), so Entities doesn't depend on Furniture.
@@ -50,7 +50,7 @@ todos:
 - Without a saved pose the seated pose is procedural: hips on the seat (`SeatAnchor._hipsOffset`), legs bent by IK to the floor, free hands on the thighs; tunables under Body → Seated (`SeatHipsTilt`, `SeatFootForward`, `SeatFootSpread`, `SeatHand*`, `SeatTransitionLean`). The Objects tab will author a whole-body pose over it.
 - Rolling (office chair, `SeatAnchor._rolls`) rides the body's own predicted walk rather than moving the chair on the server: seated in a rolling seat the body may move and turn (`BodyCapabilities.RollingSeat`), at `SeatRules.RollSpeedFactor` (0.6) of the walk, never running (the run key still stands up), and the chair follows the drawn root on every peer in `SeatAnchor.LateUpdate` (spot under the root, facing the body's way; the server's place is what its network transform sends and where the chair stays). So the owner rolls without a round trip, the controller's capsule takes the walls, and no root is teleported per tick. The chair rolls where the keys point, and its facing spins like a fixed seat's (`SeatSpinYaw`: toward the key held, the aim or the cursor, coasting when let go). Its seat swivels on the base (`SeatAnchor._swivel`, the `OfficeChair` top, with the sit point on it): the seat turns with the sitter at once, the wheeled base chases it at `_baseTurnRate` (90°/s) until the seat sits square again, so a spin turns the seat further than the wheels.
 - A fixed seat spins (owner, 2026-12-15, replacing the 45° steps): a held move key, or holding the look (right mouse) toward the cursor, spins the seat toward that direction and settles on it; let go part way and the spin coasts on and dies away (`SeatRules.Spin`: 540°/s top, 1080°/s² toward a held direction, 180°/s² friction), so a flick spins you round. It is the body's own predicted step (`SpinStep`, the spin rate reconciled as `BodyMoveState.SeatSpin`), and the chair follows the body's yaw on every peer like a rolling one. Seated in any seat, the look turns the body to the cursor itself, not only past the torso's reach. Where the sitter leaves a seat without a network transform of its own (a plastic chair) is kept in three SyncVars on `SeatAnchor` (position, yaw, set), written when the sitter starts getting up or is dropped out, and put on every client, late joiners too; the office chair's network transform already sends its place.
-> Catalog: [U23 Buckle to a chair or bed](../milestones/expected-content.md) (expected, Unscheduled)
+> Catalog: [U23 Buckle to a chair or bed](../milestones/expected-content.md) (expected), slice B1 of [bodies-and-senses.md](../milestones/bodies-and-senses.md)
 > /tg/: `code/game/objects/buckling.dm` `buckle_mob`, `code/game/objects/structures/beds_chairs/chair.dm` `/obj/structure/chair`, `/obj/structure/chair/office`
 
 ## What's there today
@@ -111,7 +111,7 @@ Both are procedural transitions over the seat pose, like the get-ups and crawl s
 
 **Chairs hitting chairs (owner, 2026-12-15):** a moving seat (shoved, glided or rolled by its sitter) that runs into another trades momentum with it along the line between them, as equal masses with 0.7 bounce (`SeatRules.Bump`, run on the server by `SeatBump` from `SeatAnchor`): the one hit slides off and spins (empty, through `Draggable.ServerPushSlide`, a second slide beside the shove's that glides on wheels; occupied and rolling, through its sitter's glide and spin), the one that hit is stopped short and turns. An occupied fixed seat holds. Not rigid bodies: the seats' own slides and spins. Since: the bump reaches the slide box's corner (a shoved chair stops there), bumps scatter (kick up to 25° off line, strength and spin varied, one spin in four reversed; `SeatRules.Bump*`), and loose chairs settle slower (`LooseGlideDecayRate`, `LooseSpinFriction`). A chair shoved with F starts at 2.6 m/s and slows at 2.2 a second (`SeatRules.ShoveSpeed`, `ShoveDecayRate`; about 1.2 m), not a body's 5 m/s.
 
-**Plastic chair and booth (owner, 2026-12-15):** the plastic chair's top swivels on legs that never turn (`_swivel` = its `PlasticChair` top, `_baseTurnRate` 0), and a fixed seat no longer slides its base after the sitter (only a rolling seat goes where the sitter goes). The dinner booth is a seat: a `SitPoint` on every booth piece's cushion (0, 0.5, -0.05), which its `DirectionalAdjacencyConnector` turns with the piece; `SeatAnchor._spins` off, so the booth never turns or moves, the sitter keeps facing out (no spin, no look turn), bumps treat it as a wall, and the Roll preview only flops. Pose id `Booth`, procedural until authored. in a rolling seat (`GlideDecayRate`) instead of a standing shove's 5. It rides the move step's shove, so the reconcile carries it.
+**Plastic chair and booth (owner, 2026-12-15):** the plastic chair's top swivels on legs that never turn (`_swivel` = its `PlasticChair` top, `_baseTurnRate` 0), and a fixed seat no longer slides its base after the sitter (only a rolling seat goes where the sitter goes). The dinner booth is a seat: a `SitPoint` on every booth piece's cushion (0, 0.5, -0.05), which its `DirectionalAdjacencyConnector` turns with the piece; `SeatAnchor._spins` off, so the booth never turns or moves, the sitter keeps facing out (no spin, no look turn), bumps treat it as a wall, and the Roll preview only flops. Pose id `Booth`, procedural until authored.
 
 The seated body reads the seat's world motion every frame, on every peer (it is already synced: no new network data):
 

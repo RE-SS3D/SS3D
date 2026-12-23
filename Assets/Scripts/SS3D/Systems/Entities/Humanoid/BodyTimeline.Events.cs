@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Serializing;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Inventory.Containers;
 
@@ -50,37 +50,52 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <paramref name="hitDirection"/>; at the tick the owner sent it if it is the <paramref name="ownerAction"/> being
         /// handled (<see cref="OwnerActionTick"/>).
         /// </summary>
-        [Server]
-        public void ServerOneShot(uint trigger, byte hitDirection, bool ownerAction) =>
+        public void ServerOneShot(uint trigger, byte hitDirection, bool ownerAction)
+        {
+            if (this.RefuseOnClient()) return;
             ServerEvent(EventKind.OneShot, trigger, hitDirection, tick: ownerAction ? OwnerActionTick : null);
+        }
 
         /// <summary>
         /// Server: tells the other peers the body's presentation became <paramref name="presentation"/>, pushed by
         /// <paramref name="push"/> (<see cref="KnockdownPush"/>). <see cref="Ragdoll.ServerSetPresentation"/> has applied it here.
         /// </summary>
-        [Server]
-        public void ServerPresentation(BodyPresentationState presentation, byte push) =>
+        public void ServerPresentation(BodyPresentationState presentation, byte push)
+        {
+            if (this.RefuseOnClient()) return;
             ServerEvent(EventKind.Presentation, (uint)presentation, push, applyHere: false);
+        }
 
         /// <summary>
         /// Server: <paramref name="dragger"/> starts dragging the body with <paramref name="hand"/>, or with null, the drag ends.
         /// Applied here too.
         /// </summary>
-        [Server]
-        public void ServerDrag(NetworkObject dragger, HandSide hand) =>
+        public void ServerDrag(NetworkObject dragger, HandSide hand)
+        {
+            if (this.RefuseOnClient()) return;
             ServerEvent(EventKind.Drag, dragger != null ? (uint)dragger.ObjectId : NoDragger, (byte)hand);
+        }
 
         /// <summary>Server: the packed body state became <paramref name="packed"/>; the state machine has applied it here.</summary>
-        [Server]
-        public void ServerBodyState(uint packed) => ServerEvent(EventKind.BodyState, packed, 0, applyHere: false);
+        public void ServerBodyState(uint packed)
+        {
+            if (this.RefuseOnClient()) return;
+            ServerEvent(EventKind.BodyState, packed, 0, applyHere: false);
+        }
 
         /// <summary>Server: the injury weights became <paramref name="code"/> (<see cref="HumanoidBodyStateMachine.InjuryCode"/>).</summary>
-        [Server]
-        public void ServerInjury(uint code) => ServerEvent(EventKind.Injury, code, 0, applyHere: false);
+        public void ServerInjury(uint code)
+        {
+            if (this.RefuseOnClient()) return;
+            ServerEvent(EventKind.Injury, code, 0, applyHere: false);
+        }
 
         /// <summary>Server: the procedural body draws this humanoid, or stops; the state machine has applied it here.</summary>
-        [Server]
-        public void ServerProceduralBody(bool on) => ServerEvent(EventKind.Procedural, on ? 1u : 0u, 0, applyHere: false);
+        public void ServerProceduralBody(bool on)
+        {
+            if (this.RefuseOnClient()) return;
+            ServerEvent(EventKind.Procedural, on ? 1u : 0u, 0, applyHere: false);
+        }
 
         private void ServerEvent(EventKind kind, uint code, byte detail, bool applyHere = true, uint? tick = null)
         {

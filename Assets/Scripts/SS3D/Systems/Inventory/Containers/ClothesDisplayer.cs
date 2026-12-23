@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Linq;
 using System.Collections.Generic;
 using SS3D.Core.Behaviours;
@@ -8,7 +7,6 @@ using SS3D.Systems.Entities.Character;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using FishNet.Object.Synchronizing;
-using FishNet.Object;
 using SS3D.Rendering.URP;
 
 
@@ -181,13 +179,9 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStopClient()
         {
             _clothedBodyParts.OnChange -= ClothedBodyPartsOnChange;
-            foreach (ClothType type in _sweepingParts)
-            {
-                _sweep?.Cancel(type);
-            }
-
-            _sweepingParts.Clear();
+            _sweep?.End();
             _sweep = null;
+            _sweepingParts.Clear();
             _shownClothes.Clear();
             RestoreOcclusion();
             base.OnStopClient();
@@ -359,9 +353,9 @@ namespace SS3D.Systems.Inventory.Containers
         /// <summary>
         /// When the content of a container change, check if it should display or remove display of some clothes.
         /// </summary>
-        [Server]
         public void HandleContainerContentChanged(AttachedContainer container, Item oldItem, Item newItem, ContainerChangeType type)
         {
+            if (this.RefuseOnClient()) return;
             // If it's not a cloth type container.
             // It'd be probably better to just create "cloth container" inheriting from container to easily test that.
             if (!container.TryGetComponent(out ClothContainer clothContainer))
@@ -387,7 +381,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         /// <param name="item"> The item to add, it should have a Cloth component on it.</param>
         /// <param name="container">The cloth container in which the item is being added to.</param>
-        [Server]
         private void AddCloth(Item item, ClothContainer container)
         {
             if (!item || !item.GetComponent<Cloth>())
@@ -414,7 +407,6 @@ namespace SS3D.Systems.Inventory.Containers
         /// </summary>
         /// <param name="item">The item to add, it should have a Cloth component on it.</param>
         /// <param name="container">The cloth container in which the item is being removed from.</param>
-        [Server]
         private void RemoveCloth(Item item, ClothContainer container)
         {
             if (!item || !item.GetComponent<Cloth>())

@@ -1,0 +1,40 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEngine;
+
+namespace SS3D.Systems.Gravity.Editor
+{
+    /// <summary>
+    /// Tier-B recipe: puts <see cref="GravitySubSystem"/> on the NetworkSystemsHub prefab, appended last so existing
+    /// component indices are unchanged; FishNet lists it with the hub's other behaviours at runtime. Idempotent.
+    /// </summary>
+    public static class GravityHubRecipe
+    {
+        public const string HubPath = "Assets/Resources/NetworkSystemsHub.prefab";
+
+        public static bool SetupAll()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(HubPath);
+            if (root == null)
+            {
+                Debug.LogError($"[GravityHubRecipe] Missing {HubPath}");
+                return false;
+            }
+
+            try
+            {
+                if (root.GetComponent<GravitySubSystem>() != null)
+                    return false;
+
+                root.AddComponent<GravitySubSystem>();
+                PrefabUtility.SaveAsPrefabAsset(root, HubPath);
+                return true;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+    }
+}
+#endif

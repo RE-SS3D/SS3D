@@ -1,7 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections.Generic;
 using FishNet.Object;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
@@ -141,9 +141,9 @@ namespace SS3D.Systems.Furniture
         /// conscious one screams from the hit) and a living one goes down for <see cref="AirlockCloseRules.CrushKnockdownSeconds"/>.
         /// Adds each crushed body's inventory to <paramref name="held"/>, so its presence doesn't open the door again.
         /// </summary>
-        [Server]
         public void ServerCrush(NetworkObject door, Vector3 doorPosition, HashSet<HumanInventory> held)
         {
+            if (PeerGuard.RefuseOnClient(this)) return;
             SubSystems.TryGet(out ActionMessageSubSystem messages);
             for (int i = 0; i < _bodies.Count; i++)
             {

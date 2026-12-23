@@ -24,7 +24,7 @@ todos:
     content: "Shove and pickup each their own clip: InteractionAnimation.Shove (the reach's take and timing, its own clip name), the palm stopping short of the target"
     status: completed
   - id: clip-timing
-    content: "The clip's own length, marks and blends (today the take's); the item and body tracks"
+    content: "The item and body tracks (the clip's own length, marks, blends and speed are built)"
     status: pending
   - id: edit-core
     content: "Editor rework 1: every edit through one history (begin, commit, cancel), the view kept with each step, key ids, a working copy that SAVE and REVERT write"
@@ -39,7 +39,7 @@ todos:
     content: "Editor rework 4: number fields scrubbed by dragging their label, one undo step a scrub"
     status: completed
   - id: item-actions
-    content: "Actions per item: its hold plus named clips (soda open and drink, extinguisher spray), picked under the item"
+    content: "Actions per item: the extinguisher's spray (soda open and drink, and the mug's drink, are built)"
     status: pending
   - id: checks
     content: "EditMode tests: clip evaluation, conversion within tolerance of the take, strike mark timing unchanged (ActionClipTests)"
@@ -66,7 +66,7 @@ Actions the hands do (a punch, a shove, opening a can, spraying an extinguisher)
 | The Actions mode shows the game's stance: Harm keeps the Peaceful pose with the torso on the aim (IDLE); the old fists guard stays a choice (GUARD) | owner, 2026-12-15: "add a way to select the idle standing pose" |
 | The target is another person (a procedural body of its own, in idle), the strike's point on its surface | owner, 2026-12-15: "use another player as the target dummy" |
 | Clips live in the `HumanoidActionLibrary` beside the takes, by the take's name: the body and the viewer already load it, so no new asset or reference | Claude, 2026-12-15 |
-| A clip keeps the take's timing (length, marks, blends) and the rest of the body; it replaces the arm only. Its own timing comes with item actions | Claude, 2026-12-15 |
+| A clip keeps the take's timing (length, marks, blends) and the rest of the body; it replaces the arm only. Its own timing comes with item actions; a converted clip has owned its timing since the keyframe tools | Claude, 2026-12-15 |
 | Between keys the wrist swings about the shoulder (direction and distance), not straight across, and the elbow turns about the shoulder to wrist line | Claude, 2026-12-15 |
 | Conversion holds the wrist within 3 cm and the turns within 10° (fingers 25°): the take is a 30 fps bake, and 1 cm kept nearly every frame | Claude, 2026-12-15 |
 

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: LOOC
   m_EditorClassIdentifier: 
   Abbreviation: LOOC
-  DisplaySuffix: 
   DisplayTitle: 
   Color: {r: 0.7137255, g: 0.6313726, b: 0.53333336, a: 1}
   Kind: 2

@@ -28,7 +28,7 @@ todos:
     status: pending
   - id: docs-sync
     content: "update-system-docs: ui-shell-main-menu.md (look, fonts, the stale 'Settings shows the reference placeholder' line), INDEX.md coverage row for the main menu, TECH_DEBT.md settings-placeholder entry, the bible README's 'In the game'"
-    status: pending
+    status: completed
 isProject: false
 ---
 

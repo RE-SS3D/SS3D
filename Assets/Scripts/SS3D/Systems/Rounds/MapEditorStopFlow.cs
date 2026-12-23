@@ -1,4 +1,3 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using SS3D.Data.Persistence;
 using System;
 using System.Collections.Generic;
@@ -50,9 +49,9 @@ namespace SS3D.Systems.Rounds
         /// Server: an admin asked to stop the round. With unsaved edits (and map persistence on) this opens the
         /// prompt and returns true; the round then ends once the admin answers. False: nothing to save.
         /// </summary>
-        [Server]
         public bool TryPrompt(NetworkConnection sender)
         {
+            if (this.RefuseOnClient()) return false;
             // With map persistence off there is nothing to save, so no prompt.
             if (!IsOngoing || !MapEditorPermissions.PersistenceAllowed
                 || !SubSystems.TryGet(out MapEditorSubSystem editor) || !editor.HasUnsavedChanges)
@@ -140,9 +139,9 @@ namespace SS3D.Systems.Rounds
         /// Server: runs right before the station is unloaded. Unsaved edits are kept in an autosave
         /// template unless an admin chose Discard; the original template is never overwritten.
         /// </summary>
-        [Server]
         public void HandleUnsavedMapEditsBeforeUnload()
         {
+            if (this.RefuseOnClient()) return;
             bool discard = _mapDiscardApproved;
             _mapDiscardApproved = false;
             ClearMapStopPrompts();
@@ -151,7 +150,6 @@ namespace SS3D.Systems.Rounds
             editor.ResetAuthoringState();
         }
 
-        [Server]
         private void AutosaveMapEdits(MapEditorSubSystem editor)
         {
             string baseName = string.IsNullOrEmpty(editor.EditingTemplateName) ? "Untitled Map" : StationMaps.NameOf(editor.EditingTemplateName);
@@ -170,7 +168,6 @@ namespace SS3D.Systems.Rounds
             if (SubSystems.TryGet(out CommsSubSystem comms)) comms.PostOocSystem(OocChannel.Admin, notice);
         }
 
-        [Server]
         private void ClearMapStopPrompts()
         {
             foreach (NetworkConnection connection in _pendingMapStops.Keys)

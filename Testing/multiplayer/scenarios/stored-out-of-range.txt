@@ -3,7 +3,6 @@
 # starts the round.
 wait_timeout 180
 wait_connected
-use_station testroom Extended
 wait_round Ongoing
 wait_players 1
 wait_seconds 4

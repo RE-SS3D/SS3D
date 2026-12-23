@@ -3,6 +3,7 @@
 wait_timeout 120
 wait_connected
 wait_clients 1
+use_station atmostest Extended
 ready
 start_round
 wait_round Ongoing

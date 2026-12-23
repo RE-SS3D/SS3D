@@ -91,6 +91,29 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void Weightless_HoldsStill_ThenSpreadsWhenGravityReturns()
+        {
+            _terrain.Floor(-5, -5, 5, 5);
+            _terrain.WallRing(-6, -6, 6, 6);
+            _tiles.Weightless = true;
+            Pour(Tile(0, 0), 6f);
+
+            for (int step = 0; step < 200; step++)
+            {
+                _tiles.Step();
+            }
+
+            Assert.That(_tiles.Count, Is.EqualTo(1), "nothing runs with no gravity");
+            Assert.That(_tiles.LitresAt(Tile(0, 0)), Is.EqualTo(6f).Within(1e-3f));
+
+            _tiles.Weightless = false;
+            Settle();
+
+            Assert.That(_tiles.Count, Is.GreaterThan(1), "it was still awake, so it spreads by itself");
+            Assert.That(_tiles.TotalLitres, Is.EqualTo(6f).Within(1e-3f));
+        }
+
+        [Test]
         public void Spreading_IsUneven()
         {
             _terrain.Floor(-5, -5, 5, 5);

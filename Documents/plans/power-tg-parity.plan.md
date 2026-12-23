@@ -15,7 +15,7 @@ todos:
 
 # Power and charging: what /tg/ does that we don't
 
-Compared on 2026-12-12 with tgstation `code/modules/power/`. Already matching: cells and megacells, the APC's cell and its cover, low-cell cuts, staged refilling, the cell charger, Off / On / Auto channels with a main breaker and a charge switch, the 90% start, light and airlock draws, ten-minute fixture batteries, and SMES capacity and rates.
+Compared on 2026-12-12 with tgstation `code/modules/power/`. Already matching: cells and megacells, the APC's cell and its cover, low-cell cuts, staged refilling, the cell charger, Off / On / Auto channels with a main breaker and a charge switch, the 90% start, light and airlock draws, ten-minute fixture batteries, and SMES capacity and rates. Since then: building an SMES, taking it apart and swapping its cells (#1879), and the supermatter engine (#1790).
 
 The sparse /tg/ copy used had no APC wire datum, random events or energy guns, so read those before building them.
 
@@ -35,9 +35,8 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 | Lights dim below 30% to save power | None | `code/modules/power/lighting/` |
 | EMP, emag, AI takeover and a remote control console | None | `code/modules/power/apc/` |
 | Some bulbs broken at round start, hot bulbs burn hands, night shift, red on fire alarm | None | `code/modules/power/lighting/` |
-| Build an SMES, take it apart, swap its cells | None | `code/modules/power/smes.dm` |
 | A solar tracking console, and arrays on every map | A tracker beacon, no console, no array on `classic-ministation` (ENG3) | `code/modules/power/solar.dm` |
-| Supermatter and other engines | None | `code/modules/power/supermatter/` |
+| Other engines (singularity, tesla, thermoelectric) | None; the supermatter is the main engine | `code/modules/power/singularity/` |
 
 ## Owner's call
 
@@ -56,4 +55,4 @@ The sparse /tg/ copy used had no APC wire datum, random events or energy guns, s
 - A cut channel comes back 5% past its threshold, so it doesn't flicker.
 - The APC cover is not ID-locked, and prying it takes 2 seconds.
 - The cell charger takes a cell while it has no power.
-- The SMES still starts full, now at /tg/'s 50 MJ. On the small `classic-ministation` that is about two hours without a generator (estimated from prefab ratings); larger maps draw more. Starting it partly charged ([ENG1](../milestones/expected-content-station.md), decision 8) stays with that slice.
+- An SMES starts full, at /tg/'s 50 MJ, unless the map sets its charge (`SmesController.Setup.cs` `chargePercent`; Firststation sets its own). On the small `classic-ministation` that is about two hours without a generator (estimated from prefab ratings); larger maps draw more. Starting it partly charged ([ENG1](../milestones/expected-content-station.md), decision 8) stays with that slice.

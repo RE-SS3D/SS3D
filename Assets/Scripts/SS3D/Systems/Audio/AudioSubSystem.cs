@@ -1,5 +1,4 @@
 ﻿#pragma warning disable SS3D0016 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt E-23)
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,9 +75,9 @@ namespace SS3D.Systems.Audio
         /// <summary>
         /// Grabs a free audio source and parents it to a specific object before playing it.
         /// </summary>
-        [Server]
         public void PlayAudioSource(AudioType audioType, string audioClipId, NetworkObject parent)
         {
+            if (this.RefuseOnClient()) return;
             RpcPlayAudioSource(audioType, audioClipId, parent.transform.position, parent);
         }
 
@@ -86,10 +85,10 @@ namespace SS3D.Systems.Audio
         /// Plays a sound clip at a position, parent, with specific volume, pitch, and ranges.
         /// Volume, pitch, and ranges are optional.
         /// </summary>
-        [Server]
         public void PlayAudioSource(AudioType audioType, string audioClipId, Vector3 position, NetworkObject parent,
             bool isLooping = false, float volume = 0.7f, float pitch = 1f, float minRange = 1f, float maxRange = 500f)
         {
+            if (this.RefuseOnClient()) return;
             RpcPlayAudioSource(audioType, audioClipId, position, parent, isLooping, volume, pitch, minRange, maxRange);
         }
 
@@ -97,10 +96,10 @@ namespace SS3D.Systems.Audio
         /// Plays a collision sound for a material unless <see cref="CollisionSoundLimiter"/> holds
         /// it back. <paramref name="sourceReadyTime"/> is the source's own cooldown state.
         /// </summary>
-        [Server]
         public void TryPlayCollisionSound(ItemCollisionMaterial material, Vector3 position, float volume,
             ref float sourceReadyTime)
         {
+            if (this.RefuseOnClient()) return;
             if (!_collisionLimiter.TryPlay(Time.time, ref sourceReadyTime))
             {
                 return;
@@ -111,9 +110,9 @@ namespace SS3D.Systems.Audio
                 false, volume, Random.Range(0.92f, 1.08f), CollisionMinRange, CollisionMaxRange);
         }
 
-        [Server]
         public void StopAudioSource(NetworkObject parent)
         {
+            if (this.RefuseOnClient()) return;
             RpcStopAudioSource(parent);
         }
 

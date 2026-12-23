@@ -1,8 +1,7 @@
-#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using SS3D.Systems.Audio;
 using SS3D.Core;
+using SS3D.Core.Behaviours;
 using SS3D.Data.Persistence;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
@@ -150,16 +149,16 @@ namespace SS3D.Systems.Atmospherics.Pipes
             base.OnDestroyed();
         }
 
-        [Server]
         public void Toggle()
         {
+            if (this.RefuseOnClient()) return;
             _enabled.Value = !_enabled.Value;
             RefreshAnimatorAuthorityState();
         }
 
-        [Server]
         public void ServerSetEnabled(bool enabled)
         {
+            if (this.RefuseOnClient()) return;
             if (_enabled.Value != enabled)
                 _enabled.Value = enabled;
 

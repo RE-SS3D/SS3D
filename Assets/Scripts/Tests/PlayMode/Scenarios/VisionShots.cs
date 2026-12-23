@@ -31,7 +31,7 @@ namespace SS3D.Tests
         // The first two are the rays', the next two the tile views'; the other view's read 0.
         private static readonly string[] Markers = { "Vision.ViewPoints", "Vision.VisionMap", "Vision.Rooms", "Vision.History", "Vision.Cull" };
 
-        protected override string StationFixture => "Builds/Game/Data/StationTemplates/classic-ministation.json";
+        protected override string StationFixture => StationTestFixturePath;
 
         protected override bool ChecksRoomAir => false;
 

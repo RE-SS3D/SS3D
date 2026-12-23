@@ -1,7 +1,6 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using FishNet.Object;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
+using SS3D.Core.Behaviours;
 using SS3D.Interactions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.IdAccess;
@@ -26,9 +25,9 @@ namespace SS3D.Systems.Inventory.Items.Generic
             EnsureStartingIdCardInserted();
         }
 
-        [Server]
         public void EnsureStartingIdCardInserted()
         {
+            if (this.RefuseOnClient()) return;
             if (_attachedContainer == null)
             {
                 _attachedContainer = GetComponent<AttachedContainer>();

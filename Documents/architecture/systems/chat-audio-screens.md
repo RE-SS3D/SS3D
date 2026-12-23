@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Comms/, Assets/Scripts/SS3D/Systems/Screens/, Assets/Content/Data/Comms/Channels/, Assets/Content/Systems/UI/Comms/
-> Entry points: CommsSubSystem, LocalSpeechBubbleController, CommsFeedController, OocColumnController, PlayerCameraSubSystem, CameraSubSystem, CameraFollow
+> Entry points: CommsSubSystem, CommsAudience, AnnounceCommand, LocalSpeechBubbleController, CommsFeedController, OocColumnController, PlayerCameraSubSystem, CameraSubSystem, CameraFollow
 > Status: partial
-> Verified: ac68ca76e — 2026-12-10
+> Verified: 7c16dbceb — 2026-12-22
 
 # Chat / audio / screens
 
@@ -14,15 +14,15 @@ controllers. Audio has its own map — [audio](audio.md). Camera pose is still m
 **Chat command:** `/bug <note>` is intercepted in the server's OOC handler (`CommsSubSystem.Ooc.cs`) and in-round compose forwards it to OOC; it writes `bugs.jsonl` and answers with a notice instead of posting ([rounds-lobby](rounds-lobby.md)). `Comms/BugCommand` parses it and answers one with no note; the rest goes out through `BugReports/BugReportRequests`. Comms depends on BugReports and never the other way: a reference back fails `SystemsFolderCycleTests`. A bare `/bug` never reaches the server: `CommsSubSystem.SendOoc` opens the bug report dialog through `BugReportRequests` ([ui-shell](ui-shell.md)).
 
 **Comms hub:** `CommsSubSystem` owns local speech (proximity ObserversRpc) and non-positional radio /
-announcements (`CommsMessage` broadcast; radio to all clients, announcements only to connections
-with a spawned crew body, so lobby clients never get the round-start welcome). Legacy `ChatSubSystem` / `Engine.Chat` purged;
+announcements (`CommsMessage` broadcast to `CommsAudience.Of(channel)`: ghosts, and bodies wearing a
+headset that carries the channel, so lobby clients get neither). Legacy `ChatSubSystem` / `Engine.Chat` purged;
 channel SOs live under `Assets/Content/Data/Comms/Channels/` (`CommsChannel` / `CommsChannels`).
 
 Local speech: weighted chips + T-compose (Enter speak / Shift+Enter whisper / Ctrl+Enter shout). Action lines ride the same chips as `SpeechMode.Action` (smaller, italic, 2.5 s; a point is a gesture chip instead: the speech chip's look with a hand icon at the start of the line, its names rich-text coloured and the words between them italic, and `FitChipWidth` measures the line without the tags) and share the crowd cap; `CrowdCapRanker.RankByTier` ranks speech above action lines ([action-messages](action-messages.md)). Chip text helpers: `LocalSpeechChipText`.
-**Tab / Shift+Tab** cycles Local → compose-available radio (Engineering/Security), then the out-of-character channels
+**Tab** steps through Local → the radios the worn headset carries (`HeadsetRadio.CarriedOf`); **Shift+Tab** through the out-of-character channels
 (OOC, LOOC, then AHELP for players or ADMIN for admins; see `LocalSpeechBubbleController` below). Leading slash
 prefixes (`/eng`, `/sec`, `/announce`) also route commit (prefix wins over Tab); Announcement is
-prefix-only (not in Tab). Radio → `CmdSendRadio`; announce → `CmdSendAnnouncement`. Feed UI on
+prefix-only (not in Tab). Radio → `CmdSendRadio`; announce → `AnnounceCommand.Request`. Feed UI on
 `UiShell` HUD: middle-left radio stack + top ALL-STATION banner.
 
 **OOC / LOOC / Admin / dead chat / admin help (comms.md §7):** server-attributed, rate-limited broadcasts in the
@@ -38,23 +38,26 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Start here
 
-- `CommsSubSystem.cs` — local + radio/announce hub; `SendAnnouncement` / `HandleAnnouncementRequest`;
+- `CommsSubSystem.cs` — local + radio/announce hub; `HandleRadioRequest`, `SendAnnouncement` (the station's own);
   `TryResolveComposePrefix`; transcript `Logs/Comms.txt` on server. `SendPrivateFeed` (server) puts one line
   in a single player's radio feed under a custom header, overheard by nobody (Nuke Ops `OperativeBriefing`).
-- `CommsSubSystem.StationCue.cs` — `SendStationCue(soundId)` (server): a sound with no banner for every player with a body, played by `CommsFeedController` on the announcement source (the nuke's final alarm)
+- `HeadsetRadio` — which channels a body has: an item on either ear with the channel's `RequiredTraitInHeadset`, or a `BuiltInRadio` component listing the channel (robots; on `EngineeringBorg`, beside the `LocalSpeechEmitter` it needs to talk). Used by the server to gate talking and by the compose box to list channels. `CommsAudience` — who hears a channel, radio and announcements alike.
+- `AnnounceCommand` — the admins' `/announce`: a client broadcast (`AnnouncementRequest`), not an RPC on the body, so ghosts and lobby admins can send it. The server resolves the ckey from the connection, needs Administrator, and tells anyone else no. `SendChatTab` is the send for the lobby/Escape Chat tab and the OOC column's field.
+- `CommsSubSystem.StationCue.cs` — `SendStationCue(soundId)` (server): a sound with no banner for every player with a body, headset or not, played by `CommsFeedController` on the announcement source (the nuke's final alarm)
 - `CommsSubSystem.Ooc.cs` — `SendOoc` / `RequestOocHistory` / `OocMessageReceived` (client), `PostOocSystem` / `ServerSetOocMuted` (server); `OocChat.cs` — messages, `OocChatRules` (`CanPost`: mute, admin and dead-chat access), `OocChatFormat` (tags, names, compose words), `OocRateLimiter`, `OocChatHistory` (EditMode-tested in `OocChatTests`).
-- `OocColumnController` + `OocColumnView` + `OocColumnModel` — the out-of-character column on `UiLayer.Hud`, right edge, middle (main-hud.md §4), shown only while the local player is spawned and the Escape menu is closed (the menu's Chat tab has the same lines; fixed 2026-12-16, it used to stay up under the menu). Lines stack from a small always-present OOC tab (40 × 56 px, no key on it) toward the middle of the screen: above it on the lower half, below it on the upper half, lined up with its outer side (the tab drags anywhere and docks to a side edge within 24 px, saved as `PlayerDisplaySettings.OocColumnTabPosition`; double-click puts it back). They fade after `OocColumnModel.ShowSeconds` and go. Hovering the tab or a showing line opens the panel (0.3 s grace on leave), a 472 px window on the container plate, 6 px off the tab (which keeps its own look; a tab joined to the frame still showed a seam) and flush with the screen's edge where the tab is docked (`OocColumnView.ApplyEdges` sets those lines, corners and the gap): the *OOC Chat* key (F5, or whatever it is rebound to; `OocColumnController.WriteKeyLabel`) and the channel filter chips on its top line, then the last 30 lines (`OocColumnModel.RecallLines`; the oldest clip at the panel's far edge), then a field to write in. Its channel button opens a menu of the channels `ComposeTargets.OocTargets` gives this player (dead chat for a ghost, LOOC for the living, AHELP, or ADMIN for an admin; the compose box cycles the same list), and Tab steps it; the placeholder says where the line goes. Focused, the field holds an `InputTextEntryScope` and keeps the panel open; Enter sends through `ComposeTargets.RouteChatTab` (slash words and `/pm` as in the Chat tab) and lets go of the keyboard, Escape lets go and keeps the draft, and hiding the column (Escape menu, death) lets go too. The far edge drags to resize the panel (`PlayerDisplaySettings.OocColumnHeight`, a fraction of the screen; 0 takes all the room to the screen's edge; double-click goes back to that). The room is counted from where the tab is drawn: on a short screen (720p) `HudLayout` moves the tab up off the vitals, and the view hears it through `HudFrame.Moved` and shrinks the panel to stay on screen (it used to run off the top, 2026-12-16). Growing up, it also stops under the alert chips (`HudLayout.TopLimit`, refitted on `HudLayout.Changed`; owner, 2026-12-16: the open panel covered them), down to its 120 px floor, so at 720p with alerts showing it still overlaps them. Redrawn 2026-12-04 (owner: bigger text, the hotkey shown once, chips at the top) and 2026-12-16 (owner: 10 % narrower, flush with the edge, resizable, the channel and name on one line, the key on the chips' line, a field to write in; the *Always show* chip and the Tab hint went). Holding *Show OOC Chat* (unbound) or the *Always show OOC chat* setting (Settings → Display → Interface) also recalls the last 30, up to the panel's height. An admin's message to you is pinned until dismissed, then shows in recall as ordinary history. PM and AHELP lines offer "Click to reply" (`LocalSpeechBubbleController.BeginReply`): a player answers on AHELP, an admin gets `/pm <ckey> ` filled in. History the server replays on connect comes marked `OocChatMessage.Replay` and goes to the log, never flashing up; no clocks are compared, so a client clock ahead of the server's can't hide live lines. The panel's chips (no outline; a wash of the channel's colour when it shows, none when filtered out) and Settings → Display → Interface filter OOC, LOOC, dead and admin chat out of the column (`PlayerDisplaySettings.OocColumnHidden`, an `OocColumnFilter` flag per `OocChannel`); server notices and persistent lines always show, and the lobby Chat tab is unfiltered. A `Persistent` line stays on top with a dismiss button and the bwoink (`PersonalAudioSubSystem.PlayAdminMessageCue`, SS14 `adminhelp.ogg`), sent by the admin `pm <target> <message>` console command (`CommsSubSystem.SendAdminMessageTo`, logged as `[PM]`); admins may write first, and players answer on AHELP. The lobby/Escape Chat tab routes slash words and an admin's `/pm` the same way (`ComposeTargets.RouteChatTab`), so a `/pm` typed there never goes out as OOC. Style: `Assets/Content/Systems/UI/Comms/OocColumn/OocColumn.uss`, ported from the UI bible's `#gameplay/ooc-column` card over `ui-tokens.uss` (change the card first); channel colours as the lobby Chat tab's, dead chat `--ui-cat-access`; sizes (a step down on 2026-12-16, owner: more lines in the open history): words 13 px, names 12, tags 11, chips 12, a line up to 450 px with its channel tag and name on one line over the words, the name in its channel's colour lightened (45 % toward white; `--name-tone`).
-- `LocalSpeechEmitter` — `CmdSpeak` / `CmdSendRadio` / `CmdSendAnnouncement` on the speaking Entity; `CanSpeak` reads health. All three server handlers refuse critical, unconscious, arrested or dead speakers; OOC remains separate.
+- `OocColumnController` + `OocColumnView` + `OocColumnModel` — the out-of-character column on `UiLayer.Hud`, right edge, middle (main-hud.md §4), shown only while the local player is spawned and the Escape menu is closed (the menu's Chat tab has the same lines; fixed 2026-12-16, it used to stay up under the menu). Lines stack from a small always-present OOC tab (40 × 56 px, no key on it) toward the middle of the screen: above it on the lower half, below it on the upper half, lined up with its outer side (the tab drags anywhere and docks to a side edge within 24 px, saved as `PlayerDisplaySettings.OocColumnTabPosition`; double-click puts it back). They fade after `OocColumnModel.ShowSeconds` and go. Hovering the tab or a showing line opens the panel (0.3 s grace on leave), a 472 px window on the container plate, 6 px off the tab (which keeps its own look; a tab joined to the frame still showed a seam) and flush with the screen's edge where the tab is docked (`OocColumnView.ApplyEdges` sets those lines, corners and the gap): the channel filter chips on its top line, then the last 30 lines (`OocColumnModel.RecallLines`; the oldest clip at the panel's far edge), then a field to write in. Its channel button opens a menu of the channels `ComposeTargets.OocTargets` gives this player (dead chat for a ghost, LOOC for the living, AHELP, or ADMIN for an admin; the compose box cycles the same list), and Tab steps it; the placeholder says where the line goes. Focused, the field holds an `InputTextEntryScope` and keeps the panel open; Enter sends through `ComposeTargets.RouteChatTab` (slash words and `/pm` as in the Chat tab) and lets go of the keyboard, Escape lets go and keeps the draft, and hiding the column (Escape menu, death) lets go too. The far edge drags to resize the panel (`PlayerDisplaySettings.OocColumnHeight`, a fraction of the screen; 0 takes all the room to the screen's edge; double-click goes back to that). The room is counted from where the tab is drawn: on a short screen (720p) `HudLayout` moves the tab up off the vitals, and the view hears it through `HudFrame.Moved` and shrinks the panel to stay on screen (it used to run off the top, 2026-12-16). Growing up, it also stops under the alert chips (`HudLayout.TopLimit`, refitted on `HudLayout.Changed`; owner, 2026-12-16: the open panel covered them), down to its 120 px floor, so at 720p with alerts showing it still overlaps them. Redrawn 2026-12-04 (owner: bigger text, the hotkey shown once, chips at the top) and 2026-12-16 (owner: 10 % narrower, flush with the edge, resizable, the channel and name on one line, the key on the chips' line, a field to write in; the *Always show* chip and the Tab hint went; the key went with F5, 2026-12-23). Holding *Show OOC Chat* (unbound) or the *Always show OOC chat* setting (Settings → Display → Interface) also recalls the last 30, up to the panel's height. An admin's message to you is pinned until dismissed, then shows in recall as ordinary history. PM and AHELP lines offer "Click to reply" (`LocalSpeechBubbleController.BeginReply`): a player answers on AHELP, an admin gets `/pm <ckey> ` filled in. History the server replays on connect comes marked `OocChatMessage.Replay` and goes to the log, never flashing up; no clocks are compared, so a client clock ahead of the server's can't hide live lines. The panel's chips (no outline; a wash of the channel's colour when it shows, none when filtered out) filter OOC, LOOC, dead and admin chat out of the column (`PlayerDisplaySettings.OocColumnHidden`, an `OocColumnFilter` flag per `OocChannel`); server notices and persistent lines always show, and the lobby Chat tab is unfiltered. A `Persistent` line stays on top with a dismiss button and the bwoink (`PersonalAudioSubSystem.PlayAdminMessageCue`, SS14 `adminhelp.ogg`), sent by the admin `pm <target> <message>` console command (`CommsSubSystem.SendAdminMessageTo`, logged as `[PM]`); admins may write first, and players answer on AHELP. The lobby/Escape Chat tab routes slash words and an admin's `/pm` the same way (`ComposeTargets.RouteChatTab`), so a `/pm` typed there never goes out as OOC. Style: `Assets/Content/Systems/UI/Comms/OocColumn/OocColumn.uss`, ported from the UI bible's `#gameplay/ooc-column` card over `ui-tokens.uss` (change the card first); channel colours as the lobby Chat tab's, dead chat `--ui-cat-access`; sizes (a step down on 2026-12-16, owner: more lines in the open history): words 13 px, names 12, tags 11, chips 12, a line up to 450 px with its channel tag and name on one line over the words, the name in its channel's colour lightened (45 % toward white; `--name-tone`).
+- `LocalSpeechEmitter` — `CmdSpeak` / `CmdSendRadio` on the speaking Entity; `CanSpeak` reads health. Both server handlers refuse critical, unconscious, arrested or dead speakers; OOC remains separate.
 - `CommsComposePrefix` — pure `/token` parse/strip (EditMode-tested).
 - `LocalSpeechBubbleController` + `LocalSpeechBubbleView` — head chips + compose on
-  `UiShell` `UiLayer.Overlay` (not the hub/MI UIDocument). Tab cycles local, the writable radios, then
-  OOC and LOOC (a ghost gets DEAD and OOC only, with no local or radio; admins also get ADMIN).
+  `UiShell` `UiLayer.Overlay` (not the hub/MI UIDocument). Tab steps through local and the worn
+  headset's radios, Shift+Tab through OOC, LOOC and AHELP (ADMIN for admins); a ghost has only DEAD, OOC and
+  AHELP/ADMIN, so both keys step through those (`ComposeTargets.Cycle`). A radio's name and edge take `CommsChannel.Color`, as in the feed.
   `/ooc`, `/looc`, `/dead` (`/dsay`) and `/admin` (`/asay`) send one message out of character; a radio
   slash word wins over an OOC Tab selection. Out of character the draft is framed in the channel's
-  colour (`comms-draft--ooc-*`). *OOC Chat* (F5) opens compose already on OOC.
-  The Tab order and the word-over-selection route live in `ComposeTargets` (EditMode-tested), which the
+  colour (`comms-draft--ooc-*`). There is no key that opens compose on OOC (F5 did until 2026-12-23): `Shift+Tab` in the box goes there.
+  The two lists and the word-over-selection route live in `ComposeTargets` (EditMode-tested), which the
   draft frame and the send both ask, so the box always shows where the line goes.
-- Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint`, `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top. An action line's actor name is its own label (`comms-subtitle__who`), so it takes the department colour without rich text. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text) with its Enter / Tab / Esc hint under it. The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
+- Chip look (`LocalSpeechBubble.uss`, ported 2026-12-04 from the UI bible's speech card; `LocalSpeechBubbleChip`, `LocalSpeechBubbleComposeHint` (the Tab hints under the compose box; Settings → Display → Interface turns them off, `PlayerDisplaySettings.ShowChatHints`), `LocalSpeechSpeakerLooks`, `LocalSpeechChipText`): two codes. WHO is the speaker's department (the job on the ID they present, read twice a second; no ID is grey): it colours the name and a 2 px edge under the chip (`comms-subtitle--dept-*`). HOW is an icon and an outline: shout warn all round, whisper access blue, muffled faint, an action pink, radio info on the left, an announcement warn on top. An action line's actor name is its own label (`comms-subtitle__who`), so it takes the department colour without rich text. Padding 3 / 9 / 4 px; the OOC compose box is one row (icon, tag, text). The line's face is chosen once under "THE BUBBLE FACE" at the top of the USS: Chakra Petch (OFL, the owner's pick; TTFs in `Assets/Art/Font/Fonts/`, static assets `ChakraPetchRegularSDF` and `ChakraPetchSemiBoldSDF` in `Content/Systems/UI/Font/Fonts/`, both baked and in `UiFontFallbacks`), with the sizes at 0.85 of the old ones. A shout uses the SemiBold asset through its USS rules, so the C# asks for no synthetic bold.
 - Voice typing (comms.md §5; `Systems/Comms/Voice/`): `VoiceTypingSubSystem` (client only, hold *Voice Typing*, V) → `VoiceMicrophone` → `VoiceTranscriber` (sherpa-onnx, `Scripts/External/SherpaOnnx`, off the main thread) → `VoiceTextFixes` → `LocalSpeechBubbleController.ComposeWith`. `VoiceTypingChip` is the chip over your head. `VoiceModelDownload` fetches the model into `persistentDataPath/VoiceModel` from the `speech-model-1` release. Settings: `SettingsVoiceGroup.cs`. Licences ship in `StreamingAssets/Licenses/VoiceTyping`.
 - Typing dots (comms.md §5; look from the UI bible's speech card, its typing states): `TypingReporter` (owner) reads the compose box or voice typing each frame and, when the answer changes, sends a `TypingState` through `LocalSpeechEmitter.CmdReportTyping`; the server keeps it in a `SyncVar` on the speaker. `LocalSpeechEmitter.Typing` is what to draw: none for half a second after a line lands and while `CanSpeak` is false. `TypingBubbles` (viewer) picks who gets a `TypingChip`: within `LocalSpeechConfig.Speak.Reach`, and drawn by the field of view (`VisionSubSystem.IsShown`), in the places the crowd cap leaves. It lifts the speaker's last line one slot (`LiftOf`), and a line that lands on the dots pops in (`ActiveSpeech.FromDots`).
 - `CommsFeedController` + `CommsFeedView` — attaches to `UiLayer.Hud`; radio middle-left (header +
@@ -67,7 +70,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   `ui-pulse--on`; it stops when the banner hides. The line is 19 px, 17 past 70 characters and 15 past 140 (`--long`,
   `--longer`), and the banner is 640 to 1000 px wide, kept 488 px clear of each side for the OOC column. Signing: `AnnouncementSignature.Sign` (server) adds the job and
   department of the ID the player presents (`PresentedIdentity`) to `CommsMessage.SenderJob` / `SenderDepartment`, and
-  the job takes its department's colour; a station message (`AnnouncementSignature.StationSender`) is unsigned. A card
+  the job takes its department's colour; a station message (`AnnouncementSignature.StationSender`) is unsigned, and an admin with no living body signs as `CentralCommandSender`. A card
   slides in from the left and the banner drops from the top (`UiMotion`); both fade out in `Tick`. Announcements always play `StationAnnounce`
   first; when it ends, the banner reveals and optional `CommsMessage.SoundId` follow-up (e.g.
   `StationWelcome`) starts in parallel.
@@ -79,35 +82,49 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Extension points
 
-- Mode-pip fading hints (comms.md §5); the whisper presence cue (comms.md §8) for bystanders.
+- Not built yet from comms.md: a shout's priority in the crowd cap (§8; `CrowdCapRanker` ranks shouts with speech, by distance), its screen-edge direction ping past its reach (§8), and the feed's scrollback with
+  timestamps, channel filters and location tags (§9). Muffled lines aren't kept anywhere either.
 - A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
-- A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)).
-- Channel radial; headset/ID gating (MVP2 RAD slice) — replaces interim Tab + slash prefixes.
+- A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)). Only headsets carrying that channel, and ghosts, hear it.
+- A new headset: give the item the trait its channel names (`CommsChannel.RequiredTraitInHeadset`); several traits carry several channels, and General brings announcements too. `HeadsetChannelDataTests` pins the shipped set. Its model is a left and right mesh ([inventory](inventory.md), Starter clothing).
+- Announcing from a communications console: check the console's access, then `BroadcastCommsMessage` as `AnnounceCommand.ServerHandle` does; don't loosen `/announce`.
 - More compose prefixes: set `CommsChannel.ComposePrefix` (or Radio Abbreviation fallback) +
   `AvailableInCompose` / announcement writability flags.
 
 ## Pitfalls
 
-- **Critical characters talking:** validate `LocalSpeechEmitter.CanSpeak` inside all three server handlers, not only in the compose UI. Critical can still have `IsConscious == true`, so speech must require Healthy state as well as consciousness and no cardiac arrest.
+- **Critical characters talking:** validate `LocalSpeechEmitter.CanSpeak` inside both server handlers, not only in the compose UI. Critical can still have `IsConscious == true`, so speech must require Healthy state as well as consciousness and no cardiac arrest.
 
 - **Local speech on UiShell Overlay:** do not attach bubbles/compose to the hub UIDocument —
   `MachineInterfaceHost` disables it while closed, and a child `UIDocument` under the hub cannot
   set its own `PanelSettings` (Unity asserts parent panel mismatch). Use `UiLayer.Overlay`.
-- **Channel pick (design deviation):** Tab cycle + slash prefixes replace design §6 radial /
-  §5 “no typed prefixes” for this slice. Do **not** add SS13 `;` / `:h` aliases — slash only.
+- **Channel pick:** Tab cycle + slash prefixes, as comms.md §5 asks. Do **not** add SS13 `;` / `:h` aliases, slash only.
   `CommsChannel.ComposePrefix` optional; Radio defaults to lowercased Abbreviation. Unknown `/token`
   stays literal local text. Empty body after a known prefix closes compose.
-- **Announcements:** all `Announcement`-kind traffic uses the top banner (no routine→feed split yet).
+- **Announcements:** all `Announcement`-kind traffic uses the top banner (comms.md §8).
   Client always plays `StationAnnounce` first; missing clip falls through to immediate reveal.
   Optional `CommsMessage.SoundId` is a follow-up started with the banner (round-start:
-  `StationWelcome` + welcome copy). Player `/announce` is unlocked (`StationAlerts` not CodeOnly);
-  not listed in Tab. Third-party clip credit:
+  `StationWelcome` + welcome copy). `/announce` is admins only, checked in
+  `AnnounceCommand.ServerHandle`; not listed in Tab. Third-party clip credit:
   [Sound ATTRIBUTIONS](../../../Assets/Art/Sound/ATTRIBUTIONS.md).
-- **Headset traits** on `CommsChannel` are data-only until MVP2 gating — Tab compose only lists
-  channels with `AvailableInCompose` (Engineering + Security for now).
-- **Radio feed:** middle-left stack (`justify-content: center`); top row is radio-tower icon +
+- **A channel with no `RequiredTraitInHeadset` is heard only by ghosts**, announcements included: no headset
+  can carry it, only a `BuiltInRadio` (Binary is meant that way). The announcement channel names
+  General, which every headset but the Syndicate's has. Tab also needs
+  `AvailableInCompose`. `ComposeOrder` places a channel in the Tab list: Syndicate -20, Binary -10,
+  General 0, Command 10, CentCom 20, departments 50 (then by name).
+- **`Public` is General.** The asset keeps its name because it is the channel id (`SendDeviceRadio("Public", …)`, the
+  supermatter); players see GEN and the slash word is `/gen`.
+- **The Tab list isn't refreshed while compose is open**, and an unusable radio word still routes to the radio.
+  Falling back to local speech would say a private line out loud; the server refuses it with a notice instead
+  (`HeadsetRadio.RefusalNotice`).
+- **An announcement at round start misses players.** Round-start spawns are spread over frames
+  (`RoundStartSpawnQueue`), and a player with no body yet wears no headset. Send it once they have all
+  spawned, on `InitialPlayersSpawned`, as `CommsSubSystem.Welcome` does, not when the round turns Ongoing. Two-player check: `mppm:round-welcome`.
+- **A ghost still has its character's mind:** check `GhostObserverCondition.ConnectionIsGhost` before signing
+  anything with `Mind.DisplayName`.
+- **Radio feed (design deviation):** middle-left, where main-hud.md §4 and comms.md §6 put the feed bottom-left. Stack (`justify-content: center`); top row is radio-tower icon +
   channel header left + sender (ckey) right. Icon is `delapouite/radio-tower.svg` (VectorImage),
   tinted to the channel accent.
 - **Do not resurrect UGUI always-on chat.**
@@ -118,7 +135,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Tab channel cycle:** while composing, Tab is edge-detected from `Keyboard.current` in
   `LateUpdate` — UITK TextField focus swallows Tab (focus navigation) so InputActions/KeyDown are
   unreliable. Also ignore `NavigationMoveEvent` on the draft. Draft chrome shows `LOCAL` /
-  `ENG > OPEN` / `ALL-STATION` (prefix). Empty channel settings recover via loaded assets / Editor
+  `Engineering` (`CommsChannel.ResolveRadioHeader`: `DisplayTitle`, else the asset name) / `ALL-STATION` (prefix). Empty channel settings recover via loaded assets / Editor
   AssetDatabase.
 - **Objectives hold-to-show removed:** legacy `Other/Fade` (Tab) binding erased; uGUI panel stays
   hidden until the PDA objectives tab ships.
@@ -142,18 +159,18 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **The OOC column is click-through** except over showing lines (hover recall, the dismiss button); with no lines, nothing on the right edge eats world clicks.
 - **The OOC panel is chips, lines, hint in that order wherever the tab sits.** Only the lines' own order turns in the upper half of the screen (`flex-direction` on `.ooc-column__lines`), so the newest line stays next to the tab; a pinned admin message then sits at the far end of the list. UITK has no `:last-child`: the lines container's -5 px margin cancels the first line's top margin.
 - **The speaker's department comes from the presented ID, not the Mind** (`LocalSpeechSpeakerLooks`), so an unrecognised or ID-less speaker has the grey edge. The action-name split (`LocalSpeechChipText`) matches only a leading name that ends at a word edge; anything else stays one label.
-- **Chip labels have rich text off**, as the other chat labels do: colour a part of a line with a second label, never a `<color>` tag. The compose hint is absolutely positioned (`left: 0; right: 0`, centred), not `translate: -50%`.
+- **Chip labels have rich text off**, as the other chat labels do: colour a part of a line with a second label, never a `<color>` tag.
 - **Never replace a speech model release's file:** shipped games pin its SHA-256 (`VoiceModelDownload`). A new model gets a new release tag and a new URL and hash.
 - **Starting or stopping the microphone holds up a frame** (about 25 ms, also when a clip fills up by itself), so `VoiceTypingSubSystem` leaves it on for `KeepOnSeconds` after a line.
 - **Text set in the draft field the frame it opens scrolls out of view:** the field is still one narrow line. `LocalSpeechBubbleView.FillDraft` waits for its layout.
 - **A draft that starts with a slash word shows no dots until the word ends** (`TypingReporter`): "/oo" still routes to local speech, so every /ooc line would flash dots.
 - **The "stopped typing" change arrives after the line it belongs to** (the `SyncVar` goes out at most every 0.1 s), hence the quiet half second in `LocalSpeechEmitter.Typing`. Don't drop fast reports on the server instead: a lost "none" leaves the dots up for good.
-- **F5 is TalkOoc's default; a saved rebind wins.** The hint row shows the action's own display string and hides that half when it is unbound (`SetWriteKey`).
 - **A text field's rounded well goes on the field, never its input:** the input clips its text (the theme's `overflow: hidden`), and a rounded element that clips draws as a white block over the text ([inventory](inventory.md) pitfalls). The OOC field was a white bar with no text until its corners moved to `.ooc-compose__field` (2026-12-16).
 
 ## Tests
 
-- `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout, radio and announcements in a host session. Remote clients and OOC are outside it.
+- `Testing/ui/validate.sh --steps compile,scenarios:Speech` (`SpeechScenarios`) exercises healthy delivery, critical refusal, treatment recovery and corpse refusal for speak/whisper/shout and radio; radio by worn headset and for ghosts; and `/announce` by role, headset and ghost, in a host session. Remote clients and OOC are outside it.
+- `HeadsetRadioTests` (the headset rule, who hears) and `HeadsetChannelDataTests` (the shipped headsets, channels and job loadouts) are EditMode.
 
 ## Depends on / Used by
 
@@ -163,7 +180,6 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: comms (OOC/LOOC in the in-round feed), admin-tools (two-way Admin help)
 - Design: [Documents/design/comms.md](../../design/comms.md)
 - Effort: [2026-07_comms-non-diegetic-feed.md](../../archive/architecture/2026-07_comms-non-diegetic-feed.md)
 - Plan: [comms_non_diegetic_feed.plan.md](../../archive/plans/comms_non_diegetic_feed.plan.md)

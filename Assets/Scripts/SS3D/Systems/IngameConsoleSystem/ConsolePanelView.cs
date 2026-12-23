@@ -1,11 +1,9 @@
-﻿#pragma warning disable SS3D0012 // Grandfathered 2026-12-20: the Growth check keeps this file's count from rising (contributor-scale debt L2)
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Coimbra;
 using Coimbra.Services.Events;
 using Coimbra.Services.PlayerLoopEvents;
-using FishNet.Object;
 using SS3D.Core;
 using SS3D.Systems.Inputs;
 using TMPro;
@@ -197,7 +195,6 @@ namespace SS3D.Systems.IngameConsoleSystem
         /// <summary>
         /// Handle command taking from input field and showing a response 
         /// </summary>
-        [Client]
         public void ProcessCommand(string command)
         {
             AddText("> <color=#742F27>" + command + "</color>");
@@ -208,7 +205,6 @@ namespace SS3D.Systems.IngameConsoleSystem
             _commandsController.ClientProcessCommand(command);
         }
 
-        [Client]
         public void AddText(string text)
         {
             _textField.text += "\n" + text;

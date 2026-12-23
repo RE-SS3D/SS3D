@@ -37,7 +37,7 @@ The environment damages the body directly, without a weapon:
 - **Low pressure** — oxy debt (nothing to breathe) plus damage to the lungs themselves. Pressure wears the lungs down only so far: someone pulled out of a breach still recovers in clean air, if more slowly. Only weapons take the lungs lower.
 - **Thin air** — below about 12 kPa of oxygen, breathing builds oxy debt; between that and normal air, you still recover, just more slowly.
 - **Toxic gas** — through the lungs into the bloodstream, where it becomes toxin as it metabolises, the same path as a poison you drink (`chemistry.md` §8). Toxin keeps building for a while after you leave the gas, and an antitoxin treats both the same way. Any plasma in the air poisons: as in /tg/, toxin doesn't recover while plasma is in the blood, so even a thin leak turns critical in time (about 9 minutes at 5 % plasma, 1 minute at 50 %).
-- **Radiation** — from a running or delaminating supermatter (`electricity.md` §2). Radiation that reaches someone leaves them **irradiated** for a while, as /tg/'s irradiated status does (`code/datums/status_effects/debuffs/radiation.dm`). While irradiated, toxin builds in the blood faster than the liver clears it, and every half-minute or so a burn blisters a random zone. It is its own condition, not a share of the toxin pool, so it wears off over minutes, sooner with antitoxin (§6), whatever else is in the blood. Being irradiated shows the radiation alert (`main-hud.md` §9), and a health scanner reports it. A full radiation suit keeps it out (`armor.md` §3). /tg/'s mutations and hair loss are not part of it. Unlike /tg/, which ignores a pulse on someone already irradiated, each further pulse adds a quarter dose up to a full one, so standing in the radiation keeps the load up instead of letting a first light dose run out. Walls and windows between the source and a person weaken it by /tg/'s insulation values: wall 0.7, reinforced wall 0.6, window 0.9, reinforced window 0.8, airlock and firelock 0.7, girder 0.9, open door 1.0 ([supermatter-engine](../archive/plans/supermatter-engine.plan.md), decision 47).
+- **Radiation** — from a running or delaminating supermatter (`electricity.md` §2). Radiation that reaches someone leaves them **irradiated** for a while, as /tg/'s irradiated status does (`code/datums/status_effects/debuffs/radiation.dm`). While irradiated, toxin builds in the blood faster than the liver clears it, and every half-minute or so a burn blisters a random zone. It is its own condition, not a share of the toxin pool, so it wears off over minutes, sooner with antitoxin (§6), whatever else is in the blood. Being irradiated shows the radiation alert (`main-hud.md` §9), and a health scanner reports it. A full radiation suit keeps it out (`armor.md` §3). /tg/'s mutations and hair loss are not part of it. Unlike /tg/, which ignores a pulse on someone already irradiated, each further pulse adds a quarter dose up to a full one, so standing in the radiation keeps the load up instead of letting a first light dose run out. Walls and windows between the source and a person weaken it by /tg/'s insulation values: wall 0.7, reinforced wall 0.6, window 0.9, reinforced window 0.8, airlock and firelock 0.7, girder 0.9, open door 1.0.
 
 A sealed suit blocks the pressure effects on the lungs; internals supply breath and keep toxic gas out (`armor.md` §3).
 
@@ -84,6 +84,8 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 - **There is no finishing move.** You finish a downed body by doing what put it down: more damage builds more shock, toward Critical.
 - **Down is not out.** A Downed or Critical antagonist is still alive. A win condition that needs them dead or restrained (`antagonist-content.md` §6) still needs exactly that, so a downed operative can still be rescued by their squad.
 
+**Dragging.** Anyone can be dragged, whether standing, downed, unconscious or dead (`main-hud.md` §7). Dragging takes an empty hand, which stays busy until you let go, and you walk while you do it; you can't sprint. Someone on their feet breaks free by walking away. A downed or cuffed person can't.
+
 **Getting back up.** A Downed body stands up on its own once shock falls below a **stand threshold**, set lower than the one that put it down, so a body near the line doesn't flicker up and down. Another player can **help it up** sooner, once shock is no higher than the Downed threshold. The helped-up body is unsteady for a few seconds. A body downed because both legs are disabled can't stand, on its own or with help, until at least one leg is splinted (§6).
 
 ### Critical
@@ -96,7 +98,7 @@ When shock crosses its first threshold, or both legs are disabled (§5), the bod
 
 **Decapitation is death.** A head separated from its body has no circulation, so the brain stops — the same single trigger, reached instantly. The brain itself can be recovered from the head afterwards, which is what later revival paths (`death-cloning-respawn.md`) work from. A talking severed head is not part of this design.
 
-**Gibbing bursts the body.** A gibbed body dies by the same trigger, brain death, then comes apart. Its limbs and organs fly out as real items, whatever it wore or carried falls loose, the blood left in it gushes onto the floor (a body that bled out leaves little), the guts spill out, and the body is gone. Its blood stands for a moment where the body did, in its shape, then falls and runs out into the pools. Chunks of meat and brain fly out with it and stick to the walls and floor they hit (the owner's call, 2026-12-11: a gib needs more volume). A part already cut off stays where it lies. The brain comes out whole, so revival still has something to work from. This is /tg/station's gib, which spills the organs, scatters the limbs and leaves gibs and blood behind. The blood pours out as three pools of different sizes, which then spread over the floor tile by tile, the way air moves in atmos: through open doors, not walls, and into space where the floor ends. Wind drives them: near a breach the blood streams across the floor and out of the hole, while a pool the wind hardly reaches stays (the owner's call, 2026-12-10; a departure, as /tg/'s blood is an anchored decal that wind leaves where it is). Every player sees the same pools, a late joiner included. One departure: /tg/ leaves blood as a decal on each floor tile, and here it is a liquid that spreads (the owner's call, 2026-12-09). Another: the splats, spatter, chunks and falling blood are only a look, made on each screen. They aren't blood anyone can sample, and a player who joins later doesn't see them. The guts are the two intestines, real items anyone can pick up, hanging as ropes that each screen swings by itself. A mop, cleaner spray or cleaner foam takes the pools, splats and chunks (`cleaning.md` §3), and the limbs and organs are picked up by hand or into a trash bag, as in /tg/. The round's end clears what is left. In this pass only an admin gibs a body (`admin-tools.md` §5).
+**Gibbing bursts the body.** A gibbed body dies by the same trigger, brain death, then comes apart. Its limbs and organs fly out as real items, whatever it wore or carried falls loose, the blood left in it gushes onto the floor (a body that bled out leaves little), the guts spill out, and the body is gone. Its blood stands for a moment where the body did, in its shape, then falls and runs out into the pools. Chunks of meat and brain fly out with it and stick to the walls and floor they hit (the owner's call, 2026-12-11: a gib needs more volume). A part already cut off stays where it lies. The brain comes out whole, so revival still has something to work from. This is /tg/station's gib, which spills the organs, scatters the limbs and leaves gibs and blood behind. The blood pours out as three pools of different sizes, which then spread over the floor tile by tile, the way air moves in atmos: through open doors, not walls, and into space where the floor ends. Wind drives them: near a breach the blood streams across the floor and out of the hole, while a pool the wind hardly reaches stays (the owner's call, 2026-12-10; a departure, as /tg/'s blood is an anchored decal that wind leaves where it is). Every player sees the same pools, a late joiner included. One departure: /tg/ leaves blood as a decal on each floor tile, and here it is a liquid that spreads (the owner's call, 2026-12-09). Another: the splats, spatter, chunks and falling blood are only a look, made on each screen. They aren't blood anyone can sample, and a player who joins later doesn't see them. The guts are the two intestines, real items anyone can pick up, hanging as ropes that each screen swings by itself. A mop, cleaner spray or cleaner foam takes the pools, splats and chunks (`cleaning.md` §3), and the limbs and organs are picked up by hand or into a trash bag, as in /tg/. The round's end clears what is left. An admin can gib any body (`admin-tools.md` §5), and the debug double-barrel sometimes does (`combat.md` §3).
 
 **Turned to ash.** Touching the supermatter crystal (`electricity.md` §2) kills at once and leaves only a pile of ash: the body and everything worn or carried are gone, as /tg/'s dusting is. It isn't a gib: nothing falls loose and no organs are left to recover. Something the station can't lose, such as the nuclear authentication disk, turns up somewhere else on the station instead. An admin can dust any body (`admin-tools.md` §5).
 
@@ -114,7 +116,7 @@ Wound severity is a function of accumulated brute/burn on a given zone, rendered
 | Wound | Visible laceration or burn | Bleeding starts, some function loss |
 | Severe | Deep wound / bad burn | Faster bleeding, significant function loss |
 | Disabled | Limb unusable | No further local input from that limb |
-| Severed | Limb gone | Heavy bleeding until treated, function gone for the rest of the round in this pass |
+| Severed | Limb gone | Heavy bleeding until treated, function gone; reattachment is out of scope (§9) |
 
 **Burnt skin soots.** A zone's skin blackens with its burn damage and clears as the burn heals (`atmospherics.md` §9). It is cosmetic; the burn itself is what hurts.
 
@@ -143,7 +145,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 - Bandages/gauze — stop or slow bleeding, gradual brute healing over time
 - Burn dressing — gradual burn healing
 - Brute patch — heals 25 brute on the targeted body part at once and is used up, on yourself or someone else (owner, 2026-12-14; at once rather than gradual until chemistry applies it over time)
-- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4). There is no splint item yet: the brute patch splints a broken limb, and only offers it there
+- Splints — stabilize a fracture, restore partial limb function before full healing; a splinted leg lets a body downed by two broken legs stand again (§4). The brute patch also splints a broken limb, and offers it only there
 - Helping up — pull a Downed body back to its feet sooner than it would stand on its own (§4)
 
 ### Field treatment — systemic
@@ -157,7 +159,7 @@ Organized by tier, and by how immediate the fix is — field treatment anyone ca
 ### Surgical treatment (medbay-grade)
 - Internal repair for severe wounds and internal bleeding
 
-Organ transplants, cybernetics, prosthetics and limb reattachment are out of scope for this pass (§9). The surgical procedure itself is `surgery.md`'s job.
+Organ transplants, cybernetics, prosthetics and limb reattachment are out of scope (§9). The surgical procedure itself is `surgery.md`'s job.
 
 ### Stasis bed
 The medbay's way to stop a patient getting worse while help is fetched (/tg/'s `/obj/machinery/stasis`, built into the lidded sleeper):
@@ -179,6 +181,7 @@ Where it differs from /tg/, and why:
 
 ### Revival
 - **Defibrillator** — restarts a stopped heart within the physical window described in §4, before brain death finalizes. This is the concrete mechanical payoff of the critical/death model above.
+- **After brain death** — revival surgery (`surgery.md`) and cyborg conversion (`ai-cyborgs.md` §7). Both are covered in `death-cloning-respawn.md` §5.
 
 ## 7. HUD touchpoints
 
@@ -226,13 +229,13 @@ A gunfight, where shock does the work:
 | 6 | The Doctor helps them up | Back on their feet, unsteady for a few seconds, with less stamina than before |
 | 7 | Had the operative fired again at step 4 instead | Shock crosses the second threshold: Critical, and the countdown to the heart begins |
 
-## 9. Out of scope for this pass
+## 9. Out of scope
 
 - Disease/infection — designed in `virology.md`, which builds directly on this doc's organ/systemic-pool model
 - The surgical procedure itself (`surgery.md`)
 - Organ transplants, cybernetics, prosthetics and limb reattachment
-- Being gibbed in play rather than by an admin (a bomb, a meat spike)
-- A per-limb and organ readout on self-examine (sentences only in this pass)
+- Being gibbed by a bomb or a meat spike
+- A per-limb and organ readout on self-examine (§7: sentences only)
 - Genetic/DNA damage and radiation mutations
 - Nutrition/hunger specifics — already an existing alert, untouched here
 - Sedatives that put a patient to sleep, and drug interactions beyond the painkiller and stimulant in §6

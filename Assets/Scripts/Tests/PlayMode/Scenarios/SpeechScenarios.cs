@@ -1,8 +1,14 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
+using SS3D.Permissions;
 using SS3D.Systems.Comms;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -10,13 +16,13 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: the server refuses speak, whisper, shout, radio and announcements from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
+    // Guards: the server refuses speak, whisper, shout and radio from a critical or dead body and allows them again after treatment, and such a body has no typing dots (comms §speech gates, §5, LocalSpeechEmitter.CanSpeak; the old critical-speech pilot); radio is sent and heard only through a worn headset for its channel, and by ghosts without one (comms §6); only admins announce, from any body or none, to the same listeners (§8) · Not cheaper because: needs the server speech handlers, the body's health state and the host's receipt of each message together
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Speech)]
     public class SpeechScenarios : ScenarioFixture
     {
         private const string Probe = "scenario-speech-probe";
-        private const int ProbesPerRound = 5;
+        private const int ProbesPerRound = 4;
         private int _heard;
 
         [UnityTest]
@@ -30,7 +36,7 @@ namespace SS3D.Tests
                 LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
                 Assert.IsTrue(emitter.CanSpeak, "A healthy body can speak");
                 SendProbes(comms, emitter);
-                yield return WaitFor(() => _heard == ProbesPerRound, "speak, whisper, shout, radio and announcement all arrive");
+                yield return WaitFor(() => _heard == ProbesPerRound, "speak, whisper, shout and radio all arrive");
 
                 emitter.CmdReportTyping(TypingState.Typing);
                 yield return WaitFor(() => emitter.Typing == TypingState.Typing, "a healthy body shows its typing dots");
@@ -59,6 +65,137 @@ namespace SS3D.Tests
             {
                 comms.OnLocalSpeechReceived -= OnLocalSpeech;
                 comms.OnCommsMessageReceived -= OnCommsMessage;
+            }
+        }
+
+        // Player and device radio both follow the worn headset; a ghost hears every channel and can't talk on any (comms.md §6).
+        [UnityTest]
+        public IEnumerator Radio_FollowsTheWornHeadset_AndGhostsHearAll()
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            LocalSpeechEmitter emitter = Body.GetComponent<LocalSpeechEmitter>();
+            List<string> heard = new();
+            void Hear(CommsMessage message)
+            {
+                if (message.Text.StartsWith(Probe)) heard.Add(message.Text.Substring(Probe.Length + 1));
+            }
+
+            List<string> notices = new();
+            void Notice(OocChatMessage message)
+            {
+                if (message.IsSystem && message.Text.StartsWith("You need a headset")) notices.Add(message.Text);
+            }
+
+            string Refusal(string channel) =>
+                HeadsetRadio.RefusalNotice(comms.ChannelSettings.AllChannels.Single(candidate => candidate.name == channel));
+
+            void SendAll()
+            {
+                heard.Clear();
+                notices.Clear();
+                foreach (string channel in new[] { "Public", "Security", "Engineering" })
+                {
+                    comms.HandleRadioRequest(emitter, channel, $"{Probe} crew {channel}");
+                    comms.SendDeviceRadio(channel, "Probe", $"{Probe} device {channel}");
+                }
+            }
+
+            comms.OnCommsMessageReceived += Hear;
+            comms.OocMessageReceived += Notice;
+            try
+            {
+                List<AttachedContainer> ears = Body.GetComponent<HumanInventory>().Containers
+                    .Where(worn => worn.ContainerType is ContainerType.EarLeft or ContainerType.EarRight).ToList();
+                foreach (AttachedContainer ear in ears) ear.Dump();
+                yield return WaitFor(() => ears.All(ear => !ear.Items.Any()), "the ears are bare");
+                SendAll();
+                yield return Hold(1f);
+                CollectionAssert.IsEmpty(heard, "No headset, no radio");
+                CollectionAssert.AreEquivalent(new[] { Refusal("Public"), Refusal("Security"), Refusal("Engineering") }, notices, "Each refused line gets a notice");
+
+                AttachedContainer left = ears.Single(ear => ear.ContainerType == ContainerType.EarLeft);
+                SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.HeadsetSecurity, left);
+                yield return WaitFor(() => left.Items.Any(), "a security headset is worn");
+                SendAll();
+                yield return Hold(1f);
+                CollectionAssert.AreEquivalent(
+                    new[] { "crew Public", "device Public", "crew Security", "device Security" }, heard, "The security headset's channels only");
+                CollectionAssert.AreEquivalent(new[] { Refusal("Engineering") }, notices, "Only the channel it lacks is refused");
+
+                yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
+                yield return WaitFor(() => HostEntity != null && HostEntity != Body, "the player is a ghost");
+                SendAll();
+                yield return Hold(1f);
+                CollectionAssert.AreEquivalent(
+                    new[] { "device Public", "device Security", "device Engineering" }, heard, "A ghost hears every channel, and its corpse can't talk");
+            }
+            finally
+            {
+                comms.OnCommsMessageReceived -= Hear;
+                comms.OocMessageReceived -= Notice;
+            }
+        }
+
+        // /announce needs an admin, not a body or headset; hearing it takes any headset, or being a ghost (comms.md §8).
+        [UnityTest]
+        public IEnumerator Announcement_AdminsOnly_HeardWithAHeadsetOrAsAGhost()
+        {
+            CommsSubSystem comms = SubSystems.Get<CommsSubSystem>();
+            PermissionSubSystem permissions = SubSystems.Get<PermissionSubSystem>();
+            Assert.IsTrue(permissions.TryGetUserRole(ServerHelpers.LocalCkey, out ServerRoleTypes original), "The host has a role");
+            string character = Body.Mind.DisplayName;
+            List<CommsMessage> heard = new();
+            int refusals = 0;
+            void Hear(CommsMessage message)
+            {
+                if (message.Text.StartsWith(Probe)) heard.Add(message);
+            }
+
+            void Notice(OocChatMessage message)
+            {
+                if (message.Text == AnnounceCommand.RefusedNotice) refusals++;
+            }
+
+            comms.OnCommsMessageReceived += Hear;
+            comms.OocMessageReceived += Notice;
+            try
+            {
+                List<AttachedContainer> ears = Body.GetComponent<HumanInventory>().Containers
+                    .Where(worn => worn.ContainerType is ContainerType.EarLeft or ContainerType.EarRight).ToList();
+                foreach (AttachedContainer ear in ears) ear.Dump();
+                AttachedContainer left = ears.Single(ear => ear.ContainerType == ContainerType.EarLeft);
+                SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Headset, left);
+                yield return WaitFor(() => left.Items.Any(), "a plain headset is worn");
+
+                permissions.ChangeUserPermission(ServerHelpers.LocalCkey, ServerRoleTypes.User);
+                AnnounceCommand.Request(Probe + " player");
+                yield return WaitFor(() => refusals == 1, "a player is told only admins announce");
+                yield return Hold(0.5f);
+                Assert.IsEmpty(heard, "A player's announcement goes nowhere");
+
+                permissions.ChangeUserPermission(ServerHelpers.LocalCkey, ServerRoleTypes.Administrator);
+                AnnounceCommand.SendChatTab(comms, OocChannel.Ooc, "/announce " + Probe + " admin");
+                yield return WaitFor(() => heard.Count == 1, "an admin's announcement reaches a plain headset");
+                Assert.AreEqual(CommsChannelKind.Announcement, heard[0].Kind);
+                Assert.AreEqual(character, heard[0].Sender, "A living admin signs as their character");
+
+                left.Dump();
+                yield return WaitFor(() => !left.Items.Any(), "the headset is off");
+                AnnounceCommand.Request(Probe + " bare");
+                yield return Hold(1f);
+                Assert.AreEqual(1, heard.Count, "No headset, no announcement");
+
+                yield return Console.Expect($"kill {ServerHelpers.LocalCkey}", "Player killed");
+                yield return WaitFor(() => HostEntity != null && HostEntity != Body, "the admin is a ghost");
+                AnnounceCommand.Request(Probe + " ghost");
+                yield return WaitFor(() => heard.Count == 2, "a ghost admin announces, and hears it");
+                Assert.AreEqual(AnnouncementSignature.CentralCommandSender, heard[1].Sender, "A ghost's character isn't named");
+            }
+            finally
+            {
+                comms.OnCommsMessageReceived -= Hear;
+                comms.OocMessageReceived -= Notice;
+                permissions.ChangeUserPermission(ServerHelpers.LocalCkey, original);
             }
         }
 
@@ -111,7 +248,6 @@ namespace SS3D.Tests
             comms.HandleSpeakRequest(emitter, Probe + " whisper", SpeechMode.Whisper);
             comms.HandleSpeakRequest(emitter, Probe + " shout", SpeechMode.Shout);
             comms.HandleRadioRequest(emitter, comms.ChannelSettings.GetWritableRadioChannels()[0].Id, Probe + " radio");
-            comms.HandleAnnouncementRequest(emitter, Probe + " announcement");
         }
 
         private void OnLocalSpeech(Entity speaker, SpeechEvent speech)

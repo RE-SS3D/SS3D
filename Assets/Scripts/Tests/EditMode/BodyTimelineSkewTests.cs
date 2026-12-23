@@ -79,9 +79,9 @@ namespace SS3D.Tests.EditMode
             return new[]
             {
                 BodyTimelineSkew.Aim(frames, speeds),
-                BodyTimelineSkew.OneShot(frames, speeds),
+                BodyTimelineSkew.OneShot(frames),
                 BodyTimelineSkew.Gait(frames, speeds),
-                BodyTimelineSkew.Presentation(frames, speeds),
+                BodyTimelineSkew.Presentation(frames),
             };
         }
 
@@ -106,6 +106,24 @@ namespace SS3D.Tests.EditMode
                 Assert.That(channel.MeanSeconds, Is.EqualTo(aheadSeconds).Within(1.5f / Fps), channel.ToString());
                 Assert.That(Mathf.Abs(channel.WorstSeconds), Is.GreaterThan(BodyTimelineAutomation.MaxSkewSeconds), channel.ToString());
             }
+        }
+
+        [Test]
+        public void ACollapseThatStopsTheRoot_IsMeasuredAtTheSpeedBeforeIt()
+        {
+            List<BodyTimelineSkew.Frame> frames = Walk(0f);
+            int stop = frames.FindIndex(frame => frame.Collapsed);
+            for (int i = stop; i < frames.Count; i++)
+            {
+                BodyTimelineSkew.Frame frame = frames[i];
+                // As measured: the server holds the body a few centimetres back from where it was.
+                frame.Distance = BodyTimelineSkew.CollapseDistance - 0.06f;
+                frames[i] = frame;
+            }
+
+            BodyTimelineSkew.Channel presentation = BodyTimelineSkew.Presentation(frames);
+            Assert.IsTrue(presentation.Measured, presentation.ToString());
+            Assert.That(presentation.WorstSeconds, Is.EqualTo(0.06f / RunSpeed).Within(0.005f), presentation.ToString());
         }
 
         [Test]

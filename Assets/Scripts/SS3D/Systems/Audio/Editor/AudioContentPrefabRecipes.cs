@@ -131,6 +131,7 @@ namespace SS3D.Systems.Audio.Editor
             { "CircuitBoardGibber", ItemCollisionMaterial.Plastic },
             { "CircuitBoardBlender", ItemCollisionMaterial.Plastic },
             { "CircuitBoardBoozeDispenser", ItemCollisionMaterial.Plastic },
+            { "CircuitBoardSodaDispenser", ItemCollisionMaterial.Plastic },
             { "CircuitBoardChemicalDispenser", ItemCollisionMaterial.Plastic },
             { "CircuitBoardCryotube", ItemCollisionMaterial.Plastic },
             { "CircuitBoardSleeper", ItemCollisionMaterial.Plastic },

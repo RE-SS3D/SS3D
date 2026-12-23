@@ -54,6 +54,15 @@ namespace SS3D.Tests.EditMode
         }
 
         [Test]
+        public void EveryOfferedJobHasADepartment()
+        {
+            foreach (string job in Jobs())
+            {
+                Assert.AreNotEqual(SS3D.Systems.IdAccess.Department.None, SS3D.Systems.IdAccess.IdAccessSubSystem.DepartmentForRole(job), job);
+            }
+        }
+
+        [Test]
         public void EverySpawnStandsOnPlenum()
         {
             HashSet<Vector2Int> plenum = Cells().Where(cell => cell.names.Contains("Plenum")).Select(cell => cell.position).ToHashSet();
