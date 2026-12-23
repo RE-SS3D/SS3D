@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
+using SS3D.Systems.Inventory.Containers;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -11,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace SS3D.Tests
 {
-    // Guards: a gamepad's right stick turns the camera; the drag and examine keys follow a rebind, also through the saved text
+    // Guards: a gamepad's right stick turns the camera; the drag, examine, point and mouse rotation keys follow a rebind, also through the saved text
     // (HeldKey, InputSubSystem.Keybinds) · Not cheaper because: needs the context table resolved on a live body and the camera that follows it
     [Category(TestCategories.Scenarios)]
     [Category(TestCategories.Controls)]
@@ -75,6 +76,51 @@ namespace SS3D.Tests
             finally
             {
                 input.LoadBindingOverrides(asset, system);
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PointAndMouseRotation_FollowARebind()
+        {
+            using InputFocus focus = new();
+            InputSubSystem input = SubSystems.Get<InputSubSystem>();
+            string asset = input.SaveBindingOverrides();
+            string system = input.SaveSystemBindingOverrides();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                input.ResetBindingOverrides();
+                Assert.IsTrue(input.Rebind(RowId(input, "Point"), "<Keyboard>/n").Accepted);
+                Assert.IsTrue(input.Rebind(RowId(input, "Mouse Rotation"), "<Keyboard>/k").Accepted);
+                Hands hands = Body.GetComponent<Hands>();
+                Transform view = Camera.main.transform;
+                Vector2 spot = Camera.main.WorldToScreenPoint(Body.transform.position + Body.transform.forward);
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot });
+                yield return Hold(0.5f);
+
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot }.WithButton(MouseButton.Middle));
+                yield return Hold(0.3f);
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot });
+                yield return Hold(0.3f);
+                Assert.IsTrue(float.IsPositiveInfinity(hands.SecondsSincePointClick), "The middle button no longer points");
+                yield return Hold(keyboard, Key.N);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return WaitFor(() => hands.SecondsSincePointClick < 5f, "N points");
+
+                float before = view.eulerAngles.y;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
+                yield return Hold(0.5f);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y)), 1f, "The mouse alone does not turn the view");
+                yield return Hold(keyboard, Key.K);
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = spot, delta = new Vector2(40f, 0f) });
+                yield return WaitFor(() => Mathf.Abs(Mathf.DeltaAngle(before, view.eulerAngles.y)) > 10f, "K and a mouse move turn the view");
+            }
+            finally
+            {
+                input.LoadBindingOverrides(asset, system);
+                InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
             }
         }

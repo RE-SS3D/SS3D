@@ -1535,21 +1535,19 @@ namespace SS3D.Editor.Automation
                     for (int i = 0; i < renderer.sharedMaterials.Length; i++)
                         if (renderer.sharedMaterials[i] != null && renderer.sharedMaterials[i].name == materialName)
                         {
-                            MaterialPropertyBlock block = new();
-                            renderer.GetPropertyBlock(block, i);
-                            Require(SameColor32(block.GetColor(property), color), materialName + " tint matches saved selection on " + renderer.name
-                                + $" (got {block.GetColor(property)}, expected {color}, empty={block.isEmpty}, slot {i}/{renderer.sharedMaterials.Length}, path {renderer.transform.parent.name}/{renderer.name})");
+                            Color tint = renderer.sharedMaterials[i].GetColor(property);
+                            Require(SameColor32(tint, color), materialName + " tint matches saved selection on " + renderer.name
+                                + $" (got {tint}, expected {color}, slot {i}/{renderer.sharedMaterials.Length}, path {renderer.transform.parent.name}/{renderer.name})");
                             found = true;
                         }
                 Require(found, materialName + " renderers were checked");
             }
             Transform brows = Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == "EyebrowSocket");
             Require(brows != null && brows.childCount == 1 && brows.GetChild(0).name.Contains("Bold"), "Selected eyebrow mesh is attached to the head");
-            MaterialPropertyBlock browBlock = new();
-            brows.GetComponentInChildren<Renderer>().GetPropertyBlock(browBlock);
+            Color browTint = brows.GetComponentInChildren<Renderer>().sharedMaterial.GetColor("_Color");
             Color browExpected = ((LobbyAssetCatalog)HumanoidStyleSource.Current).GetHairColor(4);
-            Require(SameColor32(browBlock.GetColor("_Color"), browExpected),
-                $"Eyebrow color is independent (got {browBlock.GetColor("_Color")}, expected {browExpected}, renderer {brows.GetComponentInChildren<Renderer>().name})");
+            Require(SameColor32(browTint, browExpected),
+                $"Eyebrow color is independent (got {browTint}, expected {browExpected}, renderer {brows.GetComponentInChildren<Renderer>().name})");
         }
 
         // Appearance colors replicate as Color32; compare at that precision.

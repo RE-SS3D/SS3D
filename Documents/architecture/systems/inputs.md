@@ -31,7 +31,7 @@ bindings. Space-held run (owner, 2026-12-04) is newer than that doc, which lists
   `UiCancel` / `DetailedExamine` / `ToggleIntent` (2) / `Shove` (F, Gameplay only) / `OpenLocalSpeechCompose` / `ToggleDebugMenu` /
   `OpenBugReport` (F8, rebindable as "Report a Bug"; live in every context but Console, Dialog and TextEntry) /
   `ToggleRoundSummary` (Tab, collapses the round-end summary; Global, Gameplay, TileMenu and MapEditor;
-  rebindable as *Round Summary*) / `TalkOoc` (*OOC Chat*: opens compose on OOC; F5 as in the original game, 2026-12-04) /
+  rebindable as *Round Summary*) /
   `ShowOocChat` (*Show OOC Chat*: held, recalls the OOC column) / `Point` (middle mouse, Gameplay only, rebindable under Interactions; `PointAim` polls its button through `HeldKey` and uses the action only as the context gate, see Pitfalls) /
   `ToggleHoverHints` (*Toggle Hints*: H, owner's request 2026-12-04;
   Gameplay and TileMenu; `PlayerSettingsSubSystem` subscribes and flips `ShowHoverHints`, so the key and the Display tab agree and it is saved) /

@@ -71,9 +71,6 @@ namespace SS3D.Systems.Inputs
             Inputs.Abilities.Ability7, Inputs.Abilities.Ability8, Inputs.Abilities.Ability9,
         };
 
-        /// <summary>Opens the compose box already on OOC (comms.md §7). Unbound by default.</summary>
-        public InputAction TalkOoc => _talkOoc;
-
         /// <summary>Held: the OOC column shows its recent lines (comms.md §7). Unbound by default; hovering the column does the same.</summary>
         public InputAction ShowOocChat => _showOocChat;
 
@@ -156,7 +153,6 @@ namespace SS3D.Systems.Inputs
         private InputAction _toggleDebugMenu;
         private InputAction _openBugReport;
         private InputAction _toggleRoundSummary;
-        private InputAction _talkOoc;
         private InputAction _showOocChat;
         private InputAction _point;
         private InputAction _toggleHoverHints;
@@ -278,10 +274,7 @@ namespace SS3D.Systems.Inputs
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
             _cameraStick = _systemMap.AddAction("CameraStick", InputActionType.Value, "<Gamepad>/rightStick/x", expectedControlLayout: "Axis");
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
-            // F5 opens compose already on OOC, from anywhere in the round (owner's pick, 2026-12-04; comms.md §7). Show OOC
-            // Chat stays unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
-            _talkOoc = _systemMap.AddAction("TalkOoc", InputActionType.Button);
-            _talkOoc.AddBinding("<Keyboard>/f5");
+            // Unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
             _showOocChat.AddBinding("");
             // Middle click points the selected hand (owner, 2026-12-05). The camera's middle-drag stays: a click that travels is not a point.
@@ -354,7 +347,7 @@ namespace SS3D.Systems.Inputs
                     {
                         consoleOpen, tileToggle, _detailedExamine, _dragModifier, _cameraStick, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
-                        _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
+                        _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
                         _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _pourAmountUp, _pourAmountDown,
                     }),
 

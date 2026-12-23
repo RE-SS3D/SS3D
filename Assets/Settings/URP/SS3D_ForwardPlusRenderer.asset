@@ -259,7 +259,7 @@ MonoBehaviour:
   - Level: High
     Enabled: 1
     Samples: 2
-    HalfResolution: 0
+    HalfResolution: 1
     BlurRadius: 6
   - Level: Ultra
     Enabled: 1

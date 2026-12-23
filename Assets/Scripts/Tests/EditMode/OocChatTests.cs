@@ -316,6 +316,101 @@ namespace EditorTests
         }
 
         [Test]
+        public void ComposeBox_NamesBothTabKeys_OnEveryChannel()
+        {
+            UnityEngine.UIElements.VisualElement root = new();
+            SS3D.Systems.Comms.UI.LocalSpeechBubbleView view = new(null);
+            view.Attach(root);
+            UnityEngine.UIElements.VisualElement hint = UnityEngine.UIElements.UQueryExtensions.Q(root, className: "comms-draft__hint");
+            string text = string.Join(" ", hint.Children().Select(item => ((UnityEngine.UIElements.Label)item).text));
+            Assert.AreEqual("Tab IC Channels Shift+Tab OOC Channels", text);
+
+            System.Action[] channels =
+            {
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak),
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak, "Security", radioColour: UnityEngine.Color.red),
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak, isAnnouncement: true),
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak, ooc: OocChannel.Ooc),
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak, ooc: OocChannel.Dead),
+                () => view.ShowDraft(0f, 0f, null, SpeechMode.Speak, ooc: OocChannel.Ooc, oocMuted: true),
+            };
+            foreach (System.Action show in channels)
+            {
+                show();
+                for (UnityEngine.UIElements.VisualElement e = hint; e != root; e = e.parent)
+                {
+                    Assert.AreNotEqual(UnityEngine.UIElements.DisplayStyle.None, e.style.display.value);
+                }
+            }
+
+            view.Detach();
+        }
+
+        // An empty in-character box is narrower than the hint, and a label is never measured wider than its row.
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator ComposeBox_KeyHintsFitTheirCaps_UnderANarrowBox()
+        {
+            UnityEditor.EditorWindow window = UnityEngine.ScriptableObject.CreateInstance<UnityEditor.EditorWindow>();
+            SS3D.Systems.Comms.UI.LocalSpeechBubbleView view = new(UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.StyleSheet>(
+                "Assets/Content/Systems/UI/Comms/LocalSpeechBubbles/LocalSpeechBubble.uss"));
+            try
+            {
+                window.position = new UnityEngine.Rect(50f, 50f, 800f, 400f);
+                // Editor windows default to the advanced text system, which can't use the game's baked fonts.
+                view.Attach(window.rootVisualElement);
+                UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.TextElement>(window.rootVisualElement)
+                    .ForEach(text => text.style.unityTextGenerator = UnityEngine.TextGeneratorType.Standard);
+                window.Show();
+                view.ShowDraft(400f, 200f, null, SpeechMode.Speak);
+                UnityEngine.UIElements.VisualElement hint = UnityEngine.UIElements.UQueryExtensions.Q(window.rootVisualElement, className: "comms-draft__hint");
+                for (int i = 0; i < 20 && !(hint[0].layout.width > 0f); i++)
+                {
+                    window.Repaint();
+                    yield return null;
+                }
+
+                Assert.Less(hint.parent.layout.width, 100f, "the box is the narrow one");
+                foreach (UnityEngine.UIElements.VisualElement item in hint.Children())
+                {
+                    var label = (UnityEngine.UIElements.Label)item;
+                    float text = label.MeasureTextSize(label.text, 0f, UnityEngine.UIElements.VisualElement.MeasureMode.Undefined,
+                        0f, UnityEngine.UIElements.VisualElement.MeasureMode.Undefined).x;
+                    Assert.Greater(text, 0f);
+                    Assert.GreaterOrEqual(label.contentRect.width, text - 1f, $"{label.text} fits");
+                }
+
+                float middle = (hint[0].worldBound.xMin + hint[hint.childCount - 1].worldBound.xMax) / 2f;
+                Assert.AreEqual(400f, middle, 1f, "centred on the box");
+
+                // The boxes' edges differ (3 px on the left in character, 2 px all round out of it); the hint must not move.
+                UnityEngine.Vector2 local = hint[0].worldBound.position;
+                System.Action[] others =
+                {
+                    () => view.ShowDraft(400f, 200f, null, SpeechMode.Speak, "Security", radioColour: UnityEngine.Color.red),
+                    () => view.ShowDraft(400f, 200f, null, SpeechMode.Speak, ooc: OocChannel.Ooc),
+                    () => view.ShowDraft(400f, 200f, null, SpeechMode.Speak, ooc: OocChannel.Looc),
+                };
+                foreach (System.Action show in others)
+                {
+                    show();
+                    for (int i = 0; i < 5; i++)
+                    {
+                        window.Repaint();
+                        yield return null;
+                    }
+
+                    Assert.Less(UnityEngine.Vector2.Distance(local, hint[0].worldBound.position), 0.6f,
+                        $"the hint stays put: {local} then {hint[0].worldBound.position}");
+                }
+            }
+            finally
+            {
+                view.Detach();
+                window.Close();
+            }
+        }
+
+        [Test]
         public void ComposeTargets_Ghost_GetsDeadOocAndAdminHelp()
         {
             ComposeTargets targets = new();

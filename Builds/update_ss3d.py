@@ -24,9 +24,10 @@ REPO = "RE-SS3D/SS3D"
 API = f"https://api.github.com/repos/{REPO}/releases"
 TAG = re.compile(r"v([0-9]+)\.([0-9]+)\.([0-9]+)\Z")
 # update_ss3d.py replaces itself so updater fixes reach existing installs; Python has already
-# read it. update_ss3d.sh is only a launcher and stays as is. play_ss3d_opengl.sh is replaced like the
-# game; installs updated by an updater that predates it get it on the following update.
-MANAGED = ("Game", "README.txt", "TESTERS.md", "update_ss3d.py", "play_ss3d_opengl.sh", ".ss3d-release.json")
+# read it. update_ss3d.sh is only a launcher and stays as is. The play_ss3d scripts are replaced like the
+# game; installs updated by an updater that predates one get it on the following update.
+MANAGED = ("Game", "README.txt", "TESTERS.md", "update_ss3d.py", "play_ss3d.sh", "play_ss3d_opengl.sh",
+           ".ss3d-release.json")
 # Launch scripts from releases before the main menu replaced them; moved into the backup, not reinstalled.
 RETIRED = ("start_ss3d_host.sh", "start_ss3d_client.sh")
 # Official maps live here, replaced whole by each release. official.json lists the sha256 of every revision of every
@@ -82,8 +83,13 @@ def wait_for_exit(pid, timeout=60.0, poll=0.25):
 
 
 def restart(root):
-    """Relaunch the client with no arguments, which opens the main menu. Never waits for it."""
+    """Relaunch the client into the main menu, through play_ss3d.sh for its driver setting. Never waits for it."""
     game = root / "Game"
+    script = root / "play_ss3d.sh"
+    if os.access(script, os.X_OK) and (game / "SS3D-Client").is_file():
+        subprocess.Popen([str(script)], cwd=game, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
     for name in ("SS3D-Client", "SS3D.x86_64"):
         if (game / name).is_file():
             subprocess.Popen([str(game / name)], cwd=game, start_new_session=True,
@@ -135,7 +141,7 @@ def expand_release(archive_path, destination, tag):
     required = ("Game/SS3D-Client", "Game/UnityPlayer.so", "Game/SS3D-Client_Data/globalgamemanagers",
                 "Game/Config/permissions.txt", "Game/Config/network.json",
                 OFFICIAL_MAPS + "/official.json", "README.txt", "TESTERS.md", "update_ss3d.py",
-                "play_ss3d_opengl.sh")
+                "play_ss3d.sh", "play_ss3d_opengl.sh")
     for name in required:
         if not (root / name).is_file():
             raise RuntimeError(f"Incomplete Linux client release: missing {name}")
@@ -335,7 +341,7 @@ def update(root, check_only=False):
             install_release(root, new, backup)
             complete = True
             removed = prune_backups(backup.parent, backup)
-            print(f"Updated to {tag}. Start Game/SS3D-Client as usual.")
+            print(f"Updated to {tag}. Start ./play_ss3d.sh as usual.")
             for name, aside in moved:
                 print(f"{name} now has the {tag} map. Your own version was kept as {aside}")
             if dropped:

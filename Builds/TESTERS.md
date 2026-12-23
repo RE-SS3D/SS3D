@@ -5,7 +5,7 @@ Expect bugs. Finding them is the point.
 
 ## 1. Start the game
 
-Unzip the download and run **`Game\SS3D.exe`** (Linux: `Game/SS3D-Client`), then choose
+Unzip the download and run **`Game\SS3D.exe`** (Linux: `./play_ss3d.sh`), then choose
 **Play locally**. This hosts a game on your PC and makes you the admin, so the map editor works
 straight away. You don't need to edit any files.
 

@@ -108,12 +108,15 @@ namespace SS3D.Systems.Inputs
             Plain("Interactions", interactions.CancelInteraction, "Cancel Interaction");
             Plain("Interactions", _point, "Point", hint: "Moving lowers it");
 
+            Plain("Chat", _openLocalSpeechCompose, "Local Chat");
+            Plain("Chat", _voiceType, "Voice Typing", hint: "Hold");
+            Plain("Chat", _showOocChat, "Show OOC Chat", hint: "Hold");
+            // The compose box reads Tab itself, while no other action is live: no context, so these rows reserve nothing.
+            AddFixedRow(rows, "Chat", "Toggle IC Channels", "<Keyboard>/tab", 0, "Tab", "While chat is active");
+            AddFixedRow(rows, "Chat", "Toggle OOC Channels", "<Keyboard>/tab", 0, "Shift+Tab", "While chat is active");
+
             Plain("General", _toggleIntent, "Toggle Help/Harm intent");
             Plain("General", _shove, "Shove", hint: "What is under the cursor");
-            Plain("General", _openLocalSpeechCompose, "Local Chat");
-            Plain("General", _voiceType, "Voice Typing", hint: "Hold");
-            Plain("General", _talkOoc, "OOC Chat");
-            Plain("General", _showOocChat, "Show OOC Chat", hint: "Hold");
             Plain("General", _detailedExamine, "Examine", hint: "Hold");
             Plain("General", _dragModifier, "Drag", hint: "Hold and click; click again to let go");
             Plain("General", _toggleHoverHints, "Toggle Hints", hint: "Outline and name under the cursor");
@@ -269,8 +272,9 @@ namespace SS3D.Systems.Inputs
             rows.Add(new KeybindRow(id, label, group, binding.effectivePath, modifier, MaskOf(action), readOnly, binding.path, hint, fixedText));
         }
 
-        private static void AddFixedRow(List<KeybindRow> rows, string group, string label, string path, int mask, string fixedText) =>
-            rows.Add(new KeybindRow("fixed/" + label, label, group, path, null, mask, true, fixedText: fixedText));
+        private static void AddFixedRow(List<KeybindRow> rows, string group, string label, string path, int mask, string fixedText,
+            string hint = null) =>
+            rows.Add(new KeybindRow("fixed/" + label, label, group, path, null, mask, true, hint: hint, fixedText: fixedText));
 
         /// <summary>Bit per <see cref="InputContext"/> that enables the action: the arbiter's own notion of "active together".</summary>
         private int MaskOf(InputAction action)

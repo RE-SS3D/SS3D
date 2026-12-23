@@ -10,12 +10,12 @@ namespace SS3D.Rendering.URP
     /// <summary>
     /// Renders selectable objects with the Custom/Selection shader into an offscreen target
     /// for CPU colour readback by <see cref="Systems.Selection.SelectionCamera"/>.
-    /// Draws registered <see cref="SelectionPickContext.ISelectionPickSource"/> meshes with a
-    /// transient MaterialPropertyBlock so world MeshRenderers stay MPB-free for SRP Batcher.
+    /// Every draw's colour is a shader global set just before it, so no renderer in the world carries a property
+    /// block for picking: one drops all of its draws out of the SRP Batcher, in every pass and every frame.
     /// </summary>
     public sealed class SelectionPickRendererFeature : ScriptableRendererFeature
     {
-        static readonly int SelectionColorId = Shader.PropertyToID("_SelectionColor");
+        static readonly int SelectionColorId = Shader.PropertyToID("_SelectionPickColor");
         static readonly int ClipRow0Id = Shader.PropertyToID("_SelectionClipRow0");
         static readonly int ClipRow1Id = Shader.PropertyToID("_SelectionClipRow1");
         static readonly int ClipRow2Id = Shader.PropertyToID("_SelectionClipRow2");
@@ -83,13 +83,19 @@ namespace SS3D.Rendering.URP
             _selectionMaterial = null;
         }
 
+        /// <summary>
+        /// <paramref name="color"/> as the pick shader has to return it to be stored in the sRGB pick target as exactly
+        /// that colour: picks are matched by exact Color32, and a global vector is not converted as a colour property is.
+        /// </summary>
+        public static Vector4 ShaderColor(Color32 color) =>
+            QualitySettings.activeColorSpace == ColorSpace.Linear ? ((Color)color).linear : (Color)color;
+
         sealed class SelectionPickRenderPass : ScriptableRenderPass
         {
             readonly Material _selectionMaterial;
             readonly List<SelectionPickContext.PickDraw> _draws = new();
             readonly List<SelectionPickContext.PickDraw> _opaqueDraws = new();
             readonly List<SelectionPickContext.PickDraw> _transparentDraws = new();
-            readonly MaterialPropertyBlock _propertyBlock = new();
 
             SelectionPickContext.Request _request;
             RTHandle _importedTarget;
@@ -220,9 +226,7 @@ namespace SS3D.Rendering.URP
                 passData.Draws = passDraws;
                 passData.Material = _selectionMaterial;
                 passData.MaterialPassIndex = materialPassIndex;
-                passData.PropertyBlock = _propertyBlock;
                 passData.ClearTarget = clearTarget;
-                passData.SelectionColorId = SelectionColorId;
 
                 builder.SetRenderAttachment(pickColor, 0, AccessFlags.Write);
 
@@ -239,21 +243,19 @@ namespace SS3D.Rendering.URP
                         context.cmd.ClearRenderTarget(RTClearFlags.Color, Color.black, 1, 0);
                     }
 
-                    MaterialPropertyBlock block = data.PropertyBlock;
                     List<SelectionPickContext.PickDraw> draws = data.Draws;
                     for (int i = 0; i < draws.Count; i++)
                     {
                         SelectionPickContext.PickDraw draw = draws[i];
 
-                        // Globals, not the block: a skinned draw reads the renderer's own block. Only the pick shader reads them.
+                        // Globals, not a block: a skinned draw would read the renderer's own. Only the pick shader reads them.
+                        context.cmd.SetGlobalVector(SelectionColorId, ShaderColor(draw.Color));
                         context.cmd.SetGlobalVector(ClipRow0Id, draw.ClipRow0);
                         context.cmd.SetGlobalVector(ClipRow1Id, draw.ClipRow1);
                         context.cmd.SetGlobalVector(ClipRow2Id, draw.ClipRow2);
 
                         if (draw.SkinnedRenderer != null)
                         {
-                            // Skinned meshes keep a permanent selection MPB set at register time;
-                            // DrawRenderer applies it. Do not SetPropertyBlock here (render thread).
                             context.cmd.DrawRenderer(
                                 draw.SkinnedRenderer,
                                 data.Material,
@@ -262,15 +264,12 @@ namespace SS3D.Rendering.URP
                         }
                         else if (draw.Mesh != null)
                         {
-                            block.Clear();
-                            block.SetColor(data.SelectionColorId, draw.Color);
                             context.cmd.DrawMesh(
                                 draw.Mesh,
                                 draw.Matrix,
                                 data.Material,
                                 draw.SubmeshIndex,
-                                data.MaterialPassIndex,
-                                block);
+                                data.MaterialPassIndex);
                         }
                     }
                 });
@@ -281,9 +280,7 @@ namespace SS3D.Rendering.URP
                 public List<SelectionPickContext.PickDraw> Draws;
                 public Material Material;
                 public int MaterialPassIndex;
-                public MaterialPropertyBlock PropertyBlock;
                 public bool ClearTarget;
-                public int SelectionColorId;
             }
 
             class ClearPassData
