@@ -518,11 +518,11 @@ namespace SS3D.Editor
                 WireOffHandLayers(controller);
             }
 
+            // Floating stands still, arms down, as /tg/'s floating sprite does; FloatBob bobs it (gravity.md §2).
             RemapStateMotion(
-                baseMachine,
-                "Floating",
-                "Assets/Art/Animations/Misc/X Bot@Floating.fbx",
-                "Mix_Floating");
+                baseMachine, "Floating",
+                $"{AnimationsRoot}/Hand Keyed/{HandKeyedIdle}.anim",
+                HandKeyedIdle);
 
             if (controller.layers.Length > 3)
             {
@@ -549,7 +549,7 @@ namespace SS3D.Editor
             return "OK: Rebuilt stance blends; get-up states; injured idle severity; limp Jump/Turn90; Injured Wave Emote; "
                    + "AttackSwing variants + MirrorUpperBody; stance-aware Flinch (GettingHit/gut/HitReaction); "
                    + "Ranged Upper Body Aim Idle + FireRifle/Reload; pistol hold + Off Hand layers; interaction reaches, "
-                   + "floor bends and kneel; Floating → Mix_Floating; Downed falls, crawl and lying states.";
+                   + "floor bends and kneel; Floating → the hand-keyed idle; Downed falls, crawl and lying states.";
         }
 
         /// <summary>

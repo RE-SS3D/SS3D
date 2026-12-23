@@ -50,6 +50,7 @@ GameObject:
   - component: {fileID: 6570748188669807874}
   - component: {fileID: 3605120536536363096}
   - component: {fileID: 8971593933249162951}
+  - component: {fileID: 5514336296482932107}
   m_Layer: 0
   m_Name: NetworkSystemsHub
   m_TagString: Untagged
@@ -743,6 +744,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37d19d3326626654192675a3b3f80cf1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Economy.EconomySubSystem
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 100004}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &5514336296482932107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d56f092c1ebfcc42b6311fc404e3ef7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Gravity.GravitySubSystem
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 100004}
   _networkObjectCache: {fileID: 0}

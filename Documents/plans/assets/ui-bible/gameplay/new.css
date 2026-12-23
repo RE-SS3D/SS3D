@@ -105,6 +105,11 @@
 .gp .gn.n-side { width: 220px; flex: 0 0 auto; row-gap: 8px; }
 .gp .gn.panel-section__content { row-gap: 5px; }
 
+/* ══ Gravity generator ═══════════════════════════════════════════════════════════════════════════════════════════ */
+.gp .gn.n-gg-head { align-items: center; }
+.gp .gn.n-gg-breaker { column-gap: 10px; }
+.gp .gn.n-gg-breaker__name { --gp-fs: 11px; }
+
 /* ══ PDA ═════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 .gp .gn.n-pda { width: 380px; height: 590px; row-gap: 6px; padding: 8px; border: 2px solid var(--ui-panel-edge); border-top: 3px solid var(--ui-cat-access); border-radius: 14px; background-color: var(--ui-float); animation: n-pop 200ms ease-out both; }
 .gp .gn.n-pda__top { column-gap: 8px; }

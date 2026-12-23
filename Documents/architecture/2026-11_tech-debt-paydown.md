@@ -2,7 +2,7 @@
 > Touches systems: core-subsystems, combat, entities, interactions-runtime, inventory, health, tile, map-editor-creative-hooks, area, structural-destruction, atmospherics, electricity, persistence, rounds-lobby, ui-shell, machine-interface, examine, ingame-console, networking-session, application
 > Status: in-progress
 
-**Progress:** Planned on 2026-11-09 from the code audit that refreshed [TECH_DEBT.md](TECH_DEBT.md) §1.19–§1.30; the owner answered Decisions 9–12 the same day and 13–16 on 2026-11-10. Phases 0–2 started 2026-11-10 as one stacked PR per item. Shipped: Phase 0; Phase 1 except the P1.1 aim cone and P1.9 steps 2–3 (both wait on playtest numbers, Decision 13), with `mppm:late-join` passed at its end; Phase 2 (P2.7 awaits an owner hand check). On 2026-11-11, G2 and the console half of P1.3 closed (the console rework henkhooft/SS3D#223 covered them; G2 is a guard test), and Phase 3 was done in one branch with them. The animation pass shipped, so Phase 4's dependency is met. The owner pulled Phases 4–8 forward the same day (no longer waiting for Playtest 1), in the order 6, 4, 5, 7, 8, with one branch per batch. Phase 6 shipped on `debt/phase-6` (P6.1–P6.6), after fixing `mppm:breach-budget`, which had stopped finding a wall to breach; its one `sandbox` run found two failures that develop has too (see Implementation notes). No open questions remain. **Re-planned 2026-12-04:** the open Phase 4 (P4.1–P4.5) and P7.8, P8.1 and P8.5 moved into [contributor-scale debt](2026-12_contributor-scale-debt.md) Phases C, D, F and G, which ranks debt by how fast it grows with more contributors; Phases 5 and 7 (the rest) and P8.2–P8.4, P8.6 are deferred and stay here.
+**Progress:** Planned on 2026-11-09 from the code audit that refreshed [TECH_DEBT.md](TECH_DEBT.md) §1.19–§1.30; the owner answered Decisions 9–12 the same day and 13–16 on 2026-11-10. Phases 0–2 started 2026-11-10 as one stacked PR per item. Shipped: Phase 0; Phase 1 except the P1.1 aim cone and P1.9 steps 2–3 (both wait on playtest numbers, Decision 13), with `mppm:late-join` passed at its end; Phase 2 (P2.7 awaits an owner hand check). On 2026-11-11, G2 and the console half of P1.3 closed (the console rework henkhooft/SS3D#223 covered them; G2 is a guard test), and Phase 3 was done in one branch with them. The animation pass shipped, so Phase 4's dependency is met. The owner pulled Phases 4–8 forward the same day, in the order 6, 4, 5, 7, 8, with one branch per batch. Phase 6 shipped on `debt/phase-6` (P6.1–P6.6), after fixing `mppm:breach-budget`, which had stopped finding a wall to breach; its one `sandbox` run found two failures that develop has too (see Implementation notes). No open questions remain. **Re-planned 2026-12-04:** the open Phase 4 (P4.1–P4.5) and P7.8, P8.1 and P8.5 moved into [contributor-scale debt](2026-12_contributor-scale-debt.md) Phases C, D, F and G, which ranks debt by how fast it grows with more contributors; Phases 5 and 7 (the rest) and P8.2–P8.4, P8.6 are deferred and stay here.
 
 # Tech-debt paydown (Nov 2026)
 
@@ -36,7 +36,7 @@ Proposed by the agent; the owner confirms or overrides them in the [open questio
 
 Settled with the owner on 2026-11-09:
 
-9. **Timing:** Phases 0–2 before Playtest 1; Phases 3–9 after it, behind the gameplay focus.
+9. **Timing:** Phases 0–2 first; Phases 3–9 behind the gameplay focus.
 10. **The Map Editor is admin-only, except on the sandbox.** `-sandbox` stays the one open mode (sandbox-server §5). The standalone `-openbuild` switch goes away (P1.11). **Editing pauses nothing**: only map load, clear and import suspend simulations (P2.2). The owner may revisit pausing for sessions whose main goal is map building. That would be an explicit, admin-only "freeze world" control, not a side effect of opening the editor.
 11. **Delete `HumanoidPredictedMovement`** (P3.2). It is unused and keeps being maintained by mistake.
 12. **Console access is owned by the open console-rework branch,** which separates player and admin commands. This effort doesn't change command access levels. G2 and the console half of P1.3 hand over to that branch; check it covers `accessgrant`, `accessrevoke`, `accesspreset`, `spawnitem` and the unknown-command crash before closing §1.19.
@@ -52,18 +52,18 @@ Settled with the owner on 2026-11-10:
 
 | Phase | Goal | TECH_DEBT | Size | Depends on | When |
 |---|---|---|---|---|---|
-| [0](#phase-0--guardrails-and-doc-truth) | Ratchet checks; fix docs that are wrong | §1.9, §1.11, §1.19, §1.24 | S–M | — | Before Playtest 1 |
-| [1](#phase-1--authority-hardening) | Close trust holes on the public servers; Map Editor admin-only off the sandbox | §1.19, §1.22 | M | 0 (G1) | Before Playtest 1 |
-| [2](#phase-2--correctness-traps) | Small bugs that are one step from biting | §1.4, §1.9, §1.12, §1.20–§1.25, §1.29 | M | — | Before Playtest 1 |
+| [0](#phase-0--guardrails-and-doc-truth) | Ratchet checks; fix docs that are wrong | §1.9, §1.11, §1.19, §1.24 | S–M | — | First |
+| [1](#phase-1--authority-hardening) | Close trust holes on the public servers; Map Editor admin-only off the sandbox | §1.19, §1.22 | M | 0 (G1) | First |
+| [2](#phase-2--correctness-traps) | Small bugs that are one step from biting | §1.4, §1.9, §1.12, §1.20–§1.25, §1.29 | M | — | First |
 | [3](#phase-3--dead-code-and-bootstrap-hygiene) | Delete what nothing uses; one bootstrap | §1.7, §1.26, §1.29, §1.30 | S–M | — | Any time |
-| [4](#phase-4--gameplay-ownership-contracts) | One owner for hand actions, pose, item holder | §1.1, §1.9, §1.20, §1.21 | L | 1, animation pass shipped | After Playtest 1 |
-| [5](#phase-5--map-editor-and-tile-authority) | Server-decided editing; tile query contract | §1.9, §1.17, §1.18, §1.22 | L | 1, 2 | After Playtest 1 |
-| [6](#phase-6--simulation-and-server-infrastructure) | One sim clock; registries instead of scans; round split | §1.9, §1.12, §1.27, §1.28, §2 | M–L | 2, 3 | After Playtest 1 |
-| [7](#phase-7--ui-consolidation) | Shared widgets; shell-hosted UI; god-class splits | §1.4, §1.9, §1.13, §1.29 | L | 2, 6 (P6.6) | After Playtest 1 |
-| [8](#phase-8--assembly-split-by-edge) | Outer layers out of `SS3D.Systems` | §1.24 | L | 5, 6, 7 | After Playtest 1 |
+| [4](#phase-4--gameplay-ownership-contracts) | One owner for hand actions, pose, item holder | §1.1, §1.9, §1.20, §1.21 | L | 1, animation pass shipped | Behind the gameplay focus |
+| [5](#phase-5--map-editor-and-tile-authority) | Server-decided editing; tile query contract | §1.9, §1.17, §1.18, §1.22 | L | 1, 2 | Behind the gameplay focus |
+| [6](#phase-6--simulation-and-server-infrastructure) | One sim clock; registries instead of scans; round split | §1.9, §1.12, §1.27, §1.28, §2 | M–L | 2, 3 | Behind the gameplay focus |
+| [7](#phase-7--ui-consolidation) | Shared widgets; shell-hosted UI; god-class splits | §1.4, §1.9, §1.13, §1.29 | L | 2, 6 (P6.6) | Behind the gameplay focus |
+| [8](#phase-8--assembly-split-by-edge) | Outer layers out of `SS3D.Systems` | §1.24 | L | 5, 6, 7 | Behind the gameplay focus |
 | [9](#phase-9--lock-in) | Keep it paid down; archive | §1.11 | S | all | Last |
 
-Phases 0–2 are small, independent PRs and protect the 24/7 Nuke Ops server ([test-server.md](../milestones/test-server.md) T8) and the sandbox. They are the only part proposed for before Playtest 1. Phases 3–9 do not block a playable gate and wait behind the [current focus](../milestones/INDEX.md#current-focus), except that Phase 3 items can fill gaps. Phase 4 waits for the [humanoid animation pass](2026-11_humanoid-animation-pass.md) to ship, since both rewrite the same files.
+Phases 0–2 are small, independent PRs and protect the public servers ([playing-together.md](../milestones/playing-together.md) T3). Phases 3–9 don't block a gate and wait behind the [current focus](../milestones/INDEX.md#current-focus), except that Phase 3 items can fill gaps.
 
 ## Phases
 
@@ -88,7 +88,7 @@ Cheap checks that stop the debt regrowing while it is paid down, plus fixes for 
 
 ### Phase 1 — Authority hardening
 
-Public servers are the Playtest 1 enabler, so trust holes are gameplay bugs there, not theory. All items are small. One `Protocol-Bump: yes` trailer for the phase, or one per PR that changes an RPC signature.
+Anyone can join the public servers, so trust holes are gameplay bugs there, not theory. All items are small. One `Protocol-Bump: yes` trailer for the phase, or one per PR that changes an RPC signature.
 
 - **P1.1 — Ranged shot origin from the server.** `CombatInteractionNetwork.CmdSyncMeleeAim` (`:848`) stores a client ray origin that `RangedHitscanResolver` fires and checks line of sight from (`:52`, `:64`).
   - The server takes the origin from the body's `ViewPoint` (combat §3: line of sight from the eye) and only the aim point or direction from the client.
@@ -119,7 +119,7 @@ Public servers are the Playtest 1 enabler, so trust holes are gameplay bugs ther
   - `MapEditorPermissions` (`:25-31`) picks `OpenBuildMapEditorAuthorizer` only when `SandboxProfile.RequestedOnCommandLine`. Every other server uses `AdminMapEditorAuthorizer`.
   - Delete `OpenBuildMapEditorAuthorizer.RequestedOnCommandLine` and the `-openbuild` switch. No script or workflow passes it.
   - `IsSandboxPlayer`, `MayReplaceMapFile`, the rate limiter and the sandbox denylist keep keying off the open authorizer, so the sandbox behaves as before.
-  - Update the docs that describe `-openbuild` as its own mode: `map-editor-creative-hooks.md:41`, `:54`; `tile.md` (with D1); `area.md`; [sandbox-server effort](2026-11_sandbox-server.md) Starting state and Implementation notes (mark the switch removed); [test-server.md](../milestones/test-server.md) T3 notes.
+  - Update the docs that describe `-openbuild` as its own mode: `map-editor-creative-hooks.md:41`, `:54`; `tile.md` (with D1); `area.md`; [sandbox-server effort](2026-11_sandbox-server.md) Starting state and Implementation notes (mark the switch removed); the multiplayer notes.
   - Test: EditMode on authorizer selection (no flag → admin; `-sandbox` → open); `sandbox` pilot once.
 - **Tests:** `compile,editmode`, `scenarios:Combat`, `scenarios:Reach`, `scenarios:MapEditor`, `mppm:late-join` once at the end of the phase (it touches spawning and ownership).
 - **Done when:** G1's allowlist has no `Unchecked` entries; outside `-sandbox`, a non-admin can't open the Map Editor or call its RPCs.

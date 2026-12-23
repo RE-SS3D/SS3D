@@ -13,10 +13,10 @@ todos:
     status: completed
   - id: gameplay-volume
     content: "Phase 1d: Create SS3D_GameplayVolumeProfile (MKII port) and wire to in-round camera"
-    status: pending
+    status: completed
   - id: fixture-tuning
-    content: "Phase 1e: Retune light fixtures (PR 857 values), fix Lighting channel, enable test shadows"
-    status: pending
+    content: "Phase 1e: Retune light fixtures (PR 857 values), fix Lighting channel (shadows are off on every tier since 2026-12-08)"
+    status: completed
   - id: visual-validation
     content: "Phase 1: Screenshot validation against PR 857 reference in lit + dark test corners"
     status: pending
@@ -25,16 +25,16 @@ todos:
     status: cancelled
   - id: area-lighting-states
     content: "Phase 3 (deferred): Area lighting states Normal/Emergency/Dark + Engineering vertical slice"
-    status: pending
+    status: completed
   - id: hero-effect-tiers
     content: "Phase 4: Hero personal lights and Effect hazard lights"
-    status: pending
+    status: completed
   - id: outline-occlusion
     content: "Phase 4: Screen outline renderer feature + light occlusion as raycast consumer"
     status: pending
   - id: system-docs
     content: Update rendering.md, electricity.md, and architecture effort doc after each phase ships
-    status: pending
+    status: completed
 isProject: false
 ---
 
@@ -276,6 +276,7 @@ Phase 1 is parallelizable across shader author, environment artist, and volume t
 
 ## Implementation notes
 
+- **2026-12-23:** todos matched to the code. The gameplay volume, fixture retune, area states (`AreaLightingState`, `LightPower` cells), hero lights (flashlight, helmet lamp, welder) and effect lights (fire, muzzle flash, blasts) are in. Left: the owner's visual acceptance, silhouette outlines, and stopping light at walls.
 - **2026-11-18:** `half-toon-shader` cancelled: the flat station shader replaced it, and `STOutline` plus the half-toon includes (`STCore`, `STLighting`, `STFragment`, `STFunctions`, `STDepthOnlyPass`, `STDepthNormalsPass`) were deleted. Station materials, the eye, tile overlays and floor decals all use `SS3D/Station` (steel floors `SS3D/Station Floor Tile`).
 - **2026-11-17:** URP SSAO replaced by CORTAO (`CortaoAmbientOcclusionFeature`); gameplay profile switched to the flat albedo × AO candidate via the `StationShading` override. See [2026-07_urp-lighting-look-polish.md](../architecture/2026-07_urp-lighting-look-polish.md) "Divergence from design".
 - **2026-07-29:** `ambient-baseline` marked completed — SSAO disabled on `SS3D_ForwardPlusRenderer` (`m_Active: 0`). Zero ambient / fixture-forward URP baseline was already in place. DepthNormals prepass **kept** for DBuffer + Decal Layers (blood); do not remove with SSAO. See [systems/rendering.md](../architecture/systems/rendering.md) Pitfalls.

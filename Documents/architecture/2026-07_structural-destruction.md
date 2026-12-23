@@ -4,7 +4,7 @@
 
 # Structural destruction — integrity + blast
 
-**Progress:** Integrity, blast resolution and world presentation implemented; C4/X4 timed charges with wall/door attachment, recorded countdown and wirecutter defuse, plus a throwable five-second syndicate minibomb implemented. Floor/plenum damage now strips flooring and breaches the hull with infrastructure cleanup and atmosphere loss. Remote triggers, other grenades, proximity alert and repair remain.
+**Progress:** Integrity, blast resolution and world presentation implemented; C4/X4 timed charges with wall/door attachment, recorded countdown and wirecutter defuse, plus a throwable five-second syndicate minibomb and the timed Syndicate bomb implemented. Floor/plenum damage now strips flooring and breaches the hull with infrastructure cleanup and atmosphere loss. Repair shipped with [construction](systems/construction.md). Remote triggers, other grenades and the proximity alert remain.
 
 ## Goal
 
@@ -15,7 +15,7 @@ Ship per-tile structural integrity for Turf walls/doors/windows and hop-based bl
 - `StructuralDamageSubSystem` (self-bootstrap) + `StructuralDamageService.TryApplyStructuralDamage`
 - Integrity SyncVars on `PlacedTileObject`; optional `TileObjectSo.structuralMaxIntegrity`
 - Cracked → `TileOccupancy.IsAirtight = false` (wall still blocks Area expansion)
-- Destroyed → `ConstructionService.TryClearTile` (steel walls/tables leave procedural wreckage)
+- Destroyed → `ConstructionService.TryClearTile` (steel walls leave a girder or salvage items, `construction.md` §8)
 - Area `OnTileCleared`/`OnTilePlaced` queues deferred `RefloodAllAreaTilesPreservingMetadata` (not yet true local-region flood)
 - Console: `hurtstructure [force]`
 - EditMode: `StructuralDamageTests`; Area door-clear live recompute harness test
@@ -45,7 +45,7 @@ Ship per-tile structural integrity for Turf walls/doors/windows and hop-based bl
 ## Blast detonation VFX (post Phase 4)
 
 - `ResolveBlast` → `TileSubSystem.ServerNotifyBlastDetonated` → `RpcBlastDetonated` (`RunLocally`, no BufferLast) → `BlastVfxPresenter`
-- Epicenter fireball wash (atmos fire-core palette `(1, 0.55, 0.15)`), point light, boom clip (catalog), floor scorch DecalProjector
+- Epicenter fireball wash (atmos fire-core palette `(1, 0.55, 0.15)`), point light, boom, floor scorch DecalProjector
 - Distance-scaled `CameraFollow.AddImpulse` + `ScreenEffectsSubSystem.TriggerBlastFlash`
 - Catalog: `Assets/Resources/BlastVfxCatalog.asset`; content under `Assets/Content/WorldObjects/World/VFX/Structural/`
 - Editor: **SS3D → Structural Damage → Setup Blast VFX Assets**
@@ -53,13 +53,10 @@ Ship per-tile structural integrity for Turf walls/doors/windows and hop-based bl
 ## Deviations / notes
 
 - Phase 1 Area recompute is **full reflood preserving metadata**, deferred one Update tick because `TileMap` notifies clear **before** occupant removal (same pitfall as atmos). True local flood fill is follow-up.
-- Steel wall/table wreckage uses procedural folded steel, synchronized per session with an unbuffered breakup animation. Other materials await wreckage; salvage and save persistence remain deferred.
 - Blast hop rules duplicate atmos `CanFlow` bit checks locally (avoid `AtmosNeighbourBuilder` internal coupling).
 - Steel walls use shader overlays on their current adjacency meshes. See the [system map](systems/structural-destruction.md#overview) for coverage.
 - Blast VFX copies atmos fire *look* only — does not write `_AtmosFire` atlas or fake combustion.
-- Boom `AudioClip` on catalog left unassigned until SFX exists.
-- Doors: presentation/examine wait on baking `PlacedTileObject` onto airlock prefabs (Phase 1 SyncVar pitfall).
-- Items / repair: later phases in [station_structural_damage.plan.md](../plans/station_structural_damage.plan.md).
+- Remaining items: Phase 5 in [station_structural_damage.plan.md](../plans/station_structural_damage.plan.md).
 
 ## Related
 

@@ -1632,6 +1632,14 @@ MonoBehaviour:
     SearchTags:
     - item
     - clothing
+  - AssetName: GravityGenerator
+    Mode: 0
+    Subcategory: 105
+    Heading: Engineering
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - machines
   - AssetName: GroundingRod
     Mode: 0
     Subcategory: 105

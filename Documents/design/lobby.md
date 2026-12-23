@@ -44,7 +44,7 @@ The character window's **Antags** tab (§6) is separate from the Jobs tab and lo
 
 **The list shows the antagonist roles of every gamemode the server has enabled** (`round-config.md` §3). It never shows a role from a mode that can't run, and never hints which mode will. Each role has a one-line description: enough context that a new player isn't clicking blind, not so much that it spoils the round.
 
-**Opt-ins are off by default** and belong to the character, saved alongside its job preferences (§3). Being an antagonist is something a player chooses, not something they forgot to untick. A small playtest that needs antagonist bodies may tick them by default as a deliberate, temporary exception. That's a playtest setting, not the design.
+**Opt-ins are off by default** and belong to the character, saved alongside its job preferences (§3). Being an antagonist is something a player chooses, not something they forgot to untick. The Nuke Ops server is a temporary exception: it ticks them by default until the station jobs are fleshed out enough to carry a round for the crew (owner, 2026-12-23).
 
 **Opt-ins are set before the round's mode is chosen.** The mode is drawn as the countdown ends, and only players who opted into that mode's roles are considered (`antagonist-content.md` §2). Nobody gets a second chance to opt in after the draw; that would reveal it.
 

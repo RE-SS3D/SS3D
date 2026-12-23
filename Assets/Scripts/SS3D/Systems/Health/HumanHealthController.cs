@@ -874,7 +874,7 @@ namespace SS3D.Systems.Health
             TileCoord coord = tiles.QueryService.WorldToTile(Transform.position, tiles.CurrentMap.MapId);
             AtmosSimulation simulation = atmos.Simulation;
 
-            HumanoidSupportState support = HumanoidSpaceSupport.GetSupportAt(Transform.position);
+            HumanoidSupportState support = HumanoidSpaceSupport.GetDeckAt(Transform.position);
             if (support == HumanoidSupportState.Unknown)
             {
                 // Map/AOI not ready — same spirit as missing Tile/Atmos above.

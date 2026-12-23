@@ -19,7 +19,7 @@ WorldReady → countdown; explicit Map Editor/Tile load APIs remain available.
 
 `TileObjectSo.footstepSurface` says what a Turf or Plenum floor sounds like underfoot (`FootstepSurface`, read by [audio](audio.md)'s `FootstepAudio`; set on each floor asset; `Floor` by default). `TileObjectSo` carries four gameplay flags read outside placement: `airtight` (default true; `TileOccupancyEvaluator` makes a non-airtight wall pass air, with no blocked edges), `blocksVision` (false on the bare girder), `reinforced` (refuses deconstruction) and `blocksWalkers` (FurnitureBase only: solid furniture a walking creature goes round, `TileOccupancy.BlocksWalker`, read by Navigation's `NavWalkability`; tables, chairs and the like leave it off, and a `Draggable` piece is left to the NPCs' live footprints, [npcs](npcs.md); `WalkerBlockingAuditTests` keeps every furniture asset on one side). In-round building and repair live in [construction](construction.md).
 
-Steel wall/table debris is separate from tile occupancy: `TileSubSystem.Wreckage.cs` owns the replicated session list and placement observer. Wreckage blocks construction on its cell (`BuildFailReason.WreckageInTheWay`); construction placement runs inside `KeepWreckage()` so only the Map Editor deletes wreckage on place, and `RemoveWreckage` is public for the crowbar. `ClearMarkers` also clears that list when `TileMap.Clear` resets the world. See [structural-destruction](structural-destruction.md).
+Steel wall/table wreckage is separate from tile occupancy, and no gameplay spawns it any more (destroyed steel leaves a girder or salvage items): `TileSubSystem.Wreckage.cs` owns the replicated session list and placement observer. Wreckage blocks construction on its cell (`BuildFailReason.WreckageInTheWay`); construction placement runs inside `KeepWreckage()` so only the Map Editor deletes wreckage on place, and `RemoveWreckage` is public for the crowbar. `ClearMarkers` also clears that list when `TileMap.Clear` resets the world. See [structural-destruction](structural-destruction.md).
 
 ## Start here
 
@@ -221,7 +221,6 @@ Steel wall/table debris is separate from tile occupancy: `TileSubSystem.Wreckage
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: area, creative-mode (area fields, per-gamemode fit check)
 - Design (read-only): [Documents/design/area.md](../../design/area.md), [Documents/design/creative-mode.md](../../design/creative-mode.md)
 - Architecture effort: [2026-07_map-editor-replacement](../../archive/architecture/2026-07_map-editor-replacement.md), [2026-07_spawn-point-authoring](../../archive/architecture/2026-07_spawn-point-authoring.md), [2026-07_ss13-map-import](../../archive/architecture/2026-07_ss13-map-import.md), [2026-07_ss13-map-import-infrastructure](../../archive/architecture/2026-07_ss13-map-import-infrastructure.md), [2026-07_metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md), [2026-07_srp-batcher-gpu-instancing](../2026-07_srp-batcher-gpu-instancing.md); planned camera manager: [2026-07_camera-ownership](../2026-07_camera-ownership.md)
 - Plan: [ss13_map_import_infrastructure.plan.md](../../archive/plans/ss13_map_import_infrastructure.plan.md)

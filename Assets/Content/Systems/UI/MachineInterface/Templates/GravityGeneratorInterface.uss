@@ -1,0 +1,521 @@
+/*
+ * The UI bible's gravity generator (gameplay "Gravity generator"), laid over the shared diegetic components as the reagent
+ * dispenser's is. Everything here is scoped under .gravity-interface, so the other machine panels keep their look. Colours
+ * are ui-tokens.uss, and the machine wears power's. Tones are classes the binder switches, never colours set from code.
+ * UI Toolkit blends in linear space, so a coloured wash is written at a much lower alpha than the bible's.
+ */
+
+/* ── Fonts: Kode Mono for text, Disket Mono for titles and numbers ── */
+.gravity-interface Label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
+}
+
+.gravity-interface .diegetic-device-shell__model-label,
+.gravity-interface .device-identity-block__title,
+.gravity-interface .panel-section__header-title,
+.gravity-interface .glanceable-status-chip__headline,
+.gravity-interface .gravity-big,
+.gravity-interface .gravity-tag__text,
+.gravity-interface .gravity-breaker__name,
+.gravity-interface .gravity-gate__title,
+.gravity-interface .toggle-switch__label {
+    -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/DisketMonoBoldSDF.asset");
+}
+
+/* ── Chassis ── */
+.gravity-interface.diegetic-device-shell {
+    width: 520px;
+    padding: 8px;
+    background-color: var(--ui-float);
+    border-color: var(--ui-panel-edge);
+    border-top-width: 3px;
+    border-top-color: var(--ui-cat-power);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gravity-interface .diegetic-device-shell__chassis-header {
+    padding: 0 0 6px 4px;
+}
+
+.gravity-interface .diegetic-device-shell__model-group {
+    height: 20px;
+    padding-left: 24px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/moon-orbit.svg");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-cat-power);
+}
+
+.gravity-interface .diegetic-device-shell__model-label {
+    font-size: var(--ui-type-tag);
+    letter-spacing: 1px;
+    color: var(--ui-text);
+}
+
+/* Power is a lit symbol; words only when the room has none. */
+.gravity-interface .diegetic-device-shell__power-group {
+    min-width: 13px;
+    height: 13px;
+    margin-right: 6px;
+    background-image: url("project://database/Assets/Art/Icons/External/lord-berandas/power-button.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.gravity-interface .diegetic-device-shell__power-group .status-dot,
+.gravity-interface .diegetic-device-shell__power-label {
+    display: none;
+}
+
+.gravity-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-group {
+    background-image: none;
+}
+
+.gravity-interface.diegetic-device-shell--unpowered .diegetic-device-shell__power-label {
+    display: flex;
+    margin-left: 0;
+    font-size: var(--ui-type-tag);
+    letter-spacing: 0;
+    color: var(--ui-danger);
+}
+
+.gravity-interface .diegetic-device-shell__close {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border-radius: var(--ui-cell-radius);
+    color: var(--ui-text-dim);
+}
+
+.gravity-interface .diegetic-device-shell__bezel {
+    padding: 4px;
+    background-color: var(--ui-viewport);
+    border-radius: var(--ui-panel-radius);
+}
+
+.gravity-interface .diegetic-device-shell__screen {
+    padding: 10px 12px;
+    background-color: var(--ui-float);
+}
+
+/* ── Name and state on one line ── */
+.gravity-interface .gravity-titlerow {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 8px;
+}
+
+.gravity-interface #identity {
+    flex-shrink: 0;
+    justify-content: center;
+    margin: 0 8px 0 0;
+}
+
+.gravity-interface .device-identity-block__title {
+    font-size: var(--ui-type-name);
+    letter-spacing: 0.5px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.gravity-interface .device-identity-block__subtitle {
+    font-size: var(--ui-type-state);
+    color: var(--ui-text-dim);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+/* The chip: whether the station has gravity, and under it what comes next. */
+.gravity-interface .glanceable-status-chip {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6px 10px;
+    border-width: 0;
+    border-left-width: 3px;
+    border-radius: var(--ui-cell-radius);
+}
+
+.gravity-interface .glanceable-status-chip .status-badge {
+    display: none;
+}
+
+.gravity-interface .glanceable-status-chip__headline {
+    font-size: var(--ui-type-state);
+    letter-spacing: 0.5px;
+    margin: 0;
+    padding: 0 0 0 25px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/CheckCircle.png");
+    background-size: 18px 18px;
+    background-position-x: left;
+    background-position-y: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-warning .glanceable-status-chip__headline {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-danger .glanceable-status-chip__headline {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.gravity-interface .glanceable-status-chip__right {
+    font-size: var(--ui-type-note);
+    margin: 1px 0 0 25px;
+    padding: 0;
+    color: var(--ui-text-dim);
+    -unity-text-align: middle-left;
+}
+
+/* The bible's chip: a faint wash of its tone behind the words, the tone in the edge and the headline. */
+.gravity-interface .glanceable-status-chip.tone-bg-success {
+    background-color: var(--ui-ok-soft);
+    border-left-color: var(--ui-ok);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-warning {
+    background-color: var(--ui-warn-soft);
+    border-left-color: var(--ui-warn);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-danger {
+    background-color: var(--ui-danger-soft);
+    border-left-color: var(--ui-danger);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-success .glanceable-status-chip__headline {
+    color: var(--ui-ok);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-warning .glanceable-status-chip__headline {
+    color: var(--ui-warn);
+}
+
+.gravity-interface .glanceable-status-chip.tone-bg-danger .glanceable-status-chip__headline {
+    color: var(--ui-danger);
+}
+
+/* ── Sections wear power's colour: the icon in it, and a wash of it under the title ── */
+.gravity-interface .panel-section {
+    margin: 0 0 8px 0;
+    border-width: 0;
+    background-color: var(--ui-section-faint);
+    border-radius: var(--ui-cell-radius);
+}
+
+.gravity-interface #power-section {
+    margin-bottom: 0;
+}
+
+.gravity-interface .panel-section__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    background-color: var(--ui-cat-power-soft);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ui-cat-power-line);
+    border-top-left-radius: var(--ui-cell-radius);
+    border-top-right-radius: var(--ui-cell-radius);
+}
+
+.gravity-interface .panel-section__header-title {
+    font-size: var(--ui-type-tag);
+    letter-spacing: 1px;
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+.gravity-interface .panel-section__content {
+    padding: 8px 10px;
+    background-color: transparent;
+}
+
+.gravity-interface .gravity-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-cat-power);
+}
+
+.gravity-interface .gravity-icon--orbit {
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/moon-orbit.svg");
+}
+
+.gravity-interface .gravity-icon--bolt {
+    background-image: url("project://database/Assets/Art/Icons/External/sbed/electric.svg");
+}
+
+.gravity-interface .gravity-grow {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.gravity-interface .gravity-hidden {
+    display: none;
+}
+
+/* ── The charge: the number large, /tg/'s Charge Mode as a tag beside it, the bar, the time to full or empty ── */
+.gravity-interface .gravity-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.gravity-interface .gravity-big {
+    font-size: var(--ui-type-reading);
+    color: var(--ui-text);
+    margin: 0 4px 0 0;
+    padding: 0;
+}
+
+.gravity-interface .gravity-big__unit {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+    align-self: flex-end;
+    margin: 0 0 6px 0;
+    padding: 0;
+}
+
+.gravity-interface .gravity-tag {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-width: 1px;
+    border-radius: 3px;
+}
+
+.gravity-interface .gravity-tag__icon {
+    width: 11px;
+    height: 11px;
+    margin-right: 3px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.gravity-interface .gravity-tag__icon--full {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/CheckCircle.png");
+}
+
+.gravity-interface .gravity-tag__icon--up {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronUp.png");
+}
+
+.gravity-interface .gravity-tag__icon--down {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/ChevronDown.png");
+}
+
+.gravity-interface .gravity-tag__icon--none {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/MinusCircle.png");
+}
+
+.gravity-interface .gravity-tag__text {
+    font-size: var(--ui-type-tag);
+    margin: 0;
+    padding: 0;
+}
+
+.gravity-interface .gravity-tag--ok {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.gravity-interface .gravity-tag--ok .gravity-tag__text {
+    color: var(--ui-ok);
+}
+
+.gravity-interface .gravity-tag--ok .gravity-tag__icon {
+    -unity-background-image-tint-color: var(--ui-ok);
+}
+
+.gravity-interface .gravity-tag--warn {
+    border-color: var(--ui-warn);
+    background-color: var(--ui-warn-soft);
+}
+
+.gravity-interface .gravity-tag--warn .gravity-tag__text {
+    color: var(--ui-warn);
+}
+
+.gravity-interface .gravity-tag--warn .gravity-tag__icon {
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.gravity-interface .gravity-tag--danger {
+    border-color: var(--ui-danger);
+    background-color: var(--ui-danger-soft);
+}
+
+.gravity-interface .gravity-tag--danger .gravity-tag__text {
+    color: var(--ui-danger);
+}
+
+.gravity-interface .gravity-tag--danger .gravity-tag__icon {
+    -unity-background-image-tint-color: var(--ui-danger);
+}
+
+.gravity-interface .gravity-bar {
+    height: 8px;
+    min-width: 40px;
+    border-radius: 4px;
+    background-color: var(--ui-viewport);
+}
+
+/* Rounded itself: the track doesn't clip (machine-interface Pitfalls). */
+.gravity-interface .gravity-bar__fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--ui-ok);
+}
+
+.gravity-interface .gravity-bar--warn .gravity-bar__fill {
+    background-color: var(--ui-warn);
+}
+
+.gravity-interface .gravity-bar--danger .gravity-bar__fill {
+    background-color: var(--ui-danger);
+}
+
+.gravity-interface .gravity-hint {
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-faint);
+    margin: 5px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.gravity-interface .gravity-hint--tight {
+    margin-top: 1px;
+}
+
+/* ── Power: the breaker and what it does, the room's power under it ── */
+.gravity-interface .gravity-breaker {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.gravity-interface .gravity-breaker .toggle-switch {
+    margin-right: 10px;
+}
+
+.gravity-interface .gravity-breaker__name {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text);
+    margin: 0;
+    padding: 0;
+}
+
+/* The switch: the map editor's, a track in the slot outline; on is the ok state. */
+.gravity-interface .toggle-switch__label {
+    font-size: var(--ui-type-tag);
+    letter-spacing: 1px;
+    color: var(--ui-text-dim);
+}
+
+.gravity-interface .toggle-switch__track {
+    width: 46px;
+    height: 24px;
+    background-color: var(--ui-menu-field);
+    border-width: var(--ui-hairline);
+    border-color: var(--ui-line-frame);
+    border-radius: 4px;
+}
+
+.gravity-interface .toggle-switch__thumb {
+    top: 1px;
+    left: 1px;
+    width: 18px;
+    height: 18px;
+    background-color: var(--ui-line-frame-hover);
+    border-radius: 2px;
+}
+
+.gravity-interface .toggle-switch__track--on {
+    border-color: var(--ui-ok);
+    background-color: var(--ui-ok-soft);
+}
+
+.gravity-interface .toggle-switch--on .toggle-switch__thumb {
+    left: 23px;
+    background-color: var(--ui-ok);
+}
+
+.gravity-interface .gravity-room {
+    flex-direction: row;
+    align-items: center;
+}
+
+.gravity-interface .gravity-room__icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+    background-image: url("project://database/Assets/Art/Icons/External/delapouite/plug.svg");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-text-dim);
+}
+
+.gravity-interface .gravity-room__text {
+    font-size: var(--ui-type-label);
+    color: var(--ui-text-dim);
+    margin: 0;
+    padding: 0;
+}
+
+.gravity-interface .gravity-room--off .gravity-room__icon {
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.gravity-interface .gravity-room--off .gravity-room__text {
+    color: var(--ui-warn);
+}
+
+/* ── Broken: /tg/'s "No data available", as a gate ── */
+.gravity-interface .gravity-gate {
+    align-items: center;
+    justify-content: center;
+    padding: 22px 10px;
+    border-radius: var(--ui-cell-radius);
+    background-color: var(--ui-section-faint);
+}
+
+.gravity-interface .gravity-gate.gravity-hidden {
+    display: none;
+}
+
+.gravity-interface .gravity-gate__icon {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 8px;
+    background-image: url("project://database/Assets/Art/Icons/Heroicons/Outline/Exclamation.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--ui-warn);
+}
+
+.gravity-interface .gravity-gate__title {
+    font-size: var(--ui-type-state);
+    color: var(--ui-text);
+    margin: 0 0 4px 0;
+    padding: 0;
+}
+
+.gravity-interface .gravity-gate__note {
+    font-size: var(--ui-type-note);
+    color: var(--ui-text-faint);
+    margin: 0;
+    padding: 0;
+}

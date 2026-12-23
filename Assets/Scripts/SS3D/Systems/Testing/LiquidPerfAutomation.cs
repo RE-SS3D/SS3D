@@ -9,6 +9,7 @@ using FishNet;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -22,7 +23,8 @@ namespace SS3D.Systems.Testing
     /// Floor liquids). <c>liquid_steady</c> measures the frames with more and more of the floor flooded; <c>liquid_flood</c>
     /// the frames while one big spill spreads; <c>liquid_wade</c> the frames with more and more people walking through deep
     /// water; <c>liquid_mix</c> the frames with every tile holding more and more kinds of liquid at once, while they spread
-    /// and once settled; <c>liquid_churn</c> floods and clears over and over, recording what stays behind. Each writes JSON for
+    /// and once settled; <c>liquid_flip</c> the frames while gravity switches over a flooded floor and the liquid lifts or
+    /// drops (liquids-zero-g.md); <c>liquid_churn</c> floods and clears over and over, recording what stays behind. Each writes JSON for
     /// Testing/performance/liquid_perf.py after every step, so a run that dies keeps what it measured.
     /// </summary>
     [ReagentIdBoundary("its mix list names the liquids by id, resolved once a sample")]
@@ -64,6 +66,7 @@ namespace SS3D.Systems.Testing
         private static readonly string[] MarkerNames =
         {
             FloorLiquidRunner.FrameMarkerName, FloorLiquidSubSystem.StepMarkerName, "FloorLiquidView.Sample", "FloorLiquidView.BuildMeshes",
+            FloorLiquidRunner.FloatMarkerName,
         };
 
         private static readonly Report Result = new();
@@ -75,7 +78,7 @@ namespace SS3D.Systems.Testing
         private static bool IsWalking;
 
         public static bool Handles(string opcode) =>
-            opcode is "liquid_output" or "liquid_steady" or "liquid_flood" or "liquid_wade" or "liquid_mix" or "liquid_churn"
+            opcode is "liquid_output" or "liquid_steady" or "liquid_flood" or "liquid_wade" or "liquid_mix" or "liquid_flip" or "liquid_churn"
                 or "liquid_looks" or "liquid_deep";
 
         /// <summary>Runs one of the test script's floor liquid performance opcodes, and signals a measurement done.</summary>
@@ -113,6 +116,12 @@ namespace SS3D.Systems.Testing
                     yield return Mix(Number(args[0]), Number(args[1]), Number(args[2]), int.Parse(args[3]),
                         Array.ConvertAll(args[4..], int.Parse));
                     TestSignal.Emit(sender, "LiquidMixDone");
+                    break;
+
+                // <warmup s> <sample s> <litres a tile> <tiles> <switches>: gravity switched over that many tiles flooded.
+                case "liquid_flip":
+                    yield return Flip(Number(args[0]), Number(args[1]), Number(args[2]), int.Parse(args[3]), int.Parse(args[4]));
+                    TestSignal.Emit(sender, "LiquidFlipDone");
                     break;
 
                 // <cycles> <tiles> <litres a tile>: floods and clears over and over, recording what stays behind.
@@ -348,6 +357,61 @@ namespace SS3D.Systems.Testing
         }
 
         /// <summary>
+        /// The nearest <paramref name="tiles"/> floor tiles are flooded with <paramref name="litres"/> each and left
+        /// <paramref name="warmup"/> seconds; then gravity is switched <paramref name="switches"/> times. The frames are measured
+        /// before each switch and for <paramref name="seconds"/> after it, while the liquid lifts or drops, and what is loaded is
+        /// counted after. Gravity ends as it started.
+        /// </summary>
+        private static IEnumerator Flip(float warmup, float seconds, float litres, int tiles, int switches)
+        {
+            Prepare();
+            using PerfRecorders recorders = new(MarkerNames);
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            bool started = gravity.StationHasGravity;
+            yield return Clear();
+            int flooded = Pour(tiles, litres);
+            yield return new WaitForSecondsRealtime(warmup);
+            Errors.Begin();
+            for (int flip = 1; flip <= switches; flip++)
+            {
+                bool on = !gravity.StationHasGravity;
+                PerfWindow before = null;
+                yield return PerfWindows.Measure(recorders, BaselineSeconds, null, window => before = window);
+                PerfWindow after = null;
+                yield return PerfWindows.Measure(recorders, seconds, () => gravity.ServerSetGravity(on), window => after = window);
+                yield return Resources.UnloadUnusedAssets();
+                Result.flips.Add(new FlipSample
+                {
+                    flip = flip,
+                    gravity = on,
+                    tiles = flooded,
+                    wetTiles = FloorLiquidView.WetTileCount,
+                    gameObjects = ProceduralPerfAutomation.CountLoaded<GameObject>(),
+                    meshes = ProceduralPerfAutomation.CountLoaded<Mesh>(),
+                    materials = ProceduralPerfAutomation.CountLoaded<Material>(),
+                    before = before,
+                    after = after,
+                    errors = Errors.Count,
+                    errorSamples = Errors.Samples,
+                });
+                Debug.Log($"[liquid-perf] gravity {(on ? "on" : "off")} over {flooded} tiles: worst {after.frameMs.max:F1} ms against {before.frameMs.mean:F1} ms, errors {Errors.Count}");
+                PerfWindows.Save(OutputPath, Result);
+            }
+
+            Errors.End();
+
+            // One more, unmeasured: a Profiler capture of a switch, to see what its frames are spent on.
+            yield return PerfWindows.Capture(OutputPath, "flip.raw", () => gravity.ServerSetGravity(!gravity.StationHasGravity));
+            if (gravity.StationHasGravity != started)
+            {
+                gravity.ServerSetGravity(started);
+                yield return new WaitForSecondsRealtime(1f);
+            }
+
+            yield return Clear();
+        }
+
+        /// <summary>
         /// <paramref name="cycles"/> times: <paramref name="tiles"/> floor tiles are flooded, left to spread, and cleared, and
         /// what stays in memory afterwards is recorded.
         /// </summary>
@@ -399,6 +463,7 @@ namespace SS3D.Systems.Testing
             Result.cpu = $"{SystemInfo.processorType} ({SystemInfo.processorCount} threads)";
             Result.gpu = SystemInfo.graphicsDeviceName;
             Result.screen = $"{Screen.width}x{Screen.height}";
+            Result.gravity = SubSystems.Get<GravitySubSystem>().StationHasGravity;
 
             Centre = own.transform.position;
             FindFloor(tiles);
@@ -527,10 +592,12 @@ namespace SS3D.Systems.Testing
             public string cpu;
             public string gpu;
             public string screen;
+            public bool gravity;
             public List<SteadyPoint> steady = new();
             public List<FloodSample> floods = new();
             public List<WadePoint> wade = new();
             public List<MixPoint> mix = new();
+            public List<FlipSample> flips = new();
             public List<ChurnPoint> churn = new();
             public int churnErrors;
             public string[] churnErrorSamples;
@@ -588,6 +655,22 @@ namespace SS3D.Systems.Testing
             public float settledSentASecond;
             public PerfWindow spreading;
             public PerfWindow settled;
+            public int errors;
+            public string[] errorSamples;
+        }
+
+        [Serializable]
+        private struct FlipSample
+        {
+            public int flip;
+            public bool gravity;
+            public int tiles;
+            public int wetTiles;
+            public int gameObjects;
+            public int meshes;
+            public int materials;
+            public PerfWindow before;
+            public PerfWindow after;
             public int errors;
             public string[] errorSamples;
         }

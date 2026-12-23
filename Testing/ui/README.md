@@ -73,8 +73,8 @@ Play Mode and parks all players again. The clone's `PlayerState` can read `Launc
 is up; the driver uses the clone process and its `Editor.log` instead, and keeps a copy of each
 player's log in the run folder (`mppm-<scenario>-<player>-Editor.log`), since the next run overwrites
 the clone's. A scripted player with no saved character wears `AutomationCharacter.Styled` (hair, beard,
-eyebrows), so bodies carry style meshes as real players' do. `/tmp` style details and the
-scene-order pitfall are in
+eyebrows), so bodies carry style meshes as real players' do. More
+details and the scene-order pitfall are in
 [networking-session-testing](../../Documents/architecture/systems/networking-session-testing.md#pitfalls).
 
 Scenario categories (`scenarios:<category>`): `Medical`, `Atmos`, `Access`, `Environment`,
@@ -107,11 +107,13 @@ Unity MCP**; validate then reads the Hub's `%LOCALAPPDATA%\Unity\Editor\Editor.l
 - A script that stops at `$'\r': command not found` was checked out with CRLF before `.gitattributes` kept
   `*.sh` at LF. Check them out again: `git ls-files -z '*.sh' | xargs -0 rm -- && git checkout -- '*.sh'`.
 
-Both run unattended on the self-hosted runner. The nightly (`multiplayer-smoke-test.yml`) runs PlayMode in a
+### Unattended runs
+
+The nightly and the weekly run unattended on the self-hosted runner. The nightly (`multiplayer-smoke-test.yml`) runs PlayMode in a
 batchmode editor (`Tools/run_playmode_tests.sh`, ~4–5 min) instead of through MCP, then builds and
 runs the smoke set. The weekly (`weekly-graphical.yml`, Sunday) opens an editor on the runner's
 checkout with `Tools/ci/editor_session.sh` (MCP on :8097) and runs `--weekly`; it refuses to start
-while another editor is open, so `ss3d-dev stop` when you're done. A red run opens or updates a
+while another editor is open, so close the editor when you're done. A red run opens or updates a
 `nightly-failure` / `weekly-failure` issue that the next green run closes.
 
 | Step | What it checks |
@@ -121,7 +123,7 @@ while another editor is open, so `ss3d-dev stop` when you're done. A red run ope
 | editmode | All EditMode tests via MCP `run_tests`; `editmode.json` in the validate folder. Then waits for the Test Runner to restore the scene setup and fails if tests left a dirty/polluted scene. |
 | playmode | `--nightly`. All PlayMode tests via MCP `run_tests`; failures are checked against `playmode-known-issues.txt` (see [PlayMode step](#playmode-step)). Same scene-restore check as editmode. |
 | scenarios:&lt;category&gt; | The PlayMode tests in one NUnit category (MCP `run_tests` `category_names`), checked like `playmode`; `scenarios-<category>.json`. Fails if the category has no tests. |
-| mppm:&lt;scenario&gt; | `late-join` or `reconnect` in Multiplayer Play Mode: MPPM tags the main editor with the host script and Player 2 with the client script, launches the clone, enters Play Mode, and waits for both players' `Temp/mppm-automation/*.json`. The host writes a `host-ready` marker once Game is loaded and the clone waits for it before connecting. Fails on anything but `ScriptComplete` or on any logged error (the smoke log gate). On demand only; the built `smoke` step stays the nightly gate. |
+| mppm:&lt;scenario&gt; | Any scenario in `Testing/multiplayer/mppm/`, in Multiplayer Play Mode: MPPM tags the main editor with the host script and Player 2 with the client script, launches the clone, enters Play Mode, and waits for both players' `Temp/mppm-automation/*.json`. The host writes a `host-ready` marker once Game is loaded and the clone waits for it before connecting. Fails on anything but `ScriptComplete` or on any logged error (the smoke log gate). On demand only; the built `smoke` step stays the nightly gate. |
 | visual / lifecycle | The pilots below; `visual` runs the lobby UI pilot, then the [Map Editor systems pilot](#map-editor-systems-pilot). Each refuses on a failed preflight (a failed `status.json` at once) and, after Play exits and 3 s of settling, re-runs the check as a postcondition: a leaked `Chunk [` fails the report (`postconditions` field). Reports pass through `verifying` before `passed`/`failed`. |
 | build | Client and dedicated server, each skipped when its `Builds/{Game,GameServer}/ss3d-build-hash.txt` matches `python3 Testing/ui/source_hash.py`. Otherwise `AutomationBuild.BuildClient()` / `BuildServer()`: preflight, then the build on the next editor tick; the driver waits on `artifacts/ui/{client,server}-build-result.json` (`status`, `seconds`, `error`, `sourceHash`), since a build blocks the main thread and MCP. The server build restores the editor's standalone subtarget afterwards, so the editor never stays on UNITY_SERVER. Cold server build ~6.5 min on the self-hosted runner. |
 | sandbox | On demand (`--steps sandbox`), not in `--weekly`: the reset loop is the nightly `sandbox-reset` smoke scenario, so the weekly only needs the graphical pilots. The pilot below (~4.5 min). |

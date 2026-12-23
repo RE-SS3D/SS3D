@@ -7,7 +7,7 @@
 
 ## Overview
 
-Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyone** can be dragged: standing, SSD, Downed, Critical, dead or knocked down. Furniture with `Draggable` can be dragged too: the unbolted girder, the Syndicate bomb, the supply crate, the three lockers, the six gas canisters, the water and fuel tanks, a dead space carp ([npcs](npcs.md)) and the office chairs (what /tg/ leaves unanchored), and, once unbolted with a wrench, the vending machines, the jukebox, the water cooler and the PACMAN (`FloorBolts`). So can any **loose item** (in no hand, slot or container): `Item` is itself an `IDragTarget`. Dragging takes an empty selected hand, which stays reserved until you let go. **Ctrl + click** drags what is under the cursor, and Ctrl + click again, anywhere, lets go (owner request 2026-12-04; the Drag entry on the radial menu is still there). The dragger walks (no sprint), turns to face where it goes (aim in a combat stance), and the target trails behind.
+Pulling a body or a piece of furniture on a rope (catalog U7). **Anyone** can be dragged: standing, SSD, Downed, Critical, dead or knocked down. Furniture with `Draggable` can be dragged too: the unbolted girder, the Syndicate bomb, the supply crate, the three lockers, the six gas canisters, the water and fuel tanks, a dead space carp ([npcs](npcs.md)) and the office chairs (what /tg/ leaves unanchored), and, once unbolted with a wrench, the vending machines, the jukebox, the water cooler and the PACMAN (`FloorBolts`). So can any **loose item** (in no hand, slot or container): `Item` is itself an `IDragTarget`. Dragging takes an empty selected hand, which stays reserved until you let go. **Ctrl + click** drags what is under the cursor, and Ctrl + click again, anywhere, lets go (owner request 2026-12-04; the Drag entry on the radial menu is still there). The dragger walks (no sprint), turns to face where it goes (aim in a combat stance), and the target trails behind.
 
 - **Server runs every drag.** Each tick it checks the end rules (`DragRules.EvaluateEnd`, in a fixed order): release, despawn, dragger down, snag (more than 2.5 m apart for 1 s), the target breaking free, either party floating. It sends no positions.
 - **The server moves every dragged body** (`Ragdoll.IsRagdollPhysicsAuthority`, body network state Phase 5): a standing or Downed body an owner steps in its movement step (`BodyDraggable.TryServerPull`), any other body and every ragdoll here. It works out the tether point (`DragRules.TetherPoint`) every time it moves the body, from where it sees the dragger; it never teleports it. Clients see a ragdoll through the pose stream. A standing or Downed body steps its `CharacterController` toward the tether (walls and doors stop it). A ragdoll (Critical, dead, knocked down) is led by its held wrist or ankle (`DragLimbLift`: a damped pull on that limb's two bones takes it to the grip, and the hips' and spine's planar velocity takes the body toward the dragger, never away or around, and only beyond the rope's rest distance; the limbs get a smaller share, a larger one while it turns). The pull eases on over a second, and the trunk gets angular damping so it slides instead of rolling.
@@ -20,7 +20,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 
 **Turning after the pull.** The server turns a body once the dragger comes too far round (`DragRules.PullTurnSpeed`): a standing body keeps them within `PullTurnAngle` of its front (not while its player aims in a combat stance), a Downed one within `DownedPullAngle` of its head, a ragdoll within `LimpPullAngle` of its held end. A dragged lying body does not crawl, and its lying loop holds still (`ProceduralBodyState.Dragged`).
 
-**Rules not yet in a design doc.** `health.md` §4 covers dragging Downed bodies only. The wider rules (anyone can be dragged, the end rules, the empty-hand reserve) are proposals R9 and R13 in the [archived plan](../../archive/plans/drag-and-zero-g.plan.md#proposed-design-rules), waiting for the owner to promote them into `health.md` §4 (plan owner question 5).
+**Design rules:** [health.md](../../design/health.md) §4 (who can be dragged, breaking free, the busy hand) and [main-hud.md](../../design/main-hud.md) §7 (starting a drag). The end rules' distances and angles live only here and in `DragRules`.
 
 ## Start here
 
@@ -87,7 +87,7 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 - **A carried machine is on no tile,** so whatever goes through the tiles misses it. A map save (`TileMapPersistenceContributor`, also a bug report with the map attached) moves nothing: `LiftedMachineSave` writes each lifted machine in on the tile it would fall to, else the one it was lifted from. `CarriedMachine.ServerSettleAll` puts each one down before the map is cleared (`NotifyStationClearing`). With no free tile near (open space) a let-go machine stays lifted where it was let go, and can be picked up again.
 - **The carry pose isn't made:** the machine hangs in front of the chest (`_holdOffset`) and the arms don't reach it. `CarriedMachine.LeftGrip` and `RightGrip` are where the hands go.
 - **Applying `BodyDraggablePrefabSetup`:** run it on its own through `execute_code`. Run All re-serialises other prefabs and can open a modal.
-- **Known issue, accepted for Playtest 1:** a modified client that ignores the tether drifts off and snags, ending the drag. Dragger-side lag on a living ragdoll (the owner round trip) is left as is; server authority over a dragged ragdoll is the fallback.
+- **Known issue, accepted:** a modified client that ignores the tether drifts off and snags, ending the drag. Dragger-side lag on a living ragdoll (the owner round trip) is left as is; server authority over a dragged ragdoll is the fallback.
 
 ## Tests
 
@@ -104,6 +104,6 @@ Pulling a body or a piece of furniture on a rope (MVP1 M15, catalog U7). **Anyon
 ## Related docs
 
 - Plan (archived): [drag-and-zero-g](../../archive/plans/drag-and-zero-g.plan.md), with the decision log code comments cite as "Decision N"
-- Milestone: [mvp1-nuke-ops.md](../../milestones/mvp1-nuke-ops.md) M15
+- Milestone: [bodies-and-senses.md](../../milestones/bodies-and-senses.md) B3
 - Design: `Documents/design/health.md` §4, `Documents/design/networking.md` §2
 - [INDEX.md](../INDEX.md)

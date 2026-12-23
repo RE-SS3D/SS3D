@@ -15,7 +15,7 @@ todos:
     content: Add EditMode tests for envelope round-trip, legacy migration, contributor load ordering, and APC-present load (saved metadata survives when map has placed APCs)
     status: completed
   - id: phase-1b-server-meta
-    content: "Implement server meta contributors: round config, permissions migration, round history JSONL; hook round-start map selection (blocked on round-config feature)"
+    content: "Implement server meta contributors: permissions migration, round history JSONL, server name and message of the day; round start loads the map picked in Server Settings"
     status: completed
   - id: docs
     content: Add persistence system map and register in architecture INDEX; update rounds-lobby.md with persistence hooks (tile.md and area.md already synced in area-foundation effort)
@@ -28,26 +28,30 @@ isProject: false
 
 # Persistence Architecture — Recommended Design
 
-## Revision note (Jul 2026 fork state, updated 14 Jul)
+## Revision note (Jul 2026, updated 23 Dec)
 
-**Phase 1a and Phase 1b (partial) shipped** on `feature/persistence-framework`. See [Implementation notes](#implementation-notes-jul-2026) and system map [`persistence.md`](../architecture/systems/persistence.md).
+**Phases 1a and 1b shipped.** Only Phase 2 (round snapshots) and player meta remain. See [Implementation notes](#implementation-notes-jul-2026) and system map [`persistence.md`](../architecture/systems/persistence.md).
 
 **Shipped since the original draft:**
 
 - `PersistenceSubSystem`, envelope format, tilemap/area contributors, legacy tilemap migration
 - Area template restore with APC precedence (`BeginTemplateRestore` / `RestoreFromSave`); `lightingSwitchOn` persisted on `SavedAreaRecord`
 - Server meta: permissions envelope + legacy `permissions.txt` migration; append-only round history JSONL
-- `TileSubSystem` and TileMap Creator UI rewired to persistence; `OnMapLoaded` replaced by framework lifecycle events
+- `TileSubSystem` and the editor UI rewired to persistence; `OnMapLoaded` replaced by framework lifecycle events
 - EditMode tests: `PersistenceFrameworkTests`, `ServerMetaPersistenceTests`, updated `AreaFloodFillTests`
 
 **Still deferred (unchanged recommendations):**
 
-- `RoundConfigPersistenceContributor` and round-start `LoadStationTemplate(mapId)` — blocked on round-config feature
 - Phase 2 round snapshots (items, electricity kWh, atmospherics, substances, entities)
 - Player meta — blocked on auth
-- **Map Editor UI** (`feature/map-editor-replacement`, not merged) will replace TileMap Creator — update entry points when that branch merges
 
-**Phase 2 prerequisites unchanged:** [electricity kWh foundation](../archive/plans/electricity_kwh_foundation_917ccdbc.plan.md), [atmos ECS foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md), [id-access](../architecture/systems/id-access.md), [inventory-storage.md](Documents/design/inventory-storage.md).
+**Overtaken since:**
+
+- The Map Editor replaced TileMap Creator. Sections below that name TileMap Creator describe the old UI.
+- There is no `RoundConfigPersistenceContributor`. Server settings live in `ServerSettingsService`, and round start loads the map picked there. Only the server's name, message of the day and OOC mute are saved to disk (`ServerMeta/server-info`); the rest go back to their start-up values on a restart, which is still a gap against [persistence-save.md](../design/persistence-save.md) §4.
+- Station templates gained contributors for spawn points, gas markers, liquids, gas clouds and map info ([persistence map](../architecture/systems/persistence.md)).
+
+**Phase 2 prerequisites unchanged:** [electricity kWh foundation](../archive/plans/electricity_kwh_foundation_917ccdbc.plan.md), [atmos ECS foundation](../archive/architecture/2026-07_atmos-ecs-foundation.md), [id-access](../architecture/systems/id-access.md), [inventory-storage.md](../design/inventory-storage.md).
 
 ---
 
@@ -70,28 +74,28 @@ flowchart LR
 
 | Piece | Location | Role |
 | ----- | -------- | ---- |
-| Generic I/O | [`LocalStorage.cs`](Assets/Scripts/SS3D/Data/Management/LocalStorage.cs) | `JsonUtility` read/write to `Builds/Game/Data/` |
-| Orchestration | [`TileSubSystem.cs`](Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.cs) | Server-only `Save()` / `Load()`; auto-loads most recent map on boot |
-| DTO + walk | [`TileMap.Save/Load`](Assets/Scripts/SS3D/Systems/Tile/TileMap.cs), `SavedObjects/*` | Chunk/tile/item/area serialization |
-| Cross-system hook | [`AreaSubSystem`](Assets/Scripts/SS3D/Systems/Area/AreaSubSystem.cs) | `BuildSavedAreaRecords()` on save; restore via `TileMap.LoadedAreaRecords` + `OnMapLoaded` |
-| Area storage | [`TileChunk`](Assets/Scripts/SS3D/Systems/Tile/TileChunk.cs) area-id grid | Per-chunk `ushort[] areaIds` serialized in `SavedTileChunk` |
-| Area DTO | [`SavedAreaRecord`](Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedAreaRecord.cs) | id, displayName, parentTag, apcWorldPosition, departmentalLightTint, `defaultRequiredAccessBits` — **not** `LightingSwitchOn` |
-| Network identity | [`TileAssetCatalog`](Assets/Scripts/SS3D/Systems/Tile/TileAssetCatalog.cs) | Stable ushort IDs for FishNet sync; saves still use prefab name strings |
-| Tests | [`AreaFloodFillTests.SaveLoad_PreservesAreaIdsAndMetadata`](Assets/Scripts/Tests/EditMode/AreaFloodFillTests.cs) | Baseline for contributor extraction tests (harness without live APCs) |
+| Generic I/O | [`LocalStorage.cs`](../../Assets/Scripts/SS3D/Data/Management/LocalStorage.cs) | `JsonUtility` read/write to `Builds/Game/Data/` |
+| Orchestration | [`TileSubSystem.cs`](../../Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.cs) | Server-only `Save()` / `Load()`; auto-loads most recent map on boot |
+| DTO + walk | [`TileMap.Save/Load`](../../Assets/Scripts/SS3D/Systems/Tile/TileMap.cs), `SavedObjects/*` | Chunk/tile/item/area serialization |
+| Cross-system hook | [`AreaSubSystem`](../../Assets/Scripts/SS3D/Systems/Area/AreaSubSystem.cs) | `BuildSavedAreaRecords()` on save; restore via `TileMap.LoadedAreaRecords` + `OnMapLoaded` |
+| Area storage | [`TileChunk`](../../Assets/Scripts/SS3D/Systems/Tile/TileChunk.cs) area-id grid | Per-chunk `ushort[] areaIds` serialized in `SavedTileChunk` |
+| Area DTO | [`SavedAreaRecord`](../../Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedAreaRecord.cs) | id, displayName, parentTag, apcWorldPosition, departmentalLightTint, `defaultRequiredAccessBits` — **not** `LightingSwitchOn` |
+| Network identity | [`TileAssetCatalog`](../../Assets/Scripts/SS3D/Systems/Tile/TileAssetCatalog.cs) | Stable ushort IDs for FishNet sync; saves still use prefab name strings |
+| Tests | [`AreaFloodFillTests.SaveLoad_PreservesAreaIdsAndMetadata`](../../Assets/Scripts/Tests/EditMode/AreaFloodFillTests.cs) | Baseline for contributor extraction tests (harness without live APCs) |
 
 **What it is:** a **station layout template** editor, not gameplay persistence. Items in containers/inventory are explicitly excluded. Adjacency, electricity, atmospherics, substances, machine runtime state, round state, and player meta are not saved.
 
 **Pain points to address:**
 
 - No central orchestrator — `TileSubSystem` owns save/load directly
-- `JsonUtility` + `[SerializeReference]` on [`SavedTileChunk`](Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedTileChunk.cs) — bloated files, weak polymorphism, no schema versioning
+- `JsonUtility` + `[SerializeReference]` on [`SavedTileChunk`](../../Assets/Scripts/SS3D/Systems/Tile/SavedObjects/SavedTileChunk.cs) — bloated files, weak polymorphism, no schema versioning
 - Asset identity is **prefab name strings** at save time; network uses **ushort catalog IDs** via `TileAssetCatalog` — two parallel identity systems
 - Areas are coupled into tilemap DTOs (shipped in area foundation; still should be split into separate contributor chunks)
 - **Area template metadata lost on load when APCs present** — `HandleMapLoaded` re-floods from live APCs and ignores saved display names, parent tags, tints, and access bits
 - **`LightingSwitchOn` not persisted** — wall light switch state resets to default on every load
 - Area restore depends on `OnMapLoaded` firing after tiles **and** APC NetworkObjects exist — contributor load order must guarantee this (see below)
-- No integration with [`RoundSubSystem`](Assets/Scripts/SS3D/Systems/Rounds/RoundSubSystem.cs) — server boot always loads "most recent" map, not round-selected map
-- Design docs ([`lobby.md`](Documents/design/lobby.md) §11, [`round-config.md`](Documents/design/round-config.md) §2, [`inventory-storage.md`](Documents/design/inventory-storage.md)) assume a **Persistence & accounts** layer that does not exist
+- No integration with [`RoundSubSystem`](../../Assets/Scripts/SS3D/Systems/Rounds/RoundSubSystem.cs) — server boot always loads "most recent" map, not round-selected map
+- Design docs ([`lobby.md`](../design/lobby.md) §11, [`round-config.md`](../design/round-config.md) §2, [`inventory-storage.md`](../design/inventory-storage.md)) assume a **Persistence & accounts** layer that does not exist
 
 ---
 
@@ -135,7 +139,7 @@ flowchart TB
     diegetic -->|"SyncVar state within round"| Sim
 ```
 
-**Critical design rule (from [`death-cloning-respawn.md`](Documents/design/death-cloning-respawn.md) §4):** genetics/crew records are **in-fiction physical databases** — destructible station objects synced via FishNet, not external save files. The persistence framework must not shortcut this.
+**Critical design rule (from [`death-cloning-respawn.md`](../design/death-cloning-respawn.md) §4):** genetics/crew records are **in-fiction physical databases** — destructible station objects synced via FishNet, not external save files. The persistence framework must not shortcut this.
 
 ---
 
@@ -143,7 +147,7 @@ flowchart TB
 
 ### Core: `PersistenceSubSystem` + contributor pattern
 
-Add a new infrastructure subsystem at [`Assets/Scripts/SS3D/Data/Persistence/`](Assets/Scripts/SS3D/Data/Persistence/) that owns **when** and **what** gets saved, while each domain owns **how** its data is serialized.
+Add a new infrastructure subsystem at [`Assets/Scripts/SS3D/Data/Persistence/`](../../Assets/Scripts/SS3D/Data/Persistence/) that owns **when** and **what** gets saved, while each domain owns **how** its data is serialized.
 
 ```csharp
 // Contracts (sketch)
@@ -213,7 +217,7 @@ Builds/Game/Data/
     └── 2026-07-10_143022.json
 ```
 
-Keep [`LocalStorage`](Assets/Scripts/SS3D/Data/Management/LocalStorage.cs) as the low-level file primitive; add `EnvelopePersistenceStore` on top that reads/writes `PersistenceEnvelope`.
+Keep [`LocalStorage`](../../Assets/Scripts/SS3D/Data/Management/LocalStorage.cs) as the low-level file primitive; add `EnvelopePersistenceStore` on top that reads/writes `PersistenceEnvelope`.
 
 ### Serializer strategy
 
@@ -221,7 +225,7 @@ Keep [`LocalStorage`](Assets/Scripts/SS3D/Data/Management/LocalStorage.cs) as th
 
 **Phase 1.5 / 2:** Evaluate **Newtonsoft.Json** (already common in Unity projects) or **System.Text.Json** for contributor payloads that need polymorphism, dictionaries, or `[JsonProperty]`. The contributor boundary means this can be adopted per-domain without rewriting everything.
 
-Add **`IAssetResolver`** for load-time identity — wrap the existing [`TileAssetCatalog`](Assets/Scripts/SS3D/Systems/Tile/TileAssetCatalog.cs) rather than building catalog identity from scratch:
+Add **`IAssetResolver`** for load-time identity — wrap the existing [`TileAssetCatalog`](../../Assets/Scripts/SS3D/Systems/Tile/TileAssetCatalog.cs) rather than building catalog identity from scratch:
 
 ```csharp
 public interface IAssetResolver
@@ -255,7 +259,7 @@ Migrate tilemap saves from raw prefab names to **catalog-backed stable keys** wi
 
 ### Slim down `TileSubSystem`
 
-[`TileSubSystem.Save/Load`](Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.cs) become thin delegates:
+[`TileSubSystem.Save/Load`](../../Assets/Scripts/SS3D/Systems/Tile/TileSubSystem.cs) become thin delegates:
 
 ```csharp
 // Before: TileSubSystem owns file I/O directly
@@ -265,11 +269,11 @@ public void Save(string mapName, bool overwrite)
          .SaveStationTemplate(mapName, overwrite);
 ```
 
-TileMap Creator UI ([`TileMapSaveTab`](Assets/Scripts/SS3D/Systems/Tile/TileMapCreator/TileMapSaveTab.cs), [`TileMapLoadTab`](Assets/Scripts/SS3D/Systems/Tile/TileMapCreator/TileMapLoadTab.cs)) continues to work; only the backend changes.
+TileMap Creator UI (`TileMapSaveTab`, `TileMapLoadTab`) continues to work; only the backend changes.
 
 ### Replace `OnMapLoaded` with framework events
 
-[`TileMap.OnMapLoaded`](Assets/Scripts/SS3D/Systems/Tile/TileMap.cs) → `PersistenceSubSystem.OnAfterRestore(PersistenceLayer.StationTemplate)`. [`AreaSubSystem.HandleMapLoaded`](Assets/Scripts/SS3D/Systems/Area/AreaSubSystem.cs) subscribes to the persistence event instead of tilemap-specific event.
+[`TileMap.OnMapLoaded`](../../Assets/Scripts/SS3D/Systems/Tile/TileMap.cs) → `PersistenceSubSystem.OnAfterRestore(PersistenceLayer.StationTemplate)`. [`AreaSubSystem.HandleMapLoaded`](../../Assets/Scripts/SS3D/Systems/Area/AreaSubSystem.cs) subscribes to the persistence event instead of tilemap-specific event.
 
 ---
 
@@ -303,7 +307,7 @@ sequenceDiagram
     Note over Sim: World resets on next Preparing
 ```
 
-**Round start:** load station template selected by round config pool ([`round-config.md`](Documents/design/round-config.md)), not "most recent file." Keep "load most recent" as a **map editor dev default** only.
+**Round start:** load station template selected by round config pool ([`round-config.md`](../design/round-config.md)), not "most recent file." Keep "load most recent" as a **map editor dev default** only.
 
 **Round end:** append to `round-history.jsonl`; do **not** auto-save round snapshots unless admin requests it (Phase 2).
 
@@ -316,9 +320,9 @@ When implementing full mid-round persistence, each gameplay domain registers a c
 | Contributor (future) | Priority | Captures |
 | -------------------- | -------- | -------- |
 | `TileMapPersistenceContributor` | early | Structural diffs from template (damaged walls, new constructions) |
-| `AtmosphericsPersistenceContributor` | early/mid | Turf gas cell buffers (O₂, N₂, CO₂, plasma per cell) from [`AtmosWorld`](Assets/Scripts/SS3D/Systems/Atmospherics/ECS/AtmosWorld.cs) |
+| `AtmosphericsPersistenceContributor` | early/mid | Turf gas cell buffers (O₂, N₂, CO₂, plasma per cell) from `AtmosWorld` |
 | `ElectricityPersistenceContributor` | mid | kWh on APC cells and SMES, breaker/channel state, cable topology |
-| `ItemPersistenceContributor` | mid | World items + container contents (requires `Item` serialization; see [`inventory-storage.md`](Documents/design/inventory-storage.md)) |
+| `ItemPersistenceContributor` | mid | World items + container contents (requires `Item` serialization; see [`inventory-storage.md`](../design/inventory-storage.md)) |
 | `SubstancePersistenceContributor` | mid | Tank/pipe contents (pipe network foundation shipped; full contents persistence still Phase 2) |
 | `EntityPersistenceContributor` | late | Humanoid health, inventory, mind links |
 | `GamemodePersistenceContributor` | late | Objectives, antag assignments |
@@ -335,8 +339,8 @@ When implementing full mid-round persistence, each gameplay domain registers a c
 
 | Contributor | Source today | Action |
 | ----------- | ------------ | ------ |
-| `PermissionsPersistenceContributor` | [`PermissionSubSystem`](Assets/Scripts/SS3D/Permissions/PermissionSubSystem.cs) reads `permissions.txt` from Config/ | Migrate to envelope; keep txt import for backward compat |
-| `RoundConfigPersistenceContributor` | Design only ([`round-config.md`](Documents/design/round-config.md)) | New; pool model with enabled/weight/preconditions — **blocked on round-config feature** |
+| `PermissionsPersistenceContributor` | [`PermissionSubSystem`](../../Assets/Scripts/SS3D/Permissions/PermissionSubSystem.cs) reads `permissions.txt` from Config/ | Migrate to envelope; keep txt import for backward compat |
+| `RoundConfigPersistenceContributor` | Design only ([`round-config.md`](../design/round-config.md)) | Not built; `ServerSettingsService` holds the settings instead (see the revision note) |
 | `RoundHistoryPersistenceContributor` | None | Append-only JSONL: timestamp, gamemode, map, player count, fallback flag |
 
 ---
@@ -346,8 +350,8 @@ When implementing full mid-round persistence, each gameplay domain registers a c
 Deferred until accounts/auth exist, but design for it now:
 
 - `PlayerMetaPersistenceContributor` — per-ckey file: playtime per role, job unlock state, lobby preference defaults
-- Ties into [`lobby.md`](Documents/design/lobby.md) playtime-gated jobs
-- Requires real authentication (today ckey is client-trusted in [`PlayerSubSystem`](Assets/Scripts/SS3D/Systems/PlayerControl/PlayerSubSystem.cs))
+- Ties into [`lobby.md`](../design/lobby.md) playtime-gated jobs
+- Requires real authentication (today ckey is client-trusted in [`PlayerSubSystem`](../../Assets/Scripts/SS3D/Systems/PlayerControl/PlayerSubSystem.cs))
 
 ---
 
@@ -355,7 +359,7 @@ Deferred until accounts/auth exist, but design for it now:
 
 - **Genetics/crew records** — in-world objects per design spec
 - **ID card contents** — physical items; saved only in round snapshots (Phase 2) as item state
-- **Machine UI snapshots** ([`ApcInterfaceSnapshot`](Assets/Scripts/SS3D/UI/MachineInterface/ApcInterfaceSnapshot.cs)) — derived read models, rebuilt from sim state (confirmed by diegetic UI framework)
+- **Machine UI snapshots** ([`ApcInterfaceSnapshot`](../../Assets/Scripts/SS3D/UI/MachineInterface/ApcInterfaceSnapshot.cs)) — derived read models, rebuilt from sim state (confirmed by diegetic UI framework)
 - **FishNet wire serializers** — keep separate from disk format; optionally share DTO shapes where sensible
 
 ---
@@ -366,8 +370,8 @@ Deferred until accounts/auth exist, but design for it now:
 
 | Phase | Blocked? | Prerequisite |
 | ----- | -------- | ------------ |
-| **Phase 1a** | No — start now | [Areas plan](../archive/plans/areas_implementation_plan_c0639343.plan.md) complete |
-| **Phase 1b** | Yes | Round-config feature (pool UI + draw logic) — design in [`round-config.md`](Documents/design/round-config.md), no C# yet |
+| **Phase 1a** | Shipped | [Areas plan](../archive/plans/areas_implementation_plan_c0639343.plan.md) complete |
+| **Phase 1b** | Shipped | — |
 | **Player meta** | Yes | Real authentication (ckey currently client-trusted) |
 | **Phase 2** | Partially | Inventory/entity serialization maturity; atmos/electricity foundations already shipped |
 
@@ -383,7 +387,7 @@ Deferred until accounts/auth exist, but design for it now:
 
 ### Phase 1b — Server meta
 
-1. `RoundConfigPersistenceContributor` (when round config is implemented)
+1. `RoundConfigPersistenceContributor` (overtaken by `ServerSettingsService`)
 2. Migrate permissions to contributor
 3. `RoundHistoryPersistenceContributor` + hook into `RoundSubSystem` ending state
 4. Wire round-start map selection through `PersistenceSubSystem.LoadStationTemplate(mapId)`
@@ -400,9 +404,9 @@ Deferred until accounts/auth exist, but design for it now:
 ### Ongoing — docs
 
 - Add `Documents/architecture/systems/persistence.md` system map
-- Update [`rounds-lobby.md`](Documents/architecture/systems/rounds-lobby.md) with persistence hooks (round-start template load, round-end history append)
-- Register persistence in [`INDEX.md`](Documents/architecture/INDEX.md)
-- Already done (area-foundation effort): [`tile.md`](Documents/architecture/systems/tile.md), [`area.md`](Documents/architecture/systems/area.md), [`2026-07_area-foundation.md`](../archive/architecture/2026-07_area-foundation.md)
+- Update [`rounds-lobby.md`](../architecture/systems/rounds-lobby.md) with persistence hooks (round-start template load, round-end history append)
+- Register persistence in [`INDEX.md`](../architecture/INDEX.md)
+- Already done (area-foundation effort): [`tile.md`](../architecture/systems/tile.md), [`area.md`](../architecture/systems/area.md), [`2026-07_area-foundation.md`](../archive/architecture/2026-07_area-foundation.md)
 
 ---
 
@@ -416,8 +420,8 @@ Deferred until accounts/auth exist, but design for it now:
 | [2026-07_atmos-ecs-foundation.md](../archive/architecture/2026-07_atmos-ecs-foundation.md) | Shipped — Phase 2 atmospherics contributor source |
 | [2026-07_diegetic-screen-ui-framework.md](../archive/architecture/2026-07_diegetic-screen-ui-framework.md) | Shipped — confirms UI snapshots are not persisted |
 | [id-access.md](../architecture/systems/id-access.md) | Shipped — area `defaultRequiredAccessBits` in save DTO; Phase 1a must preserve on APC-present loads |
-| [round-config.md](Documents/design/round-config.md) | Design only — blocks Phase 1b map pool + history |
-| [inventory-storage.md](Documents/design/inventory-storage.md) | Defers container persistence to cross-cutting infra (Phase 2) |
+| [round-config.md](../design/round-config.md) | Server settings and the map choice |
+| [inventory-storage.md](../design/inventory-storage.md) | Defers container persistence to cross-cutting infra (Phase 2) |
 
 ---
 
@@ -438,8 +442,8 @@ Deferred until accounts/auth exist, but design for it now:
 
 ## Implementation notes (Jul 2026)
 
-**Phase 1a shipped** on `feature/persistence-framework`: envelope-based station templates, tilemap/area contributors, legacy tilemap migration, template-restore APC linking.
+**Phase 1a shipped:** envelope-based station templates, tilemap/area contributors, legacy tilemap migration, template-restore APC linking.
 
-**Phase 1b shipped (partial):** `PermissionsPersistenceContributor` + `LegacyPermissionsMigrator` (envelope at `ServerMeta/permissions.json`, legacy `Config/permissions.txt` fallback); `RoundHistoryStore` append-only JSONL at `ServerMeta/round-history.jsonl`; `LoadServerMeta` on server boot via `PersistenceSubSystem.OnStart` (moved off `TileSubSystem` after Phase 3h hub spawn exposed Start-vs-OnStartServer ordering); round-end history hook in `RoundSubSystem`. **Deferred:** `RoundConfigPersistenceContributor` and round-start `LoadStationTemplate(mapId)` until round-config feature exists.
+**Phase 1b shipped:** `PermissionsPersistenceContributor` + `LegacyPermissionsMigrator` (envelope at `ServerMeta/permissions.json`, legacy `Config/permissions.txt` fallback); `RoundHistoryStore` append-only JSONL at `ServerMeta/round-history.jsonl`; `LoadServerMeta` on server boot via `PersistenceSubSystem.OnStart` (moved off `TileSubSystem` after Phase 3h hub spawn exposed Start-vs-OnStartServer ordering); round-end history hook in `RoundSubSystem`.
 
 **Next:** Phase 2 round snapshot contributors.

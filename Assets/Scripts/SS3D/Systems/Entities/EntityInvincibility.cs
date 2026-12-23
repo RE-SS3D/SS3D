@@ -7,8 +7,10 @@ using UnityEngine;
 namespace SS3D.Systems.Entities
 {
     /// <summary>
-    /// Authoring invincibility (map editor setting): no health damage and no space float or fall,
-    /// so a builder can walk across open space while testing a map.
+    /// Authoring invincibility: no health damage and no fall into open space, so a builder can walk across open space
+    /// while testing a map. A body still floats when the station's gravity is off (gravity.md §2). One flag per
+    /// connection, switched by the map editor's Player Invincible setting, the editor toolbar's Invulnerable toggle and
+    /// the <c>invulnerable</c> console command alike (<c>MapEditorSubSystem</c>).
     /// <para>
     /// Keyed by connection, not entity, so it survives respawns. The server holds the authoritative
     /// set (damage, environment, server-side movement); the owning client mirrors its own flag for
@@ -30,6 +32,20 @@ namespace SS3D.Systems.Entities
         /// <summary>Client: the Map Editor has pushed its Invincible setting this session (it does on the first opening).</summary>
         public static bool EditorSettingSent { get; set; }
 
+        /// <summary>Client: the server's answer for this connection, whichever way it was set; it counts as the session's setting.</summary>
+        public static void MirrorServer(bool invincible)
+        {
+            LocalPlayerInvincible = invincible;
+            EditorSettingSent = true;
+        }
+
+        /// <summary>Client: forget this connection's own flag, on leaving a server.</summary>
+        public static void ForgetLocal()
+        {
+            LocalPlayerInvincible = false;
+            EditorSettingSent = false;
+        }
+
         public static void SetServer(int clientId, bool invincible)
         {
             if (invincible)
@@ -39,6 +55,9 @@ namespace SS3D.Systems.Entities
         }
 
         public static void ClearServer(int clientId) => ServerClientIds.Remove(clientId);
+
+        /// <summary>Server: whether <see cref="SetServer"/> made <paramref name="clientId"/>'s player invincible.</summary>
+        public static bool IsServerClient(int clientId) => ServerClientIds.Contains(clientId);
 
         /// <summary>Server: an admin's godmode on one body, whoever controls it.</summary>
         public static void SetServerBody(NetworkObject body, bool invincible)
@@ -61,8 +80,7 @@ namespace SS3D.Systems.Entities
         {
             ServerClientIds.Clear();
             ServerBodies.Clear();
-            LocalPlayerInvincible = false;
-            EditorSettingSent = false;
+            ForgetLocal();
         }
 
         /// <summary>Cheap early-out for per-tick callers.</summary>

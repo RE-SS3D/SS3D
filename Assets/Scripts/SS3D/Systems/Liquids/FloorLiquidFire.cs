@@ -230,10 +230,12 @@ namespace SS3D.Systems.Liquids
                 return;
             }
 
+            // Without gravity the pools hover, and burn up there.
+            Vector3 hover = Vector3.up * FloorLiquidFloat.Hover;
             foreach (KeyValuePair<TileCoord, Fire> pair in Fires)
             {
                 Fire fire = pair.Value;
-                _flame.Burn(fire.Centre, fire.Reach, Mathf.Lerp(0.3f, 0.8f, fire.Strength));
+                _flame.Burn(fire.Centre + hover, fire.Reach, Mathf.Lerp(0.3f, 0.8f, fire.Strength));
             }
 
             _flame.Show(Vector2.zero);
@@ -247,7 +249,7 @@ namespace SS3D.Systems.Liquids
             for (int i = 0; i < count; i++)
             {
                 Vector2 disk = Random.insideUnitCircle * (fire.Reach * 0.7f);
-                Vector3 baseline = fire.Centre + new Vector3(disk.x, 0.04f, disk.y);
+                Vector3 baseline = fire.Centre + new Vector3(disk.x, 0.04f + FloorLiquidFloat.Hover, disk.y);
                 _smoke.Emit(new ParticleSystem.EmitParams
                 {
                     position = baseline + Vector3.up * (0.5f + Random.value * 0.3f),
