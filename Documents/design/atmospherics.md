@@ -105,7 +105,7 @@ Two regimes: open rooms keep pressure and gas per tile, so a gradient, a front a
 **A pipe network** is a connected run of pipe segments (one tile per segment), holding one pooled mixture and total volume. Welding a segment in or cutting one out changes which pipes form one network.
 
 - **Distribution and waste are separate networks** on a normal station: vents draw from one, scrubbers feed the other (§4).
-- **Gas pipes only, in this pass.** Liquid plumbing is a later pass (§12).
+- **Gas pipes only.** Liquid plumbing is out of scope (§12).
 - **Gas stays when the plumbing changes.** Joining two networks pools their gas, splitting one shares its gas between the pieces, and a removed segment lets its share out into the room.
 - **Gas burns in a pipe too.** A line holding plasma and oxygen past the ignition point burns by §5's rule, and so would a canister or tank, as in /tg/. A waste line that has drawn in a fire can carry one.
 
@@ -120,7 +120,7 @@ Each tile carries up to four lines, and a pipe's name says what plugs into it, s
 
 The first three run under the floor. A vent or scrubber connects to the matching line on its own tile by itself; a pipe it can't use may pass through that tile without touching it.
 
-Pipes are insulated, as /tg/'s are: the gas in a line keeps its temperature whatever room it runs through. Only heat-exchange pipes (below) trade heat with their surroundings ([supermatter-engine](../archive/plans/supermatter-engine.plan.md)).
+Pipes are insulated, as /tg/'s are: the gas in a line keeps its temperature whatever room it runs through. Only heat-exchange pipes (below) trade heat with their surroundings.
 
 ### Where station air comes from
 
@@ -146,7 +146,7 @@ Every device sits where a pipe would, with fixed ports, so its facing decides wh
 
 ### Gas canisters and large tanks
 
-Portable canisters hold gas at high pressure: air, oxygen, nitrogen, CO₂ and plasma, plus an empty one, and large 2 m tanks of air, oxygen and plasma. They follow /tg/ (`machinery/portable/canister.dm`): a canister spawns at 45 atm, half of its 90 atm rating, and anyone can open its valve to release gas into the room up to a release pressure set between 0.1 and 25 atm. The gas it gives out is the room's from then on, so an open plasma canister floods a room exactly as a plasma leak does. A canister isn't anchored, so anyone can drag it, and it vents wherever it stands; a large tank stays where it was built, as in /tg/. Until connector ports exist, the large tanks work like big canisters, with the same valve.
+Portable canisters hold gas at high pressure: air, oxygen, nitrogen, CO₂ and plasma, plus an empty one, and large 2 m tanks of air, oxygen and plasma. They follow /tg/ (`machinery/portable/canister.dm`): a canister spawns at 45 atm, half of its 90 atm rating, and anyone can open its valve to release gas into the room up to a release pressure set between 0.1 and 25 atm. The gas it gives out is the room's from then on, so an open plasma canister floods a room exactly as a plasma leak does. A canister isn't anchored, so anyone can drag it, and it vents wherever it stands; a large tank stays where it was built, as in /tg/. The large tanks work like big canisters, with the same valve, but only a canister fits a connector port.
 
 **Damage makes a canister leak, then burst.** This is /tg/'s `gas_leaker`: below 90% integrity the casing leaks faster the more damaged it is, and at 40% (20% for a large tank) it bursts, which for a canister is the twelfth rifle round, as in /tg/, and dumps everything left into its tile with a spray. In 3D the leak has a place: a round, blade or shrapnel that gets through the casing leaves a hole where it struck, and gas jets out of each hole with a hiss, from the first hole on. This lets a player see and hear which canister was hit, and from where, before the alarm sounds. A blunt blow only dents the casing until /tg/'s 90% threshold. A burst canister stays where it stood, empty, and its valve no longer works. Unlike /tg/, where a burst canister stops blocking movement, it still blocks its tile: the 3D casing is still standing there.
 
@@ -185,12 +185,12 @@ This also doubles as the countermeasure for a hostile feed (§11A): pressurizing
 
 ### Wrenching pipes out and in
 
-**A wrench takes a pipe out of its line and puts it back** ([pipe-wrenching](../plans/pipe-wrenching.plan.md); /tg/ `atmosmachinery.dm` `wrench_act`, `pipe/construction.dm`).
+**A wrench takes a pipe out of its line and puts it back** (/tg/ `atmosmachinery.dm` `wrench_act`, `pipe/construction.dm`).
 
 - **Taking out.** Uncover the pipe (pry up the floor tile; Surface pipes need nothing) and wrench it for 2 seconds. It comes out as a pipe item of its own kind and colour.
 - **The cut ends seal themselves** (owner, 2026-12-16): only the removed pipe's own gas escapes, as in /tg/ and SS14.
-- **Fitting.** Lay a pipe item on bare plating, or on a floor for a Surface pipe, and wrench it for 2 seconds. It joins every neighbour on its line, as in the map editor. It refuses with a reason when there's no plating, a floor tile over an underfloor line, a wall or door, or something already on that line. /tg/ fits at once; the 2 seconds match taking it out (proposal, plan decision 8).
-- **Not in walls or doors.** A pipe under a wall or door can't be wrenched out, and none can be fitted there (proposal, decision 9).
+- **Fitting.** Lay a pipe item on bare plating, or on a floor for a Surface pipe, and wrench it for 2 seconds. It joins every neighbour on its line, as in the map editor. It refuses with a reason when there's no plating, a floor tile over an underfloor line, a wall or door, or something already on that line. /tg/ fits at once; the 2 seconds match taking it out.
+- **Not in walls or doors.** A pipe under a wall or door can't be wrenched out, and none can be fitted there.
 - **Pressure decides how it goes** (owner, 2026-12-16), from the line's pressure above the room's:
 
   | Above the room | At the start | On finishing |
@@ -200,7 +200,7 @@ This also doubles as the countermeasure for a hostile feed (§11A): pressurizing
   | The line is past its 9,000 kPa rating | The same | The pipe bursts where it is, an open end as above, and throws you |
 
   The pressure is read again on finishing, since the line can change in between. The throw grows with the pressure up to a pump's 4,500 kPa: about 3 m at 1,500 kPa. /tg/'s rule throws `pressure / 250` tiles, 18 tiles at a pump's outlet, so ours is capped. The safe way is to shut a valve and drain the line first.
-- **Only plain, painted and heat-exchange pipes** for now. New pipes wait for the RPD, and pumps, valves, filters, meters, ports, manifolds and the heat-exchange junction wait for their own plan (owner, 2026-12-16).
+- **Only plain, painted and heat-exchange pipes.** New pipes come from the rapid pipe dispenser. **Later pass:** pumps, valves and filters come loose the same way, under the same pressure rules, and can be picked up and laid again (owner, 2026-12-23). Meters, ports, manifolds and the heat-exchange junction stay fixed.
 
 ## 9. What you see
 
@@ -208,8 +208,8 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 
 - **Heavy gas lies low.** Plasma, the one heavy visible gas, lies on the floor as a violet haze from half a mole in a tile (/tg/ `MOLES_GAS_VISIBLE`), and its layer rises with the amount, up to the ceiling at about an atmosphere's worth. No SS13 version draws height; this is the vertical falloff a flat station can fake.
 - **A closed door hides the gas behind it.** Gas trapped in a shut doorway doesn't show on either side, so a closed airlock doesn't give away what's in the room beyond.
-- **Fire looks and feels hot.** Hot smoke takes the flame's colour, the air shimmers more the hotter it is, and standing in heat hazes the view, with a hard blur and glare when the air jumps hot (`screen-effects`).
-- **Fire leaves marks.** Floors, walls and windows that burn scorch, building up with how long and how hot they burned: a tile is fully charred after about 4 s of full flame or 30 s of 2000 K air. People caught in a fire soot too: skin blackens zone by zone with its burn damage (`health.md` §5), and clothes soot from the fire around them and stay sooted when taken off (`armor.md` §3). All of this is cosmetic for now; it shows where a fire was and who was in it (vision §3, damage you can read at range). /tg/ burns floors and damages clothing outright; that repair loop is out of scope (§12).
+- **Fire looks and feels hot.** Hot smoke takes the flame's colour, the air shimmers more the hotter it is, and standing in heat hazes the view, with a hard blur and glare when the air jumps hot.
+- **Fire leaves marks.** Floors, walls and windows that burn scorch, building up with how long and how hot they burned: a tile is fully charred after about 4 s of full flame or 30 s of 2000 K air. People caught in a fire soot too: skin blackens zone by zone with its burn damage (`health.md` §5), and clothes soot from the fire around them and stay sooted when taken off (`armor.md` §3). All of this is cosmetic; it shows where a fire was and who was in it (vision §3, damage you can read at range). /tg/ burns floors and damages clothing outright; that repair loop is out of scope (§12).
 
 ## 10. Integration notes
 
@@ -248,6 +248,14 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 | 4 | An engineer pries a firelock, knocks the flames down at the door with an extinguisher, and sets the alarm to siphon | The firelock closes behind them; the extinguisher buys time while the siphon takes the fuel and oxygen |
 | 5 | The room cools and the fire alarm is reset | The firelocks open again |
 
+**C — A pump stalling against backpressure:**
+
+| Step | What happens | System state |
+|---|---|---|
+| 1 | A pump feeds a network already well above its inlet pressure | Backpressure is close to the motor's rated differential |
+| 2 | Actual flow tapers toward zero | Gauge shows the pump straining, low actual throughput |
+| 3 | Receiving side is deliberately pressurized further, exceeding rated differential | Pump stalls outright — visible on the gauge |
+
 **D — A meteor punches through the hull:**
 
 | Step | What happens | System state |
@@ -257,24 +265,16 @@ No per-tile objects. Gas that's dense enough or coloured enough to see shows as 
 | 3 | An assistant caught inside pries a firelock to escape | The corridor takes a gust while it's held open, then the shutter closes behind them |
 | 4 | An engineer checks the corridor with a gas analyzer, suits up and patches the hole | The storeroom refills from its vents (§4); the firelocks open once both sides are safe |
 
-**C — A pump stalling against backpressure:**
-
-| Step | What happens | System state |
-|---|---|---|
-| 1 | A pump feeds a network already well above its inlet pressure | Backpressure is close to the motor's rated differential |
-| 2 | Actual flow tapers toward zero | Gauge shows the pump straining, low actual throughput |
-| 3 | Receiving side is deliberately pressurized further, exceeding rated differential | Pump stalls outright — visible on the gauge |
-
 ## 12. Out of scope for this pass
 
 - **Solid deposits, liquid plumbing and pipe clogs** stay a later pass. Phase changes between liquid and gas are in (§3, `chemistry.md` §2): what dries or boils off a floor or an open container becomes water vapour, and cold rooms condense it.
 - **Every reagent as a potential gas** — gases stay a curated set (§3).
 - **Reactions at pipe junctions** — two networks joined just mix; what they hold then burns as any line does (§6).
-- **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling yet.
+- **Light gases drifting high** — heavy plasma lies low (§9), but no gas rises toward the ceiling.
 - **Fire damaging floors and clothes** — scorch and soot are cosmetic (§9); /tg/'s burnt floor tiles and clothing wear come later.
 - **Fire suits and other firefighting gear** beyond environmental protection (`armor.md` §1), and foam or other extinguisher variants.
 - **People catching fire in burning air** — a gas fire stays heat exposure from the tile you stand in (§5). Burning liquid on the floor does set people alight (`cleaning.md` §2).
 - **Perception-altering gases** — need an effect target in health or combat that hasn't been decided.
-- **Exact numeric values** — molar masses, ignition temperatures, pump ratings, pipe pressure ratings (a balancing pass, not a design decision).
+- **Numbers this doc doesn't state**, such as molar masses (a balancing pass, not a design decision).
 - **Floor/ceiling and multi-level exposure** — no z-level system exists anywhere in this project.
 - **Player transit through pipes** — not this system; disposal moves items and riders (`disposal.md` §8).

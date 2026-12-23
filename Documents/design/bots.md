@@ -1,8 +1,8 @@
 # Bots — design document
 
-> Status: draft
+> Status: active
 
-Sets the rules for the station's simple robots: machines that do one chore on their own and that no player plays. The first is the **Cleanbot**, which finds mess and mops it, as /tg/station's does (`code/modules/mob/living/basic/bots/cleanbot/`). A bot gets about the station much as a creature does ([npcs.md](npcs.md) §8, **Walking**), but **it is not a creature**: it follows its own rules, which are these (owner, 2026-12-17).
+Sets the rules for the station's simple robots: machines that do one chore on their own, and that no player plays unless an admin puts one in it ([observer.md](observer.md) §5). The first is the **Cleanbot**, which finds mess and mops it, as /tg/station's does (`code/modules/mob/living/basic/bots/cleanbot/`). A bot gets about the station much as a creature does ([npcs.md](npcs.md) §8, **Walking**), but **it is not a creature**: it follows its own rules, which are these (owner, 2026-12-17).
 
 Where this doc is silent, /tg/station's bot is the default.
 
@@ -28,6 +28,7 @@ Where this doc is silent, /tg/station's bot is the default.
 - **Destroyed, it leaves no body**: it drops the parts it was built from. Gibbed, it does the same, with no blood: a
   machine's gibs are its parts and sparks (/tg/ `get_gibs_type` gives robots robot debris). Dusted, it leaves only ash
   and none of its parts, as /tg/ makes dusting worse than a gib.
+- **A player in one** drives it at its own speed and through the doors its access opens. Its cleaning and patrol wait until they leave.
 - **Nothing limits how many** there are but the parts, and they don't take a hostile creature's place in the station's count.
 
 ## 3. The Cleanbot
@@ -54,7 +55,7 @@ The 4 s is SS14's two 2 s steps added up (`Resources/Prototypes/Recipes/Crafting
 
 **Parts.** Cargo sells **Cleanbot parts**: four proximity sensors and two robot arms for 600 credits, in a crate locked to Science (its orderer can open it too). /tg/'s robotics pack sells sensors and cleanbot assemblies (`code/modules/cargo/packs/science.dm`); ours ships arms because SS3D has nothing that prints them. Buckets are already on the station.
 
-**Mappers** place the Cleanbot in the map editor ([creative-mode.md](creative-mode.md) §2), where it is one entry, and the **patrol beacons**
+**Mappers** place the Cleanbot in the map editor ([creative-mode.md](creative-mode.md) §2), where it is one entry, and the **patrol beacons** it walks between. It is there when the round starts. **Admins** can spawn one and clear it away as they do creatures ([npcs.md](npcs.md) §7).
 
 ## 5. Worked examples
 
@@ -71,4 +72,4 @@ The 4 s is SS14's two 2 s steps added up (`Resources/Prototypes/Recipes/Crafting
 
 ## 7. Out of scope for this pass
 
-Emag and EMP (SS3D has neither), a player or pAI taking over a bot, a control panel screen and remote control from a PDA, the knife, cleaning up pests, trash and graffiti, speech and radio, saluting and naming officers, renaming, a switch to ignore blood, building or moving patrol beacons in a round (only the map editor places them), dragging a bot, and every other bot (medibot, floorbot, securitron).
+Emag and EMP (SS3D has neither), a pAI in a bot, a player choosing to become one ([observer.md](observer.md) §9), a control panel screen and remote control from a PDA, the knife, cleaning up pests, trash and graffiti, speech and radio, saluting and naming officers, renaming, a switch to ignore blood, building or moving patrol beacons in a round (only the map editor places them), dragging a bot, and every other bot (medibot, floorbot, securitron).

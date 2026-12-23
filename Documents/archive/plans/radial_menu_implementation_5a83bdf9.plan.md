@@ -15,11 +15,11 @@ todos:
     content: "Phase 3: Build ArmedInteractionSubSystem + overlay UI (reticle, chip, target highlights); wire Tier 2/3 petal selection; proof-of-concept with TransferSubstanceInteraction"
     status: completed
   - id: phase4-drag
-    content: "Phase 4: Extend ItemDisplay world drag-drop; add WorldCombineDropTarget; shared ResolveCombineInteraction path for Tier 3"
-    status: pending
+    content: "Phase 4: Extend ItemDisplay world drag-drop; add WorldCombineDropTarget; shared ResolveCombineInteraction path for Tier 3. Cancelled 2026-12-23: the uGUI inventory it extends is gone, and using a held item on something is a plain click with it in hand"
+    status: cancelled
   - id: phase5-polish
-    content: "Phase 5: Audit interaction tier assignments, remove deprecated InteractionMenuView, document tier conventions, run full test checklist"
-    status: pending
+    content: "Phase 5: Audit interaction tier assignments, remove deprecated InteractionMenuView, document tier conventions, run full test checklist. Cancelled 2026-12-23: InteractionMenuView is removed, the tier badges went with the round buttons (2026-12-05), and tiers are documented in the interactions-framework and interactions-runtime maps"
+    status: cancelled
   - id: phase6-nesting
     content: "Phase 6 (done): Generic nested radial category menus (IRadialCategoryProvider, RadialMenuTreeBuilder, RadialMenuNavigator, hub back-navigation, 3D preview icons)"
     status: completed
@@ -44,7 +44,7 @@ The mockup (`RadialMenuMockup.dc.html` (local design mockup, not in repo)) defin
 
 **Input model (unchanged):** Keep existing bindings — LMB runs first viable interaction, RMB opens radial (`[InteractionController.cs](Assets/Scripts/SS3D/Systems/Interactions/InteractionController.cs)`). The mockup uses left-click only for HTML demo purposes.
 
-**Update 2026-12-05:** the view became the UI bible's petal wheel ([gameplay-ui-restyle](gameplay-ui-restyle.plan.md) `port-radial`): a black ring, icon over name, a wedge on the verb the pointer points at, the held item in the hub. It also stopped being hold-to-view: a right click opens it and it stays up (left click picks the lit verb, which the pointer's angle from the wheel's centre chooses wherever it is on screen, a click in the hub closes, the right button again cancels; a hold past 0.2 s is the head look and closes on release). The tier badges on Targeted and Combine verbs went with the round buttons, so Phase 5's "reticle badges in radial" is dropped; arming is unchanged. See [interactions-runtime](../architecture/systems/interactions-runtime.md) Radial menu.
+**Update 2026-12-05:** the view became the UI bible's petal wheel ([gameplay-ui-restyle](../../plans/gameplay-ui-restyle.plan.md) `port-radial`): a black ring, icon over name, a wedge on the verb the pointer points at, the held item in the hub. It also stopped being hold-to-view: a right click opens it and it stays up (left click picks the lit verb, which the pointer's angle from the wheel's centre chooses wherever it is on screen, a click in the hub closes, the right button again cancels; a hold past 0.2 s is the head look and closes on release). The tier badges on Targeted and Combine verbs went with the round buttons, so Phase 5's "reticle badges in radial" is dropped; arming is unchanged. See [interactions-runtime](../architecture/systems/interactions-runtime.md) Radial menu.
 
 ```mermaid
 flowchart TD
@@ -369,6 +369,6 @@ Used by both armed-click (Phase 3) and drag-drop (Phase 4) so both routes produc
 - Added generic client-side category grouping (`IRadialCategoryProvider` + `RadialCategorySegment` in `SS3D.Interactions`), pure presentation tree builder (`RadialMenuTreeBuilder` — empty pruning, single-leaf flattening, single-subcategory hoisting, deterministic strict weak ordering) and navigation stack (`RadialMenuNavigator`).
 - `RadialInteractionMenuView` replaces wheel contents in place when opening a category (no overlapping wheels, no RPC on category click), displays the active category + `< BACK` in the central hub (hub click returns up one level or closes at root), and renders 3D preview sprites on leaf items whose provider sets `UsesPreviewIcon`. `RadialInteractionSubSystem` snapshots the acting hand and held item on open and closes safely if the target despawns or the held item changes/is destroyed.
 
-**Still pending:** Phase 4 drag-combine (`WorldCombineDropTarget`), Phase 5 tier audit and polish.
+**Nothing is pending** (2026-12-23): Phases 4 and 5 were cancelled, see the todos. `ExamineInteraction` and `TransferSubstanceInteraction` were later removed, and interactions are identified by a typed `InteractionId` instead of `genericName` / `GetGenericName()` (RE-SS3D/SS3D#1941). One leftover from Phase 5: `InteractionFolder` is still there and nothing uses it.
 
 **Regression note:** Server RPC validation matches `InteractionIdentifier`, not display names (supersedes plan checklist item "re-validates interaction name on RPC").

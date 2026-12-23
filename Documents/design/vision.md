@@ -26,7 +26,7 @@ The same test runs through the other docs as "native vs leftover" (e.g. `explosi
 3D earns its keep through:
 
 - **Lighting and darkness** — a dark room is a real obstacle and a real piece of information (`rendering-lighting.md`).
-- **Line of sight and occlusion** — what you can't see, you can't shoot or hear (`combat.md` §3, `comms.md` §3).
+- **Line of sight and occlusion** — what you can't see, you can't shoot, and you hear it muffled if at all (`combat.md` §3, `comms.md` §3).
 - **Physical bodies, objects and breaches** — ragdolls, debris, a hole you can see the stars through.
 - **Damage you can read at range** — a cracked wall, a wounded body, a sparking machine (`explosives-destruction.md` §3, `health.md` §5).
 

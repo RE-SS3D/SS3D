@@ -30,13 +30,13 @@ todos:
     content: "Phase 5: Field treatments (burn dressing, splint, O2, CPR, antitoxin, IV/transfusion)"
     status: completed
   - id: phase5b-severing
-    content: "Phase 5b: Limb severing — AnatomyNode detach, zone Severed state, world drops, head mind-swap"
+    content: "Phase 5b: Limb severing — AnatomyNode detach, zone Severed state, world drops (the first head mind-swap was replaced: decapitation is brain death)"
     status: completed
   - id: phase6-hud
     content: "Phase 6: Vitals cluster UITK remaining; examine Tier 0/1 + screen-space feedback + blood decals shipped"
     status: pending
   - id: phase7-cross-system
-    content: "Phase 7: Stamina↔oxy bridge, armor, surgery direct-repair slice, death/cloning, chemistry stubs"
+    content: "Phase 7: Stamina↔oxy bridge, armor, surgery direct-repair slice, defib armor/battery, chemistry stubs (cloning dropped 2026-12-01)"
     status: pending
   - id: phase7a-stamina
     content: "Phase 7a: Stamina rewrite — health-modulated regen, carried-weight encumbrance, sprint drain, push-past-empty → ApplyOxyDebt; StaminaBar purged (combat drains deferred)"
@@ -54,18 +54,18 @@ isProject: false
 
 ## Design authority
 
-Primary spec: [Documents/design/health.md](Documents/design/health.md). Adjacent specs linked, not redesigned:
+Primary spec: [Documents/design/health.md](../design/health.md). Adjacent specs linked, not redesigned:
 
 | Spec | Role |
 |------|------|
-| [main-hud.md](Documents/design/main-hud.md) §5–6 | Vitals cluster, screen-space feedback, seven-zone targeting |
-| [combat.md](Documents/design/combat.md) | Damage input into per-limb model |
-| [stamina.md](Documents/design/stamina.md) | Stamina regen + push-past-empty → oxy debt |
-| [armor.md](Documents/design/armor.md) | Absorption before limb damage; seal breach |
-| [surgery.md](Documents/design/surgery.md) | Medbay-grade treatment |
-| [death-cloning-respawn.md](Documents/design/death-cloning-respawn.md) | Defib, cloning |
-| [chemistry.md](Documents/design/chemistry.md) | Reagents → systemic pools |
-| [virology.md](Documents/design/virology.md) | Disease stages as external modifiers on organ function / systemic pools (separate Phase 9) |
+| [main-hud.md](../design/main-hud.md) §5–6 | Vitals cluster, screen-space feedback, seven-zone targeting |
+| [combat.md](../design/combat.md) | Damage input into per-limb model |
+| [stamina.md](../design/stamina.md) | Stamina regen + push-past-empty → oxy debt |
+| [armor.md](../design/armor.md) | Absorption before limb damage; seal breach |
+| [surgery.md](../design/surgery.md) | Medbay-grade treatment |
+| [death-cloning-respawn.md](../design/death-cloning-respawn.md) | Defib, revival after brain death |
+| [chemistry.md](../design/chemistry.md) | Reagents → systemic pools |
+| [virology.md](../design/virology.md) | Disease stages as external modifiers on organ function / systemic pools (separate Phase 9) |
 
 **Out of scope for this plan** (health.md §9, minus disease — now spec'd in virology.md): radiation/genetic, cybernetic depth, nutrition redesign. Disease/infection is **not** built here; see Phase 9.
 
@@ -79,7 +79,7 @@ The existing health code (~40 C# files under `Assets/Scripts/SS3D/Systems/Health
 
 ### What we keep (content only — not C#)
 
-These come from [Human.fbx](Assets/Art/Models/Entities/Humanoids/Human/Human.fbx) and [Human.prefab](Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab):
+These come from [Human.fbx](../../Assets/Art/Models/Entities/Humanoids/Human/Human.fbx) and [Human.prefab](../../Assets/Content/WorldObjects/Entities/Humanoids/Human/Human.prefab):
 
 | Keep | Why |
 |------|-----|
@@ -180,13 +180,13 @@ New component: **`ZoneTargetCollider`** on each collider GameObject — `[Serial
 | Stomach | Yes | `HumanStomach` | No | Hunger (existing alert) | Deferred per health.md §3 |
 | Intestines, Appendix | Yes | Yes | No | None in v1 | Deferred |
 
-**Kidney asset gap:** [health.md](Documents/design/health.md) §3 requires liver + kidneys for toxin clearance. Human.fbx has no kidney mesh and no `HumanKidney` prefab. V1 approach:
+**Kidney asset gap:** [health.md](../design/health.md) §3 requires liver + kidneys for toxin clearance. Human.fbx has no kidney mesh and no `HumanKidney` prefab. V1 approach:
 
 - Wire **liver** from existing prefab for hepatic clearance.
 - Model **renal clearance as a derived fraction of liver function** (e.g. `clearance = liverFn × 0.5`) until art adds kidney meshes to Human.fbx.
 - Document this divergence in the architecture system map; replace with real kidney organ when asset ships.
 
-Organs are accessed surgically via **chest** (heart, lungs, liver) and **head** (brain) per [surgery.md](Documents/design/surgery.md) §2 — no abdomen subdivision needed.
+Organs are accessed surgically via **chest** (heart, lungs, liver) and **head** (brain) per [surgery.md](../design/surgery.md) §2 — no abdomen subdivision needed.
 
 ---
 
@@ -306,7 +306,7 @@ toxinDelta = Intake - LiverClearance(liver) /* kidney factor interim */;
 - Publishes `HealthSnapshot` via `SyncVar`.
 - **`ApplyDamage(BodyZone, brute, burn)`** — sole damage entry point for combat.
 - **`ApplyTreatment(...)`** — entry point for medical interactions.
-- **`IHealthEffectModifier` registry** — per-tick deltas on organ function and systemic pools from downstream systems ([virology.md](Documents/design/virology.md) disease stages, [chemistry.md](Documents/design/chemistry.md) reagents, stamina overdraw). No parallel infection meter; virology routes through this hook. Open surgical wounds are contact-exposure vectors for virology only — no health-specific surgical-infection mechanic.
+- **`IHealthEffectModifier` registry** — per-tick deltas on organ function and systemic pools from downstream systems ([virology.md](../design/virology.md) disease stages, [chemistry.md](../design/chemistry.md) reagents, stamina overdraw). No parallel infection meter; virology routes through this hook. Open surgical wounds are contact-exposure vectors for virology only — no health-specific surgical-infection mechanic.
 
 **No legacy code carried forward.** `AnatomyNode`, `OrganInstance`, and `WoundVfx` are new implementations — severance, organ attachment, and bleed VFX behavior is re-derived from design docs, not copied from deleted `Bodypart.cs` / `BleedingBodyPart`.
 
@@ -361,7 +361,7 @@ Implements health.md §10 prompt 2 / §8 steps 1–5.
 ## Phase 4 — Combat integration
 
 1. **`ZoneTargetResolver`** — raycast `BodyParts` layer → `ZoneTargetCollider.zone` (new in Phase 4; hack removed in Phase 0a).
-2. Replace [HitInteraction.cs](Assets/Scripts/SS3D/Systems/Combat/Interactions/HitInteraction.cs) → `ApplyDamage(zone, packet)`.
+2. Replace `HitInteraction.cs` → `ApplyDamage(zone, packet)`.
 3. One melee weapon with windup/recovery (combat.md §2).
 4. **`ZoneTargetResolver`** groin resolution: vertical banding on chest/spine hits (no groin collider).
 
@@ -381,7 +381,7 @@ Ships between Phase 5 and Phase 6. Design authority: health.md §5 (Severed tier
 2. **`HumanAnatomyController`** — zone → anatomy subtree map from nested HumanBodyParts prefabs; hide meshes, disable zone colliders, spawn severed item via `ItemSubSystem`.
 3. **`ZoneDamageState.IsSevered`** — explicit transition to `WoundSeverity.Severed` (not derived from brute thresholds); max bleeding; limb function hard-disabled.
 4. **Severance trigger** — zone must reach Disabled first; sharp melee (`CanSever` on `MeleeDamagePacket`) or admin `sever <target> <zone> [force]` command.
-5. **Head decapitation** — mind-swap to severed head entity (plan key decision); body deactivates player controls, does not run ghost/death flow.
+5. **Head decapitation** — *superseded: decapitation is brain death (health.md §4).* Originally: mind-swap to severed head entity (plan key decision); body deactivates player controls, does not run ghost/death flow.
 6. **Reattachment / prosthetics** — explicitly deferred to Phase 7c.
 
 **Out of scope:** stump blendshapes (`HumanCut.mat` wiring), groin/chest severance, nested NetworkObject unparent (spawn fresh item copy instead).
@@ -408,9 +408,9 @@ Ships between Phase 5 and Phase 6. Design authority: health.md §5 (Severed tier
 | Track | Scope |
 |-------|-------|
 | 7a Stamina | **Shipped (core):** regen = f(heart, lungs, blood) × carried-weight; overdraw → `ApplyOxyDebt`; no bar. Combat drains deferred. See [systems/stamina.md](../architecture/systems/stamina.md). |
-| 7b Armor | Per-zone absorption before `ApplyDamage` **shipped** (combat plan Phase 5); seal breach deferred |
+| 7b Armor | Per-zone absorption before `ApplyDamage` **shipped** (combat plan Phase 5); seal breach **shipped** |
 | 7c Surgery | Incise → clamp → repair → close; unclamped-close → internal bleed |
-| 7d Death/cloning | DNA record, defib polish, cloning pod |
+| 7d Death | Defib blocked by chest armor, battery and dock (death-cloning-respawn.md §3). Cloning and DNA records dropped 2026-12-01 |
 | 7e Chemistry | Reagents → pools via `IHealthEffectModifier`; sedation for surgery; disease cures are ordinary recipes (virology.md §6) |
 | Feel / env | **Shipped:** [2026-07_health-env-feel.md](../archive/architecture/2026-07_health-env-feel.md) — crit ragdoll, screen FX, turf breath/exposure, blood spray, personal/hit SFX |
 
@@ -420,7 +420,7 @@ Deferred organ gameplay when assets exist: eyes (vision), stomach (hunger), ears
 
 ## Phase 9 — Virology (separate effort, not part of health MVP)
 
-Spec: [Documents/design/virology.md](Documents/design/virology.md). Resolves items health.md §9, chemistry.md §12, surgery.md §11, and examine.md §11 previously deferred.
+Spec: [Documents/design/virology.md](../design/virology.md). Resolves items health.md §9, chemistry.md §12, surgery.md §11, and examine.md §11 previously deferred.
 
 **Why separate from Phases 0–8:** Virology is its own system (exposure tracking, disease roster, scanner UI, immunity on crew identity). It does **not** add new health pools — disease stages register as `IHealthEffectModifier` instances on `HumanHealthController`, the same pattern chemistry reagents use.
 
@@ -443,7 +443,7 @@ Spec: [Documents/design/virology.md](Documents/design/virology.md). Resolves ite
 ## Phase 8 — Hardening
 
 - EditMode + PlayMode: health.md §8 full chain (steps 1–8).
-- Update [health.md](Documents/architecture/systems/health.md) system map, effort doc, INDEX status.
+- Update [health.md](../architecture/systems/health.md) system map, effort doc, INDEX status.
 - **Verify no legacy health symbols remain** — grep audit across `Assets/Scripts/SS3D/` for deleted type names.
 - Add new test suite; do not port old `HealthTests.cs`.
 
@@ -502,7 +502,7 @@ flowchart LR
 | Screen-space / vitals UI | Implement owner's existing custom designs; code wires `HealthSnapshot` → designed assets |
 | Wound / bleed visuals | Phase 6: new per-zone bleed VFX + URP Decal Renderer blood decals; Phase 1 `WoundVfx` particle reuse is interim |
 | Global tick | `HumanHealthController.TickHealth()` at 1 Hz; delete `OxygenConsumerSubSystem` |
-| Death | Brain function → 0 only; severed head keeps special mind-swap behavior |
+| Death | Brain function → 0 only; decapitation is brain death (health.md §4), replacing the first mind-swap |
 | Disease/infection | Separate Phase 9 per virology.md; routes through `IHealthEffectModifier`, not new health pools |
 | Surgical-site infection | Contact-exposure vector in virology; no health-plan mechanic |
 
@@ -584,7 +584,7 @@ health.md §8 + death-cloning §9 example A, end-to-end:
 ### Phase 5b (shipped)
 
 - `AnatomyNode` expanded with severed visuals, optional drop prefab, and sever anchor; legacy `_bodyPartItem` YAML ignored — spawns via `Items.*` constants or `Item.Asset.Id`.
-- `HumanAnatomyController` maps zones to nested body-part prefabs, hides anatomy, disables zone colliders, spawns world item copies; head severance instantiates `HumanHead` with runtime `Entity` before FishNet spawn, then `MindSubSystem.SwapMinds`.
+- `HumanAnatomyController` maps zones to nested body-part prefabs, hides anatomy, disables zone colliders, spawns world item copies; head severance instantiates `HumanHead` with runtime `Entity` before FishNet spawn, then `MindSubSystem.SwapMinds` (since replaced: decapitation is brain death).
 - `ZoneDamageState.IsSevered` + `HealthSnapshot.SeveredZoneMask`; severance requires Disabled tier unless admin `force`.
 - Sharp melee: `CanSever` on `MeleeDamagePacket` / `MeleeWeaponProfile`; hatchet and kitchen knife wired via `MeleeWeaponItemExtension`.
 - Admin: `sever <target> <zone> [force]`; `sever <target> Head force` force-severs the head for decap testing.

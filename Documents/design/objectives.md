@@ -31,7 +31,7 @@ An antagonist typically holds a small set of these — the composition and count
 
 **Self-report is a real fallback, not a placeholder for laziness.** The record's verification-mode field exists so a future archetype that genuinely has no system hook — something purely social, with no world-state signature — can still resolve at round-end without forcing every objective through one mechanism that doesn't fit. Nothing in this pass's three archetypes needs it (§12).
 
-**A completed state, once recorded, doesn't un-complete.** Assassinate records the death event at the moment it happens (§6); a later cloning doesn't retract it, the same way completing a task doesn't get undone by cleanup afterward. Steal, by contrast, is a round-end snapshot — there's no earlier moment where possession meaningfully locks in. Picking an item up completes nothing. Escape resolves when the shuttle arrives (§7).
+**A completed state, once recorded, doesn't un-complete.** Assassinate records the death event at the moment it happens (§6); a later revival doesn't retract it, the same way completing a task doesn't get undone by cleanup afterward. Steal, by contrast, is a round-end snapshot — there's no earlier moment where possession meaningfully locks in. Picking an item up completes nothing. Escape resolves when the shuttle arrives (§7).
 
 ## 4. Assignment
 
@@ -53,9 +53,9 @@ An antagonist typically holds a small set of these — the composition and count
 
 **Condition:** the target crew record reached the dead state (`health.md` §4's death threshold) at any point during the round.
 
-**Check:** the health/death system already has to know the exact moment a character crosses into death for its own purposes (cloning eligibility, `death-cloning-respawn.md` §2). This objective just subscribes to that same event and timestamps it against the record. **Cause is irrelevant.** A target that dies to the antagonist, to another antagonist, to a hull breach, or to their own bad decisions all satisfy the condition identically — attributing a death to a specific killer is a hidden-roll problem this project isn't interested in solving, and the state itself (someone is dead) is what actually matters.
+**Check:** the health/death system already has to know the exact moment a character crosses into death for its own purposes (`death-cloning-respawn.md` §2). This objective just subscribes to that same event and timestamps it against the record. **Cause is irrelevant.** A target that dies to the antagonist, to another antagonist, to a hull breach, or to their own bad decisions all satisfy the condition identically — attributing a death to a specific killer is a hidden-roll problem this project isn't interested in solving, and the state itself (someone is dead) is what actually matters.
 
-**A later revival doesn't retract completion** (§3) — the death genuinely happened, and undoing it later is a separate, real event (cloning), not a rewrite of history.
+**A later revival doesn't retract completion** (§3) — the death genuinely happened, and undoing it later is a separate, real event, not a rewrite of history.
 
 ## 7. Escape
 
@@ -68,7 +68,7 @@ Missing the departure fails it; dying in transit fails it. Getting aboard later 
 
 ## 8. Where an antagonist reads their objectives
 
-**A briefing at spawn.** When an antagonist enters the round, a short private briefing tells them their role and lists their objectives in plain language. It's the moment they learn what they're there to do.
+**A briefing at spawn.** When an antagonist enters the round, a short private briefing tells them their role and lists their objectives in plain language. Members of a team are also told who their teammates are. It's the moment they learn what they're there to do.
 
 **A Notes panel in the Escape menu** keeps the list afterwards, present only for characters holding at least one objective record — non-antagonists never see it, so there's no empty state to stumble into or to give anyone away.
 
@@ -100,7 +100,7 @@ At round-end, each held objective's final state (§2) feeds the round-end summar
 | 1 | An antagonist is assigned to kill the Head of Security | Pending |
 | 2 | The HoS dies mid-round in a firefight that also involved a second, unrelated antagonist | Death event recorded, timestamped |
 | 3 | No system attempts to determine whose shot was fatal | Objective flips to complete regardless — the state (dead) is what's checked |
-| 4 | The HoS is later cloned | Complete stays complete — the earlier death event already happened |
+| 4 | The HoS is later revived | Complete stays complete — the earlier death event already happened |
 
 **C — Escape failing despite survival:**
 

@@ -8,7 +8,7 @@ Defines examine: the one shared way a player learns what something is by looking
 
 BYOND's examine is a verb that dumps a paragraph of text into the chat log — name, description, whatever the object's examine() override decided to print, mixed in with speech, radio, and system spam. That's the artifact worth replacing: not the idea of reading text about an object, but the delivery mechanism, inherited from an engine where a scrolling text window was the only UI surface available for everything.
 
-This project already half-solved this without naming it. Main HUD's "examine self" key (§5) opens a dedicated on-demand overlay instead of printing to a log, and every doc since that's needed to expose a printed object property — a crate's manifest, an ID card's face, a disposal package's tag — assumed the same on-demand shape, no chat log in sight. **Examine-self and examine-object were always the same verb aimed at different targets; they just got designed a version apart.** This doc unifies them.
+This project already half-solved this without naming it. Main HUD's self-examine (§5) opens an on-demand readout instead of printing to a log, and every doc since that's needed to expose a printed object property — a crate's manifest, an ID card's face, a disposal package's tag — assumed the same on-demand shape, no chat log in sight. **Examine-self and examine-object were always the same verb aimed at different targets; they just got designed a version apart.** This doc unifies them.
 
 Three rules fall out:
 
@@ -33,7 +33,7 @@ Exact distances are balancing, not design (§11).
 
 Screen-space, not world-space. The zone-targeting reticle already proved the pattern this project wants for hover-driven info: a compact chip near the aim point, present only while a valid target's under the cursor (`main-hud.md` §6). Examine reuses that exact screen region and grammar rather than inventing a second one.
 
-Floating world-space labels — nameplates hovering above objects — were the alternative, and they fail for the same reason main HUD §6 already flagged as an open risk for zone labels: legibility depends on camera angle, and this project's camera isn't committed to a framing that guarantees clean spatial separation. A fixed screen-space panel reads the same regardless of where the object sits on screen, doesn't fight for room with nearby geometry or other floating labels in a crowded space, and matches every other on-demand surface this project has built — the vitals readout, the alert stack, the zone-label chip, the diegetic device screens. One shared visual grammar, not two competing ones.
+Floating world-space labels — nameplates hovering above objects — were the alternative, and they fail because legibility depends on camera angle: the player turns the camera freely, and from some angles labels overlap. A fixed screen-space panel reads the same regardless of where the object sits on screen, doesn't fight for room with nearby geometry or other floating labels in a crowded space, and matches every other on-demand surface this project has built — the vitals column, the alert stack, the zone-label chip, the diegetic device screens. One shared visual grammar, not two competing ones.
 
 **Keywords are colour-coded by what they mean for the reader.** A fixed palette of four meanings, learned once and read on any object at a glance:
 
@@ -155,7 +155,7 @@ No new permanent chrome — same discipline as everything else.
 | Target acquisition | Same line-of-sight rule as `comms.md` §3, `combat.md` §3 |
 | Identity at range, no friend-or-foe overlay | `combat.md` §6 |
 | Self-examine sentences | `health.md` §7 |
-| Vitals cluster as a self-examine shortcut | `main-hud.md` §5 |
+| Vitals column's body icon as a self-examine shortcut | `main-hud.md` §5 |
 | Presented ID | `id-access.md` §3 |
 | Search view, blind take | `inventory-storage.md` §9 |
 | Examine cue to the target, blind-take warning | `action-messages.md` §4 |

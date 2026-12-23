@@ -9,7 +9,7 @@
 - Self-examine is plain sentences, with no organ readout to extend (`health.md` §7).
 - **Believable first pass:** one or two contact-spread diseases, a scanner, and a cure made through chemistry.
 
-Resolves an item four other docs deliberately punted on: `health.md` §9 flags "disease/infection" as a natural future system given organs already exist, `chemistry.md` §13 defers "disease/infection interactions," `surgery.md` §11 defers "disease/infection risk from surgery," and `examine.md` §11 flags "a medical scanner tool for exact organ/vitals function values... a plausible future item, not designed here." This doc is that system, and that item. Builds on the organ/systemic-pool model (`health.md` §2–3), the reagent/bloodstream/delivery model (`chemistry.md`), the diegetic device-screen and discovery-tier pattern (`hacking-interface.md` §2–4, `chemistry.md` §7), Area as the current stand-in for co-location (`area.md` §2), armor's zone-coverage check (`armor.md` §2), and the crew identity record DNA already rides (`death-cloning-respawn.md` §4).
+Defines infectious disease and the medical scanner that diagnoses it. Builds on the organ/systemic-pool model (`health.md` §2–3), the reagent/bloodstream/delivery model (`chemistry.md`), the diegetic device-screen and discovery-tier pattern (`hacking-interface.md` §2–4, `chemistry.md` §7), Area as the current stand-in for co-location (`area.md` §2), armor's zone-coverage check (`armor.md` §2), and the crew identity record (`id-access.md` §2).
 
 ## 1. Design philosophy
 
@@ -41,7 +41,7 @@ A disease is authored data, not a runtime-generated object:
 
 Two accumulation sources feed one exposure value per (character, disease id) pair. Below the infection threshold, exposure decays slowly when no longer exposed — a single brief contact with a contagious carrier isn't a life sentence of rising risk.
 
-**Contact exposure** — a discrete event: touching an open wound or blood, sharing a syringe or needle, a bite. Each event adds a fixed dose, the same one-shot-transfer shape as pouring one container into another (`chemistry.md` §3) — no new interaction grammar, just a new trigger for the existing Tier 3 use-with pattern. Gloves block skin contact with fluids the same way any other coverage check already works.
+**Contact exposure** — a discrete event: touching an open wound or blood, sharing a syringe or needle, a bite. Each event adds a fixed dose, the same one-shot-transfer shape as pouring one container into another (`chemistry.md` §3) — no new interaction grammar, just a new consequence of using one thing on another. Gloves block skin contact with fluids the same way any other coverage check already works.
 
 **Airborne exposure** — accrues per tick while a character shares an Area with a contagious carrier. This is a deliberate interim substitute, not the final model: Area co-location stands in for the real gas/zone system atmospherics would eventually provide (flagged explicitly in §11 — Area itself was never meant to own atmospherics, `area.md` §4). When a proper atmosphere zone system exists, airborne exposure upgrades to read real gas concentration instead of blunt Area membership; nothing about the disease record or the threshold check changes, only the exposure source.
 
@@ -59,7 +59,7 @@ Once infected, incubation runs silently (§5), then the first stage begins. Each
 
 ## 5. Detection & diagnosis — the medical scanner
 
-Builds the item `examine.md` §11 flagged and left undesigned. A handheld tool, Tier 2 action, two modes:
+A handheld tool with two modes:
 
 - **Live scan on a character** — works at any stage, including incubation. This is deliberate: a scan is how a silent carrier gets caught before symptoms would ever reveal them, the honest way to surface "detectable, not prevented" rather than blocking transmission outright.
 - **Blood sample analysis** — accepts a container holding a drawn blood sample (syringe draw, an ordinary use of chemistry's existing container/transfer grammar), useful when the carrier isn't present or a covert diagnosis is wanted, e.g. testing a corpse or an unattended drink.
@@ -74,7 +74,7 @@ Both resolve instantly — no minigame, consistent with the project's stance tha
 
 **Symptomatic relief isn't a cure.** Ordinary field treatments — antitoxin for a toxin-effect disease, an oxygen tank for a respiratory one — reduce the same pools the disease is writing into, buying time without touching the infection state or stopping the clock. No new item, no new mechanic: this falls directly out of §4's decision to route disease effects through the real pools.
 
-**Immunity** is a permanent per-disease flag on the crew identity record, the same rail DNA already lives on (`death-cloning-respawn.md` §4). Once cleared, exposure resolution (§3) for that disease id simply never triggers again for that character. Prophylactic, pre-exposure vaccination is a separate, plausible future hook — not designed here (§11).
+**Immunity** is a permanent per-disease flag on the crew identity record, which lasts for the round (`death-cloning-respawn.md` §4). Once cleared, exposure resolution (§3) for that disease id simply never triggers again for that character. Prophylactic, pre-exposure vaccination is a separate, plausible future hook — not designed here (§11).
 
 ## 7. Quarantine & crew response
 
@@ -135,7 +135,7 @@ No new permanent chrome.
 | 3 | Doctor synthesizes the matched cure reagent at the dispenser | Ordinary condition-gated recipe, same as antitoxin |
 | 4 | Cure injected before symptoms ever appear | Infection clears without the character ever entering a symptomatic stage; immunity flag set |
 
-## 11. Out of scope for this pass
+## 11. Out of scope
 
 - Mutation, strain generation, and the culture/incubator discovery minigame — deliberately cut per §1's native-vs-leftover judgment
 - A dedicated Virologist job or access level — this doc assumes Medical Doctor/CMO scope covers it; a separate role is a future content decision, not a systems one
@@ -145,11 +145,3 @@ No new permanent chrome.
 - Prophylactic vaccination (pre-exposure immunity) — only post-cure immunity is designed here; a vaccine system is a plausible future hook
 - Gamemode-specific antagonist diseases (zombie/parasite-style effects beyond the organ/systemic model) — content for a specific gamemode, not a base mechanic
 - Surgical-site infection as a special case — an open, unsealed surgical wound is just another contact-exposure vector under §3, not a separate mechanic this doc needs to invent
-
-## 12. Companion edits flagged
-
-- `health.md` §9 — resolved: now points to this doc instead of listing disease/infection as a bare future item.
-- `chemistry.md` §13 — resolved: repointed to this doc; cure reagents remain ordinary recipes per §4 there.
-- `surgery.md` §11 — resolved: repointed to this doc's §3 (ordinary contact-exposure vector, not a bespoke surgical mechanic).
-- `examine.md` §11 and its worked example C — resolved: both repointed to this doc's §5.
-

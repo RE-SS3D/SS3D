@@ -122,7 +122,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
 | 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, point at things, and read who someone is from their ID | ✅✅✅✅✅✅🟡 |
 | 🟡 | **Suits and vacuum** | Seal a suit, breathe from a tank and walk the hull in magboots | ✅✅🟡🟡🟡 |
-| 🟡 | **Fog of war** | You see only what your character sees; the rest is remembered as it was | — |
+| 🟡 | **Fog of war** | You see only what your character sees; the rest is black | — |
 | 🟡 | **Animation and hit feedback** | Bodies hold, aim, drag and fall believably (rough up close) | — |
 
 <details><summary>Everything in this goal, piece by piece</summary>
@@ -301,7 +301,7 @@ Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
 | 🟡 | **Operatives in depth** | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) | 🟡🟡⬜⬜⬜⬜ |
 | ⬜ | **Traitor** | Someone in the crew has secret orders and an uplink | ⬜ |
 | 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
-| ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it leaves | ⬜⬜ |
+| ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ⬜⬜ |
 | 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
 | ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
 | ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |

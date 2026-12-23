@@ -20,7 +20,7 @@ Pulling a body or a piece of furniture on a rope (catalog U7). **Anyone** can be
 
 **Turning after the pull.** The server turns a body once the dragger comes too far round (`DragRules.PullTurnSpeed`): a standing body keeps them within `PullTurnAngle` of its front (not while its player aims in a combat stance), a Downed one within `DownedPullAngle` of its head, a ragdoll within `LimpPullAngle` of its held end. A dragged lying body does not crawl, and its lying loop holds still (`ProceduralBodyState.Dragged`).
 
-**Rules not yet in a design doc.** `health.md` §4 covers dragging Downed bodies only. The wider rules (anyone can be dragged, the end rules, the empty-hand reserve) are proposals R9 and R13 in the [archived plan](../../archive/plans/drag-and-zero-g.plan.md#proposed-design-rules), waiting for the owner to promote them into `health.md` §4 (plan owner question 5).
+**Design rules:** [health.md](../../design/health.md) §4 (who can be dragged, breaking free, the busy hand) and [main-hud.md](../../design/main-hud.md) §7 (starting a drag). The end rules' distances and angles live only here and in `DragRules`.
 
 ## Start here
 

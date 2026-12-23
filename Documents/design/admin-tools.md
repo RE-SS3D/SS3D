@@ -6,7 +6,7 @@ Resolves a gap six other docs have all been carving out space for without ever d
 
 ## 1. Design philosophy
 
-**This is explicitly out-of-fiction, like two other surfaces already are.** Lobby's job browser and creative mode's construction menu each earned a carve-out from "everything maps to something physical" because they're meta/administrative contexts, not in-fiction gameplay (`lobby.md` §1, `creative-mode.md` §1). Admin tools are the third. An admin toggling invulnerability or teleporting to a player doesn't need a diegetic justification any more than a lobby dropdown does — confining this exemption to these three surfaces is what keeps it from spreading into ordinary play.
+**This is explicitly out-of-fiction, like two other surfaces already are.** Lobby's job browser and the Map Editor's palette each earned a carve-out from "everything maps to something physical" because they're meta/administrative contexts, not in-fiction gameplay (`lobby.md` §1, `creative-mode.md` §1). Admin tools are the third. An admin toggling invulnerability or teleporting to a player doesn't need a diegetic justification any more than a lobby dropdown does — confining this exemption to these three surfaces is what keeps it from spreading into ordinary play.
 
 **Detectable, not prevented — turned toward the admins themselves.** Every other doc in this project gives crew real, inspectable evidence instead of a hidden mechanism: id/access's per-device auth log, the AI's law audit trail, round config's draw history, persistence's round-history log. This doc runs the identical discipline on a different population. **Every admin action** — a kick, a teleport, a spawned item, a forced round start, a changed server setting — writes a real, timestamped line to this doc's own log: who, what, to whom, when. Permission *checks* aren't logged; actions are. The admin panel's log holds the current round only, capped at 2,000 lines, so it stays quick to browse; the server log's line for each action is the permanent record. Not because admins are suspects, but because "power is real and its use is logged" is the same bargain this project has made everywhere else, just extended above the simulation instead of inside it.
 
@@ -24,6 +24,8 @@ A named, tiered role, entirely separate from the in-fiction ID/access rail (`id-
 | **User** | An ordinary player — the default for anyone who connects |
 | **Administrator** | Answer ahelp (§3), mute, kick, ban, observe (§4), world intervention (§5), round controls and overrides (§6), and the server settings screen (`round-config.md` §2) |
 | **ServerOwner** | Everything an Administrator can, plus granting and revoking other players' roles |
+
+**An admin name needs its token.** On a dedicated server, joining under an admin's name also takes the token the server's owner set for that name, so nobody becomes an admin by typing the name.
 
 **Strictly cumulative** — each role can do everything the role above it in the table can. A separate Moderator role between User and Administrator (ahelp and mutes without bans or world intervention) is out of scope for this pass (§11).
 
@@ -53,16 +55,16 @@ Teleport (to a player or a coordinate), spawn an item, a person or a creature, t
 **Playtest tools.** A few narrow interventions earn their place because they unstick a round without ending it: **reassign a player's job**, and **teleport a key object** (the nuke disk back to its vault, say). Same gate, same log line.
 
 **Every intervention writes a real log line** — who, what action, target, timestamp — the same discipline as everything else in this doc. Nothing here is invisible fiat; it's a real action with a real record, same as any legitimate crew action already leaves one elsewhere in this project.
+
 **Bodies.** An Administrator can take control of any living body, spawn any kind, and turn any player, themselves included, into any kind (owner, 2026-12-21).
 
 - **Take control** puts the admin in that body. Whoever was in it becomes a ghost there, as /tg/'s "Assume direct control" (`code/modules/admin/verbs/debug.dm`), and the admin's own body stays behind, empty. It works from their own body or their ghost.
 - **Transform** gives the player a new body of the kind picked where the old one stood, and the old one goes, as /tg/ `code/modules/mob/mob_transformation_simple.dm`. What a person carried drops there. A player turned into a person gets their own look and their job's outfit.
 - **Spawn** places up to 10 at once.
 
-
 **The inspector** is where an Administrator reaches all of this for one thing at once. It is /tg/station's View Variables and player panel folded into one surface. Hold Ctrl+Shift and click anything in the world: a character, an item, a container, a door or a floor tile. A panel opens beside the mouse with three parts:
 
-- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, dust, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a gas canister: the temperature and pressure of its gas. For a creature or a bot: its health, kill, gib, explode and dust, taking control of it and turning it into something else. For a tile: its layers, its air and its area, and what to spawn on it.
+- **Overview:** that kind of thing's own controls. For a character: name, job, health, heal, gib, explode, dust, freeze and their outfit. For a container: its contents, adding and removing. For a door: open, bolts, weld and access. For a gas canister: the temperature and pressure of its gas. For an SMES: its charge, and its input and output switches and rates. For a creature or a bot: its health, kill, gib, explode and dust, taking control of it and turning it into something else. For a tile: its layers, its air and its area, and what to spawn on it.
 - **All fields:** every field of every part of it. All can be read, but only those a system marks safe to change can be edited, so an edit always runs the real game logic and can never leave the thing half-changed. /tg/'s View Variables lets an admin set any variable raw, and this is a deliberate narrowing of it. Values are clamped to sane bounds, a clamped subset of View Variables: an airlock's auto-close delay 0.5–60 s, a machine's power draw 0–1,000 kW, an item's stack from 1 to that item's maximum.
 - **Log:** what admins did to that thing, each line undoable where the change can be put back. Undo works as a stack per row: the newest change still in effect is undone first. There is one shared log, so any admin may undo another admin's change.
 
@@ -77,6 +79,9 @@ A row lists what else is under the mouse (the item, what holds it, the tile), so
 - **Extend** — add time to the running round's timer (`round-end.md` §2).
 - **Cancel** — stop a countdown that's running.
 - **End round** — `round-end.md` §2's "an admin ends it"; the reveal and summary still run.
+- **Hold / release the summary** — keep the end-of-round summary up while people talk, then let the return to the lobby go on.
+- **Force end** — go back to the lobby now, skipping the summary.
+- **Start to fix a map** — start on a map that fails its mode's check (`creative-mode.md` §8), as Extended, so an admin can get in and repair it.
 
 **Other overrides** other docs defined the effect of but left open:
 
@@ -102,7 +107,7 @@ Appeal process, ban-duration conventions, and escalation policy are server polic
 
 No new permanent chrome for ordinary players — this entire doc is admin-facing.
 
-- The admin toolkit itself is a real, deliberately-designed panel, the same out-of-fiction carve-out lobby's job browser and creative mode's construction menu already claim (`lobby.md` §1, `creative-mode.md` §1) — not diegetic, and not apologizing for it.
+- The admin toolkit itself is a real, deliberately-designed panel, the same out-of-fiction carve-out lobby's job browser and the Map Editor's palette already claim (`lobby.md` §1, `creative-mode.md` §1) — not diegetic, and not apologizing for it.
 - The Admin help channel in the Chat tab (§3) is the only player-facing footprint. Once the PDA exists, it can mirror it as a tab (`pda.md`).
 - Stealth observation reuses observer's existing camera and UI wholesale (`observer.md` §3) — no separate admin-camera interface to build.
 

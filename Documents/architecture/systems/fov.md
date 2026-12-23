@@ -1,7 +1,7 @@
 > Code paths: Assets/Scripts/SS3D/Systems/Vision/, Assets/Scripts/SS3D/Systems/Tile/PlacedObjects/ClientSightTiles.cs, Assets/Scripts/SS3D/Rendering/URP/Vision*, Assets/Content/Resources/Vision/, Assets/Scripts/SS3D/Systems/Tile/Connections/VisionOccluder.cs, Assets/Scripts/SS3D/Systems/Inventory/Items/Generic/MesonGoggles.cs, Assets/Scripts/SS3D/Systems/Inventory/Items/Generic/TRayScanner.cs, Assets/Scripts/SS3D/Systems/Tile/PlacedObjects/MesonFloorPart.cs, Assets/Content/Resources/Simple Toon/Shaders/StationFlatLighting.hlsl
 > Entry points: VisionSubSystem, VisionRooms, ClientSightTiles, VisionLineOfSight, VisionEntityCuller, VisionRendererFeature, VisionOccluderRecipe, VisionAids
 > Status: partial
-> Verified: 4cbf796dc - 2026-12-17
+> Verified: 10db04bb3 — 2026-12-23
 
 # Field of view
 
@@ -54,10 +54,10 @@ Client fog of war per [fov.md](../../design/fov.md): what the local living body 
 ## Extension points
 
 - **A new wall or door type:** give its `TileObjectSo` the `Wall` or `Door` generic type and the right `blocksVision`, then run **SS3D → Rendering → Run Content Prefab Recipes**. The recipe sizes arms from the prefab's straight (`i`) `AdvancedConnector` mesh; a prefab whose sight-blocking mesh is on a child lists it in `VisionOccluderRecipe.SightMeshChild`. `VisionOccluderAuditTests` fails until the recipe has run. `AirlockSkinSetup` and `ExternalAirlockSetup` run it after rebuilding their prefabs.
-- **Something else that should block sight** (a future shutter): put a solid box on the `VisionOccluder` layer under a `VisionOccluder` child that moves with it. Never move an existing collider onto the layer: speech reads Default, combat cover Default + `Walls`.
+- **Something else that should block sight** (a future shutter): put a solid box on the `VisionOccluder` layer under a `VisionOccluder` child that moves with it. Never move an existing collider onto the layer: speech reads Default and `VisionOccluder` and picks out walls, windows and doors (`SpeechBlockers`), combat cover reads Default + `Walls`.
 - **Another owner of `forceRenderingOff`** on bodies or items: add a `RendererHiding.Reason` and set it through `RendererHiding.Set`, never the property directly. The enum is a `ushort` (eleven of sixteen bits used). Never hide a NetworkObject's renderer with `enabled`: SS3D0009 flags both writes outside their listed owners ([analyzer gate](analyzer-gate.md)).
 - **Server line of sight:** `VisionLineOfSight.HasSight` from eye to eye. Moving action messages and examine to the server is a follow-up.
-- **Sight has its own occluder set.** Speech (Default) and combat cover (Default + `Walls`) keep their masks; unifying the three is a follow-up grill (deviation from rendering-lighting.md §5, combat.md §3, comms.md §3). Sight stays the most permissive, so what you can't see you can't hit ([fov.md](../../design/fov.md) §8).
+- **Sight has its own occluder set.** Combat cover keeps its own mask (Default + `Walls`). Speech follows sight plus glass (`SpeechBlockers`, comms.md §3). Sight stays the most permissive, so what you can't see you can't hit ([fov.md](../../design/fov.md) §8).
 
 ## Pitfalls
 

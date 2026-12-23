@@ -19,6 +19,7 @@ The screen the game opens to: where a player says who they are, finds a server, 
 - **Join a server**: recent servers, a public list, and an address field (§4).
 - **Play locally**: host your own session (§6).
 - **Settings**: the same Settings screen as the in-game Escape menu, so audio, display and controls can be set before joining.
+- **Music**: the menu plays the game's own tracks, with an on/off switch, the track's name, a next button and a volume. It carries on into the lobby (`lobby.md` §8).
 - **Quit**.
 - A **version label**, and a **Discord link**, since that's where server addresses and help live.
 
@@ -40,7 +41,7 @@ One **name** field, filled with the computer's user name the first time and reme
 
 Round state and gamemode are not shown. The lobby shows them after joining (`lobby.md`), and showing them here would tie the menu to round rules.
 
-**Admin token.** A saved server can carry an optional admin token, entered in that server's details. An admin joins their own server the same way everyone else does.
+**Admin token.** A saved server can carry an optional admin token, entered in that server's details, or when a server refuses the one given. An admin joins their own server the same way everyone else does.
 
 **No automatic join.** The game always opens on the menu, even with a recent server. Joining automatically would skip the update banner and the server status exactly when they matter.
 
@@ -48,7 +49,7 @@ Round state and gamemode are not shown. The lobby shows them after joining (`lob
 
 - Joining shows a **Connecting** screen with **Cancel**.
 - Every refusal (version mismatch, server full, unreachable, timed out) returns to the menu, with the reason shown next to that server.
-- Losing a server mid-session keeps the **Retry / Quit** choice of `networking.md` §6. Quit returns to the menu rather than closing the game.
+- Losing a server mid-session offers **Retry**, or going back to the menu's server list (`networking.md` §6). It never closes the game.
 
 ## 6. Playing locally
 
@@ -63,7 +64,7 @@ When a newer release than the one running exists, the menu shows a **"new versio
 ## 8. Look
 
 - The same visual language as the lobby and HUD (`main-hud.md`): flat surfaces, hairline borders, muted colours. The SS3D logo is prominent.
-- Behind it, **one wallpaper per launch**, chosen at random from a curated set of the project's own wallpaper art: around ten to fifteen, all in the same rendered style, with no gore and no near-duplicates. The Halloween wallpapers appear only in October.
+- Behind it, **rotating wallpaper** from a curated set of the project's own art, stills and short silent looping videos, with no gore. A new one comes up on each visit and every minute after, never the same one twice in a row (owner, 2026-11-05 and 2026-11-23). It holds still while a dialog is open.
 - The menu panel keeps its text readable over any wallpaper; the wallpaper is atmosphere, not content.
 - A footer line credits the art: *Wallpapers: RE:SS3D art contributors*, linking to the art repository. It becomes a credit per image once each artist is known.
 
@@ -120,5 +121,5 @@ When a newer release than the one running exists, the menu shows a **"new versio
 - A full **server browser** with discovery, filtering and favourites beyond recent servers.
 - Verified **accounts** and login (`player-accounts.md`).
 - **Per-image art credits**, until the artists are identified.
-- An animated or live-rendered **station background** behind the menu.
+- A live-rendered **station background** behind the menu.
 - Showing round state, gamemode or MOTD before joining.

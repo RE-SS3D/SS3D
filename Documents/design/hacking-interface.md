@@ -1,15 +1,8 @@
 # Diagnostic & hacking interface — design document
 
-> Status: deferred
+> Status: active
 
-**Changed by the 2026-10 review.** This doc is deferred and its body predates the review. These points no longer hold or have moved; read them before building on anything below:
-
-- Only secure devices keep an auth log, per round and capped (`id-access.md` §6); not every device has a "last-auth log" (§3 here).
-- There is no separate data network, only one cable layer (`electricity.md` §3).
-- Forgery (`id-access.md` §8) and lock bypass (`inventory-storage.md` §8) wait on this doc.
-- **Machines have a wire panel, as in /tg/ (`datum/wires`).** A screwdriver opens a maintenance hatch; behind it each wire is cut or mended with wirecutters and pulsed with a multitool, and each does one thing: airlocks have power, backup power, bolts, shock, safety, timer, AI control and open, vending machines have throw, shock, speaker, contraband and ID scan, and both have duds. Wire colours are dealt per round, shared by machines of one department. Working the wires of a powered machine can shock whoever does it without insulated gloves (`electricity.md` §7). This replaces §7's "no wires to trace" for the physical panel; the diagnostic device below stays deferred.
-- **What the airlock wires do to the door (2026-12-07, after /tg/ `door/close` and `crush`).** With safeties on, a closing door waits while anything solid is in its doorway: a body standing or lying there, alive or dead, dragged or not, or draggable furniture such as a locker or crate. With the safety wire cut it shuts anyway, and each body there takes 20 brute to the chest (/tg/ `DOOR_CRUSH_DAMAGE`) and goes down for 2.4 s (SS14's crush stun; /tg/'s 10 s paralysis played too long on a ragdoll, owner 2026-12-08); someone crushed doesn't reopen it by lying there. With safeties off the door also closes on its timer counted from when it opened, whoever stands in it, as /tg/'s autoclose does: safety cut plus the timer pulsed fast makes a crusher that slams 1 s after it opens. An electrified door (shock wire cut, or pulsed for 30 s) doesn't open as people approach it, and shocks anyone who walks into it or welds it, whatever their access, staying shut for them (/tg/ `bumpopen`): without insulated gloves there is no way through. Gloves take the shock, and the door opens for a gloved touch. A shocked body on the floor isn't shocked again; walking back into the door is a new bump and shocks again. Cutting the timer stops the auto-close, and mending it shuts an open door. Pulsing it switches the wait between 4 s and 1 s; the panel's **Fast close** lamp lights in fast mode (/tg/'s speed light is lit at normal speed, which read as already sped up). /tg/ uses 8 s and 1.5 s from opening; here the count starts when the doorway empties, so both are shorter. An airlock with no power stays open or shut where it is, and starts its close when power returns (/tg/: an unpowered airlock doesn't move). Furniture a door closes on takes no damage yet.
-- **Believable first pass:** a multitool with two tiers (crew and engineer) that shows a device's power, status and access requirement; the hacker tier comes later.
+Machines can be worked on without the right ID. This doc covers two ways in: a diagnostic device that reads a machine and, with enough access or skill, changes it (§2 to §7), and the wire panel behind a machine's hatch (§8, §9).
 
 ## 1. Design philosophy
 
@@ -40,10 +33,10 @@ Not an omniscient scanner list. What shows up is filtered by range, shielding, a
 A schematic of the target's actual internal board: control MCU, sensor array, actuator driver, power regulation, backup battery, tamper switch, comms module, firmware ROM — literally the parts list of the object's model. Not present for crew (no clearance to see it at all). Full board + per-part health for engineers. Register addresses, firmware hash, and any undocumented test pads for hackers.
 
 ### Network connections
-The device's real place in the station's actual networks — power (which APC/breaker it draws from), data (which hub/segment), pipe net if relevant — shown as a wiring trace that matches the physical layout, not an abstract graph. Crew see only "powered / networked." Engineers see the full trace back to source. Hackers additionally see which segments are encrypted vs. legacy/plaintext — a real weak point to pivot from, not a hack-bar.
+The device's real place in the station's actual networks — power (which APC/breaker it draws from), pipe net if relevant — shown as a wiring trace that matches the physical layout, not an abstract graph. Crew see only "powered / networked." Engineers see the full trace back to source. There is one cable layer and no separate data network (`electricity.md` §3).
 
 ### System permissions
-Built on the game's existing ID/access system. Shows which access levels operate the device, the current session, and (for engineers) an audit log of recent authentications. Crew see only whether their own ID would work. Hackers see the raw access bitmask and where a cloned or forged credential would need to match it — enabling credential spoofing as a technique rather than a "bypass %" button.
+Built on the game's existing ID/access system. Shows which access levels operate the device, the current session, and (for engineers) an audit log of recent authentications. Only secure devices keep one, per round and capped (`id-access.md` §6). Crew see only whether their own ID would work. Hackers see the raw access bitmask and where a cloned or forged credential would need to match it — enabling credential spoofing as a technique rather than a "bypass %" button.
 
 ### Component status
 Live values read from the device's actual simulated state (temperature, wear, power draw, error codes) — the same kind of live data your atmospherics/tilemap systems already track for other objects. Crew get an OK/fault light. Engineers get numeric readouts, trends, and human-readable fault codes. Hackers get raw register values, including any that have been frozen or spoofed by prior tampering — useful both for detecting someone else's hack and for planting your own.
@@ -55,6 +48,8 @@ Represented as the real things they'd be on real equipment: a physical tamper sw
 Context-sensitive to what's actually been achieved. Legitimate, engineer-tier actions: recalibrate a sensor, replace a failing part, install an official firmware update, adjust a threshold setpoint. Antag-tier actions only unlock once the relevant security layer is actually bypassed: flash unsigned firmware, force an actuator regardless of auth, spoof a sensor feed, blind an alarm, plant a persistent backdoor cert. Each one states its physical/systemic consequence (heat, a written log entry, a tripped breaker) instead of a success percentage.
 
 ## 4. Three tiers, one device
+
+The first pass is a multitool with the crew and engineer tiers that shows a device's power, status and access requirement. The hacker tier comes later (§10).
 
 The tiers aren't a UI setting the player picks — they fall out of what firmware and access the player's character and tool actually have:
 
@@ -68,7 +63,7 @@ The tiers aren't a UI setting the player picks — they fall out of what firmwar
 |---|---|---|---|
 | Discovery | Shows as "Airlock — Engineering Bay 3" | Same, plus hardware ID and firmware version | Shows as raw hardware ID until fingerprinted |
 | Hardware | Not visible | Full board diagram, all parts nominal | Board diagram plus an undocumented test pad the vendor left in |
-| Network | Not visible | Full trace to APC/breaker and data hub | Same trace, plus a flagged plaintext legacy segment |
+| Network | Not visible | Full trace to APC/breaker | Same trace |
 | Permissions | "Your ID: authorized" | Full ACL table and last-auth log | Raw bitmask; engineering bit matches a clonable cert |
 | Component status | Not visible | Motor temp, cycle count, no faults | Same as registers, one flagged as not updated in days |
 | Security | Not visible | Tamper sealed, firmware signed, auth active | Tamper bypassed, firmware unverified, replay window open |
@@ -77,14 +72,43 @@ The tiers aren't a UI setting the player picks — they fall out of what firmwar
 ## 6. Hooks into existing SS3D systems
 
 - **Permissions panel** reads directly off the existing ID/access-level system — no parallel permission model to maintain.
-- **Network panel** reflects the actual power net and data net topology already simulated for other systems, so the panel is a view onto real state rather than a fake diagram authored per-device.
+- **Network panel** reflects the actual power net, so the panel is a view onto real state rather than a fake diagram authored per-device.
 - **Discovery range/occlusion** reuses the tilemap for line-of-sight, the same way it would matter for any other physics-adjacent system.
 - **Component status** reads the same kind of live per-object simulated values the atmospherics work already tracks elsewhere, applied to electrical/mechanical devices instead of gas.
 - **Security bypass consequences** should write to whatever station logging/camera/alarm systems exist (or are planned), so detection risk is a real, inspectable trail rather than a hidden number.
 
 ## 7. What this avoids, and how
 
-- **Wire puzzle gameplay** — the diagnostic device's network panel *reports* real wiring; it doesn't ask you to solve it as a puzzle. Tracing which wire does what belongs to the machine's own wire panel (see the note at the top).
+- **Wire puzzle gameplay** — the diagnostic device's network panel *reports* real wiring; it doesn't ask you to solve it as a puzzle. Tracing which wire does what belongs to the machine's own wire panel (§8).
 - **Generic cyberpunk hacking screens** — no neon, no matrix-style scroll, no abstract "breach" animation. The device looks and reads like an industrial diagnostic tool (think OBD-II scanner or a multimeter), because that's what it is.
 - **Abstract node games** — every panel is either a real schematic, a real table, or a real log. Nothing is a graph of generic nodes with no referent.
 - **Random minigames** — bypassing security is a sequence of concrete, checkable actions (disable a switch, replay a credential, load an image) with real preconditions and consequences, not a skill-check minigame layered on top.
+
+## 8. The wire panel
+
+Machines have a wire panel, as in /tg/ (`datum/wires`). A screwdriver opens a maintenance hatch; behind it each wire is cut or mended with wirecutters and pulsed with a multitool, and each does one thing.
+
+- **Airlocks** have power, backup power, bolts, shock, safety, timer, AI control and open.
+- **Vending machines** have throw, shock, speaker, contraband and ID scan.
+- Both have duds, which do nothing.
+- **Wire colours are dealt per round** and shared by machines of one department. Working out one Engineering airlock tells you the rest of Engineering's, and nothing about next round's.
+- **It bites.** Working the wires of a powered machine can shock whoever does it without insulated gloves (`electricity.md` §7).
+
+This is the puzzle the diagnostic device leaves out (§7): you find out what a wire does by trying it.
+
+## 9. What the airlock wires do
+
+Set 2026-12-07, after /tg/ `door/close` and `crush`.
+
+- **Safeties on:** a closing door waits while anything solid is in its doorway: a body standing or lying there, alive or dead, dragged or not, or draggable furniture such as a locker or crate.
+- **Safety wire cut:** it shuts anyway. Each body there takes 20 brute to the chest (/tg/ `DOOR_CRUSH_DAMAGE`) and goes down for 2.4 s (SS14's crush stun; /tg/'s 10 s paralysis played too long on a ragdoll, owner 2026-12-08). Someone crushed doesn't reopen it by lying there. The door also closes on its timer counted from when it opened, whoever stands in it, as /tg/'s autoclose does: safety cut plus the timer pulsed fast makes a crusher that slams 1 s after it opens.
+- **Timer:** cutting it stops the auto-close, and mending it shuts an open door. Pulsing it switches the wait between 4 s and 1 s; the panel's **Fast close** lamp lights in fast mode (/tg/'s speed light is lit at normal speed, which read as already sped up). /tg/ uses 8 s and 1.5 s from opening; here the count starts when the doorway empties, so both are shorter.
+- **Shock:** cut, or pulsed for 30 s, the door is electrified. It doesn't open as people approach it, and it shocks anyone who walks into it or welds it, whatever their access, staying shut for them (/tg/ `bumpopen`): without insulated gloves there is no way through. Gloves take the shock, and the door opens for a gloved touch. A shocked body on the floor isn't shocked again; walking back into the door is a new bump and shocks again.
+- **No power:** an airlock stays open or shut where it is, and starts its close when power returns (/tg/: an unpowered airlock doesn't move).
+
+## 10. Out of scope for this pass
+
+- The hacker tier of the diagnostic device (§4)
+- Forged IDs (`id-access.md` §8) and lock bypass on containers (`inventory-storage.md` §8), which wait on that tier
+- What the AI control wire does, until the station AI can work doors (`ai-cyborgs.md`)
+- Damage to furniture a door closes on

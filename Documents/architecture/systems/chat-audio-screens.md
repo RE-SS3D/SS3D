@@ -82,14 +82,14 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Extension points
 
-- Mode-pip fading hints (comms.md §5); the whisper presence cue (comms.md §8) for bystanders.
+- Not built yet from comms.md: a shout's priority in the crowd cap (§8; `CrowdCapRanker` ranks shouts with speech, by distance), its screen-edge direction ping past its reach (§8), and the feed's scrollback with
+  timestamps, channel filters and location tags (§9). Muffled lines aren't kept anywhere either.
 - A player setting that hides your own typing dots from the others (/tg/ has one, on by default): make `TypingReporter` report none.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)). Only headsets carrying that channel, and ghosts, hear it.
 - A new headset: give the item the trait its channel names (`CommsChannel.RequiredTraitInHeadset`); several traits carry several channels, and General brings announcements too. `HeadsetChannelDataTests` pins the shipped set. Its model is a left and right mesh ([inventory](inventory.md), Starter clothing).
 - Announcing from a communications console: check the console's access, then `BroadcastCommsMessage` as `AnnounceCommand.ServerHandle` does; don't loosen `/announce`.
-- Channel radial, in place of Tab + slash prefixes.
 - More compose prefixes: set `CommsChannel.ComposePrefix` (or Radio Abbreviation fallback) +
   `AvailableInCompose` / announcement writability flags.
 
@@ -100,11 +100,10 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Local speech on UiShell Overlay:** do not attach bubbles/compose to the hub UIDocument —
   `MachineInterfaceHost` disables it while closed, and a child `UIDocument` under the hub cannot
   set its own `PanelSettings` (Unity asserts parent panel mismatch). Use `UiLayer.Overlay`.
-- **Channel pick (design deviation):** Tab cycle + slash prefixes replace design §6 radial /
-  §5 “no typed prefixes” for this slice. Do **not** add SS13 `;` / `:h` aliases — slash only.
+- **Channel pick:** Tab cycle + slash prefixes, as comms.md §5 asks. Do **not** add SS13 `;` / `:h` aliases, slash only.
   `CommsChannel.ComposePrefix` optional; Radio defaults to lowercased Abbreviation. Unknown `/token`
   stays literal local text. Empty body after a known prefix closes compose.
-- **Announcements:** all `Announcement`-kind traffic uses the top banner (no routine→feed split yet).
+- **Announcements:** all `Announcement`-kind traffic uses the top banner (comms.md §8).
   Client always plays `StationAnnounce` first; missing clip falls through to immediate reveal.
   Optional `CommsMessage.SoundId` is a follow-up started with the banner (round-start:
   `StationWelcome` + welcome copy). `/announce` is admins only, checked in
@@ -125,7 +124,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   spawned, on `InitialPlayersSpawned`, as `CommsSubSystem.Welcome` does, not when the round turns Ongoing. Two-player check: `mppm:round-welcome`.
 - **A ghost still has its character's mind:** check `GhostObserverCondition.ConnectionIsGhost` before signing
   anything with `Mind.DisplayName`.
-- **Radio feed:** middle-left stack (`justify-content: center`); top row is radio-tower icon +
+- **Radio feed (design deviation):** middle-left, where main-hud.md §4 and comms.md §6 put the feed bottom-left. Stack (`justify-content: center`); top row is radio-tower icon +
   channel header left + sender (ckey) right. Icon is `delapouite/radio-tower.svg` (VectorImage),
   tinted to the channel accent.
 - **Do not resurrect UGUI always-on chat.**
@@ -182,7 +181,6 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: comms (OOC/LOOC in the in-round feed), admin-tools (two-way Admin help)
 - Design: [Documents/design/comms.md](../../design/comms.md)
 - Effort: [2026-07_comms-non-diegetic-feed.md](../../archive/architecture/2026-07_comms-non-diegetic-feed.md)
 - Plan: [comms_non_diegetic_feed.plan.md](../../archive/plans/comms_non_diegetic_feed.plan.md)

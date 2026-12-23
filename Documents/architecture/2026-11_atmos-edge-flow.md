@@ -51,9 +51,9 @@ Settled in an implementation grill on 2026-11-04.
 | 3 | The active set stays. A cell sleeps only when its pressure is settled and all its edges are below a flow threshold. A closed door or wall zeroes its edge. |
 | 4 | Substeps stay fixed at 4 while any edge exceeds a threshold, and 1 otherwise. A calm station keeps today's cost. |
 | 5 | Target feel: a 10×10 room with a one-tile hole reaches half pressure in about 15–20 s. Bigger holes go faster. Design §1's telegraphed catastrophe drove this. |
-| 6 | One hole may drain every connected space, with closed doors as the only barrier. No firelocks in this effort (design §12). Reviewed after the playtest. |
+| 6 | One hole may drain every connected space, with closed doors as the only barrier. No firelocks in this effort (design §12). Reviewed after the playtest. Overtaken: firelocks are designed (atmospherics.md §5) and shipped since. |
 | 7 | Knockdown is a wind speed threshold of about 5 m/s, run speed. Below it, wind adds to movement and can be fought. After the 2026-12-06 playtest (no counterplay to a breach), the wind must hold the line for 0.6 s, a body that just got up has 3 s of grace, a body already down stays down only in wind of 3 m/s or more, a standing body takes half of a tug but all of a gale, and a lying or floating body feels a third of an item's drag. See [Counterplay tuning](#counterplay-tuning). |
-| 8 | Wind stays server-authoritative. Owners feel it by `RpcWind`; clients see it through the atlas. No new per-frame traffic. |
+| 8 | Wind stays server-authoritative. Owners feel it by `RpcWind`; clients see it through the atlas. No new per-frame traffic. Overtaken: `RpcWind` is gone; owners now read the wind from the atlas they were sent (`BodyWindSeen`, `AtmosSentWind`). |
 | 9 | Fire changes from moving air are accepted. Tests pin design §5's rules, not today's burn numbers. |
 | 10 | Budgets during a Metastation breach: at most 4 ms per atmos tick, and at most 300 KB/s per client with 8 clients. Phase 0 measures both. Over on network puts [client sync](2026-07_atmos-client-visualization-sync.md) Phase 2 AOI ahead of phase 1; over on sim reviews the substep rule first. |
 | 11 | Loose items are phase 4: anything with a free server `Rigidbody`, drag scaled by mass, with a cap on how many respond at once. Placed furniture stays put. Item physics is already server-only, so no prefab or ownership changes. |
@@ -213,8 +213,8 @@ A final run after merging develop's item gravity read 183 / 259 KB/s and 3.81 / 
 
 - **Sloshing:** too little friction makes pressure ring between rooms and keeps cells awake. Phase 1's oscillation test catches it.
 - **Near-empty cells:** `Q / density` blows up as density approaches zero. `AtmosWind.MinDensityMoles` is the floor, and speed is clamped to `MaxSpeed`.
-- **Network:** `MaxPatchesPerTick` and `MaxPushed` hold traffic at about 266 KB/s per client, so a big breach makes far chunks lag rather than overrun. Eight clients are unmeasured, and the server sends that traffic to each of them. AOI ([client sync](2026-07_atmos-client-visualization-sync.md) Phase 2) is still unshipped, which puts T3 at risk.
-- **Reach:** one hole can empty every connected space (Decision 6). If a single C4 charge ruins whole rounds, firelocks need a design pass.
+- **Network:** `MaxPatchBytesPerTick` (was `MaxPatchesPerTick`; patches are deltas since #1919) and `MaxPushed` hold traffic at about 266 KB/s per client, so a big breach makes far chunks lag rather than overrun. Eight clients are unmeasured, and the server sends that traffic to each of them. AOI ([client sync](2026-07_atmos-client-visualization-sync.md) Phase 2) is still unshipped, which puts T3 at risk.
+- **Reach:** one hole can empty every connected space (Decision 6). If a single C4 charge ruins whole rounds, the answer is firelocks, which have shipped since.
 - **The disk:** a breach can blow the authentication disk into space, where nobody can reach it until EVA exists. M3's indestructible-disk work should cover this.
 - **Prediction:** if living movement ever becomes predicted (`HumanoidPredictedMovement` was deleted in tech-debt P3.2), wind must move into its replicate step, or reconcile undoes it.
 

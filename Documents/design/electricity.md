@@ -19,9 +19,9 @@ Same test as always: is this genuinely good design, or a BYOND-era artifact? App
 
 ## 2. Generation
 
-**First pass: portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. With solar below, it's the station's baseline and backup source. The supermatter engine described next is the station's main engine.
+**Portable generators and solar.** A **portable generator** is a fuel-burning machine you can wheel into place, bolt down with a wrench (`construction.md` §2) and wire up: load it with fuel sheets, switch it on, and it feeds whatever cable it sits on until the fuel runs out. With solar below, it's the station's baseline and backup source. The supermatter engine described next is the station's main engine.
 
-**Supermatter engine.** A round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. The station's batteries hold it for only the first few minutes, as /tg/'s engineering SMES does, with the generators and solar as backup, so starting the crystal and keeping it running is Engineering's job at the start of every shift, and three things about it are real, physical and readable:
+**Supermatter engine.** A round starts with the station's main engine dark: a **supermatter crystal** sealed in its own chamber in Engineering, as on SS13's stations. The station's batteries hold it for only the first few minutes, as /tg/'s engineering SMES does, with the generators and solar as backup, so starting the crystal and keeping it running is Engineering's job at the start of every shift. That low starting charge is for maps with a supermatter; a map without one starts its batteries fuller, since its crew has no engine to start (owner, 2026-12-23). Three things about it are real, physical and readable:
 
 - **Feeding it.** Emitters fire beams into the crystal and energize it. The more energy it holds, the more it gives off: arcs of electricity that **tesla coils** around the chamber catch and feed into the cable network (§3), plus heat and waste gas into the chamber's air.
 - **Cooling it.** The chamber's gas is pumped out through a cooling loop and back in (`atmospherics.md` §6, §8), using the same pumps, filters and pipes as the rest of the station's air. The gas mix in the chamber changes how much power the crystal makes and how hot it runs, so tuning the loop is the skill.
@@ -43,7 +43,7 @@ The parts, as on /tg/ (`code/modules/power/supermatter/`, `singularity/emitter.d
 
 **Solar arrays.** A supplemental, zero-risk source. Physical panels that must be aimed at the sun to produce anything — either a manual rotation control or an automated tracker device, both diegetic objects in the world, not a menu toggle. Output follows a real physical cause: station rotation and eclipse periods block the sun on a predictable cycle, so solar output visibly rises and falls rather than sitting at a flat abstracted number. Solar feeds the same cable network as every other source (§3) — no separate "solar grid."
 
-**Out of scope for this pass, flagged deliberately:** the other SS13 engines (singularity, tesla, thermoelectric generator). The supermatter above is what a station runs by default, as on SS13's current stations; another engine as a map or round-config variant is a plausible future extension of this section, not something this pass invents.
+**Not here:** the other SS13 engines (singularity, tesla, thermoelectric generator). The supermatter above is what a station runs by default, as on SS13's current stations; another engine as a map or round-config variant could extend this section later.
 
 ## 3. The network — physical distribution
 
@@ -111,9 +111,9 @@ Nothing here is a hidden number ticking down unseen — every row of that chain 
 
 ## 6. Sabotage, damage & repair
 
-**Cutting** a cable segment is the simplest sabotage — wirecutters, a few seconds, immediately splits the network. Detectable in real time by anyone watching an SMES's charge gauge start dropping or lights going out; tracing it on a network panel is a later pass (`hacking-interface.md`, deferred).
+**Cutting** a cable segment is the simplest sabotage — wirecutters, a few seconds, immediately splits the network. Detectable in real time by anyone watching an SMES's charge gauge start dropping or lights going out.
 
-**Blast damage** cuts cables and wrecks devices like any other cut. While a big blast's wreckage is still coming off, about two seconds (`explosives-destruction.md` §3), power holds as it was, then settles on what is left in one step (PR RE-SS3D/SS3D#1683, 2026-12-08).
+**Blast damage** cuts cables and wrecks devices like any other cut. While a big blast's wreckage is still coming off, about two seconds (`explosives-destruction.md` §3), power holds as it was, then settles on what is left in one step.
 
 **Shorting/overloading** a cable or an SMES by deliberately pushing more demand through it than it's rated for is a more aggressive option — produces a real localized electrical fault (sparks, a small fire) at that node, tying into whatever general fire/hazard propagation atmospherics already handles, same decoupled-but-adjacent relationship shuttle hull breaches already have with atmospherics (`shuttles.md` §6).
 
@@ -132,14 +132,14 @@ No new permanent chrome, same discipline as every doc in this project.
 - The supermatter monitor, SMES, and APC interaction use machine screens, which replace the HUD while open (`main-hud.md` §4).
 - Gauges (heat, charge, output) are physical readouts on the object itself, per §2 and §4 — nothing duplicated into a UI panel. The crystal's own readout is its glow, light and sound, and examining it gives its state in words. The supermatter monitor (§2) is a console with a machine screen, not a HUD panel.
 - Being irradiated shows the radiation alert in the existing stack (`main-hud.md` §9).
-- A player losing local power gets no special power-specific alert icon; the existing lighting-state transition (`rendering-lighting.md` §10) and any equipment simply failing to respond are the feedback. Consistent with "if the world can carry the information, it should" rather than adding a fourth alert to the existing stack (`main-hud.md` §9).
+- A player losing local power gets no special power-specific alert icon; the existing lighting-state transition (`rendering-lighting.md` §4) and any equipment simply failing to respond are the feedback. Consistent with "if the world can carry the information, it should" rather than adding a fourth alert to the existing stack (`main-hud.md` §9).
 
 ## 9. Integration notes
 
 | Electricity element | Touches existing / needed system |
 |---|---|
 | APC, its three channels, its cell | `area.md` §5 (each Area optionally owns one APC) |
-| Lighting channel, Normal/Emergency/Dark cascade | `rendering-lighting.md` §4, §10 |
+| Lighting channel, Normal/Emergency/Dark cascade | `rendering-lighting.md` §4, §11 |
 | Equipment channel | `crafting.md` §3 (fabricator power draw), any other Area-resident machine |
 | Environment channel | `area.md` §4 (atmospherics, deliberately decoupled but adjacent) |
 | Cable as physical object | Laid with cable coil, cut with wirecutters (§3); Map Editor placement (`creative-mode.md` §4) |
@@ -171,14 +171,14 @@ No new permanent chrome, same discipline as every doc in this project.
 |---|---|---|
 | 1 | A saboteur cuts cable in a maintenance corridor, out of sight | Everything on the far side of that cut loses its source |
 | 2 | Nearby crew notice lights failing in the affected department | Same red-then-Dark cascade as example A, no special "sabotage" flag anywhere — it looks exactly like accidental damage would |
-| 3 | An engineer follows the dark section back along the cable | Finds the cut segment by walking the run (a network-panel view on a hacking device is a later pass — `hacking-interface.md` is deferred) |
+| 3 | An engineer follows the dark section back along the cable | Finds the cut segment by walking the run |
 | 4 | Engineer walks to the marked location and splices it | Ordinary freeform repair, §6 — no special "anti-sabotage" tool needed, same tools that fix accidental damage fix this |
 
 ## 11. Out of scope for this pass
 
 - Other engine types (singularity, tesla, thermoelectric generator) as map or round-config variants of the supermatter
 - Supermatter extras from /tg/: the singularity, tesla and cascade delaminations, anomalies, hallucinations, emitter lens disks, stealing a sliver, and the crystal pulling loose objects toward it
-- Exact numeric values — output curves, heat thresholds, cell capacities, breaker ratings (a balancing pass, not a design decision)
+- Numbers this doc doesn't state, such as breaker ratings (a balancing pass, not a design decision)
 - Station logging/camera integration for the sabotage detection trail in §6 (cross-cutting infra, not designed here)
 - A separate SMES input terminal, as /tg/ has, so that generators feed only the SMES and the SMES feeds the station: §3 keeps one shared network
 - The rest of /tg/'s APC: the low-power alarm, lights dimming below 30%, EMP, emag, AI takeover and a remote power console

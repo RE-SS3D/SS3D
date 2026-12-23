@@ -4,13 +4,13 @@
 
 Resolves a gap five other docs have all been quietly assuming shut: `lobby.md` §11 flags "the persistence/accounts system underlying playtime-gated jobs" as cross-cutting infra it assumes exists; `round-config.md` §2 keeps its server settings across rounds; `cargo.md` §12 defers "persistence of the budget across rounds" to it; `id-access.md` §12 defers cross-round job history the same way; `inventory-storage.md` §14 defers container-contents persistence to it. None of those docs invented a parallel save mechanism — they all pointed at this one and moved on. This doc is what they were pointing at.
 
-It also has one hard boundary to respect rather than redesign: `death-cloning-respawn.md` §4 already ruled that genetics/crew records are "a real, breakable database... not an always-available save file sitting outside the simulation" — a deliberate stake, not a gap. This doc's job is everything *around* that rule, never a shortcut through it.
+It also has one hard boundary to respect rather than redesign: `death-cloning-respawn.md` §4 already ruled that crew records are a real, breakable database aboard the station, never a save file sitting outside the simulation. That is a deliberate stake, not a gap. This doc's job is everything *around* that rule, never a shortcut through it.
 
 ## 1. Design philosophy
 
 **Four genuinely different lifecycles, not one save blob.** A station's layout barely changes and outlives every round drawn on it. Server settings persist until an admin changes them. A player's playtime and preferences outlive any single connection. A round's live world state resets completely at the next round start. Treating these as one generic "save the game" mechanism would force every consumer to filter out what doesn't apply to it — the same problem atmospherics avoided by keeping gas diffusion and pipe bulk-flow as "two real techniques, not one stretched to cover both" (`atmospherics.md` §1). This doc keeps the same discipline: four layers, each with its own lifecycle, sharing a mechanism only where the mechanism is actually the same (write-to-disk, versioned, server-only).
 
-**Diegetic identity is never shortcut through disk.** A crew record's DNA, a genetics console's data — these are live, physical, network-synced objects for the duration of a round (`death-cloning-respawn.md` §4, `id-access.md` §2), destructible like anything else physical. This doc doesn't give them a parallel, always-recoverable save file that would quietly undercut that stake. Where round snapshots (§6) incidentally capture live entity state for crash recovery, a crew record is just more of that same transient state — never its own standalone, separately-queryable archive.
+**Diegetic identity is never shortcut through disk.** A crew record, a records console's data — these are live, physical, network-synced objects for the duration of a round (`death-cloning-respawn.md` §4, `id-access.md` §2), destructible like anything else physical. This doc doesn't give them a parallel, always-recoverable save file that would quietly undercut that stake. Where round snapshots (§6) incidentally capture live entity state for crash recovery, a crew record is just more of that same transient state — never its own standalone, separately-queryable archive.
 
 **Real, inspectable data instead of a black box.** Same instinct round config's admin history log and the AI's audit trail already run (`round-config.md` §5, `ai-cyborgs.md` §4) — this doc is what actually produces the data those screens read. A save happened, a load happened, a round was recovered from a crash: each is a real, timestamped, admin-visible fact, not a silent background process nobody can point to.
 
@@ -29,7 +29,7 @@ Each is real disk state; none of them is the diegetic crew record or ID card dat
 
 ## 3. Station templates
 
-**What's captured:** everything the Map Editor's save writes (`creative-mode.md` §9) — tiles, Areas, placed objects and items, pipes and cables, spawn points and starting air — plus each object's **authored setup**, exactly as authored and nothing round-specific. This layer's job stops at what a map looks like before anyone's touched it, applied here to the pre-round baseline specifically. Character positions and anything a round has done to the station don't belong here.
+**What's captured:** everything the Map Editor's save writes (`creative-mode.md` §9) — tiles, Areas, placed objects and items, pipes and cables, spawn points, creatures, patrol beacons, starting air, placed liquids and gas clouds — plus each object's **authored setup**, exactly as authored and nothing round-specific. This layer's job stops at what a map looks like before anyone's touched it, applied here to the pre-round baseline specifically. Character positions and anything a round has done to the station don't belong here.
 
 **Authored setup is what a builder chose, never what the simulation accumulated.** A builder sets an object up through its own interface, the way a player would (`creative-mode.md` §3), and the template keeps the result:
 
@@ -39,7 +39,7 @@ Each is real disk state; none of them is the diegetic crew record or ID card dat
 
 Three kinds of state stay out even though they live on the same objects:
 
-- **Stored resources** — charge, fuel, the gas in a canister or tank. A device starts in its default state so a newly built section stays honest about what it needs to come online (`creative-mode.md` §3).
+- **Stored resources** — charge, fuel, the gas in a canister or tank. A device starts in its default state so a newly built section stays honest about what it needs to come online. The exception is a starting value the author sets on purpose in the Settings panel, such as an SMES's starting charge or whether a fuel generator starts running (`creative-mode.md` §3).
 - **Damage and wear** — a playtest's broken window is not part of the map.
 - **Live simulation** — gas in pipes, power flowing, running timers. Room air at round start is authored separately, as starting air (`creative-mode.md` §9).
 
@@ -53,7 +53,7 @@ Only what differs from an object's normal default is recorded, so an object nobo
 
 **Admin permissions** — who can do what in whatever admin tooling exists — persist here, migrating forward from whatever the current permission store already is rather than inventing a second one.
 
-**Round config's server settings** — gamemode, map, round length, player cap, latejoin (`round-config.md` §2) — are server meta, not a template and not round-tied: an admin edits them once, and they apply to every future draw until edited again.
+**Round config's server settings** — gamemode, map, round length, player cap, latejoin (`round-config.md` §2) — are server meta, not a template and not round-tied: an admin edits them once, and they apply to every future draw until edited again, through a server restart too.
 
 **Round history log.** Round config's own admin screen already specifies what this looks like: the last N rounds' mode, map, and whether the round fell back to Extended (`round-config.md` §5). That screen is the reader; this doc is the writer — one entry appended the moment a round actually ends, never summarized away or overwritten.
 
@@ -79,7 +79,7 @@ Only what differs from an object's normal default is recorded, so an object nobo
 
 ## 7. What never touches disk
 
-**Genetics/crew records and ID card contents** stay exactly what `death-cloning-respawn.md` §4 and `id-access.md` §2 already established: live, physical, network-synced objects for the duration of a round. A round snapshot (§6) may incidentally capture their live state as part of ordinary entity state — the same as it would capture any other transient sim data — but there is no separate, standalone genetics archive a player or admin could query outside the round it belongs to. That would be exactly the "parallel model" this project has refused everywhere else, just for identity instead of permissions or power.
+**Crew records and ID card contents** stay exactly what `death-cloning-respawn.md` §4 and `id-access.md` §2 already established: live, physical, network-synced objects for the duration of a round. A round snapshot (§6) may incidentally capture their live state as part of ordinary entity state — the same as it would capture any other transient sim data — but there is no separate, standalone archive of crew records a player or admin could query outside the round it belongs to. That would be exactly the "parallel model" this project has refused everywhere else, just for identity instead of permissions or power.
 
 **Derived UI state** — a diegetic machine screen's current display, for instance — is never persisted at all. It's rebuilt live from underlying simulation state on every read, consistent with how this project's diegetic-screen framework already treats those views: read models, not sources of truth.
 
