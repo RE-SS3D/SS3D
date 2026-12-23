@@ -75,6 +75,24 @@ namespace EditorTests
         }
 
         [Test]
+        public void ADrunkShooterSpreadsWiderOnTopOfTheGunAndTheFloor()
+        {
+            HealthSnapshot standing = HealthSnapshot.Default;
+            Assert.AreEqual(2f, DownedFireRules.Spread(2f, standing), 0.001f, "sober");
+
+            standing.Drunk = Drunkenness.FlushedFrom - 1f;
+            Assert.AreEqual(2f, DownedFireRules.Spread(2f, standing), 0.001f, "merely tipsy");
+
+            standing.Drunk = 60f;
+            Assert.AreEqual(32f, DownedFireRules.Spread(2f, standing), 0.001f, "half a degree a level");
+
+            HealthSnapshot downed = Downed();
+            downed.Drunk = 60f;
+            Assert.AreEqual((2f * HealthConstants.DownedSpreadMultiplier) + 30f, DownedFireRules.Spread(2f, downed), 0.001f,
+                "the floor widens the gun's cone, not the drink's");
+        }
+
+        [Test]
         public void ADisabledArmLosesItsHandUntilSplinted()
         {
             ZoneDamageState[] zones = HealthyZones();

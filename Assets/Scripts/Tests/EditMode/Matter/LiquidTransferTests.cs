@@ -74,6 +74,36 @@ namespace SS3D.Tests.EditMode.Matter
         }
 
         [Test]
+        public void ACubaLibre_MixesInARealGlass_OnePourAtATime()
+        {
+            SubstanceContainer glass = Vessel(250f);
+            Fill(glass, "rum", 30f);
+            Fill(glass, "space_cola", 60f);
+            Assert.AreEqual(90f, glass.CurrentVolumeMl, 0.01f);
+            Assert.AreEqual(0f, glass.GetVolume(Index("rum")), 0.01f, "the rum went into a rum and coke");
+
+            Fill(glass, "lime_juice", 30f);
+
+            Assert.AreEqual(120f, glass.GetVolume(Index("cuba_libre")), 0.01f);
+            Assert.AreEqual(120f, glass.CurrentVolumeMl, 0.01f, "and nothing is left over");
+            Assert.IsEmpty(_hazards);
+        }
+
+        [Test]
+        public void ACubaLibre_PouredAllAtOnce_ChainsToTheSameDrink()
+        {
+            SubstanceContainer glass = Vessel(250f);
+            using (glass.BatchPut())
+            {
+                Fill(glass, "lime_juice", 30f);
+                Fill(glass, "space_cola", 60f);
+                Fill(glass, "rum", 30f);
+            }
+
+            Assert.AreEqual(120f, glass.GetVolume(Index("cuba_libre")), 0.01f);
+        }
+
+        [Test]
         public void ABatch_IsJudgedOnceItIsAllIn()
         {
             SubstanceContainer glass = Vessel(500f);
