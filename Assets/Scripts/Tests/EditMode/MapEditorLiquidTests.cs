@@ -9,6 +9,7 @@ using SS3D.Systems.Tile;
 using SS3D.Systems.Tile.MapEditor;
 using SS3D.Systems.Tile.MapEditor.Commands;
 using SS3D.Systems.Tile.MapEditor.Liquids;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using UnityEngine;
 
 namespace EditorTests
@@ -229,13 +230,13 @@ namespace EditorTests
             CellMarkers.RemoveLiquids(balls);
             Assert.AreEqual(0, _liquids.Balls.Count);
 
-            CellMarkers.PlaceLiquids(balls, Vector3.right);
+            CellMarkers.PlaceLiquids(balls, GridTurn.By(Vector2Int.right));
             FloatingLiquids.Ball moved = _liquids.Balls.All.Single();
             Assert.AreEqual(Here + Vector3.right, moved.Under);
             Assert.IsFalse(moved.IsSpilled);
 
             _liquids.Balls.RemoveAll();
-            CellMarkers.PlaceLiquids(balls, Vector3.zero);
+            CellMarkers.PlaceLiquids(balls, default);
             Assert.IsTrue(_liquids.Balls.All.Single().IsSpilled);
         }
 

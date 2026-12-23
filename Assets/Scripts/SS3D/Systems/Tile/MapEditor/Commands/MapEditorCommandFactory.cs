@@ -2,6 +2,7 @@ using SS3D.Data.AssetDatabases;
 using SS3D.Systems.Tile.GasMarkers;
 using SS3D.Systems.Tile.MapEditor.Gases;
 using SS3D.Systems.Tile.MapEditor.Liquids;
+using SS3D.Systems.Tile.MapEditor.TileGroups;
 using SS3D.Systems.Tile.SpawnPoints;
 using System;
 using System.Collections.Generic;
@@ -48,7 +49,10 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
                 MapEditorCommandKind.SetFloorPaint =>
                     new SetFloorPaintCommand(dto.Position, dto.PaintMask, dto.PaintColor),
                 MapEditorCommandKind.MoveCells =>
-                    new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position),
+                    new MoveCellsCommand(dto.Cells, dto.PreviousPosition, dto.Position, GridTurn.QuartersOf(dto.Direction), dto.KeepUnderEmpty),
+                MapEditorCommandKind.PlaceTileGroup =>
+                    new PlaceTileGroupCommand(dto.AssetName, TileGroupStore.Load(dto.AssetName), dto.Position,
+                        GridTurn.QuartersOf(dto.Direction), dto.KeepUnderEmpty),
                 MapEditorCommandKind.BuildRoom =>
                     new BuildRoomCommand(dto.PreviousPosition, dto.Position, dto.AssetName, dto.SecondaryAssetName, dto.AutoSubfloor),
                 MapEditorCommandKind.ClearCells =>
@@ -88,7 +92,8 @@ namespace SS3D.Systems.Tile.MapEditor.Commands
             or MapEditorCommandKind.MoveCells or MapEditorCommandKind.BuildRoom or MapEditorCommandKind.ClearCells
             or MapEditorCommandKind.SetWallPanels or MapEditorCommandKind.StoreItems
             or MapEditorCommandKind.PlaceLiquid or MapEditorCommandKind.ClearLiquid
-            or MapEditorCommandKind.PlaceGasCloud or MapEditorCommandKind.ClearGasCloud;
+            or MapEditorCommandKind.PlaceGasCloud or MapEditorCommandKind.ClearGasCloud
+            or MapEditorCommandKind.PlaceTileGroup;
 
         public static bool TryCreatePlaceCommands(
             MapEditorCommandDto dto,
