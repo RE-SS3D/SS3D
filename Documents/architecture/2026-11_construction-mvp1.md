@@ -2,9 +2,9 @@
 > Touches systems: tile, structural-destruction, interactions-framework, interactions-runtime, inventory, atmospherics, ui-shell, gamemodes-roles-traits
 > Status: in-progress
 
-**Progress:** S1–S5 and S7 implemented and hand-tested by the owner; S6's scenario ships, the M0 test station work moved to [mvp1-nuke-ops](../milestones/mvp1-nuke-ops.md) M0, and a separate-client multiplayer check is the last open item before archiving. Map: [construction](systems/construction.md). Grilled with the owner on 2026-11-09, after the gameplay grill that revised [construction.md](../design/construction.md). Serves [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) M10, and S2 closes M8's "an engineer seals a hull hole". Takes over [station structural damage](../plans/station_structural_damage.plan.md) Phase 6 (repair). S1–S5 compiled and hand-tested once (2026-11-09); the second hand test (2026-11-11) revised placement into interactions (D14–D16), see S7.
+**Progress:** all slices built and hand-tested by the owner; a separate-client multiplayer check is the last open item before archiving. Map: [construction](systems/construction.md). Grilled with the owner on 2026-11-09, after the gameplay grill that revised [construction.md](../design/construction.md). Serves [working-station.md](../milestones/working-station.md) W6 and W1. Takes over [station structural damage](../plans/station_structural_damage.plan.md) Phase 6 (repair). S1–S5 compiled and hand-tested once (2026-11-09); the second hand test (2026-11-11) revised placement into interactions (D14–D16), see S7.
 
-# Construction for MVP1: floors, hull, walls, windows (Nov 2026)
+# Construction, first pass: floors, hull, walls, windows (Nov 2026)
 
 The crew needs to answer the operatives' C4: patch hull holes, re-lay floors, weld damaged walls back to Intact, rebuild a destroyed wall or window, barricade, and take a barricade down. No door rebuilding and no fabrication (design §14).
 
@@ -50,7 +50,7 @@ Checked by three read-only explorations against code; the [tile](systems/tile.md
 
 ## Deviations from design
 
-- **construction.md §3, valid targets light up:** MVP1 outlines only the hovered target (D11). Full candidate highlighting while a tool is held is post-playtest.
+- **construction.md §3, valid targets light up:** the first pass outlines only the hovered target (D11). Full candidate highlighting while a tool is held comes later.
 - **construction.md §3, placement ghost:** only a hull hole shows one (D14). Girders and floor tiles are "Construct girder" and "Lay floor tile" on the hovered floor or plating, lit by the outline; a blocked step shows a yellow outline with no reason text and no "n / m" cost tag. Update §3 if the owner keeps this after playtest.
 - **construction.md §5, a patched room refills from its vents:** the patched cell itself starts with station air (D8), and the air alarm's refill preset doesn't make vents faster, it only stops scrubbers.
 - **Girder prefab:** its reinforced, window-sheet, support and strut layers move out (D1). They stay in `SteelWalls.fbx` for reinforced building later.

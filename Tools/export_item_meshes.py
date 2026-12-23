@@ -1,6 +1,6 @@
 """Blender: blender -b -t 1 --python Tools/export_item_meshes.py -- <SS3D-Art root> [name ...]
 
-Exports Playtest 1 item meshes from a local SS3D-Art checkout into Assets/Art. Each entry keeps only
+Exports item meshes from a local SS3D-Art checkout into Assets/Art. Each entry keeps only
 the named objects, so a source's studio planes, alternate designs (toy guns, silencers) and siblings
 in the same .blend are left out. Every kept object is baked into world space, shifted so the main
 object's bounds centre is the origin, and unparented: Unity sees one child per mesh, all sharing the

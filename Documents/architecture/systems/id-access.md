@@ -55,4 +55,4 @@ Server-side crew identity rail and shared access checks per `Documents/design/id
 
 - Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: id-access (presented-ID rule, auth logs)
 - Design (read-only): [Documents/design/id-access.md](../../design/id-access.md)
-- Divergence, on purpose until Playtest 1: `AccessPresets.SecurityOfficer` (`IdAccessPermissionMapper.cs`) includes `Armory`, so officers open the M4 armory (M1c). `id-access.md` §5 takes it away after Playtest 1 (station catalog Decision 7); then only the Warden, HoS and Captain carry it.
+- **Design deviation:** `AccessPresets.SecurityOfficer` (`IdAccessPermissionMapper.cs`) still includes `Armory`, so an officer opens an armory. [id-access.md](../../design/id-access.md) §5 gives that level only to the Warden, the Head of Security and the Captain (station catalog Decision 7). No shipped map has an armory yet, and the owner is leaving the code as it is for now (2026-12-23).

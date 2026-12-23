@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** Phases 0 and 1 merged as #1902 ([as built](#phase-1-as-built)) and Phase 2 as #1924 ([as built](#phase-2-as-built)). Part 3 is left; Phase 5 was dropped. Serves [playing-together.md](../milestones/playing-together.md) T7.
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 

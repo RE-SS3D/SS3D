@@ -67,7 +67,7 @@ Feedback: a UI Toolkit progress ring on every delayed interaction (`DelayedProgr
 
 ## Depends on / Used by
 
-Depends on [assembly](assembly.md) (unified recipe graph, `AssemblyEngine`, `AssemblyStepInteraction`, `AssemblyToolAudio`), [tile](tile.md) (placement, `BuildChecker`, `TileObjectSo.airtight` / `blocksVision` / `reinforced`, wreckage), [structural-destruction](structural-destruction.md) (integrity stages, repair to Intact), [interactions-framework](interactions-framework.md) and [interactions-runtime](interactions-runtime.md) (delayed interactions, cancel reasons, outline), [inventory](inventory.md) (stacks, `Item.TryConsume`), [atmospherics](atmospherics.md) (re-seal through the tile observer), [entities](entities.md) (held work poses). Used by the M8 hull patch and M10 in [mvp1-nuke-ops](../../milestones/mvp1-nuke-ops.md).
+Depends on [assembly](assembly.md) (unified recipe graph, `AssemblyEngine`, `AssemblyStepInteraction`, `AssemblyToolAudio`), [tile](tile.md) (placement, `BuildChecker`, `TileObjectSo.airtight` / `blocksVision` / `reinforced`, wreckage), [structural-destruction](structural-destruction.md) (integrity stages, repair to Intact), [interactions-framework](interactions-framework.md) and [interactions-runtime](interactions-runtime.md) (delayed interactions, cancel reasons, outline), [inventory](inventory.md) (stacks, `Item.TryConsume`), [atmospherics](atmospherics.md) (re-seal through the tile observer), [entities](entities.md) (held work poses). Milestone: [working-station.md](../../milestones/working-station.md) W6 (and W1, the hull patch).
 
 ## Related docs
 

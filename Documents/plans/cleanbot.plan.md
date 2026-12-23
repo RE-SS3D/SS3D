@@ -50,7 +50,7 @@ todos:
 
 ## 1. Implements
 
-- **Catalog:** `JAN19` in [expected-content-station.md](../milestones/expected-content-station.md) (proposed row, tier `later`, slice `MVP3`). MVP3 has no gate doc yet, so there is no slice to link from.
+- **Catalog:** `JAN19` in [expected-content-station.md](../milestones/expected-content-station.md) (tier `later`), slice L9 of [crew-life.md](../milestones/crew-life.md).
 - **Design:** [bots.md](../design/bots.md) (new, all sections); [cleaning.md](../design/cleaning.md) §3; [crafting.md](../design/crafting.md) §2a.
 - **Deviations:** none open. cleaning.md was revised (§4 below).
 
@@ -77,7 +77,7 @@ None blocks the build.
 | Q5 | How fast does it roll? | 1.5 m/s, a walking pace | bot-prefab-art |
 | Q6 | Cut dragging from this pass? (/tg/ lets you pull a bot) | Yes: a draggable body blocks other walkers and holds airlocks open, and the bot is never in the way | bot-prefab-art |
 | Q7 | Are the other cuts right (bots.md §7)? | Yes; the "ignore blood" switch is the likeliest next | all |
-| Q8 | Keep `JAN19` as an MVP3 row, or move it to an earlier gate? | Keep it. Building it doesn't depend on the gate; the row stays "(proposed)" until you say | none (catalog only) |
+| Q8 | Keep `JAN19` at tier `later`, or move it up? | Keep it. Building it doesn't depend on the gate; the row stays "(proposed)" until you say | none (catalog only) |
 
 ## 4. Design changes
 

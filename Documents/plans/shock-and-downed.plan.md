@@ -1,6 +1,6 @@
 ---
 name: Shock and Downed
-overview: Trauma puts a body down before it bleeds out. Shock builds from hits, drives a conscious Downed stage before Critical, and flinch stops cancelling actions. Serves MVP1 M1s
+overview: Trauma puts a body down before it bleeds out. Shock builds from hits, drives a conscious Downed stage before Critical, and flinch stops cancelling actions.
 todos:
   - id: shock-core
     content: "PR 1: ShockSimulation (hit shock, tier spikes, armor bleed-through, incoming-pain build-up, decay to a wound/blood floor, Downed/Critical/Stand thresholds), HealthState.Downed, snapshot fields, HighShock critical flag, stamina cap, protocol bump, M4 tuning tests"
@@ -25,9 +25,9 @@ isProject: false
 
 # Shock and Downed
 
-Implements `Documents/design/health.md` §1, §4 (Shock, Downed, Critical), §5 (limbs and staying upright), §6 (helping up, splint, transfusion), §7 (Shock alert, onlooker table), and `Documents/design/combat.md` §5 (flinch, sprint trip), `Documents/design/stamina.md` §2 (shock lowers the cap). Serves [mvp1-nuke-ops](../milestones/mvp1-nuke-ops.md) M1s.
+Implements `Documents/design/health.md` §1, §4 (Shock, Downed, Critical), §5 (limbs and staying upright), §6 (helping up, splint, transfusion), §7 (Shock alert, onlooker table), and `Documents/design/combat.md` §5 (flinch, sprint trip), `Documents/design/stamina.md` §2 (shock lowers the cap). Serves [bodies-and-senses](../milestones/bodies-and-senses.md).
 
-Painkillers and stimulants (`health.md` §6) are out of this plan. They need drug items and a dose model, and come after Playtest 1.
+Painkillers and stimulants (`health.md` §6) are out of this plan. They need drug items and a dose model, and are a later pass.
 
 ## Decisions
 

@@ -2,7 +2,7 @@
 > Touches systems: atmospherics, rendering, networking-session
 > Status: in-progress
 
-**Progress:** Phase 1 shipped. Phase 3 (wire format) built on `feature/atmos-net-traffic`, unmeasured on a playtest. Next: Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
+**Progress:** Phase 1 shipped. Phase 3 (wire format) merged as #1919. Next: Phase 2 (AOI and late-join bootstrap), then the optional Phase 4.
 
 # Atmospherics Client Visualization Sync
 

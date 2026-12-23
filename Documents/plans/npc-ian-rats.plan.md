@@ -77,7 +77,7 @@ todos:
 
 ## Implements
 
-- Catalog row **U41** in [expected-content.md](../milestones/expected-content.md) (no slice or gate yet, like U40; the owner places it).
+- Catalog row **U41** in [expected-content.md](../milestones/expected-content.md); slice L9 of [crew-life.md](../milestones/crew-life.md).
 - Design: [npcs.md](../design/npcs.md) §8 (new), with §1 intro, §2 corpse rule and Out of scope revised on this branch (see Design changes).
 - Builds on [npc-foundation-carp](../archive/plans/npc-foundation-carp.plan.md) and the [NPC system map](../architecture/systems/npcs.md).
 - Deviates from /tg/ in two places, both recorded as adaptations: walkers pass under tables (Ian too, where /tg/ blocks dogs), and a dead hostile rat or Ian keeps the carp's corpse rule while a timid rat becomes an item (as /tg/).

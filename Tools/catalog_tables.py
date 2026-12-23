@@ -3,8 +3,13 @@
 Used by Tools/generate_roadmap.py and Tools/generate_art_wishlist.py, so both read a catalog the same
 way and both fail on the same mistakes instead of skipping a row without a word:
   - a catalog row whose cell count doesn't match its table header (an extra or missing `|`);
-  - an SS3D status, Tier, Gate or Slice value the generators don't know;
-  - a `> Catalog:` header line that isn't `<file>.md, stage <tier>` or `<file>.md, by gate`.
+  - an SS3D status or Tier value the generators don't know;
+  - an id used by two rows;
+  - a gate slice whose Rows cell names a row that doesn't exist, is dropped or only proposed, or
+    already belongs to another slice.
+
+A catalog row doesn't say which slice it belongs to: the gate doc's Slices table does, in its Rows
+column. A row no slice names is unscheduled.
 
 Rows are proposed, and left out of both generated docs, when their Note says "(proposed)" or their
 table follows a line starting "**Proposed new rows**" in the same section.
@@ -23,12 +28,7 @@ ROW_ID = re.compile(r"^[A-Z]+\d+$")
 # has checked it in play, so it counts as not done yet.
 STATUSES = {"done": "done", "partial": "partial", "missing": "missing", "unverified": "missing"}
 TIERS = ("must", "expected", "later", "dropped")
-# Gate column of a by-gate catalog: values starting with one of these, or "—" for rows already done.
-GATE_PREFIXES = ("PT1", "After PT1", "Station", "Unscheduled")
-# Slice column of a stage catalog: a slice id from a gate doc that reads it, or one of these.
-SLICE_HOLDS = ("MVP3", "MVP4", "—")
-CATALOG_LINE = re.compile(r"^>\s*Catalog:(.*)$", re.MULTILINE)
-CATALOG_FORM = re.compile(r"^\s*([\w.-]+\.md),\s*(?:stage\s+(\w+)|(by gate))\s*$")
+CATALOGS = ("expected-content.md", "expected-content-station.md")
 PROPOSED_TABLE = re.compile(r"^\*\*Proposed new rows\*\*", re.IGNORECASE)
 
 
@@ -64,45 +64,13 @@ def section(text, heading):
     return lines
 
 
-def catalog_header(text, path):
-    """(catalog file, stage or None, by_gate) from a gate doc's `> Catalog:` line, or None without one."""
-    m = CATALOG_LINE.search(text)
-    if not m:
-        return None
-    form = CATALOG_FORM.match(m.group(1))
-    if not form:
-        raise CatalogError(f"{path}: `> Catalog:` must read `<file>.md, stage <tier>` or `<file>.md, by gate`, "
-                           f"not `{m.group(1).strip()}`")
-    filename, stage, by_gate = form.group(1), form.group(2), bool(form.group(3))
-    if not (MILESTONES / filename).exists():
-        raise CatalogError(f"{path}: `> Catalog:` names {filename}, which isn't in Documents/milestones/")
-    if stage and stage.lower() not in TIERS:
-        raise CatalogError(f"{path}: `> Catalog:` stage `{stage}` isn't a tier ({', '.join(TIERS)})")
-    return filename, stage.lower() if stage else None, by_gate
-
-
-def stage_slices(filename):
-    """Slice ids of the gate docs that read `filename` by stage, so a catalog row's Slice can be checked."""
-    ids = set()
-    for doc in sorted(MILESTONES.glob("*.md")):
-        text = doc.read_text(encoding="utf-8")
-        header = catalog_header(text, f"Documents/milestones/{doc.name}")
-        if not header or header[0] != filename or header[2]:
-            continue
-        rows = list(table_rows(section(text, "## Slices")))
-        if rows and "Id" in rows[0]:
-            ids.update(cells[rows[0].index("Id")] for cells in rows[2:])
-    return ids
-
-
 def read_catalog(filename):
     """Every interaction row of a catalog, checked, as a dict of its cells plus:
     `_status` (done/partial/missing), `_tier`, `_section` (## title), `_heading` (### title or None),
-    `_proposed` (bool) and `_line` (1-based).
+    `_proposed` (bool), `_catalog` (file name) and `_line` (1-based).
     """
     path = f"Documents/milestones/{filename}"
     text = (MILESTONES / filename).read_text(encoding="utf-8")
-    slices = None
     out, head = [], None
     sect, sub, proposed = None, None, False
     for n, line in enumerate(text.splitlines(), 1):
@@ -134,18 +102,82 @@ def read_catalog(filename):
         tier = first_word(row["Tier"])
         if tier not in TIERS:
             raise CatalogError(f"{where}: Tier `{row['Tier'][:30]}` must start with one of {', '.join(TIERS)}")
-        if "Gate" in row and row["Gate"] != "—" and not row["Gate"].startswith(GATE_PREFIXES):
-            raise CatalogError(f"{where}: Gate `{row['Gate']}` must start with one of {', '.join(GATE_PREFIXES)}, or be —")
-        if "Slice" in row:
-            if slices is None:
-                slices = stage_slices(filename)
-            if row["Slice"] not in slices and row["Slice"] not in SLICE_HOLDS:
-                raise CatalogError(f"{where}: Slice `{row['Slice']}` is neither a slice of a gate that reads this "
-                                   f"catalog ({', '.join(sorted(slices))}) nor one of {', '.join(SLICE_HOLDS)}")
-        row.update(_status=status, _tier=tier, _section=sect, _heading=sub, _line=n,
+        row.update(_status=status, _tier=tier, _section=sect, _heading=sub, _line=n, _catalog=filename,
                    _proposed=proposed or "(proposed)" in row.get("Note", ""))
         out.append(row)
     return out
+
+
+def read_all():
+    """Row id -> row, for every catalog in CATALOGS."""
+    rows = {}
+    for filename in CATALOGS:
+        for row in read_catalog(filename):
+            if row["Id"] in rows:
+                raise CatalogError(f"Documents/milestones/{filename}:{row['_line']}: id {row['Id']} is already used in "
+                                   f"{rows[row['Id']]['_catalog']}")
+            rows[row["Id"]] = row
+    return rows
+
+
+def gate_files():
+    """[(gate file, is an enabler)] in the order of the Gates table in Documents/milestones/INDEX.md."""
+    text = (MILESTONES / "INDEX.md").read_text(encoding="utf-8")
+    rows = list(table_rows(section(text, "## Gates")))
+    pillars = rows[0].index("Pillars") if rows and "Pillars" in rows[0] else None
+    files = []
+    for cells in rows:
+        m = re.search(r"\]\(([\w.-]+\.md)\)", cells[-1])
+        if m:
+            files.append((m.group(1), pillars is not None and "enabler" in cells[pillars].lower()))
+    if not files:
+        raise CatalogError("no gate links found in the Gates table of Documents/milestones/INDEX.md")
+    return files
+
+
+def read_slices(filename):
+    """The Slices table of a gate doc, as one dict of cells per slice."""
+    path = f"Documents/milestones/{filename}"
+    rows = list(table_rows(section((MILESTONES / filename).read_text(encoding="utf-8"), "## Slices")))
+    if not rows:
+        raise CatalogError(f"{path}: no `## Slices` table")
+    head = rows[0]
+    if not {"Id", "Name", "Status", "Rows", "Player view"} <= set(head):
+        raise CatalogError(f"{path}: Slices table needs Id, Name, Status, Rows and Player view columns")
+    for cells in rows[2:]:
+        if len(cells) != len(head):
+            raise CatalogError(f"{path}: slice {cells[0]} has {len(cells)} cells but the table has {len(head)} columns "
+                               "(a stray or missing `|`?)")
+    return [dict(zip(head, cells)) for cells in rows[2:]]
+
+
+def assign(catalog, gates):
+    """Row id -> (gate file, slice id), from the Rows cells of `gates` ([(gate file, is an enabler)])."""
+    owner = {}
+    for filename, _ in gates:
+        for sl in read_slices(filename):
+            where = f"Documents/milestones/{filename}: slice {sl['Id']}"
+            for rid in row_ids(sl["Rows"], where):
+                if rid not in catalog:
+                    raise CatalogError(f"{where} names row {rid}, which is in no catalog")
+                if catalog[rid]["_proposed"] or catalog[rid]["_tier"] == "dropped":
+                    raise CatalogError(f"{where} names row {rid}, which is dropped or only proposed")
+                if rid in owner:
+                    raise CatalogError(f"{where} names row {rid}, which already belongs to {owner[rid][1]} "
+                                       f"in {owner[rid][0]}")
+                owner[rid] = (filename, sl["Id"])
+    return owner
+
+
+def row_ids(cell, where):
+    """The ids in a Rows cell: `ENG5, ENG10`, or `—` for none."""
+    if cell == "—":
+        return []
+    ids = [c.strip() for c in cell.split(",")]
+    for rid in ids:
+        if not ROW_ID.match(rid):
+            raise CatalogError(f"{where}: Rows must be catalog ids separated by commas, or —, not `{cell}`")
+    return ids
 
 
 def clean(text):

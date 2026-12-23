@@ -192,7 +192,7 @@ Sheets on a clear floor now offer two things: the girder stays the plain click, 
   | Cargo pad (`CargoPad`) | 1 matter bin, 1 micro laser, 1 capacitor, 2 cable | none: /tg/'s civilian bounty pad needs a card reader and scanning module SS3D lacks; unchanged from the game before, where this doc used to say 2 capacitors and no micro laser |
 
   - **Any grade fills a slot.** A board names a basic part, and any grade of that part takes the slot, as /tg/'s `req_components` do: a super capacitor where a capacitor is listed, a bluespace megacell in an SMES, any power cell in a dispenser. A megacell is not a power cell, nor the other way round.
-  - **The gibber, blender, both dispensers and the cryotube have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places. Whether they should be buildable before they work is open for the owner ([expected-content.md](../milestones/expected-content.md#decisions-for-the-owner), item 8).
+  - **The gibber, blender and cryotube have no gameplay yet.** They are buildable anyway, so a room can be put back as it was mapped; building one gives the same prop the map places. Whether they should be buildable before they work is open for the owner ([expected-content.md](../milestones/expected-content.md#decisions-for-the-owner), item 8).
 - **Boards and parts** are placed by the maps until there is a fabricator. Upgraded parts come from mappers now and from cargo later (owner, 2026-12-18).
 
 ### Upgrading a machine

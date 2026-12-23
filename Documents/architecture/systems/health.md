@@ -181,4 +181,4 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 - [2026-07_animation-polish](../../archive/architecture/2026-07_animation-polish.md) — limp/injured gait, severity idle, arm overlay, left-hand mirror
 - [2026-07_agent-first-composition](../2026-07_agent-first-composition.md)
 - [screen-effects](screen-effects.md)
-- Milestone: [mvp1-nuke-ops.md](../../milestones/mvp1-nuke-ops.md) M7 / M8
+- Milestone: [bodies-and-senses.md](../../milestones/bodies-and-senses.md) B5

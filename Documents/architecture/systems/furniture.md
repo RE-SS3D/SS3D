@@ -48,6 +48,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/FireSafetySetup.cs` — tier-B recipe (`Run()`) for the firelock (`Firelock`, and `FirelockGlass` that lets sight through; tiles in `Doors/FirelockVariants/`), fire alarm and beacon prefabs, tiles and examine text. Models: `Tools/export_firelock.py` from SS3D-Art's `Firelock.blend`; `SkinnedDoorClips.cs` writes a skinned door's clips
 - Disposal: see [disposal](disposal.md) (`DisposalBin`, `DisposalOutlet`, `DisposalSubSystem`)
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/Editor/StructuralIntegrityPrefabSetup.cs` — tier-B presentation/examine recipe for supported tables, lockers, machines and civilian/security airlocks
+- `Assets/Scripts/SS3D/Systems/Furniture/Seats/SeatAnchor.cs` — one place to sit, one anchor per place: offers Sit and Stand up, replicates the sitter and `SeatPhase`, implements `ISeat`, found through `SeatRegistry`. The body's half is `Systems/Entities/Humanoid/Body/BodySeating.cs` (the server's sequence, owned by `HumanoidBodyStateMachine`; holding the run key stands up); the pure rules are `SeatRules.cs` (`SeatRulesTests`), and the pose is `SeatLayer` ([procedural body poses](entities-procedural-poses.md))
 
 ## Extension points
 
@@ -62,6 +63,7 @@ Steel tables leave procedural collapsed tops and legs through [structural-destru
 
 ## Pitfalls
 
+- **The external airlock shows no door lights:** its prefab has no light slot for `AirlockDoorLight`. `EmergencyAirlock.fbx` carries an unused `Emissive Green (Power On)` material that could be one.
 - **A firelock held shut for good:** it only reads the tiles beside it, never its own, because a shut one traps a little of the bad air in there. On a door to air that is meant to be bad (a gas chamber, a space airlock) it stays shut: don't map one there.
 - **An item hung in the middle of a locker:** with friction on the heap's walls a wide item (a folded jumpsuit) wedged between them. Only the floor has friction now (`LockerPile.CreateMaterials`), so whatever rests is held up from below. A glass shard, thinner than a step's fall, hung under the ceiling on `ContinuousDynamic`; the stand-ins use `ContinuousSpeculative`. `LockerPileTests` drops every item prefab. Hit 2026-12-10.
 - **An item poked through a locker's side as it fell out:** it got its own size and a spin back while still inside. `LockerSpill` slides it straight out and only lets it tumble once clear, and `LockerRegrowth` holds its size until then (the container puts the item's own scale back as it leaves, so that is what regrowth reads). Hit 2026-12-10. Ask `Item.AppliedHolder` whether something has the item, not its parent: on the server a loose item hangs from the map.

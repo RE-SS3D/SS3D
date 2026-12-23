@@ -53,6 +53,7 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 
 ## Pitfalls
 
+- **A creature or the borg touching the crystal isn't dusted:** `SupermatterContact` looks for a `HumanHealthController` or a loose `Item` only. Every body can turn to ash through `Entity.TryServerDust`, so the check should ask for `Entity`.
 - **The model mutates the arrays it's given.** `Step` writes waste into `absorbedMoles` and `temperature`, so pass a copy of anything you need afterwards.
 - **No gas means no waste.** /tg/ would add waste to an empty mix. Here a crystal in vacuum or on space takes no damage from heat and creates no gas, but it still takes space-exposure damage.
 - **Without rods, coils pass arcs to people.** A coil keeps 25% and the rest jumps on up to 7 tiles at room pressure, through windows; only a rod outranks a body. An engine room needs rods near its coils. Hit 2026-12-13 on the owner's test rig.

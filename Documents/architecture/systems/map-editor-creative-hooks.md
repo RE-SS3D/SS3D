@@ -38,7 +38,7 @@ Patrol beacons (**Scripts → Patrol**, [bots](bots.md)): the `spawn:beacon` ent
 - Commands: placing, clearing and `SetPatrolBeacon` go through `Commands/PatrolBeaconCommands.cs`, which changes the neighbours in the same undo step (`SpawnPoints/PatrolBeaconRoute`)
 - List: `UI/MapEditorPatrolPanel.cs` (names and next stops), held with the room panel by `UI/MapEditorSidePanels.cs`
 
-Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../plans/atmos-machinery.plan.md)):
+Gas markers authoring (**Substances → Starting Air**, [atmos-machinery](../../archive/plans/atmos-machinery.plan.md)):
 
 - Catalog: `gas-marker:{Kind}` through `MapEditorGasMarkerCatalog`: gas source, line fill, room air
 - Registry: `TileSubSystem.GasMarkers` (`GasMarkerRegistry`); one marker per tile, whatever its kind. `GasMarkerRecord` holds kind, position, line, pressure and gas fractions, and is the saved, wire and command shape alike. Unlike spawn points it syncs to clients (`TileSubSystem.GasMarkers.cs`), so remote editors see pins and can delete

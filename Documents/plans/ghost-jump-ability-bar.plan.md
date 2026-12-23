@@ -45,11 +45,11 @@ isProject: false
 
 ## Implements
 
-- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan, Gate **After PT1**, built now on the owner's word (2026-12-07). No milestone slice.
+- Catalog row **U37** ([expected-content.md](../milestones/expected-content.md)), added by this plan and built on the owner's word (2026-12-07). Slice: [round-story.md](../milestones/round-story.md) R8.
 - [observer.md](../design/observer.md) §3: the new **Jump to a player** bullet and the ability bar in the ghost's permanent chrome.
 - [main-hud.md](../design/main-hud.md) §8a **Ability bar** (new) and its §4 row; §13 no longer rules the bar out.
 - Owner, 2026-12-07: "Let's work on a new feature: ghost teleport to player … any kind of ability requires some kind of re-usable ability bar and be inline with the UI bible."
-- Deviates from nothing. Follow-lock (observer.md §3, deferred by §9 and [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md)) stays deferred: this is /tg/'s one-shot `jumptomob`, not `ManualFollow`.
+- Deviates from nothing. Follow-lock (observer.md §3, deferred by §9) stays deferred: this is /tg/'s one-shot `jumptomob`, not `ManualFollow`.
 
 ## Starting state
 
@@ -63,7 +63,7 @@ isProject: false
 
 Answered by the owner on 2026-12-07:
 
-1. **Gate for U37:** "doesn't matter, we'll build it now". The row is set to *After PT1* and the work starts now.
+1. **Gate for U37:** "doesn't matter, we'll build it now". The work starts now.
 2. **Bar placement:** agreed. One row, bottom-centre, directly above the hands + gear strip; a ghost sees it at the strip's height. The bible card still gets the owner's look before `ui-port`, as the bible's pending flow requires.
 3. **Antagonists marked for ghosts only while respawn is off:** yes. Now in observer.md §3.
 4. **Internals and Magboots onto the bar:** later, in their own PR.
@@ -88,7 +88,7 @@ Answered by the owner on 2026-12-07:
 
 | # | Decision | Tag | Source |
 |---|---|---|---|
-| 1 | U37 gate After PT1; build now | SS3D | owner 2026-12-07 |
+| 1 | U37 gate: build now | SS3D | owner 2026-12-07 |
 | 2 | One-shot jump; follow-lock stays a later pass | tg | `observer.dm` `jumptomob` vs `ManualFollow` |
 | 3 | The ability bar overrides main-hud §13 and is added to observer §3 chrome | SS3D | owner 2026-12-07; /tg/ `action.dm`, `hud/ghost.dm` |
 | 4 | Ability = a verb granted by what you control or carry; this pass ships only the ghost jump | tg + taste | /tg/ `code/datums/actions/item_action.dm` |

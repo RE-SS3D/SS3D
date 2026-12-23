@@ -2,7 +2,7 @@
 > Touches systems: substances, atmospherics, liquids, health, networking-session, persistence
 > Status: in-progress
 
-**Progress:** PR A (phases 0 and 1) merged as #1809. PR B (phases 2 and 3) merged as #1814. Phase 4 (PR C) merged as #1830; its `eye-check` waits for the end of the plan (owner, 2026-12-15). Phase 5 (Decisions 62–87) merged as #1831, its `gate` closed with one miss logged for phase 7 (the liquid step's p95). Phase 6 (Decisions 88–101) merged as #1832. Phase 7 (performance) is under way: its first part is #1833.
+**Progress:** Phases 0–6 merged (#1809, #1814, #1830, #1831, #1832), and so did the first round of phase 7 (#1833, #1839). The owner stopped the performance work there on 2026-12-16; the rest waits until a real round needs it. Still owed: phase 4's `eye-check`.
 
 # Matter model: one substance model across atmos, liquids, chemistry and bodies (Dec 2026)
 

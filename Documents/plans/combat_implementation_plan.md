@@ -9,7 +9,7 @@ todos:
     content: "Phase 1: Unified melee MVP — Harm click → windup/recovery + RequestAttack + zone ApplyDamage; fists + improvised any-held-item + dedicated tool profiles; Help does not swing"
     status: completed
   - id: phase2-disarm-grab
-    content: "Phase 2: Ctrl-disarm (force-strip hands) and Alt-grab (positioning) per main-hud.md §7"
+    content: "Phase 2: disarm and grab per main-hud.md §7; the shove and the drag have shipped since, so check what they leave open first"
     status: pending
   - id: phase3-ranged
     content: "Phase 3: Ranged vertical slice — weapon accuracy cone, hitscan default, reload/cooldown, shared LOS occlusion helper (no parallel raycast)"
@@ -253,4 +253,4 @@ Current energy content: ion rifle, laser rifle and taser share the hitscan/refil
   `ArmorSimulationTests`. Environmental seal/breach, armor wear visuals, and examine-self
   integration deferred — see Phase 5 notes above.
 
-The optional flamethrower content uses held-primary repetition, a server-resolved short-range fan, and continuous client flame VFX. Real contacts deposit world-owned, six-second burning fuel; contact and spray hits coat people after they leave the pool. Limb-volume checks and one-second damage packets prevent missed contact and armor-erased micro-hits. Bounded snapshots retain black scorch marks when surface fuel expires. Atmos ignition, automatic spread and removable tanks remain unbuilt. See [flamethrower and napalm](../architecture/systems/combat-napalm.md). This does not close another Playtest 1 combat gate.
+The optional flamethrower content uses held-primary repetition, a server-resolved short-range fan, and continuous client flame VFX. Real contacts deposit world-owned, six-second burning fuel; contact and spray hits coat people after they leave the pool. Limb-volume checks and one-second damage packets prevent missed contact and armor-erased micro-hits. Bounded snapshots retain black scorch marks when surface fuel expires. Atmos ignition, automatic spread and removable tanks remain unbuilt. See [flamethrower and napalm](../architecture/systems/combat-napalm.md).

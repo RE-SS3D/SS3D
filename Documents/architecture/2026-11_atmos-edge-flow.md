@@ -2,7 +2,7 @@
 > Touches systems: atmospherics, entities, rendering, networking-session
 > Status: in-progress
 
-**Progress:** All five phases built. Open before this effort ships: Decision 10's 8-client line, which has only been run with one client, the whole-tick peak over 4 ms, and the owner's review of Decisions 12 and 13. Phase 0 pinned fixtures and budgets, phase 1 put edge flow in `ShareGasJob`, phase 2 made it the only transport, phase 3 tuned drain time and felt wind and brought patch traffic under budget, and [phase 4](#phase-4-results) made loose items ride the wind. Scheduled in M8's slot. The consumer smoothing it builds on shipped in henkhooft/SS3D#143. Serves [mvp1-nuke-ops.md](../milestones/mvp1-nuke-ops.md) M8 and must hold [test-server.md](../milestones/test-server.md) T3's 8-client breach line. Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
+**Progress:** All five phases built. Open before this effort ships: Decision 10's 8-client line, which has only been run with one client, the whole-tick peak over 4 ms, and the owner's review of Decisions 12 and 13. Phase 0 pinned fixtures and budgets, phase 1 put edge flow in `ShareGasJob`, phase 2 made it the only transport, phase 3 tuned drain time and felt wind and brought patch traffic under budget, and [phase 4](#phase-4-results) made loose items ride the wind. The consumer smoothing it builds on shipped in henkhooft/SS3D#143. Serves [working-station.md](../milestones/working-station.md) W1 and must hold up in a breach with 8 clients ([playing-together.md](../milestones/playing-together.md) T4). Tests follow the [testing philosophy](2026-11_testing-philosophy.md).
 
 # Atmos edge flow: pressure-driven wind on the tile grid (Nov 2026)
 
