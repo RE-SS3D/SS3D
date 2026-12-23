@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SS3D.Systems.Inputs;
+using UnityEngine.InputSystem;
 
 namespace EditorTests
 {
@@ -8,8 +9,9 @@ namespace EditorTests
         private const int Gameplay = 1;
         private const int BuildMenu = 2;
 
-        private static KeybindRow Row(string id, string path, int contexts, string modifier = null, bool readOnly = false) =>
-            new(id, id, "Map", path, modifier, contexts, readOnly);
+        private static KeybindRow Row(string id, string path, int contexts, string modifier = null, bool readOnly = false,
+            string defaultPath = null) =>
+            new(id, id, "Map", path, modifier, contexts, readOnly, defaultPath);
 
         [Test]
         public void RebindingToAFreeKeyChangesOnlyThatRow()
@@ -103,6 +105,89 @@ namespace EditorTests
             Assert.That(result.Notice, Is.EqualTo("Rotate Right and Snap Right are now Ctrl + Q"));
         }
 
+        [Test]
+        public void ModifierOverlapsItsLeftAndRightKeys()
+        {
+            KeybindRow[] rows = { Row("Drag", "<Keyboard>/ctrl", Gameplay), Row("Use", "<Keyboard>/e", Gameplay) };
+
+            KeybindResult result = KeybindRules.Rebind(rows, "Use", "<Keyboard>/rightCtrl");
+
+            Assert.That(result.Changes, Is.EquivalentTo(new[]
+            {
+                new KeybindChange("Use", "<Keyboard>/rightCtrl"),
+                new KeybindChange("Drag", "<Keyboard>/e"),
+            }));
+        }
+
+        [Test]
+        public void PressingOneSideOfADefaultModifierRestoresBothSides()
+        {
+            KeybindRow[] rows = { Row("Examine", "<Keyboard>/x", Gameplay, defaultPath: "<Keyboard>/shift") };
+
+            KeybindResult result = KeybindRules.Rebind(rows, "Examine", "<Keyboard>/leftShift");
+
+            Assert.That(result.Changes, Is.EqualTo(new[] { new KeybindChange("Examine", "<Keyboard>/shift") }));
+        }
+
+        [Test]
+        public void RowsThatShareADefaultKeyMayShareItAgain()
+        {
+            KeybindRow[] rows =
+            {
+                Row("Point", "<Keyboard>/g", Gameplay, defaultPath: "<Mouse>/middleButton"),
+                Row("Mouse Rotation", "<Mouse>/middleButton", Gameplay),
+            };
+
+            KeybindResult result = KeybindRules.Rebind(rows, "Point", "<Mouse>/middleButton");
+
+            Assert.That(result.Changes, Is.EqualTo(new[] { new KeybindChange("Point", "<Mouse>/middleButton") }));
+        }
+
+        [Test]
+        public void DisplacedRowGoesUnboundWhenAThirdRowStillHoldsTheFreedKey()
+        {
+            KeybindRow[] rows =
+            {
+                Row("Point", "<Mouse>/middleButton", Gameplay),
+                Row("Mouse Rotation", "<Mouse>/middleButton", Gameplay),
+                Row("Use", "<Keyboard>/e", Gameplay),
+            };
+
+            KeybindResult result = KeybindRules.Rebind(rows, "Point", "<Keyboard>/e");
+
+            Assert.That(result.Changes, Is.EquivalentTo(new[]
+            {
+                new KeybindChange("Point", "<Keyboard>/e"),
+                new KeybindChange("Use", string.Empty),
+            }));
+        }
+
+        [Test]
+        public void SavedOverridesReturnToAMapBuiltAgainInCode()
+        {
+            InputActionMap before = CodeBuiltMap();
+            before.FindAction("Run").ApplyBindingOverride(0, "<Keyboard>/n");
+            before.FindAction("Shove").ApplyBindingOverride(0, string.Empty);
+            string json = before.SaveBindingOverridesAsJson();
+
+            InputActionMap after = CodeBuiltMap();
+            InputSubSystem.RestoreOverridesByName(after, json);
+
+            Assert.That(after.FindAction("Run").bindings[0].effectivePath, Is.EqualTo("<Keyboard>/n"));
+            Assert.That(after.FindAction("Shove").bindings[0].effectivePath, Is.Empty);
+            Assert.That(after.FindAction("Point").bindings[0].effectivePath, Is.EqualTo("<Mouse>/middleButton"));
+        }
+
+        private static InputActionMap CodeBuiltMap()
+        {
+            InputActionMap map = new("System");
+            map.AddAction("Run", InputActionType.Button, "<Keyboard>/space");
+            map.AddAction("Shove", InputActionType.Button, "<Keyboard>/f");
+            map.AddAction("Point", InputActionType.Button, "<Mouse>/middleButton");
+            return map;
+        }
+
+        [TestCase("<Keyboard>/shift", null, "Shift")]
         [TestCase("<Keyboard>/q", "<Keyboard>/ctrl", "Ctrl + Q")]
         [TestCase("<Mouse>/forwardButton", null, "Forward")]
         [TestCase("<Keyboard>/capsLock", null, "Caps Lock")]

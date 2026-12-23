@@ -64,6 +64,9 @@ namespace SS3D.Tests
         /// <summary>A ghost's jump to a player from the ability bar: the roster, the jump, refusals, the bar and its keys.</summary>
         public const string GhostJump = "GhostJump";
 
+        /// <summary>Rebound held keys and the gamepad's right stick, on simulated devices.</summary>
+        public const string Controls = "Controls";
+
         /// <summary>The supermatter engine built in the test room: emitter, crystal, coils, delamination and touch.</summary>
         public const string Supermatter = "Supermatter";
 

@@ -27,8 +27,17 @@ namespace SS3D.Systems.Inputs
         /// <summary>Escape while a modal UI (machine interface) is open. Bound in code, arbitrated.</summary>
         public InputAction UiCancel => _uiCancel;
 
-        /// <summary>Held while inspecting (Shift). Bound in code, arbitrated by the Gameplay context.</summary>
+        /// <summary>
+        /// Held to examine, and to search with a click (either Shift by default). Bound in code, live in Gameplay and TileMenu.
+        /// Ask <see cref="HeldKey.IsDown"/>, not IsPressed, which can lag behind the device.
+        /// </summary>
         public InputAction DetailedExamine => _detailedExamine;
+
+        /// <summary>Held to drag with a click (either Ctrl by default). Bound in code, live in Gameplay only; read as <see cref="DetailedExamine"/> is.</summary>
+        public InputAction DragModifier => _dragModifier;
+
+        /// <summary>A gamepad's right stick, left to right (-1..1): turns the camera. Bound in code, live wherever the Camera map is.</summary>
+        public InputAction CameraStick => _cameraStick;
 
         /// <summary>Toggles Help/Harm intent (2). Bound in code, arbitrated by the Gameplay context.</summary>
         public InputAction ToggleIntent => _toggleIntent;
@@ -94,7 +103,7 @@ namespace SS3D.Systems.Inputs
 
         /// <summary>
         /// Middle click: points the selected hand at the spot under the cursor. Bound in code and live in the Gameplay
-        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads the button itself, because the
+        /// context only; it says whether pointing is allowed, and <c>PointAim</c> reads its button through <see cref="HeldKey"/>, because the
         /// camera's Mouse Rotation (middle press plus a sideways move) takes the press from a plain binding once the mouse moves.
         /// </summary>
         public InputAction Point => _point;
@@ -139,6 +148,8 @@ namespace SS3D.Systems.Inputs
         private InputActionMap _systemMap;
         private InputAction _uiCancel;
         private InputAction _detailedExamine;
+        private InputAction _dragModifier;
+        private InputAction _cameraStick;
         private InputAction _toggleIntent;
         private InputAction _shove;
         private InputAction _openLocalSpeechCompose;
@@ -195,6 +206,8 @@ namespace SS3D.Systems.Inputs
             // Unused Other/Attack and Other/Show Owner both sat on F; F is Shove now.
             EraseAllBindings(inputs.Other.Attack);
             EraseAllBindings(inputs.Other.ShowOwner);
+            // Chat sends from its own text field; this held Enter for nothing.
+            EraseAllBindings(inputs.Other.SendChatMessage);
             // Debug tools run from the F1 debug window now, which frees their letters for players to rebind.
             EraseAllBindings(inputs.Other.SwapMinds);
             EraseAllBindings(inputs.Other.ToggleRuntimeEditor);
@@ -251,9 +264,8 @@ namespace SS3D.Systems.Inputs
             _systemMap = new InputActionMap("System");
             _uiCancel = _systemMap.AddAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
             // Shift is examine-only (sprint is Space held, or Caps Lock on Movement/Toggle Run).
-            _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button);
-            _detailedExamine.AddBinding("<Keyboard>/leftShift");
-            _detailedExamine.AddBinding("<Keyboard>/rightShift");
+            _detailedExamine = _systemMap.AddAction("DetailedExamine", InputActionType.Button, "<Keyboard>/shift");
+            _dragModifier = _systemMap.AddAction("DragModifier", InputActionType.Button, "<Keyboard>/ctrl");
             // 2 changes the intent and F shoves (owner, 2026-12-12): Ability 2, which had 2, has no default key.
             _toggleIntent = _systemMap.AddAction("ToggleIntent", InputActionType.Button, ToggleIntentKey);
             _shove = _systemMap.AddAction("Shove", InputActionType.Button, ShoveKey);
@@ -264,6 +276,7 @@ namespace SS3D.Systems.Inputs
                 ? _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button, "<Keyboard>/f1")
                 : _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button);
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
+            _cameraStick = _systemMap.AddAction("CameraStick", InputActionType.Value, "<Gamepad>/rightStick/x", expectedControlLayout: "Axis");
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
             // F5 opens compose already on OOC, from anywhere in the round (owner's pick, 2026-12-04; comms.md §7). Show OOC
             // Chat stays unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
@@ -339,7 +352,7 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, interactions, hotkeys, abilities, other },
                     new[]
                     {
-                        consoleOpen, tileToggle, _detailedExamine, _toggleIntent, _shove,
+                        consoleOpen, tileToggle, _detailedExamine, _dragModifier, _cameraStick, _toggleIntent, _shove,
                         _openLocalSpeechCompose, _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                         _talkOoc, _showOocChat, _point, _toggleHoverHints, _run, _voiceType,
                         _alternativeSnapLeft, _alternativeSnapRight, _metabolism, _pourAmountUp, _pourAmountDown,
@@ -350,7 +363,7 @@ namespace SS3D.Systems.Inputs
                     new[] { movement, camera, tile, other },
                     new[]
                     {
-                        consoleOpen, _detailedExamine, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
+                        consoleOpen, _detailedExamine, _cameraStick, _toggleHoverHints, _run, _alternativeSnapLeft, _alternativeSnapRight,
                         _toggleDebugMenu, _openBugReport, _toggleRoundSummary,
                     }),
 

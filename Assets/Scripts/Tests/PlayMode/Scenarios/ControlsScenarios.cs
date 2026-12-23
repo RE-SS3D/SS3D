@@ -1,0 +1,113 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using SS3D.Core;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Interactions;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace SS3D.Tests
+{
+    // Guards: a gamepad's right stick turns the camera; the drag and examine keys follow a rebind, also through the saved text
+    // (HeldKey, InputSubSystem.Keybinds) · Not cheaper because: needs the context table resolved on a live body and the camera that follows it
+    [Category(TestCategories.Scenarios)]
+    [Category(TestCategories.Controls)]
+    public class ControlsScenarios : ScenarioFixture
+    {
+        [UnityTest]
+        public IEnumerator RightStick_TurnsTheCamera()
+        {
+            using InputFocus focus = new();
+            Gamepad gamepad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                Transform view = Camera.main.transform;
+                float before = view.eulerAngles.y;
+                Push(gamepad, 1f);
+                yield return WaitFor(() => Mathf.DeltaAngle(before, view.eulerAngles.y) > 10f, "the stick to the right turns the view right");
+                Push(gamepad, 0f);
+                yield return Hold(1f);
+                before = view.eulerAngles.y;
+                Push(gamepad, -1f);
+                yield return WaitFor(() => Mathf.DeltaAngle(before, view.eulerAngles.y) < -10f, "the stick to the left turns the view left");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(gamepad);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HeldKeys_FollowARebind()
+        {
+            using InputFocus focus = new();
+            InputSubSystem input = SubSystems.Get<InputSubSystem>();
+            string asset = input.SaveBindingOverrides();
+            string system = input.SaveSystemBindingOverrides();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                input.ResetBindingOverrides();
+                yield return Hold(keyboard, Key.RightCtrl);
+                Assert.IsTrue(DragClickInput.IsModifierHeld(input), "Either Ctrl drags by default");
+                yield return Hold(keyboard, Key.RightShift);
+                Assert.IsTrue(SearchClickInput.IsModifierHeld(input), "Either Shift examines by default");
+
+                Assert.IsTrue(input.Rebind(RowId(input, "Drag"), "<Keyboard>/n").Accepted);
+                Assert.IsTrue(input.Rebind(RowId(input, "Examine"), "<Keyboard>/k").Accepted);
+                // As after a restart: the saved text goes back on.
+                input.LoadBindingOverrides(input.SaveBindingOverrides(), input.SaveSystemBindingOverrides());
+
+                yield return Hold(keyboard, Key.LeftCtrl);
+                Assert.IsFalse(DragClickInput.IsModifierHeld(input), "Ctrl no longer drags");
+                yield return Hold(keyboard, Key.N);
+                Assert.IsTrue(DragClickInput.IsModifierHeld(input), "N drags");
+                yield return Hold(keyboard, Key.K);
+                Assert.IsTrue(SearchClickInput.IsModifierHeld(input), "K examines");
+                using (input.PushContext(InputContext.TextEntry))
+                {
+                    Assert.IsFalse(input.DragModifier.enabled, "Drag is off while typing");
+                }
+            }
+            finally
+            {
+                input.LoadBindingOverrides(asset, system);
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        private static void Push(Gamepad gamepad, float x) =>
+            InputSystem.QueueStateEvent(gamepad, new GamepadState { rightStick = new Vector2(x, 0f) });
+
+        private static IEnumerator Hold(Keyboard keyboard, Key key)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            yield return WaitFor(() => keyboard[key].isPressed, $"{key} is held");
+        }
+
+        private static string RowId(InputSubSystem input, string label) => input.BuildKeybindRows().Single(row => row.Label == label).Id;
+
+        /// <summary>Lets simulated devices reach the game while the editor has no focus.</summary>
+        private sealed class InputFocus : System.IDisposable
+        {
+            private readonly InputSettings.BackgroundBehavior _background = InputSystem.settings.backgroundBehavior;
+            private readonly InputSettings.EditorInputBehaviorInPlayMode _editor = InputSystem.settings.editorInputBehaviorInPlayMode;
+
+            public InputFocus()
+            {
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings.editorInputBehaviorInPlayMode =
+                    InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            }
+
+            public void Dispose()
+            {
+                InputSystem.settings.backgroundBehavior = _background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = _editor;
+            }
+        }
+    }
+}
