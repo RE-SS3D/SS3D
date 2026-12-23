@@ -1658,7 +1658,160 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: HeadsetAtmospheric
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetCaptain
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetCentCom
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetChiefEngineer
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetChiefMedicalOfficer
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetClown
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetEngineering
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetHeadOfPersonnel
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetHeadOfSecurity
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetMedical
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetMime
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetQuartermaster
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetResearchDirector
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetScience
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: HeadsetSecurity
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetService
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetSupply
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetSyndicate
     Mode: 2
     Subcategory: 305
     Heading: 

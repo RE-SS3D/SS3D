@@ -30,4 +30,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 679df27f3062a354b8b04c7945dcf2a0, type: 2}
   - {fileID: 11400000, guid: 9cf83e6d190541b4f82b84de530639dd, type: 2}
   - {fileID: 11400000, guid: 56d6c77c339c8134bb7e32bffa05f5d3, type: 2}
+  - {fileID: 11400000, guid: 4e629e9b7f244d499b23144db3311a6e, type: 2}
+  - {fileID: 11400000, guid: 844a7b82eb994f478998d24d46860382, type: 2}
   AnnouncementChannel: {fileID: 11400000, guid: 605eb716e25103e49810cc83f3d91a67, type: 2}

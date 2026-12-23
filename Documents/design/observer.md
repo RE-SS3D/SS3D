@@ -25,6 +25,7 @@ The ghost in this pass is the minimal version of §3:
 
 - a **free-flying camera** that passes through everything;
 - it **sees everything** the living world shows;
+- it **hears every radio channel and announcement** without a headset (`comms.md` §6, §8), as /tg/station's ghosts do;
 - it **can't change** anything: it can look at a machine's screen but not press it (§3);
 - it **can't speak to the living** — out-of-character chat (`comms.md` §7) is the only channel it has.
 

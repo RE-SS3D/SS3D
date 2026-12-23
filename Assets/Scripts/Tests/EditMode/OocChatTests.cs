@@ -243,22 +243,76 @@ namespace EditorTests
         }
 
         [Test]
-        public void ComposeTargets_TabOrder_SpeechRadiosThenOoc()
+        public void ComposeTargets_TabStaysInCharacter_ShiftTabStaysOut()
         {
+            CommsChannel gen = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
             CommsChannel eng = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
             ComposeTargets targets = new();
-            targets.Rebuild(canSpeak: true, ghost: false, admin: true, new[] { eng });
+            targets.Rebuild(canSpeak: true, ghost: false, admin: true, new[] { gen, eng });
 
-            Assert.AreEqual(5, targets.Count, "speech, one radio, OOC, LOOC, ADMIN");
+            Assert.AreEqual(6, targets.Count, "speech, two radios, OOC, LOOC, ADMIN");
             Assert.IsNull(targets.CurrentRadio);
             Assert.IsNull(targets.CurrentOoc, "opens on local speech");
-            targets.Cycle(1);
+
+            targets.Cycle(outOfCharacter: false);
+            Assert.AreSame(gen, targets.CurrentRadio);
+            targets.Cycle(outOfCharacter: false);
             Assert.AreSame(eng, targets.CurrentRadio);
-            targets.Cycle(1);
-            Assert.AreEqual(OocChannel.Ooc, targets.CurrentOoc);
-            targets.Cycle(-3);
-            Assert.AreEqual(OocChannel.Admin, targets.CurrentOoc, "Shift+Tab wraps backwards");
+            targets.Cycle(outOfCharacter: false);
+            Assert.AreEqual(0, targets.Index, "Tab wraps to local speech, never into OOC");
+
+            targets.Cycle(outOfCharacter: false);
+            targets.Cycle(outOfCharacter: true);
+            Assert.AreEqual(OocChannel.Ooc, targets.CurrentOoc, "from a radio, Shift+Tab opens its own list");
+            targets.Cycle(outOfCharacter: true);
+            Assert.AreEqual(OocChannel.Looc, targets.CurrentOoc);
+            targets.Cycle(outOfCharacter: true);
+            Assert.AreEqual(OocChannel.Admin, targets.CurrentOoc);
+            targets.Cycle(outOfCharacter: true);
+            Assert.AreEqual(OocChannel.Ooc, targets.CurrentOoc, "Shift+Tab wraps within OOC");
+
+            targets.Cycle(outOfCharacter: false);
+            Assert.AreEqual(0, targets.Index, "from OOC, Tab goes back to local speech");
+            UnityEngine.Object.DestroyImmediate(gen);
             UnityEngine.Object.DestroyImmediate(eng);
+        }
+
+        [Test]
+        public void ComposeTargets_Ghost_BothKeysStepOutOfCharacter()
+        {
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: false, ghost: true, admin: false, null);
+
+            targets.Cycle(outOfCharacter: false);
+            Assert.AreEqual(OocChannel.Ooc, targets.CurrentOoc, "nothing in character to pick: Tab still works");
+            targets.Cycle(outOfCharacter: true);
+            Assert.AreEqual(OocChannel.Help, targets.CurrentOoc);
+            targets.Cycle(outOfCharacter: false);
+            Assert.AreEqual(OocChannel.Dead, targets.CurrentOoc);
+        }
+
+        [Test]
+        public void ComposeBox_RadioTakesItsChannelsColour_AndLetsItGo()
+        {
+            UnityEngine.UIElements.VisualElement root = new();
+            SS3D.Systems.Comms.UI.LocalSpeechBubbleView view = new(null);
+            view.Attach(root);
+            UnityEngine.UIElements.Label name = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(root, className: "comms-draft__name");
+            UnityEngine.UIElements.VisualElement box = name.parent.parent;
+
+            foreach (UnityEngine.Color colour in new[] { UnityEngine.Color.red, UnityEngine.Color.green })
+            {
+                view.ShowDraft(0f, 0f, null, SpeechMode.Speak, "Security", radioColour: colour);
+                Assert.AreEqual("Security", name.text, "the full name, as written");
+                Assert.AreEqual(UnityEngine.TextAnchor.MiddleCenter, name.style.unityTextAlign.value, "centred, as Local is");
+                Assert.AreEqual(colour, name.style.color.value);
+                Assert.AreEqual(colour, box.style.borderLeftColor.value);
+            }
+
+            view.ShowDraft(0f, 0f, null, SpeechMode.Speak);
+            Assert.AreNotEqual(UnityEngine.Color.green, name.style.color.value, "local speech keeps its own colour");
+            Assert.AreEqual(UnityEngine.UIElements.StyleKeyword.Null, box.style.borderLeftColor.keyword);
+            view.Detach();
         }
 
         [Test]
@@ -272,6 +326,25 @@ namespace EditorTests
             Assert.AreEqual(OocChannel.Dead, targets.CurrentOoc, "no voice: opens on dead chat");
             targets.Select(OocChannel.Looc);
             Assert.AreEqual(OocChannel.Dead, targets.CurrentOoc, "no LOOC for ghosts");
+        }
+
+        [Test]
+        public void ComposeTargets_Ghost_CanAnnounceButNotUseRadio()
+        {
+            CommsChannel eng = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
+            CommsChannel alerts = UnityEngine.ScriptableObject.CreateInstance<CommsChannel>();
+            alerts.Kind = CommsChannelKind.Announcement;
+            System.Func<string, CommsChannel> radioWord = token => token == "eng" ? eng : token == "announce" ? alerts : null;
+            ComposeTargets targets = new();
+            targets.Rebuild(canSpeak: false, ghost: true, admin: true, null);
+
+            ComposeRoute route = targets.Route("/announce Shuttle inbound", radioWord);
+            Assert.AreSame(alerts, route.Radio);
+            Assert.IsNull(route.Ooc);
+            Assert.AreEqual("Shuttle inbound", route.Body);
+            Assert.IsNull(targets.Route("/eng hello", radioWord).Radio, "a ghost has no radio");
+            UnityEngine.Object.DestroyImmediate(eng);
+            UnityEngine.Object.DestroyImmediate(alerts);
         }
 
         [Test]

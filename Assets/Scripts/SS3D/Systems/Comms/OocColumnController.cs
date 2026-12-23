@@ -202,9 +202,7 @@ namespace SS3D.Systems.Comms
         private void Send(OocChannel channel, string text)
         {
             CommsSubSystem comms = _comms != null ? _comms : SubSystems.Get<CommsSubSystem>();
-            if (comms == null) return;
-            ComposeRoute route = ComposeTargets.RouteChatTab(channel, text);
-            comms.SendOoc(route.Ooc ?? channel, route.Body, route.Target);
+            if (comms != null) AnnounceCommand.SendChatTab(comms, channel, text);
         }
 
         private static void SaveHeight(float fraction)

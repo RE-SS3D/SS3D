@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &4539296460133489623
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -6344899436166818615, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 297403770164911619, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: -662551539427050504, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: key
+      value: 
+      objectReference: {fileID: 11400000, guid: b33d97d3a603426fab3712abcc7c44d0, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _name
+      value: Headset Science
+      objectReference: {fileID: 0}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _asset
+      value: 
+      objectReference: {fileID: 11400000, guid: 61f3493e9e3e44c68517b4a9828b8983, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _startingTraits.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 921240e0c27686d4eaf2ff761944c5eb, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[3]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 25ee21b230b143c3b6ad6dad559a27ba, type: 2}
+    - target: {fileID: 3346295071430447723, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: <AssetPathHash>k__BackingField
+      value: 3049402244703813077
+      objectReference: {fileID: 0}
+    - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[0]._value
+      value: 
+      objectReference: {fileID: 8685637922800988438, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 4111475043132229960, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: _clothMeshes._list.Array.data[1]._value
+      value: 
+      objectReference: {fileID: 297403770164911619, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_RootOrder
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7016257906270051300, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8587914983834338332, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 297403770164911619, guid: f553c8289710b5e4dab99c3bcbbb802e, type: 3}
+    - target: {fileID: 8712940276313799639, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: m_Name
+      value: HeadsetScience
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: db15899bc1eb2794fb2b24129852a209, type: 3}

@@ -48,7 +48,7 @@ namespace SS3D.Systems.Comms
             _stutterUntil = Mathf.Max(_stutterUntil, Time.time + seconds);
         }
 
-        /// <summary>Health gates in-character speech on the server, including radio and announcements.</summary>
+        /// <summary>Health gates in-character speech on the server, including radio.</summary>
         public bool CanSpeak => (!TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Dead)
             && (!TryGetComponent(out HumanHealthController health)
                 || (health.Snapshot.State is HealthState.Healthy or HealthState.Downed
@@ -114,15 +114,6 @@ namespace SS3D.Systems.Comms
         public void CmdSendRadio(string channelId, string text)
         {
             SubSystems.Get<CommsSubSystem>().HandleRadioRequest(this, channelId, text);
-        }
-
-        /// <summary>
-        /// Client -> server: station announcement (ALL-STATION banner).
-        /// </summary>
-        [ServerRpc]
-        public void CmdSendAnnouncement(string text)
-        {
-            SubSystems.Get<CommsSubSystem>().HandleAnnouncementRequest(this, text);
         }
 
         /// <summary>

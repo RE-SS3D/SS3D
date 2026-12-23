@@ -8,6 +8,7 @@ using SS3D.Systems.Entities.Events;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.IdAccess;
 using SS3D.Systems.Inputs;
+using SS3D.Systems.Inventory.Containers;
 using SS3D.UI.Shell;
 using System;
 using System.Collections.Generic;
@@ -198,7 +199,7 @@ namespace SS3D.Systems.Comms
             _composeTargets.Select(null);
         }
 
-        public void CycleVoiceChannel(int delta) => CycleComposeChannel(delta);
+        public void CycleVoiceChannel(bool outOfCharacter) => CycleComposeChannel(outOfCharacter);
 
         private void BeginCompose(OocChannel? startOn)
         {
@@ -246,7 +247,7 @@ namespace SS3D.Systems.Comms
             bool canSpeak = _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter _);
             bool ghost = _localViewer != null && _localViewer.TryGetComponent(out HumanoidGhostController _);
             _composeTargets.Rebuild(canSpeak, ghost, LocalChatRole.IsAdmin(),
-                comms != null ? comms.GetWritableRadioChannels() : null);
+                comms != null && canSpeak ? HeadsetRadio.CarriedOf(_localViewer.gameObject, comms.GetWritableRadioChannels()) : null);
         }
 
         private CommsChannel ResolveRadioWord(string token)
@@ -257,7 +258,7 @@ namespace SS3D.Systems.Comms
 
         /// <summary>The draft's frame shows where the line will go: the same route the send takes.</summary>
         private void ResolveComposeDraftChrome(out SpeechMode mode, out string channelHeader, out bool isAnnouncement,
-            out OocChannel? ooc, out string oocHeader)
+            out OocChannel? ooc, out string oocHeader, out Color? radioColour)
         {
             ComposeRoute route = _composeTargets.Route(_view?.DraftField?.value, _radioWord);
             ooc = route.Ooc;
@@ -269,9 +270,10 @@ namespace SS3D.Systems.Comms
             channelHeader = route.Radio == null ? null
                 : isAnnouncement ? route.Radio.ResolveAnnouncementTitle()
                 : route.Radio.ResolveRadioHeader();
+            radioColour = route.Radio == null || isAnnouncement ? null : route.Radio.Color;
         }
 
-        private void CycleComposeChannel(int delta)
+        private void CycleComposeChannel(bool outOfCharacter)
         {
             // Rebuild in case channel settings recovered after compose opened with an empty list.
             if (!_composeTargets.HasRadios)
@@ -286,7 +288,7 @@ namespace SS3D.Systems.Comms
             }
 
             _lastTabCycleFrame = Time.frameCount;
-            _composeTargets.Cycle(delta);
+            _composeTargets.Cycle(outOfCharacter);
         }
 
         private void CommitCompose(string spoken = null)
@@ -324,16 +326,16 @@ namespace SS3D.Systems.Comms
                     comms.SendOoc(route.Ooc.Value, body, route.Target);
                 }
             }
+            else if (route.Radio != null && route.Radio.Kind == CommsChannelKind.Announcement)
+            {
+                AnnounceCommand.Request(body);
+            }
             else if (body.Length > 0 && _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter emitter))
             {
                 if (route.Radio == null)
                 {
                     // Spoken lines aren't sent by a key press: a Shift held for something else mustn't whisper them.
                     emitter.CmdSpeak(body, spoken != null ? SpeechMode.Speak : ComposeKeys.Mode());
-                }
-                else if (route.Radio.Kind == CommsChannelKind.Announcement)
-                {
-                    emitter.CmdSendAnnouncement(body);
                 }
                 else
                 {
@@ -386,14 +388,14 @@ namespace SS3D.Systems.Comms
             if (evt.direction == NavigationMoveEvent.Direction.Next)
             {
                 ComposeKeys.Suppress(evt);
-                CycleComposeChannel(1);
+                CycleComposeChannel(outOfCharacter: false);
                 return;
             }
 
             if (evt.direction == NavigationMoveEvent.Direction.Previous)
             {
                 ComposeKeys.Suppress(evt);
-                CycleComposeChannel(-1);
+                CycleComposeChannel(outOfCharacter: true);
             }
         }
 
@@ -407,10 +409,10 @@ namespace SS3D.Systems.Comms
             if (evt.keyCode == KeyCode.Tab || evt.character == '\t')
             {
                 ComposeKeys.Suppress(evt);
-                bool reverse = evt.shiftKey
+                bool shift = evt.shiftKey
                     || (Keyboard.current != null
                         && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed));
-                CycleComposeChannel(reverse ? -1 : 1);
+                CycleComposeChannel(shift);
                 return;
             }
 
@@ -614,8 +616,7 @@ namespace SS3D.Systems.Comms
             bool tabDown = keyboard.tabKey.isPressed;
             if (tabDown && !_tabHeld)
             {
-                bool reverse = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
-                CycleComposeChannel(reverse ? -1 : 1);
+                CycleComposeChannel(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
             }
 
             _tabHeld = tabDown;
@@ -800,7 +801,7 @@ namespace SS3D.Systems.Comms
             if (_isComposing && localDraftPoint.HasValue)
             {
                 ResolveComposeDraftChrome(out SpeechMode draftMode, out string channelHeader, out bool isAnnouncement,
-                    out OocChannel? draftOoc, out string draftOocHeader);
+                    out OocChannel? draftOoc, out string draftOocHeader, out Color? radioColour);
                 _view.ShowDraft(
                     localDraftPoint.Value.x,
                     localDraftPoint.Value.y,
@@ -809,7 +810,8 @@ namespace SS3D.Systems.Comms
                     channelHeader,
                     isAnnouncement,
                     draftOoc,
-                    draftOocHeader);
+                    draftOocHeader,
+                    radioColour: radioColour);
             }
             else if (!_isComposing)
             {
