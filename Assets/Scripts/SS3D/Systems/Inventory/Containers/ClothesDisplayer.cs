@@ -165,13 +165,9 @@ namespace SS3D.Systems.Inventory.Containers
         public override void OnStopClient()
         {
             _clothedBodyParts.OnChange -= ClothedBodyPartsOnChange;
-            foreach (ClothType type in _sweepingParts)
-            {
-                _sweep?.Cancel(type);
-            }
-
-            _sweepingParts.Clear();
+            _sweep?.End();
             _sweep = null;
+            _sweepingParts.Clear();
             _shownClothes.Clear();
             RestoreOcclusion();
             base.OnStopClient();

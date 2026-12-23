@@ -19,14 +19,25 @@ namespace SS3D.Systems.Vision
     /// </summary>
     internal sealed class VisionEntityCuller
     {
-        /// <summary>Renderer lists are re-read this often (frames), for clothes put on or items picked up.</summary>
+        /// <summary>
+        /// Renderer lists are re-read this often (frames), for clothes put on or items picked up. What an item or a wall
+        /// mount is made of seldom changes, and one changing hands is noticed at once.
+        /// </summary>
         private const int RefreshInterval = 30;
+        private const int ItemRefreshInterval = 60;
+        private const int MountRefreshInterval = 120;
 
         /// <summary>
-        /// Loose items are tested in turns, one in this many each frame: a station holds hundreds, and one shown or hidden
-        /// a frame later doesn't show.
+        /// Loose items and wall mounts are tested in turns, one in this many each frame: a station holds hundreds, and one
+        /// shown or hidden a frame later doesn't show.
         /// </summary>
-        private const int ItemTurns = 2;
+        private const int Turns = 2;
+
+        /// <summary>
+        /// Targets that are gone are looked for once in this many frames: it asks the engine about every one of them, and
+        /// each is seen again within <see cref="Turns"/> while it is there.
+        /// </summary>
+        private const int ForgetInterval = 4;
 
         private const float MinRadius = 0.1f;
         private const float MaxRadius = 0.6f;
@@ -42,6 +53,7 @@ namespace SS3D.Systems.Vision
             public float Radius = MinRadius;
             public float CentreHeight;
             public int NextRefresh;
+            public bool IsRead;
             public bool Hidden;
             public bool Held;
             public Transform Parent;
@@ -79,7 +91,10 @@ namespace SS3D.Systems.Vision
 
                 // The viewer is tracked too, for the rendering-layer bit, but always shows.
                 Target target = Track(entity);
-                Apply(target, ReferenceEquals(entity, viewer) || IsBodyVisible(vision, eye, reach, target.Transform.position, target));
+                Vector3 position = target.Transform.position;
+                bool isNear = IsNear(position, eye, reach);
+                RefreshIfDue(target, isNear);
+                Apply(target, ReferenceEquals(entity, viewer) || (isNear && IsBodyVisible(vision, eye, position, target)));
             }
 
             IReadOnlyList<VisionCulledBody> bodies = SceneRegistry<VisionCulledBody>.All;
@@ -91,11 +106,14 @@ namespace SS3D.Systems.Vision
 
                 // A creature the player is in always shows, as their own person does.
                 Target target = Track(body);
-                Apply(target, (viewer != null && body.gameObject == viewer.gameObject) || IsBodyVisible(vision, eye, reach, target.Transform.position, target));
+                Vector3 position = target.Transform.position;
+                bool isNear = IsNear(position, eye, reach);
+                RefreshIfDue(target, isNear);
+                Apply(target, (viewer != null && body.gameObject == viewer.gameObject) || (isNear && IsBodyVisible(vision, eye, position, target)));
             }
 
             IReadOnlyList<Item> items = SceneRegistry<Item>.All;
-            for (int i = _frame % ItemTurns; i < items.Count; i += ItemTurns)
+            for (int i = _frame % Turns; i < items.Count; i += Turns)
             {
                 Item item = items[i];
                 // Spawned only: inventory icon previews instantiate items that must keep drawing.
@@ -103,26 +121,28 @@ namespace SS3D.Systems.Vision
                     continue;
 
                 Target target = Track(item);
+                Vector3 position = target.Transform.position;
+                bool isNear = IsNear(position, eye, reach);
+                RefreshIfDue(target, isNear);
                 if (!target.Held)
-                    Apply(target, IsBodyVisible(vision, eye, reach, target.Transform.position, target));
+                    Apply(target, isNear && IsBodyVisible(vision, eye, position, target));
             }
 
             IReadOnlyList<PlacedTileObject> mounts = ClientWallMounts.All;
-            float reachSquared = reach * reach;
-            for (int i = 0; i < mounts.Count; i++)
+            for (int i = _frame % Turns; i < mounts.Count; i += Turns)
             {
                 PlacedTileObject mount = mounts[i];
                 if (mount == null)
                     continue;
 
                 Target target = Track(mount);
+                RefreshIfDue(target, IsNear(target.FacingFloor, eye, reach));
                 Vector3 floor = target.FacingFloor;
-                float dx = floor.x - eye.x;
-                float dz = floor.z - eye.z;
-                Apply(target, (dx * dx) + (dz * dz) <= reachSquared && vision.IsVisible(floor + (Vector3.up * FloorProbeHeight)));
+                Apply(target, IsNear(floor, eye, reach) && vision.IsVisible(floor + (Vector3.up * FloorProbeHeight)));
             }
 
-            ForgetGone();
+            if (_frame % ForgetInterval == 0)
+                ForgetGone();
         }
 
         /// <summary>Whether <paramref name="owner"/> is out of sight as of the last <see cref="Cull"/>.</summary>
@@ -138,14 +158,19 @@ namespace SS3D.Systems.Vision
             _owners.Clear();
         }
 
-        private static bool IsBodyVisible(VisionSubSystem vision, Vector3 eye, float reach, Vector3 root, Target target)
+        private static bool IsNear(Vector3 position, Vector3 eye, float reach)
+        {
+            float dx = position.x - eye.x;
+            float dz = position.z - eye.z;
+            return (dx * dx) + (dz * dz) <= reach * reach;
+        }
+
+        // For a target within reach of the eye.
+        private static bool IsBodyVisible(VisionSubSystem vision, Vector3 eye, Vector3 root, Target target)
         {
             Vector3 centre = root + (Vector3.up * target.CentreHeight);
             Vector3 across = new(centre.z - eye.z, 0f, eye.x - centre.x);
             float distance = across.magnitude;
-            if (distance > reach)
-                return false;
-
             if (vision.IsVisible(centre))
                 return true;
 
@@ -166,21 +191,35 @@ namespace SS3D.Systems.Vision
             }
 
             target.SeenFrame = _frame;
-            // An item picked up or dropped changes hands at once.
-            if (_frame >= target.NextRefresh || (target.Owner is Item && target.Transform.parent != target.Parent))
-                Refresh(target);
-
             return target;
+        }
+
+        // One out of reach is hidden whatever it is made of, so its renderers wait to be read until it is near again.
+        private void RefreshIfDue(Target target, bool isNear)
+        {
+            // An item picked up or dropped changes hands at once.
+            if ((_frame >= target.NextRefresh && (isNear || !target.IsRead))
+                || (target.Owner is Item && target.Transform.parent != target.Parent))
+                Refresh(target);
         }
 
         private void Refresh(Target target)
         {
             // Stagger re-reads so a station full of items doesn't refresh on one frame.
-            target.NextRefresh = _frame + RefreshInterval + (target.Owner.GetInstanceID() & 7);
+            int interval = target.Owner switch
+            {
+                PlacedTileObject => MountRefreshInterval,
+                Item => ItemRefreshInterval,
+                _ => RefreshInterval,
+            };
+            target.NextRefresh = _frame + interval + (target.Owner.GetInstanceID() & 7);
 
+            target.IsRead = true;
             _scratch.Clear();
             target.Owner.GetComponentsInChildren(true, _scratch);
-            target.Parent = target.Transform.parent;
+            Transform parent = target.Transform.parent;
+            bool isMoved = parent != target.Parent;
+            target.Parent = parent;
 
             // Held and worn items show or hide with whoever carries them: their renderers join the holder's list.
             bool wasHeld = target.Held;
@@ -190,20 +229,14 @@ namespace SS3D.Systems.Vision
             {
                 _scratch.Clear();
                 target.Hidden = false;
-                if (_targets.TryGetValue(holder, out Target holderTarget))
+                // Only when it changed hands: worn items are re-read too, and each made its wearer re-read everything.
+                if ((isMoved || !wasHeld) && _targets.TryGetValue(holder, out Target holderTarget))
                     holderTarget.NextRefresh = _frame;
             }
 
-            foreach (Renderer old in target.Renderers)
-            {
-                if (old == null || _scratch.Contains(old) || !_owners.TryGetValue(old, out Target owner) || owner != target)
-                    continue;
-
-                _owners.Remove(old);
-                // Handed to a holder: it decides from its next refresh, so don't flash the item in between.
-                if (!target.Held || wasHeld)
-                    RendererHiding.Set(old, RendererHiding.Reason.OutOfSight, false);
-            }
+            bool isSame = SameRenderers(target.Renderers, _scratch);
+            if (!isSame)
+                LetGo(target, wasHeld);
 
             Vector3 root = target.Transform.position;
             if (target.Owner is PlacedTileObject mount)
@@ -213,9 +246,17 @@ namespace SS3D.Systems.Vision
             bool hasBounds = false;
             foreach (Renderer renderer in _scratch)
             {
-                renderer.renderingLayerMask = VisionRenderingLayers.WithEntity(renderer.renderingLayerMask);
-                _owners[renderer] = target;
-                RendererHiding.Set(renderer, RendererHiding.Reason.OutOfSight, target.Hidden);
+                uint layers = renderer.renderingLayerMask;
+                if (layers != VisionRenderingLayers.WithEntity(layers))
+                    renderer.renderingLayerMask = VisionRenderingLayers.WithEntity(layers);
+
+                // Nearly always it was this target's already, shown or hidden as the target is.
+                if (!isSame || !_owners.TryGetValue(renderer, out Target owner) || owner != target)
+                {
+                    _owners[renderer] = target;
+                    RendererHiding.Set(renderer, RendererHiding.Reason.OutOfSight, target.Hidden);
+                }
+
                 if (!renderer.enabled || RendererHiding.IsHidden(renderer, RendererHiding.Gone) || renderer is ParticleSystemRenderer)
                     continue;
 
@@ -227,12 +268,27 @@ namespace SS3D.Systems.Vision
                 hasBounds = true;
             }
 
-            if (!SameRenderers(target.Renderers, _scratch))
+            if (!isSame)
                 target.Renderers = _scratch.ToArray();
             if (hasBounds)
             {
                 target.Radius = Mathf.Clamp(Mathf.Max(bounds.extents.x, bounds.extents.z), MinRadius, MaxRadius);
                 target.CentreHeight = bounds.center.y - root.y;
+            }
+        }
+
+        // Gives up the renderers a target no longer has, before its new list (_scratch) is taken.
+        private void LetGo(Target target, bool wasHeld)
+        {
+            foreach (Renderer old in target.Renderers)
+            {
+                if (old == null || _scratch.Contains(old) || !_owners.TryGetValue(old, out Target owner) || owner != target)
+                    continue;
+
+                _owners.Remove(old);
+                // Handed to a holder: it decides from its next refresh, so don't flash the item in between.
+                if (!target.Held || wasHeld)
+                    RendererHiding.Set(old, RendererHiding.Reason.OutOfSight, false);
             }
         }
 
@@ -243,7 +299,7 @@ namespace SS3D.Systems.Vision
 
             for (int i = 0; i < current.Length; i++)
             {
-                if (current[i] != next[i])
+                if (!ReferenceEquals(current[i], next[i]))
                     return false;
             }
 
@@ -291,8 +347,8 @@ namespace SS3D.Systems.Vision
             _gone.Clear();
             foreach (KeyValuePair<Component, Target> pair in _targets)
             {
-                // An item is seen every ItemTurns frames, one turn later if the list moved up under it.
-                if (pair.Key == null || pair.Value.SeenFrame < _frame - (pair.Key is Item ? 2 * ItemTurns : 0))
+                // Items and mounts are seen every Turns frames, one turn later if the list moved up under them.
+                if (pair.Key == null || pair.Value.SeenFrame < _frame - (pair.Key is Item or PlacedTileObject ? 2 * Turns : 0))
                     _gone.Add(pair.Key);
             }
 

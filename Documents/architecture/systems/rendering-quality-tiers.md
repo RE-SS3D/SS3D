@@ -25,8 +25,8 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 |---|---|---|---|
 | Low | off: binds white | off (pipeline) | 0 |
 | Medium | half resolution, 12 samples, 6 px blur | off (pipeline); atlas kept at 2048, 256 px, soft Low | 0.45 ms |
-| High | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
-| Ultra | as High | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
+| High | half resolution, 16 samples, 6 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
+| Ultra | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
 
 While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
 quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
@@ -51,7 +51,7 @@ CORTAO at full resolution:
 | Main pass, 16 / 12 / 8 samples | 0.50 / 0.41 / 0.31 | 0.60 / 0.48 / 0.36 | 1.43 / – / 0.85 |
 | CORTAO filter (off in SS3D) | 0.09 | 0.10 | – |
 | Bilateral blur, two passes, radius 6 / 3 | 0.55 / 0.34 | 0.64 / 0.38 | 1.47 / 0.90 |
-| **Total as shipped on High** | **1.15** | **1.36** | **3.14** |
+| **Total, 16 samples (Ultra)** | **1.15** | **1.36** | **3.14** |
 
 CORTAO at half resolution (blur radius 3 CORTAO pixels = 6 screen pixels):
 
@@ -62,6 +62,7 @@ CORTAO at half resolution (blur radius 3 CORTAO pixels = 6 screen pixels):
 | Bilateral blur, two passes | 0.10 | 0.12 | 0.22 |
 | Upsample | 0.12 | 0.15 | 0.30 |
 | **Total, 12 samples (Medium)** | **0.38** | **0.45** | **0.87** |
+| **Total, 16 samples (High)** | **0.41** | **0.48** | **0.94** |
 
 At 2160p the frame is GPU-bound and the sums show up whole: the camera took 13.5 ms with full-resolution AO,
 11.3 ms at half resolution and 10.7 ms with AO off. At 1080p and 1440p the Editor frame is CPU-bound and the camera

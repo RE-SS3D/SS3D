@@ -34,6 +34,14 @@ namespace SS3D.Rendering.URP
         /// </summary>
         private const float BelowLowestSource = 1f;
 
+        /// <summary>
+        /// Sources that can move are looked up again in turns, a quarter of them a pick and never fewer than
+        /// <see cref="LeastReindexed"/>: a station has some 1,500. Each ray cell is read with its neighbours, so one is
+        /// still found until it is a whole cell (<see cref="PickCellSize"/>) from where it was last looked up.
+        /// </summary>
+        private const int ReindexTurns = 4;
+        private const int LeastReindexed = 64;
+
         public struct Request
         {
             public Camera SourceCamera;
@@ -79,7 +87,7 @@ namespace SS3D.Rendering.URP
             bool PreferAlwaysScan { get; }
 
             /// <summary>
-            /// When true, the index re-reads <see cref="PickWorldCenter"/> every pick. Without it a
+            /// When true, the index keeps re-reading <see cref="PickWorldCenter"/>. Without it a
             /// source stays in the cell it registered in, and goes unpickable once it moves away.
             /// </summary>
             bool CanMove { get; }
@@ -92,6 +100,8 @@ namespace SS3D.Rendering.URP
         static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
         static readonly List<ISelectionPickSource> AlwaysScan = new();
         static readonly List<ISelectionPickSource> Movable = new();
+        [RoundScoped]
+        static int NextReindexed;
         static readonly HashSet<ISelectionPickSource> CollectScratch = new(ReferenceComparer<ISelectionPickSource>.Instance);
         static readonly List<Vector2Int> RayCellsScratch = new();
         static readonly Plane[] CameraFrustumPlanes = new Plane[6];
@@ -141,6 +151,7 @@ namespace SS3D.Rendering.URP
             SourceCells.Clear();
             AlwaysScan.Clear();
             Movable.Clear();
+            NextReindexed = 0;
             CollectScratch.Clear();
             RayCellsScratch.Clear();
             LowestSource = float.PositiveInfinity;
@@ -281,9 +292,13 @@ namespace SS3D.Rendering.URP
         {
             CollectScratch.Clear();
 
-            // Before the cell walk, so a source that moved this frame is found where it is now.
-            for (int i = 0; i < Movable.Count; i++)
-                ReindexIfMoved(Movable[i]);
+            // Before the cell walk, so a source whose turn it is is found where it is now.
+            int turn = Mathf.Min(Movable.Count, Mathf.Max(LeastReindexed, (Movable.Count + ReindexTurns - 1) / ReindexTurns));
+            for (int i = 0; i < turn; i++)
+            {
+                NextReindexed = (NextReindexed + 1) % Movable.Count;
+                ReindexIfMoved(Movable[NextReindexed]);
+            }
 
             FillRayCells(PickRay, RayCellsScratch);
 
