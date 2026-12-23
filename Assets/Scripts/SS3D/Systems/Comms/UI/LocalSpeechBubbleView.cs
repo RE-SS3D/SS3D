@@ -64,6 +64,7 @@ namespace SS3D.Systems.Comms.UI
 
         private readonly VoiceTypingChip _voiceChip = new();
         private VisualElement _draftChip;
+        private VisualElement _draftHint;
         private VisualElement _draftIcon;
         private Label _draftName;
         private Label _draftMeasure;
@@ -127,6 +128,7 @@ namespace SS3D.Systems.Comms.UI
             }
 
             _draftChip = null;
+            _draftHint = null;
             _draftIcon = null;
             _draftName = null;
             _draftMeasure = null;
@@ -270,6 +272,12 @@ namespace SS3D.Systems.Comms.UI
             ApplyDraftChannelChrome(nameText, isRadio: isChannelled && !isAnnouncement && !ooc.HasValue, isAnnouncement, radioColour);
             ApplyDraftOocChrome(ooc, oocHeader, oocMuted, radioColour);
             FitDraftChipWidth();
+        }
+
+        /// <summary>The key hints under the compose box, shown unless the player turned them off (Settings, Display).</summary>
+        public void SetHintShown(bool shown)
+        {
+            if (_draftHint != null) _draftHint.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public void HideDraft()
@@ -530,7 +538,8 @@ namespace SS3D.Systems.Comms.UI
             _draftField.RegisterValueChangedCallback(OnDraftValueChanged);
             _draftField.RegisterCallback<FocusOutEvent>(HandleDraftFocusOut);
             _draftChip.Add(_draftField);
-            _draftChip.Add(LocalSpeechBubbleComposeHint.Build());
+            _draftHint = LocalSpeechBubbleComposeHint.Build();
+            _draftChip.Add(_draftHint);
 
             _overlayRoot.Add(_draftChip);
         }

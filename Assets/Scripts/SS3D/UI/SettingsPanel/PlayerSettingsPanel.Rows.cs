@@ -12,7 +12,6 @@ namespace SS3D.UI.SettingsPanel
     public sealed partial class PlayerSettingsPanel
     {
         internal static readonly string[] OffOn = { "Off", "On" };
-        private static readonly string[] ShowHide = { "Show", "Hide" };
         private static readonly string[] WindowModes = { "Fullscreen", "Borderless", "Windowed" };
         private static readonly string[] Qualities = { "Low", "Medium", "High", "Ultra" };
         private static readonly string[] Upscalers = { "STP", "FSR 1", "Bilinear" };
@@ -125,20 +124,9 @@ namespace SS3D.UI.SettingsPanel
             Segmented(ui, "oocColumnAlwaysVisible", "Always show OOC chat", OffOn, () => Display.OocColumnAlwaysVisible ? 1 : 0,
                 DisplayDefaults.OocColumnAlwaysVisible ? 1 : 0, i => _settings.SetOocColumnAlwaysVisible(i == 1),
                 () => new RowState("Keep recent out-of-character lines on the right edge instead of letting them fade."));
-            OocFilterRow(ui, "oocColumnOoc", "OOC in the column", OocColumnFilter.Ooc, null);
-            OocFilterRow(ui, "oocColumnLooc", "LOOC in the column", OocColumnFilter.Looc, null);
-            OocFilterRow(ui, "oocColumnDead", "Dead chat in the column", OocColumnFilter.Dead,
-                "Only ghosts, observers and admins see dead chat.");
-            OocFilterRow(ui, "oocColumnAdmin", "Admin chat in the column", OocColumnFilter.Admin,
-                "Only admins see admin chat. An admin's message to you always shows.");
-        }
-
-        /// <summary>Filters one channel out of the OOC column (comms.md §7); the lobby Chat tab still shows it.</summary>
-        private void OocFilterRow(VisualElement group, string key, string label, OocColumnFilter channel, string note)
-        {
-            Segmented(group, key, label, ShowHide, () => (Display.OocColumnHidden & channel) != 0 ? 1 : 0,
-                (DisplayDefaults.OocColumnHidden & channel) != 0 ? 1 : 0, i => _settings.SetOocColumnHidden(channel, i == 1),
-                note == null ? null : (Func<RowState>)(() => new RowState(note)));
+            Segmented(ui, "showChatHints", "Show chat control hints", OffOn, () => Display.ShowChatHints ? 1 : 0,
+                DisplayDefaults.ShowChatHints ? 1 : 0, i => _settings.SetShowChatHints(i == 1),
+                () => new RowState("The keys that switch channels, under the chat box while you type."));
         }
 
         private RowState UpscalerState()

@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace SS3D.Tests
 {
-    // Guards: in a round, out-of-character chat shows in the HUD's right-edge column (comms.md §7, ooc-column plan): one line per channel with its tag, LOOC naming the character, server notices, and an admin's persistent line; the compose box takes the OOC colour; the Controls tab lists the chat keys · Not cheaper because: the column hangs off the UiShell HUD layer and the server's chat routing on a live host
+    // Guards: in a round, out-of-character chat shows in the HUD's right-edge column (comms.md §7, ooc-column plan): one line per channel with its tag, LOOC naming the character, server notices, and an admin's persistent line; the compose box takes the OOC colour; the Controls tab lists the chat keys; the Display tab turns the chat box's key hints off · Not cheaper because: the column hangs off the UiShell HUD layer and the server's chat routing on a live host
     [Category(TestCategories.Scenarios)]
     public class OocColumnScenarios : ScenarioFixture
     {
@@ -107,6 +107,42 @@ namespace SS3D.Tests
             }
 
             yield return null;
+        }
+
+        // The column's own chips filter its channels, so the Display tab has no rows for that; it does turn the chat box's key hints off.
+        [UnityTest]
+        public IEnumerator DisplayTab_TurnsTheChatHintsOff_AndLeavesTheColumnFiltersToTheColumn()
+        {
+            PlayerSettingsSubSystem settings = SubSystems.Get<PlayerSettingsSubSystem>();
+            bool before = settings.Settings.Display.ShowChatHints;
+            LocalSpeechBubbleController compose = Object.FindAnyObjectByType<LocalSpeechBubbleController>();
+            VisualElement host = new();
+            Type panelType = Type.GetType("SS3D.UI.SettingsPanel.PlayerSettingsPanel, SS3D.UI.SettingsPanel", true);
+            using IDisposable panel = (IDisposable)Activator.CreateInstance(panelType, host, new VisualElement(), settings, "Test", false);
+            try
+            {
+                Assert.IsNotNull(host.Q("settings-oocColumnAlwaysVisible-1"), "the Display tab is open");
+                Assert.IsNotNull(host.Q("settings-showChatHints-1"), "with the hints' setting");
+                foreach (string gone in new[] { "Ooc", "Looc", "Dead", "Admin" })
+                    Assert.IsNull(host.Q($"settings-oocColumn{gone}-0"), $"no {gone} filter row");
+
+                typeof(LocalSpeechBubbleController).GetMethod("BeginCompose", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(compose, new object[] { null });
+                SubSystems.Get<UiShellSubSystem>().TryGetLayer(UiLayer.Hud, out VisualElement hud);
+                VisualElement hint = null;
+                yield return WaitFor(() => (hint = hud.panel.visualTree.Q(className: "comms-draft__hint")) != null, "the chat box is built");
+                foreach (bool on in new[] { true, false, true })
+                {
+                    settings.SetShowChatHints(on);
+                    yield return WaitFor(() => hint.style.display == (on ? DisplayStyle.Flex : DisplayStyle.None), $"hints on: {on}");
+                }
+            }
+            finally
+            {
+                settings.SetShowChatHints(before);
+                typeof(LocalSpeechBubbleController).GetMethod("EndCompose", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(compose, new object[] { true });
+            }
         }
 
         private static string[] Tags(VisualElement lines) =>
