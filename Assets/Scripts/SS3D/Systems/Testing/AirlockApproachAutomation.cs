@@ -63,7 +63,10 @@ namespace SS3D.Systems.Testing
         /// <summary>Under this, the leaves count as shut (metres).</summary>
         private const float ShutOpening = 0.02f;
 
-        /// <summary>The most the client's root may move in one frame: more is a correction snapping it, the bump's symptom (metres).</summary>
+        /// <summary>A little over a full run (m/s): what a frame's own length explains of its step, so a slow frame is no snap.</summary>
+        private const float RunningSpeed = 4.5f;
+
+        /// <summary>The most the client's root may move in one frame beyond its run: more is a correction snapping it, the bump's symptom (metres).</summary>
         private const float MaxFrameStep = 0.2f;
 
         /// <summary>Slack on the leaf face: a body stopped by the leaves rests this close to it (metres).</summary>
@@ -324,13 +327,13 @@ namespace SS3D.Systems.Testing
             float worstJump = 0f;
             for (int i = 1; i < frames.Count; i++)
             {
-                worstJump = Mathf.Max(worstJump, Mathf.Abs(frames[i].Along - frames[i - 1].Along));
+                worstJump = Mathf.Max(worstJump, Mathf.Abs(frames[i].Along - frames[i - 1].Along) - RunningSpeed * (frames[i].Time - frames[i - 1].Time));
             }
 
             bool passed = frames[^1].Along > 0.5f;
             string opened = openFrame >= 0 ? FormattableString.Invariant($"{-openAlong:F2} m before its plane") : "never";
             string summary = FormattableString.Invariant(
-                $"door opened on the client {opened} (leaf face {face:F2} m), touched the leaves shut: {shutHit}, at the face while they slid: {partlyStall:F2} s, worst frame step {worstJump * 100f:F0} cm, ended {frames[^1].Along:F2} m past the plane");
+                $"door opened on the client {opened} (leaf face {face:F2} m), touched the leaves shut: {shutHit}, at the face while they slid: {partlyStall:F2} s, worst frame step beyond the run {worstJump * 100f:F0} cm, ended {frames[^1].Along:F2} m past the plane");
             Debug.Log($"[airlock-approach] {label} ({expect}): {summary}");
 
             bool openedFirst = openFrame >= 0 && openAlong < -face;

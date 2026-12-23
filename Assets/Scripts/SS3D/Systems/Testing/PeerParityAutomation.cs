@@ -14,6 +14,7 @@ using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Systems.Inputs;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -112,7 +113,7 @@ namespace SS3D.Systems.Testing
             yield return Wait(() => body.CombatMode == HumanoidCombatMode.Melee, timeoutSeconds, "the Harm stance");
             yield return new WaitForSeconds(0.5f);
             Press(mouse, right: true);
-            yield return Wait(() => controller.IsAimingGun, timeoutSeconds, "the quick aim");
+            yield return Wait(() => controller.IsAimingGun, timeoutSeconds, () => $"the quick aim ({AimState(own, mouse)})");
             yield return new WaitForSeconds(QuickAimSeconds);
             if (body.CombatMode == HumanoidCombatMode.Ranged)
                 throw new InvalidOperationException("run_peer_parity: the stance came back before the aim ended; the run has no lag");
@@ -146,6 +147,13 @@ namespace SS3D.Systems.Testing
             Press(mouse);
             yield return new WaitForSeconds(1f);
         }
+
+        /// <summary>Everything that decides whether a held right button aims, for the timeout's message.</summary>
+        private static string AimState(Entity own, Mouse mouse) =>
+            $"may aim {AimHold.MayAim(own.GetComponent<Hands>(), own.GetComponent<CombatInteractionNetwork>())}, "
+            + $"over the interface {InputInterface.IsPointerOverInterface()}, typing {InputInterface.IsCapturingText}, "
+            + $"button down {mouse.rightButton.isPressed}, current mouse {Mouse.current?.name} at {Mouse.current?.position.ReadValue()} of {Screen.width}x{Screen.height}, focused {UnityEngine.Application.isFocused}, "
+            + $"stance {own.GetComponent<HumanoidBodyStateMachine>().CombatMode}, controller enabled {own.GetComponent<InteractionController>().enabled}";
 
         private static void Press(Mouse mouse, bool right = false, bool left = false)
         {
@@ -302,13 +310,15 @@ namespace SS3D.Systems.Testing
             File.Move(path + ".part", path);
         }
 
-        private static IEnumerator Wait(Func<bool> done, float timeoutSeconds, string what)
+        private static IEnumerator Wait(Func<bool> done, float timeoutSeconds, string what) => Wait(done, timeoutSeconds, () => what);
+
+        private static IEnumerator Wait(Func<bool> done, float timeoutSeconds, Func<string> what)
         {
             float start = Time.time;
             while (!done())
             {
                 if (Time.time - start > timeoutSeconds)
-                    throw new TimeoutException($"peer-parity: timed out waiting for {what}");
+                    throw new TimeoutException($"peer-parity: timed out waiting for {what()}");
 
                 yield return null;
             }

@@ -9,6 +9,7 @@
 wait_timeout 180
 wait_connected
 wait_clients 1
+use_station testroom Extended
 ready
 start_round
 wait_round Ongoing

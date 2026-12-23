@@ -45,9 +45,11 @@ RUN_DIR="$REPO_ROOT/Testing/multiplayer/.runs/$RUN_ID"
 
 SERVER_SCRIPT="$SCRIPT_DIR/scenarios/${SCENARIO}.txt"
 # Optional per-scenario settings, sourced from scenarios/<scenario>.conf: SERVER_EXTRA_ARGS (array of
-# extra server arguments, e.g. -sandbox), CLIENT_TIMEOUT (seconds each client gets to finish) and
+# extra server arguments, e.g. -sandbox), SERVER_MAP (the station it plays, a fixture unless the scenario is about a
+# shipped map), CLIENT_TIMEOUT (seconds each client gets to finish) and
 # CLIENT_NO_TOKEN=1 (clients start without their -token, so an admin name is refused until set_token).
 SERVER_EXTRA_ARGS=()
+SERVER_MAP=testroom
 CLIENT_TIMEOUT=90
 CLIENT_NO_TOKEN=0
 if [[ -f "$SCRIPT_DIR/scenarios/${SCENARIO}.conf" ]]; then
@@ -115,7 +117,12 @@ echo "Staging isolated build trees (hardlink when possible)..."
 stage_build "$SERVER_BUILD_DIR" "$RUN_DIR/server" || exit 1
 chmod +x "$RUN_DIR/server/$SERVER_BIN_NAME"
 
-# Round start loads the official Data/Maps/Official/<map> (default classic-ministation) and refuses a map that fails
+# Scenarios play the stable maps of Testing/fixtures/stations (SERVER_MAP): a shipped map changes with every map edit.
+# They go in the server's user maps folder, where -map= finds them.
+mkdir -p "$RUN_DIR/server/Data/StationTemplates"
+cp -a "$REPO_ROOT/Testing/fixtures/stations"/. "$RUN_DIR/server/Data/StationTemplates/"
+
+# A shipped map loads from the official Data/Maps/Official/<map>, and round start refuses a map that fails
 # Map Check (missing job/antag spawns). Always overwrite with the committed templates: a GameServer
 # tree can carry a stale copy from before the spawn markers were authored, and the round then
 # drops from Preparing straight back to Stopped.
@@ -155,7 +162,7 @@ SERVER_UNITY_LOG="$RUN_DIR/server/unity.log"
 
 echo "Starting dedicated server on port $PORT..."
 spawn_process "$RUN_DIR/server" "$RUN_DIR/server/$SERVER_BIN_NAME" "$SERVER_UNITY_LOG" \
-    -batchmode -nographics -serveronly -port="$PORT" -skipintro -testscript="$SERVER_SCRIPT" "${SERVER_EXTRA_ARGS[@]}"
+    -batchmode -nographics -serveronly -port="$PORT" -skipintro -testscript="$SERVER_SCRIPT" -map="$SERVER_MAP" "${SERVER_EXTRA_ARGS[@]}"
 SERVER_PID="$(last_tracked_pid)"
 
 if ! wait_for_signal "$SERVER_JSON_LOG" "ServerReady" 60; then
@@ -247,6 +254,14 @@ for ((i = 0; i < ${#CHECK_LABELS[@]}; i++)); do
         FAILED=1
     fi
 done
+
+# A map the server can't find falls back to the default station with only a warning.
+other_maps="$(jq -rR 'fromjson? | select(.["@mt"] | strings | contains("preparing on {map}")) | .map' "$SERVER_JSON_LOG" 2>/dev/null \
+    | grep -vix -- "$SERVER_MAP" | sort -u)"
+if [[ -n "$other_maps" ]]; then
+    echo "error: a round ran on $other_maps instead of $SERVER_MAP" >&2
+    FAILED=1
+fi
 
 if [[ "$FAILED" -ne 0 ]]; then
     for ((i = 0; i < ${#CHECK_LABELS[@]}; i++)); do

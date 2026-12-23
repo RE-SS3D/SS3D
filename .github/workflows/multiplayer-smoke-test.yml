@@ -537,7 +537,13 @@ jobs:
         if: always()
         with:
           name: multiplayer-smoke-test-logs
-          path: Testing/multiplayer/.runs
+          # Each run folder also holds the staged builds and the admin tokens: only the logs go up. The folder's
+          # name starts with a dot, which the action skips by default.
+          include-hidden-files: true
+          path: |
+            Testing/multiplayer/.runs/smoke-set-failed.txt
+            Testing/multiplayer/.runs/*/*/unity.log
+            Testing/multiplayer/.runs/*/*/Logs
           if-no-files-found: ignore
           retention-days: 7
 

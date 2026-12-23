@@ -251,6 +251,9 @@ namespace SS3D.Systems.Testing
                 yield break;
             }
 
+            // With VSync on, a locked or covered screen draws a player at 5 to 15 fps, and what it measures is that (2026-12-23).
+            QualitySettings.vSyncCount = 0;
+
             foreach (AutomationInstruction instruction in instructions)
             {
                 // Drive nested enumerators ourselves, at any depth (an assert's WaitUntil sits two
@@ -545,8 +548,7 @@ namespace SS3D.Systems.Testing
 
                 // Host: the next round loads this map and mode. Map names may not contain spaces here.
                 case "use_station":
-                    UseStation(instruction.Args[0], instruction.Args[1]);
-                    yield return new WaitForSeconds(1);
+                    yield return UseStation(instruction.Args[0], instruction.Args[1]);
                     break;
 
                 // The performance runs (Testing/performance/, PerfAutomation).
@@ -715,14 +717,22 @@ namespace SS3D.Systems.Testing
             return Array.Exists(rounds.LastOutcome.Players, p => p.Ckey == ckey && (!antagonist || p.Antagonist));
         }
 
-        private static void UseStation(string map, string mode)
+        private IEnumerator UseStation(string map, string mode)
         {
+            if (IsServerRole())
+            {
+                throw new InvalidOperationException("use_station asks as an admin client, which a dedicated server has none of: start it with -map=.");
+            }
+
             ServerSettingsService service = SubSystems.Get<ServerSettingsService>();
             ServerSettings settings = service.Current;
             settings.Map = map;
             settings.Mode = mode;
             service.CmdUpdateServerSetting(ServerSetting.Map, settings);
             service.CmdUpdateServerSetting(ServerSetting.Mode, settings);
+
+            // The server refuses a map it hasn't got; the round would then run on another one.
+            yield return WaitUntil(() => service.Current.Map == map && service.Current.Mode == mode, 10f, $"use_station {map} {mode}");
         }
 
         private bool IsEmbarked()
