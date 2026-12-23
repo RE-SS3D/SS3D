@@ -2265,6 +2265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ba4dfde6c3af8af499759d44096b34bd
+    m_Address: GravityGenerator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ba5145914abe61245a457292e0248110
     m_Address: Assets/Content/WorldObjects/Items/Functional/Parts/MachineParts/HighPowerMicroLaser.prefab
     m_ReadOnly: 0

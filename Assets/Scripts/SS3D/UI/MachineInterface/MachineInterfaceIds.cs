@@ -28,6 +28,9 @@ namespace SS3D.UI.MachineInterface
 
         public const string DisposalUnit = "sanitation.disposal-unit";
 
+        /// <summary>The gravity generator (Systems/Gravity GravityGenerator).</summary>
+        public const string GravityGenerator = "engineering.gravity-generator";
+
         public const string DestinationTagger = "sanitation.destination-tagger";
 
         /// <summary>The chem and drinks dispensers (Systems/Chemistry ReagentDispenser).</summary>

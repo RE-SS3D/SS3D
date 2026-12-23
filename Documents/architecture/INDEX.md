@@ -40,6 +40,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
 | fov | [fov](../design/fov.md) | [fov-rework](../archive/architecture/2026-11_fov-rework.md) — shipped | [fov](systems/fov.md) — partial |
+| gravity | [gravity](../design/gravity.md) | [zero-g-liquid](../plans/zero-g-liquid.plan.md) — in-progress; the rest built without an effort | [gravity](systems/gravity.md) — partial |
 | hacking-interface | [hacking-interface](../design/hacking-interface.md) | `Systems/Engineering/` (wire panel, first pass); [engineering-tools](../plans/engineering-tools.plan.md) — in-progress | [machine-interface](systems/machine-interface.md) — partial |
 | health | [health](../design/health.md) | [health plan](../plans/health_implementation_plan.md) — in-progress; [matter-model](2026-12_matter-model.md) — in-progress; [shock-and-downed](../plans/shock-and-downed.plan.md) — shipped (reference); [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) — shipped; [body-presentation-authority](../archive/architecture/2026-07_body-presentation-authority.md), [health-env-feel](../archive/architecture/2026-07_health-env-feel.md), [drag-and-zero-g](../archive/plans/drag-and-zero-g.plan.md) (dragging) — shipped | [health](systems/health.md) — partial; [health-gib](systems/health-gib.md) — partial; [liquids](systems/liquids.md) — partial; [dragging](systems/dragging.md) — partial |
 | id-access | [id-access](../design/id-access.md) | none yet | [id-access](systems/id-access.md) — partial |
@@ -94,6 +95,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [economy](systems/economy.md) | partial | Accounts, department budgets, salaries, vendor prices |
 | [dragging](systems/dragging.md) | partial | Dragging anyone or furniture on a rope, breaking free, reserved hand, the grip on a dragged body; furniture has no drag pose |
 | [electricity](systems/electricity.md) | partial | kWh grid, APCs, SMES, solar |
+| [gravity](systems/gravity.md) | partial | Station gravity: the gravity generator's charge cycle, power and panel, floating with gravity off, magboots, the heavy field |
 | [supermatter](systems/supermatter.md) | shipped | The engine crystal: /tg/ model, tile gas intake and waste, emitters, arcs and coils, monitor, warnings and delamination blast, radiation pulse, touch-dust, prefabs and scenarios |
 | [entities](systems/entities.md) | partial | Humanoids, minds, spawning, body animation; [Entity prefab recipes](systems/entities-prefab-recipes.md); child map [body network](systems/body-network.md) (timeline, predicted walking, server ragdolls); child map [procedural body poses](systems/entities-procedural-poses.md) (pose sources, tuning) |
 | [abilities](systems/abilities.md) | partial | Ability bar slots and keys (Ability 1–9), sources that register themselves, the ghost's jump to a player (rules, roster, rate limit), the living's gear switches, the bar and picker on the Hud layer |
@@ -109,7 +111,7 @@ Infrastructure and gameplay maps, including the ones with no design doc (interac
 | [interactions-framework](systems/interactions-framework.md) | shipped | `IInteraction` contracts, Discover, pipeline |
 | [interactions-runtime](systems/interactions-runtime.md) | shipped | `InteractionController`, radial/armed menus, outlines |
 | [inventory](systems/inventory.md) | partial | Items, containers, hands, Main HUD, StoragePanel, garment body coverage, Syndicate hardsuit content |
-| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles |
+| [liquids](systems/liquids.md) | partial | Floor liquid: server per-tile mix of reagents spreading through atmos edges, driven by wind and drying, synced to every client; Burst-drawn merged pools (gib blood, poured-out containers, the map editor's floating balls); footprints, drips and mopped tiles; child map [liquids-zero-g](systems/liquids-zero-g.md) (pools hover and wobble while the station has no gravity) |
 | [localization](systems/localization.md) | partial | `LocalizedTextService`, string tables |
 | [logging](systems/logging.md) | shipped | Serilog structured logging |
 | [machine-interface](systems/machine-interface.md) | shipped | Diegetic APC/SMES/atmos/vending/disposal UI, handheld health scanner |

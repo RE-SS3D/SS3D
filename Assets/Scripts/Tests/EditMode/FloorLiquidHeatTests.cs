@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using SS3D.Core;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Liquids;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
@@ -13,7 +15,7 @@ namespace SS3D.Tests.EditMode
     /// cold and stays put, thaws and runs on, and boils away; fuel catches from a flame at its flash point and not below, burns
     /// away at its surface, sets the fuel beside it alight after half a second, burns low where air is short, and goes out under
     /// more water than fuel, or some seconds after the air has. A drain
-    /// pulls the liquid round it in.
+    /// pulls the liquid round it in, and nothing with gravity off.
     /// </summary>
     public sealed class FloorLiquidHeatTests
     {
@@ -339,6 +341,31 @@ namespace SS3D.Tests.EditMode
             }
 
             Assert.That(_tiles.TotalLitres, Is.LessThan(0.05f), "drained, film and all");
+        }
+
+        [Test]
+        public void ADrain_DrainsNothing_WhileTheStationHasNoGravity()
+        {
+            _terrain.Floor(0, 0, 4, 0);
+            FloorDrain.ServerAdd(Tile(2, 0));
+            GravitySubSystem gravity = new GameObject("Gravity").AddComponent<GravitySubSystem>();
+            SubSystems.Register(gravity);
+            try
+            {
+                Assert.That(FloorDrain.ServerTiles, Has.Count.EqualTo(1));
+
+                PrivateFields.Set(gravity, "_stationGravity", false);
+                Assert.That(FloorDrain.ServerTiles, Is.Empty);
+                Assert.That(FloorDrain.PullAt(Tile(1, 0), _terrain), Is.EqualTo(Vector2.zero), "it pulls nothing either");
+
+                PrivateFields.Set(gravity, "_stationGravity", true);
+                Assert.That(FloorDrain.ServerTiles, Has.Count.EqualTo(1), "it drains again");
+            }
+            finally
+            {
+                SubSystems.Unregister(gravity);
+                Object.DestroyImmediate(gravity.gameObject);
+            }
         }
 
         private static TileCoord Tile(int x, int y) => new(0, x, y);

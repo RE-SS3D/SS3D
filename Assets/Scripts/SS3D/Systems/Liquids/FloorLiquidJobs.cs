@@ -147,6 +147,13 @@ namespace SS3D.Systems.Liquids
 
         /// <summary>What marks it (<see cref="FloorLiquidLook.Marks"/>), times how much lies here, as <see cref="Surface"/>.</summary>
         public half4 Marks;
+
+        /// <summary>
+        /// What it hovers by without gravity. x: how firmly the floor holds it, frozen on or dried on, 0 to 1: it stays down.
+        /// y: the pools' level here in metres, before its bank: smooth past the pool's edge. z, w: the lean along world X and Z
+        /// of the thin mounds alone, without that bank.
+        /// </summary>
+        public half4 Held;
     }
 
     /// <summary>
@@ -244,10 +251,13 @@ namespace SS3D.Systems.Liquids
 
             // Metres of the depth that are the pools' flat level, not their thin mounds.
             public float Level;
+
+            // That level before its bank: as high at the pool's edge as in its middle (FloorLiquidVertex.Held).
+            public float Pooled;
             public float2 Run;
 
-            // Frozen and burning, as the run is: by how high each mound stands.
-            public float2 Heat;
+            // Frozen, burning and dried, as the run is: by how high each mound stands.
+            public float3 Heat;
 
             // The looks of the mounds here, each times how high it stands, and the sum of those heights in Surface's w.
             public float4 Deep;
@@ -296,11 +306,13 @@ namespace SS3D.Systems.Liquids
                 for (int vx = 0; vx < VertexSide; vx++)
                 {
                     Cell here = cells[(vz + 1) * Padded + vx + 1];
-                    float left = Surface(cells[(vz + 1) * Padded + vx]);
-                    float right = Surface(cells[(vz + 1) * Padded + vx + 2]);
-                    float back = Surface(cells[vz * Padded + vx + 1]);
-                    float front = Surface(cells[(vz + 2) * Padded + vx + 1]);
-                    float3 normal = math.normalize(new float3(-(right - left) / twoCells, 1f, -(front - back) / twoCells));
+                    Cell left = cells[(vz + 1) * Padded + vx];
+                    Cell right = cells[(vz + 1) * Padded + vx + 2];
+                    Cell back = cells[vz * Padded + vx + 1];
+                    Cell front = cells[(vz + 2) * Padded + vx + 1];
+                    float3 normal = math.normalize(new float3(-(Surface(right) - Surface(left)) / twoCells, 1f,
+                        -(Surface(front) - Surface(back)) / twoCells));
+                    float2 lean = new float2(Rise(left) - Rise(right), Rise(back) - Rise(front)) / twoCells;
 
                     float y = here.Ground + Lift + here.Depth;
                     lowest = math.min(lowest, y);
@@ -317,6 +329,7 @@ namespace SS3D.Systems.Liquids
                         Surface = new half4(here.Surface),
                         Bits = new half4(here.Bits),
                         Marks = new half4(here.Marks),
+                        Held = new half4(new float4(FloorLiquidLook.Held(here.Heat), here.Pooled, lean)),
                     };
                 }
             }
@@ -402,7 +415,8 @@ namespace SS3D.Systems.Liquids
 
             // The pools' levels, each as much as it lies here, standing inside the cut edge so a deep pool is no wider and its
             // outline is cut on the thin mounds, smooth: cut on a steep bank it would follow the cells.
-            cell.Level = cell.Level / math.max(levelWeight, 1e-5f) * math.smoothstep(LevelFrom, LevelFrom + LevelBank, levelWeight);
+            cell.Pooled = cell.Level / math.max(levelWeight, 1e-5f);
+            cell.Level = cell.Pooled * math.smoothstep(LevelFrom, LevelFrom + LevelBank, levelWeight);
             cell.Depth = sum * PeakDepth + cell.Level;
             cell.Run /= math.max(sum, 1e-5f);
             cell.Heat /= math.max(sum, 1e-5f);
@@ -606,6 +620,7 @@ namespace SS3D.Systems.Liquids
             {
                 Depth = height * PeakDepth + level,
                 Level = level,
+                Pooled = level,
                 Run = blob.Run,
                 Heat = blob.Look.Heat,
                 Deep = blob.Look.Deep * height,
@@ -625,6 +640,7 @@ namespace SS3D.Systems.Liquids
                 Ground = math.lerp(from.Ground, to.Ground, share),
                 Depth = math.lerp(from.Depth, to.Depth, share),
                 Level = math.lerp(from.Level, to.Level, share),
+                Pooled = math.lerp(from.Pooled, to.Pooled, share),
                 Run = math.lerp(from.Run, to.Run, share),
                 Heat = math.lerp(from.Heat, to.Heat, share),
                 Deep = math.lerp(from.Deep, to.Deep, share),
@@ -644,8 +660,10 @@ namespace SS3D.Systems.Liquids
         // Only the thin mounds are exaggerated for the light: a level's bank is steep enough.
         private float Surface(in Cell cell)
         {
-            return cell.Ground + (cell.Depth - cell.Level) * NormalExaggeration + cell.Level;
+            return cell.Ground + Rise(cell) + cell.Level;
         }
+
+        private float Rise(in Cell cell) => (cell.Depth - cell.Level) * NormalExaggeration;
 
         // (ground, 1 if there is floor) of a cell counted from this chunk's corner, reaching into the chunks round it.
         // Where the chunk there is unsampled the floor is taken as this chunk's nearest, so a pool still runs over it.

@@ -5951,6 +5951,14 @@ MonoBehaviour:
     m_Key: examine.health.wasted.other
     m_Metadata:
       m_Items: []
+  - m_Id: 312471596765794304
+    m_Key: furniture.machines.engineering.gravity_generator.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596845486080
+    m_Key: furniture.machines.engineering.gravity_generator.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

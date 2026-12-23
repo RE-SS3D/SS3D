@@ -12,7 +12,9 @@ namespace SS3D.Systems.Tile.MapEditor
 {
     /// <summary>
     /// Builder-facing map editor settings that outlive the editor overlay, so a map can be play-tested
-    /// right after closing it: always-powered light fixtures (server-wide) and per-builder invincibility.
+    /// right after closing it: always-powered light fixtures (server-wide) and per-builder invincibility. Invincibility
+    /// is also switched from outside the editor, by the editor toolbar's Invulnerable toggle (<see cref="RequestInvincible"/>)
+    /// and the <c>invulnerable</c> console command (<see cref="ServerSetInvincible"/>); the editor's switch follows.
     /// </summary>
     public sealed partial class MapEditorSubSystem
     {
@@ -39,8 +41,7 @@ namespace SS3D.Systems.Tile.MapEditor
         {
             base.OnStopClient();
             // A client that leaves must not carry its mirror into the next server it joins.
-            EntityInvincibility.LocalPlayerInvincible = false;
-            EntityInvincibility.EditorSettingSent = false;
+            EntityInvincibility.ForgetLocal();
         }
 
         private void HandleRemoteConnectionState(NetworkConnection conn, RemoteConnectionStateArgs args)
@@ -54,26 +55,30 @@ namespace SS3D.Systems.Tile.MapEditor
             }
         }
 
-        /// <summary>Invincible defaults on; push it the first time the editor opens this session.</summary>
+        /// <summary>Invincible defaults on; push it the first time the editor opens this session, unless it was set already.</summary>
         private void ApplySessionSettingsOnOpen()
         {
-            if (EntityInvincibility.EditorSettingSent)
-                return;
+            if (!EntityInvincibility.EditorSettingSent)
+                RequestInvincible(_viewModel.Invincible);
+        }
 
+        /// <summary>Client: ask the server to make this player invincible or not; opening the editor later leaves it so.</summary>
+        public void RequestInvincible(bool enabled)
+        {
             EntityInvincibility.EditorSettingSent = true;
-            RpcSetInvincible(_viewModel.Invincible, LocalConnection);
+            RpcSetInvincible(enabled, LocalConnection);
+        }
+
+        public void ServerSetInvincible(NetworkConnection conn, bool enabled)
+        {
+            EntityInvincibility.SetServer(conn.ClientId, enabled);
+            TargetSetInvincible(conn, enabled);
         }
 
         private void OnAlwaysPowerLightsChanged(bool value)
         {
             _viewModel.AlwaysPowerLights = value;
             RpcSetAlwaysPowerLights(value, LocalConnection);
-        }
-
-        private void OnInvincibleChanged(bool value)
-        {
-            _viewModel.Invincible = value;
-            RpcSetInvincible(value, LocalConnection);
         }
 
         [AuthorityCheck(AuthorityKind.MapEditorPermission)]
@@ -94,20 +99,15 @@ namespace SS3D.Systems.Tile.MapEditor
             if (conn == null || !MapEditorPermissions.TryAuthorize(conn))
                 return;
 
-            if (!MapEditorPermissions.MayToggleInvincibility(conn))
-            {
-                // Sandbox players stay vulnerable while editing; correct the client's mirror.
-                EntityInvincibility.SetServer(conn.ClientId, false);
-                TargetSetInvincible(conn, false);
-                return;
-            }
-
-            EntityInvincibility.SetServer(conn.ClientId, enabled);
-            TargetSetInvincible(conn, enabled);
+            // Sandbox players stay vulnerable while editing; the answer corrects the client's mirror.
+            ServerSetInvincible(conn, enabled && MapEditorPermissions.MayToggleInvincibility(conn));
         }
 
         [TargetRpc]
-        private void TargetSetInvincible(NetworkConnection conn, bool enabled) =>
-            EntityInvincibility.LocalPlayerInvincible = enabled;
+        private void TargetSetInvincible(NetworkConnection conn, bool enabled)
+        {
+            EntityInvincibility.MirrorServer(enabled);
+            _viewModel.Invincible = enabled;
+        }
     }
 }

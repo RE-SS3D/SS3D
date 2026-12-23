@@ -113,6 +113,24 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
 
+        public const string GravityGeneratorTemplate =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uxml";
+
+        public const string GravityGeneratorTemplateStyle =
+            "Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uss";
+
+        public static readonly string[] GravityGeneratorComponentStyles =
+        {
+            "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
+            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
+        };
+
         public const string ReagentDispenserTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ReagentDispenserInterface.uxml";
 

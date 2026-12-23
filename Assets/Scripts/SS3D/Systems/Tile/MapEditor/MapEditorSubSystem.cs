@@ -375,7 +375,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _view.ShowUIRequested += OnShowUiRequested;
             _view.DebugOverlayChanged += OnDebugOverlayChanged;
             _view.AlwaysPowerLightsChanged += OnAlwaysPowerLightsChanged;
-            _view.InvincibleChanged += OnInvincibleChanged;
+            _view.InvincibleChanged += RequestInvincible;
             _view.CameraSettingsChanged += OnCameraSettingsChanged;
             _view.CameraRotateRequested += OnCameraRotateRequested;
             _view.CameraZoomRequested += OnCameraZoomRequested;
@@ -988,7 +988,7 @@ namespace SS3D.Systems.Tile.MapEditor
             _view.ShowUIRequested -= OnShowUiRequested;
             _view.DebugOverlayChanged -= OnDebugOverlayChanged;
             _view.AlwaysPowerLightsChanged -= OnAlwaysPowerLightsChanged;
-            _view.InvincibleChanged -= OnInvincibleChanged;
+            _view.InvincibleChanged -= RequestInvincible;
             _view.CameraSettingsChanged -= OnCameraSettingsChanged;
             _view.CameraRotateRequested -= OnCameraRotateRequested;
             _view.CameraZoomRequested -= OnCameraZoomRequested;

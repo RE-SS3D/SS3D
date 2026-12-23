@@ -125,7 +125,7 @@ registry, 3 `SS3D/Dev` toggles into the F1 menu, the ruleset sync into a test), 
 - The tier-B policy asks for one "Run All" menu per domain, which gave 13 submenus and no entry point that runs them all.
 - About 8 recipes are on no menu and in no aggregator (`AdminInspectorHubRecipe`, `FloorLiquidHubRecipe`, `WallPanelRecipe`,
   `FireExtinguisherSetup`, `GasSensorSetup`, the `Disposal*` setups): finished one-shots or drifted out of "run all".
-- `NetworkSystemsHub.prefab` has 6 writers: five append recipes and the Substances recipe.
+- `NetworkSystemsHub.prefab` has 8 writers: seven append recipes and the Substances recipe.
 
 Phase J deleted the hub rebuild, the supply catalog reseed, Apply Job Kits and the Examine migration menus afterwards, so the counts above are a little high.
 
@@ -690,6 +690,11 @@ Patterns that were copied instead of shared, each the template the next feature 
   their hand-written serializers; two access models (`AccessGatedMachineInterfaceBehaviour`'s shared SyncVar vs
   `VendingMachineController`'s per-connection state). About 19.5k lines over 20 devices. Fix with C2: a device declares each
   control once (id, range, step), and the server and the prediction both read that.
+- **Who may work a machine panel, five copies:** `DisposalUnitInterfaceController` and `ReagentDispenserInterfaceController`
+  (`TryGetOperator`) check reach, a usable hand and not being inside anything; `VendingMachineController`,
+  `WirePanelController` and develop's `StasisBedInterfaceController` (`InReach`) check reach alone, so someone knocked down
+  beside one can still press. Fix: move all five to `MachineInterfaceOperatorResolver.TryResolveOperator`, which the gravity
+  generator uses (review, 2026-12-22).
 - `ConstructionPlacementSubSystem` (`:486-571`) re-implements `DelayedInteraction` (pending action, cancel reasons,
   progress ring) because interactions need a target object and hull-hole cells have none.
 - `AtmosSystemsViewSource` and `PowerSystemsViewSource` (~885 lines each) share one shape with no base. Lower than it looks:
@@ -716,7 +721,7 @@ direct writers, and the last one to write wins:
 | `Renderer.enabled` | **Fixed in Phase D step 4:** FishNet owns `enabled` on a NetworkObject's renderers; SS3D hides them only through `RendererHiding` (new `Severed`, `Gibbed`, `StyleOff` reasons, later `EffectIdle` and `Staged`), and SS3D0009 lists who may write either property. `PlacedTileObject` no longer re-enables tile renderers: FishNet's cache keeps the ones it switched off | `417fafc1e` | `RendererHiding` (D-16, D-18) |
 | Body bone physics: `Collider.enabled`, `Rigidbody.isKinematic` (2026-12-20) | **Fixed in Phase K1 (2026-12-22):** `BodyPhysics` on each body combines NotSimulated, Resting, Stowed, Severed and Gibbed; the ragdoll, the stow, severing and gibbing state a reason, and SS3D0009 flags other body code. `OfflineHumanoid` keeps its own local copy | `Wake()` simulated a stowed body's bones; a limb severed while stowed got its colliders back; a body that died at rest was simulated and never rested again | `BodyPhysics` |
 | `Light.enabled` on a body's lights and held lights | **Fixed in Phase K3 (2026-12-22):** `BodyLight` on each lamp combines lit and stowed; the flashlight, helmet lamp and jetpack glow switch it, `StowRegistry` stows it. `LightPower`, `GameplayLightGuard` and `ServerVisualsUtility` write lights no body wears | a lamp switched while stowed shone, and stowing remembered and restored values | `BodyLight` |
-| `NetworkSystemsHub.prefab` components (new) | Five append recipes (Admin, FloorLiquid, Napalm, Construction, ActionMessage) and the Substances recipe | §1.5 | M4: one idempotent hub recipe |
+| `NetworkSystemsHub.prefab` components (new) | Seven append recipes (Admin, FloorLiquid, Napalm, Construction, ActionMessage, Economy, Gravity) and the Substances recipe | §1.5 | M4: one idempotent hub recipe |
 | Body root transform, `CharacterController.enabled` | Standing and Downed bodies: only the server's movement step, which takes movement, wind, shoves, drag and `BodyMover.ServerTeleport` as requests ([body network](systems/body-network.md)). Left: the get-up writes the root on each peer that blends it (`Ragdoll.AlignToHips`, `TurnToHips`, `StandUpClearance.ClearRoot`, `RagdollPoseBlend`); the server's is the one that counts, and the owner takes it from the reconcile. **2026-12-20:** that holds for owned bodies only. A body nobody owns (disconnected, SSD) has three movers, `BodyDraggable.StepController` `:352`, `:566` (which also turns the root in `TurnAfterPull` `:627`), `Ragdoll.MoveUpright` (blast, wind) and `BodyMover`; about 10 classes write the humanoid root in all. `CharacterController.enabled` is computed twice with different rules (`HumanoidLivingController.ApplyCharacterControllerOwnership` `:169-186` checks knockdown, `Ragdoll.ToggleController` `:796` doesn't), and six more classes toggle it around a move and restore it | `16b9f5041`, `ce342326b` | K2: the get-up and unowned bodies as step requests; ghosts and silicons keep their own movers |
 | Keyboard focus | `InputArbiter`'s context stack and UI Toolkit's own focus and navigation; 14 views opt in to text capture one by one | `07f6990aa`, `43caeff0d` | I1 |
 | Hand actions and "can act" | §1.20 | §1.20 | F1 |

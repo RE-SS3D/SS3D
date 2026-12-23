@@ -6128,6 +6128,15 @@ MonoBehaviour:
     m_Localized: He looks like a <k=warn>drunken mess</k>.
     m_Metadata:
       m_Items: []
+  - m_Id: 312471596765794304
+    m_Localized: Gravity Generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596845486080
+    m_Localized: A device which produces a graviton field when set up. Its panel
+      shows the charge; give it room, the field is heavy up close.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

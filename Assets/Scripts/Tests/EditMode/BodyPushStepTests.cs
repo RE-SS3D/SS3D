@@ -137,8 +137,9 @@ namespace SS3D.Tests.EditMode
             Assert.That(state.CoastVelocity.magnitude, Is.LessThanOrEqualTo(RunSpeed + 1e-4f));
         }
 
+        /// <summary>No friction in zero-g, beside a structure or not (owner, 2026-12-20; design gravity.md §2).</summary>
         [Test]
-        public void Float_NoKeysWithinReach_Brakes()
+        public void Float_NoKeysWithinReach_CoastsOn()
         {
             BodyMoveState state = new() { Floating = true, CoastVelocity = new Vector3(1f, 0f, 0f) };
 
@@ -147,7 +148,17 @@ namespace SS3D.Tests.EditMode
                 BodyPushStep.Float(ref state, Vector3.zero, true, WalkSpeed, WalkAcceleration, RunSpeed, Tick);
             }
 
-            Assert.That(state.CoastVelocity, Is.EqualTo(Vector3.zero));
+            Assert.That(state.CoastVelocity, Is.EqualTo(new Vector3(1f, 0f, 0f)));
+        }
+
+        [Test]
+        public void Float_KeysAgainstTheDriftWithinReach_SlowIt()
+        {
+            BodyMoveState state = new() { Floating = true, CoastVelocity = new Vector3(1f, 0f, 0f) };
+
+            BodyPushStep.Float(ref state, Vector3.left, true, WalkSpeed, WalkAcceleration, RunSpeed, Tick);
+
+            Assert.That(state.CoastVelocity.x, Is.LessThan(1f));
         }
 
         [Test]
