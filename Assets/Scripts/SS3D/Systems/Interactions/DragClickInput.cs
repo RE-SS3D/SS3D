@@ -25,7 +25,7 @@ namespace SS3D.Systems.Interactions
         /// <param name="inputSystem">The input subsystem, or null before the controller has it.</param>
         public static bool IsModifierHeld(InputSubSystem inputSystem)
         {
-            return inputSystem != null && HeldKey.IsDown(inputSystem.DragModifier) && !InspectClickInput.IsClaimed();
+            return inputSystem != null && inputSystem.DragModifier.enabled && HeldKey.IsDown(inputSystem.DragModifier) && !InspectClickInput.IsClaimed();
         }
 
         /// <summary>Handles a primary click if it is a drag click, and returns whether it was one.</summary>

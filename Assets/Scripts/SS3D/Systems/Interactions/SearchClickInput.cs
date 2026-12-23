@@ -23,7 +23,7 @@ namespace SS3D.Systems.Interactions
         /// <remarks>False while an admin holds the inspector's Ctrl+Shift (<see cref="InspectClickInput"/>).</remarks>
         public static bool IsModifierHeld(InputSubSystem inputSystem)
         {
-            return inputSystem != null && HeldKey.IsDown(inputSystem.DetailedExamine) && !InspectClickInput.IsClaimed();
+            return inputSystem != null && inputSystem.DetailedExamine.enabled && HeldKey.IsDown(inputSystem.DetailedExamine) && !InspectClickInput.IsClaimed();
         }
 
         /// <summary>Runs Search if the selection under the cursor is another character, and returns whether it did.</summary>

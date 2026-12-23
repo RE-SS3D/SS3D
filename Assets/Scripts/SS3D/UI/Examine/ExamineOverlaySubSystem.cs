@@ -789,7 +789,7 @@ namespace SS3D.UI.Examine
                 return true;
             }
 
-            return _inputSystem != null && HeldKey.IsDown(_inputSystem.DetailedExamine);
+            return _inputSystem != null && _inputSystem.DetailedExamine.enabled && HeldKey.IsDown(_inputSystem.DetailedExamine);
         }
 
         private bool EnsureViews()

@@ -28,12 +28,12 @@ namespace SS3D.Systems.Inputs
         public InputAction UiCancel => _uiCancel;
 
         /// <summary>
-        /// Held to examine, and to search with a click (either Shift by default). Bound in code, live in Gameplay and TileMenu.
+        /// Held to examine, and to search with a click (either Shift by default). Bound in code, live in Gameplay, TileMenu and MachineUI.
         /// Ask <see cref="HeldKey.IsDown"/>, not IsPressed, which can lag behind the device.
         /// </summary>
         public InputAction DetailedExamine => _detailedExamine;
 
-        /// <summary>Held to drag with a click (either Ctrl by default). Bound in code, live in Gameplay only; read as <see cref="DetailedExamine"/> is.</summary>
+        /// <summary>Held to drag with a click (either Ctrl by default). Bound in code, live in Gameplay and MachineUI; read as <see cref="DetailedExamine"/> is.</summary>
         public InputAction DragModifier => _dragModifier;
 
         /// <summary>A gamepad's right stick, left to right (-1..1): turns the camera. Bound in code, live wherever the Camera map is.</summary>
@@ -272,7 +272,8 @@ namespace SS3D.Systems.Inputs
                 ? _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button, "<Keyboard>/f1")
                 : _systemMap.AddAction("ToggleDebugMenu", InputActionType.Button);
             _openBugReport = _systemMap.AddAction("OpenBugReport", InputActionType.Button, "<Keyboard>/f8");
-            _cameraStick = _systemMap.AddAction("CameraStick", InputActionType.Value, "<Gamepad>/rightStick/x", expectedControlLayout: "Axis");
+            _cameraStick = _systemMap.AddAction("CameraStick", InputActionType.Value, "<Gamepad>/rightStick/x",
+                processors: "axisDeadzone", expectedControlLayout: "Axis"); // The stick's own deadzone doesn't cover its x alone.
             _toggleRoundSummary = _systemMap.AddAction("ToggleRoundSummary", InputActionType.Button, "<Keyboard>/tab");
             // Unbound until the input scheme picks a key; the empty binding gives it a rebindable row.
             _showOocChat = _systemMap.AddAction("ShowOocChat", InputActionType.Button);
@@ -368,9 +369,10 @@ namespace SS3D.Systems.Inputs
                     new[] { consoleOpen, _openBugReport, _toggleRoundSummary }),
 
                 // Machine panel captures movement/camera; Escape closes via UiCancel (Other masked).
+                // The world can still be clicked beside it, so the keys held with a click stay live.
                 [InputContext.MachineUI] = new InputContextDefinition(
                     new[] { hotkeys, interactions },
-                    new[] { _uiCancel, _openBugReport }),
+                    new[] { _uiCancel, _openBugReport, _detailedExamine, _dragModifier }),
 
                 // In-round lobby overlay: Other keeps Escape (ToggleMenu) live to close it.
                 [InputContext.Menu] = new InputContextDefinition(

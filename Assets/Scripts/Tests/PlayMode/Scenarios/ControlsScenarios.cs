@@ -27,6 +27,9 @@ namespace SS3D.Tests
             {
                 Transform view = Camera.main.transform;
                 float before = view.eulerAngles.y;
+                Push(gamepad, 0.1f);
+                yield return WaitFor(() => gamepad.rightStick.x.ReadUnprocessedValue() > 0.05f, "the stick rests off centre");
+                Assert.AreEqual(0f, SubSystems.Get<InputSubSystem>().CameraStick.ReadValue<float>(), "A stick that rests off centre does not turn the view");
                 Push(gamepad, 1f);
                 yield return WaitFor(() => Mathf.DeltaAngle(before, view.eulerAngles.y) > 10f, "the stick to the right turns the view right");
                 Push(gamepad, 0f);
@@ -68,6 +71,16 @@ namespace SS3D.Tests
                 Assert.IsTrue(DragClickInput.IsModifierHeld(input), "N drags");
                 yield return Hold(keyboard, Key.K);
                 Assert.IsTrue(SearchClickInput.IsModifierHeld(input), "K examines");
+                using (input.PushContext(InputContext.MachineUI))
+                {
+                    Assert.IsTrue(SearchClickInput.IsModifierHeld(input), "K examines beside a machine window");
+                }
+
+                using (input.PushContext(InputContext.Menu))
+                {
+                    Assert.IsFalse(SearchClickInput.IsModifierHeld(input), "K does nothing in a menu");
+                }
+
                 using (input.PushContext(InputContext.TextEntry))
                 {
                     Assert.IsFalse(input.DragModifier.enabled, "Drag is off while typing");
