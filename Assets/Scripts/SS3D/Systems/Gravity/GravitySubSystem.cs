@@ -99,15 +99,17 @@ namespace SS3D.Systems.Gravity
             return GravityGeneratorRules.StationHasGravity(generators, producing, withoutGenerators);
         }
 
-        private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e)
+        /// <summary>Server: back to the lobby, a map with no generator has gravity again; `gravity off` was for the round that ended.</summary>
+        internal void ServerHandleRoundState(RoundState state)
         {
-            // Back to the lobby: an admin's `gravity off` was for the round that ended.
-            if (e.RoundState != RoundState.Stopped || !IsServerInitialized)
+            if (state != RoundState.Stopped || !IsServerInitialized)
                 return;
 
             _gravityWithoutGenerators = true;
             ServerRefresh(false);
         }
+
+        private void HandleRoundStateUpdated(ref EventContext context, in RoundStateUpdated e) => ServerHandleRoundState(e.RoundState);
 
         /// <summary>Clients only (host included): a dedicated server has nothing to show.</summary>
         [ObserversRpc]

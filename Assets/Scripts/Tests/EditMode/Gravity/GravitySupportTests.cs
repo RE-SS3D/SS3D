@@ -1,6 +1,9 @@
 using NUnit.Framework;
+using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Health;
+using SS3D.Tests;
+using UnityEngine;
 
 namespace EditorTests.Gravity
 {
@@ -22,15 +25,36 @@ namespace EditorTests.Gravity
         }
 
         /// <summary>
-        /// Everyone floats when the gravity goes, so boots switched on afterwards must catch the deck: what they hand the
-        /// rule can't depend on the body floating.
+        /// Everyone floats when the gravity goes, so boots switched on afterwards must catch the deck: they grip on a floating
+        /// body, though they hold nothing yet. That the grip is what the movement reads is EvaGearScenarios' to check.
         /// </summary>
         [Test]
-        public void MagbootsSwitchedOnWhileFloating_CatchTheDeck_UnlessKnockedDown()
+        public void MagbootsSwitchedOnWhileFloating_Grip_UnlessKnockedDown()
         {
-            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(true, false)), Is.EqualTo(HumanoidSupportState.Supported));
-            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(true, true)), Is.EqualTo(HumanoidSupportState.Unsupported));
-            Assert.That(Support(HumanoidSupportState.Supported, gravityOn: false, magboots: EvaGearController.Grips(false, false)), Is.EqualTo(HumanoidSupportState.Unsupported));
+            GameObject host = new("Body");
+            try
+            {
+                Ragdoll ragdoll = host.AddComponent<Ragdoll>();
+                HumanoidBodyStateMachine body = host.AddComponent<HumanoidBodyStateMachine>();
+                EvaGearController gear = host.AddComponent<EvaGearController>();
+                BodyAnimationSnapshot floating = BodyAnimationSnapshot.Default;
+                floating.IsFloating = true;
+                PrivateFields.Set(body, "_snapshot", floating);
+                PrivateFields.Set(gear, "_ragdoll", ragdoll);
+                PrivateFields.Set(gear, "_bodyState", body);
+                Assert.That(gear.MagbootsGrip, Is.False, "switched off");
+
+                PrivateFields.Set(gear, "_magbootsOn", true);
+                Assert.That(gear.MagbootsGrip, Is.True, "switched on while floating");
+                Assert.That(gear.MagbootsAnchored, Is.False, "holding nothing yet");
+
+                PrivateFields.Set(ragdoll, "_presentation", BodyPresentationState.Collapsed);
+                Assert.That(gear.MagbootsGrip, Is.False, "knocked down");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
         }
 
         [Test]

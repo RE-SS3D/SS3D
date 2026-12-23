@@ -40,7 +40,7 @@ Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupport
 ## Pitfalls
 
 - **Magboots must be asked whether they grip, not whether they hold.** `EvaGearController.MagbootsAnchored` is false while the body floats, so handing it to `GetSupportFor` kept a floating body afloat however long its boots were on (review, 2026-12-22). `MagbootsGrip` leaves floating out; open space still floats it, as there's no deck to catch.
-- **A panel keeps its viewers until something closes it.** The base class checks reach only when a panel opens. `GravityGeneratorInterfaceController` drops whoever is out of reach on each tick and refuses their breaker press, as this switch reaches the whole station.
+- **A panel keeps its viewers until something closes it.** The base class checks reach only when a panel opens. `GravityGeneratorInterfaceController` asks `MachineInterfaceOperatorResolver.TryResolveOperator` (hand usable and in reach, not inside anything) on each tick and each breaker press, as this switch reaches the whole station.
 - **Gravity off must not mean vacuum:** `HumanoidSpaceSupport.GetSupportAt` now folds in station gravity. Anything that asks "is this open space" for air, exposure or ambience must call `GetDeckAt`, or a station that loses gravity also suffocates. `HumanHealthController`'s environment check is the one caller that does today.
 - **A weightless ragdoll keeps its root on the deck:** `Ragdoll.AlignToHips` puts the root on the floor under the hips wherever there's a deck (`GetDeckAt`), gravity or not, as `GetSupportAt` reads gravity off as open space. Under the hips' height, a body that got up from under the ceiling stood with its capsule through it (2026-12-20).
 - **Invincible bodies float too:** `HumanoidSpaceSupport.GetSupportFor` treats an `EntityInvincibility` body as standing on deck wherever it is (it walks over open space), then applies gravity, so it floats when the station's gravity is off (owner, 2026-12-20). The rule is `HumanoidSpaceSupport.SupportFor`, tested in `GravitySupportTests`.
@@ -50,8 +50,8 @@ Floating reads `StationGravity.IsOn` through `HumanoidSpaceSupport`: `GetSupport
 
 ## Tests
 
-- EditMode: `Tests/EditMode/Gravity/GravityGeneratorRulesTests.cs` (spin-up and run-down timing, breaker, power back mid-run-down, the core's level and ring fill, pulse, the no-generator rule and the command's override of it, forced on and off, field brute and reach), `GravityRecountTests.cs` (the recount as generators turn off, leave or are destroyed), `GravitySupportTests.cs` (who floats, and boots switched on while floating) and `GravityGeneratorPanelTests.cs` (snapshot round-trip, Charge Mode text and tones, the time to full or empty, the chip, room power apart from the breaker, bar tones, locked switch).
-- PlayMode: `EvaGearScenarios.Magboots_SwitchedOnWhileFloating_PutTheBodyBackOnTheDeck`, with the station's gravity off.
+- EditMode: `Tests/EditMode/Gravity/GravityGeneratorRulesTests.cs` (spin-up and run-down timing, breaker, power back mid-run-down, the core's level and ring fill, pulse, the no-generator rule and the command's override of it, forced on and off, field brute and reach), `GravityRecountTests.cs` (the recount as generators turn off, leave or are destroyed, and `gravity off` ending with the round on a map with none), `GravitySupportTests.cs` (who floats, and boots gripping on a floating body) and `GravityGeneratorPanelTests.cs` (snapshot round-trip, Charge Mode text and tones, the time to full or empty, the chip, room power apart from the breaker, bar tones, locked switch).
+- PlayMode: `EvaGearScenarios.Magboots_SwitchedOnWhileFloating_PutTheBodyBackOnTheDeck`, with the station's gravity off. It's the only check that the movement asks for the grip, so keep it.
 - Not covered: a PlayMode scenario that places a generator and cuts its APC.
 
 ## Depends on / Used by

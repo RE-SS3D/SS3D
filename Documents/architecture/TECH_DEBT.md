@@ -690,6 +690,11 @@ Patterns that were copied instead of shared, each the template the next feature 
   their hand-written serializers; two access models (`AccessGatedMachineInterfaceBehaviour`'s shared SyncVar vs
   `VendingMachineController`'s per-connection state). About 19.5k lines over 20 devices. Fix with C2: a device declares each
   control once (id, range, step), and the server and the prediction both read that.
+- **Who may work a machine panel, five copies:** `DisposalUnitInterfaceController` and `ReagentDispenserInterfaceController`
+  (`TryGetOperator`) check reach, a usable hand and not being inside anything; `VendingMachineController`,
+  `WirePanelController` and develop's `StasisBedInterfaceController` (`InReach`) check reach alone, so someone knocked down
+  beside one can still press. Fix: move all five to `MachineInterfaceOperatorResolver.TryResolveOperator`, which the gravity
+  generator uses (review, 2026-12-22).
 - `ConstructionPlacementSubSystem` (`:486-571`) re-implements `DelayedInteraction` (pending action, cancel reasons,
   progress ring) because interactions need a target object and hull-hole cells have none.
 - `AtmosSystemsViewSource` and `PowerSystemsViewSource` (~885 lines each) share one shape with no base. Lower than it looks:

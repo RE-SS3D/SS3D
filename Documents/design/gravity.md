@@ -59,7 +59,7 @@ When the station's gravity comes on or goes off, everyone on the station feels a
 
 ## 3. The control panel
 
-Opened by clicking the machine. It opens without power, as /tg/'s does (`INTERACT_MACHINE_OFFLINE`), so a crew can see why gravity is going. It has no ID lock: anyone who can reach it can use it, and it closes on anyone who moves out of reach. The UI bible draws it (gameplay, "Gravity generator") in power's colour.
+Opened by clicking the machine. It opens without power, as /tg/'s does (`INTERACT_MACHINE_OFFLINE`), so a crew can see why gravity is going. It has no ID lock: anyone who can reach it can use it, and it closes on anyone who moves out of reach or can't use their hand, knocked down for one. The UI bible draws it (gameplay, "Gravity generator") in power's colour.
 
 | Part | Shows |
 |---|---|
