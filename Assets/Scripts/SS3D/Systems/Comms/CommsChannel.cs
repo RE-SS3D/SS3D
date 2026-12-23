@@ -20,13 +20,10 @@ namespace SS3D.Systems.Comms
     [CreateAssetMenu(fileName = "New Comms Channel", menuName = "SS3D/Comms/Channel")]
     public class CommsChannel : ScriptableObject
     {
-        [Tooltip("Short tag shown in feed headers, e.g. ENG. Falls back to a truncated asset name when empty.")]
+        [Tooltip("Short tag, e.g. ENG, and in lower case the channel's slash word. Falls back to a truncated asset name when empty.")]
         public string Abbreviation;
 
-        [Tooltip("Secondary label after the arrow in radio headers, e.g. OPEN.")]
-        public string DisplaySuffix = "OPEN";
-
-        [Tooltip("Banner / feed title override. Announcements default to ALL-STATION when empty.")]
+        [Tooltip("The name players see. When empty, radio shows the asset name and announcements ALL-STATION.")]
         public string DisplayTitle;
 
         public Color Color = Color.white;
@@ -39,7 +36,7 @@ namespace SS3D.Systems.Comms
         [Tooltip("If true, Tab-compose can select this radio channel. Keep the Tab list short for now.")]
         public bool AvailableInCompose;
 
-        [Tooltip("Place in the Tab list, lowest first, after local speech: General opens it and Command ends it. Channels with the same number go by name.")]
+        [Tooltip("Place in the Tab list, lowest first, after local speech: General 0, Command 10, departments 50. Channels with the same number go by name.")]
         public int ComposeOrder = 50;
 
         [Tooltip(
@@ -81,11 +78,8 @@ namespace SS3D.Systems.Comms
                 : source.ToUpperInvariant();
         }
 
-        public string ResolveRadioHeader()
-        {
-            string suffix = string.IsNullOrWhiteSpace(DisplaySuffix) ? "OPEN" : DisplaySuffix.Trim().ToUpperInvariant();
-            return $"{ResolveAbbreviation()} > {suffix}";
-        }
+        /// <summary>The channel's full name, as its lines and the compose box show it.</summary>
+        public string ResolveRadioHeader() => string.IsNullOrWhiteSpace(DisplayTitle) ? name : DisplayTitle.Trim();
 
         public string ResolveAnnouncementTitle()
         {

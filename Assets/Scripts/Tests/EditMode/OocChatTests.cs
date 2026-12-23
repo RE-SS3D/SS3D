@@ -302,7 +302,9 @@ namespace EditorTests
 
             foreach (UnityEngine.Color colour in new[] { UnityEngine.Color.red, UnityEngine.Color.green })
             {
-                view.ShowDraft(0f, 0f, null, SpeechMode.Speak, "SEC > OPEN", radioColour: colour);
+                view.ShowDraft(0f, 0f, null, SpeechMode.Speak, "Security", radioColour: colour);
+                Assert.AreEqual("Security", name.text, "the full name, as written");
+                Assert.AreEqual(UnityEngine.TextAnchor.MiddleCenter, name.style.unityTextAlign.value, "centred, as Local is");
                 Assert.AreEqual(colour, name.style.color.value);
                 Assert.AreEqual(colour, box.style.borderLeftColor.value);
             }

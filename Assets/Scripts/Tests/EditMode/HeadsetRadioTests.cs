@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using SS3D.Systems;
 using SS3D.Systems.Comms;
-using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using UnityEngine;
@@ -95,7 +94,7 @@ namespace EditorTests
         {
             HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
 
-            Assert.IsFalse(HeadsetRadio.Carries((Entity)null, _generalChannel));
+            Assert.IsFalse(HeadsetRadio.Carries((GameObject)null, _generalChannel));
             Assert.IsFalse(HeadsetRadio.Carries((HumanInventory)null, _generalChannel));
             Assert.IsFalse(HeadsetRadio.Carries(inventory, null));
         }
@@ -107,8 +106,8 @@ namespace EditorTests
             HumanInventory basic = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
             HumanInventory security = InventoryWith(ContainerType.EarLeft, CreateHeadset(_security, _general));
 
-            CollectionAssert.AreEqual(new[] { _generalChannel }, HeadsetRadio.CarriedOf(basic, all));
-            CollectionAssert.AreEqual(all, HeadsetRadio.CarriedOf(security, all));
+            CollectionAssert.AreEqual(new[] { _generalChannel }, HeadsetRadio.CarriedOf(basic.gameObject, all));
+            CollectionAssert.AreEqual(all, HeadsetRadio.CarriedOf(security.gameObject, all));
             CollectionAssert.IsEmpty(HeadsetRadio.CarriedOf(null, all), "no headset");
         }
 
@@ -127,8 +126,8 @@ namespace EditorTests
         {
             HumanInventory inventory = InventoryWith(ContainerType.EarLeft, CreateHeadset(_general));
 
-            Assert.IsTrue(CommsAudience.Hears(false, inventory, _generalChannel));
-            Assert.IsFalse(CommsAudience.Hears(false, inventory, _securityChannel));
+            Assert.IsTrue(CommsAudience.Hears(false, inventory.gameObject, _generalChannel));
+            Assert.IsFalse(CommsAudience.Hears(false, inventory.gameObject, _securityChannel));
         }
 
         [Test]
@@ -137,6 +136,18 @@ namespace EditorTests
             Assert.IsFalse(CommsAudience.Hears(false, null, _generalChannel), "a player in the lobby");
             Assert.IsTrue(CommsAudience.Hears(true, null, _generalChannel), "a ghost");
             Assert.IsTrue(CommsAudience.Hears(true, null, _securityChannel), "a ghost, on a department channel");
+        }
+
+        [Test]
+        public void RefusalNotice_NamesTheChannelInFull()
+        {
+            _generalChannel.name = "Public";
+            _generalChannel.DisplayTitle = "General";
+            StringAssert.Contains("headset with the General channel", HeadsetRadio.RefusalNotice(_generalChannel));
+
+            CommsChannel builtInOnly = CreateChannel(null);
+            builtInOnly.name = "Binary";
+            StringAssert.Contains("Only robots and the AI can use the Binary channel", HeadsetRadio.RefusalNotice(builtInOnly));
         }
 
         private HumanInventory InventoryWith(ContainerType slot, Item item) =>

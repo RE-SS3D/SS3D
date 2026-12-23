@@ -5961,7 +5961,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790740
-    m_Localized: A headset for listening to Command, Engineering, Medical and Security comms.
+    m_Localized: A headset for listening to Command's and every department's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 312467792917790741
@@ -5970,6 +5970,46 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 312467792917790742
     m_Localized: A headset for listening to Medical's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790743
+    m_Localized: Science Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790744
+    m_Localized: A headset for listening to Science's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790745
+    m_Localized: Service Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790746
+    m_Localized: A headset for listening to Service's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790747
+    m_Localized: Supply Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790748
+    m_Localized: A headset for listening to Supply's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790749
+    m_Localized: Syndicate Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790750
+    m_Localized: A headset for listening to the Syndicate's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790751
+    m_Localized: CentCom Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790752
+    m_Localized: A headset for listening to CentCom's and every department's comms.
     m_Metadata:
       m_Items: []
   references:

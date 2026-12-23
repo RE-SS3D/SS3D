@@ -156,10 +156,18 @@ namespace SS3D.Tests
             StringAssert.Contains("not armed", Examine(nuke));
             StringAssert.Contains("slot is", Examine(nuke), "An empty slot reads as empty");
 
-            // Operatives spawn with no headset, and announcements need one (comms.md §8).
             Assert.IsTrue(Body.GetComponent<HumanInventory>().TryGetTypeContainer(ContainerType.EarLeft, 0, out AttachedContainer ear));
-            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Headset, ear);
             yield return WaitFor(() => !ear.Empty, "the operative wears a headset", 3f);
+            CommsChannel Channel(string id) => SubSystems.Get<CommsSubSystem>().TryGetChannel(id, out CommsChannel channel) ? channel : null;
+            Assert.IsTrue(HeadsetRadio.Carries(Body.gameObject, Channel("Syndicate")), "The operative has the team channel");
+            Assert.IsFalse(HeadsetRadio.Carries(Body.gameObject, Channel("Public")), "and not the crew's");
+            Assert.IsFalse(HeadsetRadio.Carries(Body.gameObject, Channel("StationAlerts")), "nor station announcements");
+
+            // To hear the arming announcement, wear a crew headset (comms.md §8).
+            ear.Dump();
+            yield return WaitFor(() => ear.Empty, "the Syndicate headset is off", 3f);
+            SubSystems.Get<ItemSubSystem>().SpawnItemInContainer(Items.Headset, ear);
+            yield return WaitFor(() => !ear.Empty, "a crew headset is on", 3f);
 
             Announcements.Clear();
             yield return LoadDiskAndArm(nuke);

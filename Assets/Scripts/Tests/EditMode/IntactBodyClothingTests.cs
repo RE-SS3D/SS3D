@@ -26,6 +26,11 @@ namespace EditorTests
         [TestCase("HeadsetMedical")]
         [TestCase("HeadsetCommand")]
         [TestCase("HeadsetSecurity")]
+        [TestCase("HeadsetScience")]
+        [TestCase("HeadsetService")]
+        [TestCase("HeadsetSupply")]
+        [TestCase("HeadsetSyndicate")]
+        [TestCase("HeadsetCentCom")]
         public void Headset_ShowsOnLeftEarOnly(string item)
         {
             Cloth headset = Load(item);

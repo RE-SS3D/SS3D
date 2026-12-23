@@ -3,8 +3,8 @@ using FishNet.Connection;
 using SS3D.Core;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Observing;
-using SS3D.Systems.Inventory.Containers;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
@@ -21,13 +21,13 @@ namespace SS3D.Systems.Comms
             SubSystems.TryGet(out EntitySubSystem entities);
             foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
             {
-                HumanInventory inventory = null;
-                if (entities != null && entities.TryGetSpawnedEntity(client, out Entity body))
+                GameObject body = null;
+                if (entities != null && entities.TryGetSpawnedEntity(client, out Entity entity))
                 {
-                    inventory = body.GetComponent<HumanInventory>();
+                    body = entity.gameObject;
                 }
 
-                if (Hears(GhostObserverCondition.ConnectionIsGhost(client), inventory, channel))
+                if (Hears(GhostObserverCondition.ConnectionIsGhost(client), body, channel))
                 {
                     listeners.Add(client);
                 }
@@ -36,8 +36,8 @@ namespace SS3D.Systems.Comms
             return listeners;
         }
 
-        /// <summary>A ghost hears every channel; anyone else needs a worn headset that carries it.</summary>
-        public static bool Hears(bool isGhost, HumanInventory inventory, CommsChannel channel) =>
-            isGhost || HeadsetRadio.Carries(inventory, channel);
+        /// <summary>A ghost hears every channel; anyone else needs it on a worn headset or built in.</summary>
+        public static bool Hears(bool isGhost, GameObject body, CommsChannel channel) =>
+            isGhost || HeadsetRadio.Carries(body, channel);
     }
 }

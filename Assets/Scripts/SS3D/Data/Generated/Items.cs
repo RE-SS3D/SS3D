@@ -194,10 +194,15 @@ namespace SS3D.Data.Generated
         public const string HardHatYellow = "60d66d5da11103d0d87b928d08cf389c";
         public const string Hatchet = "9e967cb4084bf064c8a0ca5f57a33b0c";
         public const string Headset = "db15899bc1eb2794fb2b24129852a209";
+        public const string HeadsetCentCom = "bb29d0ab0e70465cab3322abd65f4f9e";
         public const string HeadsetCommand = "6b58578bf5b943eeaef221371f344d05";
         public const string HeadsetEngineering = "63e569519b9247fcbde912cb9a9acb18";
         public const string HeadsetMedical = "b7792f7b5f6440c6b1ba74a08de34ff7";
+        public const string HeadsetScience = "9f3789116928440283f9e1b7e504c5c6";
         public const string HeadsetSecurity = "a38ee818c953a404787757d8d20d2851";
+        public const string HeadsetService = "18841f18712c4b0da32eddc732ebc6bf";
+        public const string HeadsetSupply = "efd737058b0947f9b148f685b05ff9ae";
+        public const string HeadsetSyndicate = "571ef4a0b18d4ad3915f78a122324577";
         public const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
         public const string HelmetSecurity = "4baa61d370aaa060fa3a225b10e0fa46";
         public const string HighPowerMicroLaser = "ba5145914abe61245a457292e0248110";

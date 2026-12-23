@@ -1,30 +1,31 @@
-using SS3D.Systems.Entities;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SS3D.Systems.Comms
 {
     /// <summary>
-    /// Which radio channels a character's headset carries (comms.md §6): a headset worn on either ear that has the
-    /// channel's <see cref="CommsChannel.RequiredTraitInHeadset"/>. One in a pocket, bag or hand does not count. A
-    /// headset with several traits carries several channels.
+    /// Which radio channels a character has (comms.md §6): those of a robot's <see cref="BuiltInRadio"/>, and those of
+    /// a headset worn on either ear that has the channel's <see cref="CommsChannel.RequiredTraitInHeadset"/>. One in a
+    /// pocket, bag or hand does not count. A headset with several traits carries several channels.
     /// </summary>
     public static class HeadsetRadio
     {
         private static readonly ContainerType[] EarSlots = { ContainerType.EarLeft, ContainerType.EarRight };
 
-        /// <summary>Whether <paramref name="entity"/> wears a headset for <paramref name="channel"/>. A body without an inventory never does.</summary>
-        public static bool Carries(Entity entity, CommsChannel channel) =>
-            entity != null && Carries(entity.GetComponent<HumanInventory>(), channel);
+        /// <summary>Whether <paramref name="body"/> has <paramref name="channel"/>, built in or on a worn headset.</summary>
+        public static bool Carries(GameObject body, CommsChannel channel) =>
+            body != null && ((body.TryGetComponent(out BuiltInRadio radio) && radio.Carries(channel))
+                || Carries(body.GetComponent<HumanInventory>(), channel));
 
-        /// <summary>The channels of <paramref name="channels"/> that a headset worn in <paramref name="inventory"/> carries, in the same order.</summary>
-        public static List<CommsChannel> CarriedOf(HumanInventory inventory, IEnumerable<CommsChannel> channels)
+        /// <summary>The channels of <paramref name="channels"/> that <paramref name="body"/> has, in the same order.</summary>
+        public static List<CommsChannel> CarriedOf(GameObject body, IEnumerable<CommsChannel> channels)
         {
             List<CommsChannel> carried = new();
             foreach (CommsChannel channel in channels)
             {
-                if (Carries(inventory, channel))
+                if (Carries(body, channel))
                 {
                     carried.Add(channel);
                 }
@@ -33,11 +34,13 @@ namespace SS3D.Systems.Comms
             return carried;
         }
 
-        /// <summary>What the server tells a player whose headset doesn't carry <paramref name="channel"/>.</summary>
+        /// <summary>What the server tells a player who doesn't have <paramref name="channel"/>. One with no trait is on no headset, only built in.</summary>
         public static string RefusalNotice(CommsChannel channel)
         {
-            string name = channel.RequiredTraitInHeadset != null ? channel.RequiredTraitInHeadset.Name : channel.name;
-            return $"You need a headset with the {name} channel to use it.";
+            string name = channel.ResolveRadioHeader();
+            return channel.RequiredTraitInHeadset != null
+                ? $"You need a headset with the {name} channel to use it."
+                : $"Only robots and the AI can use the {name} channel.";
         }
 
         /// <summary>Whether a headset worn in <paramref name="inventory"/> carries <paramref name="channel"/>. A channel that names no trait is carried by none.</summary>

@@ -21,11 +21,21 @@ namespace EditorTests
         private const string Channels = "Assets/Content/Data/Comms/Channels/";
         private const string Loadouts = "Assets/Content/Data/Roles/Loadouts/";
 
+        private static readonly string[] TabOrder =
+        {
+            "Syndicate", "Binary", "Public", "Command", "CentCom", "Engineering", "Medical", "Science", "Security", "Service", "Supply",
+        };
+
         [TestCase("Headset", "Public")]
         [TestCase("HeadsetSecurity", "Public", "Security")]
         [TestCase("HeadsetEngineering", "Public", "Engineering")]
         [TestCase("HeadsetMedical", "Public", "Medical")]
-        [TestCase("HeadsetCommand", "Public", "Engineering", "Medical", "Security", "Command")]
+        [TestCase("HeadsetScience", "Public", "Science")]
+        [TestCase("HeadsetService", "Public", "Service")]
+        [TestCase("HeadsetSupply", "Public", "Supply")]
+        [TestCase("HeadsetSyndicate", "Syndicate")]
+        [TestCase("HeadsetCommand", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command")]
+        [TestCase("HeadsetCentCom", "Public", "Engineering", "Medical", "Science", "Security", "Service", "Supply", "Command", "CentCom")]
         public void Headset_HasExactlyItsChannels(string headset, params string[] expected)
         {
             SerializedProperty traits = new SerializedObject(Load<GameObject>(Clothing + headset + ".prefab").GetComponent<Item>())
@@ -39,9 +49,18 @@ namespace EditorTests
             CollectionAssert.AllItemsAreNotNull(owned);
 
             List<string> carried = new();
-            foreach (string channel in new[] { "Public", "Engineering", "Medical", "Security", "Command" })
+            Assert.AreEqual(headset != "HeadsetSyndicate",
+                owned.Contains(Load<CommsChannel>(Channels + "StationAlerts.asset").RequiredTraitInHeadset),
+                "every headset but the Syndicate's hears announcements");
+            foreach (string channel in TabOrder)
             {
                 CommsChannel asset = Load<CommsChannel>(Channels + channel + ".asset");
+                if (channel == "Binary")
+                {
+                    Assert.IsNull(asset.RequiredTraitInHeadset, "no headset carries Binary");
+                    continue;
+                }
+
                 Assert.IsNotNull(asset.RequiredTraitInHeadset, channel);
                 Assert.IsTrue(asset.AvailableInCompose, channel);
                 if (owned.Contains(asset.RequiredTraitInHeadset))
@@ -54,12 +73,12 @@ namespace EditorTests
         }
 
         [Test]
-        public void TabList_OpensWithGeneral_AndEndsWithCommand()
+        public void TabList_KeepsItsOrder_WithNewChannelsAmongTheDepartments()
         {
             List<CommsChannel> channels = new();
-            foreach (string channel in new[] { "Command", "Security", "Medical", "Public", "Engineering" })
+            foreach (string channel in TabOrder)
             {
-                channels.Add(Load<CommsChannel>(Channels + channel + ".asset"));
+                channels.Insert(0, Load<CommsChannel>(Channels + channel + ".asset"));
             }
 
             // A channel nobody has placed goes in the middle.
@@ -68,11 +87,40 @@ namespace EditorTests
             channels.Add(added);
             channels.Sort(CommsChannel.CompareInCompose);
 
-            CollectionAssert.AreEqual(new[] { "Public", "Added", "Engineering", "Medical", "Security", "Command" },
-                channels.ConvertAll(channel => channel.name));
+            List<string> expected = new(TabOrder);
+            expected.Insert(expected.IndexOf("CentCom") + 1, "Added");
+            CollectionAssert.AreEqual(expected, channels.ConvertAll(channel => channel.name));
             Object.DestroyImmediate(added);
         }
 
+        [Test]
+        public void EveryRadioChannel_IsRegistered_WithItsOwnSlashWord()
+        {
+            List<CommsChannel> registered = Load<CommsChannels>("Assets/Settings/CommsChannelsSettings.asset").AllChannels;
+            HashSet<string> words = new();
+            foreach (string channel in TabOrder)
+            {
+                CommsChannel asset = Load<CommsChannel>(Channels + channel + ".asset");
+                CollectionAssert.Contains(registered, asset, channel);
+                Assert.IsTrue(words.Add(asset.ResolveComposePrefix()), channel);
+                Assert.AreEqual(channel == "Public" ? "General" : channel, asset.ResolveRadioHeader());
+            }
+        }
+
+        [Test]
+        public void Robot_HasBinaryAndTheStationsChannels_ButNotTheSyndicatesOrCentComs()
+        {
+            GameObject robot = Load<GameObject>("Assets/Content/WorldObjects/Entities/Silicon/EngineeringBorg/EngineeringBorg.prefab");
+            foreach (string channel in TabOrder)
+            {
+                Assert.AreEqual(channel is not ("Syndicate" or "CentCom"),
+                    CommsAudience.Hears(false, robot, Load<CommsChannel>(Channels + channel + ".asset")), channel);
+            }
+
+            Assert.IsTrue(CommsAudience.Hears(false, robot, Load<CommsChannel>(Channels + "StationAlerts.asset")), "announcements");
+        }
+
+        [TestCase("Operative", "HeadsetSyndicate")]
         [TestCase("Assistant", "Headset")]
         [TestCase("Doctor", "HeadsetMedical")]
         [TestCase("Security", "HeadsetSecurity")]

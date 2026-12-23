@@ -1945,6 +1945,31 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9f3789116928440283f9e1b7e504c5c6
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetScience.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18841f18712c4b0da32eddc732ebc6bf
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetService.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: efd737058b0947f9b148f685b05ff9ae
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSupply.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 571ef4a0b18d4ad3915f78a122324577
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetSyndicate.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb29d0ab0e70465cab3322abd65f4f9e
+    m_Address: Assets/Content/WorldObjects/Items/Clothing/HeadsetCentCom.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a3fa205b25151870a9460e738be4a178
     m_Address: Assets/Content/WorldObjects/Structures/Doors/SupplyAirlockDoubleGlass.prefab
     m_ReadOnly: 0

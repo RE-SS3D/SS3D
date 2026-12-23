@@ -22,7 +22,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 613dc071b935445486262f414acdffcf, type: 2}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: _startingTraits.Array.size
-      value: 7
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: '_startingTraits.Array.data[2]'
@@ -35,15 +35,27 @@ PrefabInstance:
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: '_startingTraits.Array.data[4]'
       value: 
-      objectReference: {fileID: 11400000, guid: 6f6e80ff9f87f7e4d810b2e9dcb013df, type: 2}
+      objectReference: {fileID: 11400000, guid: 8c0d3c3e5e534814aa447291f761c0aa, type: 2}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: '_startingTraits.Array.data[5]'
       value: 
-      objectReference: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}
+      objectReference: {fileID: 11400000, guid: 25ee21b230b143c3b6ad6dad559a27ba, type: 2}
     - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: '_startingTraits.Array.data[6]'
       value: 
-      objectReference: {fileID: 11400000, guid: 8c0d3c3e5e534814aa447291f761c0aa, type: 2}
+      objectReference: {fileID: 11400000, guid: 6f6e80ff9f87f7e4d810b2e9dcb013df, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[7]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 56c1894d82494ce88a63ff1bf6a615c0, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[8]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 8c9826597f4d4811867166874ea7eab2, type: 2}
+    - target: {fileID: 867287249480193492, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
+      propertyPath: '_startingTraits.Array.data[9]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}
     - target: {fileID: 3346295071430447723, guid: db15899bc1eb2794fb2b24129852a209, type: 3}
       propertyPath: <AssetPathHash>k__BackingField
       value: 11794522376222478613

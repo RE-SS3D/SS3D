@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Engineering
   m_EditorClassIdentifier: 
   Abbreviation: ENG
-  DisplaySuffix: OPEN
   DisplayTitle: 
   Color: {r: 0.9843137, g: 0.3372549, b: 0.07450981, a: 1}
   Kind: 0

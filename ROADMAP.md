@@ -16,7 +16,7 @@ do end to end. Each goal is split into **slices**, the smaller pieces that have 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
 | [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
-| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 22 of 33 things done · Full shift: 11 of 47 things done |
+| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 22 of 33 things done · Full shift: 12 of 47 things done |
 | [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
 | [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
 
@@ -65,7 +65,7 @@ Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not ye
 | **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
 | **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
 | **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
-| **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | ✅✅✅✅ | 🟡🟡 |
+| **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | ✅✅✅✅ | ✅🟡 |
 | **Station map**: a brig and a cargo bay | 🟡⬜ | 🟡⬜ |
 | **Traitor**: hides among the crew, with objectives and an uplink | ⬜ | ⬜ |
 | **Evac**: the shuttle docks, people board, and the round ends when it leaves | ⬜ | — |
@@ -198,7 +198,7 @@ What each job can do (click to expand):
 | ✅ | Engineering headset and channel; Engineering access | Basics |
 | ✅ | Medbay access, Medical headset and channel | Basics |
 | ✅ | Talk on the common radio channel | Basics |
-| 🟡 | Hear and talk on every department channel (master-key headset) | Full shift |
+| ✅ | Hear and talk on every department channel (master-key headset) | Full shift |
 | 🟡 | Supply radio: hear pending orders, take requests from the crew | Full shift |
 
 </details>

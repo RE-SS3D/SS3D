@@ -41,7 +41,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - `CommsSubSystem.cs` — local + radio/announce hub; `HandleRadioRequest`, `SendAnnouncement` (the station's own);
   `TryResolveComposePrefix`; transcript `Logs/Comms.txt` on server. `SendPrivateFeed` (server) puts one line
   in a single player's radio feed under a custom header, overheard by nobody (Nuke Ops `OperativeBriefing`).
-- `HeadsetRadio` — which channels a worn headset carries: an item on either ear with the channel's `RequiredTraitInHeadset`. Used by the server to gate talking and by the compose box to list channels. `CommsAudience` — who hears a channel, radio and announcements alike.
+- `HeadsetRadio` — which channels a body has: an item on either ear with the channel's `RequiredTraitInHeadset`, or a `BuiltInRadio` component listing the channel (robots; on `EngineeringBorg`). Used by the server to gate talking and by the compose box to list channels. `CommsAudience` — who hears a channel, radio and announcements alike.
 - `AnnounceCommand` — the admins' `/announce`: a client broadcast (`AnnouncementRequest`), not an RPC on the body, so ghosts and lobby admins can send it. The server resolves the ckey from the connection, needs Administrator, and tells anyone else no. `SendChatTab` is the send for the lobby/Escape Chat tab and the OOC column's field.
 - `CommsSubSystem.StationCue.cs` — `SendStationCue(soundId)` (server): a sound with no banner for every player with a body, headset or not, played by `CommsFeedController` on the announcement source (the nuke's final alarm)
 - `CommsSubSystem.Ooc.cs` — `SendOoc` / `RequestOocHistory` / `OocMessageReceived` (client), `PostOocSystem` / `ServerSetOocMuted` (server); `OocChat.cs` — messages, `OocChatRules` (`CanPost`: mute, admin and dead-chat access), `OocChatFormat` (tags, names, compose words), `OocRateLimiter`, `OocChatHistory` (EditMode-tested in `OocChatTests`).
@@ -87,7 +87,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - Admin help past the first pass (admin-tools.md §3): ticket claiming, kept threads, an Admin help channel for admins in the Chat tab. Ban moderation; persistent history.
 - PDA log / history ([comms.md](../../design/comms.md) §9).
 - A station device speaking on a department radio channel: server `CommsSubSystem.SendDeviceRadio(channelId, sender, text)` (the cargo console announces pending orders on `Supply`, [cargo](cargo.md)). Only headsets carrying that channel, and ghosts, hear it.
-- A new headset: give the item the trait its channel names (`CommsChannel.RequiredTraitInHeadset`); several traits carry several channels. `HeadsetChannelDataTests` pins the shipped set.
+- A new headset: give the item the trait its channel names (`CommsChannel.RequiredTraitInHeadset`); several traits carry several channels, and General brings announcements too. `HeadsetChannelDataTests` pins the shipped set.
 - Announcing from a communications console: check the console's access, then `BroadcastCommsMessage` as `AnnounceCommand.ServerHandle` does; don't loosen `/announce`.
 - Channel radial, in place of Tab + slash prefixes.
 - More compose prefixes: set `CommsChannel.ComposePrefix` (or Radio Abbreviation fallback) +
@@ -111,9 +111,10 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
   `AnnounceCommand.ServerHandle`; not listed in Tab. Third-party clip credit:
   [Sound ATTRIBUTIONS](../../../Assets/Art/Sound/ATTRIBUTIONS.md).
 - **A channel with no `RequiredTraitInHeadset` is heard only by ghosts**, announcements included: no headset
-  can carry it. The announcement channel names General, which every headset has. Tab also needs
-  `AvailableInCompose` (General, Engineering, Medical, Security and Command; not Supply). `ComposeOrder` places a
-  channel in the Tab list: General 0, Command 100, everything else 50, then by name.
+  can carry it, only a `BuiltInRadio` (Binary is meant that way). The announcement channel names
+  General, which every headset but the Syndicate's has. Tab also needs
+  `AvailableInCompose`. `ComposeOrder` places a channel in the Tab list: Syndicate -20, Binary -10,
+  General 0, Command 10, CentCom 20, departments 50 (then by name).
 - **`Public` is General.** The asset keeps its name because it is the channel id (`SendDeviceRadio("Public", …)`, the
   supermatter); players see GEN and the slash word is `/gen`.
 - **The Tab list isn't refreshed while compose is open**, and an unusable radio word still routes to the radio.
@@ -135,7 +136,7 @@ column (`OocColumnController`); the lobby/Escape Chat tab shows the same log.
 - **Tab channel cycle:** while composing, Tab is edge-detected from `Keyboard.current` in
   `LateUpdate` — UITK TextField focus swallows Tab (focus navigation) so InputActions/KeyDown are
   unreliable. Also ignore `NavigationMoveEvent` on the draft. Draft chrome shows `LOCAL` /
-  `ENG > OPEN` / `ALL-STATION` (prefix). Empty channel settings recover via loaded assets / Editor
+  `Engineering` (`CommsChannel.ResolveRadioHeader`: `DisplayTitle`, else the asset name) / `ALL-STATION` (prefix). Empty channel settings recover via loaded assets / Editor
   AssetDatabase.
 - **Objectives hold-to-show removed:** legacy `Other/Fade` (Tab) binding erased; uGUI panel stays
   hidden until the PDA objectives tab ships.

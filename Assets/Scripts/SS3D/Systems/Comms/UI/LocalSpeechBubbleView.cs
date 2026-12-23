@@ -183,7 +183,7 @@ namespace SS3D.Systems.Comms.UI
         /// <summary>The voice typing chip over the local player's head, tagged with where the line goes; a null level hides it.</summary>
         public void ShowVoice(Vector2? head, float? level, OocChannel? ooc, CommsChannel radio)
         {
-            _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "LOCAL",
+            _voiceChip.SetChannel(ooc.HasValue ? OocChatFormat.Tag(ooc.Value) : radio != null ? radio.ResolveRadioHeader() : "Local",
                 ooc.HasValue ? DraftOocColour(ooc.Value) : radio != null ? radio.Color : null);
             _voiceChip.Show(_overlayRoot, head, level);
         }
@@ -209,7 +209,7 @@ namespace SS3D.Systems.Comms.UI
 
         /// <summary>
         /// Positions the live draft chip at the same screen anchor a finished line would use.
-        /// Always shows channel chrome: LOCAL, radio header, ALL-STATION for announcements, or an
+        /// Always shows channel chrome: Local, radio header, ALL-STATION for announcements, or an
         /// out-of-character tag (OOC, LOOC, DEAD, ADMIN) with the whole box in that channel's colour, dimmed while
         /// <paramref name="oocMuted"/>. A radio's name and edge take <paramref name="radioColour"/>, the feed's colour for it.
         /// </summary>
@@ -241,15 +241,15 @@ namespace SS3D.Systems.Comms.UI
             if (ooc.HasValue)
             {
                 isAnnouncement = false;
-                channelHeader = oocHeader ?? OocChatFormat.Tag(ooc.Value);
+                channelHeader = (oocHeader ?? OocChatFormat.Tag(ooc.Value)).ToUpperInvariant();
             }
 
             bool isChannelled = isAnnouncement || !string.IsNullOrEmpty(channelHeader);
             string nameText = isAnnouncement
                 ? (string.IsNullOrEmpty(channelHeader) ? "ALL-STATION" : channelHeader.ToUpperInvariant())
                 : isChannelled
-                    ? channelHeader.ToUpperInvariant()
-                    : "LOCAL";
+                    ? channelHeader
+                    : "Local";
 
             SpeechMode effectiveMode = isAnnouncement
                 ? SpeechMode.Announcement
@@ -439,9 +439,7 @@ namespace SS3D.Systems.Comms.UI
             _draftName.style.paddingBottom = 0;
             _draftName.style.fontSize = isRadio || isAnnouncement ? 11f : 12f;
             _draftName.style.letterSpacing = isAnnouncement ? 2f : 1f;
-            _draftName.style.unityTextAlign = isRadio || isAnnouncement
-                ? TextAnchor.MiddleLeft
-                : TextAnchor.MiddleCenter;
+            _draftName.style.unityTextAlign = TextAnchor.MiddleCenter;
 
             // The tokens: --ui-warn for an announcement, --ui-text-dim for local; a radio has its channel's colour (else --ui-info).
             _draftName.style.color = isAnnouncement
@@ -505,7 +503,7 @@ namespace SS3D.Systems.Comms.UI
             _draftIcon.style.display = DisplayStyle.None;
             tag.Add(_draftIcon);
 
-            _draftName = new Label("LOCAL") { enableRichText = false, pickingMode = PickingMode.Ignore };
+            _draftName = new Label("Local") { enableRichText = false, pickingMode = PickingMode.Ignore };
             _draftName.AddToClassList("comms-draft__name");
             tag.Add(_draftName);
             _draftChip.Add(tag);

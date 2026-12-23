@@ -5795,6 +5795,46 @@ MonoBehaviour:
     m_Key: items.clothing.headset_medical.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 312467792917790743
+    m_Key: items.clothing.headset_science.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790744
+    m_Key: items.clothing.headset_science.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790745
+    m_Key: items.clothing.headset_service.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790746
+    m_Key: items.clothing.headset_service.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790747
+    m_Key: items.clothing.headset_supply.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790748
+    m_Key: items.clothing.headset_supply.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790749
+    m_Key: items.clothing.headset_syndicate.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790750
+    m_Key: items.clothing.headset_syndicate.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790751
+    m_Key: items.clothing.headset_centcom.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790752
+    m_Key: items.clothing.headset_centcom.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

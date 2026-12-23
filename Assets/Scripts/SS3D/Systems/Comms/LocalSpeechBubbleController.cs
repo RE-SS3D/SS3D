@@ -247,7 +247,7 @@ namespace SS3D.Systems.Comms
             bool canSpeak = _localViewer != null && _localViewer.TryGetComponent(out LocalSpeechEmitter _);
             bool ghost = _localViewer != null && _localViewer.TryGetComponent(out HumanoidGhostController _);
             _composeTargets.Rebuild(canSpeak, ghost, LocalChatRole.IsAdmin(),
-                comms != null && canSpeak ? HeadsetRadio.CarriedOf(_localViewer.GetComponent<HumanInventory>(), comms.GetWritableRadioChannels()) : null);
+                comms != null && canSpeak ? HeadsetRadio.CarriedOf(_localViewer.gameObject, comms.GetWritableRadioChannels()) : null);
         }
 
         private CommsChannel ResolveRadioWord(string token)

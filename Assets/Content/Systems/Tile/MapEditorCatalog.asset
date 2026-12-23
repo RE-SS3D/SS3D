@@ -1658,6 +1658,15 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: HeadsetCentCom
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: HeadsetCommand
     Mode: 2
     Subcategory: 305
@@ -1685,7 +1694,43 @@ MonoBehaviour:
     SearchTags:
     - item
     - devices
+  - AssetName: HeadsetScience
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
   - AssetName: HeadsetSecurity
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetService
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetSupply
+    Mode: 2
+    Subcategory: 305
+    Heading: 
+    Family: 
+    VariantLabel: 
+    SearchTags:
+    - item
+    - devices
+  - AssetName: HeadsetSyndicate
     Mode: 2
     Subcategory: 305
     Heading: 

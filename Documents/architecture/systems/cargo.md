@@ -27,7 +27,7 @@ Effort: [2026-11_cargo-first-pass](../2026-11_cargo-first-pass.md). Exports, the
   - Control ids: `Order` (pack index), `Approve` / `Deny` (order id).
   - Approval checks the actor's ID with `IdAccessSubSystem.CheckAccess`.
   - Its server `Update` ticks the ledger and stands due crates.
-  - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), which any worn headset hears and nobody can talk on yet.
+  - A pending order is announced on the Supply channel (`CommsSubSystem.SendDeviceRadio`), which the Supply and Command headsets carry.
 - `CargoConsoleSnapshot` / `Serializer` / `SnapshotMapper` / `ViewModel` and `Bindings/CargoConsoleBinder.cs`; `Templates/CargoConsoleInterface.uxml/.uss`: the panel, with Catalog, Orders and Ledger tabs.
 - `Assets/Scripts/SS3D/Systems/Cargo/SupplyCrate.cs`: the crate. `ServerAdminSetLocked` locks or unlocks a closed secure crate without an ID (the [admin inspector](admin-inspector.md)).
   - A tile object with storage, gated by `IStorageAccessGate` until it's opened. One prefab (`Furniture/Storage/Crates`), the one-tile crate; the large models are exported but not built into a crate yet.

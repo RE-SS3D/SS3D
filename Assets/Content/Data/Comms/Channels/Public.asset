@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: Public
   m_EditorClassIdentifier: 
   Abbreviation: GEN
-  DisplaySuffix: OPEN
-  DisplayTitle: 
-  Color: {r: 0.36187258, g: 0.7169812, b: 0.36187258, a: 1}
+  DisplayTitle: General
+  Color: {r: 0.62745098, g: 0.62745098, b: 0.62745098, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1

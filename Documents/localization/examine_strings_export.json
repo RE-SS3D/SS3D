@@ -441,7 +441,7 @@
             "NameKey": "items.clothing.headset_command.name",
             "DescriptionKey": "items.clothing.headset_command.desc",
             "EnName": "Command Headset",
-            "EnDescription": "A headset for listening to Command, Engineering, Medical and Security comms."
+            "EnDescription": "A headset for listening to Command's and every department's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetEngineering.asset",
@@ -456,6 +456,41 @@
             "DescriptionKey": "items.clothing.headset_medical.desc",
             "EnName": "Medical Headset",
             "EnDescription": "A headset for listening to Medical's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetScience.asset",
+            "NameKey": "items.clothing.headset_science.name",
+            "DescriptionKey": "items.clothing.headset_science.desc",
+            "EnName": "Science Headset",
+            "EnDescription": "A headset for listening to Science's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetService.asset",
+            "NameKey": "items.clothing.headset_service.name",
+            "DescriptionKey": "items.clothing.headset_service.desc",
+            "EnName": "Service Headset",
+            "EnDescription": "A headset for listening to Service's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSupply.asset",
+            "NameKey": "items.clothing.headset_supply.name",
+            "DescriptionKey": "items.clothing.headset_supply.desc",
+            "EnName": "Supply Headset",
+            "EnDescription": "A headset for listening to Supply's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSyndicate.asset",
+            "NameKey": "items.clothing.headset_syndicate.name",
+            "DescriptionKey": "items.clothing.headset_syndicate.desc",
+            "EnName": "Syndicate Headset",
+            "EnDescription": "A headset for listening to the Syndicate's comms."
+        },
+        {
+            "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetCentCom.asset",
+            "NameKey": "items.clothing.headset_centcom.name",
+            "DescriptionKey": "items.clothing.headset_centcom.desc",
+            "EnName": "CentCom Headset",
+            "EnDescription": "A headset for listening to CentCom's and every department's comms."
         },
         {
             "AssetPath": "Assets/Content/Data/Examine/String/Items/Clothing/HeadsetSecurity.asset",

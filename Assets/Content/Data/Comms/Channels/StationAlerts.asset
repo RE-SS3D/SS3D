@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: StationAlerts
   m_EditorClassIdentifier: 
   Abbreviation: STA
-  DisplaySuffix: 
   DisplayTitle: ALL-STATION
   Color: {r: 0.8301887, g: 0.66064215, b: 0, a: 1}
   Kind: 1

@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: Command
   m_EditorClassIdentifier: 
   Abbreviation: CMD
-  DisplaySuffix: OPEN
   DisplayTitle: 
   Color: {r: 0.19607843, g: 0.3529412, b: 0.8627451, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1
-  ComposeOrder: 100
+  ComposeOrder: 10
   RoleRequiredToUse: 0
   RequiredTraitInHeadset: {fileID: 11400000, guid: 8aca7a9be707427d8db54b43da7e32d5, type: 2}

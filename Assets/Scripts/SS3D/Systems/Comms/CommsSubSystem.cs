@@ -284,7 +284,7 @@ namespace SS3D.Systems.Comms
             }
 
             Player player = entity.Mind.player.Value;
-            if (!HeadsetRadio.Carries(entity, channel))
+            if (!HeadsetRadio.Carries(entity.gameObject, channel))
             {
                 SendOocNoticeTo(player.Owner, HeadsetRadio.RefusalNotice(channel));
                 return;

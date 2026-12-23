@@ -200,7 +200,7 @@ What a Nuclear Operatives round is in this pass:
 - **Arming is announced.** The moment the device arms, a **station-wide announcement** tells
   everyone wearing a headset a nuclear device is armed, and where. The crew always get a fair chance
   to respond. This is a comms announcement (`comms.md` §8), not a HUD element, so someone without a
-  headset misses it, operatives included until they have one of their own.
+  headset misses it, and so do operatives: theirs doesn't carry announcements.
 - **Once armed, there is exactly one way to stop it.** The standard defuse interaction
   (`explosives-destruction.md` §6) — a tool check against a visible countdown. Pulling the disk back
   out after arming does not stop the clock.

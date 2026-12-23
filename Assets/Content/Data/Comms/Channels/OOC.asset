@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: OOC
   m_EditorClassIdentifier: 
   Abbreviation: OOC
-  DisplaySuffix: 
   DisplayTitle: 
   Color: {r: 1, g: 0.10980392, b: 0.25490198, a: 1}
   Kind: 2
