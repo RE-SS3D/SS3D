@@ -95,9 +95,25 @@ namespace SS3D.Systems.Settings
 #endif
         }
 
+        /// <summary>
+        /// The launch apply. Unity reopens a windowed game at the size it was last closed at, dragged sizes included, so
+        /// a window that is already windowed is left alone: the saved resolution would snap it back (to native by default).
+        /// </summary>
+        public void ApplyAtBoot(PlayerDisplaySettings display)
+        {
+            bool keepWindow = display.WindowMode == PlayerWindowMode.Windowed && Screen.fullScreenMode == FullScreenMode.Windowed;
+            if (!keepWindow) ApplyWindow(display);
+            ApplyRendering(display);
+        }
+
         public void ApplyAll(PlayerDisplaySettings display)
         {
             ApplyWindow(display);
+            ApplyRendering(display);
+        }
+
+        private void ApplyRendering(PlayerDisplaySettings display)
+        {
             ApplyQuality(display);
             ApplyUiScale(display.UiScale);
             RefreshScreenScale();
