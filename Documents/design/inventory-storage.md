@@ -85,7 +85,7 @@ Full recursive nesting: a box can sit inside a backpack, and another box can sit
 
 ## 8. Locked storage
 
-Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates already established (`cargo.md` §5): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`, deferred).
+Personal worn containers (a backpack, pockets, a belt) aren't lockable this pass — there's no crew workflow that needs your own backpack to have a combination, and adding one would just be friction. **Freestanding world containers** — station lockers, safes, evidence boxes — reuse the identical ID-locked pattern cargo's crates already established (`cargo.md` §5): present an ID with the right access (`id-access.md` §3) and it opens. Crew see "locked" on examine. Picking or bypassing a lock is a hacking-interface job and a later pass (`hacking-interface.md`).
 
 ## 9. Picking up, dropping, and taking from others
 
@@ -165,4 +165,4 @@ No new permanent chrome — same discipline as every doc in this project.
 - A standalone "quick loot everything" bulk-transfer action — a plausible UX convenience, not load-bearing for the system's shape
 - Persistence of container contents mid-round — round snapshots are the mechanism (`persistence-save.md` §6), but the exact captured shape of live item/container state is this doc's own future work, not that doc's. Contents a builder authored into a map are already kept by the station template (`persistence-save.md` §3)
 - Visual bulge/silhouette changes on a character model based on how full their bag is — a nice-to-have, not required for the panel-based approach to work
-- Lock picking and bypass (`hacking-interface.md`, deferred)
+- Lock picking and bypass (`hacking-interface.md`)

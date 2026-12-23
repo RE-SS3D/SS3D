@@ -45,7 +45,7 @@ flowchart TD
 | T5 | **Admin tools** | partial — round control, disk recovery and permissions work; left: the rest of the inspector | — | [admin-inspector](../architecture/systems/admin-inspector.md); [2026-12_admin-inspector.md](../architecture/2026-12_admin-inspector.md) | Admins can see what's going on and unstick a round |
 | T6 | **Map editor** | partial — the editor, its Atmos and Power views and Map Check are in releases; left: hand tests of the Room tool and floor paint | — | [map-editor-creative-hooks](../architecture/systems/map-editor-creative-hooks.md); [map-editor-systems-views](../architecture/systems/map-editor-systems-views.md); [creative-mode.md](../design/creative-mode.md) | Build your own station inside the game and play on it right away |
 | T7 | **Maps from testers** | partial — a tester's `Firststation` ships with the game; left: the last part of the map lifecycle | — | [2026-12_map-lifecycle.md](../architecture/2026-12_map-lifecycle.md); [persistence](../architecture/systems/persistence.md) | Hand in your station, and it can become one of the maps everyone plays |
-| T8 | **Server list** | pending | — | [main-menu.md](../design/main-menu.md); [player-accounts.md](../design/player-accounts.md) | Find a server in the game instead of on Discord |
+| T8 | **Server list** | pending | — | [main-menu.md](../design/main-menu.md) | Find a server in the game instead of on Discord |
 
 ## Explicitly deferred
 

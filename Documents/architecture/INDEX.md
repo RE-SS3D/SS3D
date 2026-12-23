@@ -34,7 +34,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | cryogenics | [cryogenics](../design/cryogenics.md) | none yet | none yet |
 | death-cloning-respawn | [death-cloning-respawn](../design/death-cloning-respawn.md) | none yet | none yet |
 | disposal | [disposal](../design/disposal.md) | [disposal-item-network](../archive/architecture/2026-07_disposal-item-network.md) — shipped; [disposal-unit](../plans/disposal-unit.plan.md), [disposal-parity](../plans/disposal-parity.plan.md) — in-progress | [disposal](systems/disposal.md) — partial |
-| economy | [economy](../design/economy.md) — draft | none yet | [economy](systems/economy.md) — partial |
+| economy | [economy](../design/economy.md) | none yet | [economy](systems/economy.md) — partial |
 | electricity | [electricity](../design/electricity.md) | [solar-generation](../archive/architecture/2026-07_solar-generation.md), [mi-area-electricity-debt](../archive/architecture/2026-07_mi-area-electricity-debt.md) — shipped; [engineering-tools](../plans/engineering-tools.plan.md), [power-cells](../plans/power-cells.plan.md), [meson-vision](../plans/meson-vision.plan.md) — in-progress; [power-tg-parity](../plans/power-tg-parity.plan.md) — planned; [supermatter engine plan](../archive/plans/supermatter-engine.plan.md) — shipped | [electricity](systems/electricity.md) — partial; [supermatter](systems/supermatter.md) — shipped |
 | examine | [examine](../design/examine.md) | [examine-and-action-feedback](2026-11_examine-and-action-feedback.md) — in-progress | [examine](systems/examine.md) — partial |
 | explosives-destruction | [explosives-destruction](../design/explosives-destruction.md) | [structural-destruction](2026-07_structural-destruction.md) — in-progress | [structural-destruction](systems/structural-destruction.md) — partial |
@@ -52,7 +52,7 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | observer | [observer](../design/observer.md) | [entity-control plan](../archive/plans/entity-control.plan.md) — shipped; [ghost-jump-ability-bar](../plans/ghost-jump-ability-bar.plan.md) — in-progress | [entities](systems/entities.md) — partial (lobby Observe → ghost; jump, follow, darkness, pointing and Admin Interact on the [abilities](systems/abilities.md) bar; view-only machine screens in [machine-interface](systems/machine-interface.md); any living body can hold a player, but only an admin puts one in it), [npcs](systems/npcs.md) (a player in a creature) |
 | onboarding-tutorial | none yet | none yet | none yet |
 | pda | [pda](../design/pda.md) | none yet | [inventory](systems/inventory.md) — partial |
-| persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — in-progress | [persistence](systems/persistence.md) — partial |
+| persistence-save | [persistence-save](../design/persistence-save.md) | [persistence plan](../plans/persistence_architecture_design_2fe61864.plan.md) — in-progress; [object-setup-persistence](2026-11_object-setup-persistence.md) — shipped | [persistence](systems/persistence.md) — partial |
 | player-accounts | [player-accounts](../design/player-accounts.md) | none yet | none yet |
 | rd-material-economy | none yet | none yet | none yet |
 | rendering-lighting | [rendering-lighting](../design/rendering-lighting.md) | [srp-batcher-gpu-instancing](2026-07_srp-batcher-gpu-instancing.md) — shipped; [urp-lighting-look-polish](2026-07_urp-lighting-look-polish.md) — in-progress | [rendering](systems/rendering.md) — partial |
@@ -61,10 +61,10 @@ One row per gameplay domain that has, or should eventually have, a design doc. A
 | sandbox-server | [sandbox-server](../design/sandbox-server.md) | [sandbox-server](2026-11_sandbox-server.md) — in-progress | [rounds-lobby](systems/rounds-lobby.md), [map-editor-creative-hooks](systems/map-editor-creative-hooks.md), [entities](systems/entities.md) — partial |
 | shuttles | [shuttles](../design/shuttles.md) | [shuttle plan](../plans/shuttle_system_design_a3dd2e04.plan.md) — planned | none yet |
 | stamina | [stamina](../design/stamina.md) | [inventory-storage-redesign](../archive/architecture/2026-07_inventory-storage-redesign.md) — shipped; [health-gitbook-parity](../archive/plans/health-gitbook-parity.plan.md) slice 4b (posture) — shipped | [stamina](systems/stamina.md) — partial |
-| surgery | [surgery](../design/surgery.md) | none yet | none yet |
+| surgery | [surgery](../design/surgery.md) — draft | none yet | none yet |
 | virology | [virology](../design/virology.md) | [health plan](../plans/health_implementation_plan.md) Phase 9 — pending (live scan built early) | [machine-interface](systems/machine-interface.md) (health scanner only) |
 
-Every design doc is `Status: active` unless its own header says otherwise. Deferred (the design stands, no slice needs it whole yet): ai-cyborgs, crafting, cryogenics, hacking-interface, pda, surgery, virology. Crafting (hand recipes) and hacking-interface (the wire panel) do have a first pass built. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
+Every design doc is `Status: active` unless its own header says otherwise. Deferred (the design stands, no slice needs it whole yet): ai-cyborgs, cryogenics, pda, player-accounts, virology. Surgery is a draft. The 2026-10 design review is recorded in [REVIEW_2026-10](../design/REVIEW_2026-10.md).
 
 ## System maps
 
@@ -164,7 +164,7 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [2026-11_construction-mvp1](2026-11_construction-mvp1.md) | in-progress |
 | [2026-11_examine-and-action-feedback](2026-11_examine-and-action-feedback.md) | in-progress |
 | [2026-11_testing-philosophy](2026-11_testing-philosophy.md) | shipped (standing policy) |
-| [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | in-progress |
+| [2026-11_object-setup-persistence](2026-11_object-setup-persistence.md) | shipped (reference) |
 | [2026-11_tech-debt-paydown](2026-11_tech-debt-paydown.md) | in-progress |
 | [2026-12_contributor-scale-debt](2026-12_contributor-scale-debt.md) | in-progress |
 | [2026-12_admin-inspector](2026-12_admin-inspector.md) | in-progress |
@@ -180,7 +180,6 @@ Only work that is in flight, planned, or kept as standing reference. Everything 
 | [combat_implementation_plan](../plans/combat_implementation_plan.md) | in-progress |
 | [health_implementation_plan](../plans/health_implementation_plan.md) | in-progress |
 | [persistence_architecture_design_2fe61864.plan](../plans/persistence_architecture_design_2fe61864.plan.md) | in-progress |
-| [radial_menu_implementation_5a83bdf9.plan](../plans/radial_menu_implementation_5a83bdf9.plan.md) | in-progress |
 | [shock-and-downed.plan](../plans/shock-and-downed.plan.md) | shipped (reference) |
 | [engineering-tools.plan](../plans/engineering-tools.plan.md) | in-progress |
 | [shuttle_system_design_a3dd2e04.plan](../plans/shuttle_system_design_a3dd2e04.plan.md) | planned |

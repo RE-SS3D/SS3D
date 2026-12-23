@@ -48,7 +48,7 @@ A shuttle is a real object — a root transform carrying its own rigidbody and i
 
 Most shuttles default to this. A route is an authored sequence of waypoints between two or more docks (e.g., station ↔ a fixed rendezvous point). The shuttle follows it, decelerating and aligning into each dock per §3.
 
-**Autopilot never crashes on its own.** Obstacle detection along the route reuses the project's shared raycast/occlusion system — already carrying comms occlusion, the FDU's wireless scan, combat cover, and light occlusion (`rendering-lighting.md` §5 lists it as a fourth consumer; this is a fifth). If something's in the path — another shuttle, debris, a station structure that wasn't there when the route was authored — autopilot holds position and reports the obstruction rather than forcing through. This is a deliberate asymmetry: automated flight is the safe, boring default; taking manual control is what introduces real risk, not a strictly-worse way to get the same automated outcome.
+**Autopilot never crashes on its own.** The shuttle looks ahead along its route. If something's in the path — another shuttle, debris, a station structure that wasn't there when the route was authored — autopilot holds position and reports the obstruction rather than forcing through. This is a deliberate asymmetry: automated flight is the safe, boring default; taking manual control is what introduces real risk, not a strictly-worse way to get the same automated outcome.
 
 ## 5. Manual piloting
 
@@ -120,7 +120,7 @@ None of these need a new system — they're the same shuttle framework with diff
 | Interior tiles and areas | Area's model, attached to the moving shuttle (`area.md` §2, §5) |
 | Hull damage | Per-tile structural stages (`explosives-destruction.md` §3) |
 | Docking as an Area-boundary connection | Door-as-Area-seam precedent (`area.md` §3) |
-| Route obstacle detection | Shared raycast/occlusion system, fifth consumer (`rendering-lighting.md` §5) |
+| Route obstacle detection | Station and shuttle geometry along the route |
 | Hull breach | Atmospherics (black box, decoupled per `area.md` §4) |
 | Impact damage to crew | Per-limb damage (`health.md` §2); knockdown (`combat.md` §5) |
 | Shuttle power, shore power at dock | Area → APC derivation (`area.md` §5) |

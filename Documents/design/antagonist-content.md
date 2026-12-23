@@ -196,7 +196,7 @@ What a Nuclear Operatives round is in this pass:
   (`combat.md` §3), a Syndicate headset (`comms.md` §6), a toolbelt, and a pinpointer. It's enough to
   leave the spawn and cross open space.
 - **The rest of the gear is bought.** Each operative has an uplink (§4) and picks their own weapons,
-  explosives, protection and medicine from it (owner, 2026-11-20). How the squad splits its
+  explosives, protection and medicine from it. How the squad splits its
   telecrystals is the first decision of the round.
 - **A pinpointer finds the disk.** Every operative carries a pinpointer that points at the
   authentication disk wherever it is — in the vault, in a crew member's pocket, on the floor. It gives

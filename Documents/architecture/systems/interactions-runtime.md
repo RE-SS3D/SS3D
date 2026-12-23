@@ -188,6 +188,6 @@ The hands (open, closed, and the pointing hand of a point's confirmation) and th
 - Effort: [2026-07_interaction-discover-contract](../../archive/architecture/2026-07_interaction-discover-contract.md)
 - Effort: [2026-07_interaction-system-hardening](../../archive/architecture/2026-07_interaction-system-hardening.md)
 - Defaults: [2026-07_default-input-scheme.md](../../archive/architecture/2026-07_default-input-scheme.md)
-- Plan: [radial_menu_implementation_5a83bdf9.plan.md](../../plans/radial_menu_implementation_5a83bdf9.plan.md)
+- Plan: [radial_menu_implementation_5a83bdf9.plan.md](../../archive/plans/radial_menu_implementation_5a83bdf9.plan.md)
 - Plan: [interaction_system_improvements_9e14ae22.plan.md](../../archive/plans/interaction_system_improvements_9e14ae22.plan.md)
 - Design (read-only): [Documents/design/main-hud.md](../../design/main-hud.md)

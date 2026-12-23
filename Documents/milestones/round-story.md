@@ -14,7 +14,7 @@
 1. **Nuke Ops**: a squad breaches for the disk, and the round ends by detonation, by its death or on time. This works.
 2. **Traitor**: one of the crew has secret objectives and an uplink, and Security can stun, cuff and jail them for it.
 3. Something goes wrong on its own in a quiet stretch, and the crew has to deal with it.
-4. The Captain calls the shuttle, people board it, and the round ends when it leaves.
+4. The Captain calls the shuttle, people board it, and the round ends when it reaches CentCom.
 5. The summary says who the antagonists were and what they managed.
 
 Hidden antagonists (pillar 3) are the largest hole in the game: apart from the nuclear squad, nobody aboard is ever an enemy.
@@ -43,7 +43,7 @@ flowchart TD
 ```
 
 - **Traitor** builds on the operatives' uplink. It needs a draw that hides who was picked, objectives and an uplink a crew member can carry ([antagonist-content.md](../design/antagonist-content.md) §2–§4, [objectives.md](../design/objectives.md)).
-- **Evacuation** starts thin: a call, a countdown, a shuttle that appears docked, people board, it leaves, the round ends ([round-end.md](../design/round-end.md) §3, [shuttles.md](../design/shuttles.md)). It doesn't need a flying shuttle.
+- **Evacuation** starts thin: a call, a countdown, a shuttle that appears docked, people board, it leaves, and the round ends when it reaches CentCom ([round-end.md](../design/round-end.md) §3, [shuttles.md](../design/shuttles.md)). It doesn't need a flying shuttle.
 
 ## Slices
 
@@ -53,7 +53,7 @@ flowchart TD
 | R2 | **Operatives in depth** | partial — left: more uplink stock, a disk that always comes back, squad roles, declaring war, their own shuttle | N6, N7, N13, N14, N15, U32 | [antagonist-content.md](../design/antagonist-content.md) §6 | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) |
 | R3 | **Traitor** | pending | CAP10 | [antagonist-content.md](../design/antagonist-content.md) §2–§4; [objectives.md](../design/objectives.md) | Someone in the crew has secret orders and an uplink |
 | R4 | **Arrest and the brig** | partial — stunning, searching and dragging work; left: handcuffs, sentences, records, a brig on the default map | C7, SEC3, SEC4, SEC6, SEC10, CAP9, WRD1, WRD2, WRD3, WRD4, HOS3 | [main-hud.md](../design/main-hud.md) §7; [inventory](../architecture/systems/inventory.md) | Cuff a suspect, search them and lock them up (no cuffs yet) |
-| R5 | **Evacuation** | pending | CAP6, U36 | [round-end.md](../design/round-end.md) §3; [shuttles.md](../design/shuttles.md) | Call the shuttle, get to it in time, and the round ends when it leaves |
+| R5 | **Evacuation** | pending | CAP6, U36 | [round-end.md](../design/round-end.md) §3; [shuttles.md](../design/shuttles.md) | Call the shuttle, get to it in time, and the round ends when it reaches CentCom |
 | R6 | **Alerts and announcements** | partial — arming the nuke is announced; left: a communications console and alert levels | U27, C4, CAP5, CAP11 | [chat-audio-screens](../architecture/systems/chat-audio-screens.md) | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) |
 | R7 | **Station events** | pending | ENG14 | [round-config.md](../design/round-config.md) §8 | Power failures, meteors and stranger things break up a quiet shift |
 | R8 | **Ghosts** | shipped | U28, U37 | [observer.md](../design/observer.md); [abilities](../architecture/systems/abilities.md) | Watch the rest of the round after you die, and jump to any player |

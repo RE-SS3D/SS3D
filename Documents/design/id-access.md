@@ -10,7 +10,7 @@ One thing falls out of reading all of them together that's worth stating up fron
 
 Four moves carry this doc:
 
-1. **One identity rail, not a database per system.** A crew member's name, job, department, access-level set, and DNA-record reference (`death-cloning-respawn.md` §4) all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
+1. **One identity rail, not a database per system.** A crew member's name, job, department and access-level set all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
 2. **Physical possession is the gate, same as everywhere else.** An access check reads the ID the character is **wearing in their ID slot or holding in their active hand** (§3) — not a hidden player-level flag, and not a card buried in a pocket or bag. No ID presented, no access, full stop.
 3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." A secure evidence locker needs an access that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
 4. **Every consumer reads the same access levels, and the places that matter keep a log.** Doors, device firmware tiers, crate and chute locks, the AI's Area authority, the chem dispenser gate — one rule, one set of named levels, used from a dozen places. Devices that guard something worth auditing (secure doors, the ID console) keep a log of who used them (§6) — the "detectable, not prevented" doctrine `ai-cyborgs.md` §4 applies to law violations.
@@ -21,7 +21,6 @@ A record created when lobby's preference resolution assigns a job (`lobby.md` §
 
 - Name, job, department
 - Access-level set (§4–5)
-- DNA record reference, where one exists (`death-cloning-respawn.md` §4 — this doc is the "existing crew identity record" that doc already assumed)
 - Connection status — what `pda.md` §5's crew manifest tab actually reads
 
 This is the authoritative object. The physical card (§3) and the PDA's identity tab (`pda.md` §3) are both just views onto it, or in the console's case (§7), an editor for its access-level field. Persistence across rounds — a returning player's job history feeding lobby's playtime gates (`lobby.md` §2) — rides on the player meta layer (`persistence-save.md` §5), keyed to a stable player identity that doc treats as a black box pending real authentication.
@@ -110,7 +109,7 @@ A real console, one or a small handful per station (siting is a layout question,
 
 ## 8. Forgery and spoofing — a hacking-interface consumer, not a new mechanic
 
-**Later pass.** Forgery needs the hacking interface (`hacking-interface.md`, deferred), so none of this section is in the first pass. Until then, the only ways to get access you weren't issued are to be granted it at the console (§7) or to take someone else's card (§9).
+**Later pass.** Forgery needs the parts of the hacking interface that come after its wire panel (`hacking-interface.md`), so none of this section is in the first pass. Until then, the only ways to get access you weren't issued are to be granted it at the console (§7) or to take someone else's card (§9).
 
 The console is itself a device in the FDU's three-tier taxonomy, and nothing about it needs inventing beyond plugging it in:
 
@@ -172,7 +171,6 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Element | Touches existing / needed system |
 |---|---|
 | Crew record | Lobby's job resolution (`lobby.md` §5) |
-| DNA record reference | `death-cloning-respawn.md` §4 |
 | ID card gear-strip slot | `main-hud.md` §8 |
 | ID-in-PDA equivalence | `pda.md` §2 |
 | ID/access summary tab | `pda.md` §3 (this doc is the system it reads) |

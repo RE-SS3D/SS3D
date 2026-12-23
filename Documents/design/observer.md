@@ -10,14 +10,14 @@ Two things converging, not one.
 
 First: ghosts are **pure meta**, not physical. Everywhere else in this project, the rule has been "make it a real, physically simulated thing" — but a ghost isn't a thing, it's the deliberate absence of one. Treating it as its own category, invisible and undetectable to the living, keeps the living simulation's information economy honest — nothing a dead player learns can leak back into a round still being played by people who are still at risk. That's not a diegetic-feedback question, it's a fairness one, and it gets a different answer than the rest of the project for that reason.
 
-Second: **one shared mechanism, not three.** This project has already built a clone-ready prompt, a become-AI prompt, and a become-cyborg prompt — three separate features that are actually the same event wearing different clothes: a ghost's consciousness attaches to an available body. None of the docs that built those prompts named the thing underneath them. This one does, and gives it exactly one more application worth having: possessing an anonymous ghost-role body (a drone, say) discovered by flying near it, using the same event with a different gate.
+Second: **one shared mechanism, not three.** Being revived in your own body, becoming the AI and becoming a cyborg look like three separate features, but they are the same event: a ghost's consciousness attaches to an available body. None of the docs behind them named the thing underneath. This one does, and gives it exactly one more application worth having: possessing an anonymous ghost-role body (a drone, say) discovered by flying near it, using the same event with a different gate.
 
 ## 2. Entering ghost state
 
 **An observer is a ghost.** There's one spectator state in this game, not two: the ghost a player becomes when they die is the same thing a player chooses from the lobby when they'd rather watch.
 
 - **Death.** Per `death-cloning-respawn.md` §2 and `health.md` §4, consciousness detaches at the moment actual death is reached (not merely critical) — automatic, no choice involved. The ghost appears where the body fell.
-- **Observe from the lobby.** Per `lobby.md` §7, a player can choose not to take a body at all. The Observe button puts them **straight into a ghost**, with no reserved possession path waiting for them — no corpse, no clone in progress, no AI/cyborg opt-in — since none of those exist for an identity that never had a body.
+- **Observe from the lobby.** Per `lobby.md` §7, a player can choose not to take a body at all. The Observe button puts them **straight into a ghost**, with no reserved possession path waiting for them — no corpse, no body being revived, no AI/cyborg opt-in — since none of those exist for an identity that never had a body.
 
 ### What a ghost can and can't do
 
@@ -60,7 +60,7 @@ No body means no diegetic surface to hang feedback on — the same problem the A
 One event: a ghost's consciousness attaches to an available body. Ghost state ends; the player now controls that body with whatever HUD/systems it normally has. Two ways to trigger it:
 
 **a) Reserved, on-demand prompt (identity-linked).** A body specifically tied to *this* ghost's own identity becomes available, and a dismissible prompt fires regardless of where the ghost's camera currently is — not a forced camera-yank, since a ghost mid-spectate shouldn't be interrupted against their will. This doc doesn't touch any of the three existing triggers or their gating logic, only their shared shape:
- - Clone-ready — `death-cloning-respawn.md` §5
+ - Revived after brain death — `death-cloning-respawn.md` §5, `surgery.md`
  - Become-AI — `ai-cyborgs.md` §7
  - Become-cyborg — `ai-cyborgs.md` §7
 
@@ -74,14 +74,14 @@ One event: a ghost's consciousness attaches to an available body. Ghost state en
 
 ## 6. No defibrillator reconnection
 
-A ghost exists only once the body has died — brain function at zero (§2, `health.md` §4). That's past the point a defibrillator can help (`death-cloning-respawn.md` §3): defib works in the window between the heart stopping and brain death, while the player is still in their body. So a ghost is never pulled back into their original body by a defib; the ways back are the possession paths in §5 (cloning) and, where the server allows it, respawn (`death-cloning-respawn.md` §6).
+A ghost exists only once the body has died — brain function at zero (§2, `health.md` §4). That's past the point a defibrillator can help (`death-cloning-respawn.md` §3): defib works in the window between the heart stopping and brain death, while the player is still in their body. So a ghost is never pulled back into their original body by a defib; the ways back are the possession paths in §5 (revival surgery, cyborg conversion) and, where the server allows it, respawn (`death-cloning-respawn.md` §6).
 
 ## 7. Integration notes
 
 | Observer element | Touches existing / resolves |
 |---|---|
 | Death → ghost detach | `death-cloning-respawn.md` §2 |
-| Clone-ready prompt | Reserved possession path, formalizes `death-cloning-respawn.md` §5 |
+| Revival prompt | Reserved possession path, for the paths in `death-cloning-respawn.md` §5 |
 | Become-AI / become-cyborg prompt | Reserved possession path, formalizes `ai-cyborgs.md` §7 |
 | Observe entry | `lobby.md` §7 |
 | Dead chat | One more channel in the out-of-character column, `comms.md` §7 |
@@ -90,14 +90,14 @@ A ghost exists only once the body has died — brain function at zero (§2, `hea
 
 ## 8. Worked examples
 
-**Standard death → clone:**
+**Death → revival surgery:**
 
 | Step | What happens | Ghost state |
 |---|---|---|
 | 1 | Player dies in a firefight | Consciousness detaches; free camera and dead chat begin, invisible to the crew still fighting nearby |
 | 2 | Player flies off to watch how the fight resolves | Talks to two other ghosts in dead chat, unseen by anyone living |
-| 3 | Medbay finishes printing a clone | Reserved prompt fires — "Clone ready — enter?" — regardless of where the camera currently is |
-| 4 | Player accepts | Possession fires; ghost state ends, player is back in a body with a normal HUD |
+| 3 | A surgeon in medbay revives the body (`surgery.md`) | Reserved prompt fires, offering the player their body back, regardless of where the camera currently is |
+| 4 | Player accepts | Possession fires; ghost state ends, player is back in their own body with a normal HUD |
 
 **Never took a body, drone possession:**
 
