@@ -285,7 +285,7 @@ namespace SS3D.Systems.StructuralDamage
                 {
                     // A stored backpack's contents belong to the backpack, not to this casing.
                     if (container.GetComponentInParent<SS3D.Systems.Inventory.Items.Item>() == null)
-                        container.ReleaseForDestruction();
+                        BlastLooseItems.Empty(container, source == StructuralDamageSource.Blast ? force : 0f);
                 }
             }
 
@@ -303,7 +303,7 @@ namespace SS3D.Systems.StructuralDamage
                 return;
             }
 
-            if (placed.TryGetComponent(out IStructuralBreak leaves))
+            if (!StructuralSalvageRules.IsDevastatingBlast(so, source, force) && placed.TryGetComponent(out IStructuralBreak leaves))
                 leaves.ServerBrokenByDamage();
 
             ClearResult clear = _construction.TryClearTile(world, placed.Layer, placed.Direction);

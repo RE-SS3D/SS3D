@@ -47,13 +47,15 @@ Sets the rules for creatures the server controls. A creature is not a crew membe
 ## 6. Killing a creature
 
 - Every melee weapon, fists included, and every gun hurts it. A shot or swing hits whatever it reaches first, so a carp between you and a crewmate takes the bullet.
-- A blast hurts it.
+- A blast hurts it, and a strong one bursts it, alive or dead: force 100 on its tile, about a C4 one tile away (`explosives-destruction.md` §5).
 - A taser or stun baton stuns it (§2) but doesn't kill it.
-- Fire, temperature and pressure don't hurt a carp (/tg/ `carp.dm`, survivable temperature 0–1500).
+- Fire burns it: a tile whose gas is alight, burning liquid on the floor, and napalm, which sticks to it as it does to a
+  person (owner, 2026-12-23). Heat without flame, cold, vacuum and pressure don't hurt a carp.
 - **Gibbed**, a creature bursts as a person does (`health.md` §4), scaled to its size: its blood stands in its shape and
   falls, chunks and drops fly and blood pools on the floor, but a rat's burst is a few drops and a carp's about half a
   person's. It has no organs or limbs to throw, and leaves no corpse (/tg/ `living/proc/gib`, generic gibs). **Dusted**,
-  it leaves a pile of ash. Only an admin does either for now (`admin-tools.md` §5).
+  it leaves a pile of ash. A strong blast or an admin gibs one;
+  only an admin dusts one (`admin-tools.md` §5).
 
 ## 7. Admin control
 
@@ -101,7 +103,7 @@ Walking creatures that aren't there to hunt anyone. **Ian** is the station's cor
 - The glow /tg/ shows while a carp heals.
 - Carp rifts and teleporting, taming and riding, eating, megacarp, magicarp, and the carp migration event.
 - Butchering a corpse, picking it up or putting it in a container.
-- Thrown objects, fire and napalm hurting a creature.
+- Thrown objects hurting a creature.
 - Onlookers' lines about a bite, and speech. Ian's barks and a rat's squeak are in (§8); other idle sounds are not.
 - Creatures that open doors or use items.
 - Airlocks crushing a creature: a door closing on one pushes it out of the doorway instead.

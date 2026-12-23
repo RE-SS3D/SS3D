@@ -17,6 +17,8 @@ Floor removal happens after blast traversal. The traversal records the strongest
 
 Hull repair/rebuilding remains the construction milestone's separate work. Damage uses the existing replicated integrity fields and tile despawns; no new protocol or persistence fields were added.
 
+**Under and on the floor:** the force left once the floor tile is destroyed goes on to a disposal pipe under it (`DamagePipeUnderFloor`). `ReleaseUnsupportedContents` empties storage through `BlastLooseItems.Empty`, so a force that destroys loose items destroys released contents too ([explosives](structural-destruction-explosives.md)).
+
 ## Start here
 
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralDamageService.Floors.cs` — layer damage, hull clear and storage release

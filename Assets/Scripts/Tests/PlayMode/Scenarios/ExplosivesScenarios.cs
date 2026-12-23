@@ -26,6 +26,10 @@ namespace SS3D.Tests
     public class ExplosivesScenarios : ScenarioFixture
     {
         private const string C4 = "d5222e435d7aa2d45b959a73ebc874c9";
+        private const string HealthScanner = "e9f99df80a74fd242aa46e53c7ec0376";
+        private const string PlasmaTank = "e3fb39f0a84acf541b6ee828550a1708";
+        private const string Toolbox = "264ea51d92067c14ebc6633999afac78";
+        private const string Medkit = "1e64a1c37be1f7c44a5d242d6ec6da10";
         private const float C4Yield = 180f;
         private const float C4Falloff = 45f;
 
@@ -85,6 +89,36 @@ namespace SS3D.Tests
             AtmosSimulation simulation = SubSystems.Get<AtmosSubSystem>().Simulation;
             yield return WaitFor(() => AtmosAreaSampler.TrySampleTile(Coord(diagonalOnly), simulation, out AtmosAreaSample corner)
                 && corner.AveragePressureKpa < AtmosConstants.StandardPressure - 5f, "the room vents through the hole", 10f);
+        }
+
+        // Guards: a close blast destroys loose items with what they hold, leaves those further off (BlastLooseItems, explosives-destruction §3) · Not cheaper because: needs the real prefabs' containers, the tank's burst and item despawns on a live host
+        [UnityTest]
+        public IEnumerator CloseBlast_DestroysLooseItems_WithWhatTheyHold()
+        {
+            ChangesRoom = true;
+            Teleport(Body, new Vector3(5f, Body.transform.position.y, 1f));
+            Assert.IsTrue(Tiles.QueryService.TryGetOccupant(Coord(WestWindow), TileLayer.Turf, Direction.North, out ITileOccupant window));
+            ((PlacedTileObject)window).ServerSetIntegrity(1000f, StructuralIntegrityStage.Intact);
+
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Vector3 beside = Epicenter + Vector3.right + (Vector3.up * 0.2f);
+            var close = new List<Item>();
+            foreach (string id in new[] { HealthScanner, PlasmaTank, Toolbox, Medkit })
+            {
+                close.Add(items.SpawnItem(id, beside + (Vector3.forward * (0.2f * (close.Count - 1.5f))), Quaternion.identity));
+            }
+
+            Item spare = items.SpawnItem(C4, Epicenter + Vector3.up * 0.2f, Quaternion.identity);
+            Item far = items.SpawnItem(Toolbox, new Vector3(5f, 0.2f, -1f), Quaternion.identity);
+            yield return Hold(0.5f);
+            Item[] held = close.SelectMany(item => item.GetComponentsInChildren<AttachedContainer>(true))
+                .SelectMany(container => container.Items).ToArray();
+
+            SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(Epicenter), C4Yield, C4Falloff);
+
+            yield return WaitFor(() => close.Concat(held).All(item => item == null), "everything beside the charge is destroyed", 2f);
+            Assert.IsTrue(far != null, "A toolbox in the next room survives");
+            Assert.IsTrue(spare == null, "A charge nobody armed goes like any item");
         }
 
         // Guards: a blast throws a floored owner straight away from the epicenter through the physics authority · Not cheaper because: FishNet TargetRpc delivery and bone physics need a live body

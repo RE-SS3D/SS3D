@@ -200,6 +200,55 @@ namespace EditorTests
             Assert.That(reached, Has.No.Member(Tile(context, 2)), "The blast stops at the hole, as if the plenum were gone");
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DestroyedFirelock_LetsTheBlastThrough(bool deferred)
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            service.DefersBlastDemolition = deferred;
+            PlaceShutFirelock(context, 2);
+            var reached = new Dictionary<TileCoord, float>();
+
+            new BlastResolutionService(context.Query, service, applyFloorDamage: (tile, force) => reached.Add(tile, force))
+                .Resolve(Tile(context, 0), 600f, 30f);
+
+            Assert.That(reached.Keys, Has.Member(Tile(context, 4)), "What lies behind a blown firelock is in the blast");
+            Assert.That(reached[Tile(context, 4)], Is.GreaterThan(100f));
+            service.FlushDemolition();
+            Assert.False(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _));
+        }
+
+        [Test]
+        public void StandingFirelock_HoldsTheBlast()
+        {
+            TileMapTestUtilities.MapContext context = Corridor(out StructuralDamageService service);
+            PlaceShutFirelock(context, 2);
+            var reached = new HashSet<TileCoord>();
+
+            new BlastResolutionService(context.Query, service, applyFloorDamage: (tile, _) => reached.Add(tile))
+                .Resolve(Tile(context, 0), 60f, 5f);
+
+            Assert.That(reached, Has.Member(Tile(context, 1)));
+            Assert.That(reached, Has.No.Member(Tile(context, 3)));
+            Assert.True(context.Query.TryGetOccupant(Tile(context, 2), TileLayer.Firelock, Direction.North, out _));
+        }
+
+        private void PlaceShutFirelock(TileMapTestUtilities.MapContext context, int x)
+        {
+            GameObject prefab = new("BlastFirelock");
+            prefab.AddComponent<PlacedTileObject>();
+            prefab.AddComponent<ShutShutter>();
+            _objects.Add(prefab);
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.Firelock, "TestFirelock", prefab, "blast-firelock");
+            so.genericType = TileObjectGenericType.Door;
+            Assert.True(context.Map.PlaceTileObject(so, new Vector3(x, 0, 0), Direction.North, true, false, false, out _));
+        }
+
+        private sealed class ShutShutter : MonoBehaviour, IDynamicTileOccupant
+        {
+            public bool IsOpen => false;
+        }
+
         /// <summary>Plenum from x 0 to 4 in a row, and a deferring service over it.</summary>
         private TileMapTestUtilities.MapContext Corridor(out StructuralDamageService service)
         {

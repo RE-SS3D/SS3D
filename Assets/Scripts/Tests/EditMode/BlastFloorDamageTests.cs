@@ -57,6 +57,21 @@ namespace EditorTests
             Assert.True(context.Query.TryGetOccupant(tile, TileLayer.Wire, Direction.North, out _));
         }
 
+        [TestCase(80f, true)]
+        [TestCase(100f, false)]
+        public void PipeUnderTheFloor_TakesWhatTheFloorDidNot(float force, bool survives)
+        {
+            TileMapTestUtilities.MapContext context = TileMapTestUtilities.CreateContext(_objects);
+            Floor(context, Vector3.zero);
+            context.Map.PlaceTileObject(TileMapTestUtilities.CreateTileSo(TileLayer.Disposal, "TestDisposalPipe"), Vector3.zero, Direction.North,
+                true, false, false, out _);
+            TileCoord tile = context.Query.WorldToTile(Vector3.zero);
+            new StructuralDamageService(context.Query, context.Construction).ApplyBlastFloorDamage(tile, force);
+            Assert.False(context.Query.TryGetOccupant(tile, TileLayer.Turf, Direction.North, out _));
+            Assert.True(context.Query.TryGetOccupant(tile, TileLayer.Plenum, Direction.North, out _));
+            Assert.That(context.Query.TryGetOccupant(tile, TileLayer.Disposal, Direction.North, out _), Is.EqualTo(survives));
+        }
+
         [Test]
         public void DestroyFloor_TakesTheTile_AndLeavesThePlating()
         {
