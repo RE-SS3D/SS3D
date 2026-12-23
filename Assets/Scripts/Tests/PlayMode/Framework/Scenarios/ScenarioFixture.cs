@@ -17,6 +17,8 @@ using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.PlayerControl;
+using SS3D.Systems.Roles;
+using SS3D.Systems.Roles.Messages;
 using SS3D.Systems.Rounds;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -81,6 +83,9 @@ namespace SS3D.Tests
         /// one per scenario; for fixtures whose subject is the round-start spawn.
         /// </summary>
         protected virtual bool FreshBodyPerScenario => true;
+
+        /// <summary>The job the host asks for before the round starts, or null for whichever is drawn.</summary>
+        protected virtual string Job => null;
 
         /// <summary>Server: runs after the round settings are applied and before the round starts (e.g. opt-ins).</summary>
         protected virtual void BeforeRoundStart()
@@ -220,6 +225,13 @@ namespace SS3D.Tests
             BeforeRoundStart();
             // The lobby scene loads before the host's login reaches the server; on a busy runner by more than a second.
             yield return WaitFor(() => ServerHelpers.IsOnline(ServerHelpers.LocalCkey), "the host's player is online", 30f);
+            if (Job != null)
+            {
+                InstanceFinder.ClientManager.Broadcast(new JobPreferencesMessage { Jobs = new[] { Job }, Priorities = new[] { (byte)JobPriority.High } });
+                yield return WaitFor(() => SubSystems.Get<RoleSubSystem>().PriorityOf(ServerHelpers.LocalCkey, Job) == JobPriority.High,
+                    $"the host asks to be the {Job}");
+            }
+
             ServerHelpers.SetPlayerReadiness(ServerHelpers.LocalCkey, true);
             BootedMode = Mode;
             BootedStation = StationFixture;

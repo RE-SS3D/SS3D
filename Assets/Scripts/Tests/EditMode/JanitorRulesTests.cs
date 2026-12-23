@@ -2,14 +2,38 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Economy;
+using SS3D.Systems.IdAccess;
+using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
 using SS3D.Systems.Tile;
+using UnityEditor;
 using UnityEngine;
 
 namespace SS3D.Tests.EditMode
 {
     public sealed class JanitorRulesTests
     {
+        // /tg/'s janitor.dm: two positions, Service's payroll at a crew wage, and hands empty until the custodial closet.
+        [Test]
+        public void Janitor_IsAServiceJobForTwo_WithCrewPayAndServiceAccess()
+        {
+            RolesData offer = AssetDatabase.LoadAssetAtPath<RolesAvailable>("Assets/Content/Data/Roles/StartingRoles.asset")
+                .Roles.Single(each => each.Data.Name == "Janitor");
+            RoleData janitor = offer.Data;
+
+            Assert.AreEqual(2, offer.AvailableRoles);
+            Assert.IsFalse(janitor.IsAntagonist);
+            Assert.AreEqual(PayGrade.Crew, janitor.PayGrade);
+            Assert.AreEqual(Department.Service, janitor.PayDepartment);
+            Assert.AreEqual(Department.Service, IdAccessSubSystem.DepartmentForRole("Janitor"));
+            Assert.AreEqual((ulong)(AccessLevel.Service | AccessLevel.Maintenance | AccessLevel.Crew), janitor.StartingAccess.Value);
+            Assert.AreEqual("JumpsuitJanitor", janitor.Loadout.EquipmentAssets[ContainerType.Jumpsuit].name);
+            Assert.IsNull(janitor.Loadout.HandLeftAsset);
+            Assert.IsNull(janitor.Loadout.HandRightAsset);
+        }
+
         [TestCase(0f, 1f, 0, 1)]
         [TestCase(1f, 0f, 1, 0)]
         [TestCase(-1f, -1f, -1, -1)]

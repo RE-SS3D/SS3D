@@ -50,7 +50,7 @@ flowchart TB
 
 Hidden blockers this sketch makes explicit (each its own future pass):
 
-- **Jobs need a job-select UI** — provided by the UITK lobby ([lobby.md](../design/lobby.md)). Five jobs exist with loadouts and access; the Cargo Technician and Janitor need role assets (CGO1, JAN1), and access presets come from [id-access.md](../design/id-access.md) §5.
+- **Jobs need a job-select UI** — provided by the UITK lobby ([lobby.md](../design/lobby.md)). Six jobs exist with loadouts and access; the Cargo Technician needs a role asset (CGO1), and access presets come from [id-access.md](../design/id-access.md) §5.
 - **"Atmos as a real threat when breached"** — client atmos VFX Phase 1 is already shipped
   ([2026-07_atmos-client-visualization-sync.md](../architecture/2026-07_atmos-client-visualization-sync.md));
   mechanical bite is MVP1 **M8** (env→health + alarms). Area-id merge on breach stays out (see MVP1
@@ -78,7 +78,7 @@ One slice per MVP2 job, plus four shared slices. A job slice is that job's `must
 | ENG | **Station Engineer**, minimum | partial — ENG1 power as a shift opener, ENG5 laying and cutting cable | [catalog](expected-content-station.md#station-engineer); [electricity.md](../design/electricity.md) §2–§3 | Station Engineer: get the power running, lay cable, seal breaches and rebuild |
 | DOC | **Medical Doctor**, minimum | shipped — scan, treat, defibrillate, drag to medbay | [catalog](expected-content-station.md#medical-doctor); [health.md](../design/health.md); [health-gitbook-parity plan](../archive/plans/health-gitbook-parity.plan.md) (shipped; not a dependency) | Medical Doctor: scan, treat and revive the wounded |
 | CGO | **Cargo Technician**, minimum | partial — CGO1 (the job itself), CGO4 Cargo approving requests | [catalog](expected-content-station.md#cargo-technician); [cargo.md](../design/cargo.md) | Cargo Technician: order supplies and deliver the crates |
-| JAN | **Janitor**, minimum | partial — JAN1 (the job itself) left | [catalog](expected-content-station.md#janitor); [cleaning.md](../design/cleaning.md) | Janitor: mop up the blood a fight leaves behind |
+| JAN | **Janitor**, minimum | partial — JAN1 (a custodial locker on a map) left | [catalog](expected-content-station.md#janitor); [cleaning.md](../design/cleaning.md) | Janitor: mop up the blood a fight leaves behind |
 | AST | **Assistant**, minimum | shipped — the fallback job, maintenance access | [catalog](expected-content-station.md#assistant) | Assistant: join any time and roam maintenance |
 | RAD | **Radio** | partial — SEC7, ENG11, DOC9 channels exist but headsets don't gate them; AST3 common channel missing | [comms.md](../design/comms.md) §6 | Radio: your headset decides which department channels you hear, and everyone shares a common channel |
 | MAP | **Station map** | partial — SEC6 brig cell, CGO2 cargo bay | [map-authoring.md](map-authoring.md) | Station map: a brig and a cargo bay |
