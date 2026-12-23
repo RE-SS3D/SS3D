@@ -29,17 +29,19 @@ namespace SS3D.Systems.Entities.Humanoid
             : ResolvedMask = ~LayerMask.GetMask("Characters", "BodyParts", "Items", "UI", "TransparentFX", "Ignore Raycast", "StationCeiling", "VisionOccluder");
 
         /// <summary>
-        /// Moves a body whose get-up blend has begun to where its standing <paramref name="capsule"/> fits, keeping the bones
-        /// where they lie (<see cref="RagdollPoseBlend.ShiftRoot"/>), so the blend starts from the same pose.
+        /// Moves a body whose get-up blend has begun to where it stands up (<see cref="Procedural.GetUpPlan.StandingSpot"/>), or as near
+        /// it as its standing <paramref name="capsule"/> fits, keeping the bones where they lie (<see cref="RagdollPoseBlend.ShiftRoot"/>), so the blend starts from the same pose.
         /// </summary>
         internal static void ClearRoot(RagdollPoseBlend blend, CharacterController capsule, Transform root, Transform hips)
         {
+            Vector3 spot = Procedural.GetUpPlan.StandingSpot(hips.position, root.forward, root.position.y, hips.forward.y < 0f);
             if (capsule == null)
             {
+                blend.ShiftRoot(root, hips, spot - root.position);
                 return;
             }
 
-            Vector3 standAt = Resolve(hips.position, root.position, capsule.radius, capsule.height, capsule.stepOffset);
+            Vector3 standAt = Resolve(hips.position, spot, capsule.radius, capsule.height, capsule.stepOffset);
             blend.ShiftRoot(root, hips, standAt - root.position);
         }
 

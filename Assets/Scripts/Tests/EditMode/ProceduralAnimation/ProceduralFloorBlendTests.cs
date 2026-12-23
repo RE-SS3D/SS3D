@@ -83,7 +83,7 @@ namespace EditorTests
         public void FloorBlend_EasesInAndOut_OnTheGamesClock()
         {
             FloorTimeline timeline = new();
-            timeline.StartBlend(ProceduralFloorPhase.BlendingDown);
+            timeline.StartBlendDown();
             float step = GetUpAnimation.BlendInSeconds / 10f;
             float[] eased = new float[10];
             for (int i = 1; i < 10; i++)

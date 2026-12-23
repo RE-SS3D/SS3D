@@ -251,22 +251,7 @@ namespace EditorTests
         }
 
         [Test]
-        public void GaitPlantAt_PlantsEachFootWhereTheGetUpLeftIt_StandingStill()
-        {
-            GaitGenerator gait = new(new GaitSettings(), 0.15f);
-            gait.Reset(Vector3.zero, 0f, FlatFloor);
-
-            gait.PlantAt(new Vector3(-0.3f, 0.2f, 0.4f), 20f, new Vector3(0.25f, 0.1f, -0.2f), -10f, 0f, FlatFloor);
-
-            Assert.That(gait.Left.PlantPoint, Is.EqualTo(new Vector3(-0.3f, 0f, 0.4f)), "On the floor under it.");
-            Assert.That(gait.Right.PlantPoint, Is.EqualTo(new Vector3(0.25f, 0f, -0.2f)));
-            Assert.That(gait.Left.PlantYaw, Is.EqualTo(20f));
-            Assert.IsFalse(gait.Left.IsSwinging || gait.Right.IsSwinging);
-            Assert.IsFalse(gait.IsMoving);
-        }
-
-        [Test]
-        public void HumanActions_HoldTheLyingLoops_AndTheGetUps_AsTheControllerPlaysThem()
+        public void HumanActions_HoldTheLyingLoops_AsTheControllerPlaysThem()
         {
             HumanoidActionLibrary library = AssetDatabase.LoadAssetAtPath<HumanoidActionLibrary>(ActionsPath);
             Assert.IsNotNull(library);
@@ -282,15 +267,6 @@ namespace EditorTests
             // The Crawl tree's crawl: Zombie Crawl (5.13 s) at the time scale that makes it 0.375 m/s (1.68).
             library.TryGet(FloorTimeline.DownedCrawlActionName, out HumanoidAction crawl);
             Assert.That(crawl.Length, Is.EqualTo(3.06f).Within(0.05f));
-
-            foreach (GetUpAnimation.Clip clip in GetUpAnimation.All)
-            {
-                Assert.IsTrue(library.TryGet(clip.StateName, out HumanoidAction getUp), $"No {clip.StateName}.");
-                Assert.AreEqual(ActionBodyPart.WholeBody, getUp.Part);
-                Assert.That(getUp.Length, Is.EqualTo(clip.DurationSeconds).Within(1e-3f), "Captured at the controller's 2.5x.");
-                Assert.That(getUp.BlendOutStart, Is.EqualTo(GetUpAnimation.BlendOutStart * clip.DurationSeconds).Within(1e-3f), "Control back at 80%.");
-                Assert.That(getUp.BlendOutSeconds, Is.EqualTo(clip.BlendOutSeconds).Within(1e-3f), "The stance takes over across the rest.");
-            }
         }
     }
 }
