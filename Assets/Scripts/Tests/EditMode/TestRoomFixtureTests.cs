@@ -61,6 +61,22 @@ namespace SS3D.Tests.EditMode
                 Assert.IsTrue(plenum.Contains(SpawnPointRegistry.TileKey(spawn.Position)), $"Spawn {spawn.JobName} at {spawn.Position} has a floor");
         }
 
+        /// <summary>Loading keeps one marker per tile, the last, so a job sharing a tile silently has no spawn and no round starts.</summary>
+        [Test]
+        public void MapsPutNoTwoSpawnsOnOneTile()
+        {
+            string[] shipped = Directory.GetFiles("Builds/Game/Data/StationTemplates", "*.json").Concat(Directory.GetFiles("Testing/fixtures/stations", "*.json"))
+                .ToArray();
+            string[] shared = shipped.SelectMany(file => (JsonUtility.FromJson<PersistenceEnvelope>(File.ReadAllText(file)).chunks ?? new())
+                .Where(chunk => chunk.contributorId == "spawn-points")
+                .SelectMany(chunk => JsonUtility.FromJson<SavedSpawnPointChunkPayload>(chunk.payloadJson).records)
+                .GroupBy(record => SpawnPointRegistry.TileKey(record.position)).Where(tile => tile.Count() > 1)
+                .Select(tile => $"{Path.GetFileName(file)} {tile.Key}: {string.Join(", ", tile.Select(record => record.kind + " " + record.jobName))}"))
+                .ToArray();
+
+            CollectionAssert.IsEmpty(shared);
+        }
+
         [Test]
         public void HasOneSecurityDoorAndTwoAreas()
         {
