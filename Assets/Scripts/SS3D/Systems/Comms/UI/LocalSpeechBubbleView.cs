@@ -530,6 +530,7 @@ namespace SS3D.Systems.Comms.UI
             _draftField.RegisterValueChangedCallback(OnDraftValueChanged);
             _draftField.RegisterCallback<FocusOutEvent>(HandleDraftFocusOut);
             _draftChip.Add(_draftField);
+            _draftChip.Add(LocalSpeechBubbleComposeHint.Build());
 
             _overlayRoot.Add(_draftChip);
         }
