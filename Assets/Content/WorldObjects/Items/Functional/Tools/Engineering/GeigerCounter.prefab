@@ -24,8 +24,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 742329524854909756}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0.7071068, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.46113148, y: -0.3757653, z: 0.6300443, w: 0.4992018}
+  m_LocalPosition: {x: -0.02129, y: -0.00114, z: 0.11096}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 4963623407160321715}
   - component: {fileID: 439906477052086269}
   - component: {fileID: 1600279859328426584}
+  - component: {fileID: 5608173718956178431}
   m_Layer: 10
   m_Name: GeigerCounter
   m_TagString: Untagged
@@ -290,6 +291,7 @@ MonoBehaviour:
   _rigidbody: {fileID: 2709008034070362697}
   AttachmentPoint: {fileID: 8869951128713715569}
   AttachmentPointAlt: {fileID: 8869951128713715569}
+  MirrorGripAcrossZ: 0
   _restRotation: {x: 0, y: 0, z: 0}
   _restsUpright: 1
   _overrideIconRotation: 0
@@ -401,6 +403,19 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 640da91f49a4e2ed1aeb3ba823e86c04, type: 3}
   - {fileID: 8300000, guid: c8e79f76d02ef2bcfbb0e7cdcd9bdb8a, type: 3}
   - {fileID: 8300000, guid: 95fbc140d5a0790b38ace9c95d3f8a9d, type: 3}
+--- !u!114 &5608173718956178431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3794527162878356835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 335e9aaf403a26845a8bb18166e34aca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Inventory.Items.ItemHoldStyle
+  _style: 2
 --- !u!1 &8995224986405236671
 GameObject:
   m_ObjectHideFlags: 0
