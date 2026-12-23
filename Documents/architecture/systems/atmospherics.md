@@ -203,7 +203,6 @@ Destroyed walls automatically produce wind, because wind is the air speed the ed
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: atmospherics (air alarms that alarm)
 - Design (read-only): [Documents/design/atmospherics.md](../../design/atmospherics.md)
 - Effort: [2026-07_atmos-ecs-foundation.md](../../archive/architecture/2026-07_atmos-ecs-foundation.md)
 - Effort: [2026-07_atmos-client-visualization-sync.md](../2026-07_atmos-client-visualization-sync.md) — Phase 1 shipped, Phase 3 (changed-cell patches, compressed full chunks) merged; next Phase 2 (per-client AOI sends, late-join bootstrap); host AOI atlas bounds shipped via [metastation-scale-perf](../../archive/architecture/2026-07_metastation-scale-perf.md)

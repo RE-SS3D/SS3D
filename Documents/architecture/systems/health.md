@@ -170,7 +170,7 @@ Phase 0d strips legacy health components from `Human.prefab` and rewires a thinn
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: health (kidneys), death-cloning-respawn (the defibrillator ignores chest armor and has no battery or dock, [death-cloning-respawn.md](../../design/death-cloning-respawn.md) §3)
+- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: health (kidneys, the brain in a severed head), armor (environmental protection), chemistry (the one-shot antitoxin), death-cloning-respawn (the defibrillator ignores chest armor and has no battery or dock, [death-cloning-respawn.md](../../design/death-cloning-respawn.md) §3)
 - Design (read-only): [Documents/design/health.md](../../design/health.md), [main-hud.md](../../design/main-hud.md) §9, [stamina.md](../../design/stamina.md), [armor.md](../../design/armor.md)
 - Anatomy map: [health-anatomy-map.md](health-anatomy-map.md); gib map: [health-gib.md](health-gib.md); floor blood: [liquids](liquids.md)
 - Plan: [health_implementation_plan.md](../../plans/health_implementation_plan.md); [health-gitbook-parity.plan.md](../../archive/plans/health-gitbook-parity.plan.md) (subtypes, blood bands, arm drop, lungs, posture)

@@ -245,7 +245,7 @@ original) and tells admins in Admin chat. Unloading resets the editor's history 
 
 ## Related docs
 
-- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: lobby, round-end, round-config (autostart loop, opt-in list, Secret leak, fallback, `fallbackMap` bug)
+- Known design deltas: [REVIEW_2026-10 — Known delta](../../design/REVIEW_2026-10.md#known-delta-revised-design-vs-code) — rows: round-config (respawn setting), shuttles (evacuation)
 - Design (read-only): [Documents/design/lobby.md](../../design/lobby.md), [round-config.md](../../design/round-config.md)
 - [2026-07_session-world-lifecycle](../../archive/architecture/2026-07_session-world-lifecycle.md)
 - [2026-07_comms-non-diegetic-feed](../../archive/architecture/2026-07_comms-non-diegetic-feed.md)
