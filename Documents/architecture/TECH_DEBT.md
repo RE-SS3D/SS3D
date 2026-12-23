@@ -777,7 +777,7 @@ Any living body can hold a player now ([npcs.md](systems/npcs.md), [entities.md]
 turns to ash through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
 health. What is left:
 
-- **A player in a creature** has no HUD, can't speak and can't use anything.
+- **A player in a creature** has no HUD, can't speak (the borg can) and can't use anything.
 - **New readers of `Entity`** can still mean "a person" by mistake. Ask for `Human`, or `ListedAsPerson` in a list.
 
 **Fix:** the HUD and speech wait for ghost roles (`observer.md` §9).

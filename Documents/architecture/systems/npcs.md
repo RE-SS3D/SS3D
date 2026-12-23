@@ -107,7 +107,8 @@ Creatures the server runs ([npcs.md](../../design/npcs.md)): the space carp, a h
   `BorgLook` sets its Animator's `Power` while a player is in it; the model and Animator sit under `Visual`. The prefab is
   hand-made, not a recipe's.
 - A disconnect gives the creature back to its brain until the player returns (`EntitySubSystem.TryReclaimEntity`).
-- Not there: a creature HUD (the human one is hidden), speech, using or picking anything up.
+- The borg speaks and uses its built-in radio: it carries `LocalSpeechEmitter` and `BuiltInRadio` ([chat-audio-screens](chat-audio-screens.md)). Any body with the emitter can.
+- Not there: a creature HUD (the human one is hidden), speech for the other creatures, using or picking anything up.
 
 ## Tests
 
