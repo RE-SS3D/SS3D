@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
     /// <summary>
-    /// The Ward-Takahashi terminal's colours, for what is drawn in code. WardTakahashi.uss sets them on the drawn parts
+    /// The Ward-Takahashi terminal's colours, for what is drawn in code. wt-tokens.uss sets them on the drawn parts
     /// (<c>--wt-*</c>). The screen is one colour: only a fault is red.
     /// </summary>
     internal static class WtPalette

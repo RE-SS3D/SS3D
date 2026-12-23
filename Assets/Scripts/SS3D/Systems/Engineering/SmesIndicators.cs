@@ -5,10 +5,10 @@ using UnityEngine;
 namespace SS3D.Systems.Engineering
 {
     /// <summary>
-    /// The lamps on an SMES (/tg/ <c>smes-op</c>, <c>-oc</c> and <c>-og</c> overlays): output green while power comes out
-    /// and red while none does, input blinking yellow while it charges, and a three-lamp charge meter on the maintenance
-    /// panel. With the panel off the lamps are dark and the board behind it shows. A lamp is one material slot, swapped
-    /// between shared materials.
+    /// The lamps on an SMES (/tg/ <c>smes-op</c>, <c>-oc</c> and <c>-og</c> overlays): output green while it has
+    /// power to give and red while it is switched off or empty, input blinking yellow while it charges, and a three-lamp
+    /// charge meter on the maintenance panel. With the panel off the lamps are dark and the board behind it shows. A lamp
+    /// is one material slot, swapped between shared materials.
     /// </summary>
     [RequireComponent(typeof(SmesBattery), typeof(MaintenancePanel))]
     public sealed class SmesIndicators : MonoBehaviour
@@ -87,7 +87,7 @@ namespace SS3D.Systems.Engineering
             bool blink = Mathf.Repeat(Time.time, BlinkSeconds * 2f) < BlinkSeconds;
             float charge = _battery.MaxCapacityKwh > 0f ? _battery.StoredEnergyKwh / _battery.MaxCapacityKwh : 0f;
 
-            Show(_body, _outputSlot, open ? _off : _battery.IsDischarging ? _green : _red);
+            Show(_body, _outputSlot, open ? _off : _battery.IsOutputReady ? _green : _red);
             Show(_body, _inputSlot, !open && _battery.IsCharging && blink ? _yellow : _off);
 
             Show(_panelRenderer, _meterRedSlot, charge > 0f && (charge >= _lowFraction || blink) ? _red : _off);

@@ -76,7 +76,7 @@ Built differently from the list above (2026-12-11):
 - **No tile quad and no tile chip** yet: tile targets resolve with the Tile kind (Phase 5), so both come with it.
 - **Search is not built.** No row type uses it until Container's Add item (Phase 4), so the search field and its item and tile sources come with their first user.
 - **The panel's parts are its own**, styled from the bible's compact parts (switch, segmented choice, value field, link chip), not the machine controls: the bible draws compact versions, and the machine controls bring the diegetic tokens. Long choices use the shell's `UiSelect`.
-- **The header drag is the panel's own** (left/top, kept on screen), not `PanelDragManipulator`, which moves by translate and has no reset for reopening at the mouse. It stays in the map editor.
+- **The header drag is the panel's own** (left/top, kept on screen), not `PanelDragManipulator`, which moves by translate and has no reset for reopening at the mouse. The map editor and the SMES terminal share that one, in `SS3D.UI.Shell`.
 - **Row undo.** A row carries `UndoId`, the log line its arrow reverses, so Overview and All fields can undo without the Log tab (a field on `InspectRow`; Protocol-Bump).
 - **Jump to** came in Phase 1 (server side); this phase draws it in the footer.
 - **A gone target keeps the panel open** on "X is no longer there", with back and close, instead of closing it.

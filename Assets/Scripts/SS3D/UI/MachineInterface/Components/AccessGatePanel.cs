@@ -16,7 +16,6 @@ namespace SS3D.UI.MachineInterface.Components
         private readonly SteelButton _swipeButton;
 
         private string _lockedHeadline = "NO ID INSERTED";
-        private string _swipeText = "Swipe ID Card";
         private string _lockedSubline = "Insert ID card to control connected systems";
         private string _scanningSubline = "Verifying engineering clearance";
         private string _deniedSubline = "Card is not on the engineering access list";
@@ -96,29 +95,6 @@ namespace SS3D.UI.MachineInterface.Components
         }
 
         [UxmlAttribute]
-        public string LockedHeadline
-        {
-            get => _lockedHeadline;
-            set
-            {
-                _lockedHeadline = value;
-                _headline.text = value;
-            }
-        }
-
-        /// <summary>The button's words when it can be pressed.</summary>
-        [UxmlAttribute]
-        public string SwipeText
-        {
-            get => _swipeText;
-            set
-            {
-                _swipeText = value;
-                _swipeButton.Text = value;
-            }
-        }
-
-        [UxmlAttribute]
         public string LockedSubline
         {
             get => _lockedSubline;
@@ -173,7 +149,7 @@ namespace SS3D.UI.MachineInterface.Components
 
             GateHeadline = "Access Denied";
             GateSubline = _deniedSubline;
-            SwipeLabel = _swipeText;
+            SwipeLabel = "Swipe ID Card";
             _swipeButton.Disabled = false;
             _swipeButton.Variant = SteelButtonVariant.Danger;
 
@@ -201,7 +177,7 @@ namespace SS3D.UI.MachineInterface.Components
 
             GateHeadline = _lockedHeadline;
             GateSubline = _lockedSubline;
-            SwipeLabel = _swipeText;
+            SwipeLabel = "Swipe ID Card";
             _swipeButton.Disabled = false;
             _swipeButton.Variant = SteelButtonVariant.Blue;
         }

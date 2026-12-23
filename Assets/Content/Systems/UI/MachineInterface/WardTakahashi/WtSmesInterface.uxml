@@ -4,11 +4,11 @@
     <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/wt-tokens.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss" />
-    <!-- The standard SMES sheet, for the chassis and header only: the screen below is its own. -->
-    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/SmesUnitInterface.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtChassis.uss" />
     <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WardTakahashi.uss" />
 
     <ss3d:DiegeticDeviceShell name="device-shell"

@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
     /// <summary>
-    /// The SMES's screen as a Ward-Takahashi terminal: an old phosphor operating system with the same readings and
-    /// controls as the standard screen, stacked as SS13 has them. It goes inside the usual device shell. What never
+    /// The SMES's screen as a Ward-Takahashi terminal: an old phosphor operating system, with its readings and
+    /// controls stacked as SS13 has them. It goes inside the usual device shell. What never
     /// changes is dim; what the machine is doing now is large, near white and glows.
     /// </summary>
     [UxmlElement]

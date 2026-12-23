@@ -17,7 +17,7 @@ namespace SS3D.Systems.Electricity
     /// /tg/, a mapped one comes with five high-capacity megacells, one built from a frame runs on the megacells that went
     /// into it, and an RPED can swap them. It holds what its cells add up to, and its input and output limits grow with
     /// its capacitor's grade (/tg/ <c>smes.dm</c> <c>RefreshParts</c>: 200 kW per capacitor grade, here today's rate per
-    /// grade). It tells clients whether it is charging or discharging, for the lamps on the model (<c>SmesIndicators</c>).
+    /// grade). It tells clients whether it is charging, for the lamps on the model (<c>SmesIndicators</c>).
     /// </summary>
     public class SmesBattery : BasicBattery, IAmbientLoopState, IStorageAccessGate, IPersistentSetup
     {
@@ -44,8 +44,6 @@ namespace SS3D.Systems.Electricity
 
         private readonly SyncVar<bool> _charging = new();
 
-        private readonly SyncVar<bool> _discharging = new();
-
         // Server: what moved since the last tick. A unit can do both in one.
         private float _lastSeenKwh;
         private bool _chargedThisTick;
@@ -54,8 +52,14 @@ namespace SS3D.Systems.Electricity
         /// <summary>Power went into its cells on the last tick (/tg/ <c>inputting</c>).</summary>
         public bool IsCharging => _charging.Value;
 
-        /// <summary>Power came out of its cells on the last tick (/tg/ <c>outputting</c>).</summary>
-        public bool IsDischarging => _discharging.Value;
+        /// <summary>
+        /// It is switched on with charge and a rate to give, whether or not the grid needs any now (/tg/ <c>outputting</c>,
+        /// which stays on while <c>restore()</c> hands back what the grid didn't use).
+        /// </summary>
+        public bool IsOutputReady => IsOn && StoredEnergyKwh > 0f && MaxDischargeRateKw > 0f;
+
+        /// <summary>Server: power came out of its cells on the last tick.</summary>
+        public bool IsDischarging { get; private set; }
 
         /// <summary>
         /// Server: the capacitor grades its parts hold, by which its panel multiplies its input and output limits (/tg/
@@ -112,7 +116,7 @@ namespace SS3D.Systems.Electricity
         private void ServerPublishFlow()
         {
             _charging.Value = _chargedThisTick;
-            _discharging.Value = _dischargedThisTick;
+            IsDischarging = _dischargedThisTick;
             _chargedThisTick = false;
             _dischargedThisTick = false;
         }

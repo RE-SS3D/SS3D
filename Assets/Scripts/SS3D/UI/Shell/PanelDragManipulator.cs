@@ -2,11 +2,11 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace SS3D.Systems.Tile.MapEditor.UI
+namespace SS3D.UI.Shell
 {
     /// <summary>
-    /// Drags a map editor panel by its header. Moves the panel with <c>style.translate</c>, so it works for panels in a
-    /// flex column (Map Check) and absolutely placed ones (popovers) without changing their layout. Presses on buttons
+    /// Drags a panel by its header. Moves the panel with <c>style.translate</c>, so it works for panels in a
+    /// flex column (the map editor's Map Check) and absolutely placed ones without changing their layout. Presses on buttons
     /// and fields inside the header still click. The header stays on screen.
     /// </summary>
     public sealed class PanelDragManipulator : PointerManipulator

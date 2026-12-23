@@ -1,13 +1,13 @@
 using System;
-using SS3D.Systems.Tile.MapEditor.UI;
 using SS3D.UI.MachineInterface.Components;
+using SS3D.UI.Shell;
 using UnityEngine.UIElements;
 
 namespace SS3D.UI.MachineInterface.WardTakahashi
 {
     /// <summary>
-    /// Binds the Ward-Takahashi SMES terminal (WtSmesInterface.uxml). It sends the same controls as
-    /// <see cref="Bindings.SmesUnitBinder"/>, so the machine doesn't know which screen is in front of it.
+    /// Binds the Ward-Takahashi SMES terminal (WtSmesInterface.uxml) to <see cref="SmesInterfaceViewModel"/> and the
+    /// <see cref="MachineInterfaceControlIds.Smes"/> controls.
     /// </summary>
     public sealed class WtSmesBinder : IMachineInterfaceBinder
     {

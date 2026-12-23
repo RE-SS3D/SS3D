@@ -34,13 +34,11 @@ namespace SS3D.UI.MachineInterface
         public const string ApcTemplateStyle =
             "Assets/Content/Systems/UI/MachineInterface/Templates/ApcPowerController.uss";
 
-        // Prototype: the Ward-Takahashi terminal. The standard screen is Templates/SmesUnitInterface.uxml with
-        // SmesUnitBinder (MachineUiCatalog); point both back at it to drop the terminal.
         public const string SmesTemplate =
             "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtSmesInterface.uxml";
 
         public const string SmesTemplateStyle =
-            "Assets/Content/Systems/UI/MachineInterface/Templates/SmesUnitInterface.uss";
+            "Assets/Content/Systems/UI/MachineInterface/WardTakahashi/WtChassis.uss";
 
         public const string VendingTemplate =
             "Assets/Content/Systems/UI/MachineInterface/Templates/VendingMachineInterface.uxml";
@@ -233,20 +231,6 @@ namespace SS3D.UI.MachineInterface
             "Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss",
             "Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss",
             "Assets/Content/Systems/UI/MachineInterface/Components/ConnectionStatusRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/StorageCellRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/SmesPowerFlowRow.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/RateControlSection.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessGatePanel.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessGatedRegion.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/AccessStrip.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/SteelButton.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/Badge.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss",
-            "Assets/Content/Systems/UI/MachineInterface/Components/DeviceFooter.uss",
         };
 
         public static readonly string[] VendingComponentStyles =

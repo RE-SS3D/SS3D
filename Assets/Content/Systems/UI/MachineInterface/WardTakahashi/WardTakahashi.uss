@@ -1,23 +1,12 @@
 /*
  * The Ward-Takahashi terminal, as the UI bible draws it (gameplay "SMES: Ward-Takahashi terminal"). One colour: what
  * never changes is dim green, what the machine is doing now is large, near white and glows, and only a fault is red. A
- * warning turns the status line solid. UI Toolkit blends in linear space, so faint shades are written here already mixed
- * with the screen's near-black, not as see-through colours.
+ * warning turns the status line solid. Its colours and sizes are Tokens/wt-tokens.uss.
  */
 
 .diegetic-device-shell--smes.diegetic-device-shell--wt .diegetic-device-shell__screen {
     padding: 0;
-    background-color: rgb(3, 14, 8);
-}
-
-/* The parts drawn in code. customStyle only holds what is set on the element itself. */
-.wt-logo,
-.wt-bar,
-.wt-cells,
-.wt-flow__run {
-    --wt-phosphor: rgb(120, 255, 160);
-    --wt-red: rgb(255, 92, 80);
-    --wt-back: rgb(3, 14, 8);
+    background-color: var(--wt-back);
 }
 
 /* ── One size in every state ── */
@@ -33,8 +22,8 @@
 .diegetic-device-shell--wt .wt-screen Button {
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
     -unity-text-generator: standard;
-    font-size: 11px;
-    color: rgb(120, 255, 160);
+    font-size: var(--ui-type-label);
+    color: var(--wt-phosphor);
     margin: 0;
     padding: 0;
     white-space: nowrap;
@@ -45,8 +34,8 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-dim {
-    font-size: 10px;
-    color: rgb(82, 150, 106);
+    font-size: var(--wt-type-small);
+    color: var(--wt-dim);
 }
 
 /* ── Icons ── */
@@ -58,7 +47,7 @@
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
-    -unity-background-image-tint-color: rgb(120, 255, 160);
+    -unity-background-image-tint-color: var(--wt-phosphor);
 }
 
 .wt-icon--cells { background-image: url("project://database/Assets/Art/Icons/External/priorblue/battery-75.svg"); }
@@ -82,28 +71,28 @@
     align-items: center;
     justify-content: center;
     height: 22px;
-    background-color: rgb(8, 24, 14);
+    background-color: var(--wt-button);
     border-width: 1px;
-    border-color: rgb(120, 255, 160);
+    border-color: var(--wt-phosphor);
     border-radius: 0;
     -unity-text-align: middle-center;
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:hover {
-    background-color: rgb(120, 255, 160);
-    color: rgb(3, 14, 8);
+    background-color: var(--wt-phosphor);
+    color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:active {
-    background-color: rgb(228, 255, 236);
+    background-color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:hover Label {
-    color: rgb(3, 14, 8);
+    color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:hover .wt-icon {
-    -unity-background-image-tint-color: rgb(3, 14, 8);
+    -unity-background-image-tint-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-button:disabled {
@@ -118,7 +107,7 @@
     margin-bottom: 6px;
     padding-bottom: 4px;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(62, 135, 84);
+    border-bottom-color: var(--wt-line);
 }
 
 .wt-top__rule {
@@ -127,7 +116,7 @@
     right: 0;
     bottom: 2px;
     height: 1px;
-    background-color: rgb(62, 135, 84);
+    background-color: var(--wt-line);
 }
 
 .wt-top__logo {
@@ -137,7 +126,7 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-top__brand {
-    font-size: 13px;
+    font-size: var(--wt-type-value);
     letter-spacing: 2px;
     margin-right: 8px;
 }
@@ -159,15 +148,15 @@
     height: 26px;
     margin-bottom: 8px;
     padding: 0 8px;
-    background-color: rgb(15, 38, 23);
+    background-color: var(--wt-status);
 }
 
 .wt-status.wt-warn {
-    background-color: rgb(120, 255, 160);
+    background-color: var(--wt-phosphor);
 }
 
 .wt-status.wt-danger {
-    background-color: rgb(28, 22, 15);
+    background-color: var(--wt-status-fault);
 }
 
 .wt-status > .wt-icon {
@@ -177,37 +166,37 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status__label {
-    font-size: 10px;
-    color: rgb(82, 150, 106);
+    font-size: var(--wt-type-small);
+    color: var(--wt-dim);
     margin-right: 10px;
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status__text Label,
 .diegetic-device-shell--wt .wt-screen .wt-status__cursor {
-    font-size: 15px;
-    color: rgb(228, 255, 236);
+    font-size: var(--wt-type-status);
+    color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status__note {
     flex-grow: 1;
     -unity-text-align: middle-right;
-    font-size: 12px;
+    font-size: var(--ui-type-body);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status.wt-warn Label {
-    color: rgb(3, 14, 8);
+    color: var(--wt-back);
 }
 
 .wt-status.wt-warn > .wt-icon {
-    -unity-background-image-tint-color: rgb(3, 14, 8);
+    -unity-background-image-tint-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status.wt-danger Label {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .wt-status.wt-danger > .wt-icon {
-    -unity-background-image-tint-color: rgb(255, 92, 80);
+    -unity-background-image-tint-color: var(--wt-red);
 }
 
 /* ── The glow, on what is live ── */
@@ -217,13 +206,13 @@
     right: 0;
     top: 0;
     bottom: 0;
-    color: rgb(120, 255, 160);
+    color: var(--wt-phosphor);
     opacity: 0.8;
     filter: blur(3px);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-danger .wt-glow-text .wt-glow {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-status.wt-warn .wt-glow,
@@ -236,14 +225,14 @@
     flex-shrink: 0;
     padding: 2px;
     border-width: 1px;
-    border-color: rgb(62, 135, 84);
+    border-color: var(--wt-line);
 }
 
 .wt-frame__inner {
     flex-grow: 1;
     padding: 0 7px;
     border-width: 1px;
-    border-color: rgb(62, 135, 84);
+    border-color: var(--wt-line);
 }
 
 .wt-frame__title {
@@ -253,18 +242,18 @@
     height: 16px;
     margin: 0 -7px 5px -7px;
     padding: 0 8px;
-    background-color: rgb(76, 163, 102);
+    background-color: var(--wt-title);
 }
 
 .wt-frame__title > .wt-icon {
     width: 11px;
     height: 11px;
-    -unity-background-image-tint-color: rgb(3, 14, 8);
+    -unity-background-image-tint-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-frame__title Label {
-    font-size: 9px;
-    color: rgb(3, 14, 8);
+    font-size: var(--wt-type-tag);
+    color: var(--wt-back);
 }
 
 .wt-frame--cells {
@@ -286,11 +275,11 @@
     margin-right: 12px;
     padding-right: 7px;
     border-width: 1px;
-    border-color: rgb(120, 255, 160);
+    border-color: var(--wt-phosphor);
 }
 
 .wt-reading.wt-danger {
-    border-color: rgb(255, 92, 80);
+    border-color: var(--wt-red);
 }
 
 .wt-reading__number {
@@ -299,7 +288,7 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-reading__number Label {
-    font-size: 26px;
+    font-size: var(--wt-type-reading);
     -unity-text-align: middle-right;
 }
 
@@ -309,12 +298,12 @@
     height: 100%;
     padding-bottom: 3px;
     -unity-text-align: lower-left;
-    font-size: 12px;
-    color: rgb(160, 183, 168);
+    font-size: var(--ui-type-body);
+    color: var(--wt-unit);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-reading.wt-danger .wt-reading__unit {
-    color: rgb(179, 69, 58);
+    color: var(--wt-unit-fault);
 }
 
 .wt-number__text,
@@ -328,15 +317,15 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-number__text Label {
-    color: rgb(228, 255, 236);
+    color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-danger .wt-number__text Label {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-danger .wt-number__ghost {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 /* ── Cell bank ── */
@@ -362,20 +351,20 @@
 }
 
 .wt-charge__trend > .wt-icon {
-    -unity-background-image-tint-color: rgb(228, 255, 236);
+    -unity-background-image-tint-color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-charge__trend Label {
-    font-size: 13px;
-    color: rgb(228, 255, 236);
+    font-size: var(--wt-type-value);
+    color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-charge__trend.wt-danger Label {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .wt-charge__trend.wt-danger > .wt-icon {
-    -unity-background-image-tint-color: rgb(255, 92, 80);
+    -unity-background-image-tint-color: var(--wt-red);
 }
 
 /* ── Input and output ── */
@@ -402,12 +391,12 @@
 }
 
 .wt-flow__end > .wt-icon {
-    -unity-background-image-tint-color: rgb(82, 150, 106);
+    -unity-background-image-tint-color: var(--wt-dim);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-flow__end Label {
-    font-size: 10px;
-    color: rgb(82, 150, 106);
+    font-size: var(--wt-type-small);
+    color: var(--wt-dim);
 }
 
 .wt-flow__run {
@@ -422,20 +411,20 @@
 
 .diegetic-device-shell--wt .wt-screen .wt-port__state Label {
     -unity-text-align: middle-right;
-    font-size: 13px;
-    color: rgb(228, 255, 236);
+    font-size: var(--wt-type-value);
+    color: var(--wt-live);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__state.wt-danger Label {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__state.wt-danger .wt-glow {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__state.wt-port__state--off Label {
-    color: rgb(82, 150, 106);
+    color: var(--wt-dim);
 }
 
 .wt-bar {
@@ -452,33 +441,33 @@
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch {
     width: 52px;
-    border-color: rgb(82, 150, 106);
-    background-color: rgb(3, 14, 8);
+    border-color: var(--wt-dim);
+    background-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch Label {
-    color: rgb(82, 150, 106);
+    color: var(--wt-dim);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch .wt-icon {
-    -unity-background-image-tint-color: rgb(82, 150, 106);
+    -unity-background-image-tint-color: var(--wt-dim);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch--on {
-    border-color: rgb(120, 255, 160);
-    background-color: rgb(120, 255, 160);
+    border-color: var(--wt-phosphor);
+    background-color: var(--wt-phosphor);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch--on Label {
-    color: rgb(3, 14, 8);
+    color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch--on .wt-icon {
-    -unity-background-image-tint-color: rgb(3, 14, 8);
+    -unity-background-image-tint-color: var(--wt-back);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__switch--on:hover {
-    background-color: rgb(228, 255, 236);
+    background-color: var(--wt-live);
 }
 
 .wt-port__target {
@@ -490,12 +479,12 @@
 }
 
 .wt-port__target > .wt-icon {
-    -unity-background-image-tint-color: rgb(82, 150, 106);
+    -unity-background-image-tint-color: var(--wt-dim);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__target Label {
-    font-size: 10px;
-    color: rgb(82, 150, 106);
+    font-size: var(--wt-type-small);
+    color: var(--wt-dim);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__step {
@@ -507,11 +496,11 @@
     height: 22px;
     margin: 0 4px;
     border-width: 1px;
-    border-color: rgb(120, 255, 160);
+    border-color: var(--wt-phosphor);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-port__limit Label {
-    font-size: 13px;
+    font-size: var(--wt-type-value);
     -unity-text-align: middle-center;
 }
 
@@ -532,7 +521,7 @@
 
 .wt-prompt.wt-danger,
 .wt-prompt.wt-danger > .wt-frame__inner {
-    border-color: rgb(255, 92, 80);
+    border-color: var(--wt-red);
 }
 
 .wt-prompt__icon {
@@ -542,16 +531,16 @@
 }
 
 .wt-prompt.wt-danger .wt-prompt__icon {
-    -unity-background-image-tint-color: rgb(255, 92, 80);
+    -unity-background-image-tint-color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-prompt__headline {
-    font-size: 13px;
+    font-size: var(--wt-type-value);
     margin-bottom: 12px;
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-prompt.wt-danger .wt-prompt__headline {
-    color: rgb(255, 92, 80);
+    color: var(--wt-red);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-prompt__swipe {
@@ -566,7 +555,7 @@
     height: 30px;
     padding-top: 6px;
     border-top-width: 1px;
-    border-top-color: rgb(33, 77, 48);
+    border-top-color: var(--wt-line-faint);
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-footer__lock {
@@ -582,7 +571,7 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgb(3, 14, 8);
+    background-color: var(--wt-back);
 }
 
 .wt-boot__logo {
@@ -592,7 +581,7 @@
 }
 
 .diegetic-device-shell--wt .wt-screen .wt-boot__brand {
-    font-size: 20px;
+    font-size: var(--wt-type-brand);
     letter-spacing: 4px;
     margin-bottom: 12px;
 }
