@@ -17,7 +17,7 @@ namespace SS3D.Systems.Furniture
     public sealed class RestingSkin
     {
         // One mesh for every door of a kind standing in the same pose.
-        [ProcessScoped("a copy of a mesh asset in one pose, the same every round; a few in all")]
+        [SessionScoped]
         private static readonly Dictionary<(Mesh Mesh, int Pose), Mesh> Poses = new();
 
         private readonly SkinnedMeshRenderer _skin;
@@ -89,14 +89,15 @@ namespace SS3D.Systems.Furniture
             return mesh;
         }
 
-        [SessionReset(StateScope.Domain)]
-        private static int ResetStatics()
+        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "copies shared by every door of a kind, a few in all; no door owns one")]
+        private static int DropPoses()
         {
+            int found = Poses.Count;
             foreach (Mesh mesh in Poses.Values)
                 Object.DestroyImmediate(mesh);
 
             Poses.Clear();
-            return 0;
+            return found;
         }
     }
 }

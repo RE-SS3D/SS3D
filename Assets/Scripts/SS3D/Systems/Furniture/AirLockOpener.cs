@@ -826,9 +826,8 @@ namespace SS3D.Systems.Furniture
             // The first time too: it puts the animator to sleep once the door has settled.
             if (_animatedOpen != _isOpen.Value)
             {
-                bool moves = _animatedOpen.HasValue || _isOpen.Value;
+                AnimatePanelMotion(moves: _animatedOpen.HasValue || _isOpen.Value);
                 _animatedOpen = _isOpen.Value;
-                AnimatePanelMotion(moves);
             }
 
             _animator.SetBool(OpenId, _isOpen.Value);
