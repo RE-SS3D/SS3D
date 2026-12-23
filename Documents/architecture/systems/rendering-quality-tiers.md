@@ -28,6 +28,16 @@ The renderer is Forward+, so on every tier each pixel is lit by every fixture in
 | High | half resolution, 16 samples, 6 px blur (full until 2026-12-23) | off (pipeline); atlas kept at 4096, 512 px, soft High | 0.48 ms |
 | Ultra | full resolution, 16 samples, 6 px blur | off (pipeline); atlas kept at 4096, 512 px, soft High | 1.36 ms |
 
+Low also trades outside its URP asset (owner, 2026-12-23: it may look worse):
+
+- **Render scale 67 %, FSR 1 and FXAA.** Picking Low moves those three settings rows there, and picking another tier moves
+  them back, unless the player set them (`PlayerDisplayPlan.DefaultsFor`, `ChangeTier`). A settings file saved on Low before
+  this keeps its values. GPU per frame at
+  1440p on an RX 6950 XT, with bloom off too: 2.6 → 1.7 ms. At 67 %, FSR 1 with FXAA took 1.71 ms, STP 1.85 and Bilinear
+  with FXAA 1.49, but Bilinear is clearly softer.
+- **No bloom.** `PlayerDisplayApplier.ApplyBloom` adds a global volume that holds it at zero.
+- **Hover picking rests** for 0.1 s while the cursor is still ([selection](selection.md)).
+
 While a tier's flag is on, fixture spots ask for the **Medium** resolution tier and the **pipeline's** soft-shadow
 quality, so each URP asset decides both: `AdditionalLightsShadowResolutionTierMedium` and `SoftShadowQuality`. Each atlas holds 64
 slices at that tier's size, so the 23–26 shadowed fixtures in view on classic-ministation keep their resolution.

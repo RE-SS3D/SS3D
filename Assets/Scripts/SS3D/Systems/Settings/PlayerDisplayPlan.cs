@@ -28,12 +28,52 @@ namespace SS3D.Systems.Settings
         }
     }
 
+    /// <summary>Where the rendering rows beside the quality preset start on one tier.</summary>
+    public readonly struct TierDefaults
+    {
+        public readonly float RenderScale;
+        public readonly PlayerUpscaler Upscaler;
+        public readonly PlayerAntiAliasing AntiAliasing;
+
+        public TierDefaults(float renderScale, PlayerUpscaler upscaler, PlayerAntiAliasing antiAliasing)
+        {
+            RenderScale = renderScale;
+            Upscaler = upscaler;
+            AntiAliasing = antiAliasing;
+        }
+    }
+
     /// <summary>Pure rules from Display settings to engine values (Decisions 5–7), testable without a GPU.</summary>
     public static class PlayerDisplayPlan
     {
         /// <summary>VSync on ignores the cap; Unity's targetFrameRate -1 means uncapped.</summary>
         public static FramePacing Pace(bool vSync, int frameCap) =>
             vSync ? new FramePacing(1, -1) : new FramePacing(0, frameCap > 0 ? frameCap : -1);
+
+        /// <summary>
+        /// Low is for weak graphics cards and may look softer (owner, 2026-12-23): it renders fewer pixels and takes the cheap
+        /// upscaler and anti-aliasing. Every other tier starts at the first-launch values.
+        /// </summary>
+        public static TierDefaults DefaultsFor(PlayerQualityTier tier) => tier == PlayerQualityTier.Low
+            ? new TierDefaults(0.67f, PlayerUpscaler.Fsr1, PlayerAntiAliasing.Fxaa)
+            : new TierDefaults(1f, PlayerUpscaler.Stp, PlayerAntiAliasing.Smaa);
+
+        /// <summary>
+        /// Picks <paramref name="tier"/>. A row still at the old tier's default moves to the new one's; a value the player
+        /// chose stays.
+        /// </summary>
+        public static void ChangeTier(PlayerDisplaySettings display, PlayerQualityTier tier)
+        {
+            TierDefaults from = DefaultsFor(display.Quality);
+            TierDefaults to = DefaultsFor(tier);
+            display.Quality = tier;
+            if (display.RenderScale == from.RenderScale) display.RenderScale = to.RenderScale;
+            if (display.Upscaler == from.Upscaler) display.Upscaler = to.Upscaler;
+            if (display.AntiAliasing == from.AntiAliasing) display.AntiAliasing = to.AntiAliasing;
+        }
+
+        /// <summary>The glow around bright things; Low goes without.</summary>
+        public static bool HasBloom(PlayerQualityTier tier) => tier != PlayerQualityTier.Low;
 
         /// <summary>
         /// The upscaler only runs below 100 %. STP needs SM5 compute and falls back to FSR 1; while STP runs it forces
