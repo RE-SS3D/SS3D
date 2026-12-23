@@ -12,6 +12,7 @@ using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Entities;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
+using SS3D.Systems.Entities.Humanoid.Procedural;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Items;
 using SS3D.Systems.ScreenEffects;
@@ -304,6 +305,18 @@ namespace SS3D.Tests
             Transform hips = Body.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips);
             Vector3 lyingHips = hips.position;
 
+            // What is drawn over the game's own blend, in LateUpdate: the loop below reads the bones before it.
+            float drawnDrift = 0f;
+            ProceduralHumanoidAnimator drawn = Body.GetComponent<ProceduralHumanoidAnimator>();
+            Assert.IsNotNull(drawn, "The game draws the procedural body");
+            drawn.OnPosed += () =>
+            {
+                if (ragdoll.IsGettingUp && !Body.GetComponent<Animator>().enabled)
+                {
+                    drawnDrift = Mathf.Max(drawnDrift, Vector3.ProjectOnPlane(hips.position - lyingHips, Vector3.up).magnitude);
+                }
+            };
+
             ragdoll.ServerRecover();
             Stopwatch getUp = Stopwatch.StartNew();
             float highestBlendHips = 0f;
@@ -328,6 +341,7 @@ namespace SS3D.Tests
             Assert.Greater(blendFrames, 0, "Recovery blends the bones before the clip");
             Assert.Less(highestBlendHips, 0.35f, "The blend stays lying down (a T-pose target lifts the hips to standing height)");
             Assert.Less(blendDrift, 0.2f, "The blend does not drag the body across the floor");
+            Assert.Less(drawnDrift, 0.2f, "The drawn get-up does not start by sliding the body across the floor");
             float expected = GetUpAnimation.BlendInSeconds + clip.DurationSeconds * GetUpAnimation.BlendOutStart;
             Assert.That(seconds, Is.EqualTo(expected).Within(0.4f), "Movement returns at the clip's blend-out point");
             Assert.IsTrue(Body.GetComponent<HumanoidLivingController>().enabled, "The owner can move again");

@@ -1,6 +1,5 @@
 using FishNet.Connection;
 using FishNet.Object;
-using SS3D.Attributes;
 using SS3D.Core;
 using SS3D.Core.Behaviours;
 using SS3D.Systems.Inputs;
@@ -14,7 +13,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// The server decides: a standing body on a floor falls as in any timed knockdown, whose time this keeps from running out,
     /// so a stun, a hit or the wind still adds its own time and health still takes the body over.
     /// </summary>
-    [RequireComponent(typeof(Ragdoll))]
+    /// <remarks>No RequireComponent: OfflineHumanoid strips a copy's networked parts in any order.</remarks>
     public sealed class FallDownAction : NetworkBehaviour
     {
         /// <summary>The least time on the floor, seconds: a second press before it gets up only then.</summary>
@@ -113,7 +112,7 @@ namespace SS3D.Systems.Entities.Humanoid
             }
         }
 
-        [AuthorityCheck(AuthorityKind.Revalidated, "the caller's own body; the server decides from its own state whether it may fall, rate limited")]
+        // Owner-only (RequireOwnership); the server decides from its own state whether the body may fall.
         [ServerRpc]
         private void CmdToggle(NetworkConnection conn = null)
         {
