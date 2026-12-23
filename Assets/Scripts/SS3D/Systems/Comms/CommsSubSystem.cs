@@ -17,7 +17,7 @@ namespace SS3D.Systems.Comms
 {
     /// <summary>
     /// Hub for local speech (proximity ObserversRpc) and non-positional radio/announcements
-    /// (global FishNet broadcast). See Documents/design/comms.md §3–§8.
+    /// (FishNet broadcast to <see cref="CommsAudience"/>). See Documents/design/comms.md §3–§8.
     /// </summary>
     public partial class CommsSubSystem : NetworkSubSystem
     {
@@ -55,6 +55,8 @@ namespace SS3D.Systems.Comms
             InstanceFinder.ServerManager.RegisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
             RegisterOocBroadcasts();
             RegisterStationCueBroadcast();
+            ListenForRoundStartSpawns();
+            InstanceFinder.ServerManager.RegisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
         }
 
         private void EnsureChannelRegistry()
@@ -152,7 +154,7 @@ namespace SS3D.Systems.Comms
                 }
             }
 
-            result.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            result.Sort(CommsChannel.CompareInCompose);
             return result;
         }
 
@@ -199,6 +201,7 @@ namespace SS3D.Systems.Comms
             if (InstanceFinder.ServerManager != null)
             {
                 InstanceFinder.ServerManager.UnregisterBroadcast<CommsMessage>(OnServerReceiveCommsMessage);
+                InstanceFinder.ServerManager.UnregisterBroadcast<AnnouncementRequest>(OnServerReceiveAnnouncement);
             }
 
             base.OnStopNetwork();
@@ -242,7 +245,7 @@ namespace SS3D.Systems.Comms
         }
 
         /// <summary>
-        /// Server-only: player radio send from an owned LocalSpeechEmitter.
+        /// Server-only: player radio send from an owned LocalSpeechEmitter, whose body must wear a headset for the channel.
         /// </summary>
         public void HandleRadioRequest(LocalSpeechEmitter emitter, string channelId, string text)
         {
@@ -273,6 +276,12 @@ namespace SS3D.Systems.Comms
             }
 
             Player player = entity.Mind.player.Value;
+            if (!HeadsetRadio.Carries(entity.gameObject, channel))
+            {
+                SendOocNoticeTo(player.Owner, HeadsetRadio.RefusalNotice(channel));
+                return;
+            }
+
             if (channel.RoleRequiredToUse != ServerRoleTypes.None)
             {
                 PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
@@ -289,61 +298,6 @@ namespace SS3D.Systems.Comms
                 Text = text,
                 Kind = CommsChannelKind.Radio,
             });
-        }
-
-        /// <summary>
-        /// Server-only: player station announcement from an owned LocalSpeechEmitter.
-        /// </summary>
-        public void HandleAnnouncementRequest(LocalSpeechEmitter emitter, string text)
-        {
-            if (!IsServerInitialized || emitter == null || !emitter.CanSpeak)
-            {
-                return;
-            }
-
-            if (!TryNormalizeText(text, out text))
-            {
-                return;
-            }
-
-            EnsureChannelRegistry();
-            CommsChannel channel = _channelSettings != null ? _channelSettings.AnnouncementChannel : null;
-            if (channel == null)
-            {
-                TryGetChannel("StationAlerts", out channel);
-            }
-
-            if (channel == null
-                || channel.Kind != CommsChannelKind.Announcement
-                || channel.CodeOnlyChannel
-                || !channel.IsComposePrefixWritable())
-            {
-                return;
-            }
-
-            Entity entity = emitter.GetComponent<Entity>();
-            if (entity == null || !entity.HasMind || entity.Mind.player.Value == null)
-            {
-                return;
-            }
-
-            Player player = entity.Mind.player.Value;
-            if (channel.RoleRequiredToUse != ServerRoleTypes.None)
-            {
-                PermissionSubSystem permissionSystem = SubSystems.Get<PermissionSubSystem>();
-                if (permissionSystem == null || !permissionSystem.IsAtLeast(player.Ckey, channel.RoleRequiredToUse))
-                {
-                    return;
-                }
-            }
-
-            BroadcastCommsMessage(player.Ckey, AnnouncementSignature.Sign(new CommsMessage
-            {
-                ChannelId = channel.name,
-                Sender = entity.Mind.DisplayName,
-                Text = text,
-                Kind = CommsChannelKind.Announcement,
-            }, entity));
         }
 
         /// <summary>
@@ -433,7 +387,7 @@ namespace SS3D.Systems.Comms
 
         private void BroadcastCommsMessage(CommsMessage message) => BroadcastCommsMessage(null, message);
 
-        private void BroadcastCommsMessage(string senderCkey, CommsMessage message)
+        internal void BroadcastCommsMessage(string senderCkey, CommsMessage message)
         {
             if (!InstanceFinder.IsServerStarted)
             {
@@ -442,43 +396,28 @@ namespace SS3D.Systems.Comms
 
             _serverLog.Append(message, senderCkey);
 
-            // Station announcements are in-world: only crew with a spawned body hear them, not lobby clients.
-            if (message.Kind == CommsChannelKind.Announcement)
+            TryGetChannel(message.ChannelId, out CommsChannel channel);
+            HashSet<NetworkConnection> audience = CommsAudience.Of(channel);
+            if (audience.Count > 0)
             {
-                HashSet<NetworkConnection> crew = new();
-                if (SubSystems.TryGet(out EntitySubSystem entities))
-                {
-                    foreach (NetworkConnection client in InstanceFinder.ServerManager.Clients.Values)
-                    {
-                        if (entities.TryGetSpawnedEntity(client, out _))
-                        {
-                            crew.Add(client);
-                        }
-                    }
-                }
-
-                if (crew.Count > 0)
-                {
-                    InstanceFinder.ServerManager.Broadcast(crew, message);
-                }
-
-                return;
+                InstanceFinder.ServerManager.Broadcast(audience, message);
             }
-
-            InstanceFinder.ServerManager.Broadcast(message);
         }
 
         private void OnServerReceiveCommsMessage(NetworkConnection conn, CommsMessage msg, Channel channel)
         {
-            // Clients must not forge global broadcasts — radio/announce go through LocalSpeechEmitter ServerRpc.
+            // Clients must not forge global broadcasts — radio goes through LocalSpeechEmitter's ServerRpc, /announce through AnnouncementRequest.
         }
+
+        private void OnServerReceiveAnnouncement(NetworkConnection conn, AnnouncementRequest request, Channel channel) =>
+            AnnounceCommand.ServerHandle(this, conn, request.Text);
 
         private void OnClientReceiveCommsMessage(CommsMessage message, Channel channel)
         {
             OnCommsMessageReceived?.Invoke(message);
         }
 
-        private static bool TryNormalizeText(string text, out string normalized)
+        internal static bool TryNormalizeText(string text, out string normalized)
         {
             normalized = null;
             if (string.IsNullOrWhiteSpace(text))

@@ -26,7 +26,7 @@ namespace SS3D.Systems.Comms.UI
 
         private readonly VisualElement _root = new() { name = "voice-typing-chip", pickingMode = PickingMode.Ignore };
         private readonly Label _channel = new() { pickingMode = PickingMode.Ignore, enableRichText = false };
-        private readonly Label _tab = LocalSpeechBubbleComposeHint.KeyCap("Tab");
+        private readonly Label _tab = new("Tab") { pickingMode = PickingMode.Ignore, enableRichText = false };
         private readonly VisualElement[] _dots = new VisualElement[DotCount];
         private readonly float[] _scales = { QuietScale, QuietScale, QuietScale };
 
@@ -47,17 +47,16 @@ namespace SS3D.Systems.Comms.UI
             _channel.AddToClassList("comms-voice__channel");
             _root.Add(_channel);
 
+            _tab.AddToClassList("comms-draft__key");
             _tab.AddToClassList("comms-voice__key");
             _root.Add(_tab);
         }
 
         /// <param name="channel">Where the line goes; Tab, whose key cap stands beside it, picks another.</param>
-        /// <param name="colour">An out-of-character channel's own colour, or null.</param>
-        /// <param name="radio">A radio, which is drawn in the radio's colour.</param>
-        public void SetChannel(string channel, Color? colour, bool radio)
+        /// <param name="colour">The channel's own colour, or null for local speech.</param>
+        public void SetChannel(string channel, Color? colour)
         {
             _channel.text = channel;
-            _channel.EnableInClassList("comms-voice__channel--radio", radio);
             _channel.style.color = colour.HasValue ? colour.Value : StyleKeyword.Null;
         }
 

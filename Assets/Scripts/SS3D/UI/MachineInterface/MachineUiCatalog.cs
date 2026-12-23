@@ -109,7 +109,7 @@ namespace SS3D.UI.MachineInterface
                 TemplateStyle = assets.SmesTemplateStyle,
                 ComponentStyles = assets.SmesComponentStyles,
                 ShellKind = MachineInterfaceShellKind.DiegeticDevice,
-                CreateBinder = root => new SmesUnitBinder(root),
+                CreateBinder = root => new WardTakahashi.WtSmesBinder(root),
             });
 
             MachineInterfaceRegistry.RegisterUi(new MachineInterfaceUiRegistration

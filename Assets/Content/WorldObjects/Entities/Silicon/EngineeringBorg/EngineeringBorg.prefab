@@ -1402,6 +1402,8 @@ GameObject:
   - component: {fileID: 6718533481539137195}
   - component: {fileID: -643301462163788769}
   - component: {fileID: 1642401844314505636}
+  - component: {fileID: 4260871935520618473}
+  - component: {fileID: 5813306240917728465}
   - component: {fileID: 3888176846213432383}
   - component: {fileID: 5240671145459383515}
   - component: {fileID: 6950122594993776928}
@@ -1420,6 +1422,44 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4260871935520618473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6199841308937614464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890d18ef32b546beb80193e76183b569, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _channels:
+  - {fileID: 11400000, guid: b2907c1c46364df4382b2b4badea011b, type: 2}
+  - {fileID: 11400000, guid: 28d5250e40955354bbc14aec69cc6f38, type: 2}
+  - {fileID: 11400000, guid: 9186aafff61377c49ae45ee01b933fb6, type: 2}
+  - {fileID: 11400000, guid: 1ff3790f849a92643af51d6ec5ee7077, type: 2}
+  - {fileID: 11400000, guid: 6c595e7dc0b53454ab024eedd701a052, type: 2}
+  - {fileID: 11400000, guid: 8f3dc943fab83654baab9ab3df400baf, type: 2}
+  - {fileID: 11400000, guid: 80bd652e9f7cee141a0434e3fe9c19d7, type: 2}
+  - {fileID: 11400000, guid: 1ddc3674379576142b10b84ada130723, type: 2}
+  - {fileID: 11400000, guid: 35dfe47c2ba3afa4cb26de4c81460b10, type: 2}
+  - {fileID: 11400000, guid: 605eb716e25103e49810cc83f3d91a67, type: 2}
+--- !u!114 &5813306240917728465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6199841308937614464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c4db2a51da74fdab2d6b2d4a98ec58a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SS3D.Systems::SS3D.Systems.Comms.LocalSpeechEmitter
+  _componentIndexCache: 4
+  _addedNetworkObject: {fileID: 1019513474262773944}
+  _networkObjectCache: {fileID: 1019513474262773944}
 --- !u!4 &6719813189308296762
 Transform:
   m_ObjectHideFlags: 0
@@ -1487,6 +1527,7 @@ MonoBehaviour:
   - {fileID: 6950122594993776928}
   - {fileID: 2913895729633254589}
   - {fileID: 1691743504703410209}
+  - {fileID: 5813306240917728465}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}

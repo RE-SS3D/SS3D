@@ -116,7 +116,7 @@ namespace EditorTests
 
             Assert.AreEqual(SmesPowerState.Fault, model.State);
             Assert.AreEqual("FAULT", model.StatusBadgeText);
-            Assert.AreEqual("SMES Offline", model.ExteriorStatusWord);
+            Assert.AreEqual("Offline", model.ExteriorStatusWord);
         }
 
         [Test]

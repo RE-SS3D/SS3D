@@ -13,11 +13,10 @@ MonoBehaviour:
   m_Name: Engineering
   m_EditorClassIdentifier: 
   Abbreviation: ENG
-  DisplaySuffix: OPEN
   DisplayTitle: 
   Color: {r: 0.9843137, g: 0.3372549, b: 0.07450981, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1
   RoleRequiredToUse: 0
-  RequiredTraitInHeadset: {fileID: 11400000, guid: fb93106681974e74d8c3f654af725c05, type: 2}
+  RequiredTraitInHeadset: {fileID: 11400000, guid: f9c807fa196948df9bedadfc4221617c, type: 2}

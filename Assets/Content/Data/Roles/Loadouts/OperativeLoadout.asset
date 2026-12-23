@@ -16,6 +16,8 @@ MonoBehaviour:
   HandRightAsset: {fileID: 0}
   EquipmentAssets:
     _list:
+    - _key: 8192
+      _value: {fileID: 11400000, guid: 60939a9029eb487c89a4051d01d2acda, type: 2}
     - _key: 512
       _value: {fileID: 11400000, guid: 26575872a7adeab948ad4ea4b700efe3, type: 2}
     - _key: 16

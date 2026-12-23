@@ -61,7 +61,7 @@ Content (phase 6). `SupermatterContentPrefabRecipes` (menu **SS3D/Supermatter/Ru
 - **The crystal must block cover casts.** `RangedHitscanResolver` checks cover on Default and Walls; the crystal prefab's collider has to sit on one of them, or a shot at someone behind it hits them through it.
 - **A vacuum cell isn't touched.** `TryAddMolesAtTemperature` promotes a Vacuum cell to Active, so the exchange skips the intake and return on a cell without a floor.
 
-- **Radio channel ids are channel asset names.** `SendDeviceRadio` drops a line silently on an unknown or non-radio channel; the warnings use `Engineering` and `Public`.
+- **Radio channel ids are channel asset names.** `SendDeviceRadio` drops a line silently on an unknown or non-radio channel; the warnings use `Engineering` and `Public` (General), heard only on headsets that carry them and by ghosts.
 - **The crystal's box is taller than the shard.** The emitter fires from its lens at 1.21 m (`EmitterController.MuzzleOffset`) and the shard is 1.08 m tall, so `SupermatterMachineSetup` raises the box to a quarter metre above the muzzle; lower it and beams fly over the crystal.
 - **The contact shell follows the crystal's colliders.** Without one it falls back to a 1.1 m box; a collider much smaller than the tile lets people stand closer, one larger than the tile dusts people on the next tile.
 - **A target on the crystal's own tile is always in sight.** `InSight` steps before it compares, so it returns early when both ends are the same tile; without that check, an item lying on the crystal hung the server (found by the touch scenario, 2026-12-12).

@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: Security
   m_EditorClassIdentifier: 
   Abbreviation: SEC
-  DisplaySuffix: OPEN
   DisplayTitle: 
-  Color: {r: 0.6981132, g: 0.15477037, b: 0.15477037, a: 1}
+  Color: {r: 1, g: 0.43137255, b: 0.43137255, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
   AvailableInCompose: 1

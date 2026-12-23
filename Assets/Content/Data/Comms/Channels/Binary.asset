@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: Binary
   m_EditorClassIdentifier: 
   Abbreviation: BIN
-  DisplaySuffix: OPEN
   DisplayTitle: 
-  Color: {r: 0, g: 0, b: 0, a: 1}
+  Color: {r: 0.43137255, g: 0.43137255, b: 0.43137255, a: 1}
   Kind: 0
   CodeOnlyChannel: 0
+  AvailableInCompose: 1
+  ComposeOrder: -10
   RoleRequiredToUse: 0
-  RequiredTraitInHeadset: {fileID: 11400000, guid: fb93106681974e74d8c3f654af725c05, type: 2}
+  RequiredTraitInHeadset: {fileID: 0}

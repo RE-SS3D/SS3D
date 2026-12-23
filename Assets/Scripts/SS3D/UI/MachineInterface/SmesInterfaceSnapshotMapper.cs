@@ -37,7 +37,7 @@ namespace SS3D.UI.MachineInterface
                 case SmesPowerState.Fault:
                 {
                     model.StatusBadgeText = "FAULT";
-                    model.ExteriorStatusWord = "SMES Offline";
+                    model.ExteriorStatusWord = "Offline";
                     break;
                 }
 
@@ -60,7 +60,7 @@ namespace SS3D.UI.MachineInterface
                 default:
                 {
                     model.StatusBadgeText = "ONLINE";
-                    model.ExteriorStatusWord = "SMES Online";
+                    model.ExteriorStatusWord = "Online";
                     model.ExteriorInputWord = GetExteriorInputWord(model.InputEnabled, model.InputActive);
                     model.ExteriorOutputWord = GetExteriorOutputWord(model.OutputEnabled, model.OutputActive);
                     break;

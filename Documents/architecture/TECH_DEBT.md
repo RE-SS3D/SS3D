@@ -539,7 +539,7 @@ See §6.
   `StoragePanelHost.cs:204-306`) and had drifted (StoragePanel didn't hide for the map editor until
   tech-debt P2.7 added the same subscription). One arbiter replaces both copies: [contributor-scale debt](2026-12_contributor-scale-debt.md) I3
 (the November P7.2, pulled forward).
-- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator`, and the admin
+- Window drag exists four times (`StoragePanelView.cs:333`, `MachineWindow.cs:82`, `PanelDragManipulator` (in `SS3D.UI.Shell`), and the admin
   inspector's head drag, `AdminInspectorView.cs:806`); the press-to-drag threshold has three values in five places (4 px in
   `OocColumnView`, `CharacterWindowView` and `LobbyView`, 5 px in `DragGesture`, 6 px in `StorageSlot`). Counted 2026-12-20.
 - The visual layer (tokens, buttons, frames) is §1.45.
@@ -777,7 +777,7 @@ Any living body can hold a player now ([npcs.md](systems/npcs.md), [entities.md]
 turns to ash through `Entity` (`Kill`, `TryServerGib`, `TryServerDust`), and the engineering borg is a body with
 health. What is left:
 
-- **A player in a creature** has no HUD, can't speak and can't use anything.
+- **A player in a creature** has no HUD, can't speak (the borg can) and can't use anything.
 - **New readers of `Entity`** can still mean "a person" by mistake. Ask for `Human`, or `ListedAsPerson` in a list.
 
 **Fix:** the HUD and speech wait for ghost roles (`observer.md` §9).
