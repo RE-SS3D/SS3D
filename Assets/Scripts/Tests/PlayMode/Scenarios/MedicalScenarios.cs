@@ -5,6 +5,7 @@ using SS3D.Interactions;
 using SS3D.Systems.Health;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
+using SS3D.Systems.Inventory.Items;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -22,6 +23,15 @@ namespace SS3D.Tests
         public IEnumerator BandageOnSelf_StopsBleeding([Values(BodyZone.Chest, BodyZone.LeftLeg)] BodyZone zone)
         {
             HumanHealthController health = Body.GetComponent<HumanHealthController>();
+            // The Bartender's and Security's armor vest would keep a chest blow from bleeding.
+            if (Body.GetComponent<HumanInventory>().TryGetTypeContainer(ContainerType.ExoSuit, 0, out AttachedContainer suit))
+            {
+                foreach (Item worn in suit.Items.ToList())
+                {
+                    worn.Delete();
+                }
+            }
+
             yield return Console.Expect("spawn MedicalPatch hand", "spawned in hand");
             yield return Console.Expect($"hurt {ServerHelpers.LocalCkey} {zone} 30 0", "Player hurt");
             yield return WaitFor(() => health.Snapshot.IsZoneBleeding(zone), $"the {zone} wound bleeds");

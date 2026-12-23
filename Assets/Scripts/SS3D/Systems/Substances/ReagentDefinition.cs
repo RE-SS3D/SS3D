@@ -27,6 +27,9 @@ namespace SS3D.Systems.Substances
         [Tooltip("What it does to the body's pools while it is in the blood, per mL a second.")]
         [SerializeField] private ReagentBodyEffect[] _bodyEffects = Array.Empty<ReagentBodyEffect>();
 
+        [Tooltip("How strong a drink it is, on /tg/'s boozepwr scale: beer 25, whiskey 75, 0 for anything that makes nobody drunk.")]
+        [SerializeField] private float _alcoholStrength;
+
         [Header("Heat")]
         [Tooltip("J per mole per kelvin while frozen.")]
         [SerializeField] private float _solidHeatCapacity = 38f;
@@ -63,6 +66,7 @@ namespace SS3D.Systems.Substances
         public float MetabolismRate => _metabolismRate;
         public float OverdoseThresholdMl => _overdoseThresholdMl;
         public IReadOnlyList<ReagentBodyEffect> BodyEffects => _bodyEffects ?? Array.Empty<ReagentBodyEffect>();
+        public float AlcoholStrength => _alcoholStrength;
         public FloorLiquidTraits Floor => _floor;
         public float SolidHeatCapacity => _solidHeatCapacity;
         public float LiquidHeatCapacity => _liquidHeatCapacity;

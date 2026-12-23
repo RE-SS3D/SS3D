@@ -85,6 +85,17 @@ namespace SS3D.Tests.EditMode.Matter
                 Assert.That(traits.DrySeconds, Is.EqualTo(seconds), id);
             }
 
+            // The bar's drinks are untuned, all alike: they dry up as water does.
+            foreach (ReagentDefinition reagent in _registry.Definitions)
+            {
+                if (reagent.Category == ReagentCategory.Drink && !listed.Contains(reagent.Id))
+                {
+                    Assert.That(reagent.Floor.Drying, Is.EqualTo(FloorLiquidDrying.DriesUp), reagent.Id);
+                    Assert.That(reagent.Floor.DrySeconds, Is.EqualTo(120f), reagent.Id);
+                    listed.Add(reagent.Id);
+                }
+            }
+
             Assert.That(_kinds.Ids, Is.EquivalentTo(listed), "a floor liquid was added or removed: pin it here");
         }
 

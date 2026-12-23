@@ -49,6 +49,9 @@ namespace SS3D.Systems.Health
         /// <summary>Helped up moments ago: slower, no sprint (health.md §4).</summary>
         public bool IsUnsteady;
 
+        /// <summary>How drunk the body is, on /tg/'s scale, in whole levels (<see cref="Drunkenness"/>).</summary>
+        public float Drunk;
+
         public bool IsDowned => State == HealthState.Downed;
 
         public bool IsZoneDisabled(BodyZone zone) => (DisabledZoneMask & (1 << (int)zone)) != 0;
@@ -140,6 +143,7 @@ namespace SS3D.Systems.Health
             HeadTraumaBlur = 0f,
             CanSprint = true,
             IsUnsteady = false,
+            Drunk = 0f,
         };
 
         // A synced struct: without IEquatable, FishNet's SyncVar compare boxes it and reflects over every field each tick.

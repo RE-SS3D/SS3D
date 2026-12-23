@@ -48,6 +48,21 @@ namespace SS3D.Systems.Comms
             _stutterUntil = Mathf.Max(_stutterUntil, Time.time + seconds);
         }
 
+        /// <summary>
+        /// Server: the line as it comes out of this speaker: slurred when drunk, stuttered for a few seconds after a shock
+        /// (/tg/ <c>adjust_stutter</c>).
+        /// </summary>
+        internal string ServerImpair(string text, int maxLength)
+        {
+            float drunk = TryGetComponent(out HumanHealthController health) ? health.Snapshot.Drunk : 0f;
+            if (drunk >= Drunkenness.SlursFrom)
+            {
+                text = SpeechSlur.Apply(text, drunk, maxLength);
+            }
+
+            return IsStuttering ? SpeechStutter.Apply(text) : text;
+        }
+
         /// <summary>Health gates in-character speech on the server, including radio.</summary>
         public bool CanSpeak => (!TryGetComponent(out Ragdoll ragdoll) || ragdoll.Presentation != BodyPresentationState.Dead)
             && (!TryGetComponent(out HumanHealthController health)

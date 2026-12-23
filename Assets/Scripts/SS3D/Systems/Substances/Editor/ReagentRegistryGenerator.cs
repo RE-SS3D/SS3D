@@ -135,6 +135,8 @@ namespace SS3D.Systems.Substances.Editor
         /// </summary>
         private static readonly Dictionary<string, (float Metabolism, float OverdoseMl, ReagentBodyEffect[] Effects)> BodySeeds = new()
         {
+            // Slower than most, so water drunk with a drink is still there to dilute it (chemistry.md §8a).
+            ["water"] = (0.01f, 1000f, System.Array.Empty<ReagentBodyEffect>()),
             // 10 mL drunk peaks at about 0.5 toxin after half a minute (sick, short of critical); 30 mL at about 3.8.
             ["toxin"] = (0.05f, 1000f, new[] { new ReagentBodyEffect(BodyPool.Toxin, 0.01f) }),
             // 10 mL clears about 0.4 toxin over its minute or so, as the medkit's antitoxin does at once.
@@ -151,7 +153,7 @@ namespace SS3D.Systems.Substances.Editor
             EnsureFolder(RootFolder, "Recipes");
 
             var definitions = new List<ReagentDefinition>();
-            foreach (ReagentSeed seed in CoreReagents)
+            foreach (ReagentSeed seed in AllSeeds())
             {
                 string assetPath = $"{ReagentsFolder}/Reagent_{seed.Id}.asset";
                 ReagentDefinition definition = AssetDatabase.LoadAssetAtPath<ReagentDefinition>(assetPath);
@@ -178,11 +180,17 @@ namespace SS3D.Systems.Substances.Editor
                 serialized.FindProperty("_latentHeatOfVaporisation").floatValue = seed.Heat.Vaporisation;
                 WriteGasForm(serialized, seed.Id);
                 WriteBody(serialized, seed.Id);
+                WriteDrink(serialized, seed.Id);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 definitions.Add(definition);
             }
 
-            RecipeDefinition[] recipeAssets = CreateCoreRecipes();
+            var recipeAssets = new List<RecipeDefinition>(CreateCoreRecipes());
+            foreach (DrinkSeeds.Mix mix in DrinkSeeds.Mixes)
+            {
+                recipeAssets.Add(CreateMix(mix));
+            }
+
 
             ReagentRegistry registry = AssetDatabase.LoadAssetAtPath<ReagentRegistry>(RegistryPath);
             if (registry == null)
@@ -200,8 +208,8 @@ namespace SS3D.Systems.Substances.Editor
             }
 
             SerializedProperty recipes = registrySerialized.FindProperty("_recipes");
-            recipes.arraySize = recipeAssets.Length;
-            for (int i = 0; i < recipeAssets.Length; i++)
+            recipes.arraySize = recipeAssets.Count;
+            for (int i = 0; i < recipeAssets.Count; i++)
             {
                 recipes.GetArrayElementAtIndex(i).objectReferenceValue = recipeAssets[i];
             }
@@ -255,6 +263,50 @@ namespace SS3D.Systems.Substances.Editor
             visual.FindPropertyRelative("GroundPool").floatValue = profile.GroundPool;
         }
 
+        // The core reagents keep their places; the drinks follow. All of them are watery, so a drink warms, chills and freezes
+        // as water does.
+        private static IEnumerable<ReagentSeed> AllSeeds()
+        {
+            foreach (ReagentSeed seed in CoreReagents)
+            {
+                yield return seed;
+            }
+
+            foreach (DrinkSeeds.Drink drink in DrinkSeeds.Drinks)
+            {
+                if (!ColorUtility.TryParseHtmlString(drink.Colour, out Color colour))
+                {
+                    Debug.LogError($"[ReagentRegistryGenerator] {drink.Id}'s colour {drink.Colour} isn't one.");
+                }
+
+                colour.a = drink.Opacity;
+                yield return new ReagentSeed(drink.Id, drink.DisplayName, ReagentCategory.Drink, colour, 18f, 18f, 373.15f, 273.15f,
+                    float.PositiveInfinity, WaterHeat);
+            }
+        }
+
+        private static void WriteDrink(SerializedObject serialized, string reagentId)
+        {
+            DrinkSeeds.Drink drink = System.Array.Find(DrinkSeeds.Drinks, d => d.Id == reagentId);
+            serialized.FindProperty("_alcoholStrength").floatValue = drink.AlcoholStrength;
+            if (drink.AlcoholStrength > 0f)
+            {
+                serialized.FindProperty("_metabolismRate").floatValue = SS3D.Systems.Health.Drunkenness.AlcoholMetabolismRate;
+            }
+        }
+
+        private static RecipeDefinition CreateMix(DrinkSeeds.Mix mix)
+        {
+            float parts = 0f;
+            foreach ((string _, float share) in mix.From)
+            {
+                parts += share;
+            }
+
+            return CreateRecipe($"Drink_{mix.Makes}", mix.Makes, 0f, System.Array.ConvertAll(mix.From, part => Ml(part.Id, part.Parts)),
+                new[] { Ml(mix.Makes, parts) }, float.NegativeInfinity);
+        }
+
         private static void WriteBody(SerializedObject serialized, string reagentId)
         {
             (float metabolism, float overdoseMl, ReagentBodyEffect[] effects) = BodySeeds.TryGetValue(reagentId, out var seed)
@@ -278,20 +330,20 @@ namespace SS3D.Systems.Substances.Editor
         {
             // 100 mL of product C holds 375 J/K: +5 K, as before phase 2.
             CreateRecipe("ProductC", "product_c", 1875f, new[] { Ml("precursor_a", 50f), Ml("precursor_b", 50f) },
-                new[] { Ml("product_c", 100f) }, float.NegativeInfinity, HazardKind.Foam),
+                new[] { Ml("product_c", 100f) }, float.NegativeInfinity),
 
             // 100 mL of heat product holds 375 J/K: +40 K, as before phase 2.
             CreateRecipe("HeatProduct", "heat_product", 15000f, new[] { Ml("heat_precursor", 50f), Ml("water", 50f) },
-                new[] { Ml("heat_product", 100f) }, 350f, HazardKind.GasRelease),
+                new[] { Ml("heat_product", 100f) }, 350f),
 
             CreateRecipe("PlasmaFire", "plasma_fire", AtmosFluxConstants.FireEnergyPerMole,
                 new[] { Mol("plasma", 1f), Mol("oxygen", AtmosFluxConstants.OxygenPerPlasma) }, new[] { Mol("carbon_dioxide", 1f) },
-                AtmosFluxConstants.PlasmaIgnitionTemperature, HazardKind.None, RecipePlaces.Gas, share: AtmosFluxConstants.PlasmaBurnRate,
+                AtmosFluxConstants.PlasmaIgnitionTemperature, RecipePlaces.Gas, share: AtmosFluxConstants.PlasmaBurnRate,
                 scaleAtMinimum: AtmosFluxConstants.PlasmaScaleAtIgnition, ramp: AtmosFluxConstants.PlasmaIgnitionTemperature),
 
             CreateRecipe("FuelFire", "fuel_fire", FuelFire.JoulesPerLitre,
                 new[] { Ml(RecipeDefinition.AnyFlammable, 1000f), Mol("oxygen", FuelFire.OxygenPerLitre) },
-                new[] { Mol("carbon_dioxide", FuelFire.OxygenPerLitre) }, float.NegativeInfinity, HazardKind.None, RecipePlaces.Floor, share: FuelFire.SharePerSecond,
+                new[] { Mol("carbon_dioxide", FuelFire.OxygenPerLitre) }, float.NegativeInfinity, RecipePlaces.Floor, share: FuelFire.SharePerSecond,
                 flat: FuelFire.LitresPerSecond),
         };
 
@@ -308,7 +360,6 @@ namespace SS3D.Systems.Substances.Editor
             RecipeDefinition.RecipeComponent[] ingredients,
             RecipeDefinition.RecipeComponent[] results,
             float minimumKelvin,
-            HazardKind nearMiss,
             RecipePlaces places = RecipePlaces.Container,
             float share = 0f,
             float flat = 0f,
@@ -333,7 +384,6 @@ namespace SS3D.Systems.Substances.Editor
             serialized.FindProperty("_minimumTemperatureKelvin").floatValue = minimumKelvin;
             serialized.FindProperty("_maximumTemperatureKelvin").floatValue = float.PositiveInfinity;
             serialized.FindProperty("_joulesPerBatch").floatValue = joulesPerBatch;
-            serialized.FindProperty("_nearMissHazard").enumValueIndex = (int)nearMiss;
             serialized.FindProperty("_needsFlame").boolValue = places == RecipePlaces.Floor;
             serialized.FindProperty("_sharePerSecond").floatValue = share;
             serialized.FindProperty("_flatBatchesPerSecond").floatValue = flat;

@@ -10,15 +10,19 @@ namespace SS3D.Systems.Substances
     /// Drinks a gulp from the vessel in your hand into your stomach (chemistry §9; /tg/'s <c>_cup.dm</c> <c>try_drink</c>,
     /// <c>gulp_size</c>): yourself only, from an open vessel you hold, of what pours; no more than the stomach has room for.
     /// Unknown contents are still drinkable (chemistry §7), and a hot drink doesn't burn (owner g). Below the pour amount step,
-    /// so the use key steps a vessel with amounts and drinks only from one with a single amount (an opened can).
+    /// so a press of the use key steps a vessel with amounts and drinks only from one with a single amount (an opened can);
+    /// held, the key drinks gulp after gulp from either.
     /// </summary>
-    public sealed class DrinkInteraction : IInteraction, INarratedInteraction
+    public sealed class DrinkInteraction : IInteraction, INarratedInteraction, IHoldRepeatInteraction
     {
         private string _line;
         private SubstanceContainer _vessel;
         private float _drunk;
 
         public int Priority => 20;
+
+        /// <summary>/tg/'s <c>loop_drink</c>: a gulp every 1.25 seconds.</summary>
+        public float RepeatSeconds => 1.25f;
 
         public InteractionClip Clip => InteractionClip.Drink;
 

@@ -27,5 +27,7 @@ namespace SS3D.Systems.ScreenEffects
         Scorching,
         /// <summary>Shut inside a disposal unit (/tg/ <c>get_remote_view_fullscreens</c>): sight narrows to a tunnel.</summary>
         Enclosed,
+        /// <summary>Drunk (chemistry.md §8a): the view rolls slowly from side to side.</summary>
+        Drunk,
     }
 }

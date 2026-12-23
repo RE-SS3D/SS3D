@@ -31,6 +31,7 @@ namespace SS3D.Systems.Inventory.Containers.Editor
             Furniture + "Machines/Kitchen/Microwave.prefab",
             Furniture + "Machines/Kitchen/Blender.prefab",
             Furniture + "Machines/Kitchen/TableBoozeDispenser.prefab",
+            Furniture + "Machines/Kitchen/TableSodaDispenser.prefab",
             Furniture + "Machines/Engineering/PowerCellCharger.prefab",
         };
 
