@@ -73,6 +73,23 @@ namespace EditorTests
             Assert.That(Shown(skin) || Shown(still), Is.False);
         }
 
+        [Test]
+        public void OnePoseIsSharedByAKind_UntilItsLastDoorGoes()
+        {
+            SkinnedMeshRenderer first = SkinOf("Firelock.prefab");
+            GameObject firstDoor = _door;
+            RestingSkin.For(first).Rest(TestPose);
+            Mesh copy = first.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            SkinnedMeshRenderer second = SkinOf("Firelock.prefab");
+            RestingSkin.For(second).Rest(TestPose);
+            Assert.That(second.GetComponentInChildren<MeshFilter>(true).sharedMesh, Is.SameAs(copy));
+
+            Object.DestroyImmediate(firstDoor);
+            Assert.That(copy != null, Is.True, "the second still stands in it");
+            Object.DestroyImmediate(_door);
+            Assert.That(copy == null, Is.True, "nobody does");
+        }
+
         // Not a pose the game uses, so a test's copy is never handed to a door in Play mode.
         private const int TestPose = -1;
 

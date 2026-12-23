@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using SS3D.Attributes;
 using SS3D.Rendering.URP;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -16,13 +14,10 @@ namespace SS3D.Systems.Furniture
     /// </summary>
     public sealed class RestingSkin
     {
-        // One mesh for every door of a kind standing in the same pose.
-        [SessionScoped]
-        private static readonly Dictionary<(Mesh Mesh, int Pose), Mesh> Poses = new();
-
         private readonly SkinnedMeshRenderer _skin;
         private readonly MeshRenderer _still;
         private readonly MeshFilter _filter;
+        private readonly RestingPoses _poses;
 
         private RestingSkin(SkinnedMeshRenderer skin)
         {
@@ -32,6 +27,7 @@ namespace SS3D.Systems.Furniture
             still.transform.SetParent(skin.transform, false);
             _filter = still.AddComponent<MeshFilter>();
             _still = still.AddComponent<MeshRenderer>();
+            _poses = still.AddComponent<RestingPoses>();
             _still.sharedMaterials = skin.sharedMaterials;
             _still.renderingLayerMask = skin.renderingLayerMask;
             _still.shadowCastingMode = skin.shadowCastingMode;
@@ -57,7 +53,7 @@ namespace SS3D.Systems.Furniture
             if (_skin == null || _still == null)
                 return;
 
-            _filter.sharedMesh = PoseOf(pose);
+            _filter.sharedMesh = _poses.Hold(_skin, pose);
             Show(true);
         }
 
@@ -73,31 +69,6 @@ namespace SS3D.Systems.Furniture
             IsResting = resting;
             RendererHiding.Set(_skin, RendererHiding.Reason.OtherMesh, resting);
             RendererHiding.Set(_still, RendererHiding.Reason.OtherMesh, !resting);
-        }
-
-        private Mesh PoseOf(int pose)
-        {
-            (Mesh, int) key = (_skin.sharedMesh, pose);
-            if (Poses.TryGetValue(key, out Mesh mesh) && mesh != null)
-                return mesh;
-
-            mesh = new Mesh { name = $"{_skin.sharedMesh.name} at rest {pose}", hideFlags = HideFlags.HideAndDontSave };
-            _skin.BakeMesh(mesh, true);
-            // Without bones the copy comes with empty bounds, and would be culled.
-            mesh.RecalculateBounds();
-            Poses[key] = mesh;
-            return mesh;
-        }
-
-        [SessionReset(StateScope.Session, ResetExpect.Clears, Reason = "copies shared by every door of a kind, a few in all; no door owns one")]
-        private static int DropPoses()
-        {
-            int found = Poses.Count;
-            foreach (Mesh mesh in Poses.Values)
-                Object.DestroyImmediate(mesh);
-
-            Poses.Clear();
-            return found;
         }
     }
 }
