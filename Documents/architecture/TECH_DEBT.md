@@ -366,7 +366,7 @@ server past-map conclusions on `TileMapLoaded`, and keep sparse-client *conseque
 
 ### 1.18 Structural impact traffic unmeasured
 
-Every landed hit on a structure now sends `RpcStructuralImpact`, and any non-steel break sends one per destroyed tile. A shot on a structure drops its `RpcPlayAudioSource`, so gunfire traffic should fall, but nobody has measured the net change; the owner dropped that measurement from [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Measure it if [playing-together.md](../milestones/playing-together.md) T3 runs over budget during a firefight.
+Every landed hit on a structure now sends `RpcStructuralImpact`, and any non-steel break sends one per destroyed tile. A shot on a structure drops its `RpcPlayAudioSource`, so gunfire traffic should fall, but nobody has measured the net change; the owner dropped that measurement from [ambience-and-impact-audio](../archive/architecture/2026-11_ambience-and-impact-audio.md). Measure it if [playing-together.md](../milestones/playing-together.md) T4 runs over budget during a firefight.
 
 Same class, found at `06316a98`: one Map Editor edit re-sends whole-map state to every client.
 Each `SetFloorDecalCommand.Apply` calls `SyncFloorDecalsToClients` (`TileSubSystem.cs:264-285`, every
