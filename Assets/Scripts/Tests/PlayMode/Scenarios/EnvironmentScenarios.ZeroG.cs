@@ -9,6 +9,7 @@ using SS3D.Systems.Entities.Data;
 using SS3D.Systems.Entities.Humanoid;
 using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Entities.Humanoid.Procedural;
+using SS3D.Systems.Gravity;
 using SS3D.Systems.Health;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Inventory.Items;
@@ -53,6 +54,36 @@ namespace SS3D.Tests
                 "It is still over open space");
             // The get-up hands the drift to the server's next step.
             yield return WaitFor(() => controller.CoastVelocity.x > 0.1f, "it keeps the ragdoll's drift, along the blast", 1f);
+        }
+
+        // Guards: a floating body knocked down stays at the height it floated at: the bob lets go of the hips at once, as physics keeps whatever is added to them after each step (it rose 0.64 m, 2026-12-23; FloatBob, BoneSet.Release) · Not cheaper because: the lift piles up only between live physics steps on the server's ragdoll
+        [UnityTest]
+        public IEnumerator FloatingBody_KnockedDown_IsNotLiftedByItsBob()
+        {
+            HumanoidBodyStateMachine state = Body.GetComponent<HumanoidBodyStateMachine>();
+            GravitySubSystem gravity = SubSystems.Get<GravitySubSystem>();
+            Assert.IsNotNull(Body.GetComponent<FloatBob>(), "The body has its bob");
+            try
+            {
+                gravity.ServerSetGravity(false);
+                yield return WaitFor(() => state.Snapshot.IsFloating, "the body floats off the deck");
+                yield return Hold(1f);
+
+                float floating = Hips();
+                float highest = floating;
+                Body.GetComponent<Ragdoll>().ServerKnockdown(3f);
+                for (float elapsed = 0f; elapsed < 1f; elapsed += Time.deltaTime)
+                {
+                    yield return null;
+                    highest = Mathf.Max(highest, Hips());
+                }
+
+                Assert.That(highest - floating, Is.LessThan(0.1f), "Its hips rose as it was knocked down");
+            }
+            finally
+            {
+                gravity.ServerSetGravity(true);
+            }
         }
 
         // Guards: while Floating, wind adds to the coast and never knocks down (R3; Ragdoll.ServerApplyWind → ServerWindTarget, the movement step's BodyPushStep.Float) · Not cheaper because: the wind reaches the body's coast through the server's predicted movement step

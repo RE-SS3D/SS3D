@@ -1,3 +1,5 @@
+using SS3D.Systems.Gravity;
+
 namespace SS3D.UI.MachineInterface
 {
     /// <summary>What the gravity generator's panel shows (/tg/ <c>GravityGenerator.jsx</c>'s data, design gravity.md §3).</summary>
@@ -18,8 +20,8 @@ namespace SS3D.UI.MachineInterface
         /// <summary>/tg/ <c>on</c>: it gives the station gravity.</summary>
         public bool On;
 
-        /// <summary>/tg/ <c>charging_state</c>: 0 idle, 1 charging, 2 discharging.</summary>
-        public byte ChargingState;
+        /// <summary>/tg/ <c>charging_state</c>.</summary>
+        public GravityChargeState Charging;
 
         /// <summary>/tg/ <c>charge_count</c>, 0 to 100.</summary>
         public byte ChargePercent;

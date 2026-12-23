@@ -10,11 +10,6 @@ namespace SS3D.UI.MachineInterface
     /// </summary>
     public static class GravityGeneratorInterfaceSnapshotMapper
     {
-        /// <summary>/tg/ <c>charging_state</c> values.</summary>
-        public const byte Idle = 0;
-        public const byte Charging = 1;
-        public const byte Discharging = 2;
-
         /// <summary>Seconds the charge takes to move 1 %: one /tg/ step moves it by its charge step.</summary>
         private const float SecondsPerPercent = GravityGeneratorRules.ProcessSeconds / GravityGeneratorRules.ChargeStep;
 
@@ -40,13 +35,13 @@ namespace SS3D.UI.MachineInterface
             }
 
             ShowChip(model, snapshot);
-            switch (snapshot.ChargingState)
+            switch (snapshot.Charging)
             {
-                case Charging:
+                case GravityChargeState.Charging:
                     Mode(model, "Charging", StatusTone.Warning, GravityChargeModeIcon.Up);
                     model.ChargeHint = $"Full in {Seconds(100 - percent)} s";
                     break;
-                case Discharging:
+                case GravityChargeState.Discharging:
                     Mode(model, "Discharging", StatusTone.Warning, GravityChargeModeIcon.Down);
                     model.ChargeHint = $"Empty in {Seconds(percent)} s" + (!snapshot.Breaker
                         ? " · turn the breaker on to charge it back"
@@ -70,7 +65,7 @@ namespace SS3D.UI.MachineInterface
             model.BreakerHint = snapshot.Breaker ? "Lets it charge and hold" : percent > 0 ? "Cut: it runs down" : "Turn it on to charge";
             model.RoomPowerText = !snapshot.Powered ? "No power from the room’s APC"
                 : snapshot.On ? $"Room power · draws {GravityGeneratorRules.ActiveDrawKw:0} kW"
-                : snapshot.ChargingState == Charging ? "Room power · draws nothing until full"
+                : snapshot.Charging == GravityChargeState.Charging ? "Room power · draws nothing until full"
                 : "Room power";
             return model;
         }
@@ -84,16 +79,16 @@ namespace SS3D.UI.MachineInterface
         {
             if (snapshot.On)
             {
-                if (snapshot.ChargingState == Discharging)
+                if (snapshot.Charging == GravityChargeState.Discharging)
                     Chip(model, "ON", "Gravity on", "Fails when the charge runs out", StatusTone.Warning);
-                else if (snapshot.ChargingState == Charging)
+                else if (snapshot.Charging == GravityChargeState.Charging)
                     Chip(model, "ON", "Gravity on", "Charging back up", StatusTone.Success);
                 else
                     Chip(model, "ON", "Gravity on", "The station has gravity", StatusTone.Success);
                 return;
             }
 
-            if (snapshot.ChargingState == Charging)
+            if (snapshot.Charging == GravityChargeState.Charging)
                 Chip(model, "OFF", "Gravity off", "Comes on at full charge", StatusTone.Warning);
             else if (!snapshot.Breaker)
                 Chip(model, "OFF", "Gravity off", "Turn the breaker on", StatusTone.Danger);

@@ -24,7 +24,7 @@ todos:
     content: "Big pools' square, stepped sides: the hovering shape comes from the mounds and the level without its bank, and the rim closes"
     status: completed
   - id: tests
-    content: "Tests: weightless tiles hold still and spread again, drains stop, FloorLiquidLook.Held, LiquidDrops.Glide ends over the floor. None written or run yet: the owner asked to hold tests off"
+    content: "Tests: weightless tiles hold still and spread again, drains stop (both written, 2026-12-23); FloorLiquidLook.Held and LiquidDrops.Glide ending over the floor (not written)"
     status: pending
   - id: checks
     content: "What is still unchecked: the list under 'Still to check'"
@@ -69,7 +69,7 @@ and through gravity coming back: 0 audit errors, 0 exceptions.
 
 ## Still to check
 
-- **The tests** (todo `tests`): none written or run.
+- **Two tests** (todo `tests`): `FloorLiquidLook.Held`, and `LiquidDrops.Glide` ending over the floor.
 - **Frame cost on a slower GPU.** Measured in a development build on 2026-12-22 (`liquid_perf.py`, RTX 5070 Ti laptop
   at 2560×1600): no errors, leaks or hitches, and the scripts cost less than lying liquid. The GPU pays, mostly for the
   underside, which was then drawn leaner with no change to the look sheets (`looks --gravity off`): 514 hovering tiles

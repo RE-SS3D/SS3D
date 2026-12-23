@@ -76,7 +76,7 @@ namespace SS3D.UI.MachineInterface
                 Operational = generator.Operational,
                 Breaker = generator.Breaker,
                 On = generator.ProducesGravity,
-                ChargingState = (byte)generator.Charging,
+                Charging = generator.Charging,
                 ChargePercent = (byte)Mathf.Clamp(generator.Charge, 0, 100),
                 Powered = generator.Powered,
             };

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SS3D.Systems.Entities.Humanoid.Body;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,7 +12,7 @@ namespace SS3D.Systems.Entities.Humanoid
     /// same two seconds, with a lazy side-to-side wobble, and the arms sway a little out of step with the bob and with each
     /// other, the forearms trailing the upper arms, so the whole body bobs like a ghost. It eases in and out as floating
     /// starts and ends. Presentation only, from the synced <see cref="BodyAnimationSnapshot.IsFloating"/>, so every peer sees it;
-    /// a body lying ragdolled doesn't bob, and a seated one isn't floating (/tg/'s buckling stops the bob too).
+    /// a body knocked down lets go at once, and a seated one isn't floating (/tg/'s buckling stops the bob too).
     /// </summary>
     /// <remarks>Added at runtime by <see cref="HumanoidLivingController"/>, so no prefab carries it.</remarks>
     [DefaultExecutionOrder(100)]
@@ -49,15 +50,15 @@ namespace SS3D.Systems.Entities.Humanoid
 
         private const float FadeSeconds = 0.6f;
 
-        private readonly PosedBone _hips = new();
-        private readonly PosedBone _leftUpperArm = new();
-        private readonly PosedBone _leftForearm = new();
-        private readonly PosedBone _rightUpperArm = new();
-        private readonly PosedBone _rightForearm = new();
+        private BoneSet _bones;
+        private Transform _hips;
+        private Transform _leftUpperArm;
+        private Transform _leftForearm;
+        private Transform _rightUpperArm;
+        private Transform _rightForearm;
 
         private HumanoidBodyStateMachine _body;
         private Ragdoll _ragdoll;
-        private bool _found;
         private bool _headless;
         private float _phase;
         private float _weight;
@@ -86,41 +87,27 @@ namespace SS3D.Systems.Entities.Humanoid
                 return;
             }
 
-            bool floating = _body != null && _body.Snapshot.IsFloating && (_ragdoll == null || !_ragdoll.IsKnockedDown);
-            _weight = Mathf.MoveTowards(_weight, floating ? 1f : 0f, Time.deltaTime / FadeSeconds);
+            // Not eased out of a knockdown: physics has the bones, and keeps whatever is added to them after each step.
+            bool knockedDown = _ragdoll != null && _ragdoll.IsKnockedDown;
+            bool floating = _body != null && _body.Snapshot.IsFloating;
+            _weight = knockedDown ? 0f : Mathf.MoveTowards(_weight, floating ? 1f : 0f, Time.deltaTime / FadeSeconds);
             if (_weight <= 0f)
             {
-                _hips.Forget();
-                _leftUpperArm.Forget();
-                _leftForearm.Forget();
-                _rightUpperArm.Forget();
-                _rightForearm.Forget();
+                _bones.Release();
                 return;
             }
 
-            // Parents before children, so each starts from the Animator's pose before anything is written over it.
-            _hips.Begin();
-            _leftUpperArm.Begin();
-            _leftForearm.Begin();
-            _rightUpperArm.Begin();
-            _rightForearm.Begin();
-
+            _bones.Begin();
             float w = Mathf.SmoothStep(0f, 1f, _weight);
             float turn = 2f * Mathf.PI * (Time.time + _phase) / Period;
-            Transform hips = _hips.Bone;
-            hips.position += transform.up * ((Lift + (Height * Mathf.Sin(turn))) * w);
-            hips.rotation = Quaternion.AngleAxis(Roll * Mathf.Sin(turn * 0.5f) * w, transform.forward)
+            _hips.position += transform.up * ((Lift + (Height * Mathf.Sin(turn))) * w);
+            _hips.rotation = Quaternion.AngleAxis(Roll * Mathf.Sin(turn * 0.5f) * w, transform.forward)
                 * Quaternion.AngleAxis(Rock * Mathf.Cos(turn) * w, transform.right)
-                * hips.rotation;
+                * _hips.rotation;
 
-            SwayArm(_leftUpperArm.Bone, _leftForearm.Bone, -1f, turn, w);
-            SwayArm(_rightUpperArm.Bone, _rightForearm.Bone, 1f, turn - RightArmLag, w);
-
-            _hips.End();
-            _leftUpperArm.End();
-            _leftForearm.End();
-            _rightUpperArm.End();
-            _rightForearm.End();
+            SwayArm(_leftUpperArm, _leftForearm, -1f, turn, w);
+            SwayArm(_rightUpperArm, _rightForearm, 1f, turn - RightArmLag, w);
+            _bones.End();
         }
 
         /// <summary>
@@ -129,27 +116,19 @@ namespace SS3D.Systems.Entities.Humanoid
         /// </summary>
         private void SwayArm(Transform upperArm, Transform forearm, float side, float turn, float weight)
         {
-            if (upperArm == null)
-            {
-                return;
-            }
-
             float spread = (ArmSpread + (ArmSway * Mathf.Sin(turn + 0.6f))) * weight;
             float swing = ArmSwing * Mathf.Sin((turn * 0.5f) + 0.4f) * weight;
             upperArm.rotation = Quaternion.AngleAxis(spread * side, transform.forward)
                 * Quaternion.AngleAxis(swing, transform.right)
                 * upperArm.rotation;
 
-            if (forearm != null)
-            {
-                float trail = ForearmSwing * Mathf.Sin(turn - ForearmLag) * weight;
-                forearm.rotation = Quaternion.AngleAxis(trail, transform.right) * forearm.rotation;
-            }
+            float trail = ForearmSwing * Mathf.Sin(turn - ForearmLag) * weight;
+            forearm.rotation = Quaternion.AngleAxis(trail, transform.right) * forearm.rotation;
         }
 
         private bool FindBones()
         {
-            if (_found)
+            if (_bones != null)
             {
                 return true;
             }
@@ -160,60 +139,13 @@ namespace SS3D.Systems.Entities.Humanoid
                 return false;
             }
 
-            _hips.Bone = animator.GetBoneTransform(HumanBodyBones.Hips);
-            _leftUpperArm.Bone = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-            _leftForearm.Bone = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-            _rightUpperArm.Bone = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-            _rightForearm.Bone = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-            _found = true;
+            _hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            _leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            _leftForearm = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            _rightUpperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            _rightForearm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            _bones = new BoneSet(new List<Transform> { _hips, _leftUpperArm, _leftForearm, _rightUpperArm, _rightForearm });
             return true;
-        }
-
-        /// <summary>
-        /// A bone this writes over: what the Animator last posed and what was written on top, so a frame the Animator skips
-        /// (culled) starts again from its pose instead of piling the bob up.
-        /// </summary>
-        private sealed class PosedBone
-        {
-            public Transform Bone;
-            private Vector3 _basePosition;
-            private Quaternion _baseRotation;
-            private Vector3 _writtenPosition;
-            private Quaternion _writtenRotation;
-            private bool _written;
-
-            public void Begin()
-            {
-                if (Bone == null)
-                {
-                    return;
-                }
-
-                if (_written && Bone.localPosition == _writtenPosition && Bone.localRotation == _writtenRotation)
-                {
-                    Bone.localPosition = _basePosition;
-                    Bone.localRotation = _baseRotation;
-                }
-                else
-                {
-                    _basePosition = Bone.localPosition;
-                    _baseRotation = Bone.localRotation;
-                }
-            }
-
-            public void End()
-            {
-                if (Bone == null)
-                {
-                    return;
-                }
-
-                _writtenPosition = Bone.localPosition;
-                _writtenRotation = Bone.localRotation;
-                _written = true;
-            }
-
-            public void Forget() => _written = false;
         }
     }
 }

@@ -1,4 +1,5 @@
 using FishNet.Serializing;
+using SS3D.Systems.Gravity;
 
 namespace SS3D.UI.MachineInterface
 {
@@ -12,7 +13,7 @@ namespace SS3D.UI.MachineInterface
             writer.WriteBoolean(snapshot.Operational);
             writer.WriteBoolean(snapshot.Breaker);
             writer.WriteBoolean(snapshot.On);
-            writer.WriteUInt8Unpacked(snapshot.ChargingState);
+            writer.WriteUInt8Unpacked((byte)snapshot.Charging);
             writer.WriteUInt8Unpacked(snapshot.ChargePercent);
             writer.WriteBoolean(snapshot.Powered);
         }
@@ -27,7 +28,7 @@ namespace SS3D.UI.MachineInterface
                 Operational = reader.ReadBoolean(),
                 Breaker = reader.ReadBoolean(),
                 On = reader.ReadBoolean(),
-                ChargingState = reader.ReadUInt8Unpacked(),
+                Charging = (GravityChargeState)reader.ReadUInt8Unpacked(),
                 ChargePercent = reader.ReadUInt8Unpacked(),
                 Powered = reader.ReadBoolean(),
             };

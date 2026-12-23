@@ -39,9 +39,6 @@ namespace SS3D.Systems.Gravity
         private static SimulationChannel Channel =>
             SimulationClock.GetOrCreate("gravity-generator", GravityGeneratorRules.ProcessSeconds, true);
 
-        /// <summary>Every peer: any of its synced state changed.</summary>
-        public event Action StateChanged;
-
         /// <summary>Every client: the charging pulse sounded (/tg/ <c>empulse.ogg</c>).</summary>
         public event Action Pulsed;
 
@@ -66,15 +63,6 @@ namespace SS3D.Systems.Gravity
         {
             On = _on.Value, Breaker = _breaker.Value, Charging = _charging.Value, Charge = _charge.Value,
         };
-
-        protected override void OnAwake()
-        {
-            base.OnAwake();
-            _on.OnChange += (_, _, _) => StateChanged?.Invoke();
-            _breaker.OnChange += (_, _, _) => StateChanged?.Invoke();
-            _charging.OnChange += (_, _, _) => StateChanged?.Invoke();
-            _charge.OnChange += (_, _, _) => StateChanged?.Invoke();
-        }
 
         public override void OnStartNetwork()
         {
