@@ -49,6 +49,7 @@ The ability bar ([main-hud.md](../../design/main-hud.md) §8a): every verb the t
 
 ## Pitfalls
 
+- **A new ability component on a spawned prefab is a protocol change, even if it sends nothing.** An added `NetworkBehaviour` changes the object's component list, so old and new builds disagree on it: the commit needs `Protocol-Bump: yes` ([game versioning](../2026-10_game-versioning.md)).
 - **Every client observes every `Human`,** so roster data must go by TargetRpc to the asking ghost only, never a SyncVar or ObserversRpc: a living client must never learn who is an antagonist ([observer.md](../../design/observer.md) §1).
 - **`EntitySubSystem` is over the class-size cap,** so the corpse list is read from `SceneRegistry<CorpseOwner>`, not a new accessor on the partial.
 - **A remote ghost's jump holds** (plan risk 1 did not happen): `ServerTeleport` moves the server copy and sends the owner a TargetRpc; `mppm:ghost-jump` checks both for 2 s. A 1 m jump cost a 27.7 ms worst frame on the MPPM clone (2026-12-07).
