@@ -17,16 +17,15 @@ namespace SS3D.Systems.StructuralDamage
         private readonly List<StructuralHitTarget> _pieces = new(3);
         private readonly List<PlacedTileObject> _visitors = new();
         private readonly StructuralSalvageSpawner _salvage = new();
+        private readonly BlastLooseDevices _looseDevices;
 
         // A blast's shared reads (BeginBlast): the furniture dragged off its tile, indexed once, and the tiles whose
         // state changed, told to atmos once each at the end.
         private readonly Dictionary<TileCoord, List<PlacedTileObject>> _blastVisitors = new();
-        private readonly Dictionary<TileCoord, List<BreakableDevice>> _blastLooseDevices = new();
         private readonly HashSet<Vector3Int> _blastNotices = new();
         private readonly List<Vector3Int> _blastNoticeOrder = new();
         private bool _inBlast;
         private bool _blastVisitorsIndexed;
-        private bool _blastLooseIndexed;
 
         /// <summary>
         /// Structures blasts have destroyed since the last <see cref="TakeBlastDestroyedCount"/>. A big blast breaks
@@ -46,15 +45,15 @@ namespace SS3D.Systems.StructuralDamage
         {
             _query = query;
             _construction = construction;
+            _looseDevices = new BlastLooseDevices(query);
         }
 
         public void BeginBlast()
         {
             _inBlast = true;
             _blastVisitorsIndexed = false;
-            _blastLooseIndexed = false;
             _blastVisitors.Clear();
-            _blastLooseDevices.Clear();
+            _looseDevices.Clear();
             // Reset only when no demolition is pending so overlapping/chained blasts share one cap of 24.
             if (_remaining == 0)
                 _salvage.ResetBlastBudget();
@@ -64,7 +63,7 @@ namespace SS3D.Systems.StructuralDamage
         {
             _inBlast = false;
             _blastVisitors.Clear();
-            _blastLooseDevices.Clear();
+            _looseDevices.Clear();
             foreach (Vector3Int world in _blastNoticeOrder)
                 NotifyTileStateChanged(world);
 
@@ -409,71 +408,7 @@ namespace SS3D.Systems.StructuralDamage
                     DamageCasing(visitor, visitingDevice, DraggedFurniture.HomeTile(visitor), force);
             }
 
-            DamageLooseDevices(coord, force);
-        }
-
-        private void DamageLooseDevices(TileCoord coord, float force)
-        {
-            IReadOnlyList<BreakableDevice> loose = BreakableDevice.ServerLooseDevices;
-            if (loose.Count == 0)
-                return;
-
-            if (_inBlast)
-            {
-                if (!_blastLooseIndexed)
-                {
-                    IndexLooseDevices(coord.MapId);
-                    _blastLooseIndexed = true;
-                }
-
-                if (!_blastLooseDevices.TryGetValue(coord, out List<BreakableDevice> devices))
-                    return;
-
-                for (int i = 0; i < devices.Count; i++)
-                {
-                    BreakableDevice device = devices[i];
-                    if (device != null && !device.IsBroken)
-                        device.ServerApplyDamage(force, StructuralDamageSource.Blast);
-                }
-
-                return;
-            }
-
-            for (int i = loose.Count - 1; i >= 0; i--)
-            {
-                BreakableDevice device = loose[i];
-                if (device == null || device.IsBroken)
-                    continue;
-
-                if (_query.WorldToTile(ResolveDeviceWorldPosition(device), coord.MapId) == coord)
-                    device.ServerApplyDamage(force, StructuralDamageSource.Blast);
-            }
-        }
-
-        private void IndexLooseDevices(int mapId)
-        {
-            _blastLooseDevices.Clear();
-            IReadOnlyList<BreakableDevice> loose = BreakableDevice.ServerLooseDevices;
-            for (int i = 0; i < loose.Count; i++)
-            {
-                BreakableDevice device = loose[i];
-                if (device == null || device.IsBroken)
-                    continue;
-
-                TileCoord tile = _query.WorldToTile(ResolveDeviceWorldPosition(device), mapId);
-                if (!_blastLooseDevices.TryGetValue(tile, out List<BreakableDevice> list))
-                    _blastLooseDevices[tile] = list = new List<BreakableDevice>(1);
-
-                list.Add(device);
-            }
-        }
-
-        private static Vector3 ResolveDeviceWorldPosition(BreakableDevice device)
-        {
-            if (device.TryGetComponent(out SS3D.Systems.Inventory.Items.Item item) && item.Container != null)
-                return item.Container.transform.position;
-
-            return device.transform.position;
+            _looseDevices.Damage(coord, force, _inBlast);
         }
 
         /// <summary>Fills <see cref="_visitors"/> with the furniture dragged onto <paramref name="coord"/>.</summary>

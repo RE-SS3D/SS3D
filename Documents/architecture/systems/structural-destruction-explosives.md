@@ -49,6 +49,7 @@ Remote triggers, a proximity alert, other grenades and separate-client acceptanc
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/ContainerBlast.cs` — a [substance container](substances.md)'s `SmallBlast` hazard as a queued blast (`QueueBlast`) at its tile (yield 45, falloff 30); `StructuralDamageSubSystem` subscribes it to `SubstanceContainer.HazardOccurred`
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastResolutionService.cs` — common spread (round, rough-edged) and `ResolveCone`
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastLooseItems.cs` — which items a blast destroys, on the floor and out of a broken container
+- `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastLooseDevices.cs` — blast damage to devices that stand on no tile, such as a gas tank
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/BlastPush.cs` — force to body velocity and knockdown; dispatched from `StructuralDamageSubSystem.ApplyCrewBlastPush`
 - `Assets/Scripts/SS3D/Systems/Entities/Humanoid/Ragdoll.Blast.cs` — server knockdown, owner RPC, bone launch and upright shove
 - `Assets/Scripts/SS3D/Systems/StructuralDamage/StructuralAudioPresenter.cs` — near/small/far explosion sound selection
