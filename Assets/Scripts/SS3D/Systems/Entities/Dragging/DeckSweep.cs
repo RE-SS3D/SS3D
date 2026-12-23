@@ -18,6 +18,13 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>Half of a tile, less a little to pass between two walls.</summary>
         private const float HalfTile = 0.42f;
 
+        /// <summary>Half as wide as a body, less a little: it passes wherever one walked.</summary>
+        private const float HalfWalker = 0.2f;
+
+        /// <summary>How far to the side each try of a <see cref="Sidestep"/> looks, and how far ahead it must be clear there.</summary>
+        private const float SidestepBy = 0.07f;
+        private const float SidestepAhead = 0.3f;
+
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
         private static int Mask = -1;
 
@@ -25,17 +32,22 @@ namespace SS3D.Systems.Entities.Dragging
         private Vector3 _centreOffset;
         private Vector3 _extents;
 
-        /// <summary>The box that is cast: <see cref="_extents"/>, or no longer than a tile for a piece that turns.</summary>
-        private Vector3 _castExtents;
+        /// <summary>For a piece that turns: whether it fits where it turns to.</summary>
+        private readonly DeckFit _fit = new();
 
         public bool HasBox { get; private set; }
 
         /// <summary>
         /// The box turns with the object: a long piece on wheels, which swings its end toward the pull
-        /// (<see cref="DragRules.TurnToPull"/>). It is cast no longer than a tile, so it goes wherever any other piece does; its
-        /// ends may brush a door frame on the way round.
+        /// (<see cref="DragRules.TurnToPull"/>), where there is room to (<see cref="Turn"/>).
         /// </summary>
         public bool Turns { get; private set; }
+
+        /// <summary>
+        /// A piece that turns, caught in a place it is too long for: it is cast no longer than a tile and turns freely, so it goes
+        /// wherever any other piece does, its ends brushing the walls, until it stands clear again.
+        /// </summary>
+        public bool Squeezing { get; private set; }
 
         /// <summary>
         /// Takes the box from <paramref name="target"/>'s solid colliders. Call it with the object at rest, so those
@@ -44,12 +56,16 @@ namespace SS3D.Systems.Entities.Dragging
         public void Capture(Transform target, bool turns = false)
         {
             Turns = turns;
+            Squeezing = false;
             HasBox = TryGetSolidBounds(target, turns, out Bounds solid);
             if (HasBox)
             {
                 _centreOffset = turns ? solid.center : solid.center - target.position;
                 _extents = solid.extents;
-                _castExtents = turns ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfTile)) : _extents;
+                if (turns)
+                {
+                    _fit.Capture(target, _centreOffset + (Vector3.up * FloorClearance), Trimmed(_extents));
+                }
             }
         }
 
@@ -58,6 +74,65 @@ namespace SS3D.Systems.Entities.Dragging
         /// <summary>How far the box reaches from the pivot toward <paramref name="toward"/> on the deck (<see cref="DragRules.BoxReach"/>); 0 without one.</summary>
         public float Reach(Transform target, Vector3 toward) =>
             HasBox ? DragRules.BoxReach(_centreOffset, _extents, Quaternion.Inverse(Facing(target)) * toward) : 0f;
+
+        /// <summary>Turns <paramref name="target"/> to <paramref name="facing"/>, off a wall it would swing into; it waits while there is no room.</summary>
+        public void Turn(Transform target, Quaternion facing)
+        {
+            if (Squeezing)
+            {
+                target.rotation = facing;
+            }
+            else
+            {
+                _fit.Turn(target, facing);
+            }
+        }
+
+        /// <summary>Squeezes a piece that turns past what holds it up (<see cref="Squeezing"/>), once it is <paramref name="late"/>.</summary>
+        public void Squeeze(Transform target, bool late) => Squeezing = Turns && HasBox && (late || (Squeezing && _fit.Overlaps(target)));
+
+        /// <summary>
+        /// Whether a dragger could walk straight from <paramref name="target"/> to <paramref name="point"/>: a box narrower than
+        /// they are gets there.
+        /// </summary>
+        public bool IsOpen(Transform target, Vector3 point)
+        {
+            Vector3 delta = point - target.position;
+            delta.y = 0f;
+            return !TryCast(target, target.position, delta, new Vector3(HalfWalker, _extents.y, HalfWalker), out _, out _);
+        }
+
+        /// <summary>
+        /// Moves <paramref name="target"/>, held up on its way along <paramref name="along"/> by the edge of something, up to
+        /// <paramref name="most"/> to whichever side it can pass on; false when it can on neither.
+        /// </summary>
+        public bool Sidestep(Transform target, Vector3 along, float most)
+        {
+            along.y = 0f;
+            Vector3 side = Vector3.Cross(Vector3.up, along.normalized);
+            for (float off = SidestepBy; off <= HalfTile; off += SidestepBy)
+            {
+                for (int way = -1; way <= 1; way += 2)
+                {
+                    Vector3 aside = side * (off * way);
+                    if (!TrySweep(target, aside, out _)
+                        && !TryCast(target, target.position + aside, along.normalized * SidestepAhead, CastExtents, out _, out _))
+                    {
+                        target.position += Vector3.ClampMagnitude(aside, most);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // Half-size of what is cast. Squeezing, no longer than a tile.
+        private Vector3 CastExtents => Squeezing
+            ? new Vector3(Mathf.Min(_extents.x, HalfTile), _extents.y, Mathf.Min(_extents.z, HalfTile)) : _extents;
+
+        // Off the floor the piece stands on.
+        private static Vector3 Trimmed(Vector3 extents) => new(extents.x, Mathf.Max(0.01f, extents.y - FloorClearance), extents.z);
 
         private Quaternion Facing(Transform target) => Turns ? Quaternion.Euler(0f, target.eulerAngles.y, 0f) : Quaternion.identity;
 
@@ -100,7 +175,10 @@ namespace SS3D.Systems.Entities.Dragging
         public bool TrySweep(Transform target, Vector3 delta, out float hitDistance) => TrySweep(target, delta, out hitDistance, out _);
 
         /// <summary><see cref="TrySweep(Transform, Vector3, out float)"/>, with the normal of the surface it hit first.</summary>
-        public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal)
+        public bool TrySweep(Transform target, Vector3 delta, out float hitDistance, out Vector3 hitNormal) =>
+            TryCast(target, target.position, delta, CastExtents, out hitDistance, out hitNormal);
+
+        private bool TryCast(Transform target, Vector3 from, Vector3 delta, Vector3 half, out float hitDistance, out Vector3 hitNormal)
         {
             hitDistance = 0f;
             hitNormal = Vector3.zero;
@@ -114,16 +192,14 @@ namespace SS3D.Systems.Entities.Dragging
             // with this Update-rate move at the next physics step, so its bounds can already sit inside the wall, where a
             // cast has no distance to stop at (owner hand test 2026-11-20: a locker walked through a wall).
             Quaternion facing = Facing(target);
-            Bounds bounds = new(target.position + (facing * _centreOffset), _castExtents * 2f);
 
             if (Mask == -1)
             {
                 Mask = LayerMask.GetMask("Default", "Walls");
             }
 
-            Vector3 extents = bounds.extents;
-            extents.y = Mathf.Max(0.01f, extents.y - FloorClearance);
-            Vector3 centre = bounds.center + (Vector3.up * FloorClearance);
+            Vector3 extents = Trimmed(half);
+            Vector3 centre = from + (facing * _centreOffset) + (Vector3.up * FloorClearance);
             int count = Physics.BoxCastNonAlloc(centre, extents, delta / distance, Hits, facing, distance,
                 Mask, QueryTriggerInteraction.Ignore);
 
