@@ -102,6 +102,24 @@ namespace EditorTests
             }
         }
 
+        [TestCase(30f, true)]
+        [TestCase(45f, false)]
+        public void WallMountedMachine_GoesAtTwiceItsStrength(float force, bool stands)
+        {
+            TileMapTestUtilities.PlaceAirtightWall(_context, Vector3.zero);
+            GameObject prefab = new("BlastWallMachine");
+            prefab.AddComponent<PlacedTileObject>();
+            prefab.AddComponent<BreakableDevice>();
+            _objects.Add(prefab);
+            TileObjectSo so = TileMapTestUtilities.CreateTileSo(TileLayer.WallMountHigh, "TestWallMachine", prefab, "blast-wall-machine");
+            Assert.IsTrue(_context.Map.PlaceTileObject(so, Vector3.zero, Direction.East, true, false, false, out _));
+
+            Hit(Service(true), force);
+
+            Assert.IsTrue(Stands(TileLayer.Turf), "the wall holds");
+            Assert.That(Stands(TileLayer.WallMountHigh, Direction.East), Is.EqualTo(stands));
+        }
+
         [Test]
         public void IndestructibleFittings_StayThroughABlastTheHullHolds()
         {

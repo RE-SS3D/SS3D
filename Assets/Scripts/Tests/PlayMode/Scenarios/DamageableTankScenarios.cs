@@ -101,6 +101,8 @@ namespace SS3D.Tests
 
             // Over twice the casing, under the hull.
             SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(tile, 120f, 120f);
+            // Off the map before an atmos tick can let the gas out.
+            SubSystems.Get<StructuralDamageSubSystem>().FlushBlastDemolition();
 
             yield return WaitFor(() => canister == null, "the wreck goes", 5f);
             yield return WaitFor(() => Atmos.Simulation.GetMoles(tile, AtmosConstants.Nitrogen) > before * 2f,

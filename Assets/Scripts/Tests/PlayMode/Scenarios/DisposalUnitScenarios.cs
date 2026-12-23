@@ -211,6 +211,7 @@ namespace SS3D.Tests
             Assert.IsTrue(mop != null && mop.Holder.Kind == HolderKind.None, "The mop survives, in the room");
         }
 
+        // Guards: a blast that takes a disposal unit leaves no loose unit in its place (IStructuralBreak, explosives-destruction §3) · Not cheaper because: the loose unit is a networked spawn made as the real unit breaks
         [UnityTest]
         public IEnumerator BlastedUnit_LeavesNothingBehind()
         {

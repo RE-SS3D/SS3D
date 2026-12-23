@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
+using SS3D.Data.Generated;
 using SS3D.Interactions;
 using SS3D.Systems.Atmospherics;
 using SS3D.Systems.Atmospherics.Pipes;
@@ -109,7 +110,7 @@ namespace SS3D.Tests
             }
 
             Item spare = items.SpawnItem(C4, Epicenter + Vector3.up * 0.2f, Quaternion.identity);
-            Item far = items.SpawnItem(Toolbox, new Vector3(5f, 0.2f, -1f), Quaternion.identity);
+            Item far = items.SpawnItem(Toolbox, Epicenter + (Vector3.left * 2f) + (Vector3.up * 0.2f), Quaternion.identity);
             yield return Hold(0.5f);
             Item[] held = close.SelectMany(item => item.GetComponentsInChildren<AttachedContainer>(true))
                 .SelectMany(container => container.Items).ToArray();
@@ -117,8 +118,60 @@ namespace SS3D.Tests
             SubSystems.Get<StructuralDamageSubSystem>().ResolveBlast(Coord(Epicenter), C4Yield, C4Falloff);
 
             yield return WaitFor(() => close.Concat(held).All(item => item == null), "everything beside the charge is destroyed", 2f);
-            Assert.IsTrue(far != null, "A toolbox in the next room survives");
+            Assert.IsTrue(far != null, "A toolbox two tiles off, in the same open room, survives");
             Assert.IsTrue(spare == null, "A charge nobody armed goes like any item");
+        }
+
+        // Guards: force 100 destroys a loose item and 99 doesn't, and the nuke disk and an armed charge outlast both (BlastLooseItems, explosives-destruction §3) · Not cheaper because: only spawned items are gathered and destroyed
+        [UnityTest]
+        public IEnumerator LooseItems_GoFromForce100_ExceptTheDiskAndALiveCharge()
+        {
+            ItemSubSystem items = SubSystems.Get<ItemSubSystem>();
+            Vector3 at = Epicenter + (Vector3.up * 0.2f);
+            Item toolbox = items.SpawnItem(Toolbox, at, Quaternion.identity);
+            Item disk = items.SpawnItem(Items.NuclearAuthenticationDisk, at + (Vector3.right * 0.2f), Quaternion.identity);
+            Item charge = items.SpawnItem(C4, at + (Vector3.left * 0.2f), Quaternion.identity);
+            try
+            {
+                yield return Hold(0.3f);
+                typeof(TimedCharge).GetMethod("Arm", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(charge.GetComponent<TimedCharge>(), new object[] { "test" });
+                Vector3 diskAt = disk.transform.position;
+
+                Blast(99f);
+                yield return Hold(0.1f);
+                Assert.IsTrue(toolbox != null, "Force 99 leaves it");
+
+                Blast(100f);
+                yield return Hold(0.1f);
+                Assert.IsTrue(toolbox == null, "Force 100 destroys it");
+                Assert.IsTrue(charge != null, "An armed charge goes off by itself");
+                Assert.IsTrue(disk != null, "The disk never leaves the station");
+                Assert.Less(Vector3.Distance(diskAt, disk.transform.position), 0.5f, "and stays where it lay");
+            }
+            finally
+            {
+                foreach (Item item in new[] { toolbox, disk, charge })
+                {
+                    if (item != null) ItemLifecycle.ServerDelete(item);
+                }
+            }
+
+            void Blast(float force)
+            {
+                var loose = new BlastLooseItems();
+                // As part of a stronger blast: one under 100 gathers nothing.
+                loose.Gather(Tiles.QueryService, Tiles.CurrentMap.MapId, C4Yield);
+                var forces = new Dictionary<TileCoord, float>();
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int z = -1; z <= 1; z++)
+                    {
+                        forces[Coord(Epicenter + new Vector3(x, 0f, z))] = force;
+                    }
+                }
+
+                loose.Destroy(forces);
+            }
         }
 
         // Guards: a blast throws a floored owner straight away from the epicenter through the physics authority · Not cheaper because: FishNet TargetRpc delivery and bone physics need a live body
