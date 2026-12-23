@@ -91,7 +91,6 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed += HandleOpenCompose;
-                _inputSubSystem.TalkOoc.performed += HandleTalkOoc;
             }
 
             EnsureOverlay();
@@ -111,7 +110,6 @@ namespace SS3D.Systems.Comms
             if (_inputSubSystem != null)
             {
                 _inputSubSystem.OpenLocalSpeechCompose.performed -= HandleOpenCompose;
-                _inputSubSystem.TalkOoc.performed -= HandleTalkOoc;
             }
 
             if (_actionMessages != null)
@@ -148,17 +146,6 @@ namespace SS3D.Systems.Comms
             }
 
             BeginCompose(null);
-        }
-
-        /// <summary>The "talk OOC" key: the compose box opens already on OOC (comms.md §7).</summary>
-        private void HandleTalkOoc(InputAction.CallbackContext context)
-        {
-            if (!context.performed || _isComposing)
-            {
-                return;
-            }
-
-            BeginCompose(OocChannel.Ooc);
         }
 
         /// <summary>

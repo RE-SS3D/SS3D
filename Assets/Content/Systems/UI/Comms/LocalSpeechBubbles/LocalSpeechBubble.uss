@@ -564,7 +564,7 @@
     margin: 0 0 0 6px;
     padding: 0;
     -unity-font-definition: url("project://database/Assets/Content/Systems/UI/Font/Fonts/KodeMonoSDF.asset");
-    font-size: 12px;
+    font-size: var(--ui-type-body);
     color: var(--ui-text-dim);
     white-space: nowrap;
 }

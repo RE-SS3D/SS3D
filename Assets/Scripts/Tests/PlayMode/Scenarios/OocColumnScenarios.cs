@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -5,14 +6,17 @@ using System.Reflection;
 using NUnit.Framework;
 using SS3D.Core;
 using SS3D.Systems.Comms;
+using SS3D.Systems.Inputs;
+using SS3D.Systems.Settings;
 using SS3D.UI.Shell;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 namespace SS3D.Tests
 {
-    // Guards: in a round, out-of-character chat shows in the HUD's right-edge column (comms.md §7, ooc-column plan): one line per channel with its tag, LOOC naming the character, server notices, and an admin's persistent line; the compose box takes the OOC colour · Not cheaper because: the column hangs off the UiShell HUD layer and the server's chat routing on a live host
+    // Guards: in a round, out-of-character chat shows in the HUD's right-edge column (comms.md §7, ooc-column plan): one line per channel with its tag, LOOC naming the character, server notices, and an admin's persistent line; the compose box takes the OOC colour; the Controls tab lists the chat keys · Not cheaper because: the column hangs off the UiShell HUD layer and the server's chat routing on a live host
     [Category(TestCategories.Scenarios)]
     public class OocColumnScenarios : ScenarioFixture
     {
@@ -79,6 +83,30 @@ namespace SS3D.Tests
 
             typeof(LocalSpeechBubbleController).GetMethod("EndCompose", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(compose, new object[] { true });
+        }
+
+        // Chat's keys have a section of their own (comms.md §7), the compose box's Tab pair among them; F5 no longer does anything.
+        [UnityTest]
+        public IEnumerator ControlsTab_ListsTheChatKeys_AndF5IsFree()
+        {
+            InputSubSystem input = SubSystems.Get<InputSubSystem>();
+            KeybindRow[] rows = input.BuildKeybindRows().ToArray();
+            CollectionAssert.AreEqual(
+                new[] { "Local Chat", "Voice Typing", "Show OOC Chat", "Toggle IC Channels", "Toggle OOC Channels" },
+                rows.Where(row => row.Group == "Chat").Select(row => row.Label).ToArray());
+            Assert.IsFalse(rows.Any(row => row.Path == "<Keyboard>/f5"), "nothing is bound to F5");
+
+            VisualElement body = new();
+            Type tab = Type.GetType("SS3D.UI.SettingsPanel.SettingsControlsTab, SS3D.UI.SettingsPanel", true);
+            object controls = Activator.CreateInstance(tab, SubSystems.Get<PlayerSettingsSubSystem>(), body);
+            tab.GetMethod("Refresh").Invoke(controls, null);
+            foreach ((string label, string key) in new[] { ("Toggle IC Channels", "Tab"), ("Toggle OOC Channels", "Shift+Tab") })
+            {
+                string[] texts = body.Q("bind-fixed/" + label).Query<Label>().ToList().Select(text => text.text).ToArray();
+                CollectionAssert.AreEqual(new[] { label, "While chat is active", key }, texts);
+            }
+
+            yield return null;
         }
 
         private static string[] Tags(VisualElement lines) =>
