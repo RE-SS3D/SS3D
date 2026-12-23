@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: AI
   m_EditorClassIdentifier: 
   Abbreviation: AI
-  DisplaySuffix: OPEN
   DisplayTitle: 
   Color: {r: 1, g: 0.33333334, b: 1, a: 1}
   Kind: 0

@@ -72,7 +72,7 @@ namespace SS3D.Systems.Entities.Humanoid
         }
 
         /// <summary>
-        /// One floating tick: grabbing on within reach (<see cref="ZeroGravityRules.TractionStep"/>), then the wind as drag on
+        /// One floating tick: pushing off within reach (<see cref="ZeroGravityRules.TractionStep"/>), then the wind as drag on
         /// the coast (<see cref="ZeroGravityRules.FloatingWindImpulse"/>). Returns the move: the coast and the shove.
         /// </summary>
         public static Vector3 Float(ref BodyMoveState state, Vector3 pushDirection, bool inReach, float walkSpeed,

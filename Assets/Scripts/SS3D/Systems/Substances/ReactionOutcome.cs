@@ -4,7 +4,6 @@ namespace SS3D.Systems.Substances
     {
         Idle = 0,
         Success = 1,
-        NearMiss = 2,
         Incompatible = 3,
     }
 }

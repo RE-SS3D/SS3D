@@ -10,7 +10,7 @@ One thing falls out of reading all of them together that's worth stating up fron
 
 Four moves carry this doc:
 
-1. **One identity rail, not a database per system.** A crew member's name, job, department, access-level set, and DNA-record reference (`death-cloning-respawn.md` §4) all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
+1. **One identity rail, not a database per system.** A crew member's name, job, department and access-level set all live on one server-side crew record. The ID card is a physical token bound to that record, not a second source of truth — the same "no parallel model" move Area made for power and the hacking interface made for permissions, applied to identity itself.
 2. **Physical possession is the gate, same as everywhere else.** An access check reads the ID the character is **wearing in their ID slot or holding in their active hand** (§3) — not a hidden player-level flag, and not a card buried in a pocket or bag. No ID presented, no access, full stop.
 3. **Granular, named credentials — not eight department flags.** `area.md` §6 already needed "an additional cert" beyond bridge access for the captain's private office. The hacking interface's engineering credential is its own thing, not "has Engineering." A secure evidence locker needs an access that's clearly narrower than a whole department. The precedent across this project already assumes a real list of named levels, not a coarse eight-way split — this doc makes that list's shape explicit rather than retrofitting it.
 4. **Every consumer reads the same access levels, and the places that matter keep a log.** Doors, device firmware tiers, crate and chute locks, the AI's Area authority, the chem dispenser gate — one rule, one set of named levels, used from a dozen places. Devices that guard something worth auditing (secure doors, the ID console) keep a log of who used them (§6) — the "detectable, not prevented" doctrine `ai-cyborgs.md` §4 applies to law violations.
@@ -21,7 +21,6 @@ A record created when lobby's preference resolution assigns a job (`lobby.md` §
 
 - Name, job, department
 - Access-level set (§4–5)
-- DNA record reference, where one exists (`death-cloning-respawn.md` §4 — this doc is the "existing crew identity record" that doc already assumed)
 - Connection status — what `pda.md` §5's crew manifest tab actually reads
 
 This is the authoritative object. The physical card (§3) and the PDA's identity tab (`pda.md` §3) are both just views onto it, or in the console's case (§7), an editor for its access-level field. Persistence across rounds — a returning player's job history feeding lobby's playtime gates (`lobby.md` §2) — rides on the player meta layer (`persistence-save.md` §5), keyed to a stable player identity that doc treats as a black box pending real authentication.
@@ -58,11 +57,11 @@ The exact enumerated list — every level that will ever exist and which device 
 
 ## 5. Job → access resolution
 
-Each job record (`lobby.md` §2) resolves to a starting access-level set the moment lobby assigns it — this doc supplies the table lobby reads from, — lobby doesn't invent it, it reads it. A representative slice, not exhaustive:
+Each job record (`lobby.md` §2) resolves to a starting access-level set the moment lobby assigns it — this doc supplies the table lobby reads from. A representative slice, not exhaustive:
 
 | Job | Access-level set |
 |---|---|
-| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA, Armory |
+| Captain | Every department level, plus Bridge, Captain's Office, Change ID, EVA, Armory, Evidence Lockup, AI Upload |
 | Head of Personnel | Command, plus Change ID, EVA |
 | Head of Security | Security, Command, plus Armory, Evidence Lockup, Bridge |
 | Warden | Security, plus Armory, Evidence Lockup |
@@ -77,15 +76,13 @@ Each job record (`lobby.md` §2) resolves to a starting access-level set the mom
 | Bartender / Chef | Service |
 | Assistant | Civilian |
 
-Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This follows the distinction between ordinary and access-controlled closets in [expected content U12](../milestones/expected-content.md) and /tg/'s `code/game/objects/structures/crates_lockers/closets/secure/`.
+Department lockers start locked and require the department's access. Evidence requires Evidence Lockup and the armory requires Armory. Department heads' lockers also require Command, because this game's IDs share department access across roles. General-purpose lockers and wardrobes can be opened by anyone. This is /tg/'s split between ordinary closets and access-controlled ones (`code/game/objects/structures/crates_lockers/closets/secure/`).
 
 **Armory is a command-chain level.** Only the Warden, the Head of Security and the Captain carry it. An officer draws standard gear from the security lockers; the armory's heavier weapons are issued by whoever holds the key, so opening it is a decision someone answers for, and a round with no Warden or Head of Security leaves that decision with the Captain. That's SS13's rule: an officer's card never opens the armory, however small the crew.
 
-**Until Playtest 1 is done, officers keep Armory.** The Nuke Ops playtest has an M4 in the armory for Security to defend the station with, and an 8-player round may have no Captain to open it. The rule above takes over after Playtest 1, with the station round (`expected-content-station.md` Decision 7).
-
 Even the Captain's set is enumerated, not a hardcoded bypass flag — a compromised or subverted Captain's ID is a real set of bits, and revoking it at the console (§7) actually removes something rather than fighting a special case that ignores the check entirely.
 
-**Gamemode-specific deltas** (a Head Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective) are explicitly not this doc's business — the same disclaimer `round-config.md` §6 already gives its own per-gamemode antag logic. Traitor's "nothing extra" is now confirmed explicitly in `antagonist-content.md` §3; Revolution itself remains undesigned (`antagonist-content.md` §6).
+**Gamemode-specific deltas** (a Head Revolutionary needing nothing extra, a traitor being ordinary crew with a hidden objective) are explicitly not this doc's business — the same disclaimer `round-config.md` §6 already gives its own per-gamemode antag logic. Traitor's "nothing extra" is now confirmed explicitly in `antagonist-content.md` §3; Revolution itself remains undesigned (`antagonist-content.md` §7).
 
 ## 6. The access check — one shared function
 
@@ -112,7 +109,7 @@ A real console, one or a small handful per station (siting is a layout question,
 
 ## 8. Forgery and spoofing — a hacking-interface consumer, not a new mechanic
 
-**Later pass.** Forgery needs the hacking interface (`hacking-interface.md`, deferred), so none of this section is in the first pass. Until then, the only ways to get access you weren't issued are to be granted it at the console (§7) or to take someone else's card (§9).
+**Later pass.** Forgery needs the parts of the hacking interface that come after its wire panel (`hacking-interface.md`), so none of this section is in the first pass. Until then, the only ways to get access you weren't issued are to be granted it at the console (§7) or to take someone else's card (§9).
 
 The console is itself a device in the FDU's three-tier taxonomy, and nothing about it needs inventing beyond plugging it in:
 
@@ -139,8 +136,8 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Step | What happens | State |
 |---|---|---|
 | 1 | Engineer walks up to AIRLOCK-ENG-03 | Door reads Area's default requirement: Engineering |
-| 2 | Engineer's ID (in ID slot) carries Engineering | §6 check passes; door opens; auth log gets a pass entry |
-| 3 | An Assistant tries the same door later | Their ID carries only Civilian; check fails; door stays shut; auth log gets a fail entry, visible to anyone running engineer-tier diagnostics on the device |
+| 2 | Engineer's ID (in ID slot) carries Engineering | §6 check passes; door opens |
+| 3 | An Assistant tries the same door later | Their ID carries only Civilian; check fails; door stays shut. Nothing is logged: this is an ordinary door. The armory's or the vault's would keep both tries in its auth log (§6) |
 
 **B — HR grants access to a newly promoted engineer:**
 
@@ -174,7 +171,6 @@ A standalone, console-independent forging tool — a portable cloner an antagoni
 | Element | Touches existing / needed system |
 |---|---|
 | Crew record | Lobby's job resolution (`lobby.md` §5) |
-| DNA record reference | `death-cloning-respawn.md` §4 |
 | ID card gear-strip slot | `main-hud.md` §8 |
 | ID-in-PDA equivalence | `pda.md` §2 |
 | ID/access summary tab | `pda.md` §3 (this doc is the system it reads) |
@@ -197,7 +193,7 @@ Lobby reads each job's access from this doc's §5 table (`lobby.md` §2). Everyw
 - A standalone, console-independent forging tool ("agent card" or similar) — designed as a Traitor uplink item in `antagonist-content.md` §4
 - Photo ID or any biometric verification beyond the printed name/job/department
 - Forgery and spoofing through the hacking interface (§8) — waits on `hacking-interface.md`
-- Per-gamemode access deltas beyond Traitor's (Head Revolutionary and other undesigned roster entries) — that gamemode's own business, per `antagonist-content.md` §6
+- Per-gamemode access deltas beyond Traitor's (Head Revolutionary and other undesigned roster entries) — that gamemode's own business, per `antagonist-content.md` §7
 - Console siting, count, and station layout (a map-authoring question)
 - Exact wording/UX of the "report lost" social flow — it's a comms conversation, not a system
 

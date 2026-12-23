@@ -11,7 +11,7 @@ Same split already used for vitals: hearing is momentary and diegetic, history i
 ## 2. What's being cut, and why
 
 - **The always-on scrolling chat box.** It exists because BYOND's client has no other way to surface dialogue — everything funnels through one text stream regardless of who's talking or where. It works, but it means players spend a surprising amount of a round reading a corner of the screen instead of looking at the world.
-- **Cryptic radio prefixes** (`;`, `:h`, `:c`, etc.). Functional, but effectively wiki-only knowledge for new players. Replaced by a visible channel in the compose box that **Tab** cycles through, plus readable slash words (`/ooc`, `/eng`) for players who like typing (§5).
+- **Cryptic radio prefixes** (`;`, `:h`, `:c`, etc.). Functional, but effectively wiki-only knowledge for new players. Replaced by a visible channel in the compose box that **Tab** and **Shift+Tab** step through, plus readable slash words (`/ooc`, `/eng`) for players who like typing (§5).
 
 The text itself isn't being cut — SS13 players use chat for exact quotes, coordination, and investigation, and none of that goes away. It's demoted from the primary interface to a collapsible feed and its history (§9).
 
@@ -29,7 +29,7 @@ Face-to-face talk renders as a subtitle chip anchored near the speaker's head, n
 
 Distances run eye to eye. The clear range was ~5 m until the 2026-12-21 playtest, where two people across a room read each other garbled; 10 m covers a room, about what /tg/'s 7-tile say range (anyone on screen) and SS14's 10 m give (owner, 2026-12-21). Shouts and whispers carry differently (§8).
 
-The grace distance matters: occlusion isn't just "beyond range," it can trigger at close range too — a doorframe, a workbench between two adjacent tiles. If blocked always meant inaudible, two people standing right next to each other with a thin obstruction between them would get a jarring hard cutout. So blocked-but-close degrades to muffled (you can hear someone arguing through a door without making out words); only blocked-*and*-far, or an explicitly sealed barrier, drops to fully inaudible.
+The grace distance matters: occlusion isn't just "beyond range," it can trigger at close range too — a closed door, a window between two adjacent tiles. If blocked always meant inaudible, two people standing right next to each other with a thin obstruction between them would get a jarring hard cutout. So blocked-but-close degrades to muffled (you can hear someone arguing through a door without making out words); only blocked-*and*-far, or an explicitly sealed barrier, drops to fully inaudible.
 
 Only walls, windows and closed doors block: what blocks sight (`fov.md`), plus glass, which you see through but don't hear through. Tanks, lockers, machines and other furniture never do: sound goes round them, and a tank between two people in one room hid their words while the typing dots (§5) still showed. The speaker's and listener's own bodies don't block either, so facing away never muffles anyone, and an open airlock is an open doorway (owner, 2026-12-21).
 
@@ -56,11 +56,11 @@ Everything above is display. Input stays symmetric with how intent works (`main-
 | `Shift+Enter` | Sends as a whisper |
 | `Ctrl+Enter` | Sends as a shout |
 
-A small mode pip inside the box shows which one's about to fire, with the same fading-hint treatment as the intent modifiers — labeled for new players, fades to a minimal tick once each has been used a few times.
+The box shows which one's about to fire: its look changes while the modifier is held.
 
-**Choosing a channel.** The compose box shows which channel the message will go to — local speech by default. **Tab** cycles through the channels you can use (local, your radio channels, OOC, LOOC, Admin help); the box's channel tag updates as you go. A **slash word** at the start of a message (`/ooc`, `/looc`, `/eng`) sends that one message to that channel without changing the selection. Both are visible: you always see where a message is going before you send it.
+**Choosing a channel.** The compose box shows which channel the message will go to — local speech by default. Two keys step through the channels you can use, one list each, so neither gets long: **Tab** the in-character ones (local, then your radio channels: General first, then Command and CentCom, then the departments; the Syndicate's and the robots' channels go before General. You see only the ones you have), **Shift+Tab** the out-of-character ones (OOC, LOOC, then Admin help, or Admin for an admin). Each wraps within its own list, and coming from the other list starts at the top. A ghost has nothing in character to pick, so both keys step through its out-of-character channels. The box shows the channel's full name ("Security"), as its lines do in the feed, and updates as you go, and a radio channel's tag and edge take that channel's colour, the one its lines have in the feed (§6). The box carries no key hints: the keys belong on a controls page. /tg/ sets the channel with typed prefixes or its say window's channel button; two keys keep the choice visible without a list to wade through. A **slash word** at the start of a message (`/ooc`, `/looc`, `/eng`) sends that one message to that channel without changing the selection. Both are visible: you always see where a message is going before you send it.
 
-**Voice typing** (owner, 2026-12-10). Hold a key (`V` by default) and speak instead of typing: the game turns the speech into text, as a faster way to write for anyone who doesn't want to stop and type. It stays a way to *write*: everyone else sees an ordinary line, and nobody hears the player's voice. Your speech is turned into text on your own computer and never leaves it. You can keep moving and fighting while you speak, which typing doesn't allow; that is intended. It is off until the player turns it on. A setting decides whether the words go into the compose box to check first, or are sent when the key is let go, always in a normal voice; whispering and shouting need the compose box. Either way Tab picks the channel while the key is held, and a chip over your head shows which, so the rule above still holds. /tg/ has no equivalent; this is an SS3D addition.
+**Voice typing** (owner, 2026-12-10). Hold a key (`V` by default) and speak instead of typing: the game turns the speech into text, as a faster way to write for anyone who doesn't want to stop and type. It stays a way to *write*: everyone else sees an ordinary line, and nobody hears the player's voice. Your speech is turned into text on your own computer and never leaves it. You can keep moving and fighting while you speak, which typing doesn't allow; that is intended. It is off until the player turns it on. A setting decides whether the words go into the compose box to check first, or are sent when the key is let go, always in a normal voice; whispering and shouting need the compose box. Either way Tab and Shift+Tab pick the channel while the key is held, and a chip over your head shows which, so the rule above still holds. /tg/ has no equivalent; this is an SS3D addition.
 
 **Someone typing.** While a player writes a line, the people who can see them see three moving dots in a small chip over their head, where the line will appear, so a pause reads as "about to say something" and nobody walks off mid-sentence. The chip has the speaker's department edge but no name: that comes with the words. After 5 seconds without a key the dots go small, dim and still; they go when the line is sent or dropped, and the line takes their place. A radio line shows an antenna before the dots, since no bubble will follow. Voice typing shows the same dots. Nothing shows for anything out of character (§7), for someone who can't speak, or over your own head, where the compose box already is.
 
@@ -68,9 +68,46 @@ The dots are **seen, not heard**: they need line of sight within the reach of no
 
 ## 6. Radio & other non-positional channels
 
-A bubble means "this is happening at this physical point" — radio isn't a physical point relative to the listener, so it never renders as one. Radio, department broadcasts, and similar channels render instead as a screen-space line in the comms feed (bottom-left of the main HUD), tagged with a channel icon and department, e.g. a small chip reading `[eng] Bob: plasma leak in engineering`.
+A bubble means "this is happening at this physical point" — radio isn't a physical point relative to the listener, so it never renders as one. Radio, department broadcasts, and similar channels render instead as a screen-space line in the comms feed (bottom-left of the main HUD), tagged with a channel icon and department, e.g. a small chip reading `Engineering · Bob: plasma leak in engineering`.
 
 **Channel selection** happens in the compose box (§5). Which radio channels you can use depends on the headset you wear and the access it was issued for (`id-access.md`).
+
+**The headset is the radio** (issue #1913, as in /tg/station, where the headset's keys decide its channels). You hear and talk on a channel only while a headset that carries it is on your ear; one in a pocket, bag or hand does nothing. That goes for lines from station devices too, such as a cargo request.
+
+| Headset | Worn by | Channels |
+|---|---|---|
+| Civilian | Assistant, Civilian, Janitor, Librarian, Chaplain | General |
+| Clown | Clown | General |
+| Mime | Mime | General |
+| Service | Chef, Bartender, Botanist | General, Service |
+| Security | Security Officer, Warden, Detective | General, Security |
+| Head of Security | Head of Security | General, Security, Command |
+| Engineering | Engineer | General, Engineering |
+| Atmospheric | Atmospheric Technician | General, Engineering |
+| Chief Engineer | Chief Engineer | General, Engineering, Command |
+| Medical | Doctor, Paramedic, Geneticist, Chemist | General, Medical |
+| Chief Medical Officer | Chief Medical Officer | General, Medical, Command |
+| Science | Scientist | General, Science |
+| Research Director | Research Director | General, Science, Command |
+| Supply | Cargo Technician, Miner | General, Supply |
+| Quartermaster | Quartermaster | General, Supply, Command |
+| Head of Personnel | Head of Personnel | General, every department, Command |
+| Captain | Captain | General, every department, Command |
+| CentCom | CentCom officials | General, every department, Command, CentCom |
+| Syndicate | Nuclear Operatives | Syndicate |
+
+Every headset is in the game. Most of these jobs aren't yet; each takes its headset from this table when it's added.
+
+- **A head of staff has their own department and Command.** Only the Head of Personnel and the Captain hear every department. In /tg/ the Head of Personnel has only Service and Command; here they oversee the whole crew.
+- **The Janitor wears the Civilian headset**, not the Service one they have in /tg/.
+
+- **General** is the channel everyone shares, /tg/'s Common. It is grey; each other channel has its own colour.
+- **Syndicate is the operatives' own.** They spawn with its headset, which has no General: they plan in private, but hear neither the crew nor station announcements. No other headset carries it, the Captain's included. /tg/ locks its operatives' headsets to the team channel the same way.
+- **CentCom** is for Central Command's visitors, and the heads of staff don't hear it, as in /tg/.
+- **Binary is for robots and the AI**, whose radio is part of them, so they need no headset. They also have General, every department and Command, but not Syndicate or CentCom. /tg/'s silicons share a binary channel and hear the station's too.
+- **Announcements** (§8) reach every headset but the Syndicate's, and robots.
+- **The compose box offers only the channels your headset carries.** A line for a channel it lacks, typed with a slash word or sent after the headset came off, isn't sent, and you're told why. It is never spoken aloud instead: that would give away a private message.
+- **Ghosts hear every channel and talk on none** (`observer.md` §2).
 
 ## 7. Non-diegetic channels
 
@@ -101,7 +138,7 @@ Shape, size, position, and icon carry the distinction between modes, not color a
 - **Whisper** — privacy-preserving, not just quieter. No muffled tier: within a tight clear range (1.5 m) the listener reads it in full, outside that range they get nothing — the whole point of whispering is that content stays private. But fully invisible communication is exploitable (two people coordinating right next to a third with zero tell), so bystanders within a slightly wider notice range (3 m) see a presence-only cue — an ellipsis over the speaker, no text, enough to know something private is being said, never what. Nothing of a whisper goes through a wall or window.
 - **Shout** — does double duty. Within an extended clear range (20 m), full text, same as speak but further out; garbled out to 30 m, and through a wall or window within 10 m. Beyond that range, players still get a non-verbal directional ping (screen-edge indicator, no words) — the mechanical equivalent of hearing someone yell without catching the words, useful for calling for help across distance. Shouts also get priority in the crowd cap (§4): if the room's at capacity and someone shouts, it bumps a normal speaker rather than competing on proximity alone, since the entire point of shouting is not getting lost in noise.
 - **Radio** — screen-space chip with a consistent channel icon, regardless of which department channel.
-- **Station announcements** — a tagged line in the feed that every player receives, wherever they are, with its own sound so it's noticed. Announcements are rare enough in this pass (a nuclear device armed, `antagonist-content.md` §6; a round ending) that one treatment serves all of them: a banner at the top that looks like nothing else on the HUD, framed in amber with its title on an amber band between chevrons that chase toward it, flashing three times as it lands, the line between two amber megaphone badges whose squares glow while it shows. A long message is set a size or two smaller so even the longest stays a few lines, and the banner never grows under the OOC column (owner, 2026-12-16). A player's announcement is signed with their name and the job on the ID they present, the job in its department's colour, as /tg/station's captain announcements name their sender; whoever holds the captain's card announces as the captain. The station's own messages are unsigned (owner, 2026-12-16). Separating urgent banners from routine notices is a later pass.
+- **Station announcements** — a banner at the top of the screen that reaches everyone wearing a headset, whichever it is except the Syndicate's, and every robot and ghost, wherever they are, with its own sound so it's noticed. Needing a headset is a deliberate departure from /tg/station, where an announcement reaches the whole crew: here it is one more thing the headset brings you, so losing it matters (issue #1913). Announcements are rare enough in this pass (the welcome once everyone has spawned, a late arrival by name and job, a nuclear device armed, `antagonist-content.md` §6, and a round ending) that one treatment serves all of them: a banner at the top that looks like nothing else on the HUD, framed in amber with its title on an amber band between chevrons that chase toward it, flashing three times as it lands, the line between two amber megaphone badges whose squares glow while it shows. A long message is set a size or two smaller so even the longest stays a few lines, and the banner never grows under the OOC column (owner, 2026-12-16). A player's announcement is signed with their name and the job on the ID they present, the job in its department's colour, as /tg/station's captain announcements name their sender; whoever holds the captain's card announces as the captain. The station's own messages are unsigned (owner, 2026-12-16). For now only admins can make one, with `/announce`, and they need no headset or body for it; the crew's way is the communications console, a later pass (issue #1913). An admin without a living body, a ghost or in the lobby, signs as Central Command, as /tg/ admins' announcements do, so a dead character's name isn't put on the banner. Separating urgent banners from routine notices is a later pass.
 
 ## 9. History / log
 
@@ -119,8 +156,8 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 |---|---|
 | Local speech, occlusion | Character positions, wall/collision geometry for the raycast |
 | Crowd cap | Same restraint pattern as the alerts stack |
-| Compose input | Intent module's modifier-chording and fading-hint pattern |
-| Radio & channels | Headset and its issued access (`id-access.md`) |
+| Compose input | Intent module's modifier-chording |
+| Radio & channels | Headset and its issued access (`id-access.md`); ghosts (`observer.md` §2) |
 | Admin help | `admin-tools.md` §3 |
 | Dead chat | `observer.md` §4 |
 | Out-of-character column placement | `main-hud.md` §4 |
@@ -151,9 +188,10 @@ Nothing here assumes audio exists. If voice chat gets added later, it runs as an
 ## 13. Out of scope for this pass
 
 - Actual voice chat implementation, if it's ever added (this doc only guarantees the text/subtitle system keeps working alongside it)
-- Full physical speech propagation (pressure, vents, open doors modulating range) — flagged as a later hook, not v1
-- Material-aware occlusion (glass vs. metal vs. vents transmitting differently) — v1 treats all solid geometry the same
+- Full physical speech propagation (pressure, vents, open doors modulating range) — a later hook (§3)
+- Material-aware occlusion (glass vs. metal vs. vents transmitting differently) — every wall, window and closed door blocks the same (§3)
 - Lip sync, head-turning, voice portraits, or other animation-driven "who's speaking" cues
+- Announcing from a communications console (§8)
 - Separate urgent banners and routine notices for announcements (§8)
 - Comms history on the PDA (§9)
 

@@ -1,0 +1,81 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ss3d="SS3D.UI.MachineInterface.Components" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ui-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/Tokens/ss3d-typography.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tokens.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Tokens/diegetic-tones.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DiegeticDeviceShell.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusDot.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/DeviceIdentityBlock.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/GlanceableStatusChip.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/StatusBadge.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/PanelSection.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Components/ToggleSwitch.uss" />
+    <ui:Style src="project://database/Assets/Content/Systems/UI/MachineInterface/Templates/GravityGeneratorInterface.uss" />
+
+    <!-- The UI bible's "Gravity generator" page (gameplay/new.js, define('gravity')), after /tg/'s GravityGenerator.jsx. -->
+    <ss3d:DiegeticDeviceShell name="device-shell"
+        class="gravity-interface"
+        model-label="GG-3 · gravity generator"
+        power-ok="true"
+        style="align-self: center; margin-top: 24px;">
+        <ui:VisualElement class="gravity-titlerow">
+            <ss3d:DeviceIdentityBlock name="identity" title="Gravity generator" subtitle="Gravity Generator" />
+            <ss3d:GlanceableStatusChip name="status-chip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="no-data" class="gravity-gate gravity-hidden">
+            <ui:VisualElement class="gravity-gate__icon" />
+            <ui:Label class="gravity-gate__title" text="No data available" />
+            <ui:Label class="gravity-gate__note" text="Needs repair" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="readings">
+            <ui:VisualElement class="panel-section" name="charge-section">
+                <ui:VisualElement class="panel-section__clip">
+                    <ui:VisualElement class="panel-section__header">
+                        <ui:VisualElement class="gravity-icon gravity-icon--orbit" />
+                        <ui:Label class="panel-section__header-title" text="Gravity charge" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="panel-section__content">
+                        <ui:VisualElement class="gravity-head">
+                            <ui:Label name="charge-value" class="gravity-big" text="100" />
+                            <ui:Label class="gravity-big__unit" text="%" />
+                            <ui:VisualElement class="gravity-grow" />
+                            <ui:VisualElement name="charge-mode" class="gravity-tag gravity-tag--ok">
+                                <ui:VisualElement name="charge-mode-icon" class="gravity-tag__icon gravity-tag__icon--full" />
+                                <ui:Label name="charge-mode-text" class="gravity-tag__text" text="Fully charged" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="charge-bar" class="gravity-bar gravity-bar--ok">
+                            <ui:VisualElement name="charge-fill" class="gravity-bar__fill" style="width: 100%;" />
+                        </ui:VisualElement>
+                        <ui:Label name="charge-hint" class="gravity-hint" text="Holds while it has power and the breaker is on" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="panel-section" name="power-section">
+                <ui:VisualElement class="panel-section__clip">
+                    <ui:VisualElement class="panel-section__header">
+                        <ui:VisualElement class="gravity-icon gravity-icon--bolt" />
+                        <ui:Label class="panel-section__header-title" text="Power" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="panel-section__content">
+                        <ui:VisualElement class="gravity-breaker">
+                            <ss3d:ToggleSwitch name="power-toggle" horizontal="true" is-on="true" />
+                            <ui:VisualElement class="gravity-grow">
+                                <ui:Label class="gravity-breaker__name" text="Breaker" />
+                                <ui:Label name="breaker-hint" class="gravity-hint gravity-hint--tight" text="Lets it charge and hold" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="room-power" class="gravity-room">
+                            <ui:VisualElement class="gravity-room__icon" />
+                            <ui:Label name="room-power-text" class="gravity-room__text" text="Room power" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ss3d:DiegeticDeviceShell>
+</ui:UXML>

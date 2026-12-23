@@ -1,6 +1,6 @@
 # Economy — design document
 
-> Status: draft
+> Status: active
 
 Credits, salaries and what they buy. `cargo.md` already runs a budget and `id-access.md` already asks for an ID at a vending machine, but neither says who has money, where it comes from or what a soda costs. This doc does. /tg/station is the spec, and its numbers are the ones a player there actually receives, which are not the ones its pay grades suggest (§4).
 

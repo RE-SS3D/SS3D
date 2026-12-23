@@ -37,7 +37,7 @@ Sight is all around you, not a cone in front of you, and it runs level across th
 
 **Glass is looked through in a line**, at any distance, and shows no room whole: you see what stands straight beyond the pane. An open glass airlock is both a door and glass: you look through it at any distance, and near it the room shows whole.
 
-Furniture never blocks sight: the station reads as rooms and walls, and a vending machine is something you see past. It can still be cover or muffle a voice (§8).
+Furniture never blocks sight: the station reads as rooms and walls, and a vending machine is something you see past. It can still be cover against a shot (§8), but it never muffles a voice (`comms.md` §3).
 
 How far you can see, and the reaches above (two, six, nine and ten tiles), are balancing, not design. It must be far enough that a lit corridor never ends on screen before it ends in the station.
 
@@ -98,7 +98,6 @@ The T-ray scanner shows the pipes, cable and disposal runs under an intact floor
 - **On while carried on you.** It works while switched on and held, in a pocket, on your belt or worn, not packed in a bag (/tg/ scans only from `loc`, the mob carrying it). Its switch is on the ability bar (`main-hud.md` §8a), and using it in hand switches it too (/tg/ `attack_self`). It starts off. Switching it makes a quiet scanner sound the people next to you hear (/tg/ `toggle_on`, `playsound`).
 - **Steady, not pulsing.** /tg/ flashes the picture every couple of seconds as its scan repeats. Here it stays up while the scanner is on, since a flashing 3D overlay reads as a fault.
 
-
 ## 7. Worked examples
 
 | Situation | What you see |
@@ -123,7 +122,7 @@ The T-ray scanner shows the pipes, cable and disposal runs under an intact floor
 - `examine.md` §2 — examine targets only what's in sight, as defined here.
 - `action-messages.md` — "anyone with line of sight" for public lines means in sight as defined here. Sound lines reach past it.
 - `combat.md` §3 — "what you can't see, you can't hit" holds: sight is the most permissive of the three blockers. Furniture can be cover against a shot you can see past, and a closed door blocks both.
-- `comms.md` §3 — speech occlusion can muffle on more than sight blocks (a workbench); a sealed airlock blocks both.
+- `comms.md` §3 — what blocks sight blocks speech, and so does glass: you see through a window but hear only a muffled voice through it. Furniture blocks neither.
 - `rendering-lighting.md` §4–§5 — darkness and light are separate from sight (§3, §4). Light round a corner shows; its source doesn't.
 - `construction.md` §6–§7 — girder, plated girder and window sight rules are theirs; listed in §2.
 - `observer.md` §2, `creative-mode.md` — no field of view for ghosts or authoring.

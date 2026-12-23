@@ -31,8 +31,13 @@
 }
 
 .dispenser-interface.dispenser-interface--drinks.diegetic-device-shell {
-    width: 620px;
+    width: 880px;
     border-top-color: var(--ui-cat-trade);
+}
+
+/* The bar's dispensers have 25 taps each: four to a row, so the panel stays about as tall as the chem one. */
+.dispenser-interface.dispenser-interface--drinks .dispenser-tile {
+    width: 24.2%;
 }
 
 .dispenser-interface .diegetic-device-shell__chassis-header {
@@ -320,7 +325,7 @@
     margin: 0 10px 0 0;
 }
 
-/* ── Taps: three to a row, each in its reagent's colour; a press lights it white ── */
+/* ── Taps: three to a row (the bar's four), each in its reagent's colour; a press lights it white ── */
 .dispenser-interface .dispenser-tiles {
     flex-direction: row;
     flex-wrap: wrap;

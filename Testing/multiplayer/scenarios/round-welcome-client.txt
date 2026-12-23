@@ -1,0 +1,9 @@
+# Client side of mppm:round-welcome: ready before the start, so its body spawns at round start after the host's, and the
+# welcome banner must reach it.
+wait_timeout 120
+wait_connected
+ready
+wait_round Ongoing
+assert_embarked
+ui_text .comms-feed__announce-body Welcome to the station crew
+disconnect

@@ -587,7 +587,7 @@ namespace SS3D.Systems.Tile.MapEditor.UI
             popover.Add(window);
 
             _popoverOffsets.TryGetValue(key, out Vector2 dragOffset);
-            popover.AddManipulator(new PanelDragManipulator(popover,
+            popover.AddManipulator(new SS3D.UI.Shell.PanelDragManipulator(popover,
                 pressed => pressed.ClassListContains("map-editor-popover-window__header"),
                 dragOffset, offset =>
                 {

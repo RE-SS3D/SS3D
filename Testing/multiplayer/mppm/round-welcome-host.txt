@@ -1,0 +1,13 @@
+# Guards: the round-start welcome banner reaches every player who spawns at round start, not only the first (comms.md §8) · Not cheaper because: needs a second client whose body spawns a frame after the host's
+# Host side of round-welcome; the client runs scenarios/round-welcome-client.txt. Both ready before the start. Round-start
+# spawns are spread over frames and an announcement reaches only worn headsets, so one sent too early misses the client.
+wait_timeout 120
+wait_connected
+wait_clients 1
+ready
+wait_seconds 5
+start_round
+wait_round Ongoing
+assert_embarked
+ui_text .comms-feed__announce-body Welcome to the station crew
+wait_seconds 10

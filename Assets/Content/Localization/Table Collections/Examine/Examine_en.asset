@@ -399,11 +399,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239837
-    m_Localized: Headset
+    m_Localized: Civilian Headset
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239838
-    m_Localized: A headset for listenting to the station's comms.
+    m_Localized: A headset for listening to the station's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239839
@@ -411,7 +411,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239840
-    m_Localized: A headset for listenting to the security's comms.
+    m_Localized: A headset for listening to Security's comms.
     m_Metadata:
       m_Items: []
   - m_Id: 252934895022239841
@@ -5948,8 +5948,193 @@ MonoBehaviour:
       air.
     m_Metadata:
       m_Items: []
+  - m_Id: 312467792917790737
+    m_Localized: Engineering Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790738
+    m_Localized: A headset for listening to Engineering's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790739
+    m_Localized: Captain Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790740
+    m_Localized: A headset for listening to Command's and every department's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790741
+    m_Localized: Medical Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790742
+    m_Localized: A headset for listening to Medical's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790743
+    m_Localized: Science Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790744
+    m_Localized: A headset for listening to Science's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790745
+    m_Localized: Service Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790746
+    m_Localized: A headset for listening to Service's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790747
+    m_Localized: Supply Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790748
+    m_Localized: A headset for listening to Supply's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790749
+    m_Localized: Syndicate Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790750
+    m_Localized: A headset for listening to the Syndicate's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790751
+    m_Localized: CentCom Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790752
+    m_Localized: A headset for listening to CentCom's and every department's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790753
+    m_Localized: Clown Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790754
+    m_Localized: A headset for listening to the station's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790755
+    m_Localized: Mime Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790756
+    m_Localized: A headset for listening to the station's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790757
+    m_Localized: Head of Security Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790758
+    m_Localized: A headset for listening to Security's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790759
+    m_Localized: Atmospheric Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790760
+    m_Localized: A headset for listening to Engineering's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790761
+    m_Localized: Chief Engineer Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790762
+    m_Localized: A headset for listening to Engineering's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790763
+    m_Localized: Chief Medical Officer Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790764
+    m_Localized: A headset for listening to Medical's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790765
+    m_Localized: Research Director Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790766
+    m_Localized: A headset for listening to Science's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790767
+    m_Localized: Quartermaster Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790768
+    m_Localized: A headset for listening to Supply's and Command's comms.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790769
+    m_Localized: Head of Personnel Headset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312467792917790770
+    m_Localized: A headset for listening to Command's and every department's comms.
+    m_Metadata:
+      m_Items: []
   - m_Id: 312784384763461632
     m_Localized: The welder has to be on for that.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222705833025536
+    m_Localized: Table Soda Dispenser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222705853997056
+    m_Localized: Pours soft drinks, juice and coffee, all of it cold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879744
+    m_Localized: Soda dispenser circuit board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714334879745
+    m_Localized: A machine circuit board for building a soda dispenser.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315200
+    m_Localized: I feel warm and a little tipsy.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315201
+    m_Localized: He is slightly flushed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315202
+    m_Localized: I am <k=warn>drunk</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315203
+    m_Localized: He is <k=warn>flushed</k>, and his breath smells of alcohol.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315204
+    m_Localized: I am <k=warn>very drunk</k>, and the room won't stay still.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 313222714603315205
+    m_Localized: He looks like a <k=warn>drunken mess</k>.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596765794304
+    m_Localized: Gravity Generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 312471596845486080
+    m_Localized: A device which produces a graviton field when set up. Its panel
+      shows the charge; give it room, the field is heavy up close.
     m_Metadata:
       m_Items: []
   references:

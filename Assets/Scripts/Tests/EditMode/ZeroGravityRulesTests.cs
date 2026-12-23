@@ -7,7 +7,7 @@ using UnityEngine;
 namespace EditorTests
 {
     /// <summary>
-    /// Moving in zero-g: throw-to-propel, impulses into the coast, traction and braking within reach, and what counts as
+    /// Moving in zero-g: throw-to-propel, impulses into the coast, traction within reach, and what counts as
     /// reach (Documents/archive/plans/drag-and-zero-g.plan.md R4–R6, Decisions 4–6; owner question 4's first-guess numbers).
     /// </summary>
     public sealed class ZeroGravityRulesTests
@@ -129,21 +129,61 @@ namespace EditorTests
         }
 
         [Test]
-        public void Brake_StopsAWalkingCoastInHalfASecond()
+        public void NoKeys_TheCoastCarriesOn_EvenByAWall()
         {
             Vector3 v = new(0f, 0f, Walk);
-            v = ZeroGravityRules.TractionStep(v, Vector3.zero, inReach: true, Walk, WalkAcceleration, 0.25f);
-            Assert.AreEqual(Walk * 0.5f, v.magnitude, 1e-4f);
-
-            v = ZeroGravityRules.TractionStep(v, Vector3.zero, inReach: true, Walk, WalkAcceleration, 0.3f);
-            Assert.AreEqual(Vector3.zero, v);
+            Assert.AreEqual(v, ZeroGravityRules.TractionStep(v, Vector3.zero, inReach: true, Walk, WalkAcceleration, 0.25f));
+            Assert.AreEqual(v, ZeroGravityRules.TractionStep(v, Vector3.zero, inReach: false, Walk, WalkAcceleration, 0.25f));
         }
 
         [Test]
-        public void Brake_NeedsReach()
+        public void KeysAgainstTheCoast_SlowIt()
         {
             Vector3 v = new(0f, 0f, Walk);
-            Assert.AreEqual(v, ZeroGravityRules.TractionStep(v, Vector3.zero, inReach: false, Walk, WalkAcceleration, 0.25f));
+            Vector3 next = ZeroGravityRules.TractionStep(v, Vector3.back, inReach: true, Walk, WalkAcceleration, 0.1f);
+            Assert.Less(next.z, v.z);
+        }
+
+        [Test]
+        public void Coast_ThatGotThrough_IsKept()
+        {
+            Vector3 coast = new(0f, 0f, 2f);
+            Assert.AreEqual(coast, ZeroGravityRules.CoastAfterBlock(coast, coast * 0.02f, coast * 0.02f));
+        }
+
+        [Test]
+        public void Coast_StoppedHeadOn_StopsTheBody()
+        {
+            Vector3 coast = new(0f, 0f, 2f);
+            Assert.AreEqual(Vector3.zero, ZeroGravityRules.CoastAfterBlock(coast, coast * 0.02f, Vector3.zero));
+        }
+
+        [Test]
+        public void Coast_GrazingAWall_SlidesAlongIt()
+        {
+            Vector3 coast = new(1f, 0f, 1f);
+            Vector3 next = ZeroGravityRules.CoastAfterBlock(coast, coast * 0.02f, new Vector3(0.02f, 0f, 0f));
+            Assert.AreEqual(1f, next.x, 1e-4f);
+            Assert.AreEqual(0f, next.z, 1e-4f);
+        }
+
+        [Test]
+        public void Shot_PushesBackAlongTheDeck_ShotgunHarder()
+        {
+            Vector3 shot = new Vector3(0f, 0.5f, 1f);
+            Vector3 push = ZeroGravityRules.ShotRecoil(shot, shotgun: false);
+            Assert.AreEqual(0f, push.y);
+            Assert.AreEqual(-ZeroGravityRules.ShotDeltaV, push.z, 1e-4f);
+            Assert.AreEqual(ZeroGravityRules.ShotDeltaV * ZeroGravityRules.ShotgunShotForce,
+                ZeroGravityRules.ShotRecoil(shot, shotgun: true).magnitude, 1e-4f);
+        }
+
+        [Test]
+        public void Drift_IsFacedAboveACrawl_AlongTheDeckOnly()
+        {
+            Assert.IsTrue(ZeroGravityRules.FacesDrift(new Vector3(0.1f, 0f, 0f)));
+            Assert.IsFalse(ZeroGravityRules.FacesDrift(new Vector3(0.01f, 0f, 0.01f)));
+            Assert.IsFalse(ZeroGravityRules.FacesDrift(new Vector3(0f, 2f, 0f)));
         }
 
         [Test]

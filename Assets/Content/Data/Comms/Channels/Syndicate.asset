@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd2d6eaeb9ae4b9f85a3ab7c93c2a1bb, type: 3}
+  m_Name: Syndicate
+  m_EditorClassIdentifier: 
+  Abbreviation: SYN
+  DisplayTitle: 
+  Color: {r: 0.68627451, g: 0.11764706, b: 0.15686275, a: 1}
+  Kind: 0
+  CodeOnlyChannel: 0
+  AvailableInCompose: 1
+  ComposeOrder: -20
+  RoleRequiredToUse: 0
+  RequiredTraitInHeadset: {fileID: 11400000, guid: ec023d1286ed43c191a8ef9a6f4eece2, type: 2}

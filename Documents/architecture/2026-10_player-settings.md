@@ -2,7 +2,7 @@
 > Touches systems: rounds-lobby, ui-shell, audio, main-hud (panel scale), rendering (URP quality assets), input
 > Status: in-progress
 
-**Progress:** Phase 1 shipped 2026-10-31 (model + store, boot apply, mixer routing, Sound tab). Phase 2 shipped 2026-10-31 (display, quality tiers, upscaling, UI Scale; resolution verified in a build). T6 done. Phase 3 shipped 2026-10-31 (Controls rebinding, F1 debug window, in-round menu blur + HUD hide). Phase 4 not started. Phases 1–2 count toward [test-server.md](../milestones/test-server.md) T6. Phase 3 is polish outside the gates.
+**Progress:** Phase 1 shipped 2026-10-31 (model + store, boot apply, mixer routing, Sound tab). Phase 2 shipped 2026-10-31 (display, quality tiers, upscaling, UI Scale; resolution verified in a build). Phase 3 shipped 2026-10-31 (Controls rebinding, F1 debug window, in-round menu blur + HUD hide). Phase 4 not started. Serves [playing-together.md](../milestones/playing-together.md) T2.
 
 # Player settings: display, audio, controls (Oct 2026)
 

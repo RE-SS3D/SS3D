@@ -133,8 +133,11 @@
     --ui-hud-well: rgba(18, 18, 17, 0.86);
     --ui-hud-well-hover: rgba(44, 43, 41, 0.94);
     --ui-section: rgba(255, 255, 255, 0.095); /* a container on a plate: panel sections, lists, result blocks (bible tokens.css) */
+    --ui-section-faint: rgba(255, 255, 255, 0.015); /* the same on a near-black machine screen, where 0.095 glares */
     --ui-cat-access: rgb(142, 160, 255);
     --ui-cat-power: rgb(255, 204, 60);
+    --ui-cat-power-soft: rgba(255, 204, 60, 0.035); /* a power panel's section header, */
+    --ui-cat-power-line: rgba(255, 204, 60, 0.16);  /* and the line under it */
     --ui-cat-atmos: rgb(96, 204, 236);
     --ui-cat-medical: rgb(70, 220, 190);
     --ui-cat-trade: rgb(240, 158, 90);
@@ -160,4 +163,10 @@
     /* Type sizes; fonts are set per rule with -unity-font-definition (Disket Mono Bold labels, Kode Mono text) */
     --ui-type-label: 11px;
     --ui-type-body: 12px;
+    /* Machine panels, small to large */
+    --ui-type-tag: 9px;      /* model plate, section header, tag, switch */
+    --ui-type-note: 10px;    /* hints and small print */
+    --ui-type-state: 13px;   /* the state chip's headline */
+    --ui-type-name: 20px;    /* the machine's name */
+    --ui-type-reading: 30px; /* the one big number */
 }

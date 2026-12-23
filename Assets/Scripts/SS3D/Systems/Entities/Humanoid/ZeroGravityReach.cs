@@ -23,6 +23,10 @@ namespace SS3D.Systems.Entities.Humanoid
         /// <summary>Tile colliders live on these layers (Decision 46).</summary>
         public static int Mask => _mask != -1 ? _mask : _mask = LayerMask.GetMask("Default", "Walls");
 
+        /// <summary>From the middle of <paramref name="body"/>, as its controller stands.</summary>
+        public static bool IsStructureInReach(Transform body, CharacterController controller) =>
+            IsStructureInReach(body.position + Vector3.up * (controller != null ? controller.height * 0.5f : 0.9f));
+
         public static bool IsStructureInReach(Vector3 centre)
         {
             int count = Physics.OverlapSphereNonAlloc(centre, ZeroGravityRules.ReachRadius, Hits, Mask,

@@ -6,7 +6,7 @@
 
 - [x] Register the runner, Library stash, pull the Unity image
 - [x] `multiplayer-smoke-test.yml` on self-hosted + Library stash + nightly
-- [ ] `workflow_dispatch` smoke on the self-hosted runner; confirm a warm second run
+- [x] `workflow_dispatch` smoke on the self-hosted runner; confirm a warm second run
 - [ ] Phase 1: harness SIGKILL + DSL + server-kill scenarios
 - [x] Phase 2: folded into the `observer-sync` smoke scenario (2026-11): `lights off` switches the area lights, the observing client checks with `observesync lights-off` ([testing philosophy](2026-11_testing-philosophy.md#harness-contracts) D5)
 
@@ -98,15 +98,16 @@ The changeset `c` is the hash in `m_EditorVersionWithRevision` in `ProjectSettin
   `runAsHostUser: true`; the nightly is dispatched by the nightly release with `nightly: true` and
   `build_run`, and its smoke downloads that run's Linux build instead of building (see below).
 - [`.github/workflows/editmodetestrunner.yml`](../../.github/workflows/editmodetestrunner.yml):
-  `run_tests` runs on `[self-hosted, linux, x64, unity]` + `Library-editmode` stash +
-  `runAsHostUser: true`; `workflow_dispatch` input `runner: self-hosted|github` can pick
-  `ubuntu-latest` instead. There is no automatic fallback: `github.token` cannot list repo
+  PR runs, and dispatches for a PR, run on GitHub-hosted `ubuntu-latest`. The nightly and branch
+  dispatches run on `[self-hosted, linux, x64, unity]` with the `Library-editmode` stash and
+  `runAsHostUser: true`. The `workflow_dispatch` input `runner: auto|self-hosted|github` overrides
+  the choice. There is no automatic fallback: `github.token` cannot list repo
   runners (HTTP 403), so the old online probe always fell back. While the runner is offline, jobs
   queue until it returns.
   Triggers follow [testing D12](2026-11_testing-philosophy.md#harness-contracts): PRs into
   `develop` (not docs-only, newer push cancels the older run) and a 02:30 UTC nightly on
   `develop` that skips an unchanged `develop`; no run per merge.
-- Nightlies (EditMode 02:30, develop-release 04:00 UTC) are started by a dispatcher on the TomNAS host
+- Nightlies (EditMode 02:30, develop-release 04:00 UTC) are started by a dispatcher on the runner host
   with `workflow_dispatch`; the release's `nightly-tests` job starts PlayMode + smoke after its Linux
   build (`nightly: true`; the run is named "Nightly", which is how the report jobs and the PlayMode plan
   find the previous one). GitHub's `schedule` trigger started them
@@ -223,8 +224,8 @@ try/catch turns into a `ScriptFailed` the harness already fails on — no new DS
   `.github/actions/unity-build` up to 3 times (the builder itself retries the activation for about 12 minutes each
   time). Neither retries a compile error, a failed test or a build that opened the project. Every CI Unity
   step goes through one of the two; `cliVersion` is pinned there so game-ci's licensing changes land on purpose.
-- **EditMode and test runs share one Personal seat.** Every game-ci test container reports the same Unity Machine Id
-  (`D7nTUnjNAmtsUMcnoyrqkgIbYdM=`), and `UNITY_LICENSE`'s `.ulf` fails its machine binding everywhere, so each step
+- **EditMode and test runs share one Personal seat.** Every game-ci test container reports the same Unity Machine Id,
+  and `UNITY_LICENSE`'s `.ulf` fails its machine binding everywhere, so each step
   activates a seat with `UNITY_EMAIL`/`UNITY_PASSWORD` and returns it when it ends. Two jobs at once can leave one
   with "assigned no seat"; the same retries cover it.
 - **A fork PR's green EditMode doesn't test a change to the workflow.** The dispatched run uses develop's workflow file,
@@ -235,8 +236,8 @@ try/catch turns into a `ScriptFailed` the harness already fails on — no new DS
   the systemd unit is still up, restart `github-actions-runner.service` on the runner host.
 - **Separate EditMode Library stash.** EditMode uses `Library-editmode`; smoke uses `Library`.
   Sharing would let a failed EditMode discard wipe the warm build cache.
-- **Keep downloads out of the job.** The NAS reaches the internet through a VPN with bursty
-  loss, and GitHub itself is often slow or returns 5xx. A Unity container with a throwaway home
+- **Keep downloads out of the job.** The runner's connection can drop packets in
+  bursts, and GitHub itself is often slow or returns 5xx. A Unity container with a throwaway home
   re-downloaded every package and failed with `could not be added ... aborted`, so registry
   packages persist via `UPM_CACHE_ROOT`. game-ci forwards only a fixed env list into its
   container, so the composite action puts a `docker` wrapper on PATH that adds the mount and env

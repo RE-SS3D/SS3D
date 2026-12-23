@@ -120,7 +120,7 @@ namespace SS3D.Systems.Comms
 
             string header = channel != null
                 ? channel.ResolveRadioHeader()
-                : (message.ChannelId ?? "RADIO").ToUpperInvariant();
+                : message.ChannelId ?? "Radio";
             Color accent = channel != null ? channel.Color : new Color(0.37f, 0.53f, 0.7f);
             _view.PushRadio(header, message.Sender, message.Text, accent);
             PlayAnnounceCue(message.SoundId);

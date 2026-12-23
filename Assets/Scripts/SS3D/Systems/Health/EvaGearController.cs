@@ -109,8 +109,14 @@ namespace SS3D.Systems.Health
         /// <summary>The lamp of the helmet on the head is switched on (<see cref="HelmetLightVisuals"/> shines it).</summary>
         public bool HelmetLightOn => _helmetLightOn.Value && _helmetLightAvailable.Value;
 
+        /// <summary>
+        /// Whether the boots are on and the body on its feet, so they catch a deck, floating or not: what decides if it floats
+        /// (<c>HumanoidSpaceSupport.GetSupportFor</c>). <see cref="MagbootsAnchored"/> would never let a floating body down.
+        /// </summary>
+        public bool MagbootsGrip => _magbootsOn.Value && !_ragdoll.IsKnockedDown;
+
         /// <summary>Whether the boots hold right now. Built from synced state, so it reads the same on every peer.</summary>
-        public bool MagbootsAnchored => _magbootsOn.Value && !_ragdoll.IsKnockedDown && !_bodyState.Snapshot.IsFloating;
+        public bool MagbootsAnchored => MagbootsGrip && !_bodyState.Snapshot.IsFloating;
 
         /// <summary>World speed and clip playback scale from worn gear: boots that hold, and a heavy suit.</summary>
         public float MovementSpeedFactor => (MagbootsAnchored ? HealthConstants.MagbootSpeedFactor : 1f) * SuitSpeedFactor;

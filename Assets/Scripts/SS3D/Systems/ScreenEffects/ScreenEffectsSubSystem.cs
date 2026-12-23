@@ -7,6 +7,9 @@ using SS3D.Rendering.URP;
 using SS3D.Systems.Area;
 using SS3D.Systems.Atmospherics.Visualization;
 using SS3D.Systems.Entities.Events;
+using SS3D.Systems.Entities.Humanoid;
+using SS3D.Systems.Gravity;
+using SS3D.Systems.Screens;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -58,6 +61,16 @@ namespace SS3D.Systems.ScreenEffects
         /// <summary>How fast the body "settles" into a heat level; the gap to the current level is the onset shock.</summary>
         private const float HeatSettleRate = 0.6f;
 
+        /// <summary><see cref="ScreenEffectType.HeavyGravity"/> slams in as you step into the field and eases off as you leave.</summary>
+        private const float HeavyGravityRiseRate = 4f;
+        private const float HeavyGravityFallRate = 1.2f;
+
+        /// <summary>As for heat: the gap between the field now and the field the body has settled into is the onset slam.</summary>
+        private const float HeavyGravitySettleRate = 0.7f;
+
+        /// <summary>The lens bulge at most, so a strong onset never folds the view.</summary>
+        private const float MaxLensDistortion = 0.8f;
+
         private readonly Dictionary<ScreenEffectType, float> _targetIntensity = new();
         private readonly Dictionary<ScreenEffectType, float> _currentIntensity = new();
 
@@ -65,6 +78,7 @@ namespace SS3D.Systems.ScreenEffects
         private ChromaticAberration _chromaticAberration;
         private ColorAdjustments _colorAdjustments;
         private DepthOfField _depthOfField;
+        private LensDistortion _lensDistortion;
 
         private readonly List<ScreenParticle> _emberParticles = new();
         private readonly List<ScreenParticle> _frostParticles = new();
@@ -83,6 +97,8 @@ namespace SS3D.Systems.ScreenEffects
         private float _heatSettled;
         private bool _gameplayFeedbackSuppressed;
         private GameObject _viewTarget;
+        private HumanoidLivingController _viewBody;
+        private float _gravitySettled;
         private float _nextRoomLightPoll;
         private float _roomSaturationTarget;
         private float _roomSaturationCurrent;
@@ -129,6 +145,7 @@ namespace SS3D.Systems.ScreenEffects
             _whiteoutTimer = -1f;
             _healthBackdropBlurCurrent = 0f;
             _roomSaturationCurrent = 0f;
+            _gravitySettled = 0f;
         }
 
         private sealed class ScreenParticle
@@ -160,6 +177,7 @@ namespace SS3D.Systems.ScreenEffects
         private void HandlePlayerObjectChanged(ref EventContext context, in LocalPlayerObjectChanged e)
         {
             _viewTarget = e.PlayerHasObject ? e.PlayerObject : null;
+            _viewBody = _viewTarget != null && _viewTarget.TryGetComponent(out HumanoidLivingController body) ? body : null;
             _nextRoomLightPoll = 0f;
         }
 
@@ -299,6 +317,8 @@ namespace SS3D.Systems.ScreenEffects
             // stay in place under a long-lived term like the sodium room light.
             _colorAdjustments = profile.Add<ColorAdjustments>(false);
             _depthOfField = profile.Add<DepthOfField>(true);
+            _lensDistortion = profile.Add<LensDistortion>(true);
+            _lensDistortion.active = false;
 
             Volume volume = volumeHost.AddComponent<Volume>();
             volume.isGlobal = true;
@@ -392,6 +412,14 @@ namespace SS3D.Systems.ScreenEffects
             }
         }
 
+        private static void SwayCamera(float sway)
+        {
+            if (SceneRegistry<CameraFollow>.Count > 0)
+            {
+                SceneRegistry<CameraFollow>.All[0].Sway = sway;
+            }
+        }
+
         private void HandleUpdate(ref EventContext context, in UpdateEvent updateEvent)
         {
             float deltaTime = Time.deltaTime;
@@ -407,7 +435,10 @@ namespace SS3D.Systems.ScreenEffects
                 _vignette.active = false;
                 _chromaticAberration.active = false;
                 _colorAdjustments.active = false;
+                _lensDistortion.active = false;
                 _roomSaturationCurrent = 0f;
+                SwayCamera(0f);
+                _gravitySettled = 0f;
                 ApplyDepthOfField(0f);
                 UpdateParticles(_emberParticles, 0f, true);
                 UpdateParticles(_frostParticles, 0f, false);
@@ -426,6 +457,7 @@ namespace SS3D.Systems.ScreenEffects
             }
 
             ProbeHeat();
+            ProbeGravity();
             foreach (ScreenEffectType type in _targetIntensity.Keys)
             {
                 float smoothSpeed = type switch
@@ -434,6 +466,9 @@ namespace SS3D.Systems.ScreenEffects
                     ScreenEffectType.Scorching => _targetIntensity[type] > _currentIntensity[type]
                         ? ScorchingRiseRate
                         : ScorchingFallRate,
+                    ScreenEffectType.HeavyGravity => _targetIntensity[type] > _currentIntensity[type]
+                        ? HeavyGravityRiseRate
+                        : HeavyGravityFallRate,
                     _ => 3f,
                 };
                 _currentIntensity[type] = Mathf.MoveTowards(_currentIntensity[type], _targetIntensity[type], smoothSpeed * deltaTime);
@@ -579,11 +614,39 @@ namespace SS3D.Systems.ScreenEffects
                 AddVignette(shockBuildUp * Mathf.Lerp(0.2f, 0.9f, Heartbeat(1.2f)), new Color(0.08f, 0.06f, 0.08f));
             }
 
+            float drunk = _currentIntensity[ScreenEffectType.Drunk];
+            SwayCamera(drunk);
+            if (drunk > 0f)
+            {
+                // Swims in and out, and closes in fast near the end: the warning before passing out. Depth of field is too soft for it.
+                healthKawaseTarget = Mathf.Max(healthKawaseTarget, drunk * drunk * Mathf.Lerp(0.45f, 0.8f, Breathe(4.6f)));
+                chromaticAberration += drunk * drunk * 0.8f;
+            }
+
             float enclosed = _currentIntensity[ScreenEffectType.Enclosed];
             if (enclosed > 0f)
             {
                 AddVignette(enclosed * 0.75f, Color.black);
             }
+
+            // Heavy gravity: the view bulges toward you and throbs with a racing heart, squeezes one way then the other
+            // as if space itself were wobbling, sags under the weight, and greys out at the edges (6 g greys a pilot out).
+            float heavy = _currentIntensity[ScreenEffectType.HeavyGravity];
+            _gravitySettled = Mathf.MoveTowards(Mathf.Min(_gravitySettled, heavy), heavy, HeavyGravitySettleRate * deltaTime);
+            float gravitySlam = Mathf.Clamp01((heavy - _gravitySettled) * 2f);
+            float lens = 0f;
+            float squeeze = 0f;
+            if (heavy > 0f)
+            {
+                float beat = Heartbeat(0.85f);
+                lens = heavy * (0.22f + 0.16f * beat + 0.06f * Breathe(2.9f)) + gravitySlam * 0.4f;
+                squeeze = heavy * 0.3f * Mathf.Sin(time * 2.3f);
+                AddVignette(heavy * (0.55f + 0.2f * beat) + gravitySlam * 0.45f, new Color(0.03f, 0.08f, 0.04f));
+                chromaticAberration += heavy * (0.3f + 0.25f * beat) + gravitySlam * 0.6f;
+                saturation -= heavy * 35f;
+            }
+
+            ApplyLensDistortion(lens, squeeze, heavy);
 
             // Unconscious ends in a clean flat blackout (previous look) — do not pulse/tint it with dying.
             float unconscious = _currentIntensity[ScreenEffectType.Unconscious];
@@ -644,6 +707,40 @@ namespace SS3D.Systems.ScreenEffects
             ApplyDepthOfField(blur);
 
             UiBackdropBlurContext.BlackoutIntensity = blackoutAlpha;
+        }
+
+        /// <summary>
+        /// <see cref="ScreenEffectType.HeavyGravity"/> follows the local living body every frame: on while it stands in a
+        /// running generator's heavy field. A ghost feels no gravity.
+        /// </summary>
+        private void ProbeGravity()
+        {
+            if (_debugOverrideActive)
+            {
+                return;
+            }
+
+            _targetIntensity[ScreenEffectType.HeavyGravity] =
+                _viewBody != null && StationGravity.InHeavyField(_viewBody.transform.position) ? 1f : 0f;
+        }
+
+        /// <param name="amount">Bulge, 0 for none.</param>
+        /// <param name="squeeze">-1..1: squeezes the sides at positive, the top and bottom at negative.</param>
+        /// <param name="sag">0..1: how far the middle of the bulge drops below the middle of the screen.</param>
+        private void ApplyLensDistortion(float amount, float squeeze, float sag)
+        {
+            _lensDistortion.active = amount > 0.001f;
+            if (!_lensDistortion.active)
+            {
+                return;
+            }
+
+            _lensDistortion.intensity.value = Mathf.Min(amount, MaxLensDistortion);
+            _lensDistortion.xMultiplier.value = 1f - Mathf.Max(0f, squeeze);
+            _lensDistortion.yMultiplier.value = 1f - Mathf.Max(0f, -squeeze);
+            _lensDistortion.center.value = new Vector2(0.5f, 0.5f - (0.05f * sag));
+            // Zoom in a little with the bulge, so the stretched edge stays off the screen.
+            _lensDistortion.scale.value = 1f + (0.1f * amount);
         }
 
         private void ProbeHeat()

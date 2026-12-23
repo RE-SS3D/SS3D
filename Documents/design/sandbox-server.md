@@ -41,9 +41,11 @@ A public "fuck around" server: a separate instance where anyone who joins can bu
 **Everyone can use the Map Editor** (`creative-mode.md` §2), not just admins.
 
 **The palette is open except for what breaks the server's own loop:**
-- **No spawn-point or marker tools.** A deleted spawn point would break respawn for everyone.
+- **No spawn points, creatures or patrol beacons.** A deleted spawn point would break respawn for everyone.
 - **No nuclear device or authentication disk.**
 - Everything else, including weapons and explosives, is available. Getting items and weapons from the palette is the intended way to test them; there's no separate spawn menu and no console for players.
+
+**Editing never pauses the round.** On other servers an admin's editor does (`creative-mode.md` §4).
 
 **No god mode while editing.** A living player who opens the editor stays vulnerable. If they die, they carry on building as a ghost (§4). This removes "open the editor to become immortal mid-fight" entirely.
 

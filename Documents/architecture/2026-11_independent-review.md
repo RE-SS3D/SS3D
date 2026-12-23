@@ -2,7 +2,7 @@
 > Touches systems: docs governance (`.claude/skills/`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`), CI (`.github/workflows/`, Phase 3 only)
 > Status: in-progress
 
-**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for Playtest 1. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open. Since 2026-12-12 it reads with at most two readers and re-runs stay light (decision 40).
+**Progress:** Phase 1 done (the `independent-review` skill). Phase 2 pilot run twice (v1 and the four-dimension v2) on RE-SS3D/SS3D#1529, #1530, #1532 and #1534, and marked by the owner. **Go**, owner, 2026-11-18: the skill is the loop's stage-5 gate (`2026-11_autonomous-dev-loop.md`); Phase 3 CI waits for the owner. EditMode for trusted authors' fork PRs merged separately (RE-SS3D/SS3D#1542, decision 22). Since 2026-11-30 the output is a review comment backed by a local briefing (decision 23). Since 2026-12-01 it sets a required **Independent review** check (decisions 27–29), which a develop-only push keeps (decision 32). Since 2026-12-04 the review takes a stand instead of asking the owner, and blocks unrelated work, stray files and new tech debt of a named kind (decisions 34–35). Since 2026-12-11 it blocks a PR for size only when too much of it goes unread, gameplay never blocks, and a waiver can't pass a bug (decision 39); the regression re-run for it is open. Since 2026-12-12 it reads with at most two readers and re-runs stay light (decision 40).
 
 # Independent review (Nov 2026)
 
@@ -36,9 +36,8 @@ Settled with the owner in a grilling session, 2026-11-17.
       final call on whether anything found is serious enough to block.
 
    Each gets `Sound`, `Concerns`, `Blocking` or `n/a`, with a one-line reason.
-2. **A local skill first, CI after Playtest 1.** The skill costs about a day and shows whether the
-   idea works. CI wiring waits until Playtest 1 ([milestones](../milestones/INDEX.md)) has shipped
-   and the pilot passed.
+2. **A local skill first, CI later.** The skill costs about a day and shows whether the
+   idea works. CI wiring waits until the pilot has passed and the owner says go.
 3. **A new skill built on `spec-review`.** `spec-review` stays the author's lightweight self-check.
    `independent-review` reuses its standards sources, smell baseline and spec brief by pointing at
    them, so they live in one place.
@@ -279,7 +278,7 @@ Settled with the owner in a grilling session, 2026-11-17.
 36. **Design docs follow the gameplay; SS13 fit is the test** (owner, 2026-12-04). Design docs were owner-only,
     but they are thin, and contributors' updates to them are often right. `AGENTS.md` now lets any PR that
     decides or changes gameplay update the domain's design doc in the same delivery, citing its /tg/ or
-    catalog precedent; only `vision.md` and the catalog's **Gate** column stay the owner's. The review's
+    catalog precedent; only `vision.md` and which gate a catalog row belongs to stay the owner's. The review's
     Gameplay fit dimension is where that freedom is checked: each design change gets a verdict on whether it
     fits an SS13-based game, and a fitting deviation is recorded in the design doc rather than in the map
     (refining decision 35). A design edit that only makes the doc match the code, with no SS13 case, is a
@@ -384,7 +383,7 @@ the set any more (the earlier #1534 description was wrong), so "can it say nothi
 All four pilot PRs are the owner's agent-assisted work. The first upstream PR by someone else
 joins the set as a fifth case before Phase 3 goes live. The pilot doesn't wait for one.
 
-### Phase 3: CI (after Playtest 1 and a "go")
+### Phase 3: CI (after a "go")
 
 - [x] Fifth regression case: the first upstream PR by another contributor (#1543, 2026-11-18)
 - [ ] Workflow: GitHub-hosted; `pull_request` (opened, ready_for_review) for same-repo PRs,

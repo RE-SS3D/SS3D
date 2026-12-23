@@ -2,7 +2,7 @@
 > Touches systems: persistence, tile, map-editor-creative-hooks, rounds-lobby, networking-session (updaters), ci (develop-release), tools
 > Status: in-progress
 
-**Progress:** investigation done 2026-12-19 against `14d105d89`; owner decisions taken the same day (below). Phases 0 and 1 built 2026-12-19 (see [Phase 1 as built](#phase-1-as-built)); phases stack on this branch; Part 1 (phases 0 + 1) is PR #1902. Phase 2 built 2026-12-19 on top (see [Phase 2 as built](#phase-2-as-built)), rebased onto `develop` 2026-12-20 as PR 2; unplaytested. Serves [map-authoring.md](../milestones/map-authoring.md) A6 (adopted maps ship in every release).
+**Progress:** Phases 0 and 1 merged as #1902 ([as built](#phase-1-as-built)) and Phase 2 as #1924 ([as built](#phase-2-as-built)). Part 3 is left; Phase 5 was dropped. Serves [playing-together.md](../milestones/playing-together.md) T7.
 
 # Map lifecycle: ownership, distribution and collaboration (Dec 2026)
 
@@ -167,7 +167,7 @@ This also fixes the most frequent case, which has nothing to do with the mapper:
 
 1. In the editor, the mapper clicks **Export** (`MapFileSharing`, which exists today). The zip now carries the lineage chunk.
 2. The mapper attaches the zip to a GitHub issue form, **Map submission**, which asks which official map it builds on (a dropdown of `station` and `dev` ids, or "new map") and what changed.
-3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. A workflow runs it automatically in Phase 5. It:
+3. A maintainer runs `Tools/maps/submit.py <zip|issue#>`. It:
    1. reads the lineage, or infers the base
    2. checks out the base revision
    3. runs the three-way merge against `develop`'s official file

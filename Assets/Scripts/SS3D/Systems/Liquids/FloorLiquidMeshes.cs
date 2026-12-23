@@ -67,6 +67,7 @@ namespace SS3D.Systems.Liquids
             new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
             new(VertexAttribute.TexCoord4, VertexAttributeFormat.Float16, 4),
             new(VertexAttribute.TexCoord5, VertexAttributeFormat.Float16, 4),
+            new(VertexAttribute.TexCoord6, VertexAttributeFormat.Float16, 4),
         };
 
         [RoundScoped]
@@ -224,15 +225,17 @@ namespace SS3D.Systems.Liquids
             }
         }
 
-        internal static void Draw()
+        /// <summary>Draws every tile's mesh with the catalog's material, or as another layer of it; bounds reach <paramref name="headroom"/> m higher.</summary>
+        internal static void Draw(Material layer = null, float headroom = 0f)
         {
             FloorLiquidCatalog catalog = FloorLiquidCatalog.Instance;
-            if (catalog == null || catalog.Material == null)
+            Material material = layer != null ? layer : catalog != null ? catalog.Material : null;
+            if (material == null)
             {
                 return;
             }
 
-            RenderParams render = new(catalog.Material)
+            RenderParams render = new(material)
             {
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true,
@@ -247,7 +250,9 @@ namespace SS3D.Systems.Liquids
                     continue;
                 }
 
-                render.worldBounds = region.WorldBounds;
+                Bounds bounds = region.WorldBounds;
+                bounds.max += Vector3.up * headroom;
+                render.worldBounds = bounds;
                 Graphics.RenderMesh(render, region.Mesh, 0, region.Placement);
             }
         }

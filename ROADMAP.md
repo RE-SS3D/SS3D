@@ -10,257 +10,396 @@ which contributors and agents work from.
 
 ## The big picture
 
-The game is built towards a few **playable goals**: things a group of people can sit down and
-do end to end. Each goal is split into **slices**, the smaller pieces that have to work first.
+The game grows towards a few **goals**, each about what a round offers its players. Work on them
+runs side by side, and regular public playtests try out whatever is new.
 
 | Goal | What you'll be able to do | Progress |
 |------|---------------------------|----------|
-| [Nuclear Operatives round](#nuclear-operatives-round) | Play a full Nuke Ops round from spawn to end screen | 13 of 17 done, 4 partial |
-| [Station round](#station-round) | Job by job: basics, then full shift | Basics: 18 of 33 things done · Full shift: 12 of 47 things done |
-| [Test server](#test-server) | Download a release, click join, play with others on a live server | 7 of 8 done, 1 partial |
-| [Map authoring](#map-authoring) | Build your own station in a release build and hand it in | 11 of 14 done, 3 partial |
+| [A working station](#a-working-station) | Keep air, power, fire and structure in check, and take apart, rebuild or sabotage any of it | 5 of 12 done, 7 partial |
+| [Bodies and senses](#bodies-and-senses) | Move, fight, carry and get hurt as a physical body, and know only what you can see and hear | 3 of 10 done, 7 partial |
+| [Crew life](#crew-life) | Hold a job other people rely on, get paid, eat, drink, trade and keep the place running | 2 of 10 done, 8 partial |
+| [The story of a round](#the-story-of-a-round) | Traitors and operatives, arrests, disasters, and an evacuation that ends it | 2 of 9 done, 4 partial |
+| [Playing together](#playing-together) | Download a release, join a server that's always up, and build your own station | 3 of 8 done, 4 partial |
 
 What already works, system by system, is in the
 [coverage table](Documents/architecture/INDEX.md#coverage-table).
 
-## Nuclear Operatives round
+## A working station
 
-**Goal:** Playtest 1 — eight players play Nuclear Operatives rounds on the 24/7 server: ops spawn geared and breach for the disk, a five-job crew fights back, keeps the hull and power up and patches the wounded, and every round ends with a summary and restarts. [Details](Documents/milestones/mvp1-nuke-ops.md)
+**Goal:** The station is a machine the crew keeps alive: air, power, fire, liquids and structure react to each other, and everything that breaks can be repaired. [Details](Documents/milestones/working-station.md)
 
-| | Slice | What it means for a player |
+Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
+
+| | Part | What it means for a player | |
+|---|---|---|---|
+| ✅ | **Air and breaches** | A hole in the hull vents the room and drags people with it; patch it and the air comes back | ✅✅✅✅✅✅ |
+| 🟡 | **Gas network** | Run pumps, valves, filters and canisters, and re-route the pipes (all but laying new pipe works) | ✅🟡🟡🟡⬜ |
+| 🟡 | **Power and light** | Start the generators, keep rooms lit, swap power cells and bulbs; a cut cable darkens a department (cable can't be laid yet) | ✅✅✅✅🟡🟡⬜⬜⬜⬜ |
+| ✅ | **Supermatter engine** | Start a supermatter engine and keep it from blowing up | ✅✅ |
+| 🟡 | **Fire** | Plasma burns, people catch fire, firelocks close and extinguishers put it out (rolling on the floor doesn't yet) | ✅✅🟡 |
+| 🟡 | **Building and repair** | Build and take apart walls, floors, windows, furniture and machines, and craft from what you find | ✅✅✅🟡 |
+| ✅ | **Seeing the works** | See pipes and cables under the floor, and walls through walls | ✅✅ |
+| ✅ | **Doors and hacking** | Open doors with your ID, pry them when the power is out, or open the panel and cut wires | ✅✅✅✅ |
+| 🟡 | **Liquids on the floor** | Blood, drinks and water pool on the floor, people slip in them and track them around, and a mop cleans them up | ✅✅✅✅✅🟡🟡⬜ |
+| 🟡 | **Chemistry** | Dispense, mix and inject chemicals that act in the bloodstream (few recipes yet) | 🟡🟡🟡🟡⬜⬜ |
+| ✅ | **Disposals** | Flush trash, or yourself, through the pipes | ✅✅ |
+| 🟡 | **Damage and explosions** | Bullets, bombs and pressure break walls, windows and furniture | — |
+
+<details><summary>Everything in this goal, piece by piece</summary>
+
+| | Part | What you can do |
 |---|---|---|
-| 🟡 | M0 | A test station where every job spawns with the right gear and ID, and ops and crew are easy to tell apart (job picking works) |
-| ✅ | M1 | Guns shoot and hit; armor absorbs damage |
-| ✅ | M1m | Walking and running respond quickly, with weight in starts, stops and turns |
-| 🟡 | M1c | Ops and Security each have their own guns, magazines, C4 and a stun baton (all four guns fire, reload and sound right; C4/X4 attach to walls with a visible timer and wirecutter defuse; the minibomb can be thrown) |
-| ✅ | M1s | Getting shot puts you on the floor: you crawl, call a medic, and a bandage and a hand get you back up |
-| ✅ | M2 | Walls take damage and explosions tear through the station |
-| ✅ | M3 | The nuke itself: breach the vault, arm or defuse, a station-wide warning, and blasts that tear up the floor |
-| ✅ | M4 | An operative squad is drawn and briefed, and every round has a winner |
-| ✅ | M5 | An end-of-round screen everyone sees, then the round restarts |
-| ✅ | M8 | Space kills you, suits and internals protect you, and engineers can patch the hull |
-| ✅ | M9 | Station power and lights matter: lose power and the room goes dark |
-| ✅ | M10 | Engineers repair and rebuild what the ops blow up, and the crew can barricade |
-| ✅ | M11 | Make your character once and keep it: name, look, the jobs you want and whether you'll play an antagonist, then ready up or join a round already running |
-| 🟡 | M12 | Chat out of character during a round without leaving the game, and pry your way out when the power dies (prying works) |
-| 🟡 | M13 | What you can't see is solid black that follows the walls, opening a door shows the whole room behind it, and nobody is drawn cut in half at a doorway (all working; still to be made cheaper on big maps) |
-| ✅ | M14 | Operatives and the Captain carry a pinpointer that shows which way the disk is and how close |
-| ✅ | M15 | Drag a wounded friend to safety, and push yourself back to the floor when you float off into space |
-
-**Finish line (M6):** eight players play Nuke Ops rounds together on the always-on server.
-
-## Station round
-
-- **Basics:** A short bare-bones SS13 station shift where every one of seven jobs can do its basics, Traitors hide among the crew, and the round ends by evac. [Details](Documents/milestones/mvp2-station-round.md)
-- **Full shift:** Every station job does what an SS13 player expects of it in a normal shift, not only its basics. [Details](Documents/milestones/mvp2-full-shift.md)
-
-Each square is one thing that job can do: ✅ works · 🟡 partly · ⬜ not yet. A single square is a shared piece of the round that has no list of its own yet.
-
-| | Basics | Full shift |
-|---|---|---|
-| **Captain**: guard the disk and call the evacuation shuttle | ✅✅⬜ | ✅🟡🟡⬜⬜ |
-| **Security Officer**: stun, cuff, search and lead away a suspect | ✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
-| **Station Engineer**: get the power running, lay cable, seal breaches and rebuild | ✅✅✅🟡⬜ | ✅🟡🟡🟡🟡⬜⬜⬜⬜ |
-| **Medical Doctor**: scan, treat and revive the wounded | ✅✅✅✅ | ✅✅⬜ |
-| **Cargo Technician**: order supplies and deliver the crates | ✅✅✅🟡⬜ | ✅⬜⬜⬜ |
-| **Janitor**: mop up the blood a fight leaves behind | ✅✅⬜ | ✅✅✅🟡🟡🟡🟡⬜⬜⬜ |
-| **Assistant**: join any time and roam maintenance | ✅✅ | ✅✅✅🟡🟡⬜ |
-| **Radio**: your headset decides which department channels you hear, and everyone shares a common channel | 🟡🟡🟡⬜ | 🟡⬜ |
-| **Station map**: a brig and a cargo bay | 🟡⬜ | 🟡⬜ |
-| **Traitor**: hides among the crew, with objectives and an uplink | ⬜ | ⬜ |
-| **Evac**: the shuttle docks, people board, and the round ends when it leaves | ⬜ | — |
-
-What each job can do (click to expand):
-
-<details><summary><b>Captain</b></summary>
-
-| | What you can do | Stage |
-|---|---|---|
-| ✅ | Spawn as Captain: Command-access ID, headset, captain's uniform and cap, pinpointer | Basics |
-| ✅ | Hold or hide the nuclear disk | Basics |
-| ⬜ | Call, and recall, the evacuation shuttle | Basics |
-| ✅ | Find the disk again with the pinpointer | Full shift |
-| 🟡 | Make a station announcement from the communications console | Full shift |
-| 🟡 | Grant or revoke a crew member's access at the ID console | Full shift |
-| ⬜ | Carry a self-defence weapon: flash in the bag, disabler in the locker | Full shift |
-| ⬜ | Acting captain: with no Captain, the next head in the chain of command gets the spare ID safe code; with no heads, anyone can request it at the comms console | Full shift |
+| ✅ | Air and breaches | Decompression vents air and pulls bodies |
+| ✅ | Air and breaches | Breathing and suffocation |
+| ✅ | Air and breaches | Engineer: seal a hull breach |
+| ✅ | Air and breaches | Engineer: refill a spaced room |
+| ✅ | Air and breaches | Seal a hull breach and refill the room |
+| ✅ | Air and breaches | Set an air alarm's preset per room (filter, siphon, refill, panic) |
+| ✅ | Gas network | Run the supply network: pumps, valves, filters, mixers, meters |
+| ⬜ | Gas network | Read the gas in a room or pipe with a handheld analyzer |
+| 🟡 | Gas network | Portable canisters on connector ports (fill, empty, swap) |
+| 🟡 | Gas network | Lay and re-route pipes |
+| 🟡 | Gas network | Re-lay a cut gas pipe |
+| ✅ | Power and light | Bring power online at round start: switch on the generators before the SMES drains |
+| ⬜ | Power and light | Fuel a generator (load sheets; it runs dry) |
+| 🟡 | Power and light | Set up and aim a solar array (tracker or by hand) |
+| ✅ | Power and light | Check SMES and APC charge; set an APC's channels and breakers |
+| ⬜ | Power and light | Lay cable with a coil; cut it with wirecutters |
+| ⬜ | Power and light | Repair or replace a broken APC |
+| ✅ | Power and light | Replace broken light bulbs |
+| ⬜ | Power and light | See which rooms lack power from a console |
+| 🟡 | Power and light | Live cable and powered machines shock; insulated gloves protect |
+| ✅ | Power and light | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger |
+| ✅ | Supermatter engine | Start the supermatter: fill the loop with nitrogen, set its pump, filter and freezer, switch on the emitters |
+| ✅ | Supermatter engine | Start and keep a main engine running (the station's long-term power) |
+| 🟡 | Fire | Catch fire; stop, drop and roll |
+| ✅ | Fire | Fire extinguisher |
+| ✅ | Fire | Contain a plasma fire: firelocks seal the room, then siphon or extinguish |
+| ✅ | Building and repair | Rebuild walls, windows and floors from sheets and tiles |
+| 🟡 | Building and repair | Engineer: build from a construction list |
+| ✅ | Building and repair | Help out: repair and build with the toolbox |
+| ✅ | Building and repair | Make a makeshift spear from a rod, glass and cable |
+| ✅ | Seeing the works | See underfloor cable and pipe with a T-ray scanner |
+| ✅ | Seeing the works | See walls and floors through walls with meson goggles, always on while worn |
+| ✅ | Doors and hacking | Open doors with ID access |
+| ✅ | Doors and hacking | Pry an unpowered airlock with a crowbar |
+| ✅ | Doors and hacking | Engineer: open a wire panel; cut, mend, pulse |
+| ✅ | Doors and hacking | Engineer: weld an airlock shut |
+| ✅ | Liquids on the floor | Mess persists and everyone sees the same mess: blood stays on the floor, on the server, until cleaned |
+| ✅ | Liquids on the floor | Mop: wet it in a bucket of water, mop a dirty tile clean |
+| ✅ | Liquids on the floor | Spills: pouring onto the floor or breaking a glass leaves a puddle |
+| 🟡 | Liquids on the floor | Wet floor: a mopped or spilled tile stays wet for a while; running onto it slips you |
+| ⬜ | Liquids on the floor | Wet floor sign: put one down to warn people |
+| ✅ | Liquids on the floor | Galoshes: no slipping while worn |
+| 🟡 | Liquids on the floor | Glass shards: breaking a window or bulb drops shards; pick them up or bag them |
+| ✅ | Liquids on the floor | Footprints: walking through blood leaves bloody footprints that also need mopping |
+| 🟡 | Chemistry | Dispense base reagents into a beaker from a chem dispenser |
+| 🟡 | Chemistry | Mix and heat reagents to make a medicine |
+| 🟡 | Chemistry | Package medicine into pills, bottles and syringes |
+| 🟡 | Chemistry | Medicine acts in the patient's bloodstream (metabolism, overdose) |
+| ⬜ | Chemistry | Anyone: emergency medipen on a critical body |
+| ⬜ | Chemistry | Emergency medipen; painkiller and stimulant |
+| ✅ | Disposals | Disposal unit: put things in, pull the handle, flush them into the pipes |
+| ✅ | Disposals | Climb into a disposal unit, or put someone in, and ride the pipes |
 
 </details>
 
-<details><summary><b>Security Officer</b></summary>
+**Finish line:** a bomb wrecks a room, and an engineer brings back its hull, pipes, cable, power and air.
 
-| | What you can do | Stage |
+## Bodies and senses
+
+**Goal:** A 3D body that feels good to move, fight and get hurt in, and senses that keep SS13's secrets: you know only what you can see and hear. [Details](Documents/milestones/bodies-and-senses.md)
+
+Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
+
+| | Part | What it means for a player | |
+|---|---|---|---|
+| 🟡 | **Moving** | Walk, run, crawl, sit, and push off and drift in zero-g | ✅✅✅🟡⬜ |
+| ✅ | **Hands and storage** | Pick up, use, throw, wear and stow things in bags, lockers and crates | ✅✅✅✅✅✅✅✅ |
+| 🟡 | **Dragging and shoving** | Pull bodies, crates and furniture, and shove people into walls (breaking free is by walking off) | ✅✅✅✅🟡🟡 |
+| 🟡 | **Fighting** | Shoot, swing and stun, with armor and limbs that matter (no spare magazines yet) | ✅✅✅🟡🟡🟡⬜⬜⬜⬜⬜ |
+| ✅ | **Wounds and dying** | Bleed, break bones, go into shock and die, unless someone treats you in time | ✅✅✅✅✅✅✅✅✅✅ |
+| ✅ | **Searching someone** | Take things off a body, or put them on it | ✅✅✅ |
+| 🟡 | **Talking and signs** | Whisper, shout, talk on the radio, point at things, and read who someone is from their ID | ✅✅✅✅✅✅🟡 |
+| 🟡 | **Suits and vacuum** | Seal a suit, breathe from a tank and walk the hull in magboots | ✅✅🟡🟡🟡 |
+| 🟡 | **Fog of war** | You see only what your character sees; the rest is black | — |
+| 🟡 | **Animation and hit feedback** | Bodies hold, aim, drag and fall believably (rough up close) | — |
+
+<details><summary>Everything in this goal, piece by piece</summary>
+
+| | Part | What you can do |
 |---|---|---|
-| ✅ | Spawn geared: pistol, stun baton, armor vest, helmet, security glasses, security headset and ID | Basics |
-| 🟡 | Knock a suspect down with the stun baton | Basics |
-| ⬜ | Handcuff a downed or stunned suspect | Basics |
-| 🟡 | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time | Basics |
-| ✅ | Search a suspect and take contraband | Basics |
-| ⬜ | Blind or stun with a flash | Full shift |
-| 🟡 | Ranged non-lethal: disabler, or the taser | Full shift |
-| ⬜ | Security belt holding the baton and two pairs of cuffs | Full shift |
-| ⬜ | Spare magazine; armory with lethal guns | Full shift |
-| ✅ | Identify a suspect: examine reads the name on their ID | Full shift |
+| ✅ | Moving | Move, walk/run toggle, sprint |
+| ✅ | Moving | Crawl when downed |
+| ⬜ | Moving | Lie down or rest by choice |
+| 🟡 | Moving | Buckle to a chair or bed |
+| ✅ | Moving | Move in zero-g: push off structures, drift, throw to propel |
+| ✅ | Hands and storage | Pick up, drop, swap hands, use in hand |
+| ✅ | Hands and storage | Use a held item on a target |
+| ✅ | Hands and storage | Throw an item |
+| ✅ | Hands and storage | Open, close and lock lockers |
+| ✅ | Hands and storage | Equip and unequip clothing slots |
+| ✅ | Hands and storage | Open backpack and belt |
+| ✅ | Hands and storage | Crates: open, close, drag |
+| ✅ | Hands and storage | Radial verb menu for extra actions |
+| ✅ | Dragging and shoving | Pull and drag a body or object |
+| 🟡 | Dragging and shoving | Shove: right-click in combat mode to push, knock down against a wall, make someone drop a held item |
+| 🟡 | Dragging and shoving | Resist: break a pull or grab, unbuckle, slip out of cuffs, stop-drop-roll |
+| ✅ | Dragging and shoving | Drag a patient or body back to medbay |
+| ✅ | Dragging and shoving | Deliver: drag the crate through the station to the department |
+| ✅ | Dragging and shoving | Carry the wounded to medbay, drag crates where they're needed |
+| ✅ | Fighting | Combat mode, melee, shoot |
+| ⬜ | Fighting | Spare magazines in the kit |
+| ✅ | Fighting | Security: fire and reload |
+| ⬜ | Fighting | Security: spare magazine in kit |
+| 🟡 | Fighting | Security: stun baton knockdown |
+| ⬜ | Fighting | Security: flash |
+| ⬜ | Fighting | Security: armory with lethal guns |
+| ✅ | Fighting | Knock a suspect down with the stun baton |
+| ⬜ | Fighting | Blind or stun with a flash |
+| 🟡 | Fighting | Ranged non-lethal: disabler, or the taser |
+| 🟡 | Fighting | Spare magazine; armory with lethal guns |
+| ✅ | Wounds and dying | Bleed, go critical, die |
+| ✅ | Wounds and dying | Doctor: scan a patient with a health analyzer |
+| ✅ | Wounds and dying | Doctor: treat brute and burn |
+| ✅ | Wounds and dying | Doctor: stop bleeding with gauze |
+| ✅ | Wounds and dying | Doctor: defibrillate |
+| ✅ | Wounds and dying | Scan a patient with a health analyzer |
+| ✅ | Wounds and dying | Treat brute and burn; stop bleeding |
+| ✅ | Wounds and dying | Systemic treatment: splint, blood transfusion, antitoxin, oxygen, CPR |
+| ✅ | Wounds and dying | Defibrillate inside the window |
+| ✅ | Wounds and dying | Lay a patient on a medical bed to work on them |
+| ✅ | Searching someone | Strip: take from another body |
+| ✅ | Searching someone | Strip: put an item on another body |
+| ✅ | Searching someone | Search a suspect and take contraband |
+| ✅ | Talking and signs | Examine, including a body's wounds |
+| ✅ | Talking and signs | Local speech, whisper, shout |
+| ✅ | Talking and signs | Radio over a headset, channels by key |
+| 🟡 | Talking and signs | Emote by text or menu |
+| ✅ | Talking and signs | Point at something; those nearby see the arm and read what it points at |
+| ✅ | Talking and signs | See that someone is typing before their line appears |
+| ✅ | Talking and signs | Identify a suspect: examine reads the name on their ID |
+| ✅ | Suits and vacuum | Toggle internals |
+| 🟡 | Suits and vacuum | Jetpack through vacuum |
+| ✅ | Suits and vacuum | Toggle hardsuit helmet |
+| 🟡 | Suits and vacuum | Magboots and an EVA suit for outside hull work |
+| 🟡 | Suits and vacuum | Retrieve a body from space in an EVA suit |
 
 </details>
 
-<details><summary><b>Station Engineer</b></summary>
+**Finish line:** a firefight, a drag to safety and a save, all of it readable and all of it hidden from those who can't see it.
 
-| | What you can do | Stage |
+## Crew life
+
+**Goal:** On a shift where nothing goes wrong, everyone has work that someone else needs, gets paid for it and has somewhere to spend it. [Details](Documents/milestones/crew-life.md)
+
+Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
+
+| | Part | What it means for a player | |
+|---|---|---|---|
+| ✅ | **Joining with a job** | Pick a job and start the shift with its uniform, ID, headset and tools | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
+| 🟡 | **Access and command** | Ask for access or a new job, and get it on your ID (not placed on a map yet) | 🟡🟡🟡⬜⬜⬜ |
+| 🟡 | **Medbay** | A medbay that knows who is hurt, fetches them and operates (treating the patients who reach it works) | 🟡⬜⬜⬜⬜⬜⬜⬜ |
+| 🟡 | **Cargo** | Order supplies, get them delivered and stamped, and sell goods to pay for more (no selling yet) | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜⬜ |
+| 🟡 | **Cleaning and upkeep** | Mop, bag the trash and replace the lights (the Janitor can't be picked yet) | ✅✅⬜⬜⬜ |
+| 🟡 | **Food and drink** | Grow it, cook it, pour it, and get drunk (only the drinks and getting drunk work) | ✅✅✅🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
+| ✅ | **Pay and vending** | Get a paycheck on your ID and spend it at vending machines | ✅✅ |
+| 🟡 | **Maintenance tunnels** | Scavenge the tunnels for odd gear (only posters so far) | 🟡⬜ |
+| 🟡 | **Animals and bots** | Pet Ian, chase rats, fight space carp and let a Cleanbot do the mopping | ✅🟡🟡 |
+| 🟡 | **Heads of staff** | Lead a department (not yet) | 🟡🟡⬜⬜⬜⬜⬜ |
+
+<details><summary>Everything in this goal, piece by piece</summary>
+
+| | Part | What you can do |
 |---|---|---|
-| 🟡 | Bring power online at round start: switch on the generators before the SMES drains | Basics |
-| ✅ | Check SMES and APC charge; set an APC's channels and breakers | Basics |
-| ⬜ | Lay cable with a coil; cut it with wirecutters | Basics |
-| ✅ | Seal a hull breach and refill the room | Basics |
-| ✅ | Rebuild walls, windows and floors from sheets and tiles | Basics |
-| ⬜ | Fuel a generator (load sheets; it runs dry) | Full shift |
-| ⬜ | Repair or replace a broken APC | Full shift |
-| ✅ | Replace broken light bulbs | Full shift |
-| 🟡 | Re-lay a cut gas pipe | Full shift |
-| 🟡 | Magboots and an EVA suit for outside hull work | Full shift |
-| ⬜ | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) | Full shift |
-| 🟡 | See underfloor cable and pipe with a T-ray scanner | Full shift |
-| ⬜ | Live cable and powered machines shock; insulated gloves protect | Full shift |
-| 🟡 | Pry an APC's cover, swap its power cell, and refill a drained cell in a cell charger | Full shift |
+| ✅ | Joining with a job | Spawn as Captain: Command-access ID, headset, captain's uniform and cap, pinpointer |
+| ✅ | Joining with a job | Hear and talk on every department channel (master-key headset) |
+| ✅ | Joining with a job | Spawn geared: pistol, stun baton, armor vest, helmet, security glasses, security headset and ID |
+| ✅ | Joining with a job | Talk on the Security radio channel, closed to non-Security headsets |
+| ✅ | Joining with a job | Captain: broad access ID |
+| ✅ | Joining with a job | Engineer: spawn with a tool belt |
+| ✅ | Joining with a job | Assistant: spawn with ID, headset, maintenance access |
+| ✅ | Joining with a job | Engineering headset and channel; Engineering access |
+| ✅ | Joining with a job | Medbay access, Medical headset and channel |
+| ✅ | Joining with a job | Spawn with ID (Maintenance access), headset, grey jumpsuit, toolbox |
+| ✅ | Joining with a job | Become Assistant when no preferred job has room; late join as Assistant any time |
+| ✅ | Joining with a job | Talk on the common radio channel |
+| ✅ | Joining with a job | Roam maintenance tunnels with Maintenance access |
+| 🟡 | Access and command | Grant or revoke a crew member's access at the ID console |
+| ⬜ | Access and command | Acting captain: with no Captain, the next head in the chain of command gets the spare ID safe code; with no heads, anyone can request it at the comms console |
+| 🟡 | Access and command | Get extra access at the ID console |
+| 🟡 | Access and command | Grant and revoke a crew member's access at the ID console |
+| ⬜ | Access and command | Change someone's job: new job title on the ID and the crew manifest |
+| ⬜ | Access and command | Issue a new or replacement ID card |
+| ⬜ | Medbay | Find the injured: crew monitor console reading suit sensors |
+| ⬜ | Medbay | Medical HUD: see who is hurt at a glance |
+| ⬜ | Medbay | Restock supplies from a medical vendor |
+| ⬜ | Medbay | Operate on a patient: fix a broken bone, internal bleeding or a failed organ on an operating table |
+| ⬜ | Medbay | Track the crew's condition from a handheld crew monitor |
+| ⬜ | Medbay | Locate the injured (handheld crew monitor) |
+| 🟡 | Medbay | Move a patient on a roller bed |
+| ⬜ | Medbay | Bag a body and carry it |
+| ⬜ | Cargo | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay |
+| 🟡 | Cargo | A cargo bay on a station map: console, pad, a stamp set and spare crates |
+| ✅ | Cargo | Order a pack at the console against the shared budget |
+| 🟡 | Cargo | Approve or deny crew requests at the ordering console (Cargo access) |
+| ⬜ | Cargo | Order on someone's behalf: recipient (and reason) on the order and the crate label |
+| ✅ | Cargo | Receive the crate: lid by hand, wooden crate with a crowbar, secure crate with an ID |
+| ✅ | Cargo | Paperwork: check the slip, stamp APPROVED/DENIED, recipient signs, hand in for credits |
+| 🟡 | Cargo | Supply radio: hear pending orders, take requests from the crew |
+| ⬜ | Cargo | Sell: put goods in a crate on an export pad, credits post to the ledger |
+| ⬜ | Cargo | Appraisal tool: read an item's sale price |
+| 🟡 | Cargo | Request supplies from Cargo at a cargo console |
+| ✅ | Cargo | Approve or deny orders at the console |
+| ⬜ | Cargo | Earn the budget back: exports and the cargo shuttle |
+| ⬜ | Cleaning and upkeep | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map |
+| ✅ | Cleaning and upkeep | Trash bag: scoop up small loose items, empty the bag into a disposal chute |
+| ✅ | Cleaning and upkeep | Replace broken lights: take out the broken bulb, put in a spare |
+| ⬜ | Cleaning and upkeep | Janitorial cart: carries the bucket, mop, bag and signs; drag it around |
+| ⬜ | Cleaning and upkeep | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs |
+| 🟡 | Food and drink | Join as Bartender; a bar on the map |
+| ✅ | Food and drink | Dispense drinks from a booze or soda dispenser into a glass |
+| ✅ | Food and drink | Mix: pour drinks together into a cocktail |
+| ✅ | Food and drink | Drink it, and alcohol has an effect (drunk) |
+| 🟡 | Food and drink | Keep order: the bar's double-barrel shotgun loaded with beanbags |
+| ⬜ | Food and drink | Join as Chef; a kitchen on the map |
+| ⬜ | Food and drink | Eat food; hunger builds over the shift and food relieves it |
+| ⬜ | Food and drink | Cook: put ingredients in the microwave or oven, get a meal from a recipe |
+| ⬜ | Food and drink | Prepare ingredients: slice with a knife |
+| ⬜ | Food and drink | Join as Botanist; hydroponics on the map |
+| ⬜ | Food and drink | Plant a seed in a tray |
+| ⬜ | Food and drink | Tend it: water and nutrients; it grows in stages and dies if neglected |
+| ⬜ | Food and drink | Harvest produce and hand it to the kitchen or bar |
+| ✅ | Pay and vending | Get paid: an account that starts with five paychecks and takes another from the department budget every five minutes; the ID shows the balance |
+| ✅ | Pay and vending | Buy from a vending machine with your ID, cheaper at your own department's |
+| ⬜ | Maintenance tunnels | Scavenge maintenance for tools, insulated gloves and odd gear |
+| 🟡 | Maintenance tunnels | Hang a poster on a wall; take it down with wirecutters and hang it again; rip it down by hand |
+| ✅ | Animals and bots | Fight hostile fauna: space carp that roam, hunt and bite the crew |
+| 🟡 | Animals and bots | Pets and vermin: Ian the corgi wanders and can be petted; rats scurry from people, hostile rats bite |
+| 🟡 | Animals and bots | Cleanbot: build one from a bucket, a proximity sensor and a robot arm; it finds mess and mops it |
+| ⬜ | Heads of staff | Spawn as HoS: Security, Command and Armory access; Head of Security headset; sidearm and flash |
+| 🟡 | Heads of staff | Direct officers on Security and relay to Command |
+| ⬜ | Heads of staff | Spawn as HoP: Command, Change ID and EVA access; Head of Personnel headset |
+| 🟡 | Heads of staff | Lead Service: hear and direct the Service channel and speak for it on Command |
+| ⬜ | Heads of staff | Head role: Command plus all Engineering access, Command and Engineering channels |
+| ⬜ | Heads of staff | Head role: Command plus all Medical access, Command and Medical channels |
+| ⬜ | Heads of staff | Join as Quartermaster with cargo-budget approval access |
 
 </details>
 
-<details><summary><b>Medical Doctor</b></summary>
+**Finish line:** a shift with no antagonist in which nobody runs out of things to do.
 
-| | What you can do | Stage |
+## The story of a round
+
+**Goal:** Every round tells a story: hidden or open enemies, a crisis that builds, an ending the crew can bring about, and a summary of what really happened. [Details](Documents/milestones/round-story.md)
+
+Each square is one thing you can do: ✅ works · 🟡 partly · ⬜ not yet.
+
+| | Part | What it means for a player | |
+|---|---|---|---|
+| ✅ | **Nuclear Operatives** | Breach the station, take the disk and arm the nuke, or stop those who try | ✅✅✅✅✅✅✅✅✅✅✅✅✅ |
+| 🟡 | **Operatives in depth** | Squad roles, a fuller uplink and a declaration of war (a first uplink stock works) | 🟡🟡⬜⬜⬜⬜ |
+| ⬜ | **Traitor** | Someone in the crew has secret orders and an uplink | ⬜ |
+| 🟡 | **Arrest and the brig** | Cuff a suspect, search them and lock them up (no cuffs yet) | 🟡🟡🟡⬜⬜⬜⬜⬜⬜⬜⬜ |
+| ⬜ | **Evacuation** | Call the shuttle, get to it in time, and the round ends when it reaches CentCom | ⬜⬜ |
+| 🟡 | **Alerts and announcements** | The whole station hears when something is wrong, and the Captain can address the crew (only the nuke does so far) | 🟡🟡⬜⬜ |
+| ⬜ | **Station events** | Power failures, meteors and stranger things break up a quiet shift | ⬜ |
+| ✅ | **Ghosts** | Watch the rest of the round after you die, and jump to any player | ✅✅ |
+| 🟡 | **Round end** | A summary of who won and who was who, then the next round starts by itself | — |
+
+<details><summary>Everything in this goal, piece by piece</summary>
+
+| | Part | What you can do |
 |---|---|---|
-| ✅ | Scan a patient with a health analyzer | Basics |
-| ✅ | Treat brute and burn; stop bleeding | Basics |
-| ✅ | Defibrillate inside the window | Basics |
-| ✅ | Drag a patient or body back to medbay | Basics |
-| ✅ | Systemic treatment: splint, blood transfusion, antitoxin, oxygen, CPR | Full shift |
-| ✅ | Lay a patient on a medical bed to work on them | Full shift |
-| ⬜ | Medical HUD: see who is hurt at a glance | Full shift |
+| ✅ | Nuclear Operatives | Spawn geared: hardsuit, internals, magboots, gun, tools |
+| ✅ | Nuclear Operatives | Pinpointer toward the disk |
+| ✅ | Nuclear Operatives | Team radio channel |
+| ✅ | Nuclear Operatives | Briefing and objective on spawn |
+| ✅ | Nuclear Operatives | Take the disk, load it into the nuke |
+| ✅ | Nuclear Operatives | Arm the nuke, countdown, station-wide announcement |
+| ✅ | Nuclear Operatives | Detonation ends the round with a result screen |
+| ✅ | Nuclear Operatives | Uplink with telecrystals: open, browse, buy |
+| ✅ | Nuclear Operatives | Syndicate bomb: place, set timer, defuse |
+| ✅ | Nuclear Operatives | Captain: hold or hide the disk |
+| ✅ | Nuclear Operatives | Captain: own pinpointer to find the disk again |
+| ✅ | Nuclear Operatives | Hold or hide the nuclear disk |
+| ✅ | Nuclear Operatives | Find the disk again with the pinpointer |
+| ⬜ | Operatives in depth | Role split: Commander, Corpsman, Operative |
+| ⬜ | Operatives in depth | Corpsman medical kit |
+| ⬜ | Operatives in depth | Declare war (+40 TC, crew warned, departure delayed) |
+| 🟡 | Operatives in depth | Uplink stock: firearms, ammo, explosives, melee, wearables, medicine |
+| ⬜ | Operatives in depth | Start off-station and travel in (shuttle) |
+| 🟡 | Operatives in depth | The disk can't leave the station: thrown into space or destroyed, it reappears on the station |
+| ⬜ | Traitor | Be a target: the Captain's ID, gun and disk are traitor steal objectives |
+| ⬜ | Arrest and the brig | Security: handcuff someone |
+| ⬜ | Arrest and the brig | Handcuff a downed or stunned suspect |
+| 🟡 | Arrest and the brig | Lead or drag a cuffed prisoner; they can't use their hands and can struggle free over time |
+| 🟡 | Arrest and the brig | Lock a prisoner in a brig cell |
+| ⬜ | Arrest and the brig | Security belt holding the baton and two pairs of cuffs |
+| ⬜ | Arrest and the brig | Carry a self-defence weapon: flash in the bag, disabler in the locker |
+| ⬜ | Arrest and the brig | Set a sentence on the cell's brig timer; the door opens when it ends |
+| ⬜ | Arrest and the brig | Keep the armory locked and hand out weapons |
+| 🟡 | Arrest and the brig | Book a prisoner: store their belongings in a locker, give them back on release |
+| ⬜ | Arrest and the brig | Criminal records console: Wanted, Detained, Released, with a reason and crime history |
+| ⬜ | Arrest and the brig | Hold the armory and issue lethal weapons when needed |
+| ⬜ | Evacuation | Call, and recall, the evacuation shuttle |
+| ⬜ | Evacuation | Call the emergency shuttle and evacuate; the round ends when it leaves |
+| 🟡 | Alerts and announcements | Station alert level on nuke arm |
+| ⬜ | Alerts and announcements | Captain: station announcement from a console |
+| 🟡 | Alerts and announcements | Make a station announcement from the communications console |
+| ⬜ | Alerts and announcements | Set the station alert level (green / blue / red) |
+| ⬜ | Station events | Station events that make work during a quiet shift (grid check, space dust, scrubber overflow) |
+| ✅ | Ghosts | Observe as a ghost after death |
+| ✅ | Ghosts | Ghost: jump to a player, from the ability bar |
 
 </details>
 
-<details><summary><b>Cargo Technician</b></summary>
+**Finish line:** a public round with a hidden traitor, an arrest, a disaster and an evacuation.
 
-| | What you can do | Stage |
+## Playing together
+
+**Goal:** Anyone can download a release, join a server that's always up, play a round and come back, and testers can build the stations we play on. [Details](Documents/milestones/playing-together.md)
+
+| | Part | What it means for a player |
 |---|---|---|
-| ⬜ | Join as Cargo Technician: Cargo + Maintenance access, cargo jumpsuit, headset, spawn in the cargo bay | Basics |
-| ✅ | Order a pack at the console against the shared budget | Basics |
-| 🟡 | Approve or deny crew requests at the ordering console (Cargo access) | Basics |
-| ✅ | Receive the crate: lid by hand, wooden crate with a crowbar, secure crate with an ID | Basics |
-| ✅ | Deliver: drag the crate through the station to the department | Basics |
-| ⬜ | Order on someone's behalf: recipient (and reason) on the order and the crate label | Full shift |
-| ✅ | Paperwork: check the slip, stamp APPROVED/DENIED, recipient signs, hand in for credits | Full shift |
-| ⬜ | Sell: put goods in a crate on an export pad, credits post to the ledger | Full shift |
-| ⬜ | Appraisal tool: read an item's sale price | Full shift |
+| ✅ | **Releases and updates** | There's always a build to download, and it updates itself without losing your maps |
+| ✅ | **Joining** | Paste an address once, then join in one click; sound and graphics settings stay set |
+| ✅ | **Servers that are always up** | A server that runs rounds day and night, and a sandbox where everyone can build |
+| 🟡 | **Stability and telemetry** | Full rounds with a full server that stay smooth (some hitches remain) |
+| 🟡 | **Admin tools** | Admins can see what's going on and unstick a round |
+| 🟡 | **Map editor** | Build your own station inside the game and play on it right away |
+| 🟡 | **Maps from testers** | Hand in your station, and it can become one of the maps everyone plays |
+| ⬜ | **Server list** | Find a server in the game instead of on Discord |
 
-</details>
+## Jobs
 
-<details><summary><b>Janitor</b></summary>
+How far each job is, across all the goals above: ✅ works · 🟡 partly · ⬜ not yet. **Basics** is the least that makes a
+job worth playing, **full shift** what an SS13 player expects of it.
+[Details](Documents/milestones/expected-content-station.md)
 
-| | What you can do | Stage |
+| Job | Basics | Full shift |
 |---|---|---|
-| ⬜ | Join as Janitor: Service + Maintenance access, janitor jumpsuit, galoshes, headset, a janitor closet on the map | Basics |
-| ✅ | Mess persists and everyone sees the same mess: blood stays on the floor, on the server, until cleaned | Basics |
-| ✅ | Mop: wet it in a bucket of water, mop a dirty tile clean | Basics |
-| 🟡 | Trash bag: scoop up small loose items, empty the bag into a disposal chute | Full shift |
-| ✅ | Replace broken lights: take out the broken bulb, put in a spare | Full shift |
-| ⬜ | Janitorial cart: carries the bucket, mop, bag and signs; drag it around | Full shift |
-| 🟡 | Spills: pouring onto the floor or breaking a glass leaves a puddle | Full shift |
-| 🟡 | Wet floor: a mopped or spilled tile stays wet for a while; running onto it slips you | Full shift |
-| ⬜ | Wet floor sign: put one down to warn people | Full shift |
-| ✅ | Galoshes: no slipping while worn | Full shift |
-| 🟡 | Glass shards: breaking a window or bulb drops shards; pick them up or bag them | Full shift |
-| ✅ | Footprints: walking through blood leaves bloody footprints that also need mopping | Full shift |
-| ⬜ | Light replacer: replace a broken light from the hand in one click, refilled with glass or spare bulbs | Full shift |
-
-</details>
-
-<details><summary><b>Assistant</b></summary>
-
-| | What you can do | Stage |
-|---|---|---|
-| ✅ | Become Assistant when no preferred job has room; late join as Assistant any time | Basics |
-| ✅ | Roam maintenance tunnels with Maintenance access | Basics |
-| ✅ | Spawn with ID (Maintenance access), headset, grey jumpsuit, toolbox | Full shift |
-| ⬜ | Scavenge maintenance for tools, insulated gloves and odd gear | Full shift |
-| ✅ | Help out: repair and build with the toolbox | Full shift |
-| 🟡 | Request supplies from Cargo at a cargo console | Full shift |
-| 🟡 | Get extra access at the ID console | Full shift |
-| ✅ | Carry the wounded to medbay, drag crates where they're needed | Full shift |
-
-</details>
-
-<details><summary><b>Radio</b></summary>
-
-| | What you can do | Stage |
-|---|---|---|
-| 🟡 | Talk on the Security radio channel, closed to non-Security headsets | Basics |
-| 🟡 | Engineering headset and channel; Engineering access | Basics |
-| 🟡 | Medbay access, Medical headset and channel | Basics |
-| ⬜ | Talk on the common radio channel | Basics |
-| ⬜ | Hear and talk on every department channel (master-key headset) | Full shift |
-| 🟡 | Supply radio: hear pending orders, take requests from the crew | Full shift |
-
-</details>
-
-<details><summary><b>Station map</b></summary>
-
-| | What you can do | Stage |
-|---|---|---|
-| 🟡 | Lock a prisoner in a brig cell | Basics |
-| ⬜ | A cargo bay on a station map: console, pad, a stamp set and spare crates | Basics |
-| 🟡 | Set up and aim a solar array (tracker or by hand) | Full shift |
-| ⬜ | Restock supplies from a medical vendor | Full shift |
-
-</details>
-
-<details><summary><b>Traitor</b></summary>
-
-| | What you can do | Stage |
-|---|---|---|
-| ⬜ | Be a target: the Captain's ID, gun and disk are traitor steal objectives | Full shift |
-
-</details>
-
-**Finish lines.** Basics: a short shift where every job does its basics, a traitor plays, and the round ends by evacuation. Full shift: a full shift where every job does what an SS13 player expects of it.
-
-## Test server
-
-**Goal:** A stranger downloads the latest release and joins the 24/7 Nuke Ops server in a few clicks — no config files, no localhost editing, no technical setup. [Details](Documents/milestones/test-server.md)
-
-| | Slice | What it means for a player |
-|---|---|---|
-| ✅ | T0 | Releases are built automatically, so there's always a download |
-| ✅ | T1 | The downloaded build loads and runs |
-| ✅ | T2 | The game opens to a main menu: paste a server address once, then join in one click |
-| 🟡 | T3 | Multiplayer sessions stay stable: doors work, admins can unstick a round, no lag spikes (doors work for everyone; admins can end a round and fetch the disk) |
-| ✅ | T4 | Rounds end with a summary screen and restart; you can join mid-round (joining mid-round works) |
-| ✅ | T6 | You can change volume, resolution and graphics quality, and they stay set |
-| ✅ | T7 | A separate server where everyone can build and fight, and the station resets every 20 minutes (live, address shared in Discord) |
-| ✅ | T8 | A server that's always up running Nuke Ops rounds; hop in whenever |
-
-**Finish line (T5):** a stranger downloads the latest release and plays on the always-on Nuke Ops server.
-
-## Map authoring
-
-**Goal:** A tester downloads a release, authors a map in a locally hosted build, playtests it in the same session, and hands it over; adopted maps ship in every release. [Details](Documents/milestones/map-authoring.md)
-
-| | Slice | What it means for a player |
-|---|---|---|
-| ✅ | A0 | The in-game Map Editor works in a local build: walls, floors, spawns, air |
-| ✅ | A1 | The downloaded build loads, including the station templates |
-| ✅ | A2 | Paint rooms, name them, choose their department and control door access |
-| ✅ | A2.5 | A developer builds the Nuke Ops station first and fixes what breaks |
-| ✅ | A3 | The editor warns you about broken maps before you start a round |
-| ✅ | A4 | Switching between editing and playing doesn't lose your work |
-| ✅ | A5 | Easy to find, share and hand in your map files, with a testers' guide in the download |
-| 🟡 | A6 | A tester builds a Nuke Ops station from the download using only the guide, and it ships with the game |
-| ✅ | A7 | Close the game and run Update_SS3D.bat (Windows) or ./update_ss3d.sh (Linux) to get the latest stable release without losing maps; the previous build stays available |
-| ✅ | A8 | Every object in the editor's palette sits in a tab named for where it goes, and search finds anything from any tab (objects are filed under their new tabs, search finds them from any tab, Furniture and Machines are split under headings, and an object's variants share one slot that V cycles) |
-| ✅ | A9 | A valve you open, a locker you lock or fill in the editor stays that way when the map is saved and loaded |
-| ✅ | A10 | Turn on the Atmos or Power view to see what every pipe and cable is connected to, click one to follow it with live numbers, and see what won't work before a round shows you: a red marker sits on each clear mistake, worded as Map Check words it. The Power view tints each room by the circuit that feeds it and shows which machines have power; Room air shows rooms filling, and an admin can pause and step the station to watch it tick by tick |
-| 🟡 | A11 | Building feels like a house builder: floors and walls bring their own subfloor, doors drop into walls, and a Room tool draws a walled, floored room in one drag (built, waiting for its first hand test) |
-| 🟡 | A12 | Paint /tg/'s floor tile colours onto the floor square by square, the way a station marks its departments (built, waiting for its first hand test) |
+| Captain | ✅✅⬜ | ✅✅🟡🟡⬜⬜⬜ |
+| Security Officer | ✅✅✅✅🟡🟡⬜ | ✅🟡🟡⬜⬜ |
+| Station Engineer | ✅✅✅✅✅⬜ | ✅✅✅✅🟡🟡🟡🟡⬜⬜⬜⬜ |
+| Medical Doctor | ✅✅✅✅✅ | ✅✅⬜⬜⬜⬜⬜ |
+| Cargo Technician | ✅✅✅🟡🟡⬜ | ✅🟡⬜⬜⬜ |
+| Janitor | ✅✅⬜ | ✅✅✅✅✅🟡🟡⬜⬜⬜ |
+| Assistant | ✅✅✅ | ✅✅✅✅✅🟡🟡⬜ |
+| Head of Security | 🟡⬜⬜ | — |
+| Warden | 🟡⬜⬜⬜ | — |
+| Chief Engineer | ✅⬜ | — |
+| Atmospheric Technician | ✅✅✅🟡🟡⬜ | — |
+| Chief Medical Officer | ⬜⬜ | — |
+| Chemist | 🟡🟡🟡🟡 | — |
+| Paramedic | 🟡🟡⬜⬜ | — |
+| Quartermaster | ✅⬜⬜ | — |
+| Head of Personnel | 🟡⬜⬜⬜ | 🟡 |
+| Research Director | ⬜⬜ | — |
+| Scientist | 🟡⬜⬜ | — |
+| Bartender | ✅✅✅🟡 | 🟡 |
+| Cook | ⬜⬜⬜⬜ | — |
+| Botanist | ⬜⬜⬜⬜ | — |
 
 ## Not on the roadmap yet
 

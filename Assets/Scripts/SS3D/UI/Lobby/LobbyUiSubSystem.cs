@@ -620,10 +620,8 @@ namespace SS3D.UI.Lobby
 
         private void HandleChatSubmitted(OocChannel channel, string text)
         {
-            if (!SubSystems.TryGet(out CommsSubSystem comms)) return;
             // Slash words and an admin's /pm route as they do in the round's compose box.
-            ComposeRoute route = ComposeTargets.RouteChatTab(channel, text);
-            comms.SendOoc(route.Ooc ?? channel, route.Body, route.Target);
+            if (SubSystems.TryGet(out CommsSubSystem comms)) AnnounceCommand.SendChatTab(comms, channel, text);
         }
 
         /// <summary>Leaves the session (ending it when hosting) and returns to the main menu.</summary>

@@ -33,6 +33,7 @@ namespace SS3D.Systems.Assembly
         public const string Gibber = "Gibber";
         public const string Blender = "Blender";
         public const string BoozeDispenser = "TableBoozeDispenser";
+        public const string SodaDispenser = "TableSodaDispenser";
         public const string ChemicalDispenser = "ChemicalDispenser";
         public const string Cryotube = "Cryotube";
         public const string Sleeper = "SleeperBed";
@@ -50,6 +51,7 @@ namespace SS3D.Systems.Assembly
         public const string GibberBoard = "CircuitBoardGibber";
         public const string BlenderBoard = "CircuitBoardBlender";
         public const string BoozeDispenserBoard = "CircuitBoardBoozeDispenser";
+        public const string SodaDispenserBoard = "CircuitBoardSodaDispenser";
         public const string ChemicalDispenserBoard = "CircuitBoardChemicalDispenser";
         public const string CryotubeBoard = "CircuitBoardCryotube";
         public const string SleeperBoard = "CircuitBoardSleeper";
@@ -135,6 +137,7 @@ namespace SS3D.Systems.Assembly
                 GibberBoard => "gibber circuit board",
                 BlenderBoard => "blender circuit board",
                 BoozeDispenserBoard => "booze dispenser circuit board",
+                SodaDispenserBoard => "soda dispenser circuit board",
                 ChemicalDispenserBoard => "chem dispenser circuit board",
                 CryotubeBoard => "cryotube circuit board",
                 SleeperBoard => "sleeper circuit board",
@@ -150,6 +153,7 @@ namespace SS3D.Systems.Assembly
                 Gibber => "gibber",
                 Blender => "blender",
                 BoozeDispenser => "booze dispenser",
+                SodaDispenser => "soda dispenser",
                 ChemicalDispenser => "chem dispenser",
                 Cryotube => "cryotube",
                 Sleeper => "sleeper",

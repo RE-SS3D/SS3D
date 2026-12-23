@@ -24,7 +24,7 @@ isProject: false
 
 Pipes are the one part of the station players can't take apart or put back. A pipe torn by overpressure can be welded, but nothing can be re-routed or sabotaged by hand. This plan adds the wrench, as in /tg/, and makes pressure the danger of using it. It builds part of catalog rows ATM5 and ENG10.
 
-One PR to `develop`, after the bursting-pipes PR ([overpressure](overpressure.plan.md), PR 2), whose `PipeFaults.Rupture` it calls.
+One PR to `develop`, after the bursting-pipes PR ([overpressure](../archive/plans/overpressure.plan.md), PR 2), whose `PipeFaults.Rupture` it calls.
 
 ## What a player gets
 
