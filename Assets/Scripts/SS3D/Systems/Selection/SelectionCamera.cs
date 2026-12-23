@@ -21,13 +21,10 @@ namespace SS3D.Systems.Selection
         [SerializeField] private Shader _shader;
 
         /// <summary>
-        /// On Low, how long a pick stands while the cursor keeps still. Moving the cursor picks at once, on every tier, so
+        /// How long a pick stands while the cursor keeps still. Moving the cursor picks at once, so
         /// aiming at something stays as quick as before; what walks or slides under a still cursor shows this much later.
         /// </summary>
-        private const float LowRestSeconds = 0.1f;
-
-        /// <summary>Low is the first quality level. Selection does not depend on the player settings, which name them.</summary>
-        private const int LowQualityLevel = 0;
+        private const float RestSeconds = 0.1f;
 
         private Camera _camera;
         private Camera _playerCamera;
@@ -113,8 +110,7 @@ namespace SS3D.Systems.Selection
             }
 
             bool hasScreen = TryGetMouseScreenPosition(out Vector2 screenPosition);
-            bool low = QualitySettings.GetQualityLevel() == LowQualityLevel;
-            if (!_debugMode && CanRest(low, screenPosition != _pickedScreen, Time.unscaledTime - _pickedAt))
+            if (!_debugMode && CanRest(screenPosition != _pickedScreen, Time.unscaledTime - _pickedAt))
             {
                 SelectionPickContext.ClearRequest();
                 return;
@@ -134,8 +130,7 @@ namespace SS3D.Systems.Selection
         }
 
         /// <summary>Whether the last pick, <paramref name="age"/> seconds old, still stands, so this frame draws none.</summary>
-        public static bool CanRest(bool lowQuality, bool cursorMoved, float age) =>
-            lowQuality && !cursorMoved && age < LowRestSeconds;
+        public static bool CanRest(bool cursorMoved, float age) => !cursorMoved && age < RestSeconds;
 
         private void EnsureRenderTextureSize()
         {

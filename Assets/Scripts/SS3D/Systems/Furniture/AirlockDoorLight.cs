@@ -6,7 +6,8 @@ namespace SS3D.Systems.Furniture
     /// <summary>
     /// Paints an airlock's door light, for <see cref="AirLockOpener.SetDoorLightColor"/>: tints the light's material slot
     /// on each renderer through a property block (no material copies), and on a skinned door with an indicator panel sets
-    /// its blend shapes 1 and 2 (green while opening, red while closing, both off otherwise). Presentation only.
+    /// its blend shapes 1 and 2 (green while opening, red while closing, both off otherwise). A panel of its own, with no
+    /// bones, is a plain mesh while both are off (<see cref="RestingSkin"/>). Presentation only.
     /// </summary>
     public sealed class AirlockDoorLight
     {
@@ -15,6 +16,7 @@ namespace SS3D.Systems.Furniture
 
         private readonly IReadOnlyList<Renderer> _renderers;
         private readonly IReadOnlyList<SkinnedMeshRenderer> _skinned;
+        private readonly List<RestingSkin> _panels = new();
         private readonly int _materialIndex;
         private readonly List<Material> _sharedMaterialsScratch = new(4);
         private MaterialPropertyBlock _block;
@@ -27,6 +29,17 @@ namespace SS3D.Systems.Furniture
             _renderers = renderers;
             _skinned = skinned;
             _materialIndex = materialIndex;
+            for (int i = 0; skinned != null && i < skinned.Count; i++)
+            {
+                // A door in one skinned mesh moves with its bones, whatever its light does.
+                if (skinned[i] == null || skinned[i].bones.Length > 0 || RestingSkin.For(skinned[i]) is not { } panel)
+                {
+                    continue;
+                }
+
+                panel.Rest();
+                _panels.Add(panel);
+            }
         }
 
         public void Paint(Color color)
@@ -69,6 +82,18 @@ namespace SS3D.Systems.Furniture
 
                 skinnedRenderer.SetBlendShapeWeight(1, opening);
                 skinnedRenderer.SetBlendShapeWeight(2, closing);
+            }
+
+            foreach (RestingSkin panel in _panels)
+            {
+                if (opening > 0f || closing > 0f)
+                {
+                    panel.Move();
+                }
+                else
+                {
+                    panel.Rest();
+                }
             }
         }
 
