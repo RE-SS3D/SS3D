@@ -43,7 +43,7 @@ It must not cost SS13's **information density**. At any moment a player can tell
 | Question | Pillar test | Outcome |
 |---|---|---|
 | Should Security get a stun baton? | #1: a distinct, non-lethal Security job; #6: a knockdown is readable to everyone around | Yes (`combat.md` §5) |
-| Should Security get handcuffs? | Against nuclear operatives the goal is killing, so arrest adds little there; with a traitor among the crew it serves #1 and #3 | Yes, with the arrest and the brig ([round-story.md](../milestones/round-story.md) R4) |
+| Should Security get handcuffs? | Against nuclear operatives the goal is killing, so arrest adds little there; with a traitor among the crew it serves #1 and #3 | Yes, with the arrest and the brig |
 | Should blasts damage floors? | #2: a hole to space vents the room; #1: Engineering has a hull to fix; #6: a breach you can see | Yes (`explosives-destruction.md` §3) |
 | Should the station get a second deck? | #6 says single plane for now; no pillar is blocked without it | No |
 
