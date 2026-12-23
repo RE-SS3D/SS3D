@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SS3D.Systems.Cleaning;
+using SS3D.Systems.Combat;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Economy;
 using SS3D.Systems.IdAccess;
+using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
 using SS3D.Systems.Roles;
 using SS3D.Systems.Substances;
@@ -99,6 +102,23 @@ namespace SS3D.Tests.EditMode
         public void Replacer_HoldsNoMoreThanItsLimit() =>
             Assert.AreEqual(LightReplacerRules.MaxLights,
                 LightReplacerRules.Add(LightReplacerRules.MaxLights - 1, LightReplacerRules.LightsPerSheet));
+
+        [TestCase(9.9f, true)]
+        [TestCase(10.1f, false)]
+        public void Replacer_ShootsOnlySoFar(float distance, bool reaches) =>
+            Assert.AreEqual(reaches, LightReplacerRules.InShotRange(Vector3.up, Vector3.up + (Vector3.forward * distance)));
+
+        [Test]
+        public void Replacer_IsHeldAsAPistol_WithAMuzzleAndABeam()
+        {
+            GameObject tool = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Content/WorldObjects/Items/Functional/Tools/Custodial/LightReplacer.prefab");
+            Assert.IsNotNull(tool.GetComponent<IAimedTool>());
+            RangedItemExtension ranged = tool.GetComponent<RangedItemExtension>();
+            Assert.IsNull(tool.GetComponent<RangedWeaponItemExtension>(), "it is no gun");
+            Assert.AreEqual(WeaponHoldStyle.Pistol, ranged.HoldStyle);
+            Assert.AreNotSame(tool.transform, ranged.Muzzle);
+            Assert.AreEqual(TracerShape.Wave, tool.GetComponent<ShotTracer>().Shape, "/tg/'s beam is a wave");
+        }
 
         [Test]
         public void Foam_CoversItsTilesNearestFirst()

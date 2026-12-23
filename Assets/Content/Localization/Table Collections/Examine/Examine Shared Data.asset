@@ -6055,6 +6055,10 @@ MonoBehaviour:
     m_Key: furniture.machines.vendors.vendor_jani_drobe.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 313451600000000001
+    m_Key: action.light_replacer_aim
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

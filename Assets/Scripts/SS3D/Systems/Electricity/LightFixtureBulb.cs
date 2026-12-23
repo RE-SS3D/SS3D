@@ -241,6 +241,9 @@ namespace SS3D.Systems.Electricity
             return true;
         }
 
+        /// <summary>The middle of the glass, there or not: where the light replacer's beam ends.</summary>
+        public Vector3 GlassPoint => SocketPosition();
+
         /// <summary>A point just out from the glass, over the floor the fitting lights: the tile it belongs to.</summary>
         public Vector3 FrontPoint => SocketPosition() + (transform.forward * FrontReach);
 

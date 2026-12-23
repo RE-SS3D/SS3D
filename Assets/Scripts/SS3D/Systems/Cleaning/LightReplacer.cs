@@ -9,8 +9,10 @@ using SS3D.Interactions.Extensions;
 using SS3D.Interactions.Interfaces;
 using SS3D.Systems.ActionMessages;
 using SS3D.Systems.Audio;
+using SS3D.Systems.Combat.Interactions;
 using SS3D.Systems.Electricity;
 using SS3D.Systems.Entities;
+using SS3D.Systems.Entities.Humanoid.Body;
 using SS3D.Systems.Examine;
 using SS3D.Systems.Interactions;
 using SS3D.Systems.Inventory.Containers;
@@ -25,12 +27,17 @@ namespace SS3D.Systems.Cleaning
     /// /tg/'s light replacer (cleaning.md §3). Used on a fixture, or on the floor under some, it puts a new light in each
     /// that has none, one of its own for each. A whole light fed to it is one more, four broken ones or shards of glass make
     /// one, and a sheet of glass makes five; a box of these can be fed to it at once. The server holds the counts.
+    /// It is held aimed (<see cref="IAimedTool"/>) as the pipe dispenser is and shoots the light in from a distance, as /tg/'s
+    /// bluespace one does (owner, 2026-12-23); the light pointed at shows green where that would work and red where not.
     /// </summary>
     [RequireComponent(typeof(Item))]
     public sealed class LightReplacer : InteractionTargetNetworkBehaviour, IInteractionSourceExtension, INotStoredByClick,
-        IExamineContentProvider
+        IExamineContentProvider, IAimedTool, IAimMarker
     {
         private const float SoundVolume = 0.4f;
+
+        /// <summary>/tg/ <c>pshoom.ogg</c>, a light shot into its fixture.</summary>
+        private const string ShotClip = "18b71c08c878475084a4bef7dd7415b3";
 
         [SerializeField] private ObjectAssetReference _glassSheet;
         [SerializeField] private ObjectAssetReference _glassShard;
@@ -40,6 +47,9 @@ namespace SS3D.Systems.Cleaning
 
         private Item _item;
         private IInteraction[] _interactions;
+
+        // The owner's aim, ahead of the stance the server goes by.
+        private bool _aimed;
 
         public int Lights => _lights.Value;
 
@@ -70,6 +80,30 @@ namespace SS3D.Systems.Cleaning
                     interactions.Add(new InteractionEntry(target, new LoadInteraction(this)));
                 }
             }
+        }
+
+        void IAimedTool.SetAimed(bool aimed) => _aimed = aimed;
+
+        // Nothing to turn: it has no setting.
+        void IAimedTool.ServerTurn(bool flip)
+        {
+        }
+
+        bool IAimMarker.TryMark(GameObject hovered, out bool ready)
+        {
+            ready = false;
+            LightFixtureBulb fixture = _aimed && hovered != null ? hovered.GetComponentInParent<LightFixtureBulb>() : null;
+            if (fixture == null)
+            {
+                return false;
+            }
+
+            // Aimed, so it is in this owner's own selected hand.
+            InteractionController holder = InteractionController.Local;
+            Hands hands = holder != null ? holder.GetComponent<Hands>() : null;
+            ready = !fixture.IsIntact && _lights.Value > 0 && hands != null
+                && HasShotAt(hands.SelectedHand, fixture.FrontPoint, fixture);
+            return true;
         }
 
         public void AppendSections(IExaminable examinable, List<ExamineSection> sections) =>
@@ -110,7 +144,20 @@ namespace SS3D.Systems.Cleaning
                 AddFragment();
             }
 
+            RpcShot(fixture.GlassPoint);
+            Play(ShotClip);
             return true;
+        }
+
+        // One-shot and unbuffered: a late joiner sees the light, not the shot.
+        [ObserversRpc(RunLocally = true)]
+        private void RpcShot(Vector3 glass)
+        {
+            if (TryGetComponent(out ShotTracer beam) && TryGetComponent(out RangedItemExtension held))
+            {
+                held.GetMuzzleWorldPose(out Vector3 muzzle, out _);
+                beam.Show(muzzle, glass);
+            }
         }
 
         /// <summary>
@@ -242,6 +289,19 @@ namespace SS3D.Systems.Cleaning
             }
         }
 
+        /// <summary>
+        /// Its holder aims it: the owner's own aim, or on the server the raised stance the owner asked for, which only something
+        /// held as a gun is given.
+        /// </summary>
+        private bool IsAimedBy(InteractionEvent interactionEvent) =>
+            _aimed || (interactionEvent.Source.GetRootSource() is Hand hand
+                && hand.GetComponentInParent<HumanoidBodyStateMachine>() is { CombatMode: HumanoidCombatMode.Ranged });
+
+        /// <summary>Whether a shot from <paramref name="hand"/> gets to <paramref name="point"/>: near enough, and no wall, window or shut door between.</summary>
+        private static bool HasShotAt(Hand hand, Vector3 point, IInteractionTarget target) =>
+            hand != null && LightReplacerRules.InShotRange(hand.ReachOrigin, point)
+            && InteractionExtensions.IsReachUnobstructed(hand.ReachOrigin, point, target);
+
         private bool IsHeldBy(IInteractionSource source) => HeldItems.IsItemInActorHands(source, _item);
 
         private static NetworkObject ActorOf(InteractionEvent interactionEvent)
@@ -251,7 +311,10 @@ namespace SS3D.Systems.Cleaning
             return entity != null ? entity.NetworkObject : null;
         }
 
-        /// <summary>Held replacer on a fixture.</summary>
+        /// <summary>
+        /// Held replacer on a fixture: aimed, it shoots a light in from a distance; not aimed, a click close by says how to,
+        /// rather than putting the replacer down.
+        /// </summary>
         private sealed class FixtureInteraction : IInteraction
         {
             private readonly LightReplacer _replacer;
@@ -266,20 +329,34 @@ namespace SS3D.Systems.Cleaning
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
                 _replacer != null && interactionEvent.Target is LightFixtureBulb && _replacer.IsHeldBy(interactionEvent.Source)
-                && InteractionExtensions.RangeCheck(interactionEvent);
+                && (_replacer.IsAimedBy(interactionEvent)
+                    ? HasShotAt(interactionEvent.Source.GetRootSource() as Hand, ((LightFixtureBulb)interactionEvent.Target).FrontPoint, interactionEvent.Target)
+                    : InteractionExtensions.RangeCheck(interactionEvent));
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {
-                if (CanInteract(interactionEvent) && interactionEvent.Target is LightFixtureBulb fixture)
+                if (!CanInteract(interactionEvent) || interactionEvent.Target is not LightFixtureBulb fixture)
+                {
+                    return false;
+                }
+
+                if (_replacer.IsAimedBy(interactionEvent))
                 {
                     _replacer.ServerReplace(fixture, ActorOf(interactionEvent));
+                }
+                else if (_replacer.IsServerInitialized)
+                {
+                    _replacer.Tell(ActionMessageKeys.LightReplacerAim, ActorOf(interactionEvent));
                 }
 
                 return false;
             }
         }
 
-        /// <summary>Held replacer on the floor: every dead fixture that lights that tile. Offered only when there is one.</summary>
+        /// <summary>
+        /// Replacer aimed at the floor: every dead fixture that lights that tile. Offered with none there too, so a shot that
+        /// misses a light doesn't put the replacer down.
+        /// </summary>
         private sealed class FloorInteraction : IInteraction
         {
             private readonly LightReplacer _replacer;
@@ -293,10 +370,9 @@ namespace SS3D.Systems.Cleaning
             public Sprite GetIcon(InteractionEvent interactionEvent) => InteractionIconLookup.Power;
 
             public bool CanInteract(InteractionEvent interactionEvent) =>
-                _replacer != null && interactionEvent.HasPoint && interactionEvent.Source.GetRootSource() is Hand
-                && InteractionExtensions.RangeCheck(interactionEvent, pointMustReach: true)
-                && Liquids.FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal)
-                && DarkOn(interactionEvent.Point).Any();
+                _replacer != null && interactionEvent.HasPoint && interactionEvent.Source.GetRootSource() is Hand hand
+                && _replacer.IsAimedBy(interactionEvent) && HasShotAt(hand, interactionEvent.Point, null)
+                && Liquids.FloorLiquidGround.IsFloorAt(interactionEvent.Point, interactionEvent.Normal);
 
             public bool Start(InteractionEvent interactionEvent, InteractionReference reference)
             {

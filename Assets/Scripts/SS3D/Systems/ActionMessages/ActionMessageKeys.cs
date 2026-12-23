@@ -152,6 +152,7 @@ namespace SS3D.Systems.ActionMessages
         public const string PrimeGrenade = "action.prime_grenade";
         public const string GrenadeFuseSet = "action.grenade_fuse_set";
         public const string LightAlreadyInstalled = "action.light_already_installed";
+        public const string LightReplacerAim = "action.light_replacer_aim";
         public const string LightReplacerEmpty = "action.light_replacer_empty";
         public const string LightReplacerFull = "action.light_replacer_full";
         public const string LightReplacerNothing = "action.light_replacer_nothing";
@@ -187,6 +188,7 @@ namespace SS3D.Systems.ActionMessages
             { PrimeGrenade, "{0} primes the {2}!" },
             { GrenadeFuseSet, "You set the fuse to {0} seconds." },
             { LightAlreadyInstalled, "There is already a working light there." },
+            { LightReplacerAim, "Hold the right button to aim the light replacer, then click the light." },
             { LightReplacerEmpty, "Your light replacer is empty." },
             { SprayNotEnough, "There isn't enough left in the bottle." },
             { LightReplacerFull, "Your light replacer is already full." },
