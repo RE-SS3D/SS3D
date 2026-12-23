@@ -21,6 +21,8 @@ namespace SS3D.UI.SettingsPanel
         private static readonly PlayerAudioSettings AudioDefaults = new();
 
         private PlayerDisplaySettings Display => _settings.Settings.Display;
+        /// <summary>The render scale, upscaler and anti-aliasing the picked preset starts with.</summary>
+        private TierDefaults TierDefaults => PlayerDisplayPlan.DefaultsFor(Display.Quality);
         private PlayerAudioSettings Audio => _settings.Settings.Audio;
 
         internal enum NoteTone { Secondary = 0, Warning = 1, Steel = 2 }
@@ -81,15 +83,17 @@ namespace SS3D.UI.SettingsPanel
             VisualElement rendering = Group("Rendering");
             Segmented(rendering, "quality", "Quality preset", Qualities, () => (int)Display.Quality,
                 (int)DisplayDefaults.Quality, i => _settings.SetQuality((PlayerQualityTier)i),
-                () => new RowState("Shadow distance, shadow resolution and similar."));
+                () => new RowState("Ambient occlusion and glow. Low also starts at a lower render scale."));
             float[] scales = PlayerDisplaySettings.RenderScales;
             Segmented(rendering, "renderScale", "Render scale", scales.Select(s => Mathf.RoundToInt(s * 100f) + " %").ToArray(),
                 () => Array.IndexOf(scales, Display.RenderScale), Array.IndexOf(scales, DisplayDefaults.RenderScale),
-                i => _settings.SetRenderScale(scales[i]));
+                i => _settings.SetRenderScale(scales[i]), defaultNow: () => Array.IndexOf(scales, TierDefaults.RenderScale));
             Segmented(rendering, "upscaler", "Upscaler", Upscalers, () => (int)Display.Upscaler,
-                (int)DisplayDefaults.Upscaler, i => _settings.SetUpscaler((PlayerUpscaler)i), UpscalerState);
+                (int)DisplayDefaults.Upscaler, i => _settings.SetUpscaler((PlayerUpscaler)i), UpscalerState,
+                () => (int)TierDefaults.Upscaler);
             Segmented(rendering, "antiAliasing", "Anti-aliasing", AntiAliasings, () => (int)Display.AntiAliasing,
-                (int)DisplayDefaults.AntiAliasing, i => _settings.SetAntiAliasing((PlayerAntiAliasing)i), AntiAliasingState);
+                (int)DisplayDefaults.AntiAliasing, i => _settings.SetAntiAliasing((PlayerAntiAliasing)i), AntiAliasingState,
+                () => (int)TierDefaults.AntiAliasing);
 
             VisualElement world = Group("World");
             Segmented(world, "classicWalls", "Classic walls", OffOn, () => Display.ClassicWalls ? 1 : 0,
@@ -201,7 +205,7 @@ namespace SS3D.UI.SettingsPanel
 
         /// <summary>One button per choice; a locked row shows its effective choice with a padlock and takes no clicks.</summary>
         internal void Segmented(VisualElement group, string key, string label, string[] options, Func<int> current, int defaultIndex,
-            Action<int> pick, Func<RowState> state = null)
+            Action<int> pick, Func<RowState> state = null, Func<int> defaultNow = null)
         {
             SettingRow row = Row(group, key, label);
             row.Control.AddToClassList("settings-panel__segments");
@@ -238,7 +242,7 @@ namespace SS3D.UI.SettingsPanel
                     buttons[i].EnableInClassList("settings-panel__segment--locked-off", !on && s.Locked);
                     locks[i].style.display = on && s.Locked ? DisplayStyle.Flex : DisplayStyle.None;
                 }
-                row.SetChanged(value != defaultIndex);
+                row.SetChanged(value != (defaultNow?.Invoke() ?? defaultIndex));
                 row.SetNote(s.Note, s.Tone, s.Locked);
             });
         }

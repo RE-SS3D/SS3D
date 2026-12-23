@@ -25,6 +25,12 @@ namespace SS3D.Rendering.URP
         /// </summary>
         public const float PickCellSize = 4f;
 
+        /// <summary>
+        /// The furthest any part of a fixed source may be from its centre (meters): one whose centre is further from the
+        /// cursor ray is not under the cursor. SelectablePickReachTests holds every prefab to it.
+        /// </summary>
+        public const float FixedSourceReach = 5f;
+
         /// <summary>Max ray length for spatial collect (meters).</summary>
         public const float MaxPickRayDistance = 100f;
 
@@ -93,16 +99,32 @@ namespace SS3D.Rendering.URP
             bool CanMove { get; }
         }
 
+        /// <summary>A source in its cell, with the centre it registered at and whether it stays there.</summary>
+        readonly struct IndexedSource
+        {
+            public readonly ISelectionPickSource Source;
+            public readonly Vector3 Center;
+            public readonly bool Fixed;
+
+            public IndexedSource(ISelectionPickSource source, Vector3 center)
+            {
+                Source = source;
+                Center = center;
+                Fixed = !source.CanMove;
+            }
+        }
+
         static Request? CurrentRequest;
         static readonly List<ISelectionPickSource> Sources = new();
         [NotTileKeyed("4 m world cells for the cursor ray, whatever map a source is on")]
-        static readonly Dictionary<Vector2Int, List<ISelectionPickSource>> ByCell = new();
+        static readonly Dictionary<Vector2Int, List<IndexedSource>> ByCell = new();
         static readonly Dictionary<ISelectionPickSource, Vector2Int> SourceCells = new();
         static readonly List<ISelectionPickSource> AlwaysScan = new();
         static readonly List<ISelectionPickSource> Movable = new();
         [RoundScoped]
         static int NextReindexed;
-        static readonly HashSet<ISelectionPickSource> CollectScratch = new(ReferenceComparer<ISelectionPickSource>.Instance);
+        [NotTileKeyed("the same 4 m world cells as ByCell")]
+        static readonly HashSet<Vector2Int> CellsScratch = new();
         static readonly List<Vector2Int> RayCellsScratch = new();
         static readonly Plane[] CameraFrustumPlanes = new Plane[6];
         static bool HasFrustum;
@@ -152,7 +174,7 @@ namespace SS3D.Rendering.URP
             AlwaysScan.Clear();
             Movable.Clear();
             NextReindexed = 0;
-            CollectScratch.Clear();
+            CellsScratch.Clear();
             RayCellsScratch.Clear();
             LowestSource = float.PositiveInfinity;
         }
@@ -183,17 +205,22 @@ namespace SS3D.Rendering.URP
 
             Sources.Add(source);
             Vector3 center = source.PickWorldCenter;
-            Vector2Int cell = GetPickCell(center);
-            SourceCells[source] = cell;
-            AddToCell(cell, source);
+            if (!source.CanMove)
+                LowestSource = Mathf.Min(LowestSource, center.y);
 
-            if (source.PreferAlwaysScan && !AlwaysScan.Contains(source))
+            // Collected on every pick wherever it is, so it needs no cell.
+            if (source.PreferAlwaysScan)
+            {
                 AlwaysScan.Add(source);
+                return;
+            }
 
             if (source.CanMove)
                 Movable.Add(source);
-            else
-                LowestSource = Mathf.Min(LowestSource, center.y);
+
+            Vector2Int cell = GetPickCell(center);
+            SourceCells[source] = cell;
+            AddToCell(cell, source, center);
         }
 
         public static void UnregisterSource(ISelectionPickSource source)
@@ -290,8 +317,6 @@ namespace SS3D.Rendering.URP
 
         static void CollectFromSpatialIndex(List<PickDraw> buffer)
         {
-            CollectScratch.Clear();
-
             // Before the cell walk, so a source whose turn it is is found where it is now.
             int turn = Mathf.Min(Movable.Count, Mathf.Max(LeastReindexed, (Movable.Count + ReindexTurns - 1) / ReindexTurns));
             for (int i = 0; i < turn; i++)
@@ -302,6 +327,7 @@ namespace SS3D.Rendering.URP
 
             FillRayCells(PickRay, RayCellsScratch);
 
+            CellsScratch.Clear();
             for (int c = 0; c < RayCellsScratch.Count; c++)
             {
                 Vector2Int cell = RayCellsScratch[c];
@@ -310,47 +336,50 @@ namespace SS3D.Rendering.URP
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         Vector2Int padded = new Vector2Int(cell.x + dx, cell.y + dz);
-                        if (!ByCell.TryGetValue(padded, out List<ISelectionPickSource> list))
-                            continue;
-
-                        for (int i = 0; i < list.Count; i++)
-                        {
-                            ISelectionPickSource source = list[i];
-                            if (source != null)
-                                CollectScratch.Add(source);
-                        }
+                        if (CellsScratch.Add(padded) && ByCell.TryGetValue(padded, out List<IndexedSource> list))
+                            CollectFromCell(list, buffer);
                     }
                 }
             }
 
             for (int i = 0; i < AlwaysScan.Count; i++)
+                AlwaysScan[i]?.CollectPickDraws(buffer);
+        }
+
+        /// <summary>
+        /// The cell's sources, less the fixed ones whose centre is over <see cref="FixedSourceReach"/> from the cursor ray: near
+        /// the camera the ray is far above the floor, and nothing standing in those cells can be under the cursor.
+        /// </summary>
+        static void CollectFromCell(List<IndexedSource> list, List<PickDraw> buffer)
+        {
+            for (int i = 0; i < list.Count; i++)
             {
-                ISelectionPickSource source = AlwaysScan[i];
-                if (source == null)
-                    continue;
+                IndexedSource indexed = list[i];
+                if (indexed.Fixed)
+                {
+                    Vector3 offset = indexed.Center - PickRay.origin;
+                    Vector3 across = offset - (PickRay.direction * Vector3.Dot(offset, PickRay.direction));
+                    if (across.sqrMagnitude > FixedSourceReach * FixedSourceReach)
+                        continue;
+                }
 
-                CollectScratch.Add(source);
+                indexed.Source.CollectPickDraws(buffer);
             }
-
-            foreach (ISelectionPickSource source in CollectScratch)
-                source.CollectPickDraws(buffer);
-
-            // Scratch: held to the next pick, it kept the last frame's sources alive past their scene.
-            CollectScratch.Clear();
         }
 
         static void ReindexIfMoved(ISelectionPickSource source)
         {
-            if (source == null)
+            if (source == null || !SourceCells.TryGetValue(source, out Vector2Int oldCell))
                 return;
 
-            Vector2Int newCell = GetPickCell(source.PickWorldCenter);
-            if (!SourceCells.TryGetValue(source, out Vector2Int oldCell) || oldCell == newCell)
+            Vector3 center = source.PickWorldCenter;
+            Vector2Int newCell = GetPickCell(center);
+            if (oldCell == newCell)
                 return;
 
             RemoveFromCell(oldCell, source);
             SourceCells[source] = newCell;
-            AddToCell(newCell, source);
+            AddToCell(newCell, source, center);
         }
 
         /// <summary>
@@ -418,26 +447,40 @@ namespace SS3D.Rendering.URP
             }
         }
 
-        static void AddToCell(Vector2Int cell, ISelectionPickSource source)
+        static void AddToCell(Vector2Int cell, ISelectionPickSource source, Vector3 center)
         {
-            if (!ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
+            if (!ByCell.TryGetValue(cell, out List<IndexedSource> list))
             {
-                list = new List<ISelectionPickSource>(4);
+                list = new List<IndexedSource>(4);
                 ByCell[cell] = list;
             }
 
-            if (!list.Contains(source))
-                list.Add(source);
+            if (IndexIn(list, source) < 0)
+                list.Add(new IndexedSource(source, center));
         }
 
         static void RemoveFromCell(Vector2Int cell, ISelectionPickSource source)
         {
-            if (!ByCell.TryGetValue(cell, out List<ISelectionPickSource> list))
+            if (!ByCell.TryGetValue(cell, out List<IndexedSource> list))
                 return;
 
-            list.Remove(source);
+            int index = IndexIn(list, source);
+            if (index >= 0)
+                list.RemoveAt(index);
+
             if (list.Count == 0)
                 ByCell.Remove(cell);
+        }
+
+        static int IndexIn(List<IndexedSource> list, ISelectionPickSource source)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (ReferenceEquals(list[i].Source, source))
+                    return i;
+            }
+
+            return -1;
         }
 
         static void RefreshCullStateFromRequest()

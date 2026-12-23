@@ -82,7 +82,7 @@ namespace SS3D.Systems.Settings
             _focused = UnityEngine.Application.isFocused;
             UnityEngine.Application.focusChanged += HandleFocusChanged;
             AddHandle(UpdateEvent.AddListener(HandleUpdate));
-            _display.Enable();
+            _display.Enable(transform);
             _display.ApplyAll(Settings.Display);
             ApplyWorld();
         }
@@ -220,7 +220,7 @@ namespace SS3D.Systems.Settings
 
         public void SetFrameCap(int cap) => ChangeQuality(d => d.FrameCap = cap);
 
-        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => d.Quality = tier);
+        public void SetQuality(PlayerQualityTier tier) => ChangeQuality(d => PlayerDisplayPlan.ChangeTier(d, tier));
 
         public void SetRenderScale(float scale) => ChangeQuality(d => d.RenderScale = scale);
 
